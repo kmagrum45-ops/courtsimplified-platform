@@ -18,6 +18,7 @@ import { partyName as familyName } from "../../parties/parties";
 import { familySideBoxes, municipalityAndProvince, you } from "../familyPartyBoxes";
 import { blank, each } from "../mapHelpers";
 import { financesByHand } from "../../copy/formBoxCopy";
+import { withSections } from "./boxSections";
 
 const FILE_NUMBER = "the court file number of the case";
 const COURT_OFFICE = "the Family court office of the case (its name and address)";
@@ -363,6 +364,15 @@ const PAGE_8: readonly string[] = [
   "I earn",
 ];
 
+/**
+ * Each box's section, where the form gives another box the same label (site owner, 16 Dec 2026; maps/boxSections.ts):
+ * the words printed by the box on its page of the official PDF. test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "Date sworn/affirmed": "Form 13: Financial Statement (Support Claims)",
+  "Date Sworn/Affirmed": "Sworn/Affirmed before me at",
+};
+
 export const FAMILY_FORM_13: FormMapDefinition = {
   id: "family/13",
   court: "family",
@@ -374,7 +384,7 @@ export const FAMILY_FORM_13: FormMapDefinition = {
     sha256: "08f2e7e1bb112556f0c9d3f1959097eba0122e2c0e5724e50cef961981ab294d",
     fetched: "2026-11-15",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     ...each(["Court File Number, page 1", "Court File Number, page 2", "Court File Number, page 3", "Court File Number, page 4", "Court File Number, page 5", "Court File Number, page 6"], fileNumber),
     ...each(["Name of Court", "Court Office Address"], court),
 
@@ -399,5 +409,5 @@ export const FAMILY_FORM_13: FormMapDefinition = {
     // ---- Swearing (page 6)
     ...each(["Date sworn/affirmed", "Municipality", "Province, state or country", "Date Sworn/Affirmed", "Commissioner for taking affidavits"], sworn),
     "Signature": blank("Signed by hand, before the commissioner."),
-  },
+  }),
 };

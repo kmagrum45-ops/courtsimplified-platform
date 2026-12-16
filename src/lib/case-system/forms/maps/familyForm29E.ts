@@ -26,6 +26,7 @@ import { blank, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { familyPartyBlock } from "./familyPartyBlock";
 import { ownNameBox, you } from "./signerBoxes";
+import { withSections } from "./boxSections";
 
 const COURT_OFFICE = "the Family court office the case is filed at (its name and address, as on the notice of garnishment)";
 const FILE_NUMBER = "the court file number on the notice of garnishment";
@@ -49,6 +50,21 @@ const B2 = "form1[0].page2[0].body[0]";
 const payor = (ctx: FormContext) => ctx.yours;
 const recipient = (ctx: FormContext) => ctx.others;
 
+/**
+ * Each box's section, where the form gives another box the same label (site owner, 16 Dec 2026; maps/boxSections.ts):
+ * the words printed by the box on its page of the official PDF. test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "form1[0].page2[0].header[0].courtFileNumber[0]": "(page 2)",
+  "form1[0].page1[0].body[0].#subform[5].sworn[0]": "that the following is true",
+  "form1[0].page1[0].body[0].#subform[9].date[0]": "2. I dispute",
+  "form1[0].page2[0].body[0].#subform[0].specify[0]": "(page 2)",
+  "form1[0].page2[0].body[0].#subform[4].left[0].#subform[0].commissioner[0]": "before me at",
+  "form1[0].page2[0].body[0].#subform[4].left[0].#subform[2].date[0]": "before me at",
+  "form1[0].page2[0].body[0].#subform[4].left[0].#subform[2].commissioner[2]": "Commissioner for taking affidavits",
+  "form1[0].page2[0].body[0].#subform[4].right[0].#subform[0].commissioner[0]": "Signature",
+};
+
 export const FAMILY_FORM_29E: FormMapDefinition = {
   id: "family/29E",
   court: "family",
@@ -60,7 +76,7 @@ export const FAMILY_FORM_29E: FormMapDefinition = {
     sha256: "209474be4a16ca69c8fb67ab5d5987ab6fea7feefc54660bd838d67d9e8936c9",
     fetched: "2026-12-12",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     ...each(["form1[0].page1[0].header[0].rigth[0].courtFileNumber[0]", "form1[0].page2[0].header[0].courtFileNumber[0]"], fileNumber),
     ...each(["form1[0].page1[0].header[0].middle[0].nameOfCourt[0]", "form1[0].page1[0].header[0].middle[0].courtOfficeAddress[0]"], court),
 
@@ -100,5 +116,5 @@ export const FAMILY_FORM_29E: FormMapDefinition = {
       `${B2}.#subform[4].left[0].#subform[2].date[0]`, `${B2}.#subform[4].left[0].#subform[2].commissioner[2]`,
     ], blank(FORM_BOX_WHY.writtenOnTheDay)),
     [`${B2}.#subform[4].right[0].#subform[0].commissioner[0]`]: blank(FORM_BOX_WHY.signedByHand),
-  },
+  }),
 };

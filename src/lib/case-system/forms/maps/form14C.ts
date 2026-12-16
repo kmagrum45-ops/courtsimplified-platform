@@ -14,9 +14,21 @@ import type { FormMapDefinition } from "../formMap";
 import { blank, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { OFFER_P, offerFootBoxes, offerHeadingBoxes } from "./offerBoxes";
+import { withSections } from "./boxSections";
 
 const P = OFFER_P;
 const OFFER = "the offer being withdrawn: to whom it was made and its date (from the person's own offer to settle)";
+
+/**
+ * Each box's section, where the form gives another box the same label (site owner, 16 Dec 2026; maps/boxSections.ts):
+ * the words printed by the box on its page of the official PDF. test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "form1[0].page1[0].body[0].#subform[2].#subform[3].nameOfsmallclaims[0]": "1. In this action, I am the",
+  "form1[0].page1[0].body[0].#subform[2].#subform[4].requestingParty[0]": "2. I withdraw the offer to settle provided to",
+  "form1[0].page1[0].body[0].#subform[2].#subform[4].date[0].year[0]": "2. I withdraw the offer to settle provided to",
+  "form1[0].page1[0].body[0].#subform[2].pag2[0].#subform[1].year[0]": "(Signature of party or representative withdrawing offer)",
+};
 
 export const FORM_14C: FormMapDefinition = {
   id: "small-claims/14C",
@@ -29,7 +41,7 @@ export const FORM_14C: FormMapDefinition = {
     sha256: "1a2c5c7a7660e797b5f9ed6aea1e571559fd6f5e1a35a1384df88150acd72afc",
     fetched: "2026-12-11",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     ...offerHeadingBoxes("motion1[0]"),
     // "2. I withdraw the offer to settle provided to (Name of party(ies)) dated ___, 20__, which has not been accepted."
     ...each([
@@ -37,5 +49,5 @@ export const FORM_14C: FormMapDefinition = {
       `${P}#subform[2].#subform[4].date[0].TextField1[0]`, `${P}#subform[2].#subform[4].date[0].year[0]`,
     ], blank(FORM_BOX_WHY.fillByHand, OFFER)),
     ...offerFootBoxes("#subform[1]."),
-  },
+  }),
 };

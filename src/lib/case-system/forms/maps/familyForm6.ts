@@ -21,6 +21,7 @@ import { addressLine } from "../formContext";
 import { blank, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { signerBlank, you } from "./signerBoxes";
+import { withSections } from "./boxSections";
 
 const COURT_OFFICE = "the Family court office the case is filed at (its name and address, as on the application)";
 const FILE_NUMBER = "the court file number on the application";
@@ -36,6 +37,20 @@ const signed = blank(FORM_BOX_WHY.signedByServedPerson);
 const P1 = "form1[0].page1[0].body[0]";
 const P2 = "form1[0].page2[0].body[0].objects[0]";
 
+/**
+ * Each box's section, where the form gives another box the same label (site owner, 16 Dec 2026; maps/boxSections.ts):
+ * the words printed by the box on its page of the official PDF. test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "form1[0].page1[0].body[0].#subform[16].chk2[0]": "tick box",
+  "form1[0].page1[0].body[0].#subform[16].chk2[2]": "tick box",
+  "form1[0].page1[0].body[0].#subform[16].chk2[4]": "tick box",
+  "form1[0].page1[0].body[0].#subform[16].chk2[5]": "tick box",
+  "form1[0].page1[0].body[0].#subform[16].chk2[6]": "tick box",
+  "form1[0].page1[0].body[0].#subform[25].chk2[7]": "tick box",
+  "form1[0].page1[0].body[0].#subform[25].chk2[8]": "tick box",
+};
+
 export const FAMILY_FORM_6: FormMapDefinition = {
   id: "family/6",
   court: "family",
@@ -47,7 +62,7 @@ export const FAMILY_FORM_6: FormMapDefinition = {
     sha256: "17f787873c1655c0f965f3d19e790d967c5349e707fdfdf1ea45188e57a32b53",
     fetched: "2026-12-12",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     [`${P1}.#subform[2].courtFileNumber[0]`]: fileNumber,
     ...each([`${P1}.#subform[5].nameOfCourt[0]`, `${P1}.#subform[8].courtOfficeAddress[0]`], court),
 
@@ -90,5 +105,5 @@ export const FAMILY_FORM_6: FormMapDefinition = {
       missing: { what: "your name and street address", addAt: "parties" },
       blankWhen: signerBlank,
     },
-  },
+  }),
 };

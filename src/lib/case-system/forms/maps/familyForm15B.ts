@@ -30,6 +30,7 @@ import { blank, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { familySideBoxes, municipalityAndProvince } from "../familyPartyBoxes";
 import { ownNameBox, partyBlank, you } from "./signerBoxes";
+import { withSections } from "./boxSections";
 
 const COURT_OFFICE = "the Family court office the case is filed at (its name and address, as on the motion to change)";
 const FILE_NUMBER = "the court file number on the motion to change";
@@ -183,6 +184,52 @@ const CHECKLIST: readonly string[] = [
   "File all your completed forms and the Affidavit of Service with the court",
 ];
 
+/**
+ * Each box's section, where the form gives another box the same label (site owner, 16 Dec 2026; maps/boxSections.ts):
+ * the words printed by the box on its page of the official PDF. test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "claim 1": "4. I agree with the following claims",
+  "claim 2": "4. I agree with the following claims",
+  "claim 3": "4. I agree with the following claims",
+  "claim 4": "4. I agree with the following claims",
+  "claim 5": "4. I agree with the following claims",
+  "claim 6": "4. I agree with the following claims",
+  "claim 7": "4. I agree with the following claims",
+  "claim 8": "4. I agree with the following claims",
+  "claim 9": "4. I agree with the following claims",
+  "claim 1_1": "5. I disagree with the following claims",
+  "claim 2_1": "5. I disagree with the following claims",
+  "claim 3_1": "5. I disagree with the following claims",
+  "claim 4_1": "5. I disagree with the following claims",
+  "claim 5_1": "5. I disagree with the following claims",
+  "claim 6_1": "5. I disagree with the following claims",
+  "claim 7_1": "5. I disagree with the following claims",
+  "claim 8_1": "5. I disagree with the following claims",
+  "claim 9_1": "5. I disagree with the following claims",
+  "Income sources for example employer self employment social assistance etc_2": "Responding party’s income (row 1 of 3)",
+  "Income sources for example employer self employment social assistance etc_3": "Requesting party’s income (row 2 of 3)",
+  "Income sources for example employer self employment social assistance etc_4": "Responding party’s income (row 2 of 3)",
+  "Income sources for example employer self employment social assistance etc_5": "Requesting party’s income (row 3 of 3)",
+  "Income sources for example employer self employment social assistance etc_6": "Responding party’s income (row 3 of 3)",
+  "Current term": "11. a.",
+  "Requested change": "11. a.",
+  "Current term_2": "11. b.",
+  "Requested change_2": "11. b.",
+  "Current term_3": "11. c.",
+  "Requested change_3": "11. c.",
+  "Current term_4": "11. d.",
+  "Requested change_4": "11. d.",
+  "Current term_5": "11. e.",
+  "Requested change_5": "11. e.",
+  "Current term_6": "11. f.",
+  "Requested change_6": "11. f.",
+  "Current term_7": "11. g.",
+  "Requested change_7": "11. g.",
+  "date": "RESPONDING PARTY’S CERTIFICATE",
+  "date_2": "LAWYER’S CERTIFICATE",
+};
+
 export const FAMILY_FORM_15B: FormMapDefinition = {
   id: "family/15B",
   court: "family",
@@ -194,7 +241,7 @@ export const FAMILY_FORM_15B: FormMapDefinition = {
     sha256: "5f2c5d5b58bfcb1a7feb122bdbd214b61643b8ab311a85645049a9a80f87f784",
     fetched: "2026-12-12",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     // ---- The parties (filled from the record): a box for each detail of each side, and of its lawyer
     ...familySideBoxes({
       name: "Applicant's full legal name", address: "Applicant's address", phone: "Applicant's phone & fax", email: "Applicant's email",
@@ -224,5 +271,5 @@ export const FAMILY_FORM_15B: FormMapDefinition = {
     "my name is": { kind: "fill", fact: "the person's own lawyer, if given (parties: you), in the lawyer's certificate", read: (ctx) => (you(ctx)?.details.repName ?? "").trim() || null, missing: { what: "your lawyer's name", addAt: "parties" }, optional: true },
     ...each(LAWYER_SIGNATURE, blank(FORM_BOX_WHY.signedByLawyer)),
     ...each(CHECKLIST, checklist),
-  },
+  }),
 };

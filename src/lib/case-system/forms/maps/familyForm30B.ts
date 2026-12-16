@@ -26,6 +26,7 @@ import { blank, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { familyPartyBlock } from "./familyPartyBlock";
 import { ownNameBox, you } from "./signerBoxes";
+import { withSections } from "./boxSections";
 
 const COURT_OFFICE = "the Family court office the case is filed at (its name and address, as on the notice of default hearing)";
 const FILE_NUMBER = "the court file number on the notice of default hearing";
@@ -47,6 +48,16 @@ const P2 = `${B}.Page2[0]`;
 const payor = (ctx: FormContext) => ctx.yours;
 const recipient = (ctx: FormContext) => ctx.others;
 
+/**
+ * Each box's section, where the form gives another box the same label (site owner, 16 Dec 2026; maps/boxSections.ts):
+ * the words printed by the box on its page of the official PDF. test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "form1[0].page1[0].body[0].Page2[0].PageHeader[0].courtFileNumber[0]": "page 2",
+  "form1[0].page1[0].body[0].childrensLawyer[0].nameOfCourt[0]": "that the following is true",
+  "form1[0].page1[0].body[0].Page2[0].BottomSection[0].Section3[0].nameOfCourt[0]": "before me at",
+};
+
 export const FAMILY_FORM_30B: FormMapDefinition = {
   id: "family/30B",
   court: "family",
@@ -58,7 +69,7 @@ export const FAMILY_FORM_30B: FormMapDefinition = {
     sha256: "22fdcd6b5830f1c811d55a20168123879b986a661e2456a20299e193d98472cc",
     fetched: "2026-12-12",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     ...each([`${B}.courtDetails[0].courtFileNumber[0]`, `${P2}.PageHeader[0].courtFileNumber[0]`], fileNumber),
     ...each([`${B}.courtDetails[0].court[0].nameOfCourt[0]`, `${B}.courtDetails[0].court[0].courtOfficeAddress[0]`], court),
 
@@ -91,5 +102,5 @@ export const FAMILY_FORM_30B: FormMapDefinition = {
       `${P2}.BottomSection[0].Section3[0].Date[0]`, `${P2}.BottomSection[0].Section3[0].Commissioner[0]`,
     ], blank(FORM_BOX_WHY.writtenOnTheDay)),
     [`${P2}.BottomSection[0].Signature[0].Signature[0]`]: blank(FORM_BOX_WHY.signedByHand),
-  },
+  }),
 };

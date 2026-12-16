@@ -15,7 +15,11 @@
  *   5. with nothing recorded, every box that is not optional or blank on purpose says what is missing and where to add
  *      it, and no box anywhere says "not entered";
  *   6. the reasons hold the person's own words only: no site question, no sentence that only gives party details;
- *   7. the built site loads pdf.js unbundled (next.config.ts serverExternalPackages), so the filled form works there too.
+ *   7. the built site loads pdf.js unbundled (next.config.ts serverExternalPackages), so the filled form works there too;
+ *   8. each box's section (maps/boxSections.ts; owner, 16 Dec 2026: the heading printed by a box whose label another box
+ *      shares) is the form's own words: every word is printed on the box's own page of the official PDF. The only words
+ *      allowed that are not printed are a count ("(1 of 3)", "(row 2 of 3)") and "tick box", which appears only on a
+ *      check box. A negative control shows a word not printed there fails.
  *
  * WHAT FAILURE THIS CATCHES: a box added to an official form and not mapped, a box filled from anything but the record,
  * a merged party, or a box that hides what is missing.
@@ -33,6 +37,7 @@ import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { fillOfficialPdf, officialPdfBytes, pdfBoxes } from "../../src/lib/case-system/forms/officialPdf";
 import type { PartiesRecord } from "../../src/lib/case-system/parties/parties";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
+import { pdfjsServer } from "../../src/lib/pdf/pdfjsServer";
 
 const ID = "00000000-0000-4000-8000-000000000612";
 const STORY =
@@ -182,6 +187,46 @@ async function main() {
     const config = readFileSync("next.config.ts", "utf8");
     const external = /serverExternalPackages:\s*\[([^\]]*)\]/.exec(config)?.[1] ?? "";
     assert.ok(/["']pdfjs-dist["']/.test(external), `next.config.ts serverExternalPackages does not list "pdfjs-dist": [${external}]`);
+  });
+
+  await check("8. each box's section is words printed on its own page of the official PDF (a count and \"tick box\" aside)", async () => {
+    const lib = await pdfjsServer();
+    const words = (text: string) => text.toLowerCase().replace(/[’‘]/g, "'").replace(/[“”]/g, '"').split(/[^a-z0-9'$]+/).filter(Boolean);
+    const OURS = /\s—\s|\((row )?\d+ of \d+\)|\btick box\b/g;
+    // The words of a section not printed on its page: a word the PDF draws in pieces ("termin" + "ated") is found in the
+    // page's text run together.
+    const notPrinted = (section: string, page: { words: Set<string>; glued: string }) =>
+      words(section.replace(OURS, " ")).filter((word) => !page.words.has(word) && !page.glued.includes(word));
+    const problems: string[] = [];
+    let sections = 0;
+    for (const map of FORM_MAPS) {
+      const named = Object.entries(map.boxes).filter(([, entry]) => entry.section !== undefined);
+      if (!named.length) continue;
+      const doc = await lib.getDocument({ data: officialPdfBytes(map.pdf.file), disableFontFace: true, verbosity: lib.VerbosityLevel.ERRORS }).promise;
+      const pages = new Map<number, { words: Set<string>; glued: string }>();
+      const where = new Map<string, { page: number; tick: boolean }>();
+      for (let number = 1; number <= doc.numPages; number++) {
+        const page = await doc.getPage(number);
+        const strings = (await page.getTextContent()).items.map((item) => ("str" in item ? item.str : ""));
+        pages.set(number, { words: new Set(words(strings.join(" "))), glued: words(strings.join("")).join("") });
+        for (const widget of await page.getAnnotations()) {
+          if (widget.subtype === "Widget" && widget.fieldName && !where.has(widget.fieldName)) where.set(widget.fieldName, { page: number, tick: Boolean(widget.checkBox) });
+        }
+      }
+      for (const [box, entry] of named) {
+        sections++;
+        const at = where.get(box)!;
+        const missing = notPrinted(entry.section!, pages.get(at.page)!);
+        if (!entry.section!.trim()) problems.push(`${map.id}: ${box} has an empty section`);
+        if (missing.length) problems.push(`${map.id}: ${box}: not printed on page ${at.page}: ${missing.join(", ")}`);
+        if (/\btick box\b/.test(entry.section!) && !at.tick) problems.push(`${map.id}: ${box}: "tick box" on a box that is not a check box`);
+        // Negative control, once per form: a word the page does not print is caught.
+        if (box === named[0][0]) assert.deepEqual(notPrinted("Table zebrafinch (1 of 2)", pages.get(at.page)!).filter((word) => word !== "table"), ["zebrafinch"], `${map.id}: an unprinted word is not caught`);
+      }
+      await doc.cleanup();
+    }
+    assert.ok(sections >= 300, `only ${sections} sections read`);
+    assert.deepEqual(problems.slice(0, 10), [], `${problems.length} section(s) not the form's own words`);
   });
 
   if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

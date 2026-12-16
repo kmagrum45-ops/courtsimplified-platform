@@ -19,6 +19,7 @@ import type { FormContext, FormMapDefinition } from "../formMap";
 import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { partyBoxes } from "../partyBoxes";
+import { withSections } from "./boxSections";
 
 const HEARING = "the date and time of the motion hearing, which the court office gives";
 const ATTENDING = "how the motion hearing is attended (video conference, telephone conference or in person) and its details, which the court office gives";
@@ -31,6 +32,39 @@ const claimNumber = claimNumberBox();
 const plaintiff = (ctx: FormContext) => ctx.plaintiffs[0];
 const defendant = (ctx: FormContext) => ctx.defendants[0];
 
+/**
+ * Each box's section, where the form gives another box the same label (site owner, 16 Dec 2026; maps/boxSections.ts):
+ * the words printed by the box on its page of the official PDF. test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "deponent’s name_1": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are in same city or town",
+  "deponent's name_3": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are not in same city or town",
+  "city, town, etc_1": "Complete if affidavit is being sworn or affirmed in person",
+  "Specify city, town, etc_1": "Complete if affidavit is being sworn or affirmed in person",
+  "County, Regional Municipality, etc_1": "Complete if affidavit is being sworn or affirmed in person",
+  "Specify County, Regional Municipality, etc_1": "Complete if affidavit is being sworn or affirmed in person",
+  "Signature Date_1": "Complete if affidavit is being sworn or affirmed in person",
+  "city, town, etc_2": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are in same city or town",
+  "Specify city, town, etc_2": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are in same city or town",
+  "County, Regional Municipality, etc_2": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are in same city or town",
+  "Specify County, Regional Municipality, etc_2": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are in same city or town",
+  "Signature date_2": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are in same city or town",
+  "city, town, etc_3": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are not in same city or town",
+  "County, Regional Municipality, etc_3": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are not in same city or town",
+  "Specify County, Regional Municipality, etc_3": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are not in same city or town",
+  "city, town, etc_4": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are not in same city or town — before me at the",
+  "Specify city, town, etc_4": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are not in same city or town — before me at the",
+  "County, Regional Municipality, etc_4": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are not in same city or town — before me at the",
+  "Specify County, Regional Municipality, etc_4": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are not in same city or town — before me at the",
+  "Signature date_3": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are not in same city or town",
+  "Signature of Commissioner (or as may be)_1": "Complete if affidavit is being sworn or affirmed in person",
+  "Signature of Deponent_1": "Complete if affidavit is being sworn or affirmed in person",
+  "Signature of Commissioner (or as may be)_2": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are in same city or town",
+  "Signature of Deponent_2": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are in same city or town",
+  "Signature of Commissioner (or as may be)_3": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are not in same city or town",
+  "Signature of Deponent_3": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are not in same city or town",
+};
+
 export const FORM_15A: FormMapDefinition = {
   id: "small-claims/15A",
   court: "small-claims",
@@ -42,7 +76,7 @@ export const FORM_15A: FormMapDefinition = {
     sha256: "ece8a6c4328631a754bcf604dc50ffd43e122f85ccd7b83fed5e4eb03b8eb353",
     fetched: "2026-12-10",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     // ---- Page 1: the court and the parties
     ...each(["Claim Number page 1", "Claim Number page 2", "Claim Number page 3", "Claim Number page 4", "Claim Number page 5"], claimNumber),
     "Small Claims Court's name": courtOfficeNameBox(FORM_BOX_WHY.courtOfficeNotHeld),
@@ -94,5 +128,5 @@ export const FORM_15A: FormMapDefinition = {
       "Signature of Commissioner (or as may be)_1", "Signature of Deponent_1", "Signature of Commissioner (or as may be)_2", "Signature of Deponent_2",
       "Signature of Commissioner (or as may be)_3", "Signature of Deponent_3",
     ], blank(FORM_BOX_WHY.signedByHand)),
-  },
+  }),
 };
