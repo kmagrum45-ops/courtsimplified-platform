@@ -5,7 +5,7 @@
  *
  * Shown on page 1 under the question bank's whom-is-it-against question (sc-own-claim-against) once the person being
  * sued answers someone else, or both (factRegistry.ts OWN_CLAIM_AGAINST_OTHER, the one reader of that answer's words):
- * person or company, the name, and the address. Each is saved as a page 1 answer under the ids Form 10A reads
+ * person or company, the name, another name it uses, the address, the phone and the email (round of 15 Dec 2026, B6). Each is saved as a page 1 answer under the ids Form 10A reads
  * (form10A.ts OWN_CLAIM_PARTY_ID, the one owner of the ids), so it fills the form's "Defendant by Defendant's Claim" boxes
  * with no reader of its own. None is required: an empty box stays blank on the form and says to fill it in by hand.
  * A name the story gives is offered above the boxes first (ownClaimPartyFromStory), saved only on Yes.
@@ -13,15 +13,17 @@
  * This party is not a party to the case (it is not sued in it), so it is not in the Parties step's record; the labels are
  * the Parties step's own (flowCopy.ts PARTY_DETAIL_LABELS). No model is involved. States no law.
  */
-import { OWN_CLAIM_PARTY_HEADING, OWN_CLAIM_PARTY_HINT, PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PERSON_OR_COMPANY, OWN_CLAIM_PARTY_OFFER } from "../../../src/lib/case-system/copy/flowCopy";
+import { ALSO_KNOWN_AS_LABEL, OWN_CLAIM_PARTY_HEADING, OWN_CLAIM_PARTY_HINT, PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PERSON_OR_COMPANY, OWN_CLAIM_PARTY_OFFER } from "../../../src/lib/case-system/copy/flowCopy";
 import { storyNoteWithoutQuote } from "../../../src/lib/case-system/flow/storyNotes";
 import type { OwnClaimPartyOffer } from "../../../src/lib/case-system/parties/ownClaimParty";
 import { UseSuggestion } from "../../_components/UseSuggestion";
 import { OWN_CLAIM_PARTY_ID } from "../../../src/lib/case-system/forms/maps/form10A";
 import { afterPointer } from "../../_components/afterPointer";
 
-type Detail = "companyName" | "firstName" | "lastName" | "street" | "city" | "province" | "postalCode";
+type Detail = "companyName" | "firstName" | "lastName" | "alsoKnownAs" | "street" | "city" | "province" | "postalCode" | "phone" | "email";
 const ADDRESS: readonly Detail[] = ["street", "city", "province", "postalCode"];
+/** Optional, as on the Parties step (round of 15 Dec 2026, B5 and B6: the other name, then the phone and email). */
+const CONTACT: readonly Detail[] = ["phone", "email"];
 /** The answer id one detail is saved under. */
 export const ownClaimPartyId = (detail: Detail | "kind") => `${OWN_CLAIM_PARTY_ID}${detail}`;
 
@@ -45,8 +47,8 @@ export function OwnClaimPartyBoxes({ valueOf, type, box, fromStory }: {
     const value = valueOf(id);
     return (
       <label key={detail} className="mt-2 block text-sm">
-        <span className="text-[#16302b]">{PARTY_DETAIL_LABELS[detail]}</span>
-        <input type="text" data-testid={`own-claim-party-${detail}`} value={value} onChange={(event) => type(id, event.target.value)} onBlur={() => afterPointer(() => type(id, value, true))} className={box} />
+        <span className="text-[#16302b]">{detail === "alsoKnownAs" ? ALSO_KNOWN_AS_LABEL.other : PARTY_DETAIL_LABELS[detail]}</span>{detail === "alsoKnownAs" ? <span className="text-[#4d675f]">{ALSO_KNOWN_AS_LABEL.ifAny}</span> : CONTACT.includes(detail) ? <span className="text-[#4d675f]"> (if you have it)</span> : null}
+        <input type={detail === "email" ? "email" : "text"} data-testid={`own-claim-party-${detail}`} value={value} onChange={(event) => type(id, event.target.value)} onBlur={() => afterPointer(() => type(id, value, true))} className={box} />
       </label>
     );
   };
@@ -67,7 +69,9 @@ export function OwnClaimPartyBoxes({ valueOf, type, box, fromStory }: {
         ))}
       </div>
       {names.map(input)}
+      {kind ? input("alsoKnownAs") : null}
       {ADDRESS.map(input)}
+      {CONTACT.map(input)}
     </div>
   );
 }

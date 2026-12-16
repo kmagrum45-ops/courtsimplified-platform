@@ -998,6 +998,8 @@ async function main() {
   const BOX_OF_DETAIL: Record<string, string> = {
     companyName: "Last name, or name of company - Defendant", lastName: "Last name, or name of company - Defendant", firstName: "First name - Defendant",
     street: "Address (street number, apt., unit) - Defendant", city: "City/Town - Defendant", province: "Province - Defendant", postalCode: "Postal code - Defendant",
+    // Round of 15 Dec 2026, B5 and B6: its other name, phone and email, like the other parties'.
+    alsoKnownAs: "Also known as - Defendant", phone: "Phone Number - Defendant", email: "Email address - Defendant",
   };
   /** The details a component asks for the someone else, from its `type Detail = ...` line; [] when it does not save under OWN_CLAIM_PARTY_ID. */
   const askedDetails = (source: string): string[] => {
@@ -1020,7 +1022,11 @@ async function main() {
   const boxesSource = readFileSync("app/builder/_flow/OwnClaimPartyBoxes.tsx", "utf8");
   await check("10. page 1's someone-else boxes save under Form 10A's ids, and every detail they ask fills its Defendant box", () => {
     const details = askedDetails(boxesSource);
-    for (const needed of ["companyName", "firstName", "lastName", "street", "city", "province", "postalCode"]) assert.ok(details.includes(needed), `asks ${needed}`);
+    for (const needed of ["companyName", "firstName", "lastName", "street", "city", "province", "postalCode", "alsoKnownAs", "phone", "email"]) assert.ok(details.includes(needed), `asks ${needed}`);
+    // Drawn, not only declared (B6: the phone and email boxes, and the other name, are on the page).
+    assert.match(boxesSource, /const CONTACT: readonly Detail\[\] = \["phone", "email"\];/, "the phone and email are the boxes' contact details");
+    assert.match(boxesSource, /\{CONTACT\.map\(input\)\}/, "the phone and email boxes are drawn");
+    assert.match(boxesSource, /input\("alsoKnownAs"\)/, "the other name box is drawn");
     assert.deepEqual(partyBoxProblems(details), []);
     assert.match(readFileSync("app/builder/_flow/CaseQuestions.tsx", "utf8"), /OWN_CLAIM_AGAINST_OTHER\.test\(value\) \? <OwnClaimPartyBoxes /, "page 1 shows the boxes after someone else or both");
   });
