@@ -259,3 +259,56 @@ test("dates live: the case's deadlines soonest first, on Your next step and the 
   }
   expect(failed, "every deadline still to come is listed soonest first").toEqual([]);
 });
+
+/**
+ * No step chosen (owner, 16 Dec 2026): the Forms tab's "Missing information" is never blank. It says "Choose your step to
+ * see which form boxes are missing", its first words the link to the Overview's step. A saved case with its situation
+ * confirmed and no step: before the fix the panel was not drawn at all. No model is called.
+ */
+test("dates live: the Forms tab with no step chosen says to choose the step", async ({ page }, info) => {
+  test.setTimeout(240_000);
+  const outDir = info.outputPath("");
+  fs.mkdirSync(outDir, { recursive: true });
+  const userId = await authenticateRealTestUser(page, { realCases: true });
+  const failed: string[] = [];
+  const seen: Record<string, string> = {};
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
+    refuseProduction(url);
+    const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY as string, { auth: { persistSession: false, autoRefreshToken: false } });
+    const caseId = crypto.randomUUID();
+    const revision = crypto.randomUUID();
+    const { error } = await admin.from("cases").insert({
+      id: caseId, user_id: userId, court_path: "small-claims", title: "Dates live no step case", status: "active", current_stage: "responding",
+      master_result: {
+        courtPath: "small-claims", province: "Ontario",
+        intakeCheckpoint: { version: 1, courtPath: "small-claims", flowId: caseId, revision, sections: {
+          situation: { record: { where: "served", court: "small-claims" } },
+          builder: { initialAnswers: { "sc-date-claim-issued": "2026-11-01" } },
+        } },
+        workflowStatus: { intakeCompleted: true, intakeReview: { version: 1, reviewedRevision: revision, confirmedRevision: revision } },
+      },
+    });
+    if (error) throw new Error(`could not seed the case: ${error.message}`);
+    await page.goto(`/cases/${caseId}/forms`);
+    const tick = page.getByTestId("acknowledgement-checkbox");
+    if (await tick.waitFor({ state: "visible", timeout: 20_000 }).then(() => true, () => false)) {
+      await tick.check();
+      await page.getByTestId("acknowledgement-continue").click();
+    }
+    const panel = page.getByTestId("forms-missing-no-step");
+    const shown = await panel.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false);
+    seen["Missing information"] = shown ? (await panel.innerText()).replace(/\s+/g, " ").trim() : `not shown (gate: ${await page.getByTestId("case-intake-gate").isVisible().catch(() => false)})`;
+    const href = shown ? (await panel.locator("a").first().getAttribute("href")) ?? "" : "";
+    seen["Link"] = href || "none";
+    await page.screenshot({ path: `${outDir}/dates-no-step-forms.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+    if (!shown) failed.push(`"Missing information" says nothing with no step chosen (${seen["Missing information"]})`);
+    else if (seen["Missing information"] !== "Choose your step to see which form boxes are missing.") failed.push(`its words are not the owner's (${seen["Missing information"]})`);
+    if (shown && href !== `/cases/${caseId}#next-heading`) failed.push(`"Choose your step" does not link to the step (${href})`);
+  } finally {
+    const row = Object.entries(seen).map(([key, value]) => `${key}: ${value}`).join("; ").replace(/\|/g, "/");
+    fs.writeFileSync(`${outDir}/dates-no-step.md`, `| small-claims, being sued, no step chosen | Forms tab [image](dates-no-step-forms.jpg) | ${row.slice(0, 600)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);
+    await deleteHarnessUser(userId).catch(() => {});
+  }
+  expect(failed, "with no step chosen, the Forms tab says to choose it").toEqual([]);
+});
