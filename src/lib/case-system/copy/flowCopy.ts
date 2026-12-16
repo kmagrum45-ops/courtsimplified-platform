@@ -115,6 +115,8 @@ export const STORY_DATE_RIGHT_LINK = "Your case, together";
 export const OWN_NAME_LABEL = "Your name";
 export const OWN_DETAIL_LABELS = { street: "Your street address", city: "Your city or town", province: "Your province", postalCode: "Your postal code", phone: "Your phone number", email: "Your email address" } as const;
 /** A filled form's empty boxes that only some people fill (FilledForm.tsx). */
+/** A filled form, or the Forms tab's "Missing information" for the step's forms, with no box missing (FilledForm.tsx, FormBlanks.tsx). */
+export const ALL_BOXES_FILLED = "Every box the site fills is filled from your case.";
 export const OPTIONAL_BOXES_EMPTY = (count: number) => (count === 1 ? "1 box is only for some people and is empty" : `${count} boxes are only for some people and are empty`);
 export const OPTIONAL_BOXES_INTRO = "Add these only if you have them.";
 /**

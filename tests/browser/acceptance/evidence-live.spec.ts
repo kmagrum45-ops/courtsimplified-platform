@@ -462,6 +462,32 @@ for (const story of STORIES) {
           await page.screenshot({ path: `${outDir}/evidence-${story.id}-claim-number-forms.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
         }
       }
+      // (B8) The Forms tab's "Missing information" is the forms' real blanks: for each form it covers (data-forms), exactly what
+      // that form, opened from the same tab, says is missing; never the old "nothing flagged" line.
+      {
+        await page.goto(`/cases/${caseId}/forms`);
+        await passNotice(page);
+        const panel = page.locator('[data-testid="forms-missing"]').first();
+        const drawn = await panel.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false);
+        if (/No missing form information/i.test(await page.locator("body").innerText().catch(() => ""))) failed.push('the Forms tab still says "No missing form information is currently flagged"');
+        const covered = drawn ? ((await panel.getAttribute("data-forms").catch(() => "")) ?? "").split(" ").filter(Boolean) : [];
+        if (!covered.length) failed.push("the Forms tab draws no Missing information for the step's forms");
+        const said: string[] = [];
+        for (const form of covered) {
+          const listed = await page.locator(`[data-testid="forms-missing-box"][data-form="${form}"]`).evaluateAll((rows) => rows.map((row) => row.getAttribute("data-what") ?? ""));
+          const button = page.locator(`[data-testid="fill-from-case"][data-form="small-claims/${form}"] [data-testid="fill-from-case-button"]:visible`).first();
+          if (!(await button.waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false))) { failed.push(`Missing information covers Form ${form}, but the tab offers no filled Form ${form}`); continue; }
+          await button.click();
+          const opened = page.locator(`[data-testid="forms-tab-filled"][data-form="small-claims/${form}"]:visible`).first();
+          if (!(await opened.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false))) { failed.push(`Form ${form} did not open`); continue; }
+          const boxes = [...new Set(await opened.locator('[data-testid="form-box"][data-state="missing"]').evaluateAll((rows) => rows.map((row) => row.getAttribute("data-what") ?? "")))];
+          said.push(`${form}: list [${listed.join("; ") || "none"}], form [${boxes.join("; ") || "none"}]`);
+          if (JSON.stringify([...listed].sort()) !== JSON.stringify([...boxes].sort())) failed.push(`Missing information for Form ${form} (${listed.join("; ") || "none"}) is not what the filled form says is missing (${boxes.join("; ") || "none"})`);
+          await button.click();
+        }
+        seen["Forms tab missing information"] = said.join(" | ") || (drawn ? "covers no form" : "not drawn");
+        await page.screenshot({ path: `${outDir}/evidence-${story.id}-forms-missing.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+      }
     } finally {
       const row = Object.entries(seen).map(([key, value]) => `${key}: ${value}`).join("; ").replace(/\|/g, "/");
       fs.writeFileSync(`${outDir}/evidence-${story.id}.md`, `| small-claims, ${story.id} (${story.side}), ${story.docs.length} PDFs uploaded on the Documents tab | Check my case file, ${story.draft} draft, Case file [review](evidence-${story.id}-review.jpg) [draft](evidence-${story.id}-draft.jpg) [case file](evidence-${story.id}-case-file.jpg) | ${row.slice(0, 3500)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);

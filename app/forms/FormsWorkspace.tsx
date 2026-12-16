@@ -54,6 +54,7 @@ import { useOfferChoices } from "../_components/offerChoiceSave";
 import { openCaseFromAddress } from "@/src/lib/case-system/openCase";
 import { officialFormCount, oneRowPerForm } from "@/src/lib/content-library/forms/formCount";
 import { FillFromCaseButton, FillFromCaseContext, useCaseFill } from "../_components/FillFromCase";
+import FormBlanks from "../_components/FormBlanks";
 import { builderHref } from "../cases/_components/CaseHomeContext";
 import SideNeeded, { startQuestionHref } from "../_components/SideNeeded";
 import { knownSideOf } from "@/src/lib/case-system/caseFile/caseFile";
@@ -115,7 +116,6 @@ type MasterResult = {
   completedForms?: unknown[];
   receivedForms?: unknown[];
   notNeededNow?: unknown[];
-  missingInformation?: unknown[];
   risksAndGaps?: unknown[];
   guidance?: unknown[];
   summary?: unknown;
@@ -150,7 +150,6 @@ type UnifiedFormSignals = {
   requiredLabels: string[];
   recommendedLabels: string[];
   completedLabels: string[];
-  missingInformation: string[];
   risksAndGaps: string[];
   guidance: string[];
 };
@@ -355,7 +354,6 @@ function extractUnifiedFormSignals(
     requiredLabels,
     recommendedLabels,
     completedLabels,
-    missingInformation: uniqueStrings(stringArray(masterResult?.missingInformation)),
     risksAndGaps: uniqueStrings(stringArray(masterResult?.risksAndGaps)),
     guidance: uniqueStrings(stringArray(masterResult?.guidance)),
   };
@@ -1151,27 +1149,8 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
           </div>
           ) : null}
 
-          <div className="rounded-3xl border border-[#d8e6df] bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-bold text-[#10231f]">
-              Missing information
-            </h2>
-            <div className="mt-4 space-y-2 text-sm">
-              {unifiedSignals.missingInformation.length ? (
-                unifiedSignals.missingInformation.slice(0, 6).map((item) => (
-                  <p
-                    key={item}
-                    className="rounded-2xl border border-[#d8e6df] bg-[#f8fcfa] px-4 py-3 text-[#4f685f]"
-                  >
-                    {item}
-                  </p>
-                ))
-              ) : (
-                <p className="rounded-2xl border border-[#d8e6df] bg-[#f8fcfa] px-4 py-3 text-[#4f685f]">
-                  No missing form information is currently flagged.
-                </p>
-              )}
-            </div>
-          </div>
+          {/* What the step's forms still need, read from the filler (FormBlanks.tsx; round of 15 Dec 2026, B8). */}
+          <FormBlanks fill={fill} court={path} numbers={leadForms.map((lead) => lead.number)} />
 
           <div className="rounded-3xl border border-[#d8e6df] bg-white p-6 shadow-sm">
             <h2 className="text-xl font-bold text-[#10231f]">To check before filing</h2>
