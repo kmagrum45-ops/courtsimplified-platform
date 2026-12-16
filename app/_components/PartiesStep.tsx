@@ -16,7 +16,7 @@
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { supabase } from "../../src/lib/supabase/client";
-import { CHILD_PARENT_NAME_HINT, PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PERSON_OR_COMPANY, RESULTS_VERIFIED } from "../../src/lib/case-system/copy/flowCopy";
+import { ALSO_KNOWN_AS_LABEL, CHILD_PARENT_NAME_HINT, PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PERSON_OR_COMPANY, RESULTS_VERIFIED } from "../../src/lib/case-system/copy/flowCopy";
 import { parentAsk } from "../../src/lib/case-system/results/scResults";
 import { PARTY_IS_MINOR_ANSWER, PARTY_IS_MINOR_OFFER } from "../../src/lib/case-system/caseFile/readingStated";
 import { storyNotesForPage } from "../../src/lib/case-system/flow/storyNotes";
@@ -44,6 +44,9 @@ import { storyPartyOffersOf } from "../../src/lib/case-system/parties/otherParty
 
 const LABELS: Record<PartyDetail, string> = PARTY_DETAIL_LABELS;
 const OPTIONAL: PartyDetail[] = ["secondName", "phone", "email", "repName", "repLso", "repStreet", "repCity", "repProvince", "repPostalCode", "repPhone", "repEmail"];
+
+/** A detail's label on this party's entry: another name in the party's own point of view (B5), the rest as everywhere. */
+const labelFor = (party: Party, detail: PartyDetail): string => (detail === "alsoKnownAs" ? (party.you ? ALSO_KNOWN_AS_LABEL.you : ALSO_KNOWN_AS_LABEL.other) : LABELS[detail]);
 
 const newId = () => `p-${Math.random().toString(36).slice(2, 10)}`;
 /** The answers the case holds (builder.initialAnswers), kept whole when one more is added. */
@@ -198,7 +201,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
     if (status === "known" && !typing) {
       return (
         <p key={key} data-testid="parties-detail-held" data-detail={detail} className="text-sm">
-          <span className="font-semibold">{LABELS[detail]}:</span> {party.details[detail]}{" "}
+          <span className="font-semibold">{labelFor(party, detail)}:</span> {party.details[detail]}{" "}
           <button type="button" data-testid="parties-detail-change" className="text-[#2f7d67] underline" onClick={() => {
             // Change opens the same box, pre-filled and typeable (boxView, "answered"): the answer stays held until the
             // person types another or empties the box and leaves it. It used to be taken away at once for a detail typed
@@ -221,10 +224,10 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
     const settledNote = status === "settled" || settledElsewhere ? boxView({ state: "unsure" }, drafts[key] ?? "").note : null;
     return (
       <label key={key} className="block text-sm" data-testid={typing ? "parties-detail-typing" : settledNote !== null || status === "settled" || settledElsewhere ? "parties-detail-unsure" : "parties-detail-ask"} data-detail={detail}>
-        <span className="font-semibold">{LABELS[detail]}</span>{optional ? <span className="text-[#4d675f]"> (if you have it)</span> : null}
+        <span className="font-semibold">{labelFor(party, detail)}</span>{optional ? <span className="text-[#4d675f]">{detail === "alsoKnownAs" ? ALSO_KNOWN_AS_LABEL.ifAny : " (if you have it)"}</span> : null}
         {settledNote ? <span className="ml-1 text-[#4d675f]" data-testid="not-answered-yet" data-detail={detail}>{settledNote}</span> : null}
         <span className="mt-1 flex flex-wrap gap-2">
-          <input type={detail.toLowerCase().includes("email") ? "email" : "text"} aria-label={`${sideWord(party)}${party.you ? " (you)" : ""}: ${LABELS[detail]}`} data-testid={`parties-input-${detail}`} className="min-w-0 flex-[1_1_14rem] rounded border p-2" value={drafts[key] ?? (typing ? party.details[detail] ?? "" : "")} onChange={(event) => { const value = event.target.value; setDrafts((current) => ({ ...current, [key]: value })); setTypedHere((current) => (current[key] ? current : { ...current, [key]: true })); }}
+          <input type={detail.toLowerCase().includes("email") ? "email" : "text"} aria-label={`${sideWord(party)}${party.you ? " (you)" : ""}: ${labelFor(party, detail)}`} data-testid={`parties-input-${detail}`} className="min-w-0 flex-[1_1_14rem] rounded border p-2" value={drafts[key] ?? (typing ? party.details[detail] ?? "" : "")} onChange={(event) => { const value = event.target.value; setDrafts((current) => ({ ...current, [key]: value })); setTypedHere((current) => (current[key] ? current : { ...current, [key]: true })); }}
             onBlur={() => afterPointer(() => (() => {
               const draft = drafts[key];
               if (draft === undefined) return;
@@ -299,6 +302,8 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
               </div>
             ) : null}
             {(party.kind === "company" ? (["companyName"] as PartyDetail[]) : party.kind === "person" ? (["firstName", "lastName"] as PartyDetail[]) : []).map((detail) => (asked.includes(detail) || detailStatus(party, detail) !== "ask" ? box(party, detail) : null))}
+            {/* Another name the party uses, for every party once its kind is known (B5: "Ruiz Landscaping" had nowhere to go). */}
+            {party.kind ? box(party, "alsoKnownAs", true) : null}
             {(["street", "city", "province", "postalCode"] as PartyDetail[]).map((detail) => box(party, detail))}
             {party.you && emailOffer && own.length === 0 ? (
               <UseSuggestion key={ACCOUNT_OFFER_KEY} offer={{ key: ACCOUNT_OFFER_KEY, fact: null, recordedBy: "screen" }} testId="parties-account-yes" noTestId="parties-account-no" yesNoOnly what={`${LABELS.email}: ${emailOffer}`} note={FROM_YOUR_ACCOUNT}

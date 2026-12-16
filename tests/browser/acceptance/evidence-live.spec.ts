@@ -78,6 +78,8 @@ type Story = {
   courtOffice?: string;
   /** (B3) Her answer to page 1's "why you disagree" (the owner's Chrome test: T2 answered it and 9A's box stayed blank). */
   disagree?: string;
+  /** (B5) Her business name, typed on the Parties step (the owner's Chrome test: "Ruiz Landscaping" had nowhere to go). */
+  businessName?: string;
 };
 
 const STORIES: Story[] = [
@@ -106,6 +108,7 @@ const STORIES: Story[] = [
     draftSection: "What you have to show it",
     kind: "sc-claim-contractor-poor-or-incomplete-work",
     courtOffice: "London",
+    businessName: "TEST Ruiz Landscaping",
     disagree: "The patio cracked because of the concrete mix from TEST Stoneline Concrete Ltd., not because of how we built it.",
     claimPaper: { name: "TEST-C1-plaintiffs-claim.pdf", line: "ONTARIO Superior Court of Justice. Plaintiff's Claim, Form 7A. Claim No. TEST-SC-26-0822. London Small Claims Court.", number: "TEST-SC-26-0822" },
   },
@@ -328,6 +331,29 @@ for (const story of STORIES) {
           }
           seen["Claim number saved"] = savedAnswers[CLAIM_NUMBER_QUESTION] === paper.number ? paper.number : `not saved (saved answers: ${Object.keys(savedAnswers).join(", ") || "none"})`;
           if (savedAnswers[CLAIM_NUMBER_QUESTION] !== paper.number) failed.push(`"Yes" did not save the claim number (${seen["Claim number saved"]})`);
+          // (B5) Her business name, typed on the Parties step (page 1) as a person does: "Ruiz Landscaping" had nowhere to go.
+          if (story.businessName) {
+            await page.goto(pageOneHref({ caseId, flowId: null }, "parties"));
+            await passNotice(page);
+            const kind = page.locator("[data-testid=parties-party][data-party=you] [data-testid=parties-kind-person]").first();
+            if (await kind.isVisible().catch(() => false)) { await kind.click(); await page.waitForTimeout(600); }
+            const box = page.locator('input[data-testid="parties-input-alsoKnownAs"][aria-label*="(you):"]').first();
+            if (!(await box.waitFor({ state: "visible", timeout: 60_000 }).then(() => true, () => false))) failed.push("the Parties step has no business name box for her");
+            else {
+              seen["Business name box"] = flat(await box.locator("xpath=ancestor::label[1]").innerText().catch(() => ""));
+              await box.fill(story.businessName);
+              await box.press("Tab");
+              let held = "";
+              for (let tries = 0; tries < 20 && held !== story.businessName; tries++) {
+                const { data } = await admin.from("cases").select("master_result").eq("id", caseId).single();
+                const list = ((data?.master_result as { intakeCheckpoint?: { sections?: { caseFile?: { parties?: { list?: { you?: boolean; details?: Record<string, string> }[] } } } } } | null)?.intakeCheckpoint?.sections?.caseFile?.parties?.list) ?? [];
+                held = list.find((party) => party.you)?.details?.alsoKnownAs ?? "";
+                if (held !== story.businessName) await page.waitForTimeout(1_000);
+              }
+              seen["Business name saved"] = held || "not saved";
+              if (held !== story.businessName) failed.push(`her business name was not saved (${held || "nothing"})`);
+            }
+          }
           // The forms she files, opened on the Forms tab as a person opens them; 10A only when it is offered (her own claim).
           await page.goto(`/cases/${caseId}/forms`);
           await passNotice(page);
@@ -354,6 +380,12 @@ for (const story of STORIES) {
               const office = flat(await opened.locator('[data-testid="form-box"][data-box="Name of Small Claims Court"], [data-testid="form-box"][data-box="Small Claims Court"]').first().innerText({ timeout: 5_000 }).catch(() => ""));
               shown.push(`${form} court office: ${office || "nothing"}`);
               if (!office.includes(story.courtOffice) || /not held/i.test(office)) failed.push(`Form ${form}'s court office box shows "${office || "nothing"}", not ${story.courtOffice}`);
+            }
+            // (B5) Her business name in Form 9A's "Defendant also known as".
+            if (form === "9A" && story.businessName) {
+              const aka = flat(await opened.locator('[data-testid="form-box"][data-box="Defendant also known as"]').first().innerText({ timeout: 5_000 }).catch(() => ""));
+              seen["9A Defendant also known as"] = aka || "nothing";
+              if (!aka.includes(story.businessName)) failed.push(`Form 9A's "Defendant also known as" shows "${aka || "nothing"}", not ${story.businessName}`);
             }
             // (B3) Form 9A: why she disagrees is her answer, and no box holds the question she asked in her story.
             if (form === "9A" && story.disagree) {

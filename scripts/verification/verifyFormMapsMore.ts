@@ -154,7 +154,7 @@ import { fillForm, pdfValues, type BoxValue, type FormMapDefinition, type FormCo
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { fitValue } from "../../src/lib/case-system/forms/textFit";
 import { fillOfficialPdf, officialPdfBytes, pdfBoxes } from "../../src/lib/case-system/forms/officialPdf";
-import type { PartiesRecord } from "../../src/lib/case-system/parties/parties";
+import { PARTY_DETAILS, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { siteQuestions } from "../../src/lib/case-system/siteQuestions";
 import { sourcedAnswerListText } from "../../app/builder/_components/sourcedAnswers";
@@ -1410,6 +1410,23 @@ async function main() {
     const sworn = ["Facts that show why the court should change the order/agreement", "Your circumstances and the childs circumstances that support this request", "Child support owed to recipient (0.00)", "Yes 1", "No 1", "Today", "Before today"];
     const results = fillForm(FAMILY_FORM_15, formContextOf(FAMILY_APPLICANT)).filter((item) => sworn.includes(item.box));
     assert.deepEqual([results.length, results.filter((item) => item.state === "filled").length], [sworn.length, 0]);
+  });
+
+  // 22. Round of 15 Dec 2026, B5: Form 10A said to add "Also known as" in The parties, and the Parties step had no such box.
+  // Every party detail a form box sends the person to The parties for is a detail that step draws (PartiesStep.tsx: a
+  // `box(party, "<detail>"` call, or a detail list mapped through `box(party, detail`, or the optional list).
+  await check("22. every party detail a form box says to add in The parties is asked on the Parties step (\"Also known as\" included)", () => {
+    const wanted = new Map<string, string[]>();
+    for (const map of FORM_MAPS) for (const entry of Object.values(map.boxes)) {
+      if (entry.kind !== "fill" || entry.missing.addAt !== "parties") continue;
+      const detail = entry.fact.split("|")[0].trim().split(".").pop() ?? "";
+      if ((PARTY_DETAILS as readonly string[]).includes(detail)) wanted.set(detail, [...(wanted.get(detail) ?? []), map.id]);
+    }
+    const step = readFileSync("app/_components/PartiesStep.tsx", "utf8");
+    const drawn = new Set<string>([...step.matchAll(/box\(party, "(\w+)"/g)].map((found) => found[1]));
+    for (const line of step.split("\n")) if (/box\(party, detail|const OPTIONAL\b/.test(line)) for (const found of line.matchAll(/"(\w+)"/g)) drawn.add(found[1]);
+    assert.ok(wanted.has("alsoKnownAs") && wanted.size >= 15, `only ${wanted.size} party details read from the maps`);
+    assert.deepEqual([...wanted.keys()].filter((detail) => !drawn.has(detail)).map((detail) => `${detail} (${[...new Set(wanted.get(detail))].join(", ")})`), [], "a form says to add it in The parties, and the Parties step does not ask it");
   });
 
   if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
