@@ -89,6 +89,8 @@ type Story = {
   businessName?: string;
   /** (B6) Her own claim is against someone else (the owner's Chrome test: T2's against Stoneline), whose phone and email she types on page 1. */
   ownClaimAgainst?: { name: string; phone: string; email: string };
+  /** (owner, 16 Dec 2026) The one suing her, as the story names them: the Parties step's other side, never the someone else. */
+  suedBy?: string;
 };
 
 const STORIES: Story[] = [
@@ -119,6 +121,7 @@ const STORIES: Story[] = [
     courtOffice: "London",
     businessName: "TEST Ruiz Landscaping",
     ownClaimAgainst: { name: "TEST Stoneline Concrete Ltd.", phone: "519-555-0177", email: "claims@stoneline.example" },
+    suedBy: "Grace Holt",
     disagree: "The patio cracked because of the concrete mix from TEST Stoneline Concrete Ltd., not because of how we built it.",
     claimPaper: { name: "TEST-C1-plaintiffs-claim.pdf", line: "ONTARIO Superior Court of Justice. Plaintiff's Claim, Form 7A. Claim No. TEST-SC-26-0822. London Small Claims Court.", number: "TEST-SC-26-0822" },
   },
@@ -351,6 +354,16 @@ for (const story of STORIES) {
           if (story.businessName) {
             await page.goto(pageOneHref({ caseId, flowId: null }, "parties"));
             await passNotice(page);
+            // (owner, 16 Dec 2026) The other side offered is the one suing her (Grace Holt), never the someone else of her own
+            // claim: page 1 offered "TEST Stoneline Concrete Ltd." as Plaintiff 1.
+            if (story.suedBy && story.ownClaimAgainst) {
+              await page.locator("[data-testid=parties-party]").first().waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
+              const others = flat((await page.locator('[data-testid=parties-party]:not([data-party=you]), [data-testid=parties-story-others]').allInnerTexts().catch(() => [] as string[])).join(" | "));
+              seen["Parties step, the other side"] = others || "nothing shown";
+              const someoneElse = story.ownClaimAgainst.name.replace(/^TEST\s+/, "").split(/\s+/)[0];
+              if (others.includes(someoneElse)) failed.push(`the Parties step offers ${someoneElse} as the other side (${others.slice(0, 300)})`);
+              if (!others.includes(story.suedBy)) failed.push(`the Parties step does not show ${story.suedBy} as the other side (${others.slice(0, 300)})`);
+            }
             const kind = page.locator("[data-testid=parties-party][data-party=you] [data-testid=parties-kind-person]").first();
             if (await kind.isVisible().catch(() => false)) { await kind.click(); await page.waitForTimeout(600); }
             const box = page.locator('input[data-testid="parties-input-alsoKnownAs"][aria-label*="(you):"]').first();

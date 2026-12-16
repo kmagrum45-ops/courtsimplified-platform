@@ -129,7 +129,11 @@ export function offeredAmount(story: string, reading: readonly ReadingFact[], op
 function smallClaimsOtherSideIn(words: string): StoryOffer | null {
   const business = businessOtherSideIn(words);
   if (business && fitsFactType("otherParty", business.value).ok) return { value: business.value, quote: business.quote, from: "story" };
+  // The one the story says is suing them, before anyone else it names (site owner, 16 Dec 2026: T2's concrete supplier was
+  // offered as Plaintiff 1; businessOtherSideIn no longer takes a business the story does not name as suing them).
   const people = namesInStory(words).filter((person) => person.role !== "you");
+  const suing = people.find((person) => person.role === "suing");
+  if (suing && fitsFactType("otherParty", suing.name).ok) return { value: suing.name, quote: sentences(words).find((line) => line.includes(suing.name)) ?? suing.name, from: "story" };
   if (people.length !== 1 || !fitsFactType("otherParty", people[0].name).ok) return null;
   const name = people[0].name;
   return { value: name, quote: sentences(words).find((line) => line.includes(name)) ?? name, from: "story" };

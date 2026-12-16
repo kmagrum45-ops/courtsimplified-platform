@@ -19,6 +19,7 @@ import { locationOf } from "../intakeStory";
 import { otherPartyOf } from "../caseFile/otherParty";
 import { offeredOtherParty, readingFactsOf } from "../caseFile/storyOffers";
 import { readingOfSections, storyReadOf, withStoryStated } from "../flow/storyStated";
+import { heldOwnClaimPartyName, sameParty } from "./ownClaimParty";
 import { partyOfOffer, storyPartyOffers, type Party, type PartiesRecord, type PartyDetail, type PartyOffer } from "./parties";
 
 const object = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
@@ -36,9 +37,15 @@ export function namedOtherParty(file: CaseFile, sections: Record<string, unknown
   // The reading's checked name through the one owner of what the story states (flow/storyStated.ts storyReadOf over the
   // record withStoryStated builds), never the reading read here directly (site owner, 8 Dec 2026, answer 1;
   // test:one-decider source-read). otherParty is the reading's only (READING_ONLY_FACTS): no rules reader under it.
-  const read = signedIn ? storyReadOf(withStoryStated(file, { story, reading: readingOfSections(sections, story), signedIn })).otherParty : undefined;
+  const readAll = signedIn ? storyReadOf(withStoryStated(file, { story, reading: readingOfSections(sections, story), signedIn })) : undefined;
+  const read = readAll?.otherParty;
   const stated = read && typeof read.value === "string" ? { value: read.value, quote: read.quote } : null;
-  return offeredOtherParty(story, readingFactsOf(sections, story), { court, stated });
+  const offered = offeredOtherParty(story, readingFactsOf(sections, story), { court, stated });
+  // Never the someone else of the person's own claim, saved on page 1 or read from the story (site owner, 16 Dec 2026: T2's
+  // concrete supplier, "TEST Stoneline Concrete Ltd.", was offered as Plaintiff 1). That party is only ever the someone
+  // else; the Parties step then asks for the other side's name.
+  const someoneElse = [heldOwnClaimPartyName(file), typeof readAll?.ownClaimParty?.value === "string" ? readAll.ownClaimParty.value : null].filter((name): name is string => Boolean(name && name.trim()));
+  return offered && someoneElse.some((name) => sameParty(name, offered.value)) ? null : offered;
 }
 
 type Read = { value: string; quote: string };

@@ -17,6 +17,11 @@
  *  5. The question that asks for the other party's kind and name is recognised as asking it (factsOfQuestion.ts), so the
  *     person is never asked what the case holds (owner's Chrome run, story 1: "individual contractor or a company, and what
  *     name appears on it?" after the story named the contractor).
+ *  6. The story's name, not yet confirmed: one suggestion on every page, from the one owner (otherPartySuggestion.ts).
+ *  7. The someone else is never the other side (site owner, 16 Dec 2026): the one suing the person ("I'm being sued by
+ *     NAME", "NAME is suing me") is offered, and told to the AI as the other side, before any business the story names; a
+ *     name saved or read as the own claim's someone else is never offered as a plaintiff or defendant (T2's page 1
+ *     offered its concrete supplier as Plaintiff 1).
  *
  * Failure it exists to catch: the same fact kept in many places that disagree (the 4 Dec 2026 list: 96 places, 10
  * disagreements; page 2 "Other party: not shown", the case page "Your ex", a question asking for a name already held).
@@ -31,7 +36,11 @@ import { otherPartyForAi, CARRIES as AI_CARRIES } from "../../src/lib/case-syste
 import { otherPartyOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { factOfAskedText } from "../../src/lib/case-system/caseFile/factsOfQuestion";
 import { withOfferAccepted, withOfferDeclined, withOfferUnsure, type Party } from "../../src/lib/case-system/parties/parties";
-import { otherPartySuggestionOf, partiesRecordOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
+import { namedOtherParty, otherPartySuggestionOf, partiesRecordOf, storyPartyOffersOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
+import { offeredOtherParty } from "../../src/lib/case-system/caseFile/storyOffers";
+import { otherSideIn } from "../../src/lib/case-system/caseFile/storyFacts";
+import { storyNames } from "../../src/lib/security/requestNames";
+import { OWN_CLAIM_PARTY_ID, ownClaimChoice } from "../../src/lib/case-system/forms/maps/form10A";
 import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
 import type { Slot } from "../../src/lib/case-system/caseFile/caseFile";
 
@@ -196,6 +205,41 @@ check("a question about the person's own side is not", factOfAskedText("Are you 
   check("6. the suggested name is tagged as the other party shown, and marked as the name alone", /whatAttrs=\{[^\n]*\{ "data-fact": "otherParty", "data-suggested": "yes", "data-party-name": "" \}/.test(code("app/_components/OtherPartySuggestion.tsx")) && !/"data-fact": "otherPartyAddress"/.test(code("app/_components/OtherPartySuggestion.tsx")));
   // The cross-page check reads the name from its own marked element (owner, 15 Dec 2026): every page that shows a held name marks it.
   check("6. every page that shows the held name marks the name alone (data-party-name)", ["app/builder/_flow/CaseTogether.tsx", "app/cases/_components/CaseFilePanel.tsx", "app/cases/[id]/case-file/page.tsx", "app/builder/_components/IntelligenceOverviewPanel.tsx"].every((file) => /"data-fact"?[:=]\s*"otherParty"[^\n]*data-party-name|data-fact="otherParty" data-party-name=""/.test(code(file))));
+}
+
+// 7. THE SOMEONE ELSE IS NEVER THE OTHER SIDE (site owner, 16 Dec 2026; places list docs/status/places/fix-story-party-roles.md).
+// T2's page 1 offered "TEST Stoneline Concrete Ltd." as Plaintiff 1: no reader knew "I'm being sued by NAME", so the first
+// business the story named, the concrete supplier, won. A party named only as someone else (the own claim's, saved on page 1
+// or read from the story) is never offered as a plaintiff or defendant; the one suing them is.
+{
+  const STORIES: [string, string, string][] = [
+    // [story, the one suing them, the someone else]
+    ["I'm being sued by TEST Grace Holt for $12,000 for a patio my company TEST Ruiz Landscaping built at her house in London. We finished the work in July and she paid the deposit by e-transfer. She says the patio cracked. The concrete came from TEST Stoneline Concrete Ltd. and their warranty letter says the mix was guaranteed. What do I do now?", "Grace Holt", "Stoneline"],
+    ["I'm being sued by Grace Whitfield for $12,000 for a patio my company Ruiz Landscaping built at her house in London. The concrete came from Stoneline Concrete Ltd. and their warranty letter says the mix was guaranteed.", "Grace Whitfield", "Stoneline"],
+    ["I run a small landscaping business, Ruiz Landscaping, it's just me. Grace Whitfield is suing me for $12,000 saying the patio I built in London cracked. The gravel base and the concrete were done by my subcontractor Stoneline Concrete Ltd., who gave a two year warranty on their work. I think if anyone owes her it's Stoneline, not me.", "Grace Whitfield", "Stoneline"],
+    ["I got sued by Pat Testclient over a kitchen I renovated. The cabinets came from Testcabinet Supply Inc. and they were the wrong size.", "Pat Testclient", "Testcabinet"],
+  ];
+  for (const [story, suing, someoneElse] of STORIES) {
+    const sc = offeredOtherParty(story, [], { court: "small-claims" });
+    const side = otherSideIn(story);
+    check(`7. "${story.slice(0, 40)}...": the other side offered is the one suing (${suing}), never ${someoneElse}`, sc?.value === suing && side?.value === suing && !`${sc?.value} ${side?.value}`.includes(someoneElse), JSON.stringify({ sc, side }));
+    const words = storyNames(story);
+    check(`7. "${story.slice(0, 40)}...": the AI is told ${suing} is the other side, never ${someoneElse}`, words[0] === suing && !words.some((name) => name.includes(someoneElse)), JSON.stringify(words));
+  }
+  check("7. self-test: a business the story names as suing them is still the other side", offeredOtherParty("I'm being sued by Testgoods Ltd. for $3,000 for a sofa I returned.", [], { court: "small-claims" })?.value.startsWith("Testgoods Ltd") === true, JSON.stringify(offeredOtherParty("I'm being sued by Testgoods Ltd. for $3,000 for a sofa I returned.", [], { court: "small-claims" })));
+  check("7. self-test: a claimant's business is unchanged", offeredOtherParty("I bought a used car from Testmotors Ltd. and the transmission failed a week later.", [], { court: "small-claims" })?.value === "Testmotors Ltd.");
+  // Held: the someone else saved on page 1, the story naming no one else, is never offered as the other side.
+  const SUPPLIER_ONLY = "I built a patio and the client says it cracked. The concrete came from Testcrete Concrete Ltd. and their warranty letter says the mix was guaranteed.";
+  const supplierFile = (answers: Record<string, string>) => caseFileOf({ version: 1, flowId: "someone-else", courtPath: "small-claims", revision: "r", sections: { story: { text: SUPPLIER_ONLY }, builder: { initialAnswers: { defendantsClaim: "Yes", "sc-own-claim-against": ownClaimChoice("someone-else"), ...answers } } } } as never);
+  check("7. self-test: with nothing saved, the story's only business is offered (the reader alone cannot tell)", namedOtherParty(supplierFile({}), undefined, false, "small-claims")?.value === "Testcrete Concrete Ltd.", JSON.stringify(namedOtherParty(supplierFile({}), undefined, false, "small-claims")));
+  const saved = supplierFile({ [`${OWN_CLAIM_PARTY_ID}kind`]: "company", [`${OWN_CLAIM_PARTY_ID}companyName`]: "Testcrete Concrete Ltd." });
+  check("7. the someone else saved on page 1 is never offered as the other side", namedOtherParty(saved, undefined, false, "small-claims") === null && otherPartySuggestionOf(saved, undefined, false) === null && !storyPartyOffersOf(saved, undefined, false).some((offer) => offer.party.startsWith("other") && offer.value.includes("Testcrete")), JSON.stringify(storyPartyOffersOf(saved, undefined, false)));
+  // Read: the checked reading names the supplier as the own claim's someone else, and (confused) as the other side too.
+  const QUOTE = "The concrete came from Testcrete Concrete Ltd. and their warranty letter says the mix was guaranteed.";
+  const read = (stated: unknown[]) => ({ story: { text: SUPPLIER_ONLY }, situation: { record: { where: "served", papers: "small-claims-7A", court: "small-claims", courtFrom: "papers" } }, home: { readFrom: SUPPLIER_ONLY, understood: { understanding: { stated, kinds: [] } } }, builder: { initialAnswers: { defendantsClaim: "Yes" } } });
+  const both = read([{ fact: "otherParty", value: "Testcrete Concrete Ltd.", quote: QUOTE }, { fact: "ownClaimParty", value: "Testcrete Concrete Ltd.", quote: QUOTE }]);
+  const bothFile = caseFileOf({ version: 1, flowId: "someone-else-read", courtPath: "small-claims", revision: "r", sections: both } as never);
+  check("7. the someone else the reading names is never offered as the other side", namedOtherParty(bothFile, both, true, "small-claims") === null && !storyPartyOffersOf(bothFile, both, true).some((offer) => offer.party.startsWith("other") && offer.value.includes("Testcrete")), JSON.stringify(namedOtherParty(bothFile, both, true, "small-claims")));
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : "\nAll other-party one-owner checks passed.");
