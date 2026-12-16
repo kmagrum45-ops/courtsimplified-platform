@@ -97,7 +97,7 @@ export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, e
 
   const row = (result: BoxResult) => (
     <li key={result.box} data-testid="form-box" data-box={result.box} data-state={result.state} data-what={result.state === "missing" ? result.what : undefined} className="text-sm">
-      <span className="font-semibold">{boxLabel(map.id, result.box)}: </span>
+      <span className="font-semibold">{boxLabel(map, result.box)}: </span>
       {result.state === "filled" ? <span data-testid="form-box-value">{typeof result.value === "boolean" ? (result.value ? "Ticked" : "Not ticked") : result.value}</span>
         : result.state === "missing" ? <span className="text-[#8a4b12]">Missing: {result.what}. <a data-testid="form-box-add" href={addHref(result.addAt, result.fact)} className="font-semibold underline">{addWords(result.addAt, result.fact)}</a></span>
         : result.state === "not-given" ? <a data-testid="form-box-add" href={addHref(result.addAt, result.fact)} className="underline">{addWords(result.addAt, result.fact)}</a>

@@ -80,6 +80,8 @@ export type FillBox = {
   optional?: true;
   /** When this box is not used for this case (a company has no first name): the reason, and the box stays blank. */
   blankWhen?: (ctx: FormContext) => string | null;
+  /** The heading printed above the box on the PDF, as printed: tells apart boxes sharing a label (boxLabel.ts; owner, 16 Dec 2026). */
+  section?: string;
 };
 
 export type BlankBox = {
@@ -94,6 +96,8 @@ export type BlankBox = {
    * owners (neededFacts in forms/maps/index.ts). Never filled from anywhere else meanwhile.
    */
   needsFact?: string;
+  /** The heading printed above the box on the PDF, as printed: tells apart boxes sharing a label (boxLabel.ts; owner, 16 Dec 2026). */
+  section?: string;
 };
 
 export type BoxEntry = FillBox | BlankBox;
