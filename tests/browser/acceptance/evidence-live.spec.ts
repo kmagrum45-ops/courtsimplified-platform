@@ -337,7 +337,10 @@ for (const story of STORIES) {
         await page.screenshot({ path: `${outDir}/evidence-${story.id}-claim-number.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
         if (!offered) failed.push(`page 1 does not offer the claim number ${paper.number} from the uploaded claim`);
         else {
-          if (/\.pdf/i.test(seen["Claim number offered on page 1"])) failed.push("the claim-number suggestion names a file");
+          // Her claim was uploaded with no label and no type: named in the owner's words with its file name, the one place a file
+          // name is shown with a suggestion (owner, 16 Dec 2026; it said "A document (what it is not given yet)").
+          if (!seen["Claim number offered on page 1"].includes(`an uploaded document not labelled yet (${paper.name})`)) failed.push(`the claim-number suggestion does not name her unlabelled claim "an uploaded document not labelled yet (${paper.name})"`);
+          if (/what it is not given yet/i.test(seen["Claim number offered on page 1"])) failed.push("the claim-number suggestion still says \"A document (what it is not given yet)\"");
           await offer.getByTestId("flow-claim-number-use").click();
           await expect(page.getByTestId(`flow-answer-${CLAIM_NUMBER_QUESTION}`)).toHaveValue(paper.number, { timeout: 30_000 }).catch(() => failed.push("\"Yes\" did not put the number in the box"));
           await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});

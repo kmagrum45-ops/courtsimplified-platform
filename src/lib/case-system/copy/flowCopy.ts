@@ -182,6 +182,11 @@ export const USE_STORY_WORDS = "Use these words";
 /** Under page 1's claim-number question: the numbers read from the person's own court papers (B2, 15 Dec 2026), each with the
  *  document it came from and the words it was read from; offered with the one control (UseSuggestion) until they say Yes. */
 export const CLAIM_NUMBER_FROM_DOCUMENTS = { from: "From your documents, not yet confirmed:", says: "it says" } as const;
+/**
+ * The document a claim number was read from, when the person has given it no label and no type (owner, 16 Dec 2026, the
+ * owner's words): its file name is shown HERE ONLY (the claim-number view, app/api/workspace/organisation/route.ts).
+ */
+export const UNLABELLED_UPLOAD_NAME = (fileName: string): string => `an uploaded document not labelled yet (${fileName})`;
 export const OWN_CLAIM_DEADLINE_PASSED = "That day has passed.";
 /** Asked once of the person being sued; only yes offers Form 10A. Both halves are the site owner's words (round of 10 Dec
  *  2026, Part 3.7: r. 10.01 (1) lets a defendant claim against the plaintiff, another person, or both). */
