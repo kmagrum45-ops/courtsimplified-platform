@@ -24,6 +24,7 @@ import { withTogetherLink } from "./TogetherLink";
 import { togetherHref } from "../../src/lib/case-system/flow/pageAddress";
 import { useIntakeRecovery } from "./IntakeRecovery";
 import { fillForm, type AddPlace, type BoxResult, type FormContext, type FormMapDefinition } from "../../src/lib/case-system/forms/formMap";
+import { FormNeedsReview } from "./FormNeedsReview";
 import { boxLabel } from "../../src/lib/case-system/forms/boxLabel";
 import { OPTIONAL_BOXES_EMPTY, OPTIONAL_BOXES_INTRO } from "../../src/lib/case-system/copy/flowCopy";
 import { FILE_DOWNLOAD_FAILED, saveFile } from "../../src/lib/case-workspace/fileFetch";
@@ -72,7 +73,7 @@ export function useFilledFormDownload(caseId: string | null) {
 
 type Extra = { form: string; copy: number; label: string; fileName: string; testId: string };
 
-export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, extra = [], testId }: {
+export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, extra = [], testId, reviewNote = true }: {
   map: FormMapDefinition;
   ctx: FormContext;
   caseId: string | null;
@@ -83,6 +84,8 @@ export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, e
   /** More downloads that belong with this form (Form 1A copies with Form 7A). */
   extra?: readonly Extra[];
   testId?: string;
+  /** The "Needs review" note at the top (FormNeedsReview); off only where the control above it already shows it. */
+  reviewNote?: boolean;
 }) {
   const { busy, error, download } = useFilledFormDownload(caseId);
   // The side is not known: no form is filled, and nobody is put in the plaintiff's box (round 11, row 111). The person
@@ -104,6 +107,7 @@ export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, e
 
   return (
     <section data-testid={testId ?? "filled-form"} data-form={map.id} className="space-y-3 rounded-xl border border-[#d8e6df] bg-white p-4">
+      {reviewNote ? <FormNeedsReview map={map} /> : null}
       <h2 className="text-lg font-semibold text-[#16302b]">Form {map.number}, {map.title}, filled from your case</h2>
       <p className="text-sm">{missing.length ? `${missing.length} box${missing.length === 1 ? "" : "es"} still need${missing.length === 1 ? "s" : ""} something from you (listed below).` : "Every box the site fills is filled from your case."}{" "}Check every box before you file it.</p>
       <div className="flex flex-wrap gap-2">
