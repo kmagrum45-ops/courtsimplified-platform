@@ -209,6 +209,9 @@ test("dates live: the case's deadlines soonest first, on Your next step and the 
         courtPath: "small-claims", province: "Ontario",
         intakeCheckpoint: { version: 1, courtPath: "small-claims", flowId: caseId, revision, sections: {
           situation: { record: { where: "served", court: "small-claims" } },
+          // The city page 1 always asks: without it page 2 draws nothing (builder/page.tsx: confirmedLocation; runs
+          // 49809681155, 49809686808 showed a blank page 2).
+          story: { text: "TEST I was served with a claim about a patio and filed my defence.", location: { province: "Ontario", city: "Toronto" } },
           builder: { initialAnswers: { defendantsClaim: "Yes", "sc-date-claim-issued": day(-40), "sc-date-defence-filed": day(-5), "sc-date-settlement-conference": day(60) } },
         } },
         workflowStatus: { intakeCompleted: true, intakeReview: { version: 1, reviewedRevision: revision, confirmedRevision: revision } },
