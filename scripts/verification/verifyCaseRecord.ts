@@ -22,14 +22,17 @@
  *     "I have not filed anything yet"; "which motion document set?" on the
  *     motion-to-change step), or a suggested step's answer kept unconfirmed;
  *   - a page or route going back to its own reading of these facts: the
- *     overview's stage, the drafts' story, family answers given after a save.
+ *     overview's stage, the drafts' story, family answers given after a save;
+ *   - a court day's time lost on a screen (round of 15 Dec 2026, C3): T2's
+ *     conference "1:30", then "1:30 p.m." after a Change, beside its day on the
+ *     Timeline, the Case file, "What we have so far" and the next-step card.
  *
  * COSTS NOTHING: pure functions and source reads.
  *
  * Run: npm run test:case-record
  */
 
-import { formatForPerson } from "../../src/lib/case-system/dates";
+import { formatForCourt, formatForPerson } from "../../src/lib/case-system/dates";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -44,7 +47,8 @@ import { stepNamedInStory, suggestedStageFor } from "../../src/lib/case-system/s
 import { caseStepFor, stepOfCase } from "../../src/lib/case-system/caseStep";
 import { practicalFor } from "../../src/lib/content-library/nextStepPractical";
 import { caseDateAnswers } from "../../src/lib/case-system/caseFile/stepDeadlines";
-import { caseFileTimes, oneMoment, sameMomentAs, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
+import { CASE_FILE_SECTION, caseFileTimes, oneMoment, sameMomentAs, slotText, withChange, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
+import { keyDateLines } from "../../app/cases/_components/keyDateLines";
 import { updateMasterResult } from "../../src/lib/case-system/updateCaseRecord";
 
 let failures = 0;
@@ -405,7 +409,7 @@ check("the form's starting values keep no copy of the claim type", !("confirmedC
 // ---- the pages read the record ------------------------------------------------
 const root = path.resolve(__dirname, "../..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
-check("1.3: the Timeline tab lists keyDatesOf and the Overview's card counts it; neither builds its own list or its own count", read("app/cases/[id]/timeline/page.tsx").includes("keyDatesOf(record)") && !/Object\.entries\(record\.dates\)/.test(read("app/cases/[id]/timeline/page.tsx")) && read("app/cases/[id]/page.tsx").includes("timelineCountWords({ keyDates: keyDatesOf(record).length") && !/steps? recorded/.test(read("app/cases/[id]/page.tsx")));
+check("1.3: the Timeline tab lists keyDatesOf and the Overview's card counts it; neither builds its own list or its own count", read("app/cases/[id]/timeline/page.tsx").includes("keyDateLines(record)") && read("app/cases/_components/keyDateLines.ts").includes("keyDatesOf(record)") && !/Object\.entries\(record\.dates\)/.test(read("app/cases/[id]/timeline/page.tsx")) && read("app/cases/[id]/page.tsx").includes("timelineCountWords({ keyDates: keyDatesOf(record).length") && !/steps? recorded/.test(read("app/cases/[id]/page.tsx")));
 const builder = read("app/builder/page.tsx");
 check("the builder takes filing facts from where intakes write documents", /filingFactsFromDocuments\(documentsOf\(/.test(builder));
 check("a re-save keeps the Forms answers and the guided answers", /"formApplicability"/.test(builder) && /"intakeAnswers"/.test(builder));
@@ -443,7 +447,7 @@ check(
 // family had none, because recording steps is Small Claims only.
 {
   const timeline = readFileSync(path.join(process.cwd(), "app/cases/[id]/timeline/page.tsx"), "utf8");
-  check("the timeline lists the case's key dates for every court, from the one record", /<KeyDates record=\{record\} courtPath=\{courtPath\} \/>/.test(timeline) && /keyDatesOf\(record\)/.test(timeline)); // the one record's dates, through keyDatesOf (Part 1.3)
+  check("the timeline lists the case's key dates for every court, from the one record", /<KeyDates record=\{record\} courtPath=\{courtPath\} \/>/.test(timeline) && /keyDateLines\(record\)/.test(timeline)); // keyDateLines (C3), which reads the one record's dates, through keyDatesOf (Part 1.3)
   check("the key dates are not limited to Small Claims", !/canRecord \? \(\s*<KeyDates/.test(timeline));
 }
 
@@ -534,6 +538,48 @@ async function raceCheck() {
     /saveWithFacts\(\s*supabase as unknown as CaseRecordClient,\s*\{ caseId, userId: user\.id, court \}/.test(read("app/api/cases/position/route.ts")) &&
       /export async function saveWithFacts[\s\S]*?updateMasterResult\(/.test(read("src/lib/case-system/caseFile/factSave.ts")),
   );
+}
+
+// C3 (round of 15 Dec 2026): "The settlement conference shows with its time wherever its date shows (Overview, Timeline,
+// Forms, Case file) ... The site keeps '1:30' as written; once the person confirms '1:30 p.m.' it shows that." T2's
+// conference, held from the story as "February 9, 2027 at 1:30"; then the step page's day saved; then a Change to "1:30 p.m.".
+{
+  const ID = "sc-date-settlement-conference";
+  const REV = "00000000-0000-4000-8000-000000000c33";
+  const t2 = (dateAnswers: Record<string, string>, changedTo?: string) => ({
+    courtPath: "small-claims", province: "Ontario",
+    intakeCheckpoint: { version: 1, courtPath: "small-claims", flowId: "00000000-0000-4000-8000-000000000c32", revision: REV, sections: {
+      situation: { record: { where: "served", court: "small-claims", stage: "defendant:awaiting-settlement-conference" } },
+      builder: { initialAnswers: { [ID]: "February 9, 2027 at 1:30" } },
+      ...(changedTo ? { [CASE_FILE_SECTION]: { changes: withChange({}, "conferenceDate", { state: "answered", value: changedTo }) } } : {}),
+    } },
+    workflowStatus: { intakeCompleted: true, intakeReview: { version: 1, reviewedRevision: REV, confirmedRevision: REV } }, guidanceInputRevision: REV,
+    position: { stepId: "defendant:awaiting-settlement-conference", dateAnswers, service: {} },
+  });
+  for (const [when, master, time] of [
+    ["as the story writes it", t2({}), "1:30"],
+    ["with the step page's day saved", t2({ [ID]: "2027-02-09" }), "1:30"],
+    ["after a Change to \"1:30 p.m.\"", t2({}, "February 9, 2027 at 1:30 p.m."), "1:30 p.m."],
+    ["after a Change to \"1:30 p.m.\", with the step page's day saved", t2({ [ID]: "2027-02-09" }, "February 9, 2027 at 1:30 p.m."), "1:30 p.m."],
+  ] as const) {
+    const shown = `Tuesday, February 9, 2027 at ${time}`;
+    const record = readCaseRecord(master, "small-claims");
+    const file = caseFileOfMaster(master, "small-claims");
+    check(`C3 ${when}: the record holds the day and "${time}"`, record.dates[ID]?.value === "2027-02-09" && record.dates[ID]?.time === time, JSON.stringify(record.dates[ID]));
+    check(`C3 ${when}: the Timeline and the Case file list "${shown}" (keyDateLines)`, keyDateLines(record).some((line) => line.id === ID && line.shown === shown), JSON.stringify(keyDateLines(record)));
+    check(`C3 ${when}: "What we have so far" shows "${shown}" (slotText)`, slotText(file.conferenceDate, formatForPerson) === shown, slotText(file.conferenceDate, formatForPerson));
+    check(`C3 ${when}: a court document writes "February 9, 2027 at ${time}", no weekday`, slotText(file.conferenceDate, formatForCourt) === `February 9, 2027 at ${time}`);
+    check(`C3 ${when}: the next-step card's held day, "${shown}" (caseFileTimes, dayWithTime)`, dayWithTime({ value: "2027-02-09", time: caseFileTimes({ [ID]: "2027-02-09" }, file)[ID] }, formatForPerson) === shown);
+  }
+  const stored = caseFileOfMaster(t2({}), "small-claims").conferenceDate;
+  check("C3: a caller asking for the stored value (iso => iso) gets the words as stored", slotText(stored, (iso) => iso) === "February 9, 2027 at 1:30");
+  check("C3: a day held in words with no time is shown in the screen format", slotText({ state: "answered", value: "February 9, 2027", confirmed: true }, formatForPerson) === "Tuesday, February 9, 2027");
+  check("C3: words that are more than a day stay as written", slotText({ state: "answered", value: "the trial on February 9, 2027", confirmed: true }, formatForPerson) === "the trial on February 9, 2027");
+  // The screens draw the owners, never their own day: the step card's held day, the Case file's list, the Timeline's list.
+  const panel = read("app/builder/_components/StageAnswerPanel.tsx");
+  check("C3: the next-step card's held day is dayWithTime with caseFileTimes", /dayWithTime\(\{ value: saved \|\| fromStory!\.value, time: file \? caseFileTimes\(\{ \[question\.id\]: saved \|\| fromStory!\.value \}, file\)\[question\.id\] : undefined \}, formatForPerson\)/.test(panel) && !/\{formatForPerson\(saved \|\| fromStory!\.value\)\}/.test(panel));
+  check("C3: the Case file tab and the Timeline draw keyDateLines", /keyDateLines\(record\)/.test(read("app/cases/[id]/case-file/page.tsx")) && /data-testid="case-file-key-dates"/.test(read("app/cases/[id]/case-file/page.tsx")) && /keyDateLines\(record\)/.test(read("app/cases/[id]/timeline/page.tsx")));
+  check("C3: no screen formats the record's key dates itself (keyDatesOf outside keyDateLines is a count only)", !/keyDatesOf\(record\)\.map/.test(read("app/cases/[id]/timeline/page.tsx")) && !/keyDatesOf\(/.test(read("app/cases/[id]/case-file/page.tsx")));
 }
 void raceCheck().then(() => {
   if (failures > 0) {

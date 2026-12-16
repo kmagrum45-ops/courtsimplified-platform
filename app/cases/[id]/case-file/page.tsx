@@ -29,6 +29,7 @@ import { shownCaseFileOfMaster } from "@/src/lib/case-system/flow/flowCaseFile";
 import { heldWordsOf } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { slotText, storyWordsOfFile } from "@/src/lib/case-system/caseFile/caseFile";
 import { formatForPerson, formatMomentForPerson } from "@/src/lib/case-system/dates";
+import { keyDateLines } from "../../_components/keyDateLines";
 import type { DecisionDetails } from "@/src/lib/case-workspace/courtDecision";
 
 import { getStageLabel } from "../../../builder/_components/builderTypes";
@@ -95,6 +96,7 @@ export default function CaseFileSection() {
   // story. It joined caseFileOfMaster with the shown file for who the other side is only (B0 answer 3, 8 Dec 2026), so an
   // amount the reading held showed on the Overview and not here.
   const file = shownCaseFileOfMaster(caseRecord.master_result, courtPath);
+  const keyDates = keyDateLines(record);
   // The other party from its one owner (#679); the two amounts from theirs (#684).
   const fileWords = (fact: "amount" | "wants") => (file[fact].state === "answered" && !file[fact].removed ? slotText(file[fact], (iso) => formatForPerson(iso)) : "");
   // What the person wants: the case file's (their answer, or the story's words with their note); an older intake's goal only
@@ -178,6 +180,16 @@ export default function CaseFileSection() {
           {/* The step is named once: above when it is the step picked, else here. */}
           {step && caseStageWords(caseRecord.master_result, caseRecord.court_path as StagePathway | null) !== step.title ? <p className="mt-1">Exact step: {step.userQuestion}</p> : null}
         </FileSection>
+
+        {/* The case's dates, each with its time when it was given with one, as the Timeline lists them (keyDateLines; round of
+            15 Dec 2026, C3: the conference's "1:30 p.m." was not on this page). */}
+        {keyDates.length ? (
+          <FileSection title="Key dates in your case">
+            <ul className="space-y-1" data-testid="case-file-key-dates">
+              {keyDates.map((line) => <li key={line.id} data-testid="case-file-key-date" data-date={line.date}><strong>{line.shown}</strong>: {line.label}</li>)}
+            </ul>
+          </FileSection>
+        ) : null}
 
         <FileSection title="Deadlines worked out from your dates">
           {counted.length && deadlines !== null ? (
