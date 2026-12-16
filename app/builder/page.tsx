@@ -98,6 +98,7 @@ import {
 } from "./_components/motionToChange";
 import { personAnswersOf, stageRecordedFromAnswers, suggestionForSide, type StageFromAnswers } from "./_components/stageFromAnswers";
 import StageAnswerPanel from "./_components/StageAnswerPanel";
+import UpcomingDeadlines from "../_components/UpcomingDeadlines";
 import { respondingDocumentDraft, respondingDocumentTitle, type RespondingDocumentIntake } from "../../src/lib/case-system/drafts/respondingDocumentDraft";
 import { sideWordOf } from "../../src/lib/case-system/caseFile/side";
 import { movingOnMotionToChange, originatingDocumentRecorded, respondingDocumentStillDue } from "./_components/respondingSide";
@@ -2003,6 +2004,9 @@ function BuilderPageContent() {
                 <TogetherHeading>{PAGE_HEADINGS.together}</TogetherHeading>
                 <WhatWeHave />
                 <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.next}</h3>
+                {/* Every deadline still to come, soonest first, from the saved case, as the Overview lists them (owner, 16 Dec 2026,
+                    part of C1: never the dates typed on this visit). */}
+                <UpcomingDeadlines master={recovery?.getSavedMaster() ?? null} courtPath={courtPath} />
                 {scV2Stage ? (
                   <StageAnswerPanel
                     courtPath={courtPath}
@@ -2266,7 +2270,9 @@ function BuilderPageContent() {
             />
             )}
 
-            {/* Civil and family: the stage's written overview first, then the exact step with its deadlines and rules. */}
+            {/* Civil and family: the case's deadlines still to come, soonest first, from the saved case, as the Overview (owner,
+                16 Dec 2026, part of C1); then the exact step with its deadlines and rules. */}
+            {confirmedStage && !scV2Results ? <UpcomingDeadlines master={recovery?.getSavedMaster() ?? null} courtPath={courtPath} /> : null}
             {/* The stage overview (NextStepsCard) repeated what the step answer
                 below says, for civil and family (page review, 2026-10-06). */}
             {confirmedStage ? (

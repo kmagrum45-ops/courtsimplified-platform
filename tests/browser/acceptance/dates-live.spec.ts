@@ -18,6 +18,7 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser, refuseProduction } from "../harness/realTestSession";
+import { togetherHref } from "../../../src/lib/case-system/flow/pageAddress";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
   ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
@@ -208,6 +209,9 @@ test("dates live: the case's deadlines soonest first, on Your next step and the 
         courtPath: "small-claims", province: "Ontario",
         intakeCheckpoint: { version: 1, courtPath: "small-claims", flowId: caseId, revision, sections: {
           situation: { record: { where: "served", court: "small-claims" } },
+          // The city page 1 always asks: without it page 2 draws nothing (builder/page.tsx: confirmedLocation; runs
+          // 49809681155, 49809686808 showed a blank page 2).
+          story: { text: "TEST I was served with a claim about a patio and filed my defence.", location: { province: "Ontario", city: "Toronto" } },
           builder: { initialAnswers: { defendantsClaim: "Yes", "sc-date-claim-issued": day(-40), "sc-date-defence-filed": day(-5), "sc-date-settlement-conference": day(60) } },
         } },
         workflowStatus: { intakeCompleted: true, intakeReview: { version: 1, reviewedRevision: revision, confirmedRevision: revision } },
@@ -238,9 +242,19 @@ test("dates live: the case's deadlines soonest first, on Your next step and the 
     await page.screenshot({ path: `${outDir}/dates-soonest-case-file.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
     if (onFile.length < 2) failed.push(`the Case file lists ${onFile.length} deadline(s), want both (${seen["Case file"]})`);
     if (!ascending(onFile)) failed.push(`the Case file is not soonest first (${onFile.join(", ")})`);
+    // Page 2 (owner, 16 Dec 2026, part of C1): its "Your next step" lists the same, from the saved case.
+    await page.goto(togetherHref({ caseId, flowId: null }, "small-claims"));
+    const twoList = page.getByTestId("upcoming-deadlines");
+    const twoShown = await twoList.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false);
+    const onTwo = twoShown ? await twoList.getByTestId("upcoming-deadline").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-deadline") ?? "")) : [];
+    seen["Page 2"] = twoShown ? (await twoList.innerText()).replace(/\s+/g, " ").trim() : "not shown";
+    await page.screenshot({ path: `${outDir}/dates-soonest-page-two.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+    if (onTwo.length < 2) failed.push(`page 2's "Your next step" lists ${onTwo.length} upcoming deadline(s), want both (${seen["Page 2"]})`);
+    if (!ascending(onTwo)) failed.push(`page 2 is not soonest first (${onTwo.join(", ")})`);
+    if (JSON.stringify(onTwo) !== JSON.stringify(upcoming)) failed.push(`page 2's list (${onTwo.join(", ")}) is not the Overview's (${upcoming.join(", ")})`);
   } finally {
     const row = Object.entries(seen).map(([key, value]) => `${key}: ${value}`).join("; ").replace(/\|/g, "/");
-    fs.writeFileSync(`${outDir}/dates-soonest.md`, `| small-claims, defendant: defence filed 5 days ago, own claim yes, conference in 60 days | Your next step [image](dates-soonest-overview.jpg), Case file [image](dates-soonest-case-file.jpg) | ${row.slice(0, 600)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);
+    fs.writeFileSync(`${outDir}/dates-soonest.md`, `| small-claims, defendant: defence filed 5 days ago, own claim yes, conference in 60 days | Your next step [image](dates-soonest-overview.jpg), Case file [image](dates-soonest-case-file.jpg), page 2 [image](dates-soonest-page-two.jpg) | ${row.slice(0, 900)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);
     await deleteHarnessUser(userId).catch(() => {});
   }
   expect(failed, "every deadline still to come is listed soonest first").toEqual([]);

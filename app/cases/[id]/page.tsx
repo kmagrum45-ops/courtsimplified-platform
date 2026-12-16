@@ -49,7 +49,7 @@ import CaseFactsPanel from "../_components/CaseFactsPanel";
 import OwnClaimCard from "@/app/_components/OwnClaimCard";
 import SafetyNotice from "@/app/_components/SafetyNotice";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
-import { caseDeadlines, caseStageLine, upcomingCaseDeadlines } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import { caseDeadlines, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import UpcomingDeadlines from "@/app/_components/UpcomingDeadlines";
 import { keyDatesOf } from "@/src/lib/case-system/caseRecord";
 import { timelineCountWords } from "@/src/lib/case-system/copy/caseWords";
@@ -80,7 +80,7 @@ function asConfirmable(value: unknown): UniversalStage | null {
 }
 
 export default function CaseOverviewPage() {
-  const { caseRecord, position, courtPath, responding, reload, record, stepId: homeStepId } = useCaseHome();
+  const { caseRecord, position, courtPath, responding, reload, record } = useCaseHome();
   const caseId = caseRecord.id;
   const base = `/cases/${encodeURIComponent(caseId)}`;
   const master = asRecord(caseRecord.master_result);
@@ -283,8 +283,8 @@ export default function CaseOverviewPage() {
             Your next step
           </h2>
           {/* Every deadline still to come in the case, soonest first, before the cards that explain each (stepDeadlines.ts
-              upcomingCaseDeadlines; round of 15 Dec 2026, C1). The same step as "What we have so far" (the case layout's). */}
-          <UpcomingDeadlines deadlines={upcomingCaseDeadlines(master, courtPath, homeStepId || null)} />
+              upcomingCaseDeadlines, at the case layout's step, stepOfCase; round of 15 Dec 2026, C1). Page 2 draws the same. */}
+          <UpcomingDeadlines master={master} courtPath={courtPath} />
           {/* Every court now has written step answers (run-19), so the case page
               shows the same panel as the builder -- with the dates the user
               gave, counted. Civil and family showed only the stage overview

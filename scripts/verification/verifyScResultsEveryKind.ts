@@ -21,12 +21,14 @@
  *      (CLAUDE.md s. 3; site owner, 3 Dec 2026), and does with every switch "everyone", so the check can see it.
  *   9. the case's deadlines (the step's and the own claim's) are listed soonest first on the Overview, the Case file and the
  *      Timeline, and "Your next step" lists every one still to come (round of 15 Dec 2026, C1: T2's December 22 Form 10A
- *      deadline sat below the conference's January 26 disclosure deadline).
+ *      deadline sat below the conference's January 26 disclosure deadline). Page 2's "Your next step" draws the same list
+ *      from the saved case, never the dates typed on that visit (owner, 16 Dec 2026): one component reads the owner at the
+ *      Overview's step (UpcomingDeadlines.tsx: upcomingCaseDeadlines at stepOfCase), and every page passes it the case.
  *
  * Failure it exists to catch: catalogue text that repeats, or shows a raw value, on a kind no acceptance story reaches.
  */
 import { decisionSavedOn } from "../../src/lib/content-library/decisionSaves";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
@@ -290,7 +292,15 @@ check("self-test: one section cited by two statements passes", problemsOn("The d
   const upcoming = (today: string) => upcomingCaseDeadlines(conference, "small-claims", STEP, today).map((entry) => entry.date);
   check("C1: \"Your next step\" lists both while both are to come, and leaves out one that has passed", JSON.stringify(upcoming(TODAY)) === JSON.stringify(order) && JSON.stringify(upcoming("2027-01-05")) === JSON.stringify(["2027-01-26"]), JSON.stringify([upcoming(TODAY), upcoming("2027-01-05")]));
   const overview = readFileSync(path.join(process.cwd(), "app/cases/[id]/page.tsx"), "utf8");
-  check("C1: the Overview's \"Your next step\" draws the upcoming deadlines first (UpcomingDeadlines, from upcomingCaseDeadlines)", /Your next step\s*<\/h2>[\s\S]{0,400}<UpcomingDeadlines deadlines=\{upcomingCaseDeadlines\(master, courtPath, homeStepId \|\| null\)\} \/>[\s\S]*<StageAnswerPanel/.test(overview));
+  check("C1: the Overview's \"Your next step\" draws the upcoming deadlines first (UpcomingDeadlines, given the case)", /Your next step\s*<\/h2>[\s\S]{0,400}<UpcomingDeadlines master=\{master\} courtPath=\{courtPath\} \/>[\s\S]*<StageAnswerPanel/.test(overview));
+  // Page 2 (owner, 16 Dec 2026, part of C1): the same component over the SAVED case, in both of page 2's next-step places.
+  const component = readFileSync(path.join(process.cwd(), "app/_components/UpcomingDeadlines.tsx"), "utf8").split("\n").filter((line) => !/^\s*(\*|\/\/|\/\*\*)/.test(line)).join("\n");
+  check("C1: the list is read in one place, from the case at the Overview's step (upcomingCaseDeadlines at stepOfCase), and takes no list from a page", /upcomingCaseDeadlines\(master, courtPath, stepOfCase\(master, courtPath\) \|\| null\)/.test(component) && !/deadlines\s*[:}]\s*readonly/.test(component));
+  const pageTwo = readFileSync(path.join(process.cwd(), "app/builder/page.tsx"), "utf8");
+  const pageTwoLists = [...pageTwo.matchAll(/<UpcomingDeadlines ([^>]*)\/>/g)].map((match) => match[1].trim());
+  check("C1: page 2 draws it under \"Your next step\" (Small Claims, and Civil and Family), from the saved case only", pageTwoLists.length === 2 && pageTwoLists.every((props) => props === "master={recovery?.getSavedMaster() ?? null} courtPath={courtPath}") && /\{TOGETHER_HEADINGS\.next\}<\/h3>[\s\S]{0,300}<UpcomingDeadlines /.test(pageTwo), JSON.stringify(pageTwoLists));
+  const everyPage = ["app", "src"].flatMap((dir) => (readdirSync(dir, { recursive: true }) as string[]).map((file) => path.join(dir, file))).filter((file) => /\.tsx$/.test(file)).filter((file) => /<UpcomingDeadlines\b/.test(readFileSync(file, "utf8")));
+  check("C1: no page passes the list a deadlines list of its own", everyPage.every((file) => !/<UpcomingDeadlines\s+deadlines=/.test(readFileSync(file, "utf8"))), everyPage.join(", "));
   check("own claim deadline: the Overview and the case file page read caseDeadlinesShown", /deadlines=\{caseDeadlinesShown\(/.test(panel) && /const counted = caseDeadlinesShown\(/.test(caseFilePage));
 }
 
