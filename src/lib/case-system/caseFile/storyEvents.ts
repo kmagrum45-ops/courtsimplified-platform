@@ -17,7 +17,7 @@
  *
  * Pure: no React, no network, no AI call. States no law.
  */
-import { formatForCourt, formatForPerson, isRealIsoDate } from "../dates";
+import { findDates, findDayMonthWithoutYear, formatForCourt, formatForPerson, isRealIsoDate, namesMonthWithoutYear } from "../dates";
 import { dateWrittenIn, eventDateRead, quoteInStory, sharesWordWith } from "./readingStated";
 
 export type StoryEvent = {
@@ -40,28 +40,23 @@ function dateWords(date: string): string {
   return MONTH.test(date) ? formatForCourt(`${date}-01`, "month") : "";
 }
 
-/** A quote that writes a day: a month's name with a day ("September 5", "Sept. 20") or a day in numbers. */
-const WRITES_A_DAY = /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/i;
-
-const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** Whether a quote writes a day: a full date, or a day and month (dates.ts, the one date reader). */
+const writesADay = (quote: string): boolean => findDates(quote).some((date) => date.precision === "day") || findDayMonthWithoutYear(quote).length > 0;
 
 /**
- * Whether the quote writes the day's month and day with no year ("I sent him a demand letter on September 20"), and the
- * story writes its year: a story dates the first thing in full and the rest by month and day (T1, round of 15 Dec 2026:
- * "September 20" is 36 days after "August 15 2026", past the date facts' one-month rule).
+ * Whether the quote writes the day's month and day with no year ("I sent him a demand letter on September 20"), or the
+ * month alone ("the patio I built ... in July"), and the story writes its year: a story dates the first thing in full and
+ * the rest by month and day (T1, round of 15 Dec 2026: "September 20" is 36 days after "August 15 2026", past the date
+ * facts' one-month rule; T2's "in July", with the year "November 13 2026" gives). Read by dates.ts findDayMonthWithoutYear
+ * and namesMonthWithoutYear (never "may" the verb, never a name).
  */
-// A month with no day the same way: "the patio I built ... in July cracked by the end of September" (T2), the year
-// "November 13 2026" gives.
 function monthAndDayWritten(day: string, quote: string, story: string): boolean {
   const [year, month, date] = isRealIsoDate(day) ? day.split("-").map(Number) : MONTH.test(day) ? [...day.split("-").map(Number), 0] : [0, 0, 0];
   if (!year) return false;
-  const name = MONTH_NAMES[month - 1];
-  const dayWords = date ? `\\s+${date}(?:st|nd|rd|th)?\\b` : "\\b(?!\\s+\\d)";
-  // "May" only as the month's name, never the verb ("I may have to sue"): written with its capital.
-  // A short name ("Sept.", "Mar") only with its day: alone it is a word ("mar", "jan").
-  const names = date ? `${name}|${name.slice(0, 3)}t?\\.?` : name;
-  const written = new RegExp(`\\b(?:${names})${dayWords}(?!\\s*,?\\s*\\d{4})`, name === "May" ? "" : "i");
-  return written.test(quote) && new RegExp(`\\b${year}\\b`).test(story);
+  const yearWritten = findDates(story).some((found) => found.iso.slice(0, 4) === String(year));
+  if (!yearWritten) return false;
+  if (!date) return namesMonthWithoutYear(quote, month);
+  return findDayMonthWithoutYear(quote).some((found) => !found.numeric && found.month === month && found.day === date);
 }
 
 /** Whether the date is a day (YYYY-MM-DD) and not a month only. */
@@ -84,12 +79,20 @@ export function checkedEvents(events: unknown, story: string): StoryEvent[] {
     // A quote that writes a day gives that day and no other ("On September 5" is never September 7): the worked-out rule
     // ("the day before") is for a quote that writes none.
     const written = monthAndDayWritten(day, said, text) || (isRealIsoDate(day) && dateWrittenIn(said, day));
-    if (!written && (WRITES_A_DAY.test(said) || !eventDateRead(dateWords(day), said, text))) continue;
+    if (!written && (writesADay(said) || !eventDateRead(dateWords(day), said, text))) continue;
     if (kept.some((event) => event.date === day && event.label.toLowerCase() === words.toLowerCase())) continue;
     kept.push({ date: day, label: words.charAt(0).toUpperCase() + words.slice(1), quote: said });
   }
   // In order: a month before the days in it, then by day (a stable sort keeps the story's order within a date).
   return kept.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** The words the quote writes the event's day in ("September 5", "August 15 2026"), else the day in the court's words. */
+function dayWordsOf(event: StoryEvent): string {
+  const [, month, date] = event.date.split("-").map(Number);
+  const full = findDates(event.quote).find((found) => found.precision === "day" && found.iso === event.date);
+  const partial = findDayMonthWithoutYear(event.quote).find((found) => !found.numeric && found.month === month && found.day === date);
+  return (full?.source ?? partial?.source ?? formatForCourt(event.date)).trim();
 }
 
 /** The event's date as a person reads it on a screen (dates.ts formatForPerson: a weekday with a day, a month as itself). */
@@ -99,7 +102,12 @@ export const eventDateShown = (event: Pick<StoryEvent, "date">): string =>
 /**
  * The request that saves one confirmed event to the case's events list (POST /api/cases/events): "Something else that
  * happened" (caseEventTypes.ts other-user-described, the one type that is no procedural step), its label as the title, the
- * day as a picked date (a month as the words it is, approximate), and the story's words as its basis.
+ * day as a picked date with the words the quote writes it in (a month as the words it is, approximate), and the story's
+ * words as its basis.
+ *
+ * A day always carries its words: the table refuses a picked date without them (supabase/migrations/
+ * 20260913120000_add_case_events.sql, case_events_occurred_raw_present). The first live run of C4 (49852803678) saved T2's
+ * months and none of T1's days for want of them.
  */
 export function savedEventRequest(caseId: string, event: StoryEvent): Record<string, unknown> {
   const day = isEventDay(event);
@@ -107,7 +115,7 @@ export function savedEventRequest(caseId: string, event: StoryEvent): Record<str
     caseId,
     eventType: "other-user-described",
     title: event.label,
-    ...(day ? { occurredAtNormalized: event.date } : { occurredAtRaw: formatForCourt(`${event.date}-01`, "month") }),
+    ...(day ? { occurredAtNormalized: event.date, occurredAtRaw: dayWordsOf(event) } : { occurredAtRaw: formatForCourt(`${event.date}-01`, "month") }),
     dateCertainty: day ? "exact" : "approximate",
     source: "confirmed-from-narrative",
     narrativeBasis: event.quote,

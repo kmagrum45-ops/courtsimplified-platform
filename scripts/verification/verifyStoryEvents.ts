@@ -17,6 +17,10 @@
  *      answered when an event confirmed from a clause of it is saved.
  *   6. Screen and court words: page 2 shows the day with its weekday (formatForPerson); the Chronology shows the saved row's
  *      day without one (caseDrafts.ts chronologyDraft).
+ *      Every saved row meets the table's own rule, read from its migration: a picked day carries the words the quote
+ *      writes it in (case_events_occurred_raw_present; the first live run saved no day without them).
+ *   8. Each story sentence is quoted once on page 2: an event whose sentence "What we have" already quotes, or an earlier
+ *      event quoted, shows no second quote (rules (f) and (p)); the list quotes only what page 2's notes give it.
  *   7. The wiring, read from the source: the reading asks for `events`; page 2 shows StoryEvents after "What we have" and
  *      saves only on a click through savedEventRequest; the set-aside list is a registered field; the words are by id.
  *
@@ -34,6 +38,7 @@ import { parseEventRequest } from "../../src/lib/case-system/events/caseEventReq
 import { resolveCandidates } from "../../src/lib/case-system/events/caseEventCandidates";
 import { chronologyDraft } from "../../src/lib/case-system/drafts/caseDrafts";
 import { eventEntries } from "../../src/lib/case-system/understanding/understandCase";
+import { storyNotesForPage } from "../../src/lib/case-system/flow/storyNotes";
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -100,6 +105,14 @@ const dayRow = parseEventRequest(savedEventRequest(CASE, keptT1[1]));
 check("4. a day is saved as \"other-user-described\", confirmed from the story, its quote as basis, the day picked", dayRow?.eventType === "other-user-described" && dayRow.source === "confirmed-from-narrative" && dayRow.narrativeBasis === keptT1[1].quote && dayRow.occurredAtNormalized === "2026-09-05" && dayRow.dateCertainty === "exact" && dayRow.title === "Transmission died on the 403", JSON.stringify(dayRow));
 const monthRow = parseEventRequest(savedEventRequest(CASE, keptT2[0]));
 check("4. a month is saved as its words, approximate, with no picked day", monthRow?.occurredAtNormalized === null && monthRow.occurredAtRaw === "July 2026" && monthRow.dateCertainty === "approximate", JSON.stringify(monthRow));
+// The table's own rule, read from its migration (the request parser does not hold it: the first live run of C4,
+// 49852803678, saved no day at all): a picked date always carries the words it was written in.
+const migration = readFileSync("supabase/migrations/20260913120000_add_case_events.sql", "utf8");
+const rawRule = /case_events_occurred_raw_present"\s*CHECK \(\("occurred_at_normalized" IS NULL\) OR \("occurred_at_raw" IS NOT NULL\)\)/.test(migration);
+const everyRow = [...keptT1, ...keptT2].map((event) => savedEventRequest(CASE, event));
+const breaking = everyRow.filter((request) => request.occurredAtNormalized && !(typeof request.occurredAtRaw === "string" && request.occurredAtRaw.trim()));
+check("4. every saved row meets the table's rule: a picked day carries its words (case_events_occurred_raw_present)", rawRule && breaking.length === 0, rawRule ? JSON.stringify(breaking) : "the migration's constraint was not found");
+check("4. a day's words are the ones the quote writes", dayRow?.occurredAtRaw === "September 5" && parseEventRequest(savedEventRequest(CASE, keptT1[0]))?.occurredAtRaw === "August 15 2026", JSON.stringify(dayRow?.occurredAtRaw));
 check("4. a saved row is known (never saved twice)", eventAlreadySaved(keptT1[1], [{ title: "Transmission died on the 403", narrative_basis: keptT1[1].quote }]) && !eventAlreadySaved(keptT1[1], [{ title: "Transmission died on the 403", narrative_basis: "Something else entirely." }]));
 
 // 5: ask once on the Timeline.
@@ -121,8 +134,18 @@ const read = (path: string) => readFileSync(path, "utf8");
 const prompt = read("src/lib/case-system/understanding/understandCase.ts");
 check("7. the reading asks for dated events with their story words", /"events": \[\{"date": string, "label": string, "quote": string\}\]/.test(prompt) && /^events: /m.test(prompt));
 const page = read("app/builder/page.tsx");
-check("7. page 2 shows \"What happened, in order\" after \"What we have\"", /<WhatWeHave \/>[\s\S]{0,200}<StoryEvents courtPath=\{courtPath\} \/>/.test(page));
+const together = read("app/builder/_flow/CaseTogether.tsx");
 const surface = read("app/builder/_flow/StoryEvents.tsx");
+check("7. page 2 shows \"What happened, in order\" after \"What we have\", given the court", /<WhatWeHave courtPath=\{courtPath\} \/>/.test(page) && !/<StoryEvents/.test(page) && /<\/section>\s*\{\/\*[^]*?\*\/\}\s*\{courtPath && record\?\.readEvents\?\.length \? <StoryEvents courtPath=\{courtPath\} quotes=\{record\.readEvents\.map\(\(event\) => notes\.quote\(event\.quote\)\)\} \/> : null\}/.test(together));
+// 8: each story sentence quoted once on page 2 (rules (f) and (p); the first live run of C4 quoted T1's first sentence on
+// its "When it happened" line and again on its event, and "On September 5 ..." on two events read from it).
+const notes = storyNotesForPage();
+notes.pending({ quote: keptT1[0].quote });
+const quoted = keptT1.map((event) => notes.quote(event.quote));
+const towed = notes.quote(T1_EVENTS[1].quote);
+check("8. an event's sentence already quoted above is not quoted again", quoted[0] === "", JSON.stringify(quoted[0]));
+check("8. a sentence not yet quoted is quoted once: a second event from it is not", quoted[1] !== "" && towed === "", JSON.stringify([quoted[1], towed]));
+check("8. the event list quotes only what the notes give it", /quotes\[events\.indexOf\(event\)\] \?/.test(surface) && !/event\.quote\}/.test(surface));
 check("7. events are saved only through savedEventRequest, on a click", /savedEventRequest\(caseId, event\)/.test(surface) && !/useEffect\([^)]*add\(/.test(surface) && /onClick=\{\(\) => void add\(/.test(surface));
 check("7. its words are by id (flowCopy STORY_EVENTS_COPY), with the owner's heading", /STORY_EVENTS_COPY\.heading/.test(surface) && read("src/lib/case-system/copy/flowCopy.ts").includes('heading: "What happened, in order"'));
 check("7. the set-aside list is a registered field", read("src/lib/case-system/caseFile/fieldFacts.ts").includes('none("builder", "storyEventsSetAside"'));

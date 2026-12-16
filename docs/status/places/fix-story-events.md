@@ -22,7 +22,7 @@ What happened in the person's story, on which day. The owner's design (15 Dec 20
 - The `case_events` table, through POST /api/cases/events (unchanged): each confirmed event, as "other-user-described", source "confirmed-from-narrative", with the quote as narrative_basis.
 
 ### Shown, 6 places
-- app/builder/page.tsx:2008 page 2 mounts app/builder/_flow/StoryEvents.tsx (new): "What happened, in order"; its words are by id in src/lib/case-system/copy/flowCopy.ts:305 STORY_EVENTS_COPY.
+- app/builder/page.tsx:2006 page 2 gives "What we have" its court; app/builder/_flow/CaseTogether.tsx:245 WhatWeHave draws app/builder/_flow/StoryEvents.tsx (new) after its lines, each quote through the page's story notes (src/lib/case-system/flow/storyNotes.ts quote) so a sentence is quoted once: "What happened, in order"; its words are by id in src/lib/case-system/copy/flowCopy.ts:305 STORY_EVENTS_COPY.
 - app/cases/_components/CaseTimeline.tsx:358 "What you have recorded", rows at :489 (unchanged; GET /api/cases/events).
 - app/cases/[id]/drafts/page.tsx:110 with src/lib/case-system/drafts/recordDrafts.ts:270 draftEntries: the Chronology and the Affidavit outline (unchanged).
 - app/cases/[id]/case-file/page.tsx:142: the Case file's "Steps you recorded" (unchanged).

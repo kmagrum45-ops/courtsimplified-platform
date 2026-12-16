@@ -19,6 +19,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFlowRecord } from "./useFlowRecord";
+import StoryEvents from "./StoryEvents";
 import ChangeAnswer from "../../_components/ChangeAnswer";
 import { factLabel } from "../../../src/lib/case-system/copy/factLabels";
 import FilledForm7A from "../../_components/FilledForm7A";
@@ -131,8 +132,12 @@ export function TogetherHeading({ children }: { children: string }) {
   return <h1 ref={ref} tabIndex={-1} data-testid="together-heading" className="text-3xl font-bold tracking-tight text-[#10231f] outline-none">{children}</h1>;
 }
 
-/** What we have: every line the case holds, each with Change in place. */
-export function WhatWeHave() {
+/**
+ * What we have: every line the case holds, each with Change in place; then, given the court, the story's dated events
+ * ("What happened, in order", StoryEvents.tsx; C4), quoting through this page's notes so a sentence quoted above is never
+ * quoted again (rules (f) and (p): the first live run of C4, 49852803678, quoted T1's first sentence twice).
+ */
+export function WhatWeHave({ courtPath }: { courtPath?: string } = {}) {
   const { record, recovery } = useFlowRecord();
   const [error, setError] = useState("");
   const confirmedOnce = useIntakeConfirmed();
@@ -160,6 +165,7 @@ export function WhatWeHave() {
   // This page's story notes: each sentence of the story quoted once, in the order the lines are shown (flow/storyNotes.ts).
   const notes = storyNotesForPage();
   return (
+    <>
     <section data-testid="together-have" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
       <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.have}</h3>
       <p className="mt-1 text-sm text-[#4d675f]">{TOGETHER_INTRO}</p>
@@ -235,6 +241,9 @@ export function WhatWeHave() {
       ) : storyConfirmedNow ? <p role="status" data-testid="story-confirmed" className="mt-3 text-sm text-[#2f7d67]">{STORY_CONFIRMED}</p> : null}
       {error ? <p role="alert" data-testid="together-save-error" className="mt-2 text-sm text-red-800">{error}</p> : null}
     </section>
+    {/* After every line above, in the page's order: each event's quote only where this page has not quoted it yet. */}
+    {courtPath && record?.readEvents?.length ? <StoryEvents courtPath={courtPath} quotes={record.readEvents.map((event) => notes.quote(event.quote))} /> : null}
+    </>
   );
 }
 

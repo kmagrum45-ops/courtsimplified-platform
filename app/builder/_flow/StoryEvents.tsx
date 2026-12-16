@@ -25,7 +25,8 @@ import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffe
 const SET_ASIDE = "storyEventsSetAside";
 const keyOf = (event: StoryEvent) => `${event.date}|${event.label}`;
 
-export default function StoryEvents({ courtPath }: { courtPath: string }) {
+/** `quotes`: each event's quote as page 2's notes give it (CaseTogether.tsx WhatWeHave): "" where the page already quotes it. */
+export default function StoryEvents({ courtPath, quotes }: { courtPath: string; quotes: readonly string[] }) {
   const { record, recovery } = useFlowRecord();
   const caseId = recovery?.getCaseId() ?? null;
   const events = record?.readEvents ?? [];
@@ -78,7 +79,7 @@ export default function StoryEvents({ courtPath }: { courtPath: string }) {
               <p className="font-semibold text-[#10231f]">
                 <span data-testid="story-event-date">{eventDateShown(event)}</span>: <span data-testid="story-event-label">{event.label}</span>
               </p>
-              <p className="mt-1 text-sm text-[#4d675f]">{FROM_YOUR_STORY} &ldquo;{event.quote}&rdquo;</p>
+              {quotes[events.indexOf(event)] ? <p className="mt-1 text-sm text-[#4d675f]">{FROM_YOUR_STORY} &ldquo;{quotes[events.indexOf(event)]}&rdquo;</p> : null}
               {done ? (
                 <p data-testid="story-event-added" className="mt-2 text-sm font-semibold text-[#2f7d67]">{STORY_EVENTS_COPY.added}</p>
               ) : (
