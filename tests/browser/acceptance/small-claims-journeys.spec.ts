@@ -982,6 +982,11 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     await page.getByTestId("recorded-communication").first().waitFor({ timeout: 30_000 }).catch(() => {});
     const logged = await page.getByTestId("recorded-communication").allInnerTexts().catch(() => [] as string[]);
     run.add(caseFile.step, "Timeline", "(C4) the Communication log entry is on the Timeline", logged.some((row) => row.includes(LOG_ENTRY.summary) && row.includes(formatForPerson(LOG_ENTRY.day))) ? [] : [`"What you have recorded" has no log entry on ${formatForPerson(LOG_ENTRY.day)} (${logged.join(" | ") || "none"})`]);
+    // One list in date order, newest first (communicationLog.ts recordedSteps): #829 listed the log entry after every event.
+    const rows = await page.locator('[data-testid="recorded-event"], [data-testid="recorded-communication"]').allInnerTexts().catch(() => [] as string[]);
+    const days = rows.map((row) => row.match(/(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}/)?.[0]).filter((day): day is string => Boolean(day));
+    const outOfOrder = days.filter((day, index) => index > 0 && Date.parse(day) > Date.parse(days[index - 1]));
+    run.add(caseFile.step, "Timeline", "(C4) \"What you have recorded\" is in date order, newest first, log entries among the events", days.length >= 2 && !outOfOrder.length ? [] : [`the list's days in order: ${days.join(" | ") || "none read"}`]);
   }
   await page.getByRole("button", { name: "Deadlines", exact: true }).click({ timeout: 30_000 }).catch(() => {});
   // Its answer, whichever it is: counted deadlines, the "If … is right" line, or the empty line (shown only once loaded).

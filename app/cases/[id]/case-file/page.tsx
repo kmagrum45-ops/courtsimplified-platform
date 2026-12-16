@@ -38,7 +38,7 @@ import { findStage, type StagePathway } from "@/src/lib/case-system/stage-map/st
 import { caseStageWords } from "@/src/lib/case-system/caseStep";
 import { COURT_LABELS, authHeaders, caseTitle, useCaseHome } from "../../_components/CaseHomeContext";
 import { answerWords } from "@/src/lib/case-system/caseFile/unsureAnswer";
-import { communicationWhen, type CommunicationEntry } from "@/src/lib/case-workspace/communicationLog";
+import { communicationWhen, eventDayOf, recordedSteps, type CommunicationEntry } from "@/src/lib/case-workspace/communicationLog";
 import { storyNotesForPage } from "@/src/lib/case-system/flow/storyNotes";
 import { evidenceRecordOf, type EvidenceDocumentIn } from "@/src/lib/case-system/evidence/evidenceRecord";
 
@@ -261,15 +261,15 @@ export default function CaseFileSection() {
         <FileSection title="Steps you recorded">
           {events?.length || communications.length ? (
             <ul className="space-y-2">
-              {(events ?? []).map((event) => (
-                <li key={event.id}>
-                  <strong>{whenText(event)}</strong>: {event.title}
-                  {event.description ? ` — ${event.description}` : ""}
+              {/* Events and log entries in one list, by the day each happened (communicationLog.ts recordedSteps). */}
+              {recordedSteps(events ?? [], eventDayOf, communications).map((step) => step.kind === "event" ? (
+                <li key={step.event.id}>
+                  <strong>{whenText(step.event)}</strong>: {step.event.title}
+                  {step.event.description ? ` — ${step.event.description}` : ""}
                 </li>
-              ))}
-              {communications.map((entry) => (
-                <li key={entry.id} data-testid="case-file-communication">
-                  <strong>{communicationWhen(entry)}</strong>: {entry.headline} — {entry.summary}
+              ) : (
+                <li key={step.entry.id} data-testid="case-file-communication">
+                  <strong>{communicationWhen(step.entry)}</strong>: {step.entry.headline} — {step.entry.summary}
                 </li>
               ))}
             </ul>
