@@ -314,8 +314,17 @@ async function addLogEntry(run: Run, page: Page, caseId: string): Promise<string
   await page.getByTestId("communication-received").check().catch(() => {});
   await page.getByTestId("communication-method").selectOption("phone").catch(() => {});
   await page.getByTestId("communication-summary").fill(LOG_ENTRY.summary).catch(() => {});
+  // The save's own answer, so a refused save says why (the route's 400s are not in the server log).
+  const answer = page.waitForResponse((response) => response.url().includes("/api/workspace/communications") && response.request().method() === "POST", { timeout: 30_000 })
+    .then(async (response) => `${response.status()} ${(await response.text().catch(() => "")).slice(0, 200)}`, () => "no save request was sent");
   if (!(await press(run, page.getByTestId("communication-save").first()))) return ["the log entry could not be saved"];
-  return (await page.getByText(LOG_ENTRY.summary).first().waitFor({ timeout: 30_000 }).then(() => true).catch(() => false)) ? [] : ["the saved log entry is not in the Communication log"];
+  const sent = await answer;
+  // The saved row itself (the log reloads after a save), never the words still in the form's box: React copies a
+  // controlled textarea's value into its text, so getByText(summary) matched the unsaved form (#829's first runs).
+  const saved = await page.getByTestId("communication-entry").filter({ hasText: LOG_ENTRY.summary }).first().waitFor({ timeout: 30_000 }).then(() => true).catch(() => false);
+  const said = await page.locator('[data-testid="communication-form"] [role="alert"]').first().innerText({ timeout: 2_000 }).catch(() => "");
+  await run.screen("Communication log after Add", [said], true);
+  return saved ? [] : [`the saved log entry is not in the Communication log (save: ${sent}${said ? `; the form says: "${said}"` : ""})`];
 }
 
 async function press(run: Run, target: Locator): Promise<boolean> {
