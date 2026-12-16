@@ -203,6 +203,30 @@ check("12. 'Who is involved' lists the party the person's own claim is against",
   assert.ok(part(yourStoryOfRecord(ctx, withDocs), /Who is involved/).includes(`${OWN_CLAIM_PARTY_HEADING}: Test Concrete Ltd.`), part(yourStoryOfRecord(ctx, withDocs), /Who is involved/));
   assert.ok(!part(drafts.story, /Who is involved/).includes(OWN_CLAIM_PARTY_HEADING), "a line with no such party");
 });
+check("14. each moment once: a confirmed story event and the record's date for it are one Chronology entry, the time kept", () => {
+  // Live run 49900388546 on #827 (T2, after "Yes, this is right"): "Settlement conference scheduled" beside the record's
+  // conference day on February 9, 2027, and "Patio built" (July 2026) beside the record's July 2026 (day not given yet).
+  const events: TimelineEntry[] = [
+    { date: null, when: "July 2026", title: "Patio built", detail: null, source: "timeline" },
+    { date: "2027-02-09", when: null, title: "Settlement conference scheduled", detail: null, source: "timeline" },
+  ];
+  const ctx = ctxWith({ whenHappened: slot("July 2026"), conferenceDate: slot("February 9, 2027 at 1:30 p.m.") });
+  const held = recordDates(ctx);
+  assert.ok(held.some((entry) => entry.date === "2027-02-09" && entry.time) && held.some((entry) => !entry.date && entry.when), `the record holds the two dates: ${JSON.stringify(held)}`);
+  const entries = draftEntries(ctx, { timeline: events, intake: {}, now: NOW });
+  assert.equal(entries.length, 2, JSON.stringify(entries));
+  const conference = entries.find((entry) => entry.date === "2027-02-09");
+  assert.ok(conference?.title === "Settlement conference scheduled" && conference.time, `the event keeps its words and gets the time: ${JSON.stringify(conference)}`);
+  assert.ok(entries.some((entry) => entry.title === "Patio built"), JSON.stringify(entries));
+  // With no entry on its day, the court day and its time are an entry of their own; a document on that day does not take the time.
+  const alone = draftEntries(ctx, { timeline: [], intake: {}, now: NOW });
+  assert.ok(alone.some((entry) => entry.date === "2027-02-09" && entry.time) && alone.some((entry) => !entry.date && entry.when), JSON.stringify(alone));
+  const onlyDocument = draftEntries(ctx, { timeline: [], intake: {}, now: NOW, documents: [{ ...DOCS[0], date: "2027-02-09" }] });
+  assert.ok(onlyDocument.some((entry) => entry.source === "timeline" && entry.date === "2027-02-09" && entry.time), JSON.stringify(onlyDocument));
+  // A month the record holds is not taken by an event with a day in that month.
+  const dayInMonth = draftEntries(ctx, { timeline: [{ date: "2026-07-15", when: null, title: "Deposit paid", detail: null, source: "timeline" }], intake: {}, now: NOW });
+  assert.ok(dayInMonth.some((entry) => !entry.date && entry.when), JSON.stringify(dayInMonth));
+});
 check("13. the Drafts page builds no entry from a document and counts draftEntries", () => {
   const code = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
   const page = code("app/cases/[id]/drafts/page.tsx");

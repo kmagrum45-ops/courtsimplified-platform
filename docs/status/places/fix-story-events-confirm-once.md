@@ -29,11 +29,15 @@ timeline" or "Not right". #826 added each event on its own click: that broke the
 - src/lib/case-system/copy/flowCopy.ts:305 STORY_EVENTS_COPY: the owner's intro, Change, Remove, the failure line;
   "Saving…"; add, addAll, notRight, added and adding deleted.
 - app/cases/_components/CaseTimeline.tsx "What you have recorded" (unchanged; it reads the saved list, and corrects a saved event).
-- app/cases/[id]/drafts/page.tsx with src/lib/case-system/drafts/recordDrafts.ts and caseDrafts.ts: the Chronology and the Affidavit outline (unchanged).
+- app/cases/[id]/drafts/page.tsx with src/lib/case-system/drafts/caseDrafts.ts: the Chronology and the Affidavit outline (unchanged).
+- src/lib/case-system/drafts/recordDrafts.ts:271 draftEntries: each moment once. After "Yes, this is right" the record holds the
+  confirmed dates too, and T2's Chronology listed the conference and July 2026 twice (live run 49900388546): a court day
+  held with its time on an event's day now gives that event its time; a month-only date in an event's month is not added.
 - app/cases/[id]/case-file/page.tsx: the Case file's "Steps you recorded" (unchanged).
 
 ### Checks
 - scripts/verification/verifyStoryEvents.ts 7: no per-event add, saved only from confirmStory.
+- scripts/verification/verifyDraftsFromRecord.ts 14: each moment once (fails on the old draftEntries).
 - tests/browser/acceptance/small-claims-journeys.spec.ts addStoryEvents: presses "Yes, this is right" and nothing else
   (T1 September 5, T2 February 9, 2027), then the Timeline and the Chronology.
 

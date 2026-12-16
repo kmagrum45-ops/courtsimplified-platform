@@ -143,7 +143,9 @@ const ordered = orderTimeline([
   { date: null, when: "some time ago", title: "Undated", detail: null, source: "timeline" },
 ]).map((entry) => entry.title);
 check("6. the Chronology places a month-only event at the start of its month, undated ones last", JSON.stringify(ordered) === JSON.stringify(["Patio built", "A day in July", "Settlement conference scheduled", "Undated"]), JSON.stringify(ordered));
-check("6. the Chronology keeps a court day held with its time beside an added event on that day", /recordDates\(ctx\)\.filter\(\(entry\) => entry\.time \|\| !listed\.some/.test(readFileSync("src/lib/case-system/drafts/recordDrafts.ts", "utf8")));
+// A court day held with its time on the day of a confirmed event: one Chronology entry, the event's words with the time.
+// Asserted by running draftEntries in test:drafts-from-record check 14 (it replaced a source check here, which pinned the
+// old filter line and called the fix of live run 49900388546 a regression).
 check("6. the drafts read the saved events oldest first (the route lists the newest first)", /\.order\("created_at", \{ ascending: false \}\)/.test(readFileSync("app/api/cases/events/route.ts", "utf8")) && /\(events\?\.events \?\? \[\]\) as Array<Record<string, unknown>>\)\]\.reverse\(\)/.test(readFileSync("app/cases/[id]/drafts/page.tsx", "utf8")));
 
 // 7: the wiring.
