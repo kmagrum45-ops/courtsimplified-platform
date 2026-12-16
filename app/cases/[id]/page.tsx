@@ -49,7 +49,8 @@ import CaseFactsPanel from "../_components/CaseFactsPanel";
 import OwnClaimCard from "@/app/_components/OwnClaimCard";
 import SafetyNotice from "@/app/_components/SafetyNotice";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
-import { caseDeadlines, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import { caseDeadlines, caseStageLine, upcomingCaseDeadlines } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import UpcomingDeadlines from "@/app/_components/UpcomingDeadlines";
 import { keyDatesOf } from "@/src/lib/case-system/caseRecord";
 import { timelineCountWords } from "@/src/lib/case-system/copy/caseWords";
 
@@ -281,6 +282,9 @@ export default function CaseOverviewPage() {
           <h2 id="next-heading" className="text-xl font-bold text-[#10231f]">
             Your next step
           </h2>
+          {/* Every deadline still to come in the case, soonest first, before the cards that explain each (stepDeadlines.ts
+              upcomingCaseDeadlines; round of 15 Dec 2026, C1). The same step as "What we have so far" (the case layout's). */}
+          <UpcomingDeadlines deadlines={upcomingCaseDeadlines(master, courtPath, homeStepId || null)} />
           {/* Every court now has written step answers (run-19), so the case page
               shows the same panel as the builder -- with the dates the user
               gave, counted. Civil and family showed only the stage overview

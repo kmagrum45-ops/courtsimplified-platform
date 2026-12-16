@@ -179,3 +179,67 @@ test("dates live: the Timeline's key dates list every date the case holds (T2)",
   }
   expect(failed, "the Timeline lists every date the case holds, each once").toEqual([]);
 });
+
+/**
+ * Every deadline still to come, soonest first (round of 15 Dec 2026, C1). T2's shape: being sued, the defence filed 5 days ago,
+ * a claim of her own (Form 10A, due 20 days after the defence), and the settlement conference 60 days away (its disclosure
+ * deadline 14 days before it). The own claim's deadline comes first; before the fix the Overview's "Your next step" showed the
+ * step's later one first and the own claim's below it, and the Case file listed them in that order. Days are counted from
+ * today, so the case stays upcoming whenever the run is.
+ */
+test("dates live: the case's deadlines soonest first, on Your next step and the Case file (T2's shape)", async ({ page }, info) => {
+  test.setTimeout(300_000);
+  const outDir = info.outputPath("");
+  fs.mkdirSync(outDir, { recursive: true });
+  const userId = await authenticateRealTestUser(page, { realCases: true });
+  const failed: string[] = [];
+  const seen: Record<string, string> = {};
+  const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+  const ascending = (list: string[]) => list.every((date, index) => index === 0 || list[index - 1] <= date);
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
+    refuseProduction(url);
+    const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY as string, { auth: { persistSession: false, autoRefreshToken: false } });
+    const caseId = crypto.randomUUID();
+    const revision = crypto.randomUUID();
+    const { error } = await admin.from("cases").insert({
+      id: caseId, user_id: userId, court_path: "small-claims", title: "Dates live soonest first case", status: "active", current_stage: "responding",
+      master_result: {
+        courtPath: "small-claims", province: "Ontario",
+        intakeCheckpoint: { version: 1, courtPath: "small-claims", flowId: caseId, revision, sections: {
+          situation: { record: { where: "served", court: "small-claims" } },
+          builder: { initialAnswers: { defendantsClaim: "Yes", "sc-date-claim-issued": day(-40), "sc-date-defence-filed": day(-5), "sc-date-settlement-conference": day(60) } },
+        } },
+        workflowStatus: { intakeCompleted: true, intakeReview: { version: 1, reviewedRevision: revision, confirmedRevision: revision } },
+        position: { dateAnswers: { "sc-date-claim-served": day(-30) } },
+      },
+    });
+    if (error) throw new Error(`could not seed the case: ${error.message}`);
+    await page.goto(`/cases/${caseId}`);
+    const tick = page.getByTestId("acknowledgement-checkbox");
+    if (await tick.waitFor({ state: "visible", timeout: 20_000 }).then(() => true, () => false)) {
+      await tick.check();
+      await page.getByTestId("acknowledgement-continue").click();
+    }
+    const list = page.getByTestId("upcoming-deadlines");
+    const shown = await list.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false);
+    const upcoming = shown ? await page.getByTestId("upcoming-deadline").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-deadline") ?? "")) : [];
+    seen["Your next step"] = shown ? (await list.innerText()).replace(/\s+/g, " ").trim() : "not shown";
+    await page.screenshot({ path: `${outDir}/dates-soonest-overview.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+    if (upcoming.length < 2) failed.push(`"Your next step" lists ${upcoming.length} upcoming deadline(s), want both (${seen["Your next step"]})`);
+    if (!ascending(upcoming)) failed.push(`"Your next step" is not soonest first (${upcoming.join(", ")})`);
+    await page.goto(`/cases/${caseId}/case-file`);
+    const fileList = page.getByTestId("case-file-deadlines");
+    const fileShown = await fileList.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false);
+    const onFile = fileShown ? await fileList.getByTestId("case-file-deadline").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-deadline") ?? "")) : [];
+    seen["Case file"] = fileShown ? (await fileList.innerText()).replace(/\s+/g, " ").trim() : "not shown";
+    await page.screenshot({ path: `${outDir}/dates-soonest-case-file.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+    if (onFile.length < 2) failed.push(`the Case file lists ${onFile.length} deadline(s), want both (${seen["Case file"]})`);
+    if (!ascending(onFile)) failed.push(`the Case file is not soonest first (${onFile.join(", ")})`);
+  } finally {
+    const row = Object.entries(seen).map(([key, value]) => `${key}: ${value}`).join("; ").replace(/\|/g, "/");
+    fs.writeFileSync(`${outDir}/dates-soonest.md`, `| small-claims, defendant: defence filed 5 days ago, own claim yes, conference in 60 days | Your next step [image](dates-soonest-overview.jpg), Case file [image](dates-soonest-case-file.jpg) | ${row.slice(0, 600)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);
+    await deleteHarnessUser(userId).catch(() => {});
+  }
+  expect(failed, "every deadline still to come is listed soonest first").toEqual([]);
+});

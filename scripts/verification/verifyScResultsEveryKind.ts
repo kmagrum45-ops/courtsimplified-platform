@@ -19,6 +19,9 @@
  *   8. "What the other side may raise" never shows to the person suing while the strategy switch (policy/switches.ts) is
  *      "off" or "owner" (this display asks no server, so it cannot know the owner list), or a switch it needs is off
  *      (CLAUDE.md s. 3; site owner, 3 Dec 2026), and does with every switch "everyone", so the check can see it.
+ *   9. the case's deadlines (the step's and the own claim's) are listed soonest first on the Overview, the Case file and the
+ *      Timeline, and "Your next step" lists every one still to come (round of 15 Dec 2026, C1: T2's December 22 Form 10A
+ *      deadline sat below the conference's January 26 disclosure deadline).
  *
  * Failure it exists to catch: catalogue text that repeats, or shows a raw value, on a kind no acceptance story reaches.
  */
@@ -35,7 +38,7 @@ import { practicalFor, SOURCE_SAVED_ON, withoutLines, type PlainLine, type Pract
 import { findStage, stagesForPathway } from "../../src/lib/case-system/stage-map/stageMap";
 import { sourceName } from "../../src/lib/case-system/stage-map/citations";
 import { OWN_CLAIM_STEP, ownClaimStep } from "../../src/lib/case-system/results/ownClaimStep";
-import { caseDeadlines, caseDeadlinesShown, caseTimelineDeadlines } from "../../src/lib/case-system/caseFile/stepDeadlines";
+import { caseDeadlines, caseDeadlinesShown, caseTimelineDeadlines, upcomingCaseDeadlines } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { OWN_CLAIM_CHECK_WITH_COURT } from "../../src/lib/case-system/copy/flowCopy";
 import { ALL_EVERYONE, withSwitchStatesSync } from "./switchStatesForTests";
@@ -276,6 +279,18 @@ check("self-test: one section cited by two statements passes", problemsOn("The d
   check("own claim deadline: the person suing never gets it", ownOf(caseDeadlinesShown(master({ defendantsClaim: "Yes", "sc-date-defence-filed": "2026-12-02" }, SIDES.suing), "small-claims", "plaintiff:claim-issued-not-served", TODAY)).length === 0);
   const panel = readFileSync(path.join(process.cwd(), "app/cases/_components/CaseFactsPanel.tsx"), "utf8");
   const caseFilePage = readFileSync(path.join(process.cwd(), "app/cases/[id]/case-file/page.tsx"), "utf8");
+  // Round of 15 Dec 2026, C1: T2's case, the conference on February 9, 2027. The step's disclosure deadline (January 26) was
+  // listed above the own claim's (December 22) on the Overview and the Case file. Every list is soonest first, and "Your
+  // next step" lists every deadline still to come.
+  const conference = master({ defendantsClaim: "Yes", "sc-date-defence-filed": "2026-12-02", "sc-date-settlement-conference": "2027-02-09" });
+  const order = caseDeadlinesShown(conference, "small-claims", STEP, TODAY).map((entry) => entry.date);
+  check("C1: the case's deadlines are listed soonest first (T2: December 22, 2026, then January 26, 2027)", JSON.stringify(order) === JSON.stringify(["2026-12-22", "2027-01-26"]), JSON.stringify(order));
+  const timelineOrder = caseTimelineDeadlines(conference, "small-claims", STEP, TODAY).computed.map((entry) => entry.date);
+  check("C1: the Timeline's deadlines are in the same order", JSON.stringify(timelineOrder) === JSON.stringify(order), JSON.stringify(timelineOrder));
+  const upcoming = (today: string) => upcomingCaseDeadlines(conference, "small-claims", STEP, today).map((entry) => entry.date);
+  check("C1: \"Your next step\" lists both while both are to come, and leaves out one that has passed", JSON.stringify(upcoming(TODAY)) === JSON.stringify(order) && JSON.stringify(upcoming("2027-01-05")) === JSON.stringify(["2027-01-26"]), JSON.stringify([upcoming(TODAY), upcoming("2027-01-05")]));
+  const overview = readFileSync(path.join(process.cwd(), "app/cases/[id]/page.tsx"), "utf8");
+  check("C1: the Overview's \"Your next step\" draws the upcoming deadlines first (UpcomingDeadlines, from upcomingCaseDeadlines)", /Your next step\s*<\/h2>[\s\S]{0,400}<UpcomingDeadlines deadlines=\{upcomingCaseDeadlines\(master, courtPath, homeStepId \|\| null\)\} \/>[\s\S]*<StageAnswerPanel/.test(overview));
   check("own claim deadline: the Overview and the case file page read caseDeadlinesShown", /deadlines=\{caseDeadlinesShown\(/.test(panel) && /const counted = caseDeadlinesShown\(/.test(caseFilePage));
 }
 
