@@ -310,6 +310,7 @@ export const STORY_EVENTS_COPY = {
   notRight: "Not right",
   added: "On your timeline",
   failed: "This could not be added. Try again.",
+  adding: "Adding to your timeline…",
 } as const;
 /** Page 2, when an answer it needs is still missing: the way to that question on page 1. */
 export const ADD_ON_PAGE_ONE = "Add it";

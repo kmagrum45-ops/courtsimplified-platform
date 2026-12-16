@@ -19,6 +19,7 @@ import { writeAnswer } from "../../_components/caseWrite";
 import { authHeaders } from "../../cases/_components/CaseHomeContext";
 import { eventAlreadySaved, eventDateShown, savedEventRequest, type StoryEvent } from "../../../src/lib/case-system/caseFile/storyEvents";
 import { STORY_EVENTS_COPY } from "../../../src/lib/case-system/copy/flowCopy";
+import { WorkingNote } from "../../_components/Working";
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
 
 /** Where the events set aside are kept on the case: their keys, so a "Not right" is never asked again. */
@@ -101,6 +102,7 @@ export default function StoryEvents({ courtPath, quotes }: { courtPath: string; 
           {STORY_EVENTS_COPY.addAll}
         </button>
       ) : null}
+      <WorkingNote working={Boolean(busy)}>{STORY_EVENTS_COPY.adding}</WorkingNote>
       {error ? <p role="alert" className="mt-2 text-sm text-[#8a4b12]">{error}</p> : null}
     </section>
   );
