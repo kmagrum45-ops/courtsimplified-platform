@@ -101,6 +101,7 @@ const SUGGESTION_PLACES: { file: string; place: string }[] = [
   { file: "app/builder/_components/IntelligenceOverviewPanel.tsx", place: "the overview's kind of claim the story matches" },
   { file: "app/_components/CaseUnderstandingCard.tsx", place: "the court the story seems to belong in" },
   { file: "app/builder/_components/TidyWordingReview.tsx", place: "the spelling and wording fixes" },
+  { file: "app/builder/_flow/ClaimNumberSuggestions.tsx", place: "page 1's claim number read from the person's own court papers (B2, 15 Dec 2026)" },
 ];
 for (const { file, place } of SUGGESTION_PLACES) {
   const source = code(read(file));
@@ -188,6 +189,7 @@ const NO_FACT: Record<string, string> = {
   "forms-suggested-save": "the forms page's applicability answer is its own record",
   "case-understanding-continue-suggested": "the person still chooses a court to go on, so Not sure settles no fact",
   "own-claim-party-from-story": "the someone else an own claim is against (Part 3.7) is page 1's answers under form10A.ts OWN_CLAIM_PARTY_ID, not a case-file slot; the key keeps the No and Not sure",
+  "flow-claim-number-use": "the claim number read from the person's court papers (B2, 15 Dec 2026) is page 1's answer (caseFile/claimNumber.ts, sc-claim-number), not a case-file slot; the key keeps the No and Not sure, and the question keeps its own I'm not sure",
 };
 const offers = screens.filter((file) => file.endsWith(".tsx")).flatMap((file) => [...code(read(file)).matchAll(/<UseSuggestion\b([\s\S]*?)\/>/g)].map((match) => ({ file, props: match[1], id: /testId=\{?[`"]([^`"$]+)/.exec(match[1])?.[1] ?? path.basename(file) })));
 const declaredFor = (list: Record<string, string>, offer: { file: string; id: string }) => Object.keys(list).some((declared) => offer.id.startsWith(declared) || path.basename(offer.file) === declared);

@@ -168,8 +168,8 @@ export const OWN_CLAIM_CARD_HEADING = "Your own claim (a defendant's claim)";
 /** Beside a Questions page box the story answers (the own claim's amount and reasons): puts the story's words in the box. */
 export const USE_STORY_WORDS = "Use these words";
 /** Under page 1's claim-number question: the numbers read from the person's own court papers (B2, 15 Dec 2026), each with the
- *  document it came from and the words it was read from; a suggestion until they use it (CLAUDE.md s. 4). */
-export const CLAIM_NUMBER_FROM_DOCUMENTS = { heading: "From your documents, not yet confirmed:", says: "it says", use: "Use this" } as const;
+ *  document it came from and the words it was read from; offered with the one control (UseSuggestion) until they say Yes. */
+export const CLAIM_NUMBER_FROM_DOCUMENTS = { from: "From your documents, not yet confirmed:", says: "it says" } as const;
 export const OWN_CLAIM_DEADLINE_PASSED = "That day has passed.";
 /** Asked once of the person being sued; only yes offers Form 10A. Both halves are the site owner's words (round of 10 Dec
  *  2026, Part 3.7: r. 10.01 (1) lets a defendant claim against the plaintiff, another person, or both). */

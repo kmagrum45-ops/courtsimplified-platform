@@ -40,8 +40,10 @@ export function claimNumberOf(file: NumberFile | null | undefined): ClaimNumberH
 
 /** The document types that are court papers (case-workspace/documentTypes.ts). */
 const COURT_TYPES = new Set(["court-form", "court-notice", "court-order-endorsement", "proof-of-service"]);
-/** A document whose own words make it a Small Claims court paper. */
-const NAMES_A_COURT_PAPER = /plaintiff['’]s claim|defendant['’]s claim|small claims court|superior court of justice/i;
+/** A document whose own words make it a Small Claims court paper: the court's name, or an official form's number (each
+ *  Small Claims form names itself "Form 7A", "Form 9A" ... and "Superior Court of Justice"). No side's word is read here:
+ *  the side has its own owner (test:side-one-owner). */
+const NAMES_A_COURT_PAPER = /small claims court|superior court of justice|\bform\s+\d{1,2}[A-Z]\b/i;
 /** The label a court paper writes before its number, then the number: letters, digits and dashes with a digit in them. */
 const NUMBER_AFTER_LABEL = /\b(?:claim\s+(?:no\b\.?|number)|court\s+file\s+(?:no\b\.?|number))\s*[:#.]?\s*([A-Z0-9][A-Z0-9\-/]*\d[A-Z0-9\-/]*)/gi;
 

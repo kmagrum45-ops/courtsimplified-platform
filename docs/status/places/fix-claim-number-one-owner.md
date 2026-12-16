@@ -41,7 +41,8 @@ Asked (1):
 1. Page 1's questions (app/builder/_flow/CaseQuestions.tsx:276-300), through FLOW_QUESTIONS
    (src/lib/case-system/caseFile/missingFacts.ts:199): NEW entry, `courtFileNumber` asked by `sc-claim-number`, and by
    `sc-claim-number-issued` for the person suing. The suggestion read from an uploaded court document shows under the
-   box, as "From your document ..., not yet confirmed", with "Use this"; nothing is saved until the person uses or types
+   box with the one control (UseSuggestion: "Yes: <number>", "No, that's not right", "I'm not sure"), noted "From your
+   documents, not yet confirmed: <exhibit and label>: it says ..."; nothing is saved until the person says Yes or types
    it (CLAUDE.md s. 4).
 
 Shown (3):

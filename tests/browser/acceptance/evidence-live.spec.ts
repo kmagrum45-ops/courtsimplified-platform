@@ -15,7 +15,7 @@
  *   - the Case file page: each document by its label with the item it is linked to, never a file name;
  *   - (A4, T2, whose case holds a kind) page 2: a point she may raise, whose document picker names each document as
  *     "Exhibit N: <label>", never a file name; one is linked with the page's own control and still shown after a reload;
- *   - (B2, T2) her claim uploaded on its own: page 1's claim-number question offers its number from it, "Use this" saves it,
+ *   - (B2, T2) her claim uploaded on its own: page 1's claim-number question offers its number from it, its "Yes" saves it,
  *     and Forms 9A and 13A (and 10A when offered) show it in every claim-number box.
  *
  * Stand-ins (feedback: real save path in tests): the details are saved by the documents route (PATCH /api/workspace/documents,
@@ -74,6 +74,8 @@ type Story = {
   claimPaper?: { name: string; line: string; number: string };
   /** The kind of claim the case holds (A4: page 2's points to raise and their document picker), when the story has one. */
   kind?: string;
+  /** (B1) The court office as the person typed it on page 1 (the owner's Chrome test: T2 gave London); every form names it. */
+  courtOffice?: string;
 };
 
 const STORIES: Story[] = [
@@ -101,6 +103,7 @@ const STORIES: Story[] = [
     draft: "Your story",
     draftSection: "What you have to show it",
     kind: "sc-claim-contractor-poor-or-incomplete-work",
+    courtOffice: "London",
     claimPaper: { name: "TEST-C1-plaintiffs-claim.pdf", line: "ONTARIO Superior Court of Justice. Plaintiff's Claim, Form 7A. Claim No. TEST-SC-26-0822. London Small Claims Court.", number: "TEST-SC-26-0822" },
   },
 ];
@@ -133,7 +136,7 @@ for (const story of STORIES) {
       const sections = {
         situation: { record: sued ? { where: "served", court: "small-claims" } : { where: "starting", court: "small-claims", filed: "nothing" } },
         story: { text: story.story, location: { province: "Ontario", city: story.city } },
-        ...(story.kind ? { builder: { initialAnswers: { "sc-orient-dispute-category": story.kind } } } : {}),
+        ...(story.kind || story.courtOffice ? { builder: { initialAnswers: { ...(story.kind ? { "sc-orient-dispute-category": story.kind } : {}), ...(story.courtOffice ? { "sc-court-office": story.courtOffice } : {}) } } } : {}),
         flow: { elementStates: { [story.element.id]: { elementId: story.element.id, elementName: story.element.name, state: "not-yet" } } },
       };
       const { error } = await admin.from("cases").insert({
@@ -296,7 +299,7 @@ for (const story of STORIES) {
         await expect(row).not.toContainText("uploading", { timeout: 120_000 }).catch(() => {});
         await page.goto(pageOneHref({ caseId, flowId: null }, CLAIM_NUMBER_QUESTION));
         await passNotice(page);
-        const offer = page.locator(`[data-testid="flow-claim-number-suggestion"][data-value="${paper.number}"]`).first();
+        const offer = page.locator(`[data-testid="flow-claim-number-suggestion"][data-number="${paper.number}"]`).first();
         let offered = await offer.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false);
         if (!offered) { await page.reload(); await passNotice(page); offered = await offer.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false); }
         seen["Claim number offered on page 1"] = offered ? flat(await offer.innerText().catch(() => "")) : "none";
@@ -305,7 +308,7 @@ for (const story of STORIES) {
         else {
           if (/\.pdf/i.test(seen["Claim number offered on page 1"])) failed.push("the claim-number suggestion names a file");
           await offer.getByTestId("flow-claim-number-use").click();
-          await expect(page.getByTestId(`flow-answer-${CLAIM_NUMBER_QUESTION}`)).toHaveValue(paper.number, { timeout: 30_000 }).catch(() => failed.push("\"Use this\" did not put the number in the box"));
+          await expect(page.getByTestId(`flow-answer-${CLAIM_NUMBER_QUESTION}`)).toHaveValue(paper.number, { timeout: 30_000 }).catch(() => failed.push("\"Yes\" did not put the number in the box"));
           await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
           // The forms she files, opened on the Forms tab as a person opens them; 10A only when it is offered (her own claim).
           await page.goto(`/cases/${caseId}/forms`);
@@ -320,6 +323,12 @@ for (const story of STORIES) {
             const boxes = (await opened.locator('[data-testid="form-box"]').filter({ hasText: /claim number/i }).allInnerTexts().catch((): string[] => [])).map(flat);
             shown.push(`${form}: ${boxes.join(" / ") || "no claim-number box"}`);
             if (!boxes.length || !boxes.every((box) => box.includes(paper.number))) failed.push(`Form ${form}'s claim-number boxes do not all show ${paper.number} (${boxes.join(" / ") || "none"})`);
+            // (B1) The court office she gave on page 1, on every form she files (Form 9A's box is "Small Claims Court").
+            if (story.courtOffice) {
+              const office = flat(await opened.locator('[data-testid="form-box"][data-box="Name of Small Claims Court"], [data-testid="form-box"][data-box="Small Claims Court"]').first().innerText({ timeout: 5_000 }).catch(() => ""));
+              shown.push(`${form} court office: ${office || "nothing"}`);
+              if (!office.includes(story.courtOffice) || /not held/i.test(office)) failed.push(`Form ${form}'s court office box shows "${office || "nothing"}", not ${story.courtOffice}`);
+            }
           }
           seen["Claim number on the forms"] = shown.join(" | ");
           await page.screenshot({ path: `${outDir}/evidence-${story.id}-claim-number-forms.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
