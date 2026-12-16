@@ -374,9 +374,11 @@ type FormsWorkspaceProps = {
   leadForms?: { number: string; label: string }[];
   /** A Family case not recorded as married: the married-only forms are left out of the list (nextStepPractical.ts MARRIED_ONLY_FAMILY_FORMS). */
   hideMarriedOnly?: boolean;
+  /** The case has no step chosen: where to choose it ("Missing information" says so, never blank; owner, 16 Dec 2026). */
+  noStepHref?: string | null;
 };
 
-function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedded = false, leadForms = [], hideMarriedOnly = false }: FormsWorkspaceProps) {
+function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedded = false, leadForms = [], hideMarriedOnly = false, noStepHref = null }: FormsWorkspaceProps) {
   const searchParams = useSearchParams();
 
   // The case and court come from the address alone (openCase.ts, rule 1).
@@ -1150,7 +1152,7 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
           ) : null}
 
           {/* What the step's forms still need, read from the filler (FormBlanks.tsx; round of 15 Dec 2026, B8). */}
-          <FormBlanks fill={fill} court={path} numbers={leadForms.map((lead) => lead.number)} />
+          <FormBlanks fill={fill} court={path} numbers={leadForms.map((lead) => lead.number)} noStepHref={noStepHref} />
 
           <div className="rounded-3xl border border-[#d8e6df] bg-white p-6 shadow-sm">
             <h2 className="text-xl font-bold text-[#10231f]">To check before filing</h2>
