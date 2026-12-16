@@ -332,12 +332,20 @@ for (const story of STORIES) {
           await page.goto(`/cases/${caseId}/forms`);
           await passNotice(page);
           const shown: string[] = [];
-          for (const form of ["9A", "13A", "10A"]) {
+          // 9B, 14A and 20I (B4: forms whose PDF names its boxes by field paths), when the Forms tab offers them, as 10A.
+          const whenOffered = ["10A", "9B", "14A", "20I"];
+          for (const form of ["9A", "13A", ...whenOffered]) {
             const button = page.locator(`[data-testid="fill-from-case"][data-form="small-claims/${form}"] [data-testid="fill-from-case-button"]:visible`).first();
-            if (!(await button.waitFor({ state: "visible", timeout: form === "9A" ? 90_000 : 10_000 }).then(() => true, () => false))) { if (form !== "10A") failed.push(`no "Fill in Form ${form} from my case" on the Forms tab`); continue; }
+            if (!(await button.waitFor({ state: "visible", timeout: form === "9A" ? 90_000 : 10_000 }).then(() => true, () => false))) { if (!whenOffered.includes(form)) failed.push(`no "Fill in Form ${form} from my case" on the Forms tab`); continue; }
             await button.click();
             const opened = page.locator(`[data-testid="forms-tab-filled"][data-form="small-claims/${form}"]:visible`).first();
             if (!(await opened.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false))) { failed.push(`Form ${form} did not open`); continue; }
+            // (B4) Every box is named in the form's words: no label is the PDF's code ("form1[0].page1[0]…").
+            const labels = (await opened.locator('[data-testid="form-box"] > span:first-child').allInnerTexts().catch((): string[] => [])).map(flat);
+            const code = labels.filter((label) => /\[\d+\]|form1\b|#subform/.test(label));
+            shown.push(`${form} labels: ${labels.length} boxes, ${code.length} by code`);
+            if (!labels.length) failed.push(`Form ${form} shows no box labels`);
+            if (code.length) failed.push(`Form ${form} names ${code.length} box(es) by code: ${code.slice(0, 2).join(" / ")}`);
             const boxes = (await opened.locator('[data-testid="form-box"]').filter({ hasText: /claim number/i }).allInnerTexts().catch((): string[] => [])).map(flat);
             shown.push(`${form}: ${boxes.join(" / ") || "no claim-number box"}`);
             if (!boxes.length || !boxes.every((box) => box.includes(paper.number))) failed.push(`Form ${form}'s claim-number boxes do not all show ${paper.number} (${boxes.join(" / ") || "none"})`);

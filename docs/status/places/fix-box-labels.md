@@ -54,7 +54,7 @@ each box's description, `tip`).
   never a field path; the table equals what the PDFs give today; the owner's 20I and 9B examples; FilledForm labels through
   `boxLabel` only; negative control on the field-path test. Sabotage: FilledForm back to the raw name; a table entry
   removed.
-- Live: T1 and T2 on the Forms tab (journeys or evidence run): a filled form's rows have no "[0]" in their labels.
+- Live (tests/browser/acceptance/evidence-live.spec.ts): T2 on the Forms tab opens 9A, 13A and, when offered, 10A, 9B, 14A and 20I; no box label holds "[0]", "form1" or "#subform".
 
 ## How searched
 
