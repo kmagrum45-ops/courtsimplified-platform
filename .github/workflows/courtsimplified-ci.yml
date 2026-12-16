@@ -1065,6 +1065,8 @@ jobs:
 
       - name: The facts the AI read are checked by rules (quote in the story, value in the quote)
         run: npm run test:reading-stated
+      - name: The story's dated events are checked against the story, saved as the table allows, and quoted once on page 2 (C4)
+        run: npm run test:story-events
       - name: An outright story date not yet confirmed says "If <date> is right, your deadline is <deadline>" (one count)
         run: npm run test:if-right-deadline
       - name: The reading's acknowledgement of the story is checked (no law, promise, judging, uncertainty or new name) and shown once
