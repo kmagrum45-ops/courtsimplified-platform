@@ -49,6 +49,9 @@ import { practicalFor } from "../../src/lib/content-library/nextStepPractical";
 import { caseDateAnswers } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { CASE_FILE_SECTION, caseFileTimes, oneMoment, sameMomentAs, slotText, withChange, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { keyDateLines } from "../../app/cases/_components/keyDateLines";
+import { keyDateLabel } from "../../app/builder/_components/StageAnswerPanel";
+import { DATE_QUESTION_FACT, FACT_LABEL, factLabel } from "../../src/lib/case-system/copy/factLabels";
+import { allDateQuestions } from "../../src/lib/case-system/casePosition";
 import { updateMasterResult } from "../../src/lib/case-system/updateCaseRecord";
 
 let failures = 0;
@@ -580,6 +583,22 @@ async function raceCheck() {
   check("C3: the next-step card's held day is dayWithTime with caseFileTimes", /dayWithTime\(\{ value: saved \|\| fromStory!\.value, time: file \? caseFileTimes\(\{ \[question\.id\]: saved \|\| fromStory!\.value \}, file\)\[question\.id\] : undefined \}, formatForPerson\)/.test(panel) && !/\{formatForPerson\(saved \|\| fromStory!\.value\)\}/.test(panel));
   check("C3: the Case file tab and the Timeline draw keyDateLines", /keyDateLines\(record\)/.test(read("app/cases/[id]/case-file/page.tsx")) && /data-testid="case-file-key-dates"/.test(read("app/cases/[id]/case-file/page.tsx")) && /keyDateLines\(record\)/.test(read("app/cases/[id]/timeline/page.tsx")));
   check("C3: no screen formats the record's key dates itself (keyDatesOf outside keyDateLines is a count only)", !/keyDatesOf\(record\)\.map/.test(read("app/cases/[id]/timeline/page.tsx")) && !/keyDatesOf\(/.test(read("app/cases/[id]/case-file/page.tsx")));
+}
+
+// C4, part 1 (round of 15 Dec 2026): "Key-date labels are plain and side-correct (not 'On what day did the thing your claim
+// is about happen', which is the suing side's question; T2 is being sued)." Every date question's name is a plain name,
+// never a question, and the questions named by their fact read that fact's line, the same for both sides.
+{
+  const QUESTION_SHAPED = /\?|^(?:what|which|when did|on what|how)\b|^this involves\b/i;
+  const named = allDateQuestions().map((question) => ({ id: question.id, label: keyDateLabel(question) }));
+  const shaped = named.filter((entry) => QUESTION_SHAPED.test(entry.label));
+  check(`C4: none of the ${named.length} date questions is named by a question`, named.length > 0 && shaped.length === 0, shaped.map((entry) => `${entry.id}: ${entry.label}`).join("; "));
+  check("C4: the act or omission is \"When it happened\" for both sides", keyDateLabel({ id: "case-date-act-or-omission", question: "On what day did the thing your claim is about happen?" }) === FACT_LABEL.whenHappened);
+  check("C4: every question named by its fact uses a fact line with one name for both sides", Object.values(DATE_QUESTION_FACT).every((fact) => factLabel(fact, null) === FACT_LABEL[fact]));
+  check("C4: a question not in the table keeps its cut words", keyDateLabel({ id: "sc-date-defence-filed", question: "Defence has been filed? What date?" }) === "Defence has been filed");
+  const panel = read("app/builder/_components/StageAnswerPanel.tsx");
+  check("C4: the next-step card names its dates by keyDateLabel, never the cut question", (panel.match(/keyDateLabel\(question, serving\(question\.id\)\)/g) ?? []).length === 3 && !/shortLabel\(dateQuestionTextFor\(question, serving\(question\.id\)\)\)/.test(panel));
+  check("C4: the Timeline and Case file list (keyDateLines) names each date by keyDateLabel", /keyDateLabel\(question\)/.test(read("app/cases/_components/keyDateLines.ts")) && !/shortLabel/.test(read("app/cases/_components/keyDateLines.ts")));
 }
 void raceCheck().then(() => {
   if (failures > 0) {

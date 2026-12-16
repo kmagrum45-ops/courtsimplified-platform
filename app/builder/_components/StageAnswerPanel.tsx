@@ -187,7 +187,7 @@ import { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep
 import { passedOn, timeRanOutLine, type TimeRanOutFacts } from "@/src/lib/case-system/stage-map/timeRanOut";
 import { isLeaveSentence, withLeaveRulesQuoted } from "@/src/lib/content-library/leaveRuleWords";
 import { ADD_EXACT_DATE, ADD_IT_LATER, DONT_KNOW_EXACT_DAY, HELD_ROUGH_DATE, HELD_ROUGH_DATE_LINE } from "@/src/lib/case-system/copy/askCopy";
-import { factLabel } from "@/src/lib/case-system/copy/factLabels";
+import { DATE_QUESTION_FACT, FACT_LABEL, factLabel } from "@/src/lib/case-system/copy/factLabels";
 import { useOfferChoices } from "@/app/_components/offerChoiceSave";
 import { exactDayKey } from "@/src/lib/case-system/caseFile/offerChoice";
 import { CHOOSE_ANOTHER_STEP, DATE_WAITS_FOR_CONFIRM, NOT_KNOWN_YET, READING_PROGRESS } from "@/src/lib/case-system/copy/flowCopy";
@@ -1394,6 +1394,16 @@ export function shortLabel(question: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/**
+ * THE NAME OF A KEY DATE (round of 15 Dec 2026, C4): wherever a date is listed or held (the Timeline's and the Case file's
+ * key dates, keyDateLines; the next-step card's dates), its question cut short, or its fact's line where those words are
+ * not a plain name (factLabels.ts DATE_QUESTION_FACT).
+ */
+export function keyDateLabel(question: { id: string; question: string }, serving = false): string {
+  const fact = DATE_QUESTION_FACT[question.id];
+  return fact ? FACT_LABEL[fact] : shortLabel(dateQuestionTextFor(question, serving));
+}
+
 export default function StageAnswerPanel({
   courtPath,
   confirmedStage = null,
@@ -2052,7 +2062,7 @@ export default function StageAnswerPanel({
                 if (saysIfRight && ifRight) ifRightSaid.add(ifRight.day);
                 return (
                   <p key={question.id} data-testid="stage-answer-date-pending" data-fact={waiting.fact} className="text-sm text-[#16302b]">
-                    <span className="font-semibold">{shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span>{" "}
+                    <span className="font-semibold">{keyDateLabel(question, serving(question.id))}:</span>{" "}
                     {slotText(waiting.slot, formatForPerson)} <span className="text-[#8a4b12]">{storyNoteWithoutQuote(waiting.slot.storyPending)}</span>{" "}
                     {saysIfRight ? <IfRightDeadlineLine found={ifRight} href={ifRightHref} inline explain /> : withTogetherLink(DATE_WAITS_FOR_CONFIRM, ifRightHref, "date-waits-together-link")}
                   </p>
@@ -2095,7 +2105,7 @@ export default function StageAnswerPanel({
                 }
                 return (
                   <p key={question.id} data-testid="stage-answer-date-later" className="text-sm text-[#16302b]">
-                    <span className="font-semibold">{shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span> <span data-testid="not-answered-yet">{NOT_KNOWN_YET}.</span>{" "}
+                    <span className="font-semibold">{keyDateLabel(question, serving(question.id))}:</span> <span data-testid="not-answered-yet">{NOT_KNOWN_YET}.</span>{" "}
                     <button type="button" onClick={() => setOpenedLater((now) => ({ ...now, [question.id]: true }))} className="font-semibold text-[#2f7d67] underline">{ADD_IT_LATER}</button>
                   </p>
                 );
@@ -2115,7 +2125,7 @@ export default function StageAnswerPanel({
                 return (
                   <div key={question.id} data-testid={`stage-answer-known-${question.id}`} data-confirmed={saved ? "yes" : "no"}>
                     <p className="text-sm text-[#16302b]">
-                      <span className="font-semibold">{shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span> {dayWithTime({ value: saved || fromStory!.value, time: file ? caseFileTimes({ [question.id]: saved || fromStory!.value }, file)[question.id] : undefined }, formatForPerson)}
+                      <span className="font-semibold">{keyDateLabel(question, serving(question.id))}:</span> {dayWithTime({ value: saved || fromStory!.value, time: file ? caseFileTimes({ [question.id]: saved || fromStory!.value }, file)[question.id] : undefined }, formatForPerson)}
                       {/* Check 21: a story day not yet confirmed says so, and counts nothing until Yes. */}
                       {!saved ? <span className="text-[#8a4b12]"> {storyNoteWithoutQuote({ quote: "" })}</span> : null}
                     </p>

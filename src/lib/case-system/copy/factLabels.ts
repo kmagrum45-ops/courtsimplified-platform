@@ -53,3 +53,15 @@ export function factLabel(fact: SlotFact, file: CaseFile | null | undefined): st
   if (!side) return FACT_LABEL[fact];
   return BY_SIDE[fact]?.[side] ?? FACT_LABEL[fact];
 }
+
+/**
+ * THE DATE QUESTIONS NAMED BY THEIR FACT (round of 15 Dec 2026, C4): a key date is named by its question cut short
+ * ("Defence has been filed"), except where those words are a question or not about the day at all. Those three are named
+ * by their fact's line, which reads the same for both sides (T2, being sued, read "On what day did the thing your claim is
+ * about happen", the suing side's question).
+ */
+export const DATE_QUESTION_FACT: Readonly<Record<string, SlotFact>> = {
+  "case-date-act-or-omission": "whenHappened",
+  "sc-date-injury": "whenHappened",
+  "sc-date-defendants-claim-served": "claimAgainstYouServedDate",
+};

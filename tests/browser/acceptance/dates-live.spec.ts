@@ -152,7 +152,8 @@ test("dates live: the Timeline's key dates list every date the case holds (T2)",
         courtPath: "small-claims", province: "Ontario",
         intakeCheckpoint: { version: 1, courtPath: "small-claims", flowId: caseId, revision, sections: {
           situation: { record: { where: "served", court: "small-claims" } },
-          builder: { initialAnswers: { "sc-date-claim-issued": "November 6, 2026", "sc-date-defence-filed": "December 2, 2026", "sc-date-settlement-conference": "February 9, 2027 at 1:30 p.m." } },
+          // C4: T2's story gives when the patio work happened (July 2026 in the story; a full day here so it is a key date).
+          builder: { initialAnswers: { "case-date-act-or-omission": "July 15, 2026", "sc-date-claim-issued": "November 6, 2026", "sc-date-defence-filed": "December 2, 2026", "sc-date-settlement-conference": "February 9, 2027 at 1:30 p.m." } },
         } },
         workflowStatus: { intakeCompleted: true, intakeReview: { version: 1, reviewedRevision: revision, confirmedRevision: revision } },
         guidanceInputRevision: revision,
@@ -176,6 +177,9 @@ test("dates live: the Timeline's key dates list every date the case holds (T2)",
       if (count !== 1) failed.push(`"${day}" is listed ${count} times (want once)`);
     }
     if (!words.includes("February 9, 2027 at 1:30 p.m.")) failed.push("the conference time 1:30 p.m. is not shown beside its day");
+    // C4 (round of 15 Dec 2026): a key date's name is plain and the same for both sides (StageAnswerPanel.tsx keyDateLabel).
+    if (!words.includes(`${formatForPerson("2026-07-15")}: When it happened`)) failed.push(`the act or omission is not named "When it happened"`);
+    if (/On what day did the thing your claim is about happen/i.test(words)) failed.push("a key date is named by the suing side's question");
     // C2 (site owner, 16 Dec 2026): a screen writes each day with its weekday, from the one owner (dates.ts formatForPerson).
     for (const iso of ["2026-11-06", "2026-12-02", "2027-02-09"]) {
       if (!words.includes(formatForPerson(iso))) failed.push(`"${formatForPerson(iso)}" (with its weekday) is not shown`);
