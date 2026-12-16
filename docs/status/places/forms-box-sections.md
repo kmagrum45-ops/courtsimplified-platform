@@ -74,7 +74,7 @@ how many boxes get a section.
   the sections in place, the check passes with nothing waiting. It is the one uniqueness check, so this branch adds no
   other.
 
-**Shown (1 place, Lane A's, unchanged in this branch).** `app/_components/FilledForm.tsx` shows each box's label
+**Shown (1 place, Lane A's, unchanged in this branch).** `app/_components/FilledForm.tsx:100` shows each box's label
 through `src/lib/case-system/forms/boxLabel.ts` `boxLabel(map, box)` (#830), which shows "<label> - <section>" where
 a label is shared and the entry has a section. No other screen draws a box's name. The download
 (`app/api/cases/forms/filled/route.ts`) fills by box name and draws no labels.
