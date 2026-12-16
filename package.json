@@ -474,6 +474,7 @@
     "test:reading-stated": "node --import tsx scripts/verification/verifyReadingStated.ts",
     "test:story-events": "node --import tsx scripts/verification/verifyStoryEvents.ts",
     "test:phone-viewport": "node --import tsx scripts/verification/verifyPhoneViewport.ts",
+    "test:communications-recorded": "node --import tsx scripts/verification/verifyCommunicationsRecorded.ts",
     "test:if-right-deadline": "node --import tsx scripts/verification/verifyIfRightDeadline.ts",
     "test:story-acknowledgement": "node --import tsx scripts/verification/verifyStoryAcknowledgement.ts",
     "test:law-advice": "node --import tsx scripts/verification/verifyLawAdvice.ts",

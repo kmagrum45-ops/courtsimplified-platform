@@ -299,6 +299,25 @@ async function confirmStoryEvents(run: Run, page: Page, day: string): Promise<st
   return problems;
 }
 
+/**
+ * (C4 part 3) The Communication log entry T1 adds, as the person would (the log's own Add form): the Timeline's "What you
+ * have recorded", the Case file and the Chronology must each show it (site owner's design, 15 Dec 2026). T1 only.
+ */
+const LOG_ENTRY = { day: "2026-09-21", summary: "TEST: they said they got my demand letter." } as const;
+const addsLogEntry = (id: string) => id === "T1";
+
+async function addLogEntry(run: Run, page: Page, caseId: string): Promise<string[]> {
+  await page.goto(`/cases/${caseId}/documents`);
+  await page.getByRole("button", { name: "Communication log", exact: true }).click({ timeout: 30_000 }).catch(() => {});
+  if (!(await press(run, page.getByTestId("communication-add").first()))) return ["the Communication log's Add could not be pressed"];
+  await page.getByTestId("communication-date").fill(LOG_ENTRY.day).catch(() => {});
+  await page.getByTestId("communication-received").check().catch(() => {});
+  await page.getByTestId("communication-method").selectOption("phone").catch(() => {});
+  await page.getByTestId("communication-summary").fill(LOG_ENTRY.summary).catch(() => {});
+  if (!(await press(run, page.getByTestId("communication-save").first()))) return ["the log entry could not be saved"];
+  return (await page.getByText(LOG_ENTRY.summary).first().waitFor({ timeout: 30_000 }).then(() => true).catch(() => false)) ? [] : ["the saved log entry is not in the Communication log"];
+}
+
 async function press(run: Run, target: Locator): Promise<boolean> {
   if (!(await target.isVisible().catch(() => false))) return false;
   // Waits up to PRESS_WAIT_MS (45 s; owner round 4, 6 Dec 2026) so a slow reading under load is not scored as a failed press, and records
@@ -918,6 +937,8 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
       run.add(forms.step, `Court office: ${offices.join(" | ") || "none read"}`, `(B1) one court office on every form: T2's Forms 10A and 13A show the same office${officeGiven ? `, ${officeGiven} as given on page 1` : ""}`, problems);
     }
   }
+  // (C4 part 3) T1 adds a Communication log entry, then the Case file, the Timeline and the Chronology must show it.
+  const logProblems = v2 && addsLogEntry(id) ? await addLogEntry(run, page, caseId) : null;
   // The case file page: visited so the counter records what it asks (it is not a table step).
   await page.goto(`/cases/${caseId}/case-file`);
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
@@ -932,7 +953,12 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   const caseAmounts = figures(casePage.lines.filter((line) => line.fact.split(" ").includes("amount")).map((line) => line.text).join(" "));
   const fileAmounts = figures((await page.locator('[data-testid="case-file-amount"], [data-testid="case-file-amount-against"]').allInnerTexts().catch(() => [])).join(" "));
   const missing = caseAmounts.filter((amount) => !fileAmounts.includes(amount));
-  run.add(caseFile.step, "Case file page", "(P) every amount the case page shows", missing.length ? [`the case page shows $${missing.join(", $")}; the Case file page shows ${fileAmounts.length ? `$${fileAmounts.join(", $")}` : "no amount"}`] : []);
+  run.add(caseFile.step, "Case file page", "(P) every amount the case page shows", missing.length ? [`the case page shows ${missing.join(", $")}; the Case file page shows ${fileAmounts.length ? `${fileAmounts.join(", $")}` : "no amount"}`] : []);
+  if (logProblems) {
+    run.add(caseFile.step, "Communication log", "(C4) a Communication log entry is added through the log's Add", logProblems);
+    const fileRows = await page.getByTestId("case-file-communication").allInnerTexts().catch(() => [] as string[]);
+    run.add(caseFile.step, "Case file page", "(C4) the Communication log entry is in the Case file", fileRows.some((row) => row.includes(LOG_ENTRY.summary) && row.includes(formatForPerson(LOG_ENTRY.day))) ? [] : [`"Steps you recorded" has no log entry on ${formatForPerson(LOG_ENTRY.day)} (${fileRows.join(" | ") || "none"})`]);
+  }
   // (D) The Timeline's Deadlines and the dashboard's card for this case, then one deadline on every page (round of 10 Dec
   // 2026, 1.1: T1's Timeline said "No deadlines can be worked out yet" under a header giving August 15, 2028).
   await page.goto(`/cases/${caseId}/timeline`);
@@ -942,6 +968,11 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     await page.getByTestId("recorded-event").filter({ hasText: shown }).first().waitFor({ timeout: 30_000 }).catch(() => {});
     const recorded = await page.getByTestId("recorded-event").allInnerTexts().catch(() => [] as string[]);
     run.add(caseFile.step, "Timeline", "(C4) the story's events are on the Timeline", recorded.some((row) => row.includes(shown)) ? [] : [`"What you have recorded" has nothing on ${shown} (${recorded.map((row) => row.replace(/\s+/g, " ").slice(0, 80)).join(" | ") || "empty"})`]);
+  }
+  if (logProblems) {
+    await page.getByTestId("recorded-communication").first().waitFor({ timeout: 30_000 }).catch(() => {});
+    const logged = await page.getByTestId("recorded-communication").allInnerTexts().catch(() => [] as string[]);
+    run.add(caseFile.step, "Timeline", "(C4) the Communication log entry is on the Timeline", logged.some((row) => row.includes(LOG_ENTRY.summary) && row.includes(formatForPerson(LOG_ENTRY.day))) ? [] : [`"What you have recorded" has no log entry on ${formatForPerson(LOG_ENTRY.day)} (${logged.join(" | ") || "none"})`]);
   }
   await page.getByRole("button", { name: "Deadlines", exact: true }).click({ timeout: 30_000 }).catch(() => {});
   // Its answer, whichever it is: counted deadlines, the "If … is right" line, or the empty line (shown only once loaded).
@@ -1018,6 +1049,11 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
       // (C4) The story's events confirmed on page 2 are in the Chronology, on their day in the court's words (no weekday).
       const day = formatForCourt(storyEventDayOf(run.journey.id));
       if (!parts.some((part) => part.heading.includes(day))) fromRecord.push(`Chronology: nothing on ${day} (C4)`);
+    }
+    if (/^Chronology$/i.test(title) && addsLogEntry(run.journey.id)) {
+      // (C4 part 3) The Communication log entry T1 added is in the Chronology, on its day in the court's words.
+      const day = formatForCourt(LOG_ENTRY.day);
+      if (!parts.some((part) => part.heading.includes(day) && part.text.includes(LOG_ENTRY.summary))) fromRecord.push(`Chronology: no Communication log entry on ${day} (C4 part 3)`);
     }
     if (/^Chronology$/i.test(title)) {
       const said = Number(words.match(/(\d+) items?\b/)?.[1] ?? NaN);

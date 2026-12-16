@@ -1,0 +1,63 @@
+/**
+ * THE COMMUNICATION LOG ON THE TIMELINE, IN THE DRAFTS AND THE CASE FILE (round of 15 Dec 2026, C4 part 3; site owner's
+ * design, 15 Dec 2026: "What you have recorded", the Chronology, the Affidavit outline and the Case file read the events
+ * list "+ Communication log entries").
+ *
+ * What it asserts, with no browser, model, database or network:
+ *   1. communicationTimeline (src/lib/case-workspace/communicationLog.ts), the one way a log entry becomes a timeline entry:
+ *      its day, its time in the court's words ("14:30:00" -> "2:30 p.m."), its headline and the person's words; an entry
+ *      with no time has none. Every entry is listed (the unused `timelineWorthy` filter is gone).
+ *   2. communicationWhen: a screen's words, the day with its weekday, and the time when there is one.
+ *   3. The Chronology lists a log entry on its day in the court's words, with its time and no weekday (C2).
+ *   4. The wiring, read from the source: the drafts page adds communicationTimeline to the timeline it hands the drafts;
+ *      the Timeline's "What you have recorded" and the Case file's "Steps you recorded" fetch the log and show each entry by
+ *      communicationWhen and its headline; the log's name is one constant (COMMUNICATION_LOG_NAME), never a copy.
+ *
+ * WHAT FAILURE THIS CATCHES: a log entry recorded and then missing from the Timeline, the Chronology, the Affidavit outline
+ * or the Case file; a screen that words an entry's day or time its own way; the log's name copied into a screen.
+ */
+import { readFileSync } from "node:fs";
+import { buildCommunicationLog, communicationTimeline, communicationWhen, toEntry, type CommunicationRow } from "../../src/lib/case-workspace/communicationLog";
+import { chronologyDraft } from "../../src/lib/case-system/drafts/caseDrafts";
+
+let failed = 0;
+const check = (name: string, ok: boolean, detail = "") => {
+  if (!ok) failed += 1;
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok || !detail ? "" : `\n      ${detail}`}`);
+};
+
+const ROWS: CommunicationRow[] = [
+  { id: "c1", occurredOn: "2026-12-02", occurredAtTime: "14:30:00", direction: "sent", otherParty: "Ms Tremblay", method: "email", summary: "I asked for the invoice again.", documentId: null },
+  { id: "c2", occurredOn: "2026-11-20", occurredAtTime: null, direction: "received", otherParty: null, method: "phone", summary: "They said they would call back.", documentId: null },
+];
+const log = buildCommunicationLog(ROWS);
+const timeline = communicationTimeline(log.entries);
+
+// 1.
+check("1. every entry is listed, in the log's order (a phone call with no document too)", timeline.length === 2 && timeline[0].date === "2026-11-20" && timeline[1].date === "2026-12-02", JSON.stringify(timeline.map((entry) => entry.date)));
+check("1. an entry's time is in the court's words", timeline[1].time === "2:30 p.m.", String(timeline[1].time));
+check("1. an entry with no time has none", timeline[0].time === null, String(timeline[0].time));
+check("1. its headline and the person's own words", timeline[1].title === "Sent to Ms Tremblay by email" && timeline[1].detail === "I asked for the invoice again." && timeline[0].title === "Received by phone call", JSON.stringify(timeline));
+check("1. the unused timelineWorthy filter is gone", !("timelineWorthy" in toEntry(ROWS[0])));
+
+// 2.
+check("2. a screen says the day with its weekday, and the time when there is one", communicationWhen(log.entries[1]) === "Wednesday, December 2, 2026 at 2:30 p.m." && communicationWhen(log.entries[0]) === "Friday, November 20, 2026", JSON.stringify([communicationWhen(log.entries[1]), communicationWhen(log.entries[0])]));
+
+// 3.
+const headings = chronologyDraft(timeline, new Date("2026-12-16T12:00:00Z")).sections.map((section) => section.heading);
+check("3. the Chronology lists each entry on its day in the court's words, the time kept, no weekday", headings.some((heading) => heading.includes("December 2, 2026 at 2:30 p.m.")) && headings.some((heading) => heading.includes("November 20, 2026")) && !headings.some((heading) => /day,/.test(heading)), JSON.stringify(headings));
+
+// 4.
+const read = (path: string) => readFileSync(path, "utf8");
+const drafts = read("app/cases/[id]/drafts/page.tsx");
+const timelineTab = read("app/cases/_components/CaseTimeline.tsx");
+const caseFile = read("app/cases/[id]/case-file/page.tsx");
+const workspace = read("app/cases/_components/CaseWorkspace.tsx");
+check("4. the drafts page hands the drafts the log through communicationTimeline", /view=communications/.test(drafts) && /entries\.push\(\.\.\.communicationTimeline\(/.test(drafts) && drafts.indexOf("communicationTimeline(") < drafts.indexOf("setTimeline(entries)"));
+check("4. the Timeline's \"What you have recorded\" shows each entry by communicationWhen and its headline", /view=communications/.test(timelineTab) && /data-testid="recorded-communication"/.test(timelineTab) && /communicationWhen\(entry\)/.test(timelineTab) && /entry\.headline/.test(timelineTab) && /events\.length === 0 && communications\.length === 0/.test(timelineTab));
+check("4. the Case file's \"Steps you recorded\" shows each entry the same way", /view=communications/.test(caseFile) && /communicationWhen\(entry\)/.test(caseFile) && /entry\.headline/.test(caseFile));
+check("4. no screen words an entry's time its own way", ![drafts, timelineTab, caseFile].some((code) => /occurredAtTime/.test(code)));
+check("4. the log's name is one constant", [timelineTab, workspace].every((code) => /COMMUNICATION_LOG_NAME/.test(code)) && ![timelineTab, workspace, caseFile, drafts].some((code) => /["'>]Communication log["'<]/.test(code)));
+
+if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
+console.log("\nAll communication log checks passed.");

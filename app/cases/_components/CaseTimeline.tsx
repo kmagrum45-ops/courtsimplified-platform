@@ -27,6 +27,7 @@
  */
 
 import { formatForPerson, isRealIsoDate } from "@/src/lib/case-system/dates";
+import { COMMUNICATION_LOG_NAME, communicationWhen, type CommunicationEntry } from "@/src/lib/case-workspace/communicationLog";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
@@ -143,6 +144,8 @@ export default function CaseTimeline({
   confirmedStage?: string | null;
 }) {
   const [data, setData] = useState<TimelineResponse | null>(null);
+  // The Communication log's entries, listed with what was recorded here (site owner, 15 Dec 2026, C4).
+  const [communications, setCommunications] = useState<CommunicationEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showHistory, setShowHistory] = useState(false);
@@ -170,6 +173,8 @@ export default function CaseTimeline({
       }
 
       setData(await response.json());
+      const log = await fetch(`/api/workspace/organisation?caseId=${encodeURIComponent(caseId)}&view=communications`, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      setCommunications((log?.entries ?? []) as CommunicationEntry[]);
     } catch {
       setError("This case's timeline could not be loaded.");
     } finally {
@@ -476,7 +481,7 @@ export default function CaseTimeline({
           </div>
         ) : null}
 
-        {events.length === 0 ? (
+        {events.length === 0 && communications.length === 0 ? (
           <p className="mt-4 text-sm text-[#4f685f]">
             Nothing recorded yet. Anything you confirmed from your story, or add here, will show
             up in this list.
@@ -510,6 +515,16 @@ export default function CaseTimeline({
                     From what you wrote: &ldquo;{event.narrative_basis}&rdquo;
                   </p>
                 ) : null}
+              </li>
+            ))}
+            {communications.map((entry) => (
+              <li key={entry.id} data-testid="recorded-communication" className="rounded-2xl border border-[#d8e6df] bg-white p-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="font-bold text-[#10231f]">{entry.headline}</p>
+                  <p className="text-sm text-[#4f685f]">{communicationWhen(entry)}</p>
+                </div>
+                <p className="mt-2 text-sm text-[#4f685f]">{entry.summary}</p>
+                <p className="mt-2 text-xs text-[#4f685f]">{COMMUNICATION_LOG_NAME}</p>
               </li>
             ))}
           </ul>
