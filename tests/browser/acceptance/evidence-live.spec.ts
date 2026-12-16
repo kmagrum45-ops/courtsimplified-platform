@@ -139,6 +139,10 @@ for (const story of STORIES) {
       const sections = {
         situation: { record: sued ? { where: "served", court: "small-claims" } : { where: "starting", court: "small-claims", filed: "nothing" } },
         story: { text: story.story, location: { province: "Ontario", city: story.city } },
+        // (B2) Page 1's questions open once the person has pressed Continue on their story (HomeLocationGate.tsx, the saved
+        // `home.continuedWith`): without it the claim-number question was never drawn (runs 49699806118, 49699810366).
+        // Stand-in: written here as Continue writes it; the journeys run presses the real Continue.
+        ...(story.claimPaper ? { home: { continuedWith: story.story } } : {}),
         ...(story.kind || story.courtOffice || story.disagree ? { builder: { initialAnswers: { ...(story.kind ? { "sc-orient-dispute-category": story.kind } : {}), ...(story.courtOffice ? { "sc-court-office": story.courtOffice } : {}), ...(story.disagree ? { "sc-defendant-response-facts": story.disagree } : {}) } } } : {}),
         flow: { elementStates: { [story.element.id]: { elementId: story.element.id, elementName: story.element.name, state: "not-yet" } } },
       };
