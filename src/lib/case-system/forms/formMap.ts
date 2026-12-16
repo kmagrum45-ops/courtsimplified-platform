@@ -113,6 +113,9 @@ export type FormMapDefinition = {
    * The form's "additional pages attached" tick reads the same function, so the tick and the pages always agree.
    */
   attachments?: (ctx: FormContext) => AttachedSection[];
+  /** The site owner has not reviewed how the site fills this form: every place it is offered or shown says so
+   *  (app/_components/FormNeedsReview.tsx; round of 15 Dec 2026, B7). Only the owner's review takes it away. */
+  needsReview?: true;
 };
 
 /**

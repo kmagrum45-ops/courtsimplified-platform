@@ -83,6 +83,9 @@
  *      13.1 and 14C follows the person's side, and has one copy (no map but signerBoxes.ts reads the side); Form 15's
  *      requesting party is the person and its responding party the other side, whichever side they are on; nothing in
  *      Form 15's affidavit is filled.
+ *   22. every party detail a form box says to add in The parties is asked on the Parties step (B5, 15 Dec 2026).
+ *   23. the "Needs review" note comes from the form map (`needsReview`) and is drawn by the fill button and the filled form
+ *      only (B7, 15 Dec 2026).
  *
  * WHAT FAILURE THIS CATCHES: a saved official form with no map, a box filled from anything but the record, a party on the
  * wrong side of a form, or a map whose box names drifted from the PDF.
@@ -1433,6 +1436,21 @@ async function main() {
     for (const line of step.split("\n")) if (/box\(party, detail|const OPTIONAL\b/.test(line)) for (const found of line.matchAll(/"(\w+)"/g)) drawn.add(found[1]);
     assert.ok(wanted.has("alsoKnownAs") && wanted.size >= 15, `only ${wanted.size} party details read from the maps`);
     assert.deepEqual([...wanted.keys()].filter((detail) => !drawn.has(detail)).map((detail) => `${detail} (${[...new Set(wanted.get(detail))].join(", ")})`), [], "a form says to add it in The parties, and the Parties step does not ask it");
+  });
+
+  // 23. Round of 15 Dec 2026, B7: Form 10A's "Needs review" note showed on page 2 and not on the Overview. The form map says
+  // it (`needsReview`); the two components that offer or show a form draw it through FormNeedsReview; no other file does.
+  await check("23. the \"Needs review\" note comes from the form map and is drawn by the fill button and the filled form only", () => {
+    assert.deepEqual(FORM_MAPS.filter((map) => map.needsReview).map((map) => map.id), [FORM_10A.id], "the forms whose filling is not reviewed (today 10A, #569)");
+    const source = (file: string) => readFileSync(file, "utf8");
+    assert.match(source("app/_components/FilledForm.tsx"), /\{reviewNote \? <FormNeedsReview map=\{map\} \/> : null\}/, "the filled form draws the note");
+    assert.match(source("app/_components/FillFromCase.tsx"), /<FormNeedsReview map=\{map\} \/>/, "the fill button (Overview, Forms tab, own claim card) draws the note");
+    const drawsItself = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const file = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) return drawsItself(file);
+      return /\.tsx?$/.test(entry.name) && file !== "app/_components/FormNeedsReview.tsx" && /FORM_NEEDS_REVIEW\(/.test(source(file)) ? [file] : [];
+    });
+    assert.deepEqual(drawsItself("app"), [], "a page draws the note itself");
   });
 
   if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

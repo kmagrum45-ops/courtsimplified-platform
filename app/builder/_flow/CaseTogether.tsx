@@ -43,7 +43,7 @@ import { togetherBySentence } from "../../../src/lib/case-system/flow/oncePerScr
 import { extraAnswerId, type STATED_EXTRAS } from "../../../src/lib/case-system/flow/storyStated";
 import { pageOneHref, questionOfFormFact } from "../../../src/lib/case-system/flow/pageAddress";
 import {
-  BACK_TO_PAGE_ONE, EVIDENCE_GENERAL, FORM_SUMMARY, EVIDENCE_HEADING, FORM_NEEDS_REVIEW, LABELS_TOGETHER, NOT_KNOWN_YET, REVIEW_CHANGE, REVIEW_CHANGE_SAVE,
+  BACK_TO_PAGE_ONE, EVIDENCE_GENERAL, FORM_SUMMARY, EVIDENCE_HEADING, LABELS_TOGETHER, NOT_KNOWN_YET, REVIEW_CHANGE, REVIEW_CHANGE_SAVE,
   STORY_CONFIRM_ASK, STORY_CONFIRM_YES, STORY_CONFIRMED, TOGETHER_HEADINGS, TOGETHER_INTRO, TOGETHER_NOT_CONFIRMED, TWO_READINGS_CHOOSE,
 } from "../../../src/lib/case-system/copy/flowCopy";
 import { storyNotesForPage } from "../../../src/lib/case-system/flow/storyNotes";
@@ -275,7 +275,6 @@ export function TogetherForms({ shownStepId = null }: { shownStepId?: string | n
         <details data-testid="together-form" data-other-step="form" data-form="small-claims/10A" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
           <summary className="cursor-pointer font-semibold text-[#2f7d67]">{FORM_SUMMARY("Form 10A")}</summary>
           <div className="mt-3 space-y-2">
-            <p data-testid="form-needs-review" data-form="10A" className="text-sm text-[#8a4b12]">{FORM_NEEDS_REVIEW("Form 10A")}</p>
             <FilledForm map={FORM_10A} ctx={ctx} caseId={recovery?.getCaseId() ?? null} flowId={recovery?.flowId ?? null} addHref={addHref} testId="filled-form-10a" />
           </div>
         </details>

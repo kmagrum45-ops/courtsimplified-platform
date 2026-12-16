@@ -25,6 +25,7 @@ import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { fillableMap } from "../../src/lib/case-system/forms/fillable";
 import type { AddPlace, FormContext } from "../../src/lib/case-system/forms/formMap";
 import { readCheckpoint } from "../../src/lib/case-system/intakeCheckpoint";
+import { FormNeedsReview } from "./FormNeedsReview";
 
 export type CaseFill = { ctx: FormContext; caseId: string; addHref: (place: AddPlace, fact: string) => string };
 
@@ -52,6 +53,7 @@ export function FillFromCaseButton({ court, number }: { court: string; number: s
   if (!map || !fill) return null;
   return (
     <div data-testid="fill-from-case" data-form={map.id} className="mt-2">
+      <FormNeedsReview map={map} />
       <button type="button" data-testid="fill-from-case-button" aria-expanded={open} onClick={() => setOpen((was) => !was)} className="rounded-full border border-[#2f7d67] bg-white px-4 py-2 text-sm font-semibold text-[#2f7d67]">
         {open ? FILL_FROM_CASE_CLOSE(map.number) : FILL_FROM_CASE(map.number)}
       </button>
@@ -61,7 +63,7 @@ export function FillFromCaseButton({ court, number }: { court: string; number: s
         <div data-testid="forms-tab-filled" data-form={map.id} className="mt-3">
           {map.id === "small-claims/7A"
             ? <FilledForm7A ctx={fill.ctx} caseId={fill.caseId} addHref={fill.addHref} />
-            : <FilledForm map={map} ctx={fill.ctx} caseId={fill.caseId} addHref={fill.addHref} />}
+            : <FilledForm map={map} ctx={fill.ctx} caseId={fill.caseId} addHref={fill.addHref} reviewNote={false} />}
         </div>
       ) : null}
     </div>

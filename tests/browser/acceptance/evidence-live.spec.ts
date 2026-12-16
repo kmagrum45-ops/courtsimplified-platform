@@ -441,6 +441,20 @@ for (const story of STORIES) {
             }
           }
           seen["Claim number on the forms"] = shown.join(" | ");
+          // (B7) Form 10A's "Needs review" note, the same everywhere the form is offered: here on the Forms tab, and on the
+          // Overview's own claim card (it showed on page 2 only).
+          if (story.ownClaimAgainst) {
+            const noteOn = async (where: string) => {
+              const note = page.locator('[data-testid="form-needs-review"][data-form="10A"]:visible').first();
+              const there = await note.waitFor({ state: "visible", timeout: 60_000 }).then(() => true, () => false);
+              seen[`10A needs review, ${where}`] = there ? flat(await note.innerText().catch(() => "")) : "not shown";
+              if (!there) failed.push(`Form 10A's "Needs review" note is not on the ${where}`);
+            };
+            await noteOn("Forms tab");
+            await page.goto(`/cases/${caseId}`);
+            await passNotice(page);
+            await noteOn("Overview");
+          }
           await page.screenshot({ path: `${outDir}/evidence-${story.id}-claim-number-forms.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
         }
       }
