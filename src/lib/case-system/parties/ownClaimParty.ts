@@ -44,6 +44,15 @@ const same = (one: string, two: string) => {
   const [shorter, longer] = a.length <= b.length ? [a, new Set(b)] : [b, new Set(a)];
   return shorter.every((word) => longer.has(word));
 };
+/** The same comparison, for the other-party owner (otherPartySuggestion.ts namedOtherParty), which never offers the someone else. */
+export const sameParty = same;
+
+/** The someone else's name as saved on page 1 (the answers under OWN_CLAIM_PARTY_ID), or null. */
+export function heldOwnClaimPartyName(file: CaseFile): string | null {
+  const answers = file.answers ?? {};
+  const one = (detail: string) => (answers[`${OWN_CLAIM_PARTY_ID}${detail}`] ?? "").trim();
+  return one("companyName") || one("fullName") || [one("firstName"), one("lastName")].filter(Boolean).join(" ") || null;
+}
 export const ownClaimPartyOfferKey = (name: string) => `ownClaimParty:${wordsOf(name).join("-").slice(0, 150) || "name"}`;
 
 /**

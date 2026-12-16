@@ -12,6 +12,7 @@
  */
 import { sentences } from "../sentences";
 import { dateMentionsIn, firstStoryDay, MONTH_FULL_NAMES_PATTERN } from "../dates";
+import { namesInStory } from "../../../../app/builder/_components/storyAnswers";
 
 export type StoryFact = { value: string; quote: string };
 
@@ -60,16 +61,30 @@ export function againstThemIn(story: string): string {
 export function otherSideIn(story: string): StoryFact | null {
   const business = businessOtherSideIn(story);
   if (business) return business;
-  return roleOtherSideIn(story);
+  // The one the story says is suing them, before a role word (site owner, 16 Dec 2026).
+  return suingIn(story) ?? roleOtherSideIn(story);
+}
+
+/** The one the one name reader reads as suing the person (role "suing"), with the sentence that names them; null if none. */
+function suingIn(story: string): StoryFact | null {
+  const name = namesInStory(story).find((person) => person.role === "suing")?.name;
+  if (!name) return null;
+  return { value: name, quote: sentences(story).find((line) => line.includes(name))?.trim() ?? name };
 }
 
 /**
  * The business the story names ("Testgoods Ltd.", "a company called Brightline"), with the person behind it: the part of
  * otherSideIn that is a proper name, never a role word. The Civil chat and the names kept from the model read it after
  * their own stricter reader (full local run of 4d1ae680: "I sold ... to Testgoods Ltd." was asked cold).
+ *
+ * When the story names who is suing the person (the one name reader's role "suing", storyAnswers.ts namesInStory), only a business in that sentence is the
+ * other side: any other business it names is someone else (site owner, 16 Dec 2026: T2's "I'm being sued by TEST Grace
+ * Holt ... The concrete came from TEST Stoneline Concrete Ltd." offered the concrete supplier as Plaintiff 1).
  */
 export function businessOtherSideIn(story: string): StoryFact | null {
+  const suing = suingIn(story);
   for (const sentence of sentences(story)) {
+    if (suing && sentence.trim() !== suing.quote) continue;
     const org = ORG.exec(sentence)?.[1] ?? CALLED_ORG.exec(sentence)?.[1] ?? null;
     if (!org) continue;
     const clean = trimEnd(org).replace(/^TEST\s+/, "TEST ");

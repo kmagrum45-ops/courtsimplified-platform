@@ -564,8 +564,20 @@ const OTHER_PEOPLE =
  */
 const FULL_NAME = `(?!(?:Small|Superior|Divisional|Family|Ontario|Canada|Court|Claims|Tribunal|Board|Toronto|Ottawa)\\b)(${NAME_WORD}\\s+(?!(?:Court|Claims|Tribunal|Board|Inc|Ltd|Corp|Corporation|Company|Limited)\\b)${NAME_WORD})`;
 
-export type NameRole = "other" | "you" | "person";
-/** The one set of name patterns: the Family offer reads the "other" ones here; the label layer reads them all (requestNames.ts storyNames). */
+/**
+ * Who is suing the person, by name: "being sued by Grace Whitfield", "sued by TEST Grace Holt for $12,000", and a full
+ * name opening a sentence that is suing them ("Grace Whitfield is suing me"). Read by the one name reader as role "suing"
+ * (namesInStory), which the other-side readers take before any business or anyone else the story names
+ * (caseFile/storyOffers.ts offeredOtherParty, caseFile/storyFacts.ts otherSideIn).
+ */
+const SUING_THEM_PATTERNS: readonly RegExp[] = [
+  new RegExp(`${LEAD}(?:being|been|was|were|am|is|are|get|got|getting)\\s+(?:now\\s+|also\\s+)?sued\\s+by\\s+(?:TEST\\s+)?${PERSON}`, "u"),
+  new RegExp(`(?:^|:\\s+)(?:TEST\\s+)?${FULL_NAME}\\s+(?:is (?:now |also )?suing|has (?:now )?sued|sued|is taking|took|has taken)\\s+(?:me|us)\\b`, "u"),
+];
+
+/** "suing": the other side, named as the one suing the person (site owner, 16 Dec 2026). */
+export type NameRole = "other" | "suing" | "you" | "person";
+/** The one set of name patterns: the Family offer reads the "other" and "suing" ones here; the label layer reads them all (requestNames.ts storyNames). */
 export const STORY_NAME_PATTERNS: readonly { role: NameRole; pattern: RegExp }[] = [
   { role: "other", pattern: new RegExp(`${LEAD}${OTHER_SIDE}(?:'s name is|,?\\s+(?:who is |is )?named|,?\\s+(?:is )?called)\\s+${PERSON}`, "u") },
   // "my spouse Test Partner and I", "my ex, Ms. Jane Doe,", "separated from my wife Jane Doe", "my husband Mark."
@@ -575,14 +587,19 @@ export const STORY_NAME_PATTERNS: readonly { role: NameRole; pattern: RegExp }[]
   { role: "other", pattern: new RegExp(`${LEAD}[Ii] (?:married|was married to|am married to|divorced|separated from|lived with|(?:have|had) (?:a child|a baby|a son|a daughter|(?:two|three|four|\\d) (?:kids|children|sons|daughters)|kids|children) with)\\s+${PERSON}`, "u") },
   // "Jordan Testfield and I lived together": only at the start of a sentence (never "Yesterday Jordan Smith").
   { role: "other", pattern: new RegExp(`(?:^|:\\s+)${PERSON} and I (?:lived|were|have been|had been|got|separated|split|broke up|married|dated|met|had|have)\\b`, "u") },
+  // The one suing the person (site owner, 16 Dec 2026: T2's "I'm being sued by TEST Grace Holt" and the owner's "I'm being
+  // sued by Grace Whitfield" were read by no pattern, so the first business the story named, the concrete supplier, was
+  // offered as Plaintiff 1). A "TEST " marker before the name is read past. Before the patterns below that read the same
+  // full name as anyone else ("Grace Whitfield is suing me" was a "person", never the other side).
+  ...SUING_THEM_PATTERNS.map((pattern) => ({ role: "suing" as const, pattern })),
   { role: "you", pattern: new RegExp(`${LEAD}[Mm]y (?:full )?name is\\s+${PERSON}`, "u") },
   { role: "person", pattern: new RegExp(`${LEAD}${OTHER_PEOPLE}(?:'s name is|,?\\s+(?:who is |is )?named|,?\\s+(?:is )?called)?,?\\s+${PERSON}`, "u") },
   { role: "person", pattern: new RegExp(`${LEAD}(?:named|called)\\s+${PERSON}`, "u") },
   // A full name that opens a sentence with what the person says or does: "Jordan Testowner says I helped breach a contract".
   { role: "person", pattern: new RegExp(`(?:^|:\\s+)${FULL_NAME}\\s+(?:says|said|claims|claimed|alleges|alleged|wants|wanted|owes|owed|sued|is suing|told|refuses|refused|insists|insisted)\\b`, "u") },
   // A first name on its own that is suing the person: "Dana is now suing me in Small Claims" (site owner's acceptance story
-  // 10, 1 Dec 2026, finding 3: the plaintiff's name was not filled in). Only with "me" after the verb: the other side.
-  { role: "other", pattern: new RegExp(`(?:^|:\\s+)(?!(?:Small|Superior|Family|Ontario|Canada|Court|They|She|He|It|We|This|That)\\b)(${NAME_WORD})\\s+(?:is (?:now |also )?suing|has (?:now )?sued|sued|is taking|took|has taken)\\s+me\\b`, "u") },
+  // 10, 1 Dec 2026, finding 3: the plaintiff's name was not filled in). Only with "me" after the verb: the one suing them.
+  { role: "suing", pattern: new RegExp(`(?:^|:\\s+)(?!(?:Small|Superior|Family|Ontario|Canada|Court|They|She|He|It|We|This|That)\\b)(${NAME_WORD})\\s+(?:is (?:now |also )?suing|has (?:now )?sued|sued|is taking|took|has taken)\\s+me\\b`, "u") },
   // A full name in the possessive: "I finished work on Sam Testhome's basement".
   { role: "person", pattern: new RegExp(`${LEAD}${FULL_NAME}(?:'s|’s)(?=\\s)`, "u") },
   // A title, anywhere: "Dr. Kenwyn Opie", "Ms. Locryn Tregear", "Mrs Morvoren Hocking".
@@ -615,7 +632,7 @@ export function otherPartyNameFromStory(story: string): StoryAnswer | null {
   // The other side only ("my mom's dad" is not the other side), the first the story gives.
   for (const sentence of sentences(story)) {
     for (const { role, pattern } of STORY_NAME_PATTERNS) {
-      if (role !== "other") continue;
+      if (role !== "other" && role !== "suing") continue;
       const match = pattern.exec(sentence);
       if (!match) continue;
       const name = match[1].trim();

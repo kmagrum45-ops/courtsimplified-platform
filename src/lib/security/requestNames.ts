@@ -25,7 +25,7 @@ import { fallbackNames } from "../case-system/privacy/nameFallback";
 export function storyNames(story: string): string[] {
   if (!story.trim()) return [];
   const said = (otherPartyNameFromStory(story) ?? otherPartyFromStory(story) ?? businessOtherSideIn(story))?.value;
-  const others = namesIn(story).filter((person) => person.role === "other").map((person) => person.name);
+  const others = namesIn(story).filter((person) => person.role === "other" || person.role === "suing").map((person) => person.name);
   return [...new Set([...(said ? [said] : []), ...others])];
 }
 
@@ -36,7 +36,7 @@ export function storyNames(story: string): string[] {
 function peopleLabels(words: string): NameLabel[] {
   let count = 0;
   return namesIn(words)
-    .filter((person) => person.role !== "other")
+    .filter((person) => person.role !== "other" && person.role !== "suing")
     .map((person) => ({ name: person.name, label: person.role === "you" ? "[you]" : `[person ${++count}]` }));
 }
 
