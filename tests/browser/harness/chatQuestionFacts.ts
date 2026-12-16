@@ -34,6 +34,9 @@ export const QUESTION_WORDS: readonly (readonly [RegExp, readonly string[]])[] =
   [/\bwhat are the (?:main|key|exact) dates\b|\bwhen did the (?:event|problem|incident) happen\b|\bwhen did (?:this|it) happen\b/i, ["whenHappened"]],
   // The step page's "On what day did the thing your claim is about happen" (its own words for when it happened).
   [/\bon what day did the (?:thing|event|problem|incident)\b[^?]*\bhappen\b/i, ["whenHappened"]],
+  // The step page's names for those dates since C4 (round of 15 Dec 2026; StageAnswerPanel.tsx keyDateLabel): the fact's line.
+  [/^when it happened$/i, ["whenHappened"]],
+  [/^day the defendant's claim was served$/i, ["claimAgainstYouServedDate"]],
   // The served day (the overview's "Who served whom, with which document, and when?"; the story reading's "When were you served?").
   [/\bwhen were you served\b|\bwhat (?:date|day) were you served\b|\bwho served whom\b/i, ["servedDate"]],
   // How the papers were served (the step page's service method; "How were the papers served?").
