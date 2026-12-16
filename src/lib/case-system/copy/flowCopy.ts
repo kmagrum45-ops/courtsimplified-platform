@@ -297,6 +297,21 @@ export const SAVE_FAILED = (what: string) => `Your case could not be saved: ${wh
 /** Page 2's sections. */
 export const TOGETHER_HEADINGS = { have: "What we have", next: "Your next step", forms: "Your forms" } as const;
 export const TOGETHER_INTRO = "Everything your case holds now. Change any line here; it saves at once.";
+/**
+ * Page 2's "What happened, in order" (round of 15 Dec 2026, C4; the heading is the site owner's, 15 Dec 2026; the other words
+ * are a draft for the owner's approval): the story's dated events the checked reading kept (caseFile/storyEvents.ts), each
+ * added to the case's events list on the person's click, or set aside.
+ */
+export const STORY_EVENTS_COPY = {
+  heading: "What happened, in order",
+  intro: "The dated things your story tells. Add the ones that are right: they go on your Timeline and into your Chronology and Affidavit outline.",
+  add: "Add to my timeline",
+  addAll: "Add all to my timeline",
+  notRight: "Not right",
+  added: "On your timeline",
+  failed: "This could not be added. Try again.",
+  adding: "Adding to your timeline…",
+} as const;
 /** Page 2, when an answer it needs is still missing: the way to that question on page 1. */
 export const ADD_ON_PAGE_ONE = "Add it";
 /** Page 2, opened before "Show me my case" was pressed (the case is not confirmed yet). */

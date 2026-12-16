@@ -272,7 +272,10 @@ export function draftEntries(ctx: FormContext, given: DraftGiven): TimelineEntry
     .filter((doc) => doc.date)
     .map((doc): TimelineEntry => ({ date: doc.date, when: null, shown: doc.dateWords, title: `${doc.exhibit ? `Exhibit ${doc.exhibit}: ` : ""}${doc.label}`, detail: null, source: "document" }));
   const listed = [...given.timeline, ...documents];
-  const recorded = recordDates(ctx).filter((entry) => !listed.some((item) => item.date && item.date === entry.date));
+  // A court day held with its time (the conference "at 1:30", C3) is kept even when an entry the person added is on that
+  // day: the first live run of C4 (49856284977) showed T2's story event "Settlement conference scheduled" on February 9,
+  // 2027 in place of the record's day and time.
+  const recorded = recordDates(ctx).filter((entry) => entry.time || !listed.some((item) => item.date && item.date === entry.date));
   return orderTimeline([...listed, ...recorded]);
 }
 

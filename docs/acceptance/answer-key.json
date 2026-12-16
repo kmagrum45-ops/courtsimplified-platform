@@ -128,7 +128,7 @@
         },
         {
           "label": "the date the fees are as of",
-          "pattern": "Fees as of (?:January|February|March|April|May|June|July|August|September|October|November|December) \\d{1,2}, \\d{4}",
+          "pattern": "Fees as of (?:(?:Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day, )?(?:January|February|March|April|May|June|July|August|September|October|November|December) \\d{1,2}, \\d{4}",
           "source": "owner-fees-as-of"
         }
       ],
@@ -189,7 +189,7 @@
         },
         {
           "label": "the date the fees are as of",
-          "pattern": "Fees as of (?:January|February|March|April|May|June|July|August|September|October|November|December) \\d{1,2}, \\d{4}",
+          "pattern": "Fees as of (?:(?:Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day, )?(?:January|February|March|April|May|June|July|August|September|October|November|December) \\d{1,2}, \\d{4}",
           "source": "owner-fees-as-of"
         }
       ],

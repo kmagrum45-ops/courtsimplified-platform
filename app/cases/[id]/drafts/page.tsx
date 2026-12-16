@@ -113,7 +113,9 @@ export default function CaseDraftsSection() {
           .catch(() => null),
       ]);
       const entries: TimelineEntry[] = [];
-      for (const event of (events?.events ?? []) as Array<Record<string, unknown>>) {
+      // Oldest first (the route lists the newest first), so two things on one day keep the order they were recorded in: the
+      // story's own order for events added from page 2 (C4; the first live run listed T1's tow before the transmission failure).
+      for (const event of [...((events?.events ?? []) as Array<Record<string, unknown>>)].reverse()) {
         entries.push({
           date: event.date_certainty === "exact" && typeof event.occurred_at_normalized === "string" ? event.occurred_at_normalized : null,
           when: typeof event.occurred_at_raw === "string" ? event.occurred_at_raw : null,

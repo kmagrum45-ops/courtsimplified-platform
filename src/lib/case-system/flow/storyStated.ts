@@ -33,6 +33,7 @@ import { PARTY_IS_MINOR_OFFER, checkedStated, heldValueOf, namedAsBusiness, read
 import { isAdviceId } from "../results/lawAdvice";
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 import { stepAsksDateQuestion } from "../caseFile/stepAsks";
+import { checkedEvents } from "../caseFile/storyEvents";
 
 /** The facts the Understood step can hold from the story, in the order it shows them. */
 // "defenceFiled" (site owner, 1 Dec 2026, finding 4): a story that says no defence was filed, or the other side was noted in
@@ -105,7 +106,7 @@ export type StatedFact = (typeof STATED_FACTS)[number] | (typeof STATED_EXTRAS)[
 export const understoodOfferKey = (fact: StatedFact) => `understood:${fact}`;
 
 /** What the home page's AI reading gave (signed in only): its facts and its matters' titles. */
-export type FlowReading = { facts: readonly ReadingFact[]; matterTitles: readonly string[]; /** The Small Claims kinds the reading named as fitting (H). */ kinds?: readonly string[]; /** The facts it stated, as it wrote them (checked here before use). */ stated?: readonly unknown[]; /** The fact ids it said are missing or unclear. */ missing?: readonly unknown[]; /** The law-list ids it picked (lawAdvice.ts). */ advice?: readonly string[] };
+export type FlowReading = { facts: readonly ReadingFact[]; matterTitles: readonly string[]; /** The Small Claims kinds the reading named as fitting (H). */ kinds?: readonly string[]; /** The facts it stated, as it wrote them (checked here before use). */ stated?: readonly unknown[]; /** The fact ids it said are missing or unclear. */ missing?: readonly unknown[]; /** The dated events it gave, as it wrote them (checked here before use: storyEvents.ts). */ events?: readonly unknown[]; /** The law-list ids it picked (lawAdvice.ts). */ advice?: readonly string[] };
 
 /** The Small Claims kinds of claim (the kinds a person may hold: claimKind.ts kindsOfClaim). */
 export function smallClaimsKinds(): ClaimType[] {
@@ -219,6 +220,10 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   // removes a value a reader found in the story (a live run showed the reading calling a stated $950 unclear).
   const unclear = readFactIds(reading?.missing);
   if (unclear.length) next.readUnclear = unclear;
+  // The story's dated events the reading gave, kept only when checkedEvents finds each quote in the story, its date in or
+  // worked out from the quote, and its label in the quote's words (C4; caseFile/storyEvents.ts). Page 2 offers them once.
+  const events = checkedEvents(reading?.events, story);
+  if (events.length) next.readEvents = events;
   // The total the reading adds up (its "Total sought" line), kept only where the story writes it or the story's own amounts
   // add up to it (storyOffers.ts offeredAmount, inTheStory): "I want to claim $5,000 ..., $450 ... and $18.45" states
   // $5,468.45. It is kept in the record (readStated), quoted in the story's own sentence, so every page reads the same
@@ -307,7 +312,8 @@ export function readingOfSections(sections: Record<string, unknown> | undefined,
   const kinds = (Array.isArray(named) ? named : []).filter((id): id is string => typeof id === "string" && known.has(id));
   const stated = object(object(home.understood).understanding).stated;
   const missing = object(object(home.understood).understanding).missing;
+  const events = object(object(home.understood).understanding).events;
   const picked = object(object(home.understood).understanding).advice;
   const advice = (Array.isArray(picked) ? picked : []).filter((id): id is string => isAdviceId(id));
-  return { facts, matterTitles, kinds, advice, stated: Array.isArray(stated) ? stated : [], missing: Array.isArray(missing) ? missing : [] };
+  return { facts, matterTitles, kinds, advice, stated: Array.isArray(stated) ? stated : [], missing: Array.isArray(missing) ? missing : [], events: Array.isArray(events) ? events : [] };
 }

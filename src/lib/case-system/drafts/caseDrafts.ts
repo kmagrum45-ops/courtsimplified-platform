@@ -20,6 +20,7 @@
  */
 
 import { formatForCourt } from "../dates";
+import { monthKeyOf } from "../caseFile/storyEvents";
 import { userStory } from "../userStory";
 import { readMadeFrom, type MadeFrom } from "./draftFreshness";
 
@@ -199,10 +200,15 @@ function formatEntryDate(entry: TimelineEntry): string {
   return entry.when ? `${entry.when} (approximate)` : "Date not recorded";
 }
 
-/** Dated entries in order, then the undated ones, each kept as the user recorded it. */
+/**
+ * Dated entries in order, then the undated ones, each kept as the user recorded it. An entry given as a month only ("July
+ * 2026", a story event saved as approximate words; C4) is placed at the start of its month, before the days in it: the
+ * first live run of C4 (49856284977) listed T2's "July 2026" patio after the February 2027 conference.
+ */
 export function orderTimeline(entries: TimelineEntry[]): TimelineEntry[] {
-  const dated = entries.filter((entry) => entry.date).sort((a, b) => (a.date as string).localeCompare(b.date as string));
-  return [...dated, ...entries.filter((entry) => !entry.date)];
+  const keyOf = (entry: TimelineEntry): string | null => entry.date || monthKeyOf(entry.when);
+  const dated = entries.filter((entry) => keyOf(entry)).sort((a, b) => (keyOf(a) as string).localeCompare(keyOf(b) as string));
+  return [...dated, ...entries.filter((entry) => !keyOf(entry))];
 }
 
 export function chronologyDraft(entries: TimelineEntry[], now: Date): CaseDraft {

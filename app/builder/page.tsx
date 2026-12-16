@@ -2002,7 +2002,8 @@ function BuilderPageContent() {
             {scV2Results ? (
               <section data-testid="sc-results" className="space-y-6">
                 <TogetherHeading>{PAGE_HEADINGS.together}</TogetherHeading>
-                <WhatWeHave />
+                {/* With the story's dated events after it, offered once to add to the case's events list (C4; owner's design, 15 Dec 2026). */}
+                <WhatWeHave courtPath={courtPath} />
                 <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.next}</h3>
                 {/* Every deadline still to come, soonest first, from the saved case, as the Overview lists them (owner, 16 Dec 2026,
                     part of C1: never the dates typed on this visit). */}

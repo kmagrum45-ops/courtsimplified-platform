@@ -161,7 +161,14 @@ export function resolveCandidates(
   return candidates.map((candidate) => {
     const fingerprint = candidateFingerprint(candidate.narrativeBasis);
 
-    const confirmed = confirmedByFingerprint.get(fingerprint);
+    // Or an event confirmed from a clause of this sentence: page 2's "What happened, in order" saves the story's words a
+    // dated event was read from, often part of a sentence (C4; caseFile/storyEvents.ts). The sentence is answered, never
+    // offered again (ask once).
+    const sentence = normalizeForFingerprint(candidate.narrativeBasis);
+    const confirmed = confirmedByFingerprint.get(fingerprint) ?? events.find((event) => {
+      const basis = event.narrative_basis ? normalizeForFingerprint(event.narrative_basis) : "";
+      return event.source === "confirmed-from-narrative" && basis.split(" ").length >= 3 && sentence.includes(basis);
+    });
     if (confirmed) {
       return { ...candidate, fingerprint, state: "confirmed", confirmedEventId: confirmed.id };
     }
