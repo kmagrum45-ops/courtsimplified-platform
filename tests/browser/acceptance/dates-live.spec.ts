@@ -211,7 +211,9 @@ test("dates live: the case's deadlines soonest first, on Your next step and the 
           builder: { initialAnswers: { defendantsClaim: "Yes", "sc-date-claim-issued": day(-40), "sc-date-defence-filed": day(-5), "sc-date-settlement-conference": day(60) } },
         } },
         workflowStatus: { intakeCompleted: true, intakeReview: { version: 1, reviewedRevision: revision, confirmedRevision: revision } },
-        position: { dateAnswers: { "sc-date-claim-served": day(-30) } },
+        // The step whose own deadline is the conference disclosure, as in test:sc-results-every-kind item 9 (runs 49751652853,
+        // 49751656832: without it the case stood at a step whose only counted deadline was the own claim's).
+        position: { stepId: "defendant:awaiting-settlement-conference", dateAnswers: { "sc-date-claim-served": day(-30) }, service: {} },
       },
     });
     if (error) throw new Error(`could not seed the case: ${error.message}`);
