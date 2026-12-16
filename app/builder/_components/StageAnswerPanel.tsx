@@ -1,5 +1,6 @@
 "use client";
 
+import { formatForPerson } from "@/src/lib/case-system/dates";
 import { stepIsAnsweringPapers } from "@/src/lib/case-system/caseFile/sideOfStep";
 import { sideWordsOf } from "@/src/lib/case-system/parties/parties";
 import { periodUnit } from "../../../src/lib/content-library/periodWords";
@@ -44,7 +45,6 @@ import {
 import { findStage, stagesForPathway, type StagePathway } from "@/src/lib/case-system/stage-map/stageMap";
 import { MARRIED_ONLY_FAMILY_STEPS, withoutMarriedOnlyAnswer } from "../../../src/lib/case-system/family/marriedOnly";
 import { DEADLINE_EVENTS, caseDatesFrom } from "@/src/lib/case-system/deadlines/deadlineEvents";
-import { formatLongDate } from "@/src/lib/case-system/deadlines/holidays";
 import { computedDeadlinesFor } from "@/src/lib/content-library/computedDeadline";
 import type { DateQuestion, StoryHint, SuggestedDate } from "@/src/lib/case-system/casePosition";
 import NextStepPractical from "../../_components/NextStepPractical";
@@ -434,7 +434,7 @@ export function countedFromService(stageId: string, questionId: string, serviceD
       // In the person's own words on an either-side step (reviewer 2026-10-14:
       // "The other party's time ..." on a respondent's arrival note).
       what: deadline ? limitForSide(deadline, responding).what : "",
-      date: formatLongDate(entry.date),
+      date: formatForPerson(entry.date),
       iso: entry.date,
       passed: limitPassedState({ date: entry.date, statutory: deadline?.regime === "legislation-act" }, today).passed,
     };
@@ -518,7 +518,7 @@ export function servedOnFor(words: string, stageId: string, responding: boolean,
  */
 export function yearAssumedWords(arrivedOn: string): string {
   return isRealIsoDate(arrivedOn)
-    ? ` (you did not say which year, so we counted from ${formatLongDate(arrivedOn)})`
+    ? ` (you did not say which year, so we counted from ${formatForPerson(arrivedOn)})`
     : " (you did not say which year, so we counted from the most recent one)";
 }
 
@@ -1393,13 +1393,6 @@ export function shortLabel(question: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function formatIso(iso: string): string {
-  const [year, month, day] = iso.split("-").map(Number);
-  if (!year || !month || !day) return iso;
-  // The one date format with its weekday (holidays.ts formatLongDate), never the runtime's own (full review of 3 Dec 2026, I).
-  return formatLongDate(iso);
-}
-
 export default function StageAnswerPanel({
   courtPath,
   confirmedStage = null,
@@ -2059,7 +2052,7 @@ export default function StageAnswerPanel({
                 return (
                   <p key={question.id} data-testid="stage-answer-date-pending" data-fact={waiting.fact} className="text-sm text-[#16302b]">
                     <span className="font-semibold">{shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span>{" "}
-                    {slotText(waiting.slot, formatIso)} <span className="text-[#8a4b12]">{storyNoteWithoutQuote(waiting.slot.storyPending)}</span>{" "}
+                    {slotText(waiting.slot, formatForPerson)} <span className="text-[#8a4b12]">{storyNoteWithoutQuote(waiting.slot.storyPending)}</span>{" "}
                     {saysIfRight ? <IfRightDeadlineLine found={ifRight} href={ifRightHref} inline explain /> : withTogetherLink(DATE_WAITS_FOR_CONFIRM, ifRightHref, "date-waits-together-link")}
                   </p>
                 );
@@ -2121,7 +2114,7 @@ export default function StageAnswerPanel({
                 return (
                   <div key={question.id} data-testid={`stage-answer-known-${question.id}`} data-confirmed={saved ? "yes" : "no"}>
                     <p className="text-sm text-[#16302b]">
-                      <span className="font-semibold">{shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span> {formatIso(saved || fromStory!.value)}
+                      <span className="font-semibold">{shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span> {formatForPerson(saved || fromStory!.value)}
                       {/* Check 21: a story day not yet confirmed says so, and counts nothing until Yes. */}
                       {!saved ? <span className="text-[#8a4b12]"> {storyNoteWithoutQuote({ quote: "" })}</span> : null}
                     </p>
@@ -2132,8 +2125,8 @@ export default function StageAnswerPanel({
                         const effective = effectiveServiceDate(serviceCourt, entry.method, entry.enteredOn);
                         return (
                           <p data-testid={`stage-answer-service-${question.id}`} className="text-xs text-[#16302b]">
-                            {how?.label ?? entry.method}, {formatIso(entry.enteredOn)}.{" "}
-                            {effective.date !== entry.enteredOn ? `Service counts from ${formatIso(effective.date)}` : "Service counts from that day"}
+                            {how?.label ?? entry.method}, {formatForPerson(entry.enteredOn)}.{" "}
+                            {effective.date !== entry.enteredOn ? `Service counts from ${formatForPerson(effective.date)}` : "Service counts from that day"}
                             {effective.rules.length ? ` (${effective.rules.join("; ")})` : ""}.
                             {effective.confirm ? ` ${effective.confirm}` : ""}
                           </p>
@@ -2152,7 +2145,7 @@ export default function StageAnswerPanel({
                         <UseSuggestion
                           offer={{ key: `date:${question.id}`, fact: null }}
                           testId={`stage-answer-date-suggestion-${question.id}`}
-                          what={formatIso(fromStory.value)}
+                          what={formatForPerson(fromStory.value)}
                           disabled={dateStatus === "saving"}
                           onUse={() => {
                             const draft = { ...dateDraft, [question.id]: fromStory.value };
@@ -2328,7 +2321,7 @@ export default function StageAnswerPanel({
                             }}
                             className="rounded-xl border border-[#2f7d67] bg-white px-4 py-2 text-sm font-semibold text-[#2f7d67]"
                           >
-                            {formatIso(choice)}
+                            {formatForPerson(choice)}
                           </button>
                         ))}
                       </div>
@@ -2340,7 +2333,7 @@ export default function StageAnswerPanel({
                     <UseSuggestion
                       offer={{ key: `date:${question.id}`, fact: null }}
                       testId={`stage-answer-date-suggestion-${question.id}`}
-                      what={formatIso(suggestion.value)}
+                      what={formatForPerson(suggestion.value)}
                       note={suggestion.basis}
                       disabled={dateStatus === "saving"}
                       onUse={() => {

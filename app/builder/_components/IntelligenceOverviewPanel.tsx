@@ -39,7 +39,7 @@ import { CLAIM_TYPES } from "@/src/lib/case-system/intake/claimTypes";
 import { kindShownName } from "@/src/lib/case-system/caseFile/kindShown";
 import { savePositionQueued } from "./positionSave";
 import { bringsTheCase, claimKindAnswer, respondingFromRecord, recordWords, claimKindLine, claimKindOf, CLAIM_KIND_QUESTION, isUnsureAnswer, slotText, storyWordsOfFile, type CaseFile, type ClaimKindHeld } from "@/src/lib/case-system/caseFile/caseFile";
-import { formatForCourt } from "@/src/lib/case-system/dates";
+import { formatForPerson } from "@/src/lib/case-system/dates";
 import { inWords } from "@/src/lib/case-system/copy/rawKeys";
 import { WorkingButton } from "@/app/_components/Working";
 import { UseSuggestion } from "@/app/_components/UseSuggestion";
@@ -394,7 +394,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
   // When it happened: the case file's date, in the case page's words (CaseFilePanel), never the Timeline box, which can hold
   // a whole story sentence (item 6, 6 Nov; Chrome check of #543 showed the Timeline sentence, with a name, as the date).
   const whenSlot = caseFile?.whenHappened;
-  const whenDay = whenSlot && (whenSlot.state === "answered" || (whenSlot.state === "unsure" && typeof whenSlot.value === "string" && whenSlot.value.trim() && !isUnsureAnswer(whenSlot.value))) ? slotText(whenSlot, formatForCourt) : "";
+  const whenDay = whenSlot && (whenSlot.state === "answered" || (whenSlot.state === "unsure" && typeof whenSlot.value === "string" && whenSlot.value.trim() && !isUnsureAnswer(whenSlot.value))) ? slotText(whenSlot, (iso) => formatForPerson(iso)) : "";
   // Through the one reader, as every typed answer the snapshot prints (test:unsure-never-saved 3e).
   const timeline = answerWords(whenDay);
 

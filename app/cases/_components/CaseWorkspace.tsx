@@ -48,7 +48,7 @@ import { VerifiedServingPanel } from "../../../src/components/case-workspace/Ver
 import { DOCUMENT_TYPES } from "../../../src/lib/case-workspace/documentTypes";
 import { DOCUMENT_DATE_END_LABEL } from "../../../src/lib/case-workspace/documentDate";
 import { COMMUNICATION_ADD_WORDS, COMMUNICATION_METHODS, MAX_COMMUNICATION_PARTY, MAX_COMMUNICATION_SUMMARY } from "../../../src/lib/case-workspace/communicationLog";
-import { formatForCourt, todayInOntario, type DatePrecision } from "../../../src/lib/case-system/dates";
+import { todayInOntario, type DatePrecision, formatForPerson } from "../../../src/lib/case-system/dates";
 import { EXHIBIT_NUMBERING_WORDS, renumberWarning } from "../../../src/lib/case-workspace/exhibitNumbering";
 import { DETAIL_EDIT_WORDS, SUGGESTION_WORDS } from "../../../src/lib/case-workspace/documentSuggestions";
 import { amountNumber } from "../../../src/lib/case-system/format/dollarFigures";
@@ -1462,7 +1462,7 @@ function ExhibitNumbering({ caseId, onSaved }: { caseId: string; onSaved: () => 
     } catch { setFailed(words.failed); } finally { setBusy(false); }
   };
 
-  const dateOf = (row: NumberingRow) => (row.date ? formatForCourt(row.date, row.datePrecision) : "—");
+  const dateOf = (row: NumberingRow) => (row.date ? formatForPerson(row.date, row.datePrecision) : "—");
 
   return (
     <div data-testid="exhibit-numbering" className="mt-4 rounded-2xl border border-[#e8efec] p-4">

@@ -53,13 +53,13 @@
  * Act (s. 46 applies Part VI to every regulation).
  */
 
+import { formatForPerson } from "../dates";
 import type { RuleCitation } from "../stage-map/citations";
 import * as C from "../stage-map/citations";
 import type { CountingRegime, DeadlineLength } from "../stage-map/stageMap";
 import {
   addDays,
   dayOfWeek,
-  formatLongDate,
   holidayFor,
   isLeapYear,
   parseIso,
@@ -281,7 +281,7 @@ export function computeDeadline(input: DeadlineInput): DeadlineResult {
         certainty = "confirm-with-court";
         uncertaintyTemplate = "uncertain-family-court-office-closure";
         uncertainty = fillTemplate("uncertain-family-court-office-closure", {
-          day: formatLongDate(cursor),
+          day: formatForPerson(cursor),
           holiday: possible.name,
         });
         if (direction === "before") continue;
@@ -299,7 +299,7 @@ export function computeDeadline(input: DeadlineInput): DeadlineResult {
     steps.push(
       step(
         template,
-        { count: String(length.count), from: formatLongDate(from), result: formatLongDate(date) },
+        { count: String(length.count), from: formatForPerson(from), result: formatForPerson(date) },
         shortCivil ? C.RCP_3_01_SHORT : C.F_R3_2_SHORT,
       ),
     );
@@ -309,7 +309,7 @@ export function computeDeadline(input: DeadlineInput): DeadlineResult {
     steps.push(
       step(
         direction === "after" ? "counted-days-forward" : "counted-days-backward",
-        { count: String(length.count), from: formatLongDate(from), result: formatLongDate(date) },
+        { count: String(length.count), from: formatForPerson(from), result: formatForPerson(date) },
         countingRule(regime),
       ),
     );
@@ -319,7 +319,7 @@ export function computeDeadline(input: DeadlineInput): DeadlineResult {
     steps.push(
       step(
         "counted-months",
-        { count: String(length.count), from: formatLongDate(from), result: formatLongDate(date) },
+        { count: String(length.count), from: formatForPerson(from), result: formatForPerson(date) },
         C.S_LEGISLATION_89_6_MONTHS,
       ),
     );
@@ -337,7 +337,7 @@ export function computeDeadline(input: DeadlineInput): DeadlineResult {
     steps.push(
       step(
         "counted-years",
-        { count: String(length.count), from: formatLongDate(from), result: formatLongDate(date) },
+        { count: String(length.count), from: formatForPerson(from), result: formatForPerson(date) },
         C.S_LEGISLATION_89_6_MONTHS,
       ),
     );
@@ -345,7 +345,7 @@ export function computeDeadline(input: DeadlineInput): DeadlineResult {
       steps.push(
         step(
           "leap-year-anniversary",
-          { from: formatLongDate(from), year: date.slice(0, 4) },
+          { from: formatForPerson(from), year: date.slice(0, 4) },
           C.S_LEGISLATION_89_7_LEAP,
         ),
       );
@@ -381,7 +381,7 @@ export function computeDeadline(input: DeadlineInput): DeadlineResult {
       certainty = "confirm-with-court";
       uncertaintyTemplate = "uncertain-backward-count-lands-on-holiday";
       uncertainty = fillTemplate("uncertain-backward-count-lands-on-holiday", {
-        result: formatLongDate(date),
+        result: formatForPerson(date),
         holiday: landed.name,
       });
     }
@@ -402,7 +402,7 @@ export function computeDeadline(input: DeadlineInput): DeadlineResult {
         moved.push(
           step(
             "landed-on-court-closed-weekend",
-            { result: formatLongDate(date), holiday: dayOfWeek(date) === 0 ? "Sunday" : "Saturday" },
+            { result: formatForPerson(date), holiday: dayOfWeek(date) === 0 ? "Sunday" : "Saturday" },
             C.F_R3_3_CLOSED,
           ),
         );
@@ -414,7 +414,7 @@ export function computeDeadline(input: DeadlineInput): DeadlineResult {
         certainty = "confirm-with-court";
         uncertaintyTemplate = "uncertain-family-court-office-closure";
         uncertainty = fillTemplate("uncertain-family-court-office-closure", {
-          day: formatLongDate(date),
+          day: formatForPerson(date),
           holiday: possible.name,
         });
       }
@@ -422,7 +422,7 @@ export function computeDeadline(input: DeadlineInput): DeadlineResult {
     }
     if (moved.length > 0) {
       steps.push(...moved);
-      steps.push(step("extended-to-next-open-day", { result: formatLongDate(date) }, C.F_R3_3_CLOSED));
+      steps.push(step("extended-to-next-open-day", { result: formatForPerson(date) }, C.F_R3_3_CLOSED));
     }
     return { from, deadline: date, certainty, steps, uncertainty, uncertaintyTemplate };
   }
@@ -443,7 +443,7 @@ export function computeDeadline(input: DeadlineInput): DeadlineResult {
     shifted.push(
       step(
         landed.weekend ? "landed-on-weekend" : "landed-on-holiday",
-        { result: formatLongDate(date), holiday: landed.name },
+        { result: formatForPerson(date), holiday: landed.name },
         extensionRule(regime),
       ),
     );
@@ -453,7 +453,7 @@ export function computeDeadline(input: DeadlineInput): DeadlineResult {
   if (shifted.length > 0) {
     steps.push(...shifted);
     steps.push(
-      step("extended-past-holiday", { result: formatLongDate(date) }, extensionRule(regime)),
+      step("extended-past-holiday", { result: formatForPerson(date) }, extensionRule(regime)),
     );
     if (regime === "small-claims-rules") {
       steps.push(step("weekends-are-holidays-under-the-rules", {}, C.R_1_02_HOLIDAY));
@@ -472,7 +472,7 @@ export function computeDeadline(input: DeadlineInput): DeadlineResult {
      */
     certainty = "confirm-with-court";
     uncertaintyTemplate = "uncertain-statutory-saturday";
-    uncertainty = fillTemplate("uncertain-statutory-saturday", { result: formatLongDate(date) });
+    uncertainty = fillTemplate("uncertain-statutory-saturday", { result: formatForPerson(date) });
     steps.push(step("statutory-saturday-is-not-a-holiday", {}, C.S_LEGISLATION_88_HOLIDAYS));
   }
 

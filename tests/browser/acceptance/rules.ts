@@ -601,7 +601,8 @@ export function stageLineProblems(text: string, capturedOn?: string): string[] {
   // moved past a weekend or holiday is never called wrong.
   const SLACK = 4;
   const lines = text.split(/\n+/).map((line) => line.trim());
-  const served = /· served ([A-Z][a-z]+ \d{1,2}, \d{4})/.exec(text)?.[1] ?? null;
+  // A screen writes a day with its weekday ("Monday, November 2, 2026": C2, site owner 16 Dec); WEEKDAY skips it.
+  const served = new RegExp(`· served ${WEEKDAY}([A-Z][a-z]+ \\d{1,2}, \\d{4})`).exec(text)?.[1] ?? null;
   const servedIso = served ? isoOfWords(served) : null;
   for (const line of lines) {
     const running = /\btime to (defend|answer)(?: still)? running\b/i.exec(line);
@@ -609,12 +610,12 @@ export function stageLineProblems(text: string, capturedOn?: string): string[] {
       const days = running[1].toLowerCase() === "answer" ? 30 : 20;
       if (addDaysIso(servedIso, days + SLACK) < capturedOn) problems.push(`says the time is still running, but the page says served ${served} and it is ${capturedOn}: "${line.slice(0, 120)}"`);
     }
-    const counted = /\bthe (\d+) days to [a-z ]+ have passed \(counted from ([A-Z][a-z]+ \d{1,2}, \d{4})/i.exec(line);
+    const counted = new RegExp(`\\bthe (\\d+) days to [a-z ]+ have passed \\(counted from ${WEEKDAY}([A-Z][a-z]+ \\d{1,2}, \\d{4})`, "i").exec(line);
     if (counted) {
       const from = isoOfWords(counted[2]);
       if (from && addDaysIso(from, Number(counted[1]) - SLACK) >= capturedOn) problems.push(`says the ${counted[1]} days have passed, but counted from ${counted[2]} they have not on ${capturedOn}: "${line.slice(0, 120)}"`);
     }
-    const ends = /\bThe \d+ days end on ([A-Z][a-z]+ \d{1,2}, \d{4})\./.exec(line);
+    const ends = new RegExp(`\\bThe \\d+ days end on ${WEEKDAY}([A-Z][a-z]+ \\d{1,2}, \\d{4})\\.`).exec(line);
     if (ends) {
       const end = isoOfWords(ends[1]);
       if (end && end < capturedOn) problems.push(`says the days end on ${ends[1]}, which had passed on ${capturedOn}: "${line.slice(0, 120)}"`);
@@ -623,6 +624,8 @@ export function stageLineProblems(text: string, capturedOn?: string): string[] {
   return problems;
 }
 
+/** An optional weekday before a day on a screen ("Monday, "), as a RegExp source with no capture group. */
+const WEEKDAY = "(?:(?:Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day, )?";
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 /** "November 2, 2026" as "2026-11-02"; null when it is not a date in those words. */
 export function isoOfWords(words: string): string | null {
@@ -634,9 +637,9 @@ const addDaysIso = (iso: string, days: number): string => new Date(Date.parse(`$
 
 /** The card's own "Where you are" line against the card's own dates (no capture day needed). */
 function cardStageLineProblems(text: string): string[] {
-  const COUNTED = /^Where you are: the \d+ \w+ to [a-z ]+ have passed \(counted from [A-Z][a-z]+ \d{1,2}, \d{4}, the day you were served\)$/;
+  const COUNTED = new RegExp(`^Where you are: the \\d+ \\w+ to [a-z ]+ have passed \\(counted from ${WEEKDAY}[A-Z][a-z]+ \\d{1,2}, \\d{4}, the day you were served\\)$`);
   const NO_DATE = /^Where you are: more than \d+ \w+ have passed since you were served$/;
-  const DATES = /^Where you are: you were served on ([A-Z][a-z]+ \d{1,2}, \d{4})\. The \d+ \w+ end on ([A-Z][a-z]+ \d{1,2}, \d{4})\.$/;
+  const DATES = new RegExp(`^Where you are: you were served on ${WEEKDAY}([A-Z][a-z]+ \\d{1,2}, \\d{4})\\. The \\d+ \\w+ end on ${WEEKDAY}([A-Z][a-z]+ \\d{1,2}, \\d{4})\\.$`);
   // A step title that says the time is still running (stageMap.ts: "time to defend still running", "time to answer
   // still running", "time to defend running").
   const RUNNING_TITLE = /^Where you are: .*\btime to (?:defend|answer)(?: still)? running\b/i;

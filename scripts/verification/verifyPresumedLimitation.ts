@@ -27,6 +27,7 @@
  * Run: npm run test:presumed-limitation
  */
 
+import { formatForPerson } from "../../src/lib/case-system/dates";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -36,9 +37,8 @@ const POST = createStageAnswerPost();
 import { S_LIMITATIONS_5_2_PRESUMPTION } from "../../src/lib/case-system/stage-map/citations";
 import { DEADLINE_TEMPLATES } from "../../src/lib/case-system/deadlines/deadlineTemplates";
 import { dateQuestionsForStep } from "../../src/lib/case-system/casePosition";
-// The date as every screen shows it (holidays.ts formatLongDate): the check reads the counted day, not a format (3 Dec 2026).
-import { formatLongDate } from "../../src/lib/case-system/deadlines/holidays";
-const shown = (iso: string) => formatLongDate(iso as never);
+// The date as every screen shows it (holidays.ts formatForPerson): the check reads the counted day, not a format (3 Dec 2026).
+const shown = (iso: string) => formatForPerson(iso as never);
 import { caseFileOf, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
 import { countedStepDeadlines, ifRightDeadline } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { fullDayIn } from "../../src/lib/case-system/casePosition";

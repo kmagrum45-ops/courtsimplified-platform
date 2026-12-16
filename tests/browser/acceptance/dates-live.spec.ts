@@ -19,6 +19,7 @@ import { expect, test } from "@playwright/test";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser, refuseProduction } from "../harness/realTestSession";
 import { togetherHref } from "../../../src/lib/case-system/flow/pageAddress";
+import { formatForPerson } from "../../../src/lib/case-system/dates";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
   ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
@@ -174,6 +175,10 @@ test("dates live: the Timeline's key dates list every date the case holds (T2)",
       if (count !== 1) failed.push(`"${day}" is listed ${count} times (want once)`);
     }
     if (!words.includes("February 9, 2027 at 1:30 p.m.")) failed.push("the conference time 1:30 p.m. is not shown beside its day");
+    // C2 (site owner, 16 Dec 2026): a screen writes each day with its weekday, from the one owner (dates.ts formatForPerson).
+    for (const iso of ["2026-11-06", "2026-12-02", "2027-02-09"]) {
+      if (!words.includes(formatForPerson(iso))) failed.push(`"${formatForPerson(iso)}" (with its weekday) is not shown`);
+    }
   } finally {
     fs.writeFileSync(`${outDir}/dates-keydates.md`, `| small-claims, defendant: issued 6 Nov, served 13 Nov, defence 2 Dec, conference 9 Feb 2027 at 1:30 p.m. | the Timeline's Key dates [image](dates-keydates.jpg) | ${words.replace(/\|/g, "/").slice(0, 400)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);
     await deleteHarnessUser(userId).catch(() => {});

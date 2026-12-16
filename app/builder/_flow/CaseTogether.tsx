@@ -28,7 +28,7 @@ import { holdOpenEdit, saveOpenEditsBeforeConfirm } from "../../_components/open
 import { useIntakeConfirmed } from "../../_components/IntakeRecovery";
 import { writeAnswer } from "../../_components/caseWrite";
 import { askedQuestionsOf, type CaseFile, type StoryPending } from "../../../src/lib/case-system/caseFile/caseFile";
-import { formatForCourt } from "../../../src/lib/case-system/dates";
+import { formatForPerson } from "../../../src/lib/case-system/dates";
 import { twoReadingsOf } from "../../../src/lib/case-system/caseFile/readingStated";
 import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
 import { dateSlotOf } from "../../../src/lib/case-system/caseFile/dateSlots";
@@ -88,7 +88,7 @@ function TwoReadings({ answerId, mark }: { answerId: string; mark: StoryPending 
         {both.map((day) => (
           <button key={day} type="button" data-testid="flow-review-two-readings-choice" data-day={day} onClick={() => choose(day)}
             className="rounded-full border border-[#2f7d67] px-3 py-1 text-sm font-semibold text-[#2f7d67] hover:bg-[#eef7f3]">
-            {formatForCourt(day, "day")}
+            {formatForPerson(day, "day")}
           </button>
         ))}
       </span>

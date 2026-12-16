@@ -177,6 +177,15 @@ check("(stage line) \"have passed (counted from November 2, 2026)\" fails on Nov
   && stageLineProblems("Where the case is\nThe 20 days to serve and file a defence have passed (counted from November 2, 2026, the day you were served)", "2026-12-04").length === 0
   && stageLineProblems("Where you are: you were served on November 20, 2026. The 20 days end on December 10, 2026.", "2026-12-04").length === 0
   && stageLineProblems("Where you are: you were served on November 20, 2026. The 20 days end on December 10, 2026.", "2026-12-20").length === 1);
+// C2 (site owner, 16 Dec 2026): screens write each day with its weekday. The same lines with the weekday are judged the
+// same way: a weekday is never read as a line out of its shapes, and the day after it is still counted from.
+const casePageWeekday = casePage.replace("served November 2, 2026", "served Monday, November 2, 2026");
+check("(stage line) with the weekday: the counted and two-date lines pass their shapes; \"still running\" 32 days after \"served Monday, November 2, 2026\" fails; the counted and end days are still read",
+  stageLineProblems("Where you are: the 20 days to serve and file a defence have passed (counted from Monday, November 2, 2026, the day you were served)").length === 0
+  && stageLineProblems(servedCard("Where you are: you were served on Monday, November 2, 2026. The 20 days end on Monday, November 23, 2026.", "the last day for this is Monday, November 23, 2026.")).length === 0
+  && stageLineProblems(casePageWeekday, "2026-12-04").length === 1 && stageLineProblems(casePageWeekday, "2026-11-10").length === 0
+  && stageLineProblems("Where the case is\nThe 20 days to serve and file a defence have passed (counted from Monday, November 2, 2026, the day you were served)", "2026-11-10").length === 1
+  && stageLineProblems("Where you are: you were served on Friday, November 20, 2026. The 20 days end on Thursday, December 10, 2026.", "2026-12-20").length === 1);
 check("(stage line) dates in words read as the day they name", isoOfWords("November 2, 2026") === "2026-11-02" && isoOfWords("December 10, 2026") === "2026-12-10" && isoOfWords("Nov 2") === null);
 // Decision 4 (4 Dec 2026): the #648 phone capture of story 17 fails; a page that is only loading, or has none, passes.
 check("(loading) \"Loading…\" above a drawn card fails; a page only loading, or with no loading line, passes",

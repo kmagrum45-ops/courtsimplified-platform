@@ -23,7 +23,7 @@
  * caught ME while writing Part 4.
  */
 
-import { formatLongDate } from "../../src/lib/case-system/deadlines/holidays";
+import { formatForPerson } from "../../src/lib/case-system/dates";
 import * as C from "../../src/lib/case-system/stage-map/citations";
 import type {
   CountingRegime,
@@ -262,7 +262,7 @@ export function runDeadlineCases(): {
        * This is the assertion that would have caught the first-step bug: the
        * structured `date` was right while the statement named a different day.
        */
-      const spelled = formatLongDate(testCase.expect);
+      const spelled = formatForPerson(testCase.expect);
       if (!entry.statement.includes(spelled)) {
         failures.push(
           `${testCase.id}: the date is right (${entry.date}) but the sentence shown to the ` +

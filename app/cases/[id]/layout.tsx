@@ -24,6 +24,7 @@
  * stage or date shown is one the user confirmed (section 4).
  */
 
+import { formatMomentForPerson } from "@/src/lib/case-system/dates";
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -55,7 +56,6 @@ import {
   COURT_LABELS,
   builderHref,
   caseTitle,
-  formatDate,
   type CaseHome,
   type CaseRecord,
 } from "../_components/CaseHomeContext";
@@ -311,7 +311,7 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
                 {situationLineParts(situationOfCase(record.master_result), stepOfCase(record.master_result, home.courtPath) || null)
                   ? <><span data-testid="side-line" data-fact="side" className="font-semibold text-[#16302b]">{sideLabelOf(sideOf(situationOfCase(record.master_result)), home.courtPath)}</span>{" · "}<span data-testid="situation-line" className="font-semibold text-[#16302b]">{situationLineParts(situationOfCase(record.master_result), stepOfCase(record.master_result, home.courtPath) || null)!.head}{stepOfCase(record.master_result, home.courtPath) ? <>{NOW_LEAD}<span data-fact="step">{caseStageLine(record.master_result, record.court_path, stepOfCase(record.master_result, home.courtPath)) ?? situationLineParts(situationOfCase(record.master_result), stepOfCase(record.master_result, home.courtPath) || null)!.step}</span>{NOW_TAIL}</> : null}</span>{" · "}<Link data-testid="situation-change" href={`${builderHref(record)}${builderHref(record).includes("?") ? "&" : "?"}situation=change`} className="font-semibold text-[#2f7d67] underline">Change</Link>{" · "}</>
                   : side ? <><span data-testid="side-line" data-fact="side">{side}</span>{" · "}</> : ""}
-                {record.updated_at ? `Last updated ${formatDate(record.updated_at)}` : ""}
+                {record.updated_at ? `Last updated ${formatMomentForPerson(record.updated_at)}` : ""}
               </p>
               {/* A day the story writes outright, not yet confirmed: the deadline it would give, as conditional (site owner, 9 Dec
                   2026, decision 1 after #715). Not on the Overview, whose step card says it, nor the case file page or the

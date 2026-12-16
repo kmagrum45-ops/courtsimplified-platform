@@ -24,6 +24,7 @@
  *
  * What failure it catches: any of these coming back, or a new screen that does not follow them.
  */
+import { formatForPerson, formatMomentForPerson } from "../../src/lib/case-system/dates";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { continueNeeds, continueNeedsLine } from "../../src/lib/case-system/intakeReview";
@@ -41,7 +42,6 @@ import { CARD_TEXT } from "../../src/lib/content-library/nextStepPractical";
 import { asLine } from "../../src/lib/case-system/caseFile/asLine";
 import { formatAmount, formatAmountForForm, formatRecordedAmount } from "../../src/lib/case-system/format/recordedAmount";
 import { slotText } from "../../src/lib/case-system/caseFile/caseFile";
-import { formatLongDate } from "../../src/lib/case-system/deadlines/holidays";
 import { formatForCourt } from "../../src/lib/case-system/dates";
 import { extraHeld, flowAnswerLines } from "../../src/lib/case-system/caseFile/flowAnswers";
 import { FLOW_QUESTIONS } from "../../src/lib/case-system/caseFile/missingFacts";
@@ -284,12 +284,29 @@ check("(g) and a court form's box keeps its two decimals", formatAmountForForm("
 const moneyFormatters = [...tsx, ...tsFiles("src/lib"), ...tsFiles("app")].filter((file) => !/format\/recordedAmount\.ts$/.test(file)).flatMap((file) => [...read(file).matchAll(/`\$\$\{[^`]*toLocaleString\("en-CA", \{ minimumFractionDigits/g)].map(() => file));
 check("(g) no screen writes an amount with a formatter of its own", moneyFormatters.length === 0, moneyFormatters.join("\n      "));
 const someDays = ["2026-01-01", "2026-02-28", "2026-10-10", "2026-12-10", "2028-03-03"];
-check("(g) one date format: a deadline's date is the facts' date with its weekday in front", someDays.every((day) => formatLongDate(day) === `${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date(`${day}T12:00:00Z`).getUTCDay()]}, ${formatForCourt(day)}`), someDays.map(formatLongDate).join(" | "));
+check("(g) one date format: a deadline's date is the facts' date with its weekday in front", someDays.every((day) => formatForPerson(day) === `${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date(`${day}T12:00:00Z`).getUTCDay()]}, ${formatForCourt(day)}`), someDays.map((day) => formatForPerson(day)).join(" | "));
 const runtimeDates = tsx.filter((file) => /weekday: "long"/.test(read(file)));
 check("(g) no screen writes a date with the runtime's own weekday format", runtimeDates.length === 0, runtimeDates.join(", "));
 const dated = { answers: { "sc-date-claim-issued": "2026-04-15", "sc-contractor-completion-date": "2026-04-15" } } as unknown as Parameters<typeof flowAnswerLines>[0];
 const caseDates = [...flowAnswerLines(dated).map((line) => line.words), extraHeld(dated!, "completionDate")?.words];
-check("(g) a date answered on page 1 shows in the one date format on page 2, never \"2026-04-15\"", caseDates.filter((words) => words === "April 15, 2026").length === 2, JSON.stringify(caseDates));
+check("(g) a date answered on page 1 shows in the one date format on page 2, never \"2026-04-15\"", caseDates.filter((words) => words === formatForPerson("2026-04-15")).length === 2 && !caseDates.includes("2026-04-15"), JSON.stringify(caseDates));
+// C2 (round of 15 Dec 2026; owner, 16 Dec 2026): one date format a person reads on a screen, "Tuesday, December 22, 2026"; a
+// court document keeps "December 22, 2026". The owner is dates.ts formatForPerson; the two copies it replaced are gone.
+check("(g) C2: formatForPerson writes a day with its weekday, a month or a year as it is, and leaves anything else alone", formatForPerson("2026-12-22") === "Tuesday, December 22, 2026" && formatForPerson("2026-12-01", "month") === "December 2026" && formatForPerson("2026-01-01", "year") === "2026" && formatForPerson("not a date") === "not a date" && formatForPerson("2026-02-30") === "2026-02-30");
+check("(g) C2: a saved moment is its Ontario day, and a day alone is that day (never the evening before)", formatMomentForPerson("2026-12-22") === "Tuesday, December 22, 2026" && formatMomentForPerson("2026-12-23T03:30:00Z") === "Tuesday, December 22, 2026" && formatMomentForPerson(null) === "" && formatMomentForPerson("garbage") === "");
+check("(g) C2: the copies are deleted (holidays.ts formatLongDate, CaseHomeContext.tsx formatDate, StageAnswerPanel.tsx formatIso)", !/export function formatLongDate\b/.test(read("src/lib/case-system/deadlines/holidays.ts")) && !/export function formatDate\b/.test(read("app/cases/_components/CaseHomeContext.tsx")) && !/\bformatIso\b/.test(read("app/builder/_components/StageAnswerPanel.tsx")));
+// A screen never writes a date the court's way or the runtime's way. Declared: a box the person types in keeps the words they
+// type (its value and its example are read back by the date reader).
+const TYPED_VALUES: Record<string, string> = {
+  "app/_components/SituationQuestions.tsx": "the day they received or were served with the papers: the box's value and its example",
+  "app/builder/_components/FamilyIntake.tsx": "the served date put in the Family form's box as its starting value",
+};
+const courtOnScreens = tsx.filter((file) => !TYPED_VALUES[file] && (/\bformatForCourt\(/.test(read(file)) || /toLocaleDateString\(/.test(read(file))));
+check("(g) C2: no screen writes a date with formatForCourt or toLocaleDateString (each typed value declared)", courtOnScreens.length === 0, courtOnScreens.join(", "));
+check("(g) C2: every declared typed value still writes one (delete a stale declaration)", Object.keys(TYPED_VALUES).every((file) => /\bformatForCourt\(/.test(read(file))));
+// A court document never carries the weekday: the drafts and the exhibit book write formatForCourt.
+const courtDocs = ["src/lib/case-system/drafts/recordDrafts.ts", "src/lib/case-system/drafts/caseDrafts.ts", "src/lib/case-workspace/exhibitBook.ts"];
+check("(g) C2: the drafts and the exhibit book write the court's date, never the screen's", courtDocs.every((file) => !/formatForPerson|formatMomentForPerson|toLocaleDateString/.test(read(file))), courtDocs.filter((file) => /formatForPerson|formatMomentForPerson|toLocaleDateString/.test(read(file))).join(", "));
 // (g) Site owner, 4 Dec 2026, item 2: a fact shown on a line of its own begins with a capital ("borrowed $4,000 …",
 // "the money was a gift …"), through the one helper, on page 2 and the case page; the held words are never changed.
 const asLineCases: [string, string][] = [["borrowed $4,000 from me", "Borrowed $4,000 from me"], ["the money was a gift", "The money was a gift"], ["iPhone screen", "iPhone screen"], ["k@example.ca", "k@example.ca"], ["$2,300", "$2,300"], ["Not known yet", "Not known yet"], ["", ""]];

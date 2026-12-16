@@ -27,7 +27,7 @@ import { ALL_STAGES, findStage } from "../../src/lib/case-system/stage-map/stage
 import { NOT_COVERED, stageAfterTimeRanOut } from "../../app/builder/_components/StageAnswerPanel";
 import { passedOn, stageLineWords, stepWordsWithoutDates, timeRanOutFacts, timeRanOutLine } from "../../src/lib/case-system/stage-map/timeRanOut";
 import type { CaseDates } from "../../src/lib/case-system/deadlines/deadlineEvents";
-import { formatForCourt } from "../../src/lib/case-system/dates";
+import { formatForPerson } from "../../src/lib/case-system/dates";
 import { fileStageLine } from "../../src/lib/case-system/caseFile/stepDeadlines";
 
 let failures = 0;
@@ -67,9 +67,10 @@ check("the next-step card's \"Where you are\" line is the time-ran-out line when
 
 // THE LINE ITSELF (site owner, 4 Dec 2026, item 3): the plain fact and the date it was counted from, nothing more. Every
 // link in the map, every went-wrong step it leads to. Procedure from the map, the date from the engine.
-const COUNTED = /^the \d+ \w+ to [a-z ]+ have passed \(counted from [A-Z][a-z]+ \d{1,2}, \d{4}, the day you were served\)$/;
+// A screen line: each day with its weekday, "Monday, November 2, 2026" (C2, site owner 16 Dec: screens show the weekday).
+const COUNTED = /^the \d+ \w+ to [a-z ]+ have passed \(counted from [A-Z][a-z]+day, [A-Z][a-z]+ \d{1,2}, \d{4}, the day you were served\)$/;
 const NO_DATE = /^more than \d+ \w+ have passed since you were served$/;
-const DATES = /^you were served on [A-Z][a-z]+ \d{1,2}, \d{4}\. The \d+ \w+ end on [A-Z][a-z]+ \d{1,2}, \d{4}\.$/;
+const DATES = /^you were served on [A-Z][a-z]+day, [A-Z][a-z]+ \d{1,2}, \d{4}\. The \d+ \w+ end on [A-Z][a-z]+day, [A-Z][a-z]+ \d{1,2}, \d{4}\.$/;
 const passedAlways = () => true;
 const passedNever = () => false;
 const STOP = new Set(["a", "an", "the", "to", "of"]);
@@ -84,9 +85,9 @@ for (const stage of linked) {
   const running = timeRanOutFacts(stage.id, served);
   check(`${stage.id}: the facts are the map's count and the engine's date`, running?.kind === "running" && running.count === deadline.length.count && running.unit === deadline.length.unit && running.from === "2026-11-02" && Boolean(running.date), JSON.stringify(running));
   const line = timeRanOutLine(running, passedAlways) ?? "";
-  check(`${stage.id}: once passed, the line is the fact and the day counted from: "${line}"`, COUNTED.test(line) && line.includes(`the ${deadline.length.count} ${deadline.length.unit} to ${link.toDo} have passed`) && line.includes("November 2, 2026"), line);
+  check(`${stage.id}: once passed, the line is the fact and the day counted from: "${line}"`, COUNTED.test(line) && line.includes(`the ${deadline.length.count} ${deadline.length.unit} to ${link.toDo} have passed`) && line.includes("Monday, November 2, 2026"), line);
   const runningDates = timeRanOutLine(running, passedNever) ?? "";
-  check(`${stage.id}: while the time runs, the two dates, the engine's own: "${runningDates}"`, DATES.test(runningDates) && runningDates.includes(`served on ${formatForCourt(running!.from!)}.`) && runningDates.endsWith(`end on ${formatForCourt(running!.date!)}.`) && runningDates.includes(`The ${deadline.length.count} ${deadline.length.unit} end`), runningDates);
+  check(`${stage.id}: while the time runs, the two dates, the engine's own: "${runningDates}"`, DATES.test(runningDates) && runningDates.includes(`served on ${formatForPerson(running!.from!)}.`) && runningDates.endsWith(`end on ${formatForPerson(running!.date!)}.`) && runningDates.includes(`The ${deadline.length.count} ${deadline.length.unit} end`), runningDates);
   check(`${stage.id}: with the day served not known, a running step has no line (nothing is counted)`, timeRanOutLine(timeRanOutFacts(stage.id, {}), passedAlways) === null);
   if (!link.stage) continue;
   const reached = timeRanOutFacts(link.stage, {});
@@ -133,8 +134,8 @@ check("the checks catch the old rule (left out) and a line that always says pass
 // caseDateAnswers). Story 17's case page said "time to defend still running" beside "served November 2, 2026".
 const sc = "defendant:served-defence-period-running";
 const servedNov2 = { "served-with-claim": "2026-11-02" } as CaseDates;
-check("stageLineWords: on December 4, served November 2, the counted line, starting with a capital", /^The 20 days to serve and file a defence have passed \(counted from November 2, 2026, the day you were served\)$/.test(stageLineWords(sc, servedNov2, "2026-12-04") ?? ""), stageLineWords(sc, servedNov2, "2026-12-04") ?? "null");
-check("stageLineWords: on November 10, the two dates", /^You were served on November 2, 2026\. The 20 days end on [A-Z][a-z]+ \d{1,2}, 2026\.$/.test(stageLineWords(sc, servedNov2, "2026-11-10") ?? ""), stageLineWords(sc, servedNov2, "2026-11-10") ?? "null");
+check("stageLineWords: on December 4, served November 2, the counted line, starting with a capital", /^The 20 days to serve and file a defence have passed \(counted from Monday, November 2, 2026, the day you were served\)$/.test(stageLineWords(sc, servedNov2, "2026-12-04") ?? ""), stageLineWords(sc, servedNov2, "2026-12-04") ?? "null");
+check("stageLineWords: on November 10, the two dates", /^You were served on Monday, November 2, 2026\. The 20 days end on [A-Z][a-z]+day, [A-Z][a-z]+ \d{1,2}, 2026\.$/.test(stageLineWords(sc, servedNov2, "2026-11-10") ?? ""), stageLineWords(sc, servedNov2, "2026-11-10") ?? "null");
 check("stageLineWords: no day served at a running step: null (the page shows the step's title)", stageLineWords(sc, {}, "2026-12-04") === null);
 check("passedOn: the last day itself is not passed; the day after it is", passedOn("2026-11-23")("2026-11-23") === false && passedOn("2026-11-24")("2026-11-23") === true);
 const wired: Array<[string, RegExp]> = [

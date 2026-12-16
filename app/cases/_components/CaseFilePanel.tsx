@@ -10,7 +10,7 @@
  */
 import Link from "next/link";
 import { Fragment } from "react";
-import { formatForCourt } from "@/src/lib/case-system/dates";
+import { formatForPerson } from "@/src/lib/case-system/dates";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "@/src/lib/case-system/caseFile/amounts";
 import { factLabel } from "@/src/lib/case-system/copy/factLabels";
 import { dateSlotOf } from "@/src/lib/case-system/caseFile/dateSlots";
@@ -65,7 +65,7 @@ function shownValue(fact: SlotFact, file: CaseFile, stageLine?: (stepId: string)
   if (fact === "claimKind" && slot.state === "answered") return slot.confirmed && typeof slot.value === "string" ? caseFileKindWords(file) : claimKindOf(file, inWords).words ?? "";
   // A list of choices ("decision-making-responsibility, parenting-time" on case 14): each in its words.
   if (slot.state === "answered" && Array.isArray(slot.value)) return inWords(slot.value.filter((item) => item !== "not-sure"));
-  return slotText(slot, formatForCourt);
+  return slotText(slot, (iso) => formatForPerson(iso));
 }
 
 export default function CaseFilePanel({ file, court, changeHref, situationHref, stepHref, deadlines = [], stageLine, step = null }: { file: CaseFile; court?: string | null; changeHref: string; situationHref: string; stepHref: string; deadlines?: CountedDeadline[]; stageLine?: (stepId: string) => string | null; /** The step the case page, the header and the next-step card all stand on (caseStep.ts stepOfCase): shown for "Where the case is" while no step is chosen. */ step?: string | null }) {
@@ -207,7 +207,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
         {deadlines.map((deadline) => (
           <div key={deadline.id} className="contents" data-testid="case-file-deadline" data-fact="deadline" data-deadline={deadline.date} data-deadline-id={deadline.id}>
             <dt className="font-semibold text-[#10231f]">Deadline</dt>
-            <dd>{deadline.what}: {formatForCourt(deadline.date)}{deadline.passed ? ". That date has already passed." : ""}{" "}<Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">See your next step</Link></dd>
+            <dd>{deadline.what}: {formatForPerson(deadline.date)}{deadline.passed ? ". That date has already passed." : ""}{" "}<Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">See your next step</Link></dd>
           </div>
         ))}
         {storyShown.map((line) => (

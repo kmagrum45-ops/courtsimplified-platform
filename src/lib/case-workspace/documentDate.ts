@@ -8,14 +8,17 @@
  */
 import { formatForCourt, type DatePrecision } from "../case-system/dates";
 
+/** How a day is written: the court's way by default (the exhibit book, the drafts), the person's on a screen (C2). */
+export type DayFormat = (isoDate: string, precision?: DatePrecision) => string;
+
 /** The words between the two days of a range. */
 export const DOCUMENT_DATE_RANGE_JOIN = "to";
 
-export function documentDateWords(start: string | null | undefined, precision: DatePrecision | null | undefined = "day", end?: string | null): string | null {
+export function documentDateWords(start: string | null | undefined, precision: DatePrecision | null | undefined = "day", end?: string | null, format: DayFormat = formatForCourt): string | null {
   if (!start) return null;
-  const first = formatForCourt(start, precision ?? "day");
+  const first = format(start, precision ?? "day");
   const ranged = Boolean(end) && (precision ?? "day") === "day" && end !== start && (end as string) > start;
-  return ranged ? `${first} ${DOCUMENT_DATE_RANGE_JOIN} ${formatForCourt(end as string, "day")}` : first;
+  return ranged ? `${first} ${DOCUMENT_DATE_RANGE_JOIN} ${format(end as string, "day")}` : first;
 }
 
 /** The edit form's second day, for a document that covers more than one day (CaseWorkspace.tsx). */

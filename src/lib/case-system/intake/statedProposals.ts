@@ -18,7 +18,7 @@ import { statedInStory } from "../intakeReview";
  */
 const STATED_FACTS = ["whenHappened", "amount", "wants"] as const;
 import type { ReadingFact } from "../caseFile/storyOffers";
-import { formatForCourt, isRealIsoDate } from "../dates";
+import { isRealIsoDate, formatForPerson } from "../dates";
 import { factsOfQuestion } from "../caseFile/factsOfQuestion";
 import { sentences } from "../sentences";
 import { formatRecordedAmount } from "../format/recordedAmount";
@@ -43,7 +43,7 @@ function quoteFor(story: string, fact: (typeof STATED_FACTS)[number], value: str
 /** How the offer shows the value: a day as the court writes it, an amount in dollars, the words as written. */
 function shown(fact: (typeof STATED_FACTS)[number], value: string): string {
   // A month and year ("March 2026") is shown as the story wrote it; a full date as the court writes it.
-  if (fact === "whenHappened") return isRealIsoDate(value) ? formatForCourt(value) : value;
+  if (fact === "whenHappened") return isRealIsoDate(value) ? formatForPerson(value) : value;
   if (fact === "amount") return formatRecordedAmount(value);
   return value;
 }

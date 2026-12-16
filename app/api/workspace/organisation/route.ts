@@ -55,7 +55,7 @@ import {
   buildCommunicationLog,
   type CommunicationRow,
 } from "@/src/lib/case-workspace/communicationLog";
-import { findDates, formatForCourt, type DatePrecision } from "@/src/lib/case-system/dates";
+import { findDates, type DatePrecision, formatForPerson } from "@/src/lib/case-system/dates";
 import { documentDateWords } from "@/src/lib/case-workspace/documentDate";
 import { SUGGESTION_SCAN_CHARS, suggestFromText, suggestionsWanted } from "@/src/lib/case-workspace/documentSuggestions";
 import { documentTypeById } from "@/src/lib/case-workspace/documentTypes";
@@ -148,7 +148,7 @@ function suggestionFor(row: DocumentRow, text: string | null, names: readonly st
   const suggestion = {
     type: row.user_type ? null : found.type ? { id: found.type.id, label: documentTypeById(found.type.id)?.label ?? found.type.id, words: found.type.words } : null,
     // A date with two readings is asked (ambiguityPrompt), never suggested beside it.
-    date: row.user_date || ambiguityPrompt(row, text) ? null : found.date ? { ...found.date, display: documentDateWords(found.date.start, "day", found.date.end) } : null,
+    date: row.user_date || ambiguityPrompt(row, text) ? null : found.date ? { ...found.date, display: documentDateWords(found.date.start, "day", found.date.end, formatForPerson) } : null,
     people: (row.parties ?? []).length ? [] : found.people,
     amount: row.amount !== null ? null : found.amount,
     amountsSeen: row.amount !== null ? [] : found.amountsSeen,
@@ -207,8 +207,8 @@ function ambiguityPrompt(row: DocumentRow, text: string | null): {
     if (!found.ambiguous) continue;
     return {
       raw: found.source,
-      dayFirst: formatForCourt(found.ambiguous.dayFirst, "day"),
-      monthFirst: formatForCourt(found.ambiguous.monthFirst, "day"),
+      dayFirst: formatForPerson(found.ambiguous.dayFirst, "day"),
+      monthFirst: formatForPerson(found.ambiguous.monthFirst, "day"),
     };
   }
   return null;
@@ -282,7 +282,7 @@ async function getOrganisation(req: NextRequest) {
         for (const row of textRows ?? []) if (row.extracted_text) texts.set(row.document_id, row.extracted_text);
       }
       const unlabelled = new Set(read.filter((row) => !(row.user_label ?? "").trim() && !row.user_type).map((row) => row.id));
-      const named = new Map(evidenceRecordOf(null, read.map(evidenceDocumentOfRow)).documents.map((doc) => [doc.id, unlabelled.has(doc.id) ? UNLABELLED_UPLOAD_NAME(read.find((row) => row.id === doc.id)?.original_name ?? "") : documentLine(doc)]));
+      const named = new Map(evidenceRecordOf(null, read.map(evidenceDocumentOfRow), formatForPerson).documents.map((doc) => [doc.id, unlabelled.has(doc.id) ? UNLABELLED_UPLOAD_NAME(read.find((row) => row.id === doc.id)?.original_name ?? "") : documentLine(doc)]));
       const seen = new Set<string>();
       const suggestions: { value: string; words: string; document: string }[] = [];
       for (const row of read) {
@@ -340,7 +340,7 @@ async function getOrganisation(req: NextRequest) {
           datePrecision: row.user_date_precision ?? "day",
           dateRangeEnd: row.user_date_end ?? null,
           // A day, a month, a year or a range of days, worded once (documentDate.ts).
-          displayDate: documentDateWords(row.user_date, row.user_date_precision ?? "day", row.user_date_end),
+          displayDate: documentDateWords(row.user_date, row.user_date_precision ?? "day", row.user_date_end, formatForPerson),
           dateConfirmedByUser: dateIsConfirmed(row),
           extractionStatus: row.extraction_status,
           extractionNotice: row.extraction_notice,

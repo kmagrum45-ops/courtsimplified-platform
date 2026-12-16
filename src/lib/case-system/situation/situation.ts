@@ -19,7 +19,7 @@
  *
  * Pure: no React, no network.
  */
-import { formatForCourt, isRealIsoDate } from "../dates";
+import { isRealIsoDate, formatForPerson } from "../dates";
 import { factApplies } from "../caseFile/factRegistry";
 import { sideLabelOf, sideWordsOf } from "../caseFile/sideWords";
 import TOPS from "./firstPageTops.json";
@@ -293,7 +293,7 @@ export function situationLineParts(situation: Situation, chosenStep?: string | n
   const parts = [COURT_LINE[situation.court][side]];
   const page = firstPageOf(situation.papers);
   if (page) parts.push(`${page.title} (Form ${page.number})`);
-  if (situation.receivedOn && situation.receivedOn !== "unknown") parts.push(`${situation.where === "served" ? "served" : "received"} ${formatForCourt(situation.receivedOn)}`);
+  if (situation.receivedOn && situation.receivedOn !== "unknown") parts.push(`${situation.where === "served" ? "served" : "received"} ${formatForPerson(situation.receivedOn)}`);
   if (nothingFiled(situation)) parts.push("nothing filed yet");
   const step = chosenStep === undefined ? stepFromSituation(situation, situation.court) : chosenStep;
   const stage = step ? findStage(step) : null;

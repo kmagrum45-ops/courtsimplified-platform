@@ -347,6 +347,34 @@ export function formatForCourt(isoDate: string, precision: DatePrecision = "day"
   return `${names[month - 1]} ${day}, ${year}`;
 }
 
+const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/**
+ * THE ONE DATE FORMAT A PERSON READS ON A SCREEN (round of 15 Dec 2026, C2; site owner, 16 Dec 2026): "Tuesday, December
+ * 22, 2026", never "2026-12-22" (the Timeline showed it) or "December 22, 2026" beside "Tuesday, December 22, 2026" on the
+ * same page. Month and year precision print as what they are ("December 2026", "2026"), as formatForCourt does: no weekday
+ * is claimed for a day not given. A value that is not a real ISO date is returned as it is.
+ *
+ * Documents written for a court (the Chronology, the Affidavit outline, every form and draft) keep formatForCourt,
+ * "December 22, 2026", with no weekday (owner, 16 Dec 2026). A box the person types in keeps the words they type.
+ */
+export function formatForPerson(isoDate: string, precision: DatePrecision = "day"): string {
+  if (precision !== "day") return formatForCourt(isoDate, precision);
+  if (!isRealIsoDate(isoDate)) return isoDate;
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return `${WEEKDAY_NAMES[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]}, ${formatForCourt(isoDate, "day")}`;
+}
+
+/** A saved moment (a timestamp such as a case's "updated_at") as the person reads its day: its Ontario day, formatForPerson. */
+export function formatMomentForPerson(moment: string | null | undefined): string {
+  if (!moment) return "";
+  // A day alone is that day (new Date("2026-12-22") is UTC midnight, the evening before in Ontario).
+  const dayOnly = /^(\d{4}-\d{2}-\d{2})(?:T12:00:00)?$/.exec(moment)?.[1];
+  if (dayOnly && isRealIsoDate(dayOnly)) return formatForPerson(dayOnly);
+  const when = new Date(moment);
+  return Number.isNaN(when.getTime()) ? "" : formatForPerson(todayInOntario(when));
+}
+
 /** "2:15 p.m. ET" from a parsed time. */
 export function formatTimeForCourt(time: NonNullable<ParsedDate["time"]>): string {
   const meridiem = time.hour < 12 ? "a.m." : "p.m.";
