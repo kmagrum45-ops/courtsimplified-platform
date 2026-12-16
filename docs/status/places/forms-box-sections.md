@@ -38,11 +38,31 @@ not printed. Both are listed in the report to the owner.
 
 **Written (20 maps, each a `SECTIONS` table passed to `withSections` around its `boxes`).**
 
-Small Claims `form15A.ts`, `form9B.ts`, `form14A.ts`, `form14B.ts`, `form14C.ts`, `form14D.ts`, `form11_3A.ts`,
-`form20I.ts`, `form20R.ts`. Family `familyForm13.ts`, `familyForm13_1.ts`, `familyForm10A.ts`, `familyForm6.ts`,
-`familyForm15B.ts`, `familyForm15C.ts`, `familyForm13B.ts`, `familyForm22A.ts`, `familyForm23C.ts`, `familyForm29E.ts`,
-`familyForm30B.ts`, all in `src/lib/case-system/forms/maps/`. 14A, 14B, 14C and 20R also have one of Lane A's 6 groups;
-those boxes get no section from this branch.
+Each file gets a `SECTIONS` table, placed just above its map, and `boxes: withSections(SECTIONS, { ... })`. The count is
+how many boxes get a section.
+
+- `src/lib/case-system/forms/maps/form15A.ts` (26)
+- `src/lib/case-system/forms/maps/form9B.ts` (8)
+- `src/lib/case-system/forms/maps/form14A.ts` (6)
+- `src/lib/case-system/forms/maps/form14B.ts` (4)
+- `src/lib/case-system/forms/maps/form14C.ts` (4)
+- `src/lib/case-system/forms/maps/form14D.ts` (23)
+- `src/lib/case-system/forms/maps/form11_3A.ts` (12)
+- `src/lib/case-system/forms/maps/form20I.ts` (18)
+- `src/lib/case-system/forms/maps/form20R.ts` (4)
+- `src/lib/case-system/forms/maps/familyForm13.ts` (2)
+- `src/lib/case-system/forms/maps/familyForm13_1.ts` (4)
+- `src/lib/case-system/forms/maps/familyForm10A.ts` (1)
+- `src/lib/case-system/forms/maps/familyForm6.ts` (7)
+- `src/lib/case-system/forms/maps/familyForm15B.ts` (39)
+- `src/lib/case-system/forms/maps/familyForm15C.ts` (61)
+- `src/lib/case-system/forms/maps/familyForm13B.ts` (90)
+- `src/lib/case-system/forms/maps/familyForm22A.ts` (13)
+- `src/lib/case-system/forms/maps/familyForm23C.ts` (13)
+- `src/lib/case-system/forms/maps/familyForm29E.ts` (8)
+- `src/lib/case-system/forms/maps/familyForm30B.ts` (3)
+
+14A, 14B, 14C and 20R also have one of Lane A's 6 groups; those boxes get no section from this branch.
 
 **Checked (1 place).** `scripts/verification/verifyFormMaps.ts` (`test:form-maps`): every word of every section is
 printed on its box's own PDF page, apart from the count and "tick box"; "tick box" appears only on a check box. It
