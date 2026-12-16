@@ -479,7 +479,9 @@
     "test:tab-copy": "node --import tsx scripts/verification/verifyTabCopy.ts",
     "test:decision-saves": "node --import tsx scripts/verification/verifyDecisionSaves.ts",
     "docs:decision-saves": "node --import tsx scripts/content/writeDecisionSaves.ts",
-    "test:evidence-record": "node --import tsx scripts/verification/verifyEvidenceRecord.ts"
+    "test:evidence-record": "node --import tsx scripts/verification/verifyEvidenceRecord.ts",
+    "forms:box-labels": "node --import tsx scripts/forms/buildBoxLabels.ts",
+    "test:box-labels": "node --import tsx scripts/verification/verifyBoxLabels.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",

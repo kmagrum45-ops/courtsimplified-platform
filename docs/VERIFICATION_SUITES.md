@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-384 documented, 26 without a header.
+385 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -46,6 +46,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:assistant-law` | **"The law on your question" in the Court Assistant**<br>(src/lib/case-system/retrieval/researchQuestion.ts, /api/assistant/law). |
 | `npm run test:both-sides-every-kind` | **BOTH SIDES, EVERY KIND, ALL THREE COURTS (site owner, 30 Nov 2026: "both sides for every kind (the 196 kinds, both**<br>sides, all three courts)"). A sizing suite: it states the property and counts what breaks it. No browser, no AI. |
 | `npm run test:box-follows-other-tab` | **A FORM BOX FOLLOWS ANOTHER TAB'S NEWER SAVE OF THE SAME BOX; ITS OWN UNSAVED WORDS ARE NEVER OVERWRITTEN**<br>(fact-two-tabs.spec.ts, 10 Nov 2026; owner's rule: after a reload the form shows the saved answer). |
+| `npm run test:box-labels` | **test:box-labels: every box shown to a person on a filled form has a plain label, the form's own words, never the PDF's**<br>code (round of 15 Dec 2026, B4: the site owner's Chrome test found Forms 20I and 9B showing box names such as "form1[0].page1[0].body[0]…monthlyInc[0].amt1[0]"). |
 | `npm run test:box-view` | **WHAT A FORM BOX SHOWS, IN EVERY FACT STATE (site owner, 24 Nov 2026: "ONE pure function, boxView(factState, ownAnswer), in**<br>the shared asker code. Every form box uses it, and no screen decides this on its own"). |
 | `npm run test:browser-shards` | **EVERY BROWSER-REGRESSION SPEC RUNS IN EXACTLY ONE SHARD (site owner, 16 Nov 2026).**<br>The browser-regression job of courtsimplified-ci.yml runs as four shards since 28 Nov 2026 (browser-regression-shard, two before), each with its own list of spec files, balanced by measured CI time. The single job of 417 tests ran past its 70-minute limit on # |
 | `npm run test:canlii` | **Court decisions from CanLII: the rules CanLII's Terms of Use (2026) set for**<br>this feature hold in code (docs/SOURCING_NOTES.md, "CanLII"). |

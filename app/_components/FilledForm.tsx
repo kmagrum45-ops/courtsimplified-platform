@@ -24,6 +24,7 @@ import { withTogetherLink } from "./TogetherLink";
 import { togetherHref } from "../../src/lib/case-system/flow/pageAddress";
 import { useIntakeRecovery } from "./IntakeRecovery";
 import { fillForm, type AddPlace, type BoxResult, type FormContext, type FormMapDefinition } from "../../src/lib/case-system/forms/formMap";
+import { boxLabel } from "../../src/lib/case-system/forms/boxLabel";
 import { OPTIONAL_BOXES_EMPTY, OPTIONAL_BOXES_INTRO } from "../../src/lib/case-system/copy/flowCopy";
 import { FILE_DOWNLOAD_FAILED, saveFile } from "../../src/lib/case-workspace/fileFetch";
 
@@ -33,7 +34,6 @@ const ADD_WORDS: Record<AddPlace, string> = { parties: "Add it in The parties", 
 const addWords = (place: AddPlace, fact: string) => (/answers\["/.test(fact) ? ADD_ON_PAGE_ONE : ADD_WORDS[place]);
 
 /** The box's own label, from the official PDF's name, made readable. */
-const label = (box: string) => box.replace(/^Paintiff/, "Plaintiff").replace(/_continued$/, " (continued)");
 
 /** The download's file name: the form's number and title, as the court names them. */
 export const filledFileName = (map: Pick<FormMapDefinition, "number" | "title">, copy?: number) =>
@@ -94,7 +94,7 @@ export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, e
 
   const row = (result: BoxResult) => (
     <li key={result.box} data-testid="form-box" data-box={result.box} data-state={result.state} className="text-sm">
-      <span className="font-semibold">{label(result.box)}: </span>
+      <span className="font-semibold">{boxLabel(map.id, result.box)}: </span>
       {result.state === "filled" ? <span data-testid="form-box-value">{typeof result.value === "boolean" ? (result.value ? "Ticked" : "Not ticked") : result.value}</span>
         : result.state === "missing" ? <span className="text-[#8a4b12]">Missing: {result.what}. <a data-testid="form-box-add" href={addHref(result.addAt, result.fact)} className="font-semibold underline">{addWords(result.addAt, result.fact)}</a></span>
         : result.state === "not-given" ? <a data-testid="form-box-add" href={addHref(result.addAt, result.fact)} className="underline">{addWords(result.addAt, result.fact)}</a>

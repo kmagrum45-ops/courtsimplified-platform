@@ -37,7 +37,7 @@ async function open(bytes: Uint8Array) {
 }
 
 /** One box of the PDF: its name, kind, page, value, and the size and font size its text is drawn at (0: fitted to the box). */
-export type PdfBox = { name: string; type: string; checkBox: boolean; radio: boolean; page: number; value: unknown; width: number; height: number; fontSize: number; multiLine: boolean };
+export type PdfBox = { name: string; /** The PDF's own description of the box (its tooltip), "" when it gives none. */ tip: string; type: string; checkBox: boolean; radio: boolean; page: number; value: unknown; width: number; height: number; fontSize: number; multiLine: boolean };
 
 /** Every box the PDF holds (a name used twice is listed twice). */
 export async function pdfBoxes(bytes: Uint8Array): Promise<PdfBox[]> {
@@ -47,7 +47,7 @@ export async function pdfBoxes(bytes: Uint8Array): Promise<PdfBox[]> {
     for (const annotation of await (await doc.getPage(page)).getAnnotations()) {
       const [x1, y1, x2, y2] = annotation.rect as number[];
       if (annotation.subtype === "Widget" && annotation.fieldName) out.push({
-        name: annotation.fieldName, type: annotation.fieldType, checkBox: Boolean(annotation.checkBox), radio: Boolean(annotation.radioButton), page, value: annotation.fieldValue,
+        name: annotation.fieldName, tip: typeof annotation.alternativeText === "string" ? annotation.alternativeText : "", type: annotation.fieldType, checkBox: Boolean(annotation.checkBox), radio: Boolean(annotation.radioButton), page, value: annotation.fieldValue,
         width: x2 - x1, height: y2 - y1, fontSize: Number(annotation.defaultAppearanceData?.fontSize ?? 0), multiLine: Boolean(annotation.multiLine),
       });
     }
