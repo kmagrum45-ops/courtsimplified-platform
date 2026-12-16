@@ -18,7 +18,8 @@
  *   7. the Forms tab's "Missing information" is the forms' real blanks (round of 15 Dec 2026, B8): formBlanksOf names, once
  *      per form, every box the filler says is missing, for the step's forms the case is offered filled and no other; the tab
  *      draws it (FormBlanks.tsx) and reads no analysis list (it said "No missing form information is currently flagged" while
- *      the claim number and Form 10A's court office were missing).
+ *      the claim number and Form 10A's court office were missing). With no step chosen it is never blank: it says "Choose your
+ *      step to see which form boxes are missing", the first words the link to the step (owner, 16 Dec 2026).
  *
  * What failure it catches: a kind of claim, a page or a new form from which the filled official form cannot be reached.
  */
@@ -30,6 +31,7 @@ import { fillForm } from "../../src/lib/case-system/forms/formMap";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { formBlanksOf } from "../../src/lib/case-system/forms/formBlanks";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
+import { CHOOSE_STEP_FOR_BLANKS } from "../../src/lib/case-system/copy/flowCopy";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
@@ -95,7 +97,13 @@ check("the download button always says the form is filled (filledButtonLabel)", 
   check("the Forms tab's missing list names every box Form 9A's filler says is missing, once each", missing.length > 0 && listed.length === 1 && listed[0].map.id === "small-claims/9A" && JSON.stringify(listed[0].blanks.map((blank) => blank.what)) === JSON.stringify(missing), JSON.stringify({ missing, listed: listed.map((form) => [form.map.id, form.blanks.map((blank) => blank.what)]) }));
   check("a form the case is not offered filled is not listed (Form 7A for the person sued; Form 10A before their yes)", !listed.some((form) => /7A|10A/.test(form.map.id)));
   check("the side not known: no form is filled, so nothing is listed", formBlanksOf(formContextOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: {} } as never), "small-claims", ["9A", "7A"]).length === 0);
-  check("the Forms tab draws the forms' blanks for the step's forms (FormBlanks, fill and leadForms)", /<FormBlanks fill=\{fill\} court=\{path\} numbers=\{leadForms\.map\(\(lead\) => lead\.number\)\} \/>/.test(forms));
+  check("the Forms tab draws the forms' blanks for the step's forms (FormBlanks, fill and leadForms)", /<FormBlanks fill=\{fill\} court=\{path\} numbers=\{leadForms\.map\(\(lead\) => lead\.number\)\} noStepHref=\{noStepHref\} \/>/.test(forms));
+  // No step chosen (owner, 16 Dec 2026): never blank. The Forms page says so whenever its step is empty; the panel draws the
+  // owner's sentence, its first words the link, before anything else (it returns before the forms are read).
+  const blanksCode = read("app/_components/FormBlanks.tsx");
+  const formsPage = read("app/cases/[id]/forms/page.tsx");
+  check("no step chosen: the Forms page gives the panel the step link, only then", /noStepHref=\{stepId \? null : `\/cases\/\$\{encodeURIComponent\(caseRecord\.id\)\}#next-heading`\}/.test(formsPage));
+  check("no step chosen: the panel says the owner's sentence with the link, and returns before reading any form", CHOOSE_STEP_FOR_BLANKS.link + CHOOSE_STEP_FOR_BLANKS.rest === "Choose your step to see which form boxes are missing" && /if \(noStepHref\) \{\s*return \([\s\S]*?data-testid="forms-missing-no-step"[\s\S]*?<a href=\{noStepHref\}[^>]*>\{CHOOSE_STEP_FOR_BLANKS\.link\}<\/a>\{CHOOSE_STEP_FOR_BLANKS\.rest\}\.[\s\S]*?\);\s*\}\s*const forms = formBlanksOf/.test(blanksCode));
   check("the Forms tab reads no analysis list of missing information (masterResult.missingInformation deleted)", !/missingInformation/.test(forms));
   const old = [...files("app"), ...files("src")].filter((file) => read(file).includes("No missing form information"));
   check("nothing says \"No missing form information is currently flagged\"", old.length === 0, old.join(", "));

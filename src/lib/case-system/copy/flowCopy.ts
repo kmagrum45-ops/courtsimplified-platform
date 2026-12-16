@@ -117,6 +117,11 @@ export const OWN_DETAIL_LABELS = { street: "Your street address", city: "Your ci
 /** A filled form's empty boxes that only some people fill (FilledForm.tsx). */
 /** A filled form, or the Forms tab's "Missing information" for the step's forms, with no box missing (FilledForm.tsx, FormBlanks.tsx). */
 export const ALL_BOXES_FILLED = "Every box the site fills is filled from your case.";
+/**
+ * The Forms tab's "Missing information" with no step chosen (owner, 16 Dec 2026: "never blank"), the owner's own words. Its
+ * first words are the link to the step (FormBlanks.tsx): CHOOSE_STEP_FOR_BLANKS.link, then CHOOSE_STEP_FOR_BLANKS.rest.
+ */
+export const CHOOSE_STEP_FOR_BLANKS = { link: "Choose your step", rest: " to see which form boxes are missing" } as const;
 export const OPTIONAL_BOXES_EMPTY = (count: number) => (count === 1 ? "1 box is only for some people and is empty" : `${count} boxes are only for some people and are empty`);
 export const OPTIONAL_BOXES_INTRO = "Add these only if you have them.";
 /**

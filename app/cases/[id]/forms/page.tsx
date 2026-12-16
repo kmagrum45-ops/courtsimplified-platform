@@ -151,7 +151,7 @@ export default function CaseFormsSection() {
       {courtPath === "small-claims" ? <OwnClaimCard record={caseFile} shownStepId={stepId ?? null} city={city} className="rounded-3xl border border-[#d8e6df] bg-white p-6 shadow-sm" /> : null}
       {/* The step's forms (and the claim form after a notice) lead the
           catalogue; the rest follow, all still listed. */}
-      <FormsWorkspace caseId={caseRecord.id} courtPath={caseRecord.court_path} embedded leadForms={practical?.leadForms ?? []} hideMarriedOnly={notMarried} />
+      <FormsWorkspace caseId={caseRecord.id} courtPath={caseRecord.court_path} embedded leadForms={practical?.leadForms ?? []} hideMarriedOnly={notMarried} noStepHref={stepId ? null : `/cases/${encodeURIComponent(caseRecord.id)}#next-heading`} />
     </div>
   );
 }
