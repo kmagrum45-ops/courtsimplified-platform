@@ -9,16 +9,11 @@
  * States no law. No model. Checked by test:filled-form-reachable check 7.
  */
 import { addWords } from "./FilledForm";
-import { useContext } from "react";
-import { FillFromCaseContext } from "./FillFromCase";
+import type { CaseFill } from "./FillFromCase";
 import { formBlanksOf } from "../../src/lib/case-system/forms/formBlanks";
 import { ALL_BOXES_FILLED } from "../../src/lib/case-system/copy/flowCopy";
 
-export default function FormBlanks({ court, numbers }: { court: string; numbers: readonly string[] }) {
-  // The case the page fills forms from: the case layout's (FillFromCase.tsx useCaseFill), the same the step card's fill buttons
-  // read, so this list and the forms those buttons open come from one reading of the case (branch run 49735269256: read from
-  // the Forms catalogue's own copy, the list was never drawn while the step card's Form 9A opened filled).
-  const fill = useContext(FillFromCaseContext);
+export default function FormBlanks({ fill, court, numbers }: { fill: CaseFill | null; court: string; numbers: readonly string[] }) {
   const forms = formBlanksOf(fill?.ctx, court, numbers);
   if (!fill || !forms.length) return null;
   const blanks = forms.flatMap(({ map, blanks }) => blanks.map((blank) => ({ map, blank })));

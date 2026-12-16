@@ -1150,7 +1150,7 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
           ) : null}
 
           {/* What the step's forms still need, read from the filler (FormBlanks.tsx; round of 15 Dec 2026, B8). */}
-          <FormBlanks court={path} numbers={leadForms.map((lead) => lead.number)} />
+          <FormBlanks fill={fill} court={path} numbers={leadForms.map((lead) => lead.number)} />
 
           <div className="rounded-3xl border border-[#d8e6df] bg-white p-6 shadow-sm">
             <h2 className="text-xl font-bold text-[#10231f]">To check before filing</h2>

@@ -30,9 +30,7 @@ the case file and the box is not optional or "not sure" (`state: "missing"`, wit
 
 Shown (2):
 1. app/forms/FormsWorkspace.tsx:1153, the Forms tab's (and /forms page's) "Missing information". FIXED: draws
-   app/_components/FormBlanks.tsx with the step's lead forms; it reads the case from the case layout's fill context
-   (FillFromCase.tsx useCaseFill, the same the step card's fill buttons read; branch run 49735269256 drew nothing when it read
-   the catalogue's own copy). DELETED: the panel's read of
+   app/_components/FormBlanks.tsx with the case's fill context and the step's lead forms. DELETED: the panel's read of
    `masterResult.missingInformation` (FormsWorkspace.tsx: the `MasterResult.missingInformation` field, the
    `UnifiedFormSignals.missingInformation` field, its line in `extractUnifiedFormSignals`) and the line "No missing form
    information is currently flagged". With no form of the step filled from the case (the /forms page without a case, a
