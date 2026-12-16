@@ -128,6 +128,35 @@ export function savedEventRequest(caseId: string, event: StoryEvent): Record<str
   };
 }
 
+/** One event's key on the case (its date and label as read): where the person's change or removal of it is kept. */
+export const storyEventKey = (event: Pick<StoryEvent, "date" | "label">): string => `${event.date}|${event.label}`;
+
+/** An event's date the person may give: a real day (YYYY-MM-DD) or a month (YYYY-MM). */
+export const isEventDate = (date: string): boolean => isRealIsoDate(date) || /^\d{4}-(0[1-9]|1[0-2])$/.test(date);
+
+/** One event as the person left it on page 2: its key (as read), its date and label (theirs if changed), its story words. */
+export type EventAsLeft = StoryEvent & { key: string };
+
+/**
+ * The story's events as the person left them on "Your case, together" (site owner, 16 Dec 2026: each row has Change and
+ * Remove, and "Yes, this is right" saves them with everything else): the removed ones dropped, a changed date or label
+ * the person's (a date that is not a real day or month, or empty words, is ignored), in date order.
+ */
+export function eventsAsLeft(read: readonly StoryEvent[] | undefined, changed: unknown, removed: unknown): EventAsLeft[] {
+  const gone = new Set(Array.isArray(removed) ? removed.filter((key): key is string => typeof key === "string") : []);
+  const changes = changed && typeof changed === "object" && !Array.isArray(changed) ? (changed as Record<string, { date?: unknown; label?: unknown }>) : {};
+  return (read ?? [])
+    .map((event) => {
+      const key = storyEventKey(event);
+      const change = changes[key] ?? {};
+      const date = typeof change.date === "string" && isEventDate(change.date) ? change.date : event.date;
+      const label = typeof change.label === "string" && change.label.trim() ? change.label.trim() : event.label;
+      return { key, date, label, quote: event.quote };
+    })
+    .filter((event) => !gone.has(event.key))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
 /** Whether the case's events list already holds this event (a saved row with its title and its story words): never saved twice. */
 export function eventAlreadySaved(event: StoryEvent, rows: readonly { title?: unknown; narrative_basis?: unknown }[]): boolean {
   const same = (a: unknown, b: string) => typeof a === "string" && a.trim().toLowerCase() === b.trim().toLowerCase();

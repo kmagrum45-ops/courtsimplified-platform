@@ -31,6 +31,7 @@ import { ownClaimOf } from "../results/scResults";
 import { practicalFor } from "../../content-library/nextStepPractical";
 import { ownClaimPartyFromStory } from "../parties/ownClaimParty";
 import { offerChoiceOf } from "../caseFile/offerChoice";
+import { monthKeyOf } from "../caseFile/storyEvents";
 import { affidavitOutlineDraft, chronologyDraft, newId, orderTimeline, type CaseDraft, type DraftSection, type TimelineEntry } from "./caseDrafts";
 
 const ADD_PARTIES = "Add it in The parties.";
@@ -271,11 +272,26 @@ export function draftEntries(ctx: FormContext, given: DraftGiven): TimelineEntry
   const documents = evidenceRecordOf(ctx.file, given.documents).documents
     .filter((doc) => doc.date)
     .map((doc): TimelineEntry => ({ date: doc.date, when: null, shown: doc.dateWords, title: `${doc.exhibit ? `Exhibit ${doc.exhibit}: ` : ""}${doc.label}`, detail: null, source: "document" }));
-  const listed = [...given.timeline, ...documents];
-  // A court day held with its time (the conference "at 1:30", C3) is kept even when an entry the person added is on that
-  // day: the first live run of C4 (49856284977) showed T2's story event "Settlement conference scheduled" on February 9,
-  // 2027 in place of the record's day and time.
-  const recorded = recordDates(ctx).filter((entry) => entry.time || !listed.some((item) => item.date && item.date === entry.date));
+  // Each moment once (live run 49900388546 on #827: after "Yes, this is right", T2's Chronology listed "Settlement
+  // conference scheduled" and the record's conference day on February 9, 2027, and "Patio built" and the record's July 2026):
+  // - a date the record holds on a day an entry already has is not listed again;
+  // - a court day held with its time (the conference "at 1:30", C3) on a day one of the person's entries has gives that
+  //   entry its time (the first such entry, never a document), so the time is never lost (49856284977 lost it);
+  // - a month the record holds with no day, in the month of an entry with no day, is not listed again.
+  const records = recordDates(ctx);
+  const timeOn = new Map<string, string>();
+  for (const entry of records) if (entry.date && entry.time && !timeOn.has(entry.date) && given.timeline.some((item) => item.date === entry.date)) timeOn.set(entry.date, entry.time);
+  const timeline = given.timeline.map((item, index) => {
+    const time = item.date ? timeOn.get(item.date) : undefined;
+    return time && !item.time && given.timeline.findIndex((other) => other.date === item.date) === index ? { ...item, time } : item;
+  });
+  const listed = [...timeline, ...documents];
+  const monthOnly = (entry: TimelineEntry) => (entry.date ? null : monthKeyOf(entry.when));
+  const recorded = records.filter((entry) => {
+    if (entry.date) return entry.time ? !timeOn.has(entry.date) : !listed.some((item) => item.date === entry.date);
+    const month = monthOnly(entry);
+    return !month || !listed.some((item) => monthOnly(item) === month);
+  });
   return orderTimeline([...listed, ...recorded]);
 }
 

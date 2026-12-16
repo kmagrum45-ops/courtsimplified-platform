@@ -263,7 +263,8 @@ for (const value of ["2026-11-20", "November 20, 2026"]) {
   check("15. the person's choice (October 11, 2026) is theirs and counts the real deadline", !chosen.claimAgainstYouServedDate.storyPending && chosenCount !== "[]" && chosenCount === JSON.stringify(confirmedCount(fileOf("2026-10-11", null), "2026-10-12")), chosenCount);
   // "Yes, this is right" keeps every mark with two readings (it never chooses for the person; CLAUDE.md s. 4).
   const together = readFileSync("app/builder/_flow/CaseTogether.tsx", "utf8");
-  const confirm = together.slice(together.indexOf("const confirmStory = () => {"), together.indexOf("setStoryConfirmedNow(true);"));
+  // (sync or async: "Yes, this is right" also saves the story's events since 16 Dec 2026, C4)
+  const confirm = together.slice(together.search(/const confirmStory = (?:async )?\(\) => \{/), together.indexOf("setStoryConfirmedNow(true);"));
   check("15. \"Yes, this is right\" keeps the marks with two readings", /writeAnswer\(recovery, "builder", "storyHeld", Object\.fromEntries\([^;]*otherReading/.test(confirm) && !/"storyHeld", \{\}\)/.test(confirm), confirm);
 }
 

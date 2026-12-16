@@ -21,17 +21,22 @@
  *      writes it in (case_events_occurred_raw_present; the first live run saved no day without them).
  *   8. Each story sentence is quoted once on page 2: an event whose sentence "What we have" already quotes, or an earlier
  *      event quoted, shows no second quote (rules (f) and (p)); the list quotes only what page 2's notes give it.
- *   7. The wiring, read from the source: the reading asks for `events`; page 2 shows StoryEvents after "What we have" and
- *      saves only on a click through savedEventRequest; the set-aside list is a registered field; the words are by id.
+ *   7. The wiring, read from the source: the reading asks for `events`; page 2 shows the events inside "What we have",
+ *      above "Yes, this is right", which is the one thing that saves them (site owner, 16 Dec 2026: one confirmation; no
+ *      per-event add); an unsaved event keeps the button; each row has Change and Remove; the removed and changed lists
+ *      are registered fields; the words are by id, the owner's.
+ *   9. The list as the person left it (storyEvents.ts eventsAsLeft): removals dropped, changes applied (a bad date or
+ *      empty words ignored), date order; a changed day is saved in the court's words.
  *
  * WHAT FAILURE THIS CATCHES: a story event on the Timeline taken on the model's word (a day the story never gives, a quote
- * the person never wrote), an event saved without the person's click or twice, a story sentence asked again on the
- * Timeline after its event was confirmed on page 2, and T1's September 5 missing from the Timeline and the Chronology
- * (the owner's Chrome test of 15 Dec 2026).
+ * the person never wrote), an event saved by anything but "Yes, this is right" or saved twice, a second confirmation per
+ * event (#826, the owner's review of 16 Dec 2026), a story sentence asked again on the Timeline after its event was
+ * confirmed on page 2, and T1's September 5 missing from the Timeline and the Chronology (the owner's Chrome test of
+ * 15 Dec 2026).
  */
 import { readFileSync } from "node:fs";
 import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
-import { checkedEvents, eventAlreadySaved, eventDateShown, savedEventRequest } from "../../src/lib/case-system/caseFile/storyEvents";
+import { checkedEvents, eventAlreadySaved, eventDateShown, eventsAsLeft, savedEventRequest, storyEventKey } from "../../src/lib/case-system/caseFile/storyEvents";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { parseEventRequest } from "../../src/lib/case-system/events/caseEventRequest";
@@ -138,7 +143,9 @@ const ordered = orderTimeline([
   { date: null, when: "some time ago", title: "Undated", detail: null, source: "timeline" },
 ]).map((entry) => entry.title);
 check("6. the Chronology places a month-only event at the start of its month, undated ones last", JSON.stringify(ordered) === JSON.stringify(["Patio built", "A day in July", "Settlement conference scheduled", "Undated"]), JSON.stringify(ordered));
-check("6. the Chronology keeps a court day held with its time beside an added event on that day", /recordDates\(ctx\)\.filter\(\(entry\) => entry\.time \|\| !listed\.some/.test(readFileSync("src/lib/case-system/drafts/recordDrafts.ts", "utf8")));
+// A court day held with its time on the day of a confirmed event: one Chronology entry, the event's words with the time.
+// Asserted by running draftEntries in test:drafts-from-record check 14 (it replaced a source check here, which pinned the
+// old filter line and called the fix of live run 49900388546 a regression).
 check("6. the drafts read the saved events oldest first (the route lists the newest first)", /\.order\("created_at", \{ ascending: false \}\)/.test(readFileSync("app/api/cases/events/route.ts", "utf8")) && /\(events\?\.events \?\? \[\]\) as Array<Record<string, unknown>>\)\]\.reverse\(\)/.test(readFileSync("app/cases/[id]/drafts/page.tsx", "utf8")));
 
 // 7: the wiring.
@@ -148,19 +155,44 @@ check("7. the reading asks for dated events with their story words", /"events": 
 const page = read("app/builder/page.tsx");
 const together = read("app/builder/_flow/CaseTogether.tsx");
 const surface = read("app/builder/_flow/StoryEvents.tsx");
-check("7. page 2 shows \"What happened, in order\" after \"What we have\", given the court", /<WhatWeHave courtPath=\{courtPath\} \/>/.test(page) && !/<StoryEvents/.test(page) && /<\/section>\s*\{\/\*[^]*?\*\/\}\s*\{courtPath && record\?\.readEvents\?\.length \? <StoryEvents courtPath=\{courtPath\} quotes=\{record\.readEvents\.map\(\(event\) => notes\.quote\(event\.quote\)\)\} \/> : null\}/.test(together));
+check("7. page 2 gives \"What we have\" its court, and draws the events only there", /<WhatWeHave courtPath=\{courtPath\} \/>/.test(page) && !/<StoryEvents/.test(page) && /const storyEvents = useStoryEvents\(courtPath\)/.test(together));
 // 8: each story sentence quoted once on page 2 (rules (f) and (p); the first live run of C4 quoted T1's first sentence on
-// its "When it happened" line and again on its event, and "On September 5 ..." on two events read from it).
+// its "When it happened" line and again on its event, and "On September 5 ..." on two events read from it). An event not
+// yet saved is marked as every other line is ("from your story, not yet confirmed").
 const notes = storyNotesForPage();
 notes.pending({ quote: keptT1[0].quote });
-const quoted = keptT1.map((event) => notes.quote(event.quote));
-const towed = notes.quote(T1_EVENTS[1].quote);
-check("8. an event's sentence already quoted above is not quoted again", quoted[0] === "", JSON.stringify(quoted[0]));
-check("8. a sentence not yet quoted is quoted once: a second event from it is not", quoted[1] !== "" && towed === "", JSON.stringify([quoted[1], towed]));
-check("8. the event list quotes only what the notes give it", /quotes\[events\.indexOf\(event\)\] \?/.test(surface) && !/event\.quote\}/.test(surface));
-check("7. events are saved only through savedEventRequest, on a click", /savedEventRequest\(caseId, event\)/.test(surface) && !/useEffect\([^)]*add\(/.test(surface) && /onClick=\{\(\) => void add\(/.test(surface));
-check("7. its words are by id (flowCopy STORY_EVENTS_COPY), with the owner's heading", /STORY_EVENTS_COPY\.heading/.test(surface) && read("src/lib/case-system/copy/flowCopy.ts").includes('heading: "What happened, in order"'));
-check("7. the set-aside list is a registered field", read("src/lib/case-system/caseFile/fieldFacts.ts").includes('none("builder", "storyEventsSetAside"'));
+const quoted = keptT1.map((event) => notes.pending({ quote: event.quote }, event.label));
+const towed = notes.pending({ quote: T1_EVENTS[1].quote }, T1_EVENTS[1].label);
+const NO_QUOTE = "(from your story, not yet confirmed)";
+check("8. an event's sentence already quoted above is not quoted again", quoted[0] === NO_QUOTE, JSON.stringify(quoted[0]));
+check("8. a sentence not yet quoted is quoted once: a second event from it is not", quoted[1] !== NO_QUOTE && quoted[1].includes("September 5") && towed === NO_QUOTE, JSON.stringify([quoted[1], towed]));
+check("8. the rows quote only what the page's notes give them", /notes\[index\]/.test(surface) && !/event\.quote\}/.test(surface) && /notes\.pending\(\{ quote: event\.quote \}, event\.label\)/.test(together) && /notes\.says\(event\.quote, event\.label\)/.test(together));
+// 7: one confirmation (site owner, 16 Dec 2026, review of #826): the events are saved by "Yes, this is right" and nothing
+// else; no per-event add; each row has Change and Remove.
+check("7. events are saved only through savedEventRequest, inside the hook's one save", (surface.match(/savedEventRequest\(/g) ?? []).length === 1 && /const save = async \(\): Promise<boolean> => \{[^]*?savedEventRequest\(caseId, event\)/.test(surface));
+check("7. \"Yes, this is right\" is the one caller of that save", /const confirmStory = async \(\) => \{[^]*?await storyEvents\.save\(\)/.test(together) && (together.match(/\.save\(\)/g) ?? []).length === 1 && !/\.save\(\)/.test(surface.replace(/const save = async[^]*?\n  \};/, "")));
+check("7. no per-event add is left (#826's Add to my timeline, Add all, Not right)", !/story-event-add|story-events-add-all|story-event-not-right|STORY_EVENTS_COPY\.(add|addAll|notRight|added|adding)\b/.test(surface + together) && !/Add to my timeline|Add all to my timeline|On your timeline/.test(read("src/lib/case-system/copy/flowCopy.ts")));
+check("7. an unsaved event keeps \"Yes, this is right\" showing", /\|\| Boolean\(storyEvents\?\.unsaved\.length\)/.test(together));
+check("7. the events sit inside \"What we have\", above \"Yes, this is right\"", /<StoryEvents state=\{storyEvents\}[^]*?data-testid="story-confirm"[^]*?<\/section>/.test(together) && !/<\/section>\s*\{[^}]*<StoryEvents/.test(together));
+check("7. each row has Change and Remove, by id", /STORY_EVENTS_COPY\.change/.test(surface) && /STORY_EVENTS_COPY\.remove/.test(surface));
+check("7. its words are by id (flowCopy STORY_EVENTS_COPY), the owner's heading and intro", /STORY_EVENTS_COPY\.heading/.test(surface) && read("src/lib/case-system/copy/flowCopy.ts").includes('heading: "What happened, in order"') && read("src/lib/case-system/copy/flowCopy.ts").includes("Change or remove any that are wrong. When you press “${STORY_CONFIRM_YES}”, they go on your Timeline and into your Chronology and Affidavit outline."));
+const fields = read("src/lib/case-system/caseFile/fieldFacts.ts");
+check("7. the removed and changed lists are registered fields", fields.includes('none("builder", "storyEventsSetAside"') && fields.includes('none("builder", "storyEventsChanged"'));
+
+// 9: the list as the person left it (eventsAsLeft): a removal drops the event; a change gives its date and words, and
+// keeps its story words as the basis; a date that is no real day or month, or empty words, is ignored; date order.
+const [bought, died] = keptT1;
+const left = eventsAsLeft(keptT1, { [storyEventKey(died)]: { date: "2026-09-06", label: "Transmission failed" }, [storyEventKey(bought)]: { date: "2026-02-30", label: "  " } }, [storyEventKey(keptT1[2])]);
+check("9. a removed event is not in the list", left.length === keptT1.length - 1 && !left.some((event) => event.key === storyEventKey(keptT1[2])), JSON.stringify(left.map((event) => event.key)));
+const changedDied = left.find((event) => event.key === storyEventKey(died));
+check("9. a change gives the person's date and words, the story's words kept as the basis", changedDied?.date === "2026-09-06" && changedDied.label === "Transmission failed" && changedDied.quote === died.quote, JSON.stringify(changedDied));
+const keptBought = left.find((event) => event.key === storyEventKey(bought));
+check("9. a date that is no real day, or empty words, is ignored", keptBought?.date === bought.date && keptBought.label === bought.label, JSON.stringify(keptBought));
+check("9. the list is in date order", left.map((event) => event.date).join() === [...left.map((event) => event.date)].sort().join());
+const changedRow = changedDied ? parseEventRequest(savedEventRequest(CASE, changedDied)) : null;
+check("9. a changed day is saved as the person's day, in the court's words (the quote does not write it)", changedRow?.occurredAtNormalized === "2026-09-06" && changedRow.occurredAtRaw === "September 6, 2026" && changedRow.title === "Transmission failed", JSON.stringify(changedRow));
+check("9. a month changed to another month stays a month", eventsAsLeft(keptT2, { [storyEventKey(keptT2[0])]: { date: "2026-06", label: keptT2[0].label } }, [])[0]?.date === "2026-06");
+check("9. nothing changed or removed: the checked list as it is", JSON.stringify(eventsAsLeft(keptT1, undefined, undefined).map(({ date, label, quote }) => ({ date, label, quote }))) === JSON.stringify(keptT1));
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\nAll story event checks passed.");
