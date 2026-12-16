@@ -26,13 +26,13 @@ import { useIntakeRecovery } from "./IntakeRecovery";
 import { fillForm, type AddPlace, type BoxResult, type FormContext, type FormMapDefinition } from "../../src/lib/case-system/forms/formMap";
 import { FormNeedsReview } from "./FormNeedsReview";
 import { boxLabel } from "../../src/lib/case-system/forms/boxLabel";
-import { OPTIONAL_BOXES_EMPTY, OPTIONAL_BOXES_INTRO } from "../../src/lib/case-system/copy/flowCopy";
+import { ALL_BOXES_FILLED, OPTIONAL_BOXES_EMPTY, OPTIONAL_BOXES_INTRO } from "../../src/lib/case-system/copy/flowCopy";
 import { FILE_DOWNLOAD_FAILED, saveFile } from "../../src/lib/case-workspace/fileFetch";
 
 const ADD_WORDS: Record<AddPlace, string> = { parties: "Add it in The parties", amount: "Add the amount", story: "Add it to your story" };
 /** A box that reads an answer's own question says "Add it" (it opens that question), never another fact's words: the reasons
  *  for the person's own claim said "Add the amount" (site owner, 1 Dec 2026). */
-const addWords = (place: AddPlace, fact: string) => (/answers\["/.test(fact) ? ADD_ON_PAGE_ONE : ADD_WORDS[place]);
+export const addWords = (place: AddPlace, fact: string) => (/answers\["/.test(fact) ? ADD_ON_PAGE_ONE : ADD_WORDS[place]);
 
 /** The box's own label, from the official PDF's name, made readable. */
 
@@ -96,7 +96,7 @@ export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, e
   const optional = results.filter((result) => result.state === "not-given");
 
   const row = (result: BoxResult) => (
-    <li key={result.box} data-testid="form-box" data-box={result.box} data-state={result.state} className="text-sm">
+    <li key={result.box} data-testid="form-box" data-box={result.box} data-state={result.state} data-what={result.state === "missing" ? result.what : undefined} className="text-sm">
       <span className="font-semibold">{boxLabel(map.id, result.box)}: </span>
       {result.state === "filled" ? <span data-testid="form-box-value">{typeof result.value === "boolean" ? (result.value ? "Ticked" : "Not ticked") : result.value}</span>
         : result.state === "missing" ? <span className="text-[#8a4b12]">Missing: {result.what}. <a data-testid="form-box-add" href={addHref(result.addAt, result.fact)} className="font-semibold underline">{addWords(result.addAt, result.fact)}</a></span>
@@ -109,7 +109,7 @@ export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, e
     <section data-testid={testId ?? "filled-form"} data-form={map.id} className="space-y-3 rounded-xl border border-[#d8e6df] bg-white p-4">
       {reviewNote ? <FormNeedsReview map={map} /> : null}
       <h2 className="text-lg font-semibold text-[#16302b]">Form {map.number}, {map.title}, filled from your case</h2>
-      <p className="text-sm">{missing.length ? `${missing.length} box${missing.length === 1 ? "" : "es"} still need${missing.length === 1 ? "s" : ""} something from you (listed below).` : "Every box the site fills is filled from your case."}{" "}Check every box before you file it.</p>
+      <p className="text-sm">{missing.length ? `${missing.length} box${missing.length === 1 ? "" : "es"} still need${missing.length === 1 ? "s" : ""} something from you (listed below).` : ALL_BOXES_FILLED}{" "}Check every box before you file it.</p>
       <div className="flex flex-wrap gap-2">
         {/* The site's own held button (Working.tsx): while the PDF is made it says so and is held (test:working-states). */}
         <WorkingButton type="button" data-testid="filled-form-download" data-form={map.id} disabled={!caseId || busy !== null} working={busy === `${map.id}:1`} workingLabel="Making the PDF…" onClick={() => void download(map.id, 1, filledFileName(map))} className="rounded-full bg-[#2f7d67] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">

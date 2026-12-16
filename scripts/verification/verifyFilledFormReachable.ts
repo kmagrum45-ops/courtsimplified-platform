@@ -14,13 +14,22 @@
  *   4. (removed 2 Dec 2026 with the old Form 7A section, StatementOfClaimSurface.tsx);
  *   5. the Forms tab offers the filled form on the form's card and the step card's form rows, through the one button
  *      (FillFromCase.tsx, which opens FilledForm / FilledForm7A), and every case tab is given the case to fill from;
- *   6. the button always says "filled" (filledButtonLabel), so it is never mistaken for the blank official form.
+ *   6. the button always says "filled" (filledButtonLabel), so it is never mistaken for the blank official form;
+ *   7. the Forms tab's "Missing information" is the forms' real blanks (round of 15 Dec 2026, B8): formBlanksOf names, once
+ *      per form, every box the filler says is missing, for the step's forms the case is offered filled and no other; the tab
+ *      draws it (FormBlanks.tsx) and reads no analysis list (it said "No missing form information is currently flagged" while
+ *      the claim number and Form 10A's court office were missing).
  *
  * What failure it catches: a kind of claim, a page or a new form from which the filled official form cannot be reached.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { FILED_BY, FORM_MAPS, filledFormFor } from "../../src/lib/case-system/forms/maps";
+import { FORM_9A } from "../../src/lib/case-system/forms/maps/form9A";
+import { fillForm } from "../../src/lib/case-system/forms/formMap";
+import { formContextOf } from "../../src/lib/case-system/forms/formContext";
+import { formBlanksOf } from "../../src/lib/case-system/forms/formBlanks";
+import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
@@ -74,6 +83,23 @@ check("every case tab is given the case to fill from (the case layout provides F
 // 6.
 const shared = read("app/_components/FilledForm.tsx");
 check("the download button always says the form is filled (filledButtonLabel)", /`Download filled Form \$\{map\.number\} \(PDF\)`/.test(shared) && /\{filledButtonLabel\(map\)\}/.test(shared) && !/Download Form 7A/.test(read("app/_components/FilledForm7A.tsx")));
+
+// 7.
+{
+  const ID = "00000000-0000-4000-8000-000000000615";
+  const sued = (sections: Record<string, unknown>): Checkpoint => ({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { where: "served", court: "small-claims" } }, ...sections } as never });
+  const you = { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "Test", lastName: "Defendant" }, unsure: [] };
+  const ctx = formContextOf(sued({ caseFile: { parties: { version: 1, declined: [], list: [you] } } }));
+  const missing = [...new Set(fillForm(FORM_9A, ctx).filter((result) => result.state === "missing").map((result) => result.what))];
+  const listed = formBlanksOf(ctx, "small-claims", ["9A", "7A", "10A", "9A"]);
+  check("the Forms tab's missing list names every box Form 9A's filler says is missing, once each", missing.length > 0 && listed.length === 1 && listed[0].map.id === "small-claims/9A" && JSON.stringify(listed[0].blanks.map((blank) => blank.what)) === JSON.stringify(missing), JSON.stringify({ missing, listed: listed.map((form) => [form.map.id, form.blanks.map((blank) => blank.what)]) }));
+  check("a form the case is not offered filled is not listed (Form 7A for the person sued; Form 10A before their yes)", !listed.some((form) => /7A|10A/.test(form.map.id)));
+  check("the side not known: no form is filled, so nothing is listed", formBlanksOf(formContextOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: {} } as never), "small-claims", ["9A", "7A"]).length === 0);
+  check("the Forms tab draws the forms' blanks for the step's forms (FormBlanks, fill and leadForms)", /<FormBlanks fill=\{fill\} court=\{path\} numbers=\{leadForms\.map\(\(lead\) => lead\.number\)\} \/>/.test(forms));
+  check("the Forms tab reads no analysis list of missing information (masterResult.missingInformation deleted)", !/missingInformation/.test(forms));
+  const old = [...files("app"), ...files("src")].filter((file) => read(file).includes("No missing form information"));
+  check("nothing says \"No missing form information is currently flagged\"", old.length === 0, old.join(", "));
+}
 
 console.log(failed ? `\n${failed} check(s) FAILED.` : "\nAll filled-form checks passed.");
 process.exit(failed ? 1 : 0);

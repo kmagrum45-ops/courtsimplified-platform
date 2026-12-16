@@ -63,6 +63,9 @@ const flat = (text: string) => text.replace(/\s+/g, " ").trim();
 type Doc = { name: string; line: string; type: string; label: string; date: string; dateEnd?: string };
 type Story = {
   id: "T1" | "T2";
+  /** (B8) The step the person chose on the step page, as a case past page 2 has: its forms lead the Forms tab and its
+   *  "Missing information" reads their blanks (branch runs 49735269256 and 49738831904: with no step the tab has no step forms). */
+  step: string;
   side: "suing" | "sued";
   /** The city the case holds (story.location): page 2 draws nothing for a case with no city, as a real case always has one. */
   city: string;
@@ -90,7 +93,7 @@ type Story = {
 
 const STORIES: Story[] = [
   {
-    id: "T1", side: "suing", city: "Ottawa",
+    id: "T1", side: "suing", city: "Ottawa", step: "plaintiff:claim-drafted-not-filed",
     story: "I bought a used 2017 Honda Civic from a guy named TEST Jordan Pell on August 15 2026 for $9,800. His online ad and the bill of sale both said it was never in an accident and the transmission was fine. In early September the transmission died and I had it towed. The mechanic replaced the transmission for $4,350 on September 9. I want my $4,500.",
     docs: [
       { name: "TEST-A3-bill-of-sale.pdf", line: "TEST bill of sale, 2017 Honda Civic, $9,800, August 15, 2026, never in an accident.", type: "contract-agreement", label: "Bill of sale", date: "2026-08-15" },
@@ -102,7 +105,7 @@ const STORIES: Story[] = [
     draftSection: "Evidence to review",
   },
   {
-    id: "T2", side: "sued", city: "London",
+    id: "T2", side: "sued", city: "London", step: "defendant:served-defence-period-running",
     story: "I'm being sued by TEST Grace Holt for $12,000 for a patio my company TEST Ruiz Landscaping built at her house in London. We finished the work in July and she paid the deposit by e-transfer. She says the patio cracked. The concrete came from TEST Stoneline Concrete Ltd. and their warranty letter says the mix was guaranteed. What do I do now?",
     docs: [
       { name: "TEST-C2-contract.pdf", line: "TEST contract, Ruiz Landscaping and Grace Holt, patio, $12,000, signed June 2, 2026.", type: "contract-agreement", label: "Patio contract", date: "2026-06-02" },
@@ -166,6 +169,8 @@ for (const story of STORIES) {
           courtPath: "small-claims", province: "Ontario",
           intakeCheckpoint: { version: 1, courtPath: "small-claims", flowId: caseId, revision, sections },
           workflowStatus: { intakeCompleted: true, intakeReview: { version: 1, reviewedRevision: revision, confirmedRevision: revision } },
+          // (B8) The step chosen on the step page (readCasePosition), as the owner's Chrome cases had one. Stand-in: seeded, not clicked.
+          position: { stepId: story.step, dateAnswers: {}, service: {} },
           // No `guidanceInputRevision`: a Small Claims case never has one (its next step is built from the record; intakeReview.ts
           // caseGuidanceReady). Seeded, it made the case look like a Civil one with saved guidance, so an answer added on page 1
           // after Confirm locked the Forms tab ("Your next steps were made before your latest answer"; run 49701810748).
@@ -461,6 +466,32 @@ for (const story of STORIES) {
           }
           await page.screenshot({ path: `${outDir}/evidence-${story.id}-claim-number-forms.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
         }
+      }
+      // (B8) The Forms tab's "Missing information" is the forms' real blanks: for each form it covers (data-forms), exactly what
+      // that form, opened from the same tab, says is missing; never the old "nothing flagged" line.
+      {
+        await page.goto(`/cases/${caseId}/forms`);
+        await passNotice(page);
+        const panel = page.locator('[data-testid="forms-missing"]').first();
+        const drawn = await panel.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false);
+        if (/No missing form information/i.test(await page.locator("body").innerText().catch(() => ""))) failed.push('the Forms tab still says "No missing form information is currently flagged"');
+        const covered = drawn ? ((await panel.getAttribute("data-forms").catch(() => "")) ?? "").split(" ").filter(Boolean) : [];
+        if (!covered.length) failed.push("the Forms tab draws no Missing information for the step's forms");
+        const said: string[] = [];
+        for (const form of covered) {
+          const listed = await page.locator(`[data-testid="forms-missing-box"][data-form="${form}"]`).evaluateAll((rows) => rows.map((row) => row.getAttribute("data-what") ?? ""));
+          const button = page.locator(`[data-testid="fill-from-case"][data-form="small-claims/${form}"] [data-testid="fill-from-case-button"]:visible`).first();
+          if (!(await button.waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false))) { failed.push(`Missing information covers Form ${form}, but the tab offers no filled Form ${form}`); continue; }
+          await button.click();
+          const opened = page.locator(`[data-testid="forms-tab-filled"][data-form="small-claims/${form}"]:visible`).first();
+          if (!(await opened.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false))) { failed.push(`Form ${form} did not open`); continue; }
+          const boxes = [...new Set(await opened.locator('[data-testid="form-box"][data-state="missing"]').evaluateAll((rows) => rows.map((row) => row.getAttribute("data-what") ?? "")))];
+          said.push(`${form}: list [${listed.join("; ") || "none"}], form [${boxes.join("; ") || "none"}]`);
+          if (JSON.stringify([...listed].sort()) !== JSON.stringify([...boxes].sort())) failed.push(`Missing information for Form ${form} (${listed.join("; ") || "none"}) is not what the filled form says is missing (${boxes.join("; ") || "none"})`);
+          await button.click();
+        }
+        seen["Forms tab missing information"] = said.join(" | ") || (drawn ? "covers no form" : "not drawn");
+        await page.screenshot({ path: `${outDir}/evidence-${story.id}-forms-missing.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
       }
     } finally {
       const row = Object.entries(seen).map(([key, value]) => `${key}: ${value}`).join("; ").replace(/\|/g, "/");
