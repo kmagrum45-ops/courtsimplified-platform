@@ -28,14 +28,14 @@ import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
 import { shownCaseFileOfMaster } from "@/src/lib/case-system/flow/flowCaseFile";
 import { heldWordsOf } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { slotText, storyWordsOfFile } from "@/src/lib/case-system/caseFile/caseFile";
-import { formatForCourt } from "@/src/lib/case-system/dates";
+import { formatForPerson, formatMomentForPerson } from "@/src/lib/case-system/dates";
 import type { DecisionDetails } from "@/src/lib/case-workspace/courtDecision";
 
 import { getStageLabel } from "../../../builder/_components/builderTypes";
 import { readCaseDrafts } from "@/src/lib/case-system/drafts/caseDrafts";
 import { findStage, type StagePathway } from "@/src/lib/case-system/stage-map/stageMap";
 import { caseStageWords } from "@/src/lib/case-system/caseStep";
-import { COURT_LABELS, authHeaders, caseTitle, formatDate, useCaseHome } from "../../_components/CaseHomeContext";
+import { COURT_LABELS, authHeaders, caseTitle, useCaseHome } from "../../_components/CaseHomeContext";
 import { answerWords } from "@/src/lib/case-system/caseFile/unsureAnswer";
 import { storyNotesForPage } from "@/src/lib/case-system/flow/storyNotes";
 import { evidenceRecordOf, type EvidenceDocumentIn } from "@/src/lib/case-system/evidence/evidenceRecord";
@@ -78,7 +78,7 @@ type TimelineItem = {
 };
 
 function whenText(event: EventRow): string {
-  if (event.date_certainty === "exact" && event.occurred_at_normalized) return formatDate(`${event.occurred_at_normalized}T12:00:00`);
+  if (event.date_certainty === "exact" && event.occurred_at_normalized) return formatMomentForPerson(`${event.occurred_at_normalized}T12:00:00`);
   if (event.occurred_at_raw) return `${event.occurred_at_raw} (approximate)`;
   return "No date recorded";
 }
@@ -96,7 +96,7 @@ export default function CaseFileSection() {
   // amount the reading held showed on the Overview and not here.
   const file = shownCaseFileOfMaster(caseRecord.master_result, courtPath);
   // The other party from its one owner (#679); the two amounts from theirs (#684).
-  const fileWords = (fact: "amount" | "wants") => (file[fact].state === "answered" && !file[fact].removed ? slotText(file[fact], formatForCourt) : "");
+  const fileWords = (fact: "amount" | "wants") => (file[fact].state === "answered" && !file[fact].removed ? slotText(file[fact], (iso) => formatForPerson(iso)) : "");
   // What the person wants: the case file's (their answer, or the story's words with their note); an older intake's goal only
   // when the file holds nothing (heldWordsOf): a removal or "not sure" never brings the older copy back. Its note is made
   // where the line is drawn, so the page's story notes quote each sentence once, in order.
@@ -170,7 +170,7 @@ export default function CaseFileSection() {
         <header className="border-b border-[#e3efe9] pb-4">
           <p className="text-sm text-[#4f685f]">{(caseRecord.court_path && COURT_LABELS[caseRecord.court_path]) || "Court not chosen yet"}</p>
           <h2 className="mt-1 text-2xl font-bold">{caseTitle(caseRecord)}</h2>
-          <p className="mt-1 text-sm text-[#4f685f]">Printed {formatDate(new Date().toISOString())}</p>
+          <p className="mt-1 text-sm text-[#4f685f]">Printed {formatMomentForPerson(new Date().toISOString())}</p>
         </header>
 
         <FileSection title="Where the case is">
@@ -186,7 +186,7 @@ export default function CaseFileSection() {
                 const item = deadlines.find((entry) => entry.date === counted.date);
                 return (
                   <li key={counted.id} data-testid="case-file-deadline" data-deadline={counted.date} data-deadline-id={counted.id}>
-                    <strong>{formatForCourt(counted.date)}</strong>: {counted.what}
+                    <strong>{formatForPerson(counted.date)}</strong>: {counted.what}
                     {/* The same words as the Overview card and the Timeline (walkthrough 2026-10-14, SW). */}
                     {item?.standing ? <DeadlineStandingNote standing={item.standing} /> : null}
                   </li>
@@ -307,7 +307,7 @@ export default function CaseFileSection() {
             <ul className="space-y-1">
               {drafts.map((draft) => (
                 <li key={draft.id}>
-                  {draft.title || "Untitled draft"} (updated {formatDate(draft.updatedAt)})
+                  {draft.title || "Untitled draft"} (updated {formatMomentForPerson(draft.updatedAt)})
                 </li>
               ))}
             </ul>

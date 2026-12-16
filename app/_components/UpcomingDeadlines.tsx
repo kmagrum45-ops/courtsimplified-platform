@@ -13,7 +13,7 @@
 import { upcomingCaseDeadlines } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { stepOfCase } from "../../src/lib/case-system/caseStep";
 import type { StagePathway } from "../../src/lib/case-system/stage-map/stageMap";
-import { formatForCourt } from "../../src/lib/case-system/dates";
+import { formatForPerson } from "../../src/lib/case-system/dates";
 import { UPCOMING_DEADLINES_HEADING } from "../../src/lib/case-system/copy/flowCopy";
 
 export default function UpcomingDeadlines({ master, courtPath }: { master: unknown; courtPath: StagePathway | null }) {
@@ -26,7 +26,7 @@ export default function UpcomingDeadlines({ master, courtPath }: { master: unkno
       <ul className="mt-2 space-y-1">
         {deadlines.map((deadline) => (
           <li key={deadline.id} data-testid="upcoming-deadline" data-deadline={deadline.date} data-deadline-id={deadline.id}>
-            <strong>{formatForCourt(deadline.date)}</strong>: {deadline.what}
+            <strong>{formatForPerson(deadline.date)}</strong>: {deadline.what}
           </li>
         ))}
       </ul>

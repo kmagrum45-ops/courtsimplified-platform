@@ -25,7 +25,7 @@
 import { ALL_STAGES, findStage, type CaseStage } from "./stageMap";
 import { computedDeadlinesFor, countFromDate } from "../../content-library/computedDeadline";
 import { DEADLINE_EVENTS, type CaseDates } from "../deadlines/deadlineEvents";
-import { formatForCourt } from "../dates";
+import { formatForPerson } from "../dates";
 import { TIME_RAN_OUT_COUNTED, TIME_RAN_OUT_DATES, TIME_RAN_OUT_NO_DATE } from "../copy/flowCopy";
 
 /** The facts the card needs: which kind of step it is, the map's count and words, the engine's dates (null: not known). */
@@ -91,8 +91,8 @@ export function timeRanOutLine(facts: TimeRanOutFacts | null, passed: (date: str
   if (!facts) return null;
   if (facts.from && facts.date) {
     return passed(facts.date) && facts.toDo
-      ? TIME_RAN_OUT_COUNTED(facts.count, facts.unit, facts.toDo, formatForCourt(facts.from))
-      : TIME_RAN_OUT_DATES(facts.count, facts.unit, formatForCourt(facts.from), formatForCourt(facts.date));
+      ? TIME_RAN_OUT_COUNTED(facts.count, facts.unit, facts.toDo, formatForPerson(facts.from))
+      : TIME_RAN_OUT_DATES(facts.count, facts.unit, formatForPerson(facts.from), formatForPerson(facts.date));
   }
   return facts.kind === "reached" ? TIME_RAN_OUT_NO_DATE(facts.count, facts.unit) : null;
 }

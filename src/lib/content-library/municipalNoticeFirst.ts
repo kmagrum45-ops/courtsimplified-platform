@@ -27,12 +27,12 @@
  * Pure and client-safe. Asserted by `npm run test:municipal-notice-first`.
  */
 
+import { formatForPerson } from "../case-system/dates";
 import { storyDatesOf } from "../case-system/casePosition";
 import type { RuleCitation } from "../case-system/stage-map/citations";
 import { S_TORONTO_42_6_NOTICE } from "../case-system/stage-map/citations";
 import { findStage, type StageDeadline } from "../case-system/stage-map/stageMap";
 import { computedDeadlinesFor } from "./computedDeadline";
-import { formatLongDate } from "../case-system/deadlines/holidays";
 import {
   deadlineStandingFor,
   municipalPlaceOf,
@@ -152,5 +152,5 @@ export function turnsOnJudge(rule: RuleCitation): boolean {
 
 /** The injury date as the line says it: the long date, and that the year was assumed when it was. */
 export function injuryDateWords(injury: NonNullable<MunicipalNoticeFirst["injury"]>): string {
-  return `${formatLongDate(injury.date)}${injury.yearAssumed ? " (you did not give the year; we took the most recent one -- check it)" : ""}`;
+  return `${formatForPerson(injury.date)}${injury.yearAssumed ? " (you did not give the year; we took the most recent one -- check it)" : ""}`;
 }

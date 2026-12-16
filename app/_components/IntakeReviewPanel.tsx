@@ -13,7 +13,7 @@ import { writeAnswer } from "./caseWrite";
 import { loadNoticeStatus, noticeOutstandingNow, useNoticeOutstanding } from "./noticeStatus";
 import { familyTimelineValues, withServedDate } from "../builder/_components/guidedFields";
 import { withFullStop } from "../builder/_components/GuidedFormChat";
-import { dateAnswerCheck, formatForCourt, isDateQuestion } from "../../src/lib/case-system/dates";
+import { dateAnswerCheck, formatForPerson, isDateQuestion } from "../../src/lib/case-system/dates";
 import { CASE_FILE_SECTION, caseFileOf, claimKindOf, withAnsweredInReview, slotsOfQuestion, slotText, SLOT_FACTS, type CaseFile, type Slot, type SlotFact } from "../../src/lib/case-system/caseFile/caseFile";
 import { otherPartyOf } from "../../src/lib/case-system/caseFile/otherParty";
 import ChangeAnswer, { changeChoices } from "./ChangeAnswer";
@@ -343,7 +343,7 @@ export default function IntakeReviewPanel() {
   // A fact settled as "not sure" (the one function, factStatus.ts) is never offered for a change here; an unconfirmed one is.
   const extraFacts = SLOT_FACTS.filter(fact => !covered.has(fact) && changeChoices(fact, court) && !(factStatus(caseFile, fact) === "settled" && caseFile[fact].state === "unsure") && (fact === changeFact || caseFile[fact].changed || (fact === "claimKind" && caseFile[fact].state === "answered")));
   /** A held answer in words, as every screen shows it (the kind of claim through claimKindOf). */
-  const heldWords = (file: CaseFile, fact: SlotFact | undefined, slot: Slot) => fact === "otherParty" && slot.state === "answered" && otherPartyOf(file).held ? otherPartyOf(file).words : fact === "side" && slot.state === "answered" && sideLabelOf(sideWordOf(slot.value), file.area) ? sideLabelOf(sideWordOf(slot.value), file.area) : fact === "claimKind" && slot.state === "answered" ? claimKindOf(file, inWords).words ?? slotText(slot, formatForCourt) : Array.isArray(slot.value) ? inWords(slot.value) : slotText(slot, formatForCourt);
+  const heldWords = (file: CaseFile, fact: SlotFact | undefined, slot: Slot) => fact === "otherParty" && slot.state === "answered" && otherPartyOf(file).held ? otherPartyOf(file).words : fact === "side" && slot.state === "answered" && sideLabelOf(sideWordOf(slot.value), file.area) ? sideLabelOf(sideWordOf(slot.value), file.area) : fact === "claimKind" && slot.state === "answered" ? claimKindOf(file, inWords).words ?? slotText(slot, formatForPerson) : Array.isArray(slot.value) ? inWords(slot.value) : slotText(slot, formatForPerson);
   /**
    * An answered question's answer as the case file holds it, when another answer to the same fact now holds it (the
    * form's own box changed after the review's answer): the review never shows the older answer as current (carry

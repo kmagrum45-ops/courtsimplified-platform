@@ -17,7 +17,7 @@
  * Pure: no React, no network. States no law; changes no question's wording.
  */
 import { isUnsureAnswer, slotText, SLOT_FACTS, emptyCaseFile, type CaseFile, type Slot, type SlotFact } from "../caseFile/caseFile";
-import { formatForCourt } from "../dates";
+import { formatForPerson } from "../dates";
 // The one asker decides whether a box is held (caseFile/missingFacts.ts heldAnswer); this module only fills form boxes
 // from what it holds (site owner, 23 Nov 2026: the second copies here are deleted).
 import { askedFacts, heldAnswer } from "../caseFile/heldAnswer";
@@ -28,7 +28,7 @@ import { factTypeOf } from "../caseFile/factTypes";
 export function heldWords(file: CaseFile | null | undefined, questionId: string): string | null {
   const decision = heldAnswer(file, questionId);
   if (!decision || decision.held !== "answered") return null;
-  const words = slotText(decision.slot, (iso) => formatForCourt(iso));
+  const words = slotText(decision.slot, (iso) => formatForPerson(iso));
   return words.trim() && !isUnsureAnswer(words) ? words : null;
 }
 

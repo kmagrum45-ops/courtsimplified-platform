@@ -29,6 +29,7 @@
  * Run: npm run test:case-record
  */
 
+import { formatForPerson } from "../../src/lib/case-system/dates";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -37,7 +38,6 @@ import { timeBesideDay } from "../../src/lib/case-system/dates";
 import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
 import { recordDates, yourStoryOfRecord } from "../../src/lib/case-system/drafts/recordDrafts";
-import { formatLongDate } from "../../src/lib/case-system/deadlines/holidays";
 import { timelineCountWords } from "../../src/lib/case-system/copy/caseWords";
 import { suggestApplicability } from "../../src/lib/case-system/forms/applicabilitySuggestions";
 import { stepNamedInStory, suggestedStageFor } from "../../src/lib/case-system/stage-map/suggestedStep";
@@ -134,7 +134,7 @@ check("the record gives every date as an answer", Object.keys(recordedDateAnswer
   check("1.3: the card names each thing the tab lists: key dates, dated documents, steps recorded", timelineCountWords({ keyDates: 1, datedDocuments: 2, steps: 1 }) === "1 key date, 2 dated documents, 1 step recorded" && timelineCountWords({ keyDates: 0, datedDocuments: 2, steps: 0 }) === "2 dated documents" && timelineCountWords({ keyDates: 0, datedDocuments: 0, steps: 3 }) === "3 steps recorded");
   check("1.3: with nothing listed the card says the tab's own words, never a bare \"0 steps recorded\" (Civil and Family record no steps)", timelineCountWords({ keyDates: 0, datedDocuments: 0, steps: 0 }) === "Nothing recorded yet");
   check("1.3: while a count loads, the card still names what it has, and says nothing is recorded only when both loaded", timelineCountWords({ keyDates: 4, datedDocuments: null, steps: null }) === "4 key dates" && timelineCountWords({ keyDates: 0, datedDocuments: 0, steps: null }) === "What has happened so far, in order");
-  check("T2: the key dates line reads the day with its time", conference !== undefined && dayWithTime(conference, formatLongDate) === "Tuesday, February 9, 2027 at 1:30 p.m.", conference ? dayWithTime(conference, formatLongDate) : "none");
+  check("T2: the key dates line reads the day with its time", conference !== undefined && dayWithTime(conference, formatForPerson) === "Tuesday, February 9, 2027 at 1:30 p.m.", conference ? dayWithTime(conference, formatForPerson) : "none");
   check("T2: the AI's case facts carry the time", /2027-02-09 at 1:30 p\.m\./.test(caseFactsText(t2Record)), caseFactsText(t2Record));
   check("a day given without a time carries none", t2Record.dates["sc-date-claim-issued"]?.time === undefined && t2Record.dates["sc-date-claim-served"]?.time === undefined);
   const moved = readCaseRecord({ ...t2, position: { dateAnswers: { ...t2.position.dateAnswers, "sc-date-settlement-conference": "2027-02-16" } } }, "small-claims");

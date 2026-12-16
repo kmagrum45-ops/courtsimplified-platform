@@ -349,7 +349,7 @@ check("5 the closure was walked (more than the two files)", seen.size > 2, Strin
   const blocks = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8");
   check("13 the screen: three buttons on a point, two on an element, from the shared words", /const RAISE_BUTTONS = \[\.\.\.ELEMENT_BUTTONS, \[RESULTS_ELEMENT_UNSURE, "unsure"\]\]/.test(blocks) && !/ELEMENT_BUTTONS = [^\n]*RESULTS_ELEMENT_UNSURE/.test(blocks) && !blocks.includes(RESULTS_ELEMENT_UNSURE));
   check("13 the screen draws the points under their side's heading, on the checklist", /results\.raise\.map\(\(line\) => checklistItem\(line, "results-raise", RAISE_BUTTONS\)\)/.test(blocks) && /headings\.considerations/.test(blocks));
-  check("13 the screen names each document by the evidence record, never its file name", /evidenceRecordOf\(null, rows\)\.documents\.map\(\(doc\) => \(\{ id: doc\.id, name: documentLine\(doc\) \}\)\)/.test(blocks) && !/original_name/.test(blocks));
+  check("13 the screen names each document by the evidence record, never its file name", /evidenceRecordOf\(null, rows, formatForPerson\)\.documents\.map\(\(doc\) => \(\{ id: doc\.id, name: documentLine\(doc\) \}\)\)/.test(blocks) && !/original_name/.test(blocks));
 }
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }

@@ -73,6 +73,7 @@
  * Run: npm run test:next-step-practical
  */
 
+import { formatForPerson } from "../../src/lib/case-system/dates";
 import { servedPartiesOf, type ServedParties } from "../../src/lib/case-system/caseFile/otherParty";
 import type { Party } from "../../src/lib/case-system/parties/parties";
 import { readFileSync, readdirSync } from "node:fs";
@@ -130,7 +131,7 @@ import {
   tooCloseToFileOnline,
   withoutDivorceApplication,
 } from "../../src/lib/content-library/nextStepPractical";
-import { addDays, dayOfWeek, formatLongDate, holidayFor } from "../../src/lib/case-system/deadlines/holidays";
+import { addDays, dayOfWeek, holidayFor } from "../../src/lib/case-system/deadlines/holidays";
 import { computedDeadlinesFor } from "../../src/lib/content-library/computedDeadline";
 import { DEADLINE_EVENTS, caseDatesFrom } from "../../src/lib/case-system/deadlines/deadlineEvents";
 import { userWordsOf } from "../../src/lib/content-library/forms/formsInText";
@@ -1095,12 +1096,12 @@ console.log("\n10. A deadline too close to file online, and mail near the deadli
   // 14 October + 5 = 19 October, the last day itself: today is the last day to mail it.
   check(
     "SD: the mail line says the fifth day rule and that today is the last day to mail it",
-    Boolean(mail) && mail!.say.includes(`no later than today, ${formatLongDate("2026-10-14")}`) && mail!.say.includes(formatLongDate("2026-10-19")),
+    Boolean(mail) && mail!.say.includes(`no later than today, ${formatForPerson("2026-10-14")}`) && mail!.say.includes(formatForPerson("2026-10-19")),
     mail?.say,
   );
   check(
     "a day later, mail counts after the last day, with the dates",
-    /after your last day/.test(mailTimingLines("2026-10-15", "2026-10-19")[0]?.say ?? "") && (mailTimingLines("2026-10-15", "2026-10-19")[0]?.say ?? "").includes(formatLongDate("2026-10-20")),
+    /after your last day/.test(mailTimingLines("2026-10-15", "2026-10-19")[0]?.say ?? "") && (mailTimingLines("2026-10-15", "2026-10-19")[0]?.say ?? "").includes(formatForPerson("2026-10-20")),
   );
   check(
     "SD: the sooner ways (email, in person) are shown, each with its rule",
@@ -1114,7 +1115,7 @@ console.log("\n10. A deadline too close to file online, and mail near the deadli
       const first = mailTimingLines(today, deadline)[0];
       const late = addDays(today, 5) > deadline;
       if (!first || /after your last day/.test(first.say) !== late) mailWrong.push(`${today}->${deadline}`);
-      if (first && !late && !first.say.includes(formatLongDate(addDays(deadline, -5)))) mailWrong.push(`${today}->${deadline} last mailing day`);
+      if (first && !late && !first.say.includes(formatForPerson(addDays(deadline, -5)))) mailWrong.push(`${today}->${deadline} last mailing day`);
     }
   }
   check("mail timing: late exactly when mailed today counts after the last day (60 days x 6)", mailWrong.length === 0, mailWrong.slice(0, 4).join("; "));

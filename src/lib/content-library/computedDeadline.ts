@@ -44,8 +44,8 @@
  * because the alternative was showing less.
  */
 
+import { formatForPerson } from "../case-system/dates";
 import { computeDeadline } from "../case-system/deadlines/deadlineEngine";
-import { formatLongDate } from "../case-system/deadlines/holidays";
 import { DEADLINE_TEMPLATES, type DeadlineTemplateId } from "../case-system/deadlines/deadlineTemplates";
 import { closureWarningFor } from "../case-system/deadlines/courtServiceNotices";
 import { storyEventsOf, type CaseDates } from "../case-system/deadlines/deadlineEvents";
@@ -223,7 +223,7 @@ export function computedDeadlinesFor(
      * suite now asserts the statement carries the same date the engine
      * returned.
      */
-    const spelled = formatLongDate(result.deadline);
+    const spelled = formatForPerson(result.deadline);
 
     // Where the date came from, in the words: the person's story, or a date they gave (Chrome check of #545, 5).
     const fromEvent = presumed ? (dates["injury-occurred"] ? "injury-occurred" : "act-or-omission") : String(deadline.countFromEvent);

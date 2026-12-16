@@ -4,14 +4,14 @@
  * card, the case pages, the dashboard). The count is stepDeadlines.ts ifRightDeadline's; the words are flowCopy.ts's.
  * Nothing when there is nothing to say.
  */
-import { formatForCourt } from "../../src/lib/case-system/dates";
+import { formatForPerson } from "../../src/lib/case-system/dates";
 import type { IfRightDeadline } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { IF_STORY_DATE_CONFIRM_LEAD, IF_STORY_DATE_RIGHT, IF_STORY_DATE_WHEN } from "../../src/lib/case-system/copy/flowCopy";
 import { TogetherName } from "./TogetherLink";
 
 /** The sentence's words, without the link (the dates box's line, and a check). */
 export function ifRightWords(found: IfRightDeadline): string {
-  return IF_STORY_DATE_RIGHT(formatForCourt(found.day), formatForCourt(found.deadline), IF_STORY_DATE_WHEN(found.daysAway), found.passed);
+  return IF_STORY_DATE_RIGHT(formatForPerson(found.day), formatForPerson(found.deadline), IF_STORY_DATE_WHEN(found.daysAway), found.passed);
 }
 
 /** `href` null: inside something that is itself a link (a dashboard card, which opens the case), where a link may not go: the

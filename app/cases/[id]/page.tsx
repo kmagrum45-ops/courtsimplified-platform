@@ -13,6 +13,7 @@
  * (section 4), exactly as in the builder.
  */
 
+import { formatMomentForPerson } from "@/src/lib/case-system/dates";
 import { factStatus } from "@/src/lib/case-system/caseFile/factStatus";
 import { readStoredPicture, stepAndQuoteFromStory } from "@/src/lib/case-system/intake/caseReader";
 import Link from "next/link";
@@ -35,7 +36,7 @@ import {
 import { readCaseDrafts } from "@/src/lib/case-system/drafts/caseDrafts";
 import { positionSavesSettled, savePositionQueued } from "../../builder/_components/positionSave";
 import { userWordsOf } from "@/src/lib/content-library/forms/formsInText";
-import { authHeaders, builderHref, formatDate, useCaseHome } from "../_components/CaseHomeContext";
+import { authHeaders, builderHref, useCaseHome } from "../_components/CaseHomeContext";
 import { caseStageOf, caseStageWords, chosenStepIn, noticeStepForCase, stepStoryText } from "@/src/lib/case-system/caseStep";
 import { stageRecordedFromAnswers, suggestionForSide } from "@/app/builder/_components/stageFromAnswers";
 import { sideOf, situationOfCase } from "@/src/lib/case-system/situation/situation";
@@ -255,7 +256,7 @@ export default function CaseOverviewPage() {
         )}
         {stageError ? <p className="text-sm text-[#7a4b12]">{stageError}</p> : null}
         {confirmed && position.confirmedStageAt ? (
-          <p className="text-xs text-[#4f685f]">You confirmed this on {formatDate(position.confirmedStageAt)}.</p>
+          <p className="text-xs text-[#4f685f]">You confirmed this on {formatMomentForPerson(position.confirmedStageAt)}.</p>
         ) : null}
         {/* Only when the records actually point somewhere; "not enough recorded" is noise here. */}
         {/* Only before the person has confirmed where they are: after that,

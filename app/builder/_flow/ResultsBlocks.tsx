@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { useFlowRecord } from "./useFlowRecord";
 import { useStoryFitRead } from "./useStoryFit";
+import { formatForPerson } from "../../../src/lib/case-system/dates";
 import { authHeaders } from "../../cases/_components/CaseHomeContext";
 import { COURT_DECISION_TYPE } from "../../../src/lib/case-workspace/courtDecision";
 import { linkedCount, linkedNow, recordedNow, scResults, type ElementLine } from "../../../src/lib/case-system/results/scResults";
@@ -73,7 +74,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
       // Each document by what it is (its label, type, date and exhibit: the evidence record, evidenceRecord.ts), never its
       // file name (A4, as the drafts since A2).
       const rows = payload.documents.filter((row) => row.user_type !== COURT_DECISION_TYPE).map(evidenceDocumentOfRow);
-      setDocuments(evidenceRecordOf(null, rows).documents.map((doc) => ({ id: doc.id, name: documentLine(doc) })));
+      setDocuments(evidenceRecordOf(null, rows, formatForPerson).documents.map((doc) => ({ id: doc.id, name: documentLine(doc) })));
     })();
     return () => { live = false; };
   }, [at.caseId, hasElements]);

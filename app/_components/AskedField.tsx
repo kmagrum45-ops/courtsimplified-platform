@@ -25,7 +25,7 @@ import { heldAnswer } from "../../src/lib/case-system/caseFile/heldAnswer";
 import { CHANGE_LINK } from "../../src/lib/case-system/copy/askCopy";
 import { settledNotSure } from "../../src/lib/case-system/caseFile/factStatus";
 import { boxesToFollow } from "../../src/lib/case-system/caseFile/boxFollow";
-import { formatForCourt } from "../../src/lib/case-system/dates";
+import { formatForPerson } from "../../src/lib/case-system/dates";
 import { sideLabelOf, sideWordOf } from "../../src/lib/case-system/caseFile/side";
 
 const blank = (value: unknown) => value === undefined || value === null || (typeof value === "string" && !value.trim()) || (Array.isArray(value) && value.length === 0);
@@ -48,7 +48,7 @@ export const OfferedFields = createContext<ReadonlyMap<string, { value: string; 
 function boxFact(file: ReturnType<typeof useCaseFile>, field: string, value: unknown, offer: { value: string; quote: string } | undefined): BoxFact {
   const decision = heldAnswer(file, field);
   if (isUnsureAnswer(value)) return { state: "unsure" };
-  if (decision?.held === "answered") return { state: "answered", words: decision.fact === "side" ? sideLabelOf(sideWordOf(decision.slot.value), file?.area) || slotText(decision.slot, (iso) => formatForCourt(iso)) : slotText(decision.slot, (iso) => formatForCourt(iso)) };
+  if (decision?.held === "answered") return { state: "answered", words: decision.fact === "side" ? sideLabelOf(sideWordOf(decision.slot.value), file?.area) || slotText(decision.slot, (iso) => formatForPerson(iso)) : slotText(decision.slot, (iso) => formatForPerson(iso)) };
   if (decision?.held === "unsure" || (decision && settledNotSure(file, decision.fact))) return { state: "unsure" };
   if (decision?.held === "removed") return { state: "removed" };
   return offer ? { state: "offer", value: offer.value, quote: offer.quote } : { state: "ask" };
@@ -105,7 +105,7 @@ export function useBoxesFollow(section: string, container: string | null) {
   const file = view?.checkpoint ? caseFileOf(view.checkpoint, recovery?.getSavedMaster() ?? undefined) : null;
   const own = view?.checkpoint.sections[section] as Record<string, unknown> | undefined;
   const values = (container ? own?.[container] : own) as Record<string, unknown> | undefined;
-  const plan = file && values && typeof values === "object" ? boxesToFollow(file, section, container, values, (iso) => formatForCourt(iso), new Set(), changesOf(view?.checkpoint.sections)) : {};
+  const plan = file && values && typeof values === "object" ? boxesToFollow(file, section, container, values, (iso) => formatForPerson(iso), new Set(), changesOf(view?.checkpoint.sections)) : {};
   const key = JSON.stringify(plan);
   useEffect(() => {
     if (!recovery || key === "{}") return;

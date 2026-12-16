@@ -46,7 +46,7 @@
  */
 
 import type { ComputedDeadline } from "../content-library/computedDeadline";
-import { formatForCourt, isRealIsoDate, type DatePrecision } from "../case-system/dates";
+import { isRealIsoDate, type DatePrecision, formatForPerson } from "../case-system/dates";
 import { documentDateWords } from "./documentDate";
 import { exhibitLabel } from "./exhibitNumbering";
 import type { TimelineEventTypeId } from "./documentTypes";
@@ -232,7 +232,7 @@ export function buildTimeline(input: TimelineBuildInput): Timeline {
     items.push({
       date,
       precision,
-      displayDate: documentDateWords(date, precision, document.userDateEnd) ?? formatForCourt(date, precision),
+      displayDate: documentDateWords(date, precision, document.userDateEnd, formatForPerson) ?? formatForPerson(date, precision),
       title,
       eventType: document.userType,
       source: {
@@ -271,7 +271,7 @@ export function buildTimeline(input: TimelineBuildInput): Timeline {
     items.push({
       date,
       precision,
-      displayDate: formatForCourt(date, precision),
+      displayDate: formatForPerson(date, precision),
       title: event.title,
       eventType: event.eventType,
       source: { kind: "user-entered", eventId: event.id, description: "You entered this" },

@@ -15,6 +15,7 @@
  * meaning ("I think" became "The available information suggests").
  */
 
+import { formatMomentForPerson } from "@/src/lib/case-system/dates";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { partyNames } from "@/src/lib/case-system/parties/parties";
 import { otherPartyOf } from "@/src/lib/case-system/caseFile/otherParty";
@@ -46,7 +47,7 @@ import { FORM_COMPLETION_PAUSED } from "@/src/lib/content-library/phaseScope";
 import { originatingDocumentRecorded, respondingDocumentStillDue } from "../../../builder/_components/respondingSide";
 import type { StoredCaseData } from "../../../builder/_components/builderTypes";
 import { caseRouteWrite } from "../../../builder/_components/positionSave";
-import { authHeaders, formatDate, useCaseHome } from "../../_components/CaseHomeContext";
+import { authHeaders, useCaseHome } from "../../_components/CaseHomeContext";
 import { WorkingButton } from "@/app/_components/Working";
 import { draftChanges, draftToShow, madeFromOf, type DraftChange } from "@/src/lib/case-system/drafts/draftFreshness";
 
@@ -419,7 +420,7 @@ export default function CaseDraftsSection() {
                     <p className="text-xs font-semibold uppercase tracking-wide text-[#2f7d67]">{DRAFT_KIND_LABELS[draft.kind]}</p>
                     <p className="mt-1 font-bold text-[#10231f]">{draft.title || "Untitled draft"}</p>
                     <p className="mt-2 text-xs text-[#4f685f]">
-                      Updated {formatDate(draft.updatedAt)} · {checked} of {draft.sections.length} part
+                      Updated {formatMomentForPerson(draft.updatedAt)} · {checked} of {draft.sections.length} part
                       {draft.sections.length === 1 ? "" : "s"} checked by you
                     </p>
                     <DraftOutOfDate compact changes={draftChanges(shownDraft(draft).madeFrom, fileNow)} />

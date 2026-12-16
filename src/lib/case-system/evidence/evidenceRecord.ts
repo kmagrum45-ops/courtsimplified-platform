@@ -17,7 +17,7 @@
 import type { CaseFile } from "../caseFile/caseFile";
 import { slotText } from "../caseFile/caseFile";
 import { formatForCourt, MONTH_WORDS_EN, namesMonthWithoutYear, type DatePrecision } from "../dates";
-import { documentDateWords } from "../../case-workspace/documentDate";
+import { documentDateWords, type DayFormat } from "../../case-workspace/documentDate";
 import { documentTypeById } from "../../case-workspace/documentTypes";
 import { exhibitLabel } from "../../case-workspace/exhibitNumbering";
 import { dollarFiguresIn } from "../format/dollarFigures";
@@ -87,7 +87,7 @@ function itemsOf(file: CaseFile, existing: ReadonlySet<string>): EvidenceItem[] 
 }
 
 /** The case's evidence record: its documents (in exhibit order, then by date), its checklist items and the person's words. */
-export function evidenceRecordOf(file: CaseFile | null | undefined, documents: readonly EvidenceDocumentIn[] | null | undefined): EvidenceRecord {
+export function evidenceRecordOf(file: CaseFile | null | undefined, documents: readonly EvidenceDocumentIn[] | null | undefined, format: DayFormat = formatForCourt): EvidenceRecord {
   const docs = documents ?? [];
   const existing = new Set(docs.map((doc) => doc.id));
   const items = file ? itemsOf(file, existing) : [];
@@ -99,7 +99,7 @@ export function evidenceRecordOf(file: CaseFile | null | undefined, documents: r
       id: doc.id,
       label: text(doc.label) || typeLabel || "A document (what it is not given yet)",
       typeLabel,
-      dateWords: documentDateWords(doc.date ?? null, precision, doc.dateRangeEnd ?? null),
+      dateWords: documentDateWords(doc.date ?? null, precision, doc.dateRangeEnd ?? null, format),
       date: doc.date ?? null,
       exhibit: typeof doc.exhibitNumber === "number" ? exhibitLabel(doc.exhibitNumber, doc.exhibitSuffix ?? null) : null,
       amount: amount !== null && Number.isFinite(amount) ? amount : null,
@@ -112,7 +112,7 @@ export function evidenceRecordOf(file: CaseFile | null | undefined, documents: r
   const plain = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
   shaped.sort((a, b) => plain(exhibitKey(a), exhibitKey(b)) || plain(a.date ?? "~", b.date ?? "~"));
   const evidence = file?.evidence;
-  const told = evidence && evidence.state === "answered" ? slotText(evidence, formatForCourt) : "";
+  const told = evidence && evidence.state === "answered" ? slotText(evidence, (iso) => format(iso)) : "";
   return { documents: shaped, items, told };
 }
 

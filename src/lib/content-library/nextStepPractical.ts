@@ -25,6 +25,7 @@
  * how it is done, never whether to take it.
  */
 
+import { formatForPerson } from "../case-system/dates";
 import { stepIsRespondingStep } from "../case-system/caseFile/sideOfStep";
 import type { ServedParties } from "../case-system/caseFile/otherParty";
 import { sentences as sharedSentences } from "../case-system/sentences";
@@ -32,7 +33,7 @@ import { MONTH_NAMES_PATTERN, WEEKDAY_NAMES_PATTERN, isRealIsoDate, todayInOntar
 import type { RuleCitation } from "../case-system/stage-map/citations";
 import { R_15_01_MOTION_FORM, R_6_01_JUDGE_MAY_MOVE, R_6_01_PLACE, R_6_01_TRIED_ELSEWHERE, S_CLPA_18_1_NOTICE } from "../case-system/stage-map/citations";
 import { COURT_LOCATIONS, COURT_LOCATIONS_RETRIEVED_AT, OCJ_COURTHOUSES, OCJ_SOURCE } from "./courts/courtLocations";
-import { addDays, dayOfWeek, formatLongDate, holidayFor } from "../case-system/deadlines/holidays";
+import { addDays, dayOfWeek, holidayFor } from "../case-system/deadlines/holidays";
 import { COURT_SERVICE_NOTICES } from "../case-system/deadlines/courtServiceNotices";
 
 export type PracticalCourt = "small-claims" | "civil" | "family";
@@ -575,7 +576,7 @@ const CIVIL_TOO_CLOSE_CITE = cite(
 export function tooCloseFilingLine(court: PracticalCourt, today: string, deadline: string, divisionalOnly = false): PlainLine | null {
   if (court === "family" || !tooCloseToFileOnline(today, deadline)) return null;
   const fewer = court === "civil" ? "fewer" : "less";
-  const last = `${divisionalOnly && court === "civil" ? "If your appeal is in the Divisional Court, your" : "Your"} last day, ${formatLongDate(deadline)},`;
+  const last = `${divisionalOnly && court === "civil" ? "If your appeal is in the Divisional Court, your" : "Your"} last day, ${formatForPerson(deadline)},`;
   // Hedged when the answer turns on a weekday holiday: "If so, file it ... instead" (third review).
   if (tooCloseOnlyByHoliday(today, deadline)) {
     const when = `${last} may be 3 business days away or ${fewer}, depending on whether a holiday in between counts as a business day, and the portal cannot be used for a deadline that close.`;
@@ -935,8 +936,8 @@ export function mailTimingLines(today: string, deadline: string): PlainLine[] {
   const lastMailing = addDays(deadline, -5);
   const late = countsOn > deadline;
   const say = late
-    ? `Mail is too slow for this: service by mail counts only on the fifth day after mailing. Mailed today, ${formatLongDate(today)}, it would count on ${formatLongDate(countsOn)}, after your last day, ${formatLongDate(deadline)}.`
-    : `Service by mail counts only on the fifth day after mailing. To count by your last day, ${formatLongDate(deadline)}, it must be mailed no later than ${lastMailing === today ? "today, " : ""}${formatLongDate(lastMailing)}.`;
+    ? `Mail is too slow for this: service by mail counts only on the fifth day after mailing. Mailed today, ${formatForPerson(today)}, it would count on ${formatForPerson(countsOn)}, after your last day, ${formatForPerson(deadline)}.`
+    : `Service by mail counts only on the fifth day after mailing. To count by your last day, ${formatForPerson(deadline)}, it must be mailed no later than ${lastMailing === today ? "today, " : ""}${formatForPerson(lastMailing)}.`;
   return [
     { say, cite: SC_MAIL_RULE },
     SC_COURIER_LINE,
@@ -2370,7 +2371,7 @@ export function closedDayLine(countedDay: string, runsTo: string, today = ""): P
   // "Act today" only when today is that next open day (final review, 2026-10-13).
   const act = !today || runsTo === today ? "Act today." : "Act by then, sooner if you can.";
   return {
-    say: `The last day counted for this was ${formatLongDate(countedDay)}. If the place where this had to be done was closed that day, the time runs to the next day it is open: ${formatLongDate(runsTo)}, if it keeps its regular weekday hours. ${act}`,
+    say: `The last day counted for this was ${formatForPerson(countedDay)}. If the place where this had to be done was closed that day, the time runs to the next day it is open: ${formatForPerson(runsTo)}, if it keeps its regular weekday hours. ${act}`,
     cite: PASSED_CHECK_CLOSED.cite,
   };
 }
@@ -2398,7 +2399,7 @@ export function deadlineLineFor(limit: { date: string; statutory?: boolean; stat
     return {
       statement: null,
       closedDay: {
-        say: `The last day counted for this was ${formatLongDate(limit.date)}. If the place where this had to be done was closed that day, the time ran to the next day it was open: ${formatLongDate(open)}, if it keeps its regular weekday hours. That day has passed too.`,
+        say: `The last day counted for this was ${formatForPerson(limit.date)}. If the place where this had to be done was closed that day, the time ran to the next day it was open: ${formatForPerson(open)}, if it keeps its regular weekday hours. That day has passed too.`,
         cite: PASSED_CHECK_CLOSED.cite,
       },
       passed: true,
@@ -2408,7 +2409,7 @@ export function deadlineLineFor(limit: { date: string; statutory?: boolean; stat
   return {
     statement: null,
     closedDay: {
-      say: `The last day counted for this is ${formatLongDate(limit.date)}. If the place where this has to be done is closed that day, the time runs to the next day it is open: ${formatLongDate(open)}, if it keeps its regular weekday hours. Earlier is safer.`,
+      say: `The last day counted for this is ${formatForPerson(limit.date)}. If the place where this has to be done is closed that day, the time runs to the next day it is open: ${formatForPerson(open)}, if it keeps its regular weekday hours. Earlier is safer.`,
       cite: PASSED_CHECK_CLOSED.cite,
     },
     passed: false,

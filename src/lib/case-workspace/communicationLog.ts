@@ -32,7 +32,7 @@
  * NO MODEL IS CALLED HERE. Pure functions.
  */
 
-import { formatForCourt, isRealIsoDate, todayInOntario } from "../case-system/dates";
+import { isRealIsoDate, todayInOntario, formatForPerson } from "../case-system/dates";
 
 export type CommunicationDirection = "sent" | "received";
 
@@ -110,7 +110,7 @@ export function toEntry(row: CommunicationRow): CommunicationEntry {
   return {
     ...row,
     headline,
-    displayDate: formatForCourt(row.occurredOn, "day"),
+    displayDate: formatForPerson(row.occurredOn, "day"),
     noDocumentNote: row.documentId === null ? NO_DOCUMENT_NOTE : null,
     timelineWorthy: row.documentId !== null || row.method === "letter" || row.method === "in-person",
   };

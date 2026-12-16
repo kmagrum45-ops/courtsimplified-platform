@@ -2,7 +2,7 @@ import { officialFormFor } from "@/src/lib/content-library/forms/officialFormLin
 import type { ServedParties } from "../../src/lib/case-system/caseFile/otherParty";
 import { CARD_TEXT, FEES_IF_CLAIMED_LABEL, SOURCE_SAVED_ON, feesAsOf, practicalFor, withoutDivorceApplication, withoutLines, type PlainLine, type PracticalCourt } from "@/src/lib/content-library/nextStepPractical";
 import { officialUrl, sourceName, type RuleCitation } from "@/src/lib/case-system/stage-map/citations";
-import { formatForCourt } from "@/src/lib/case-system/dates";
+import { formatForPerson } from "@/src/lib/case-system/dates";
 import { FillFromCaseButton } from "./FillFromCase";
 
 /**
@@ -194,7 +194,7 @@ export default function NextStepPractical({
           {/* The date the fees were checked against the fee regulation (owner, 2 Dec 2026: fees change from January 1, 2027). */}
           {(() => {
             const asOf = feesAsOf([...view.fees, ...(view.feesIfClaimed?.fees ?? [])]);
-            return asOf && view.fees.length + (view.feesIfClaimed?.fees.length ?? 0) > 0 ? <p data-testid="next-step-fees-as-of" className="mt-1 text-xs text-[#4d675f]">{CARD_TEXT.feesAsOf.replace("{date}", formatForCourt(asOf))}</p> : null;
+            return asOf && view.fees.length + (view.feesIfClaimed?.fees.length ?? 0) > 0 ? <p data-testid="next-step-fees-as-of" className="mt-1 text-xs text-[#4d675f]">{CARD_TEXT.feesAsOf.replace("{date}", formatForPerson(asOf))}</p> : null;
           })()}
           {view.feesIfClaimed ? (
             // Parenting-only words: the no-fee rule above leads, and the

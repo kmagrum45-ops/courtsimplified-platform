@@ -40,7 +40,6 @@
  * "it's the weekend, so I have until Monday" loses the claim.
  */
 
-import { MONTH_WORDS_EN } from "../dates";
 import type { RuleCitation } from "../stage-map/citations";
 import * as C from "../stage-map/citations";
 
@@ -378,12 +377,6 @@ export function unsourcedHolidayNames(regime: HolidayRegime): string[] {
  *
  * The facts said "November 20, 2026" (dates.ts formatForCourt) and the deadlines "Thursday 10 December 2026", on the
  * same page. A deadline is now the same date words with its weekday in front: "Thursday, December 10, 2026".
- * test:ui-faults checks the two agree.
+ * test:ui-faults checks the two agree. Since 16 Dec 2026 (C2) that format has one owner, dates.ts formatForPerson, for
+ * every date a person reads on a screen; the deadline engine's own copy here (formatLongDate) is deleted.
  */
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MONTH_NAMES = MONTH_WORDS_EN;
-
-export function formatLongDate(date: IsoDate): string {
-  const when = new Date(parseIso(date));
-  return `${WEEKDAYS[when.getUTCDay()]}, ${MONTH_NAMES[when.getUTCMonth()]} ${when.getUTCDate()}, ${when.getUTCFullYear()}`;
-}

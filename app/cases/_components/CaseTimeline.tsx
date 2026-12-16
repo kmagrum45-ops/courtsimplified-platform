@@ -26,6 +26,7 @@
  * the old case dashboard linked to it.
  */
 
+import { formatForPerson, isRealIsoDate } from "@/src/lib/case-system/dates";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
@@ -102,8 +103,10 @@ function stageLabel(stage: string): string {
 }
 
 function whenText(event: EventRow): string {
+  // A day held as "2026-12-22" is written the one way a person reads a date (C2: the Timeline showed "2026-12-22").
+  if (event.date_certainty === "exact" && event.occurred_at_normalized && isRealIsoDate(event.occurred_at_normalized)) return formatForPerson(event.occurred_at_normalized);
   if (event.occurred_at_raw && event.date_certainty === "exact") {
-    return event.occurred_at_raw;
+    return isRealIsoDate(event.occurred_at_raw.trim()) ? formatForPerson(event.occurred_at_raw.trim()) : event.occurred_at_raw;
   }
   if (event.occurred_at_raw) return `${event.occurred_at_raw} (approximate)`;
   return "No date recorded";

@@ -17,6 +17,7 @@
  * intake; completed cases retain their existing case-page destination.
  */
 
+import { formatMomentForPerson } from "@/src/lib/case-system/dates";
 import Link from "next/link";
 import { caseGuidanceReady } from "@/src/lib/case-system/intakeReview";
 import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
@@ -37,7 +38,7 @@ import { caseStageWords, stepOfCase } from "@/src/lib/case-system/caseStep";
 import { caseIfRightDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
 import type { StagePathway } from "@/src/lib/case-system/stage-map/stageMap";
-import { COURT_LABELS, caseTitle, formatDate, type CaseRecord } from "../cases/_components/CaseHomeContext";
+import { COURT_LABELS, caseTitle, type CaseRecord } from "../cases/_components/CaseHomeContext";
 import { nextCountedDate, ontarioToday, reminderLine, type CountedDateReminder } from "../../src/lib/case-workspace/upcomingDeadline";
 import type { TimelineItem } from "../../src/lib/case-workspace/timeline";
 import { WorkingButton } from "../_components/Working";
@@ -142,7 +143,7 @@ function CaseCard({ record, highlighted, reminder }: { record: CaseRecord; highl
         />
       ) : null}
       <p className="mt-3 text-xs text-[#4f685f]">
-        {record.updated_at ? `Updated ${formatDate(record.updated_at)}` : ""}
+        {record.updated_at ? `Updated ${formatMomentForPerson(record.updated_at)}` : ""}
         {drafts ? ` · ${drafts} draft${drafts === 1 ? "" : "s"}` : ""}
       </p>
       <span className="mt-4 inline-block text-sm font-semibold text-[#2f7d67]">Open case →</span>

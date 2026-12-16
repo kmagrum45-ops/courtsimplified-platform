@@ -16,7 +16,7 @@ import { AMOUNT_PAID_BY, AMOUNT_PAID_BY_YOU, AMOUNT_PAID_TO_YOU, COURT_OFFICE_TO
 import { STATED_EXTRAS, extraAnswerId, storyReadOf } from "../flow/storyStated";
 import { sentences } from "../sentences";
 import { amountNumber, dollarFiguresIn } from "../format/dollarFigures";
-import { formatForCourt, isRealIsoDate } from "../dates";
+import { isRealIsoDate, formatForPerson } from "../dates";
 import { formatRecordedAmount } from "../format/recordedAmount";
 import { asLine } from "./asLine";
 import { COURT_OFFICE_QUESTION, courtOfficeOf } from "./courtCity";
@@ -26,7 +26,7 @@ import { choosesOfficeToFile, contextOfFile } from "./factRegistry";
 /** An answer as every screen writes it: a full date in the one date format ("April 15, 2026", never "2026-04-15"), and a
  *  plain amount in the one amount format (full review of 3 Dec 2026, I). Anything else is the person's own words. */
 function shownWords(words: string, question: string): string {
-  if (isRealIsoDate(words)) return formatForCourt(words);
+  if (isRealIsoDate(words)) return formatForPerson(words);
   // A line of its own begins with a capital (asLine.ts, item 2 of 4 Dec 2026).
   return question === "sc-own-claim-amount" ? formatRecordedAmount(words) || words : asLine(words);
 }

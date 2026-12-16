@@ -33,6 +33,7 @@
  *
  * Run: node --import tsx scripts/verification/verifyDeadlinesEveryKind.ts
  */
+import { formatForPerson } from "../../src/lib/case-system/dates";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
@@ -46,7 +47,6 @@ import { itemApplies } from "../../src/lib/case-system/applicability/itemApplies
 import { CASE_STAGES, stagesForPathway, type CaseStage, type StageDeadline } from "../../src/lib/case-system/stage-map/stageMap";
 import { computeDeadline } from "../../src/lib/case-system/deadlines/deadlineEngine";
 import { DEADLINE_EVENTS, type CaseDates } from "../../src/lib/case-system/deadlines/deadlineEvents";
-import { formatLongDate } from "../../src/lib/case-system/deadlines/holidays";
 import { computedDeadlinesFor } from "../../src/lib/content-library/computedDeadline";
 import { isInScope } from "../../src/lib/case-system/policy/a2iScope";
 import { sentences } from "../../src/lib/case-system/sentences";
@@ -165,7 +165,7 @@ for (const side of Object.keys(SIDES) as SideName[]) {
   const what = limitationWhat();
   check("the limitation line opens with the stage map's own words for it", Boolean(line && what && drawnWords(line).startsWith(what)), line ? drawnWords(line).slice(0, 160) : "no limitation line");
   if (isInScope("caseSpecificDeadlines")) {
-    const expected = formatLongDate(computeDeadline({ from: "2024-03-06", length: { unit: "years", count: 2 }, regime: "legislation-act" }).deadline);
+    const expected = formatForPerson(computeDeadline({ from: "2024-03-06", length: { unit: "years", count: 2 }, regime: "legislation-act" }).deadline);
     check("with an injury date, the limitation line carries the engine's counted date", Boolean(line && drawnWords(line).includes(expected)), `wanted "${expected}" in: ${line ? drawnWords(line).slice(0, 200) : "none"}`);
   } else console.log("      (caseSpecificDeadlines is off here: the limitation is shown as a period, not counted; dated check skipped)");
 }

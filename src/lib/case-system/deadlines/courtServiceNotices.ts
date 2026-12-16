@@ -32,16 +32,17 @@
  * position or recency, and a notice in the past is simply not a warning.
  */
 
+import { formatForPerson } from "../dates";
 import noticesFile from "./courtServiceNotices.json";
 import { fillTemplate, type DeadlineTemplateId } from "./deadlineTemplates";
 /*
  * From holidays.ts, which is where both of these are actually declared.
  * deadlineEngine re-exports them and importing them THROUGH it typechecked
- * cleanly while `formatLongDate` arrived as undefined at runtime — a circular
+ * cleanly while `formatForPerson` arrived as undefined at runtime — a circular
  * import resolved in tsc's favour and not in Node's. Importing from the
  * declaring module costs nothing and cannot do that.
  */
-import { formatLongDate, type IsoDate } from "./holidays";
+import { type IsoDate } from "./holidays";
 
 export type CourtServiceNotice = {
   closedOn: string;
@@ -145,8 +146,8 @@ export function closureWarningFor(
     onTheDay,
     notice,
     values: {
-      closedOn: formatLongDate(notice.closedOn as IsoDate),
-      stampedAs: formatLongDate(notice.stampedAs as IsoDate),
+      closedOn: formatForPerson(notice.closedOn as IsoDate),
+      stampedAs: formatForPerson(notice.stampedAs as IsoDate),
       occasion: notice.occasion,
       source: notice.sourceUrl,
     },

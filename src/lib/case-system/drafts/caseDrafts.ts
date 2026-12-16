@@ -19,6 +19,7 @@
  * app/api/cases/drafts.
  */
 
+import { formatForCourt } from "../dates";
 import { userStory } from "../userStory";
 import { readMadeFrom, type MadeFrom } from "./draftFreshness";
 
@@ -190,12 +191,8 @@ function formatEntryDate(entry: TimelineEntry): string {
   if (entry.date) {
     const [year, month, day] = entry.date.split("-").map(Number);
     if (year && month && day) {
-      const shown = new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-CA", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-        timeZone: "UTC",
-      });
+      // A court document: the court's one format (C2; owner, 16 Dec 2026), "December 22, 2026", no weekday.
+      const shown = formatForCourt(entry.date);
       return entry.time ? `${shown} at ${entry.time}` : shown;
     }
   }
