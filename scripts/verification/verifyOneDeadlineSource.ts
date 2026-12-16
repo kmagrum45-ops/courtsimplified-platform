@@ -69,7 +69,7 @@ const casePage = readFileSync("app/cases/[id]/page.tsx", "utf8");
 // Since #682 the case page (and the Forms tab) draw "What we have so far" through CaseFactsPanel, which passes the deadlines.
 const factsPanel = readFileSync("app/cases/_components/CaseFactsPanel.tsx", "utf8");
 const caseFilePage = readFileSync("app/cases/[id]/case-file/page.tsx", "utf8");
-check("the case page's \"What we have so far\" deadlines come from stepDeadlines.ts (caseDeadlinesShown)", /<CaseFactsPanel \/>/.test(casePage) && /deadlines=\{caseDeadlinesShown\(/.test(factsPanel));
+check("the case page's \"What we have so far\" deadlines come from stepDeadlines.ts (caseDeadlinesShown)", /<CaseFactsPanel \/>/.test(casePage) && /deadlines=\{(?:printed \? \[\] : )?caseDeadlinesShown\(/.test(factsPanel));
 check("the case file page's \"Deadlines worked out from your dates\" come from stepDeadlines.ts (caseDeadlinesShown)", /= caseDeadlinesShown\(/.test(caseFilePage) && /\{counted\.map\(/.test(caseFilePage));
 
 // ROUND OF 10 DEC 2026, ITEM 1.1 (site owner, 10 Dec 2026): "stepDeadlines.ts is the one owner, the organisation route's

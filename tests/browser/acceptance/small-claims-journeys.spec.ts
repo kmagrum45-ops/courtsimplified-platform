@@ -960,6 +960,15 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     const notes = fileText.split("\n").filter((line) => /the story says|not (?:yet )?confirmed/i.test(line));
     run.add(caseFile.step, "Case file page", "(D1) after \"Yes, this is right\", no line says \"the story says\" or \"not confirmed\"", notes.map((line) => line.replace(/\s+/g, " ").slice(0, 200)));
   }
+  // (D2) Round of 15 Dec 2026: the Case file is the whole case on one page: it prints every fact line the case page lists
+  // (court office, claim number, both parties and addresses, the own claim and whom it is against, the conference with its
+  // time), the case page's own lines without their links (CaseFactsPanel printed).
+  if (v2) {
+    const plain = (text: string) => text.replace(/\s+/g, " ").replace(/\s*(?:Change|Add it later|Add it with your next step|See your next step)\s*$/i, "").trim();
+    const printedLines = new Set(caseFile.lines.map((line) => plain(line.text)));
+    const notPrinted = casePage.lines.map((line) => plain(line.text)).filter((text) => text && !printedLines.has(text));
+    run.add(caseFile.step, "Case file page", "(D2) every fact line the case page lists is on the Case file", notPrinted.map((text) => text.slice(0, 160)));
+  }
   // (P) Part 1.4, round of 10 Dec 2026: "What happened, in your words: … Not recorded." while the story was saved, and no
   // amount. Every journey saves a story, so the page shows it; and an amount the case page shows is on this page too (both
   // read the one record, shownCaseFileOfMaster).
@@ -967,7 +976,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   run.add(caseFile.step, "Case file page", "(P) the saved story is shown", !storyShown || /^Not recorded\.?$/i.test(storyShown) ? [`"What happened, in your words" shows "${storyShown || "nothing"}" for a saved story`] : []);
   const figures = (text: string) => [...text.matchAll(/\$\s?(\d[\d,]*(?:\.\d{2})?)/g)].map((found) => found[1].replace(/,/g, "").replace(/\.00$/, ""));
   const caseAmounts = figures(casePage.lines.filter((line) => line.fact.split(" ").includes("amount")).map((line) => line.text).join(" "));
-  const fileAmounts = figures((await page.locator('[data-testid="case-file-amount"], [data-testid="case-file-amount-against"]').allInnerTexts().catch(() => [])).join(" "));
+  const fileAmounts = figures((await page.locator('[data-testid="case-file-facts"] [data-fact~="amount"]').allInnerTexts().catch(() => [])).join(" "));
   const missing = caseAmounts.filter((amount) => !fileAmounts.includes(amount));
   run.add(caseFile.step, "Case file page", "(P) every amount the case page shows", missing.length ? [`the case page shows ${missing.join(", $")}; the Case file page shows ${fileAmounts.length ? `${fileAmounts.join(", $")}` : "no amount"}`] : []);
   if (logProblems) {

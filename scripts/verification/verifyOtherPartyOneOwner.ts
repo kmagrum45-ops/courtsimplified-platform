@@ -96,9 +96,11 @@ check(`the function the owner replaced is gone (empty search for ${OLD_NAME} in 
 const master = { intakeData: { courtPath: "small-claims", otherParty: "Older Copy" } };
 check("the saved-case reader answers from the owner (an older copy only when nothing is held)", otherPartyOfMaster(master, "small-claims") === "Older Copy");
 
-// 3. The screens read the owner and mark what they render.
+// 3. The screens read the owner and mark what they render. The Case file tab prints the case page's own lines
+// (CaseFactsPanel printed; D2, round of 15 Dec 2026), so it reads and marks the other party through CaseFilePanel.
+check("the Case file tab prints the case page's other party (CaseFactsPanel printed) and draws none of its own", /<CaseFactsPanel printed \/>/.test(read("app/cases/[id]/case-file/page.tsx")) && !/otherPartyOf\(|data-party-name/.test(read("app/cases/[id]/case-file/page.tsx")));
 const SCREENS: [string, boolean][] = [
-  ["app/builder/_flow/CaseTogether.tsx", true], ["app/cases/_components/CaseFilePanel.tsx", true], ["app/cases/[id]/case-file/page.tsx", true],
+  ["app/builder/_flow/CaseTogether.tsx", true], ["app/cases/_components/CaseFilePanel.tsx", true],
   ["app/builder/_components/IntelligenceOverviewPanel.tsx", true], ["app/api/workspace/exhibit-book/route.ts", false], ["app/_components/IntakeReviewPanel.tsx", false],
 ];
 for (const [screen, marks] of SCREENS) {
@@ -204,7 +206,7 @@ check("a question about the person's own side is not", factOfAskedText("Are you 
   // The control also draws the address since 14 Dec 2026 (item 2), tagged as a detail of the party, never as the name.
   check("6. the suggested name is tagged as the other party shown, and marked as the name alone", /whatAttrs=\{[^\n]*\{ "data-fact": "otherParty", "data-suggested": "yes", "data-party-name": "" \}/.test(code("app/_components/OtherPartySuggestion.tsx")) && !/"data-fact": "otherPartyAddress"/.test(code("app/_components/OtherPartySuggestion.tsx")));
   // The cross-page check reads the name from its own marked element (owner, 15 Dec 2026): every page that shows a held name marks it.
-  check("6. every page that shows the held name marks the name alone (data-party-name)", ["app/builder/_flow/CaseTogether.tsx", "app/cases/_components/CaseFilePanel.tsx", "app/cases/[id]/case-file/page.tsx", "app/builder/_components/IntelligenceOverviewPanel.tsx"].every((file) => /"data-fact"?[:=]\s*"otherParty"[^\n]*data-party-name|data-fact="otherParty" data-party-name=""/.test(code(file))));
+  check("6. every page that shows the held name marks the name alone (data-party-name)", ["app/builder/_flow/CaseTogether.tsx", "app/cases/_components/CaseFilePanel.tsx", "app/builder/_components/IntelligenceOverviewPanel.tsx"].every((file) => /"data-fact"?[:=]\s*"otherParty"[^\n]*data-party-name|data-fact="otherParty" data-party-name=""/.test(code(file))));
 }
 
 // 7. THE SOMEONE ELSE IS NEVER THE OTHER SIDE (site owner, 16 Dec 2026; places list docs/status/places/fix-story-party-roles.md).

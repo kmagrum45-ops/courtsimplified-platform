@@ -105,7 +105,7 @@ const names = partyNames(list);
 check("(c) partyNames: the person and both defendants, each its own name", names.you === "Test Plaintiff" && JSON.stringify(names.others) === JSON.stringify(["Circle K Convenience Stores Ltd.", "Test Manager"]), JSON.stringify(names));
 check("(c) an older case with no record: the form's copies", JSON.stringify(partyNames([], { you: "A B", other: "C D" })) === JSON.stringify({ you: "A B", others: ["C D"] }));
 check("(c) the case snapshot's \"Parties recorded\" reads the other party owner", read("app/builder/_components/IntelligenceOverviewPanel.tsx").includes("otherPartyOf(caseFile"));
-check("(c) the case file page's other side reads the other party owner, every other party", read("app/cases/[id]/case-file/page.tsx").includes("otherPartyOf(file"));
+check("(c) the case file page's other side is the case page's line (CaseFactsPanel printed, which reads the owner; D2)", /<CaseFactsPanel printed \/>/.test(read("app/cases/[id]/case-file/page.tsx")) && read("app/cases/_components/CaseFactsPanel.tsx").includes("<CaseFilePanel"));
 check("(c) \"What we have so far\" reads the other party owner", read("app/cases/_components/CaseFilePanel.tsx").includes("otherPartyOf(file)"));
 // Chrome pass 2 on #550 (C.4): after the amount was changed, the review's "The other party" showed only Circle K while
 // the Parties step listed both defendants. The review's held line reads the other party owner (caseFile/otherParty.ts).

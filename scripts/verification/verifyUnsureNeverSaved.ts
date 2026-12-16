@@ -76,7 +76,6 @@ const source = (file: string) => readFileSync(file, "utf8");
     ["app/builder/_components/GuidedFormChat.tsx", /isTypedUnsure\(cleaned\)/],
     ["scripts/verification/fixtures/guidedIntakeToSmallClaimsInput.ts", /return answerWords\(value\)/],
     ["app/builder/_components/IntelligenceOverviewPanel.tsx", /answerWords\(intake\?\.goal\)/],
-    ["app/cases/[id]/case-file/page.tsx", /answerWords\(intake\.goal\)/],
     ["src/lib/case-system/caseRecord.ts", /const text = \(value: unknown\): string => answerWords\(value\)/],
   ];
   const missing = uses.filter(([file, pattern]) => !pattern.test(source(file))).map(([file]) => file);

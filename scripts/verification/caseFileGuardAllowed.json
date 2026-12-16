@@ -1663,26 +1663,6 @@
     "scanFound": true
   },
   {
-    "row": 20,
-    "alsoRows": [
-      21,
-      26,
-      39
-    ],
-    "fact": "stage",
-    "pattern": "st.confirmedStage",
-    "file": "app/cases/[id]/case-file/page.tsx",
-    "reason": "Inventory row 20: stage/status :: master_result.position.confirmedStage / confirmedStageAt / confirmedStageFrom (casePosition.ts:54-63); written app/cases/[id]/page.tsx:106, builder via positionSave.ts"
-  },
-  {
-    "row": 43,
-    "fact": "stage",
-    "pattern": "st.getStageLabel",
-    "file": "app/cases/[id]/case-file/page.tsx",
-    "reason": "Found by the guard's scan beside inventory row 43 (the same store or reader, in a file the inventory did not name): stage/status :: app/cases/_components/CaseTimeline.tsx:304-307",
-    "scanFound": true
-  },
-  {
     "row": 121,
     "fact": "court",
     "pattern": "co.courtCopies",

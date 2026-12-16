@@ -136,7 +136,7 @@ export default function OtherPartySuggestion({ offer, address, quote }: { offer?
  * ("88 Barton Street East, Hamilton — Is this right?"). Nothing when there is neither. `layout`: page 2's review line, or the
  * case page's record line. `change`: where the held address is changed (the name's own Change: the Parties step).
  */
-export function OtherPartyAddressLine({ file, address, quote, layout, change }: { file: CaseFile; address: PartyOffer[]; quote: string; layout: "review" | "case"; change: { href: string; testId: string } }) {
+export function OtherPartyAddressLine({ file, address, quote, layout, change }: { file: CaseFile; address: PartyOffer[]; quote: string; layout: "review" | "case"; change: { href: string; testId: string } | null }) {
   const other = otherPartyOf(file);
   const held = other.held && other.list.length === 1 ? addressLine(other.list[0]) : "";
   if (!held && !address.length) return null;
@@ -146,7 +146,7 @@ export function OtherPartyAddressLine({ file, address, quote, layout, change }: 
       {address.length ? <OtherPartySuggestion address={address} quote={quote} /> : null}
     </>
   );
-  const changeLink = held ? <a data-testid={change.testId} href={change.href} className="text-sm font-semibold text-[#2f7d67] underline">{layout === "review" ? REVIEW_CHANGE : "Change"}</a> : null;
+  const changeLink = held && change ? <a data-testid={change.testId} href={change.href} className="text-sm font-semibold text-[#2f7d67] underline">{layout === "review" ? REVIEW_CHANGE : "Change"}</a> : null;
   return layout === "review" ? (
     <div data-testid="other-party-address-line" className="rounded-xl border border-[#e3ede8] p-3">
       <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{OTHER_PARTY_ADDRESS_LABEL}</dt>
