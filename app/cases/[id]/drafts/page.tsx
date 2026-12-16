@@ -50,6 +50,7 @@ import { caseRouteWrite } from "../../../builder/_components/positionSave";
 import { authHeaders, useCaseHome } from "../../_components/CaseHomeContext";
 import { WorkingButton } from "@/app/_components/Working";
 import { draftChanges, draftToShow, madeFromOf, type DraftChange } from "@/src/lib/case-system/drafts/draftFreshness";
+import { communicationTimeline, type CommunicationEntry } from "@/src/lib/case-workspace/communicationLog";
 
 type SaveState = "idle" | "saving" | "saved" | "failed";
 
@@ -106,11 +107,12 @@ export default function CaseDraftsSection() {
     void (async () => {
       const headers = await authHeaders();
       if (!headers) return setTimeline([]);
-      const [events, documents] = await Promise.all([
+      const [events, documents, communications] = await Promise.all([
         fetch(`/api/cases/events?caseId=${encodeURIComponent(caseId)}`, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
         fetch(`/api/workspace/organisation?caseId=${encodeURIComponent(caseId)}&view=documents`, { headers })
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null),
+        fetch(`/api/workspace/organisation?caseId=${encodeURIComponent(caseId)}&view=communications`, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ]);
       const entries: TimelineEntry[] = [];
       // Oldest first (the route lists the newest first), so two things on one day keep the order they were recorded in: the
@@ -126,6 +128,9 @@ export default function CaseDraftsSection() {
       }
       // The documents reach the drafts only through the one evidence record (recordDrafts.ts draftEntries; round of 15 Dec
       // 2026, A2: this page named them by file name, "Exhibit 1: A2-online-ad.pdf").
+      // And every Communication log entry, through its one owner (communicationLog.ts communicationTimeline; site owner,
+      // 15 Dec 2026, C4).
+      entries.push(...communicationTimeline((communications?.entries ?? []) as CommunicationEntry[]));
       setTimeline(entries);
       // A document's date is in the record only once the person confirmed it (the organisation route's dateConfirmedByUser):
       // the drafts list its confirmed details, never a date the site read and they have not checked.

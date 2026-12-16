@@ -38,6 +38,7 @@ import { findStage, type StagePathway } from "@/src/lib/case-system/stage-map/st
 import { caseStageWords } from "@/src/lib/case-system/caseStep";
 import { COURT_LABELS, authHeaders, caseTitle, useCaseHome } from "../../_components/CaseHomeContext";
 import { answerWords } from "@/src/lib/case-system/caseFile/unsureAnswer";
+import { communicationWhen, type CommunicationEntry } from "@/src/lib/case-workspace/communicationLog";
 import { storyNotesForPage } from "@/src/lib/case-system/flow/storyNotes";
 import { evidenceRecordOf, type EvidenceDocumentIn } from "@/src/lib/case-system/evidence/evidenceRecord";
 
@@ -112,6 +113,8 @@ export default function CaseFileSection() {
   const step = stepId ? findStage(stepId) : undefined;
 
   const [events, setEvents] = useState<EventRow[] | null>(null);
+  // The Communication log's entries, listed with the steps (site owner, 15 Dec 2026, C4).
+  const [communications, setCommunications] = useState<CommunicationEntry[]>([]);
   const [documents, setDocuments] = useState<DocumentRow[] | null>(null);
   const [decisions, setDecisions] = useState<DecisionRow[]>([]);
   // The timeline route's counted items: read only for a deadline's standing (passed, a closed day), in the card's words.
@@ -138,11 +141,13 @@ export default function CaseFileSection() {
         return;
       }
       const id = encodeURIComponent(caseRecord.id);
-      const [eventsBody, documentsBody, timelineBody] = await Promise.all([
+      const [eventsBody, documentsBody, timelineBody, communicationsBody] = await Promise.all([
         fetch(`/api/cases/events?caseId=${id}`, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
         fetch(`/api/workspace/organisation?caseId=${id}&view=documents`, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
         fetch(`/api/workspace/organisation?caseId=${id}&view=timeline`, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch(`/api/workspace/organisation?caseId=${id}&view=communications`, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ]);
+      setCommunications((communicationsBody?.entries ?? []) as CommunicationEntry[]);
       setEvents((eventsBody?.events ?? []) as EventRow[]);
       setDocuments([...((documentsBody?.dated ?? []) as DocumentRow[]), ...((documentsBody?.dateNeeded ?? []) as DocumentRow[])]);
       setDecisions((documentsBody?.decisions ?? []) as DecisionRow[]);
@@ -254,12 +259,17 @@ export default function CaseFileSection() {
         </FileSection>
 
         <FileSection title="Steps you recorded">
-          {events?.length ? (
+          {events?.length || communications.length ? (
             <ul className="space-y-2">
-              {events.map((event) => (
+              {(events ?? []).map((event) => (
                 <li key={event.id}>
                   <strong>{whenText(event)}</strong>: {event.title}
                   {event.description ? ` — ${event.description}` : ""}
+                </li>
+              ))}
+              {communications.map((entry) => (
+                <li key={entry.id} data-testid="case-file-communication">
+                  <strong>{communicationWhen(entry)}</strong>: {entry.headline} — {entry.summary}
                 </li>
               ))}
             </ul>

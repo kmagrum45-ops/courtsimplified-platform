@@ -21,18 +21,23 @@
  * `noDocumentNote` exists as the single place that sentence is written, so it cannot
  * drift into an assessment in one screen and not another.
  *
- * *** WHY THE LOG IS NOT MERGED INTO THE CHRONOLOGY BY DEFAULT ***
+ * *** THE LOG ON THE TIMELINE, IN THE DRAFTS AND THE CASE FILE ***
  *
- * A phone call is an event and belongs on a chronology, but forty text messages
- * would swamp one and hide the dates that matter. So the log is its own view, and
- * `timelineWorthy` marks the entries that stand alone as events — anything with a
- * document, and anything the user has flagged. That is a presentation decision, not
- * a judgement about importance, and it is reversible by the user showing everything.
+ * Every entry is also one of "What you have recorded" on the Timeline, a line of the
+ * Chronology and the Affidavit outline, and a line of the Case file (site owner,
+ * 15 Dec 2026, C4: those read the events list "+ Communication log entries").
+ * `communicationTimeline` is the one place an entry becomes a timeline entry. The
+ * earlier `timelineWorthy` (only entries with a document, letters and in person) was
+ * read by no screen and is deleted.
  *
  * NO MODEL IS CALLED HERE. Pure functions.
  */
 
-import { isRealIsoDate, todayInOntario, formatForPerson } from "../case-system/dates";
+import { isRealIsoDate, todayInOntario, formatForPerson, formatTimeForCourt } from "../case-system/dates";
+import type { TimelineEntry } from "../case-system/drafts/caseDrafts";
+
+/** The log's name, by id: its tab, its heading, and the mark on its entries where other lists show them (C4). */
+export const COMMUNICATION_LOG_NAME = "Communication log";
 
 export type CommunicationDirection = "sent" | "received";
 
@@ -73,8 +78,6 @@ export type CommunicationEntry = CommunicationRow & {
   displayDate: string;
   /** Null where a document is attached. The only sentence about its absence. */
   noDocumentNote: string | null;
-  /** Whether this entry is offered for the chronology. Presentation, not weight. */
-  timelineWorthy: boolean;
 };
 
 export function methodLabel(method: CommunicationMethod): string {
@@ -112,8 +115,28 @@ export function toEntry(row: CommunicationRow): CommunicationEntry {
     headline,
     displayDate: formatForPerson(row.occurredOn, "day"),
     noDocumentNote: row.documentId === null ? NO_DOCUMENT_NOTE : null,
-    timelineWorthy: row.documentId !== null || row.method === "letter" || row.method === "in-person",
   };
+}
+
+/** An entry's time ("14:30" or "14:30:00", as the table keeps it) in the court's words ("2:30 p.m."), or null. */
+export function communicationTime(time: string | null | undefined): string | null {
+  const clock = /^(\d{2}):(\d{2})/.exec(time ?? "");
+  return clock ? formatTimeForCourt({ hour: Number(clock[1]), minute: Number(clock[2]), timezone: null }) : null;
+}
+
+/** When an entry happened, as a screen says it: its day with the weekday (displayDate), and its time when it has one. */
+export function communicationWhen(entry: Pick<CommunicationEntry, "displayDate" | "occurredAtTime">): string {
+  const time = communicationTime(entry.occurredAtTime);
+  return time ? `${entry.displayDate} at ${time}` : entry.displayDate;
+}
+
+/**
+ * Every log entry as a timeline entry (site owner, 15 Dec 2026, C4), the one way the Timeline, the drafts and the Case
+ * file list it: its day, its time in the court's words, its headline ("Sent to Ms Tremblay by email") and the person's own
+ * words, in the log's order (date, then time).
+ */
+export function communicationTimeline(entries: readonly Pick<CommunicationEntry, "occurredOn" | "occurredAtTime" | "headline" | "summary">[]): TimelineEntry[] {
+  return entries.map((entry) => ({ date: entry.occurredOn, when: null, time: communicationTime(entry.occurredAtTime), title: entry.headline, detail: entry.summary, source: "timeline" as const }));
 }
 
 export type CommunicationLog = {

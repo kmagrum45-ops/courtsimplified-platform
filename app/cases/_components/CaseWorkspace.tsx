@@ -47,7 +47,7 @@ import { supabase } from "../../../src/lib/supabase/client";
 import { VerifiedServingPanel } from "../../../src/components/case-workspace/VerifiedServingPanel";
 import { DOCUMENT_TYPES } from "../../../src/lib/case-workspace/documentTypes";
 import { DOCUMENT_DATE_END_LABEL } from "../../../src/lib/case-workspace/documentDate";
-import { COMMUNICATION_ADD_WORDS, COMMUNICATION_METHODS, MAX_COMMUNICATION_PARTY, MAX_COMMUNICATION_SUMMARY } from "../../../src/lib/case-workspace/communicationLog";
+import { COMMUNICATION_ADD_WORDS, COMMUNICATION_LOG_NAME, COMMUNICATION_METHODS, MAX_COMMUNICATION_PARTY, MAX_COMMUNICATION_SUMMARY } from "../../../src/lib/case-workspace/communicationLog";
 import { todayInOntario, type DatePrecision, formatForPerson } from "../../../src/lib/case-system/dates";
 import { EXHIBIT_NUMBERING_WORDS, renumberWarning } from "../../../src/lib/case-workspace/exhibitNumbering";
 import { DETAIL_EDIT_WORDS, SUGGESTION_WORDS } from "../../../src/lib/case-workspace/documentSuggestions";
@@ -68,7 +68,7 @@ import { togetherHref } from "@/src/lib/case-system/flow/pageAddress";
 
 const SECTIONS = [
   { id: "documents", label: "Documents & evidence" },
-  { id: "communications", label: "Communication log" },
+  { id: "communications", label: COMMUNICATION_LOG_NAME },
   { id: "exhibit-book", label: "Exhibit book" },
   { id: "timeline", label: "From your documents" },
   { id: "deadlines", label: "Deadlines" },
@@ -1283,7 +1283,7 @@ function CommunicationsView({
   return (
     <section className="rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-semibold text-[#10231f]">Communication log</h2>
+        <h2 className="font-semibold text-[#10231f]">{COMMUNICATION_LOG_NAME}</h2>
         {!adding ? (
           <button
             type="button"
