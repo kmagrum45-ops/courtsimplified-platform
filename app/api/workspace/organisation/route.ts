@@ -68,6 +68,7 @@ import { DOCUMENT_TYPES } from "@/src/lib/case-workspace/documentTypes";
 import { timelineStandingFor, todayInOntario } from "@/src/lib/content-library/nextStepPractical";
 import { officialUrl, sourceName } from "@/src/lib/case-system/stage-map/citations";
 import { safeError } from "@/src/lib/logging/safeLog";
+import { UNLABELLED_UPLOAD_NAME } from "@/src/lib/case-system/copy/flowCopy";
 
 export const runtime = "nodejs";
 
@@ -266,7 +267,8 @@ async function getOrganisation(req: NextRequest) {
      * Page 1's claim-number question offers these under its box, as suggestions the person uses or not (CLAUDE.md s. 4);
      * nothing is saved here. Read by code (caseFile/claimNumber.ts claimNumberIn) from read documents that are court
      * papers, by type or by their own words, never from an insurance "claim number". Each is named as the person named it
-     * (evidenceRecord.ts documentLine: "Exhibit 2: Plaintiff's Claim"), never by its file name. At most three.
+     * (evidenceRecord.ts documentLine: "Exhibit 2: Plaintiff's Claim"); one with no label and no type by the owner's words
+     * with its file name, the one place a file name is shown with a suggestion (owner, 16 Dec 2026). At most three.
      */
     if (view === "claim-number") {
       const read = documents.filter((row) => fileWasRead(row.extraction_status));
@@ -279,7 +281,8 @@ async function getOrganisation(req: NextRequest) {
           .in("document_id", read.map((row) => row.id));
         for (const row of textRows ?? []) if (row.extracted_text) texts.set(row.document_id, row.extracted_text);
       }
-      const named = new Map(evidenceRecordOf(null, read.map(evidenceDocumentOfRow)).documents.map((doc) => [doc.id, documentLine(doc)]));
+      const unlabelled = new Set(read.filter((row) => !(row.user_label ?? "").trim() && !row.user_type).map((row) => row.id));
+      const named = new Map(evidenceRecordOf(null, read.map(evidenceDocumentOfRow)).documents.map((doc) => [doc.id, unlabelled.has(doc.id) ? UNLABELLED_UPLOAD_NAME(read.find((row) => row.id === doc.id)?.original_name ?? "") : documentLine(doc)]));
       const seen = new Set<string>();
       const suggestions: { value: string; words: string; document: string }[] = [];
       for (const row of read) {

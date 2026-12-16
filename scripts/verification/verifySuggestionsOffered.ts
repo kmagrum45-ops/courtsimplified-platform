@@ -43,6 +43,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { OFFER_CHOICES, suggestionLabel } from "../../src/lib/case-system/copy/suggestionCopy";
+import { UNLABELLED_UPLOAD_NAME } from "../../src/lib/case-system/copy/flowCopy";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -234,6 +235,17 @@ check("the Family triage: no choice is shown as the story's before the person pr
 
 const review = code(read("app/_components/IntakeReviewPanel.tsx"));
 check("the review's multi-choice boxes show only what the person ticked or saved", /checked=\{ticked\.includes\(option\.value\)\}/.test(review) && !/checked=\{[^}]*suggested/.test(review));
+
+// The claim-number suggestion's document with no label and no type (owner, 16 Dec 2026): named in the owner's words with its
+// file name, and the file name is shown with a suggestion there only.
+{
+  const route = code(read("app/api/workspace/organisation/route.ts"));
+  check("an unlabelled document is \"an uploaded document not labelled yet (<file name>)\", the owner's words", UNLABELLED_UPLOAD_NAME("C1-claim-against-you.pdf") === "an uploaded document not labelled yet (C1-claim-against-you.pdf)");
+  check("the claim-number view names a document that way only when it has no label and no type", /const unlabelled = new Set\(read\.filter\(\(row\) => !\(row\.user_label \?\? ""\)\.trim\(\) && !row\.user_type\)/.test(route) && /unlabelled\.has\(doc\.id\) \? UNLABELLED_UPLOAD_NAME\([\s\S]{0,80}?original_name[\s\S]{0,12}?\) : documentLine\(doc\)/.test(route));
+  const users = (readdirSync("app", { recursive: true }) as string[]).map((file) => path.join("app", file)).concat((readdirSync("src", { recursive: true }) as string[]).map((file) => path.join("src", file)))
+    .filter((file) => /\.tsx?$/.test(file) && /\bUNLABELLED_UPLOAD_NAME\b/.test(readFileSync(file, "utf8"))).map((file) => file.replace(/\\/g, "/")).sort();
+  check("no other place shows a file name with a suggestion (UNLABELLED_UPLOAD_NAME is used by the claim-number view only)", JSON.stringify(users) === JSON.stringify(["app/api/workspace/organisation/route.ts", "src/lib/case-system/copy/flowCopy.ts"]), users.join(", "));
+}
 
 console.log(failures ? `\n${failures} check(s) FAILED.` : "\nAll checks passed.");
 process.exitCode = failures ? 1 : 0;
