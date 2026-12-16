@@ -10,6 +10,8 @@
  *  2. Every page's line for the office (page 2's review, the case page's "what we have", both through flowAnswerLines) shows
  *     the owner's words, so the line and the next-step card say the same city.
  *  2b. The AI context builder (aiContext/courtOffice.ts) gives the AI the owner's words and city, nothing when none is held.
+ *  3a. Every Small Claims form with a court-office box (found by its box names; 10A among them since B1, 15 Dec 2026) fills
+ *     the owner's words when the office is held, never "not held", and is blank with its reason when none is.
  *  3. The filled Forms 9A and 8A put the owner's words in the court box (never "not held in the case record" while it is
  *     held) and the generated PDF's court location is the owner's words, never the city where the person lives.
  *  4. THE GUARD: every place in app/ or src/ that reads, picks or shows the court office its own way (five shapes, below) is
@@ -36,6 +38,7 @@ import { fillForm } from "../../src/lib/case-system/forms/formMap";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { FORM_9A } from "../../src/lib/case-system/forms/maps/form9A";
 import { FORM_8A } from "../../src/lib/case-system/forms/maps/form8A";
+import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
 import { NOT_KNOWN_YET } from "../../src/lib/case-system/copy/flowCopy";
 import { caseContextForAi } from "../../src/lib/case-system/caseFile/aiContext";
 
@@ -84,6 +87,21 @@ for (const [name, file, want] of [
 check("no answer: no line on any page", !flowAnswerLines(fileOf({})).some((line) => line.fact === COURT_OFFICE_QUESTION));
 
 // 3. The filled forms and the PDF.
+// 3a. Every Small Claims form with a court-office box (round of 15 Dec 2026, B1: T2's Form 10A said "not held" while her
+// Form 13A filled London from the same case): found by its box names, never a list of forms, so a new map is checked too.
+const COURT_BOX = /Small Claims Court/i;
+// Not the office's name, address or phone: Form 11.2A's "Small Claims Court location" is filled by hand if it applies.
+const NOT_COURT_BOX = /claim number|signature|clerk|seal|issued|date|location/i;
+const officeMaps = FORM_MAPS.filter((map) => map.court === "small-claims" && fillForm(map, formContextOf(checkpointOf({}))).some((box) => COURT_BOX.test(box.box) && !NOT_COURT_BOX.test(box.box)));
+const notOwned: string[] = [];
+for (const map of officeMaps) {
+  const court = (answers: Record<string, string>, unknowns: string[] = []) => fillForm(map, formContextOf(checkpointOf(answers, unknowns))).filter((box) => COURT_BOX.test(box.box) && !NOT_COURT_BOX.test(box.box));
+  const held = court({ [COURT_OFFICE_QUESTION]: "Ottawa" });
+  const name = held.filter((box) => !/address|phone/i.test(box.box));
+  const none = court({}, [COURT_OFFICE_QUESTION]);
+  if (!name.length || !name.every((box) => box.state === "filled" && box.value === "Ottawa") || held.some((box) => box.state === "blank" && /not (?:held|chosen)/i.test(box.why)) || !none.every((box) => box.state === "blank" && box.why.trim().length > 0)) notOwned.push(`${map.number}: ${JSON.stringify(held.map((box) => [box.box, box.state, "value" in box ? box.value : "why" in box ? box.why : box.what]))}`);
+}
+check(`every Small Claims form with a court-office box (${officeMaps.length}) fills the owner's words when the office is held, never "not held", and is blank with its reason when none is`, notOwned.length === 0 && officeMaps.some((map) => map.number === "10A") && officeMaps.length >= 20, notOwned.join("\n      "));
 for (const map of [FORM_9A, FORM_8A]) {
   const boxes = (answers: Record<string, string>, unknowns: string[] = []) => fillForm(map, formContextOf(checkpointOf(answers, unknowns)));
   const held = boxes({ [COURT_OFFICE_QUESTION]: "Ottawa" }).find((box) => box.box === "Small Claims Court");
