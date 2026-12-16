@@ -1067,6 +1067,8 @@ jobs:
         run: npm run test:reading-stated
       - name: The story's dated events are checked against the story, saved as the table allows, and quoted once on page 2 (C4)
         run: npm run test:story-events
+      - name: Phone runs are real phones (a Pixel 7 for every spec; a phone run measured, none past 430 px)
+        run: npm run test:phone-viewport
       - name: An outright story date not yet confirmed says "If <date> is right, your deadline is <deadline>" (one count)
         run: npm run test:if-right-deadline
       - name: The reading's acknowledgement of the story is checked (no law, promise, judging, uncertainty or new name) and shown once

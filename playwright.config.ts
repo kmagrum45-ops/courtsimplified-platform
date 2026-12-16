@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { PHONE, PHONE_DEVICE } from "./tests/browser/acceptance/phone";
 
 /**
  * Playwright owns its own dev server unless told otherwise.
@@ -26,7 +27,8 @@ export default defineConfig({
   reporter: "line",
   timeout: 10_000,
   workers: 1,
-  use: { baseURL, actionTimeout: 8_000, navigationTimeout: 8_000, trace: "retain-on-failure", screenshot: "only-on-failure" },
+  // LIVE_VIEWPORT=phone: every spec runs as a real phone (tests/browser/acceptance/phone.ts; site owner, 16 Dec 2026).
+  use: { baseURL, actionTimeout: 8_000, navigationTimeout: 8_000, trace: "retain-on-failure", screenshot: "only-on-failure", ...(PHONE ? PHONE_DEVICE : {}) },
   /*
    * The cold Next compile happens during this health probe, BEFORE any spec
    * navigates, so the existing specs keep their 8s navigationTimeout without

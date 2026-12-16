@@ -35,11 +35,11 @@ import { chooseOffers } from "../harness/offers";
 import { factsAskedTwice, factsOfAsk, recordAsks } from "../harness/askOnce";
 import { deadlineProblems, type DeadlineMarks, answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, keyFor, kindShownAs, NOT_SURE, offeredValue, carriedFromCaseProblems, OWN_TEST_DETAILS, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
 import { feeLinesProblems } from "./agreement";
+import { PHONE } from "./phone";
 
-/** Phone size (owner, 2 Dec 2026, item 5: "Run every story at a phone screen size as well as desktop"): LIVE_VIEWPORT=phone. */
-const PHONE = process.env.LIVE_VIEWPORT === "phone";
+/** Phone size (owner, 2 Dec 2026, item 5: "Run every story at a phone screen size as well as desktop"): LIVE_VIEWPORT=phone. The phone
+ * itself is set once, for every spec, in playwright.config.ts (tests/browser/acceptance/phone.ts; site owner, 16 Dec 2026). */
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
-  ...(PHONE ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : {}),
   // A protected Vercel preview: the bypass the site owner sets as a secret (never kept in the repository).
   ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
 

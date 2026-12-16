@@ -6,7 +6,8 @@
 # .tmp-src/aiSpend.mts is present (staging's ai_call_log, token counts only).
 #
 # Usage: bash scripts/browser/liveRun.sh <preview URL> <out dir> [stories, default all] [env file, default .env.local]
-#   LIVE_VIEWPORT=phone runs every page at a phone's size (390 x 844) and adds rule (phone): nothing cut off.
+#   LIVE_VIEWPORT=phone runs every spec as a real phone (Playwright's Pixel 7, 412 x 839; tests/browser/acceptance/phone.ts)
+#   and adds rule (phone): nothing cut off. Check its width: npx tsx scripts/browser/phoneWidths.ts <out dir>.
 #   PREVIEW_COMMIT=<sha> names the preview's commit in summary.md.
 #   LIVE_SPEC=<name> runs tests/browser/acceptance/<name>-live.spec.ts instead (other-courts, reading-fails).
 # Secrets: the preview's gate password (PREVIEW_SITE_ACCESS_PASSWORD) and the staging keys are read from the env file

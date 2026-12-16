@@ -33,7 +33,7 @@ on:
         required: false
         default: ""
       viewport:
-        description: "desktop, or phone (every page at 390 x 844 with rule (phone): nothing cut off)"
+        description: "desktop, or phone (every spec as a Pixel 7, 412 x 839, measured: a screen wider than 430 px fails the run)"
         required: false
         type: choice
         options: [desktop, phone]
@@ -170,6 +170,14 @@ jobs:
             [ -f "$spec" ] || { echo "::error::no live spec $spec"; exit 1; }
           fi
           npx playwright test "$spec" --reporter=line --workers="${{ inputs.workers || '4' }}" --output acceptance-results
+
+      # A phone run is at a phone's width, measured from every screenshot it saved (site owner, 16 Dec 2026: the dates runs of
+      # #823-#825 were called phone at 1280 px). Fails the run when a screen is wider than 430 px or none was saved.
+      - name: Phone width (viewport=phone)
+        if: always() && inputs.viewport == 'phone'
+        run: |
+          set -o pipefail
+          npx tsx scripts/browser/phoneWidths.ts acceptance-results | tee -a "$GITHUB_STEP_SUMMARY"
 
       # The built site's own log, its error lines only, printed here (never uploaded: the job log hides every secret, an artifact
       # does not). Added 10 Dec 2026, when runs on main failed at the home page's reading and nothing showed why (it was the
