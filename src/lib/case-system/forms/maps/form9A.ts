@@ -20,6 +20,7 @@ import { isUnsureAnswer } from "../../caseFile/unsureAnswer";
 import { FORM_BOX_WHY, RESPONSE_MISSING, responseInYourWords } from "../../copy/formBoxCopy";
 import { partyBoxes } from "../partyBoxes";
 import { splitToBoxes } from "../textFit";
+import { extraAnswerOf } from "../../flow/storyStated";
 
 const PDF_FILE = "docs/sources/forms/scr-9a-aug22-en-fil.pdf";
 /** The reasons over the page 2 box and the page 3 continued box, as many whole sentences as each holds (textFit.ts, measured), then the rest. */
@@ -32,6 +33,15 @@ const notTheDefendant = (ctx: FormContext): string | null => (respondsToTheCase(
  */
 const reasonsAttached = (ctx: FormContext): AttachedSection[] =>
   notTheDefendant(ctx) ? [] : [{ title: "Form 9A, Defence", heading: "REASONS FOR DISPUTING THE CLAIM AND DETAILS (continued)", text: reasons(ctx)[2] }];
+
+/** Page 1's question for why the person disagrees (questionBank.ts; its fact is responseFacts). */
+const RESPONSE_FACTS_QUESTION = "sc-defendant-response-facts";
+/** Her confirmed answer to it (the case file's answer, through extraAnswerOf), "" when not answered or "not sure". */
+const disagreeAnswer = (ctx: FormContext): string => {
+  const words = extraAnswerOf(ctx.file, "responseFacts");
+  return disagreeNotSure(ctx) || isUnsureAnswer(words) ? "" : words;
+};
+const disagreeNotSure = (ctx: FormContext): boolean => (ctx.file.unknownQuestions ?? []).includes(RESPONSE_FACTS_QUESTION) || (extraAnswerOf(ctx.file, "responseFacts") !== "" && isUnsureAnswer(extraAnswerOf(ctx.file, "responseFacts")));
 
 const plaintiff = (ctx: FormContext) => ctx.plaintiffs[0];
 const defendant = (ctx: FormContext) => ctx.defendants[0];
@@ -133,9 +143,14 @@ export const FORM_9A: FormMapDefinition = {
     // ---- Page 3: the reasons continued, why the person disagrees, the date and signature
     "Claim Number, page 3": claimNumber,
     "Reasons for disputing the claim and details, continued": { kind: "fill", fact: "story, continued", read: (ctx) => reasons(ctx)[1], missing: { what: "", addAt: "story" }, optional: true, blankWhen: notTheDefendant },
+    // Why she disagrees: her own answer to page 1's question (round of 15 Dec 2026, B3: T2 answered it and the box stayed
+    // blank). Confirmed only: from the story it waits for "Yes, this is right" (formMap.ts, by the answers fact).
     "Reasons for disagreeing with all or part of the claim": {
-      kind: "blank", why: FORM_BOX_WHY.disagreeInYourWords,
-      needsFact: "why the person disagrees with all or part of the claim, in their own words (asked on its own, not taken from the story)",
+      kind: "fill",
+      fact: `why the person disagrees, in their own words | answers["${RESPONSE_FACTS_QUESTION}"]`,
+      read: (ctx) => disagreeAnswer(ctx) || null,
+      missing: { what: "why you disagree with all or part of the claim, in your own words", addAt: "story" },
+      blankWhen: (ctx) => notTheDefendant(ctx) ?? (disagreeNotSure(ctx) ? FORM_BOX_WHY.disagreeInYourWords : null),
     },
     // Ticked exactly when pages are attached: the same sections the download attaches (officialPdf.ts filledFormPdf).
     "Additional pages attached because more room was needed": { kind: "fill", fact: "story longer than both boxes (the attached pages)", read: (ctx) => reasonsAttached(ctx).some((section) => section.text.trim().length > 0), missing: { what: "", addAt: "story" }, blankWhen: notTheDefendant },

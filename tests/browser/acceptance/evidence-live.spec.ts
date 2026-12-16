@@ -76,6 +76,8 @@ type Story = {
   kind?: string;
   /** (B1) The court office as the person typed it on page 1 (the owner's Chrome test: T2 gave London); every form names it. */
   courtOffice?: string;
+  /** (B3) Her answer to page 1's "why you disagree" (the owner's Chrome test: T2 answered it and 9A's box stayed blank). */
+  disagree?: string;
 };
 
 const STORIES: Story[] = [
@@ -104,6 +106,7 @@ const STORIES: Story[] = [
     draftSection: "What you have to show it",
     kind: "sc-claim-contractor-poor-or-incomplete-work",
     courtOffice: "London",
+    disagree: "The patio cracked because of the concrete mix from TEST Stoneline Concrete Ltd., not because of how we built it.",
     claimPaper: { name: "TEST-C1-plaintiffs-claim.pdf", line: "ONTARIO Superior Court of Justice. Plaintiff's Claim, Form 7A. Claim No. TEST-SC-26-0822. London Small Claims Court.", number: "TEST-SC-26-0822" },
   },
 ];
@@ -136,7 +139,11 @@ for (const story of STORIES) {
       const sections = {
         situation: { record: sued ? { where: "served", court: "small-claims" } : { where: "starting", court: "small-claims", filed: "nothing" } },
         story: { text: story.story, location: { province: "Ontario", city: story.city } },
-        ...(story.kind || story.courtOffice ? { builder: { initialAnswers: { ...(story.kind ? { "sc-orient-dispute-category": story.kind } : {}), ...(story.courtOffice ? { "sc-court-office": story.courtOffice } : {}) } } } : {}),
+        // (B2) Page 1's questions open once the person has pressed Continue on their story (HomeLocationGate.tsx, the saved
+        // `home.continuedWith`): without it the claim-number question was never drawn (runs 49699806118, 49699810366).
+        // Stand-in: written here as Continue writes it; the journeys run presses the real Continue.
+        ...(story.claimPaper ? { home: { continuedWith: story.story } } : {}),
+        ...(story.kind || story.courtOffice || story.disagree ? { builder: { initialAnswers: { ...(story.kind ? { "sc-orient-dispute-category": story.kind } : {}), ...(story.courtOffice ? { "sc-court-office": story.courtOffice } : {}), ...(story.disagree ? { "sc-defendant-response-facts": story.disagree } : {}) } } } : {}),
         flow: { elementStates: { [story.element.id]: { elementId: story.element.id, elementName: story.element.name, state: "not-yet" } } },
       };
       const { error } = await admin.from("cases").insert({
@@ -145,7 +152,9 @@ for (const story of STORIES) {
           courtPath: "small-claims", province: "Ontario",
           intakeCheckpoint: { version: 1, courtPath: "small-claims", flowId: caseId, revision, sections },
           workflowStatus: { intakeCompleted: true, intakeReview: { version: 1, reviewedRevision: revision, confirmedRevision: revision } },
-          guidanceInputRevision: revision,
+          // No `guidanceInputRevision`: a Small Claims case never has one (its next step is built from the record; intakeReview.ts
+          // caseGuidanceReady). Seeded, it made the case look like a Civil one with saved guidance, so an answer added on page 1
+          // after Confirm locked the Forms tab ("Your next steps were made before your latest answer"; run 49701810748).
         },
       });
       if (error) throw new Error(`could not seed the case: ${error.message}`);
@@ -310,6 +319,15 @@ for (const story of STORIES) {
           await offer.getByTestId("flow-claim-number-use").click();
           await expect(page.getByTestId(`flow-answer-${CLAIM_NUMBER_QUESTION}`)).toHaveValue(paper.number, { timeout: 30_000 }).catch(() => failed.push("\"Yes\" did not put the number in the box"));
           await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+          // "Yes" saves it through the page's own save: the saved case holds it (run 49701810748: the Forms tab's list did not).
+          let savedAnswers: Record<string, unknown> = {};
+          for (let tries = 0; tries < 20 && savedAnswers[CLAIM_NUMBER_QUESTION] !== paper.number; tries++) {
+            const { data } = await admin.from("cases").select("master_result").eq("id", caseId).single();
+            savedAnswers = ((data?.master_result as { intakeCheckpoint?: { sections?: { builder?: { initialAnswers?: Record<string, unknown> } } } } | null)?.intakeCheckpoint?.sections?.builder?.initialAnswers) ?? {};
+            if (savedAnswers[CLAIM_NUMBER_QUESTION] !== paper.number) await page.waitForTimeout(1_000);
+          }
+          seen["Claim number saved"] = savedAnswers[CLAIM_NUMBER_QUESTION] === paper.number ? paper.number : `not saved (saved answers: ${Object.keys(savedAnswers).join(", ") || "none"})`;
+          if (savedAnswers[CLAIM_NUMBER_QUESTION] !== paper.number) failed.push(`"Yes" did not save the claim number (${seen["Claim number saved"]})`);
           // The forms she files, opened on the Forms tab as a person opens them; 10A only when it is offered (her own claim).
           await page.goto(`/cases/${caseId}/forms`);
           await passNotice(page);
@@ -328,6 +346,14 @@ for (const story of STORIES) {
               const office = flat(await opened.locator('[data-testid="form-box"][data-box="Name of Small Claims Court"], [data-testid="form-box"][data-box="Small Claims Court"]').first().innerText({ timeout: 5_000 }).catch(() => ""));
               shown.push(`${form} court office: ${office || "nothing"}`);
               if (!office.includes(story.courtOffice) || /not held/i.test(office)) failed.push(`Form ${form}'s court office box shows "${office || "nothing"}", not ${story.courtOffice}`);
+            }
+            // (B3) Form 9A: why she disagrees is her answer, and no box holds the question she asked in her story.
+            if (form === "9A" && story.disagree) {
+              const disagreeBox = opened.locator('[data-testid="form-box"][data-box="Reasons for disagreeing with all or part of the claim"]').first();
+              const disagree = flat(await disagreeBox.innerText({ timeout: 5_000 }).catch(() => ""));
+              seen["9A why she disagrees"] = disagree || "nothing";
+              if (!disagree.includes(story.disagree) || (await disagreeBox.getAttribute("data-state").catch(() => null)) !== "filled") failed.push(`Form 9A's "Reasons for disagreeing" box does not show her answer (${disagree || "nothing"})`);
+              if (/What do I do now\?/.test(await opened.innerText().catch(() => ""))) failed.push("Form 9A shows the question from her story, \"What do I do now?\"");
             }
           }
           seen["Claim number on the forms"] = shown.join(" | ");

@@ -47,11 +47,13 @@ import { drawnText } from "./pdfDrawnText";
 type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 const ID = "00000000-0000-4000-8000-000000000618";
 
-/** Every character the site owner listed, lower case and capitals, then real French sentences using them. */
+/** Every character the site owner listed, lower case and capitals, then real French sentences using them. No sentence is a
+ *  question: the reasons leave out a question the person asked in their story (formContext.ts reasonsOf; round of 15 Dec 2026,
+ *  B3), so "Où ?" became "Où :", the same narrow space before it. */
 export const FRENCH_CHARACTERS = "é è ê à â ç î ï ô û ù ü œ æ É È Ê À Â Ç Î Ï Ô Û Ù Ü Œ Æ “ ” ‘ ’ – — €";
 const FRENCH =
   `Le 3 février, l’entrepreneur a quitté le chantier. « Il reste à poser le plâtre », a‑t‑il écrit — sans préciser la date. ` +
-  `Coût : 1 250 € ; reçu nº 12.\tOù ? À Hull, près de l’Œuvre Saint‑Jean ; « naïve » Noël, Ève, Ôter, Ïle, Ûn, Ùn. ` +
+  `Coût : 1 250 € ; reçu nº 12.\tOù : À Hull, près de l’Œuvre Saint‑Jean ; « naïve » Noël, Ève, Ôter, Ïle, Ûn, Ùn. ` +
   `“Citation” et ‘citation’ – fin. ${FRENCH_CHARACTERS}`;
 /** The French as the pages should hold it: every kind of space printed as a space. */
 const words = (text: string) => text.split(/[\s   ]+/).filter(Boolean);

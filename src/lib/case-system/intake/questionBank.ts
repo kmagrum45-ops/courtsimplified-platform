@@ -924,11 +924,12 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     status: "draft",
   },
   {
-    // The same fact for the person suing, once their claim is issued (B2: every form's claim-number boxes).
+    // The same fact for the person suing, once their claim is issued (B2: every form's claim-number boxes; words approved
+    // by the site owner, 15 Dec 2026).
     id: "sc-claim-number-issued",
     courtArea: "small-claims",
     appliesWhen: { field: "claimFiled", op: "equals", value: true },
-    text: "The claim number on your issued claim",
+    text: "The claim number on your issued claim (the court gives it when it issues your claim)",
     examples: [],
     answerType: "short-text",
     allowUnknown: true,
