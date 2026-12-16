@@ -43,7 +43,7 @@ import { CLAIM_TYPES } from "../intake/claimTypes";
 import { kindShownName } from "./kindShown";
 import { chatQuestionOf, chatSentencesFor, factOfAskedText, factsOfQuestion } from "./factsOfQuestion";
 import { formatAmount, parseRecordedAmount } from "../format/recordedAmount";
-import { isRealIsoDate, timeBesideDay } from "../dates";
+import { formatForCourt, isRealIsoDate, timeBesideDay } from "../dates";
 import { QUESTION_BANK } from "../intake/questionBank";
 import { chatMayAsk, dayOfSlot, readFullDay, slotStatus } from "./factStatus";
 import { partyName, partyNames, readParties, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation, type PartiesHeld } from "../parties/parties";
@@ -1565,7 +1565,24 @@ export function slotText(slot: Slot, formatDay: (iso: string) => string): string
   // A held day whose quote's numbers have two readings shows both, neither chosen ("March 4, 2026 or April 3, 2026"; site
   // owner, 11 Dec 2026, story 15), on every page that shows the slot.
   if (typeof value === "string" && isRealIsoDate(value)) return slot.storyPending?.otherReading ? `${formatDay(value)} ${OR_OTHER_READING} ${formatDay(slot.storyPending.otherReading)}` : formatDay(value);
+  if (typeof value === "string") {
+    const heldDay = courtDayHeld(slot);
+    // A court day held in the court's words, with the time beside it ("February 9, 2027 at 1:30": readingStated.ts; "at
+    // 1:30 p.m." after a Change), in the caller's format with its time (round of 15 Dec 2026, C3: "Tuesday, February 9,
+    // 2027 at 1:30 p.m." on a screen). A caller asking for the stored value (iso => iso) gets the words as stored.
+    if (heldDay && formatDay(heldDay.day) !== heldDay.day) return heldDay.time ? `${formatDay(heldDay.day)} at ${heldDay.time}` : formatDay(heldDay.day);
+  }
   return typeof value === "string" ? value : "";
+}
+
+/** A slot's words that are only a day in the court's words, with or without the time beside it: that day and time. */
+function courtDayHeld(slot: Slot): { day: string; time: string | null } | null {
+  const day = dayOfSlot(slot);
+  if (!day || typeof slot.value !== "string") return null;
+  const words = slot.value.trim();
+  const time = slotTime(slot);
+  if (words === formatForCourt(day)) return { day, time: null };
+  return time && words === `${formatForCourt(day)} at ${time}` ? { day, time } : null;
 }
 
 /**

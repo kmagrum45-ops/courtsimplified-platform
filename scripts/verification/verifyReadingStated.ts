@@ -951,7 +951,8 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("24. both are marked as the story's; the defence day, whose quote writes no year, as worked out", marks["sc-date-settlement-conference"]?.quote === CONFERENCE && !marks["sc-date-settlement-conference"]?.workedOut && marks["sc-date-defence-filed"]?.workedOut === true, JSON.stringify(marks));
   const pending = fileOf({ initialAnswers: held, storyHeld: marks });
   const lines = reviewLines(pending).filter((line) => line.fact === "conferenceDate" || line.fact === "defenceFiledDate");
-  check("24. page 2 lists both, from the story, not yet confirmed", lines.length === 2 && lines.every((line) => line.pending) && lines.some((line) => line.words === "February 9, 2027 at 1:30") && lines.some((line) => line.words === "Wednesday, December 2, 2026"), JSON.stringify(lines));
+  // C3 (round of 15 Dec 2026): the conference on page 2 is the day in the screen format with its time as the story writes it.
+  check("24. page 2 lists both, from the story, not yet confirmed", lines.length === 2 && lines.every((line) => line.pending) && lines.some((line) => line.words === "Tuesday, February 9, 2027 at 1:30") && lines.some((line) => line.words === "Wednesday, December 2, 2026"), JSON.stringify(lines));
   check("24. page 2's label for the defence day is the one shared label", reviewLines(pending).some((line) => line.kind === "extra" && line.fact === "defenceFiledDate" && line.label === UNDERSTOOD_EXTRA_LABELS.defenceFiledDate));
   // Check 21: nothing counted before the Yes; both counted after it, the conference with its time.
   const counted = withCaseFileDates({}, pending, fullDayIn);

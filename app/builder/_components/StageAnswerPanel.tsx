@@ -11,7 +11,8 @@ import { ifRightDeadline } from "../../../src/lib/case-system/caseFile/stepDeadl
 import { togetherHref } from "../../../src/lib/case-system/flow/pageAddress";
 import IfRightDeadlineLine from "../../_components/IfRightDeadline";
 import { withTogetherLink } from "../../_components/TogetherLink";
-import { outrightStoryDay, slotText, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
+import { caseFileTimes, outrightStoryDay, slotText, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
+import { dayWithTime } from "../../../src/lib/case-system/caseRecord";
 import { courtCityOf, rightCourtCityOf, WRONG_PLACE_STEP } from "../../../src/lib/case-system/caseFile/courtCity";
 import { servedPartiesOf, type ServedParties } from "../../../src/lib/case-system/caseFile/otherParty";
 import { factsOfQuestion } from "../../../src/lib/case-system/caseFile/factsOfQuestion";
@@ -2114,7 +2115,7 @@ export default function StageAnswerPanel({
                 return (
                   <div key={question.id} data-testid={`stage-answer-known-${question.id}`} data-confirmed={saved ? "yes" : "no"}>
                     <p className="text-sm text-[#16302b]">
-                      <span className="font-semibold">{shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span> {formatForPerson(saved || fromStory!.value)}
+                      <span className="font-semibold">{shortLabel(dateQuestionTextFor(question, serving(question.id)))}:</span> {dayWithTime({ value: saved || fromStory!.value, time: file ? caseFileTimes({ [question.id]: saved || fromStory!.value }, file)[question.id] : undefined }, formatForPerson)}
                       {/* Check 21: a story day not yet confirmed says so, and counts nothing until Yes. */}
                       {!saved ? <span className="text-[#8a4b12]"> {storyNoteWithoutQuote({ quote: "" })}</span> : null}
                     </p>

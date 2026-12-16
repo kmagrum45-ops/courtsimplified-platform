@@ -212,7 +212,7 @@ export function keyDatesOf(record: Pick<CaseRecord, "dates">): Array<DatedFact &
 }
 
 /** A day as the court writes it, with its time when it was given with one: "February 9, 2027 at 1:30 p.m.". */
-export function dayWithTime(fact: DatedFact, formatDay: (iso: string) => string): string {
+export function dayWithTime(fact: Pick<DatedFact, "value" | "time">, formatDay: (iso: string) => string): string {
   return fact.time ? `${formatDay(fact.value)} at ${fact.time}` : formatDay(fact.value);
 }
 

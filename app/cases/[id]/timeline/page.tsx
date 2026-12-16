@@ -6,15 +6,15 @@ import { useState } from "react";
 import EventCandidateSurface from "../../../builder/_components/EventCandidateSurface";
 import CaseTimeline from "../../_components/CaseTimeline";
 import CaseWorkspace from "../../_components/CaseWorkspace";
-import { allDateQuestions, readCasePosition } from "@/src/lib/case-system/casePosition";
+import { readCasePosition } from "@/src/lib/case-system/casePosition";
 import type { CaseRecord as FactRecord } from "@/src/lib/case-system/caseRecord";
 import { todayInOntario } from "@/src/lib/case-system/dates";
 import { serviceRulesFor } from "@/src/lib/case-system/deadlines/serviceEffectiveDate";
-import { shortLabel } from "../../../builder/_components/StageAnswerPanel";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { situationOfCase, stepFromSituation } from "@/src/lib/case-system/situation/situation";
-import { dayWithTime, keyDatesOf, recordedDateAnswers } from "@/src/lib/case-system/caseRecord";
+import { recordedDateAnswers } from "@/src/lib/case-system/caseRecord";
+import { keyDateLines } from "../../_components/keyDateLines";
 import { builderHref, useCaseHome } from "../../_components/CaseHomeContext";
 
 /**
@@ -36,9 +36,8 @@ import { builderHref, useCaseHome } from "../../_components/CaseHomeContext";
  * date is changed where it was given, on the overview's next-step card.
  */
 function KeyDates({ record, courtPath }: { record: FactRecord; courtPath: string | null }) {
-  const questions = new Map(allDateQuestions().map((question) => [question.id, question.question]));
   const today = todayInOntario();
-  const entries = keyDatesOf(record).map((fact) => ({ id: fact.id, date: fact.value, shown: dayWithTime(fact, formatForPerson), source: fact.source, label: shortLabel(questions.get(fact.id) ?? fact.id) }));
+  const entries = keyDateLines(record);
   if (entries.length === 0) return null;
   const service = record.position.service ?? {};
   // The ways for each date's own question: a claim's company route is offered only there.

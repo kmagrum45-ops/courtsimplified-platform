@@ -138,6 +138,7 @@ test("dates live: the Timeline's key dates list every date the case holds (T2)",
   const userId = await authenticateRealTestUser(page, { realCases: true });
   const failed: string[] = [];
   let words = "";
+  const seenConference: Record<string, string> = {};
   const WANT = ["November 6, 2026", "November 13, 2026", "December 2, 2026", "February 9, 2027"];
   try {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
@@ -179,8 +180,24 @@ test("dates live: the Timeline's key dates list every date the case holds (T2)",
     for (const iso of ["2026-11-06", "2026-12-02", "2027-02-09"]) {
       if (!words.includes(formatForPerson(iso))) failed.push(`"${formatForPerson(iso)}" (with its weekday) is not shown`);
     }
+    // C3 (round of 15 Dec 2026): "The settlement conference shows with its time wherever its date shows (Overview, Timeline,
+    // Forms, Case file)." On each page the conference's day is shown at least once, and every time it is shown it is
+    // "Tuesday, February 9, 2027 at 1:30 p.m." (formatForPerson and the held time), never the day alone.
+    const WITH_TIME = `${formatForPerson("2027-02-09")} at 1:30 p.m.`;
+    for (const [tab, href] of [["Overview", `/cases/${caseId}`], ["Forms", `/cases/${caseId}/forms`], ["Case file", `/cases/${caseId}/case-file`], ["Timeline", `/cases/${caseId}/timeline`]] as const) {
+      await page.goto(href);
+      const day = page.getByText("February 9, 2027").first();
+      const seenDay = await day.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false);
+      const text = seenDay ? (await page.locator("main").first().innerText()).replace(/\s+/g, " ") : "";
+      await page.screenshot({ path: `${outDir}/dates-conference-${tab.toLowerCase().replace(/\s+/g, "-")}.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+      const days = text.split("February 9, 2027").length - 1;
+      const timed = text.split(WITH_TIME).length - 1;
+      seenConference[tab] = `${days} shown, ${timed} with the time`;
+      if (!days) failed.push(`${tab}: the conference's day is not shown`);
+      else if (timed !== days) failed.push(`${tab}: the conference's day is shown ${days} time(s), ${timed} as "${WITH_TIME}"`);
+    }
   } finally {
-    fs.writeFileSync(`${outDir}/dates-keydates.md`, `| small-claims, defendant: issued 6 Nov, served 13 Nov, defence 2 Dec, conference 9 Feb 2027 at 1:30 p.m. | the Timeline's Key dates [image](dates-keydates.jpg) | ${words.replace(/\|/g, "/").slice(0, 400)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);
+    fs.writeFileSync(`${outDir}/dates-keydates.md`, `| small-claims, defendant: issued 6 Nov, served 13 Nov, defence 2 Dec, conference 9 Feb 2027 at 1:30 p.m. | the Timeline's Key dates [image](dates-keydates.jpg) | ${words.replace(/\|/g, "/").slice(0, 400)}; the conference (C3): ${Object.entries(seenConference).map(([tab, seen]) => `${tab} ${seen}`).join(", ")} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);
     await deleteHarnessUser(userId).catch(() => {});
   }
   expect(failed, "the Timeline lists every date the case holds, each once").toEqual([]);
