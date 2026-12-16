@@ -608,6 +608,14 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
       return lines.length === 0 || lines.some((line) => !/notes\.offered\(/.test(line.slice(line.indexOf("against.confirmed ?"))));
     });
     check("21. the claim against the person, when only offered, is noted by notes.offered on page 2, the case page and the case-file page", againstWrong.length === 0, againstWrong.join(", "));
+    // D1 (round of 15 Dec 2026): "After confirmation no line says 'story says' or 'not confirmed'." A confirmed line carries
+    // no story note: STORY_SAYS (notes.says) is read only before confirmation (page 1's Parties step), and a slot is noted
+    // only by its pending mark, never as "offered" for having been read from the story (T2's Case file amount, run 49920334445).
+    const confirmedPages = ["app/builder/_flow/CaseTogether.tsx", "app/cases/_components/CaseFilePanel.tsx", "app/cases/[id]/case-file/page.tsx", "app/builder/_flow/StoryEvents.tsx"];
+    const saysAfterConfirm = confirmedPages.filter((file) => /notes\.says\(/.test(readFileSync(file, "utf8")));
+    check("21. D1: no confirmed line on page 2, the case page or the Case file says \"the story says\" (notes.says is read nowhere there)", saysAfterConfirm.length === 0, saysAfterConfirm.join(", "));
+    const slotOffered = confirmedPages.filter((file) => /notes\.offered\([^)]*source/.test(readFileSync(file, "utf8")) || /source\?\.kind === "story" && !\w+(?:\.\w+)*\.confirmed/.test(readFileSync(file, "utf8")));
+    check("21. D1: a slot is noted only by its pending mark, never \"not confirmed yet\" for having been read from the story", slotOffered.length === 0, slotOffered.join(", "));
     // The dates box: a day waiting for "Yes" is never kept or counted from the story's hints or the picture (everywhere
     // review of 4b1c003b, finding 2). Its story dates are built in one place, and that place leaves out the waiting days.
     const panel = readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8");

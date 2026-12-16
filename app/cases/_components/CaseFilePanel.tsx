@@ -200,7 +200,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
         {extras.filter((line) => line.fact !== "claimAgainst" && (!line.joinedTo || !lines.includes(line.joinedTo))).map((line) => (
           <div key={line.fact} className="contents" data-testid="case-file-extra-line" data-fact={line.fact}>
             <dt className="font-semibold text-[#10231f]">{line.label}</dt>
-            <dd>{line.value}{line.pending ? <span data-testid="case-file-pending" className="text-[#8a4b12]"> {notes.pending(line.pending, line.value)}</span> : (() => { const said = line.source ? notes.says(line.source, line.value) : null; return said ? <span data-testid="case-file-source" className="text-[#4f685f]"> {said}</span> : null; })()}{" "}<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link></dd>
+            <dd>{line.value}{line.pending ? <span data-testid="case-file-pending" className="text-[#8a4b12]"> {notes.pending(line.pending, line.value)}</span> : null}{" "}<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link></dd>
           </div>
         ))}
         {/* The deadlines counted for the step, the same count as the next-step card (stepDeadlines.ts). */}

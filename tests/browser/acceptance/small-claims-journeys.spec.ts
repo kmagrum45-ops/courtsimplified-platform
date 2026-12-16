@@ -953,6 +953,13 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
   const caseFile = await run.screen("Case file page", [], true);
   deadlinePages.push(await deadlineMarksOf(page, "Case file page"));
+  // (D1) Round of 15 Dec 2026: "After confirmation no line says 'story says' or 'not confirmed'" (T2's Case file showed
+  // "Amount: $12,000 (the story says: …; not confirmed yet)" after "Yes, this is right").
+  if (v2 && storyEventDayOf(id)) {
+    const fileText = await page.locator("main").first().innerText({ timeout: 10_000 }).catch(() => "");
+    const notes = fileText.split("\n").filter((line) => /the story says|not (?:yet )?confirmed/i.test(line));
+    run.add(caseFile.step, "Case file page", "(D1) after \"Yes, this is right\", no line says \"the story says\" or \"not confirmed\"", notes.map((line) => line.replace(/\s+/g, " ").slice(0, 200)));
+  }
   // (P) Part 1.4, round of 10 Dec 2026: "What happened, in your words: … Not recorded." while the story was saved, and no
   // amount. Every journey saves a story, so the page shows it; and an amount the case page shows is on this page too (both
   // read the one record, shownCaseFileOfMaster).
