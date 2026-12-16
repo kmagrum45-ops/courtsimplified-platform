@@ -45,7 +45,9 @@ familyAnalysis.ts, CivilIntake.tsx, IntelligenceOverviewPanel.tsx and
 src/lib/case-system/architecture/masterCaseSchema.ts is the old Civil/Family analysis's list of questions to ask, not the
 forms' boxes; it is not shown on the Forms tab.
 
-Not covered (said, not fixed): a person past the defence step whose own claim is still to be filed sees Form 10A's blanks
+Not covered (said, not fixed): a case with no step chosen (no step card on the Forms tab, no lead forms) shows no "Missing
+information": the list names the step's forms only (branch runs 49735269256 and 49738831904, T1 and T2 seeded without a
+step; the evidence run now seeds the step, as a case past page 2 has). And a person past the defence step whose own claim is still to be filed sees Form 10A's blanks
 on the own claim card's filled form, not in this list (the list covers the step's lead forms only).
 
 ## Owner

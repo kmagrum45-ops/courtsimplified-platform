@@ -63,6 +63,9 @@ const flat = (text: string) => text.replace(/\s+/g, " ").trim();
 type Doc = { name: string; line: string; type: string; label: string; date: string; dateEnd?: string };
 type Story = {
   id: "T1" | "T2";
+  /** (B8) The step the person chose on the step page, as a case past page 2 has: its forms lead the Forms tab and its
+   *  "Missing information" reads their blanks (branch runs 49735269256 and 49738831904: with no step the tab has no step forms). */
+  step: string;
   side: "suing" | "sued";
   /** The city the case holds (story.location): page 2 draws nothing for a case with no city, as a real case always has one. */
   city: string;
@@ -90,7 +93,7 @@ type Story = {
 
 const STORIES: Story[] = [
   {
-    id: "T1", side: "suing", city: "Ottawa",
+    id: "T1", side: "suing", city: "Ottawa", step: "plaintiff:claim-drafted-not-filed",
     story: "I bought a used 2017 Honda Civic from a guy named TEST Jordan Pell on August 15 2026 for $9,800. His online ad and the bill of sale both said it was never in an accident and the transmission was fine. In early September the transmission died and I had it towed. The mechanic replaced the transmission for $4,350 on September 9. I want my $4,500.",
     docs: [
       { name: "TEST-A3-bill-of-sale.pdf", line: "TEST bill of sale, 2017 Honda Civic, $9,800, August 15, 2026, never in an accident.", type: "contract-agreement", label: "Bill of sale", date: "2026-08-15" },
@@ -102,7 +105,7 @@ const STORIES: Story[] = [
     draftSection: "Evidence to review",
   },
   {
-    id: "T2", side: "sued", city: "London",
+    id: "T2", side: "sued", city: "London", step: "defendant:served-defence-period-running",
     story: "I'm being sued by TEST Grace Holt for $12,000 for a patio my company TEST Ruiz Landscaping built at her house in London. We finished the work in July and she paid the deposit by e-transfer. She says the patio cracked. The concrete came from TEST Stoneline Concrete Ltd. and their warranty letter says the mix was guaranteed. What do I do now?",
     docs: [
       { name: "TEST-C2-contract.pdf", line: "TEST contract, Ruiz Landscaping and Grace Holt, patio, $12,000, signed June 2, 2026.", type: "contract-agreement", label: "Patio contract", date: "2026-06-02" },
@@ -166,6 +169,8 @@ for (const story of STORIES) {
           courtPath: "small-claims", province: "Ontario",
           intakeCheckpoint: { version: 1, courtPath: "small-claims", flowId: caseId, revision, sections },
           workflowStatus: { intakeCompleted: true, intakeReview: { version: 1, reviewedRevision: revision, confirmedRevision: revision } },
+          // (B8) The step chosen on the step page (readCasePosition), as the owner's Chrome cases had one. Stand-in: seeded, not clicked.
+          position: { stepId: story.step, dateAnswers: {}, service: {} },
           // No `guidanceInputRevision`: a Small Claims case never has one (its next step is built from the record; intakeReview.ts
           // caseGuidanceReady). Seeded, it made the case look like a Civil one with saved guidance, so an answer added on page 1
           // after Confirm locked the Forms tab ("Your next steps were made before your latest answer"; run 49701810748).
