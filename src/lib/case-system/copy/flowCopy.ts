@@ -133,6 +133,9 @@ export const PARTY_DETAIL_LABELS = {
   repName: "Representative's name", repLso: "Representative's Law Society of Ontario number", repStreet: "Representative's street address", repCity: "Representative's city or town",
   repProvince: "Representative's province", repPostalCode: "Representative's postal code", repPhone: "Representative's phone number", repEmail: "Representative's email address",
 } as const;
+/** Another name a party uses, on the Parties step (round of 15 Dec 2026, B5): the person's own entry in the site owner's words,
+ *  another party's from its point of view (draft). Asked with " (if any)"; held, the label alone. Fills the forms' "Also known as". */
+export const ALSO_KNOWN_AS_LABEL = { you: "Business name or other name you use", other: "Business name or other name they use", ifAny: " (if any)" } as const;
 /** A party's two kinds, as the buttons and the held line say them. */
 export const PARTY_KIND_WORDS = { person: "A person", company: "A company or business" } as const;
 /** Between two labels whose fact is the same sentence of the story (flow/oncePerScreen.ts). */
