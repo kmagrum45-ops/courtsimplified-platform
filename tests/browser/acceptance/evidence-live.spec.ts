@@ -34,6 +34,10 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { pageOneHref, pageTwoHref } from "../../../src/lib/case-system/flow/pageAddress";
 import { CLAIM_NUMBER_QUESTION } from "../../../src/lib/case-system/caseFile/claimNumber";
+import { OWN_CLAIM_PARTY_ID, ownClaimChoice } from "../../../src/lib/case-system/forms/maps/form10A";
+import { OWN_CLAIM_ANSWER } from "../../../src/lib/case-system/results/scResults";
+
+const OWN_CLAIM_AGAINST = "sc-own-claim-against";
 import { deleteHarnessUser, refuseProduction } from "../harness/realTestSession";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
@@ -80,6 +84,8 @@ type Story = {
   disagree?: string;
   /** (B5) Her business name, typed on the Parties step (the owner's Chrome test: "Ruiz Landscaping" had nowhere to go). */
   businessName?: string;
+  /** (B6) Her own claim is against someone else (the owner's Chrome test: T2's against Stoneline), whose phone and email she types on page 1. */
+  ownClaimAgainst?: { name: string; phone: string; email: string };
 };
 
 const STORIES: Story[] = [
@@ -109,6 +115,7 @@ const STORIES: Story[] = [
     kind: "sc-claim-contractor-poor-or-incomplete-work",
     courtOffice: "London",
     businessName: "TEST Ruiz Landscaping",
+    ownClaimAgainst: { name: "TEST Stoneline Concrete Ltd.", phone: "519-555-0177", email: "claims@stoneline.example" },
     disagree: "The patio cracked because of the concrete mix from TEST Stoneline Concrete Ltd., not because of how we built it.",
     claimPaper: { name: "TEST-C1-plaintiffs-claim.pdf", line: "ONTARIO Superior Court of Justice. Plaintiff's Claim, Form 7A. Claim No. TEST-SC-26-0822. London Small Claims Court.", number: "TEST-SC-26-0822" },
   },
@@ -146,7 +153,7 @@ for (const story of STORIES) {
         // `home.continuedWith`): without it the claim-number question was never drawn (runs 49699806118, 49699810366).
         // Stand-in: written here as Continue writes it; the journeys run presses the real Continue.
         ...(story.claimPaper ? { home: { continuedWith: story.story } } : {}),
-        ...(story.kind || story.courtOffice || story.disagree ? { builder: { initialAnswers: { ...(story.kind ? { "sc-orient-dispute-category": story.kind } : {}), ...(story.courtOffice ? { "sc-court-office": story.courtOffice } : {}), ...(story.disagree ? { "sc-defendant-response-facts": story.disagree } : {}) } } } : {}),
+        ...(story.kind || story.courtOffice || story.disagree || story.ownClaimAgainst ? { builder: { initialAnswers: { ...(story.kind ? { "sc-orient-dispute-category": story.kind } : {}), ...(story.courtOffice ? { "sc-court-office": story.courtOffice } : {}), ...(story.disagree ? { "sc-defendant-response-facts": story.disagree } : {}), ...(story.ownClaimAgainst ? { [OWN_CLAIM_ANSWER]: "Yes", [OWN_CLAIM_AGAINST]: ownClaimChoice("someone-else"), [`${OWN_CLAIM_PARTY_ID}kind`]: "company", [`${OWN_CLAIM_PARTY_ID}companyName`]: story.ownClaimAgainst.name } : {}) } } } : {}),
         flow: { elementStates: { [story.element.id]: { elementId: story.element.id, elementName: story.element.name, state: "not-yet" } } },
       };
       const { error } = await admin.from("cases").insert({
@@ -354,6 +361,30 @@ for (const story of STORIES) {
               if (held !== story.businessName) failed.push(`her business name was not saved (${held || "nothing"})`);
             }
           }
+          // (B6) Her own claim is against Stoneline: its phone and email, typed on page 1 under "Who is your claim against?", as a
+          // person types them; the 10A boxes for the defendant by defendant's claim must show them.
+          if (story.ownClaimAgainst) {
+            const against = story.ownClaimAgainst;
+            await page.goto(pageOneHref({ caseId, flowId: null }, OWN_CLAIM_AGAINST));
+            await passNotice(page);
+            const phone = page.locator('[data-testid="own-claim-party-phone"]').first();
+            if (!(await phone.waitFor({ state: "visible", timeout: 60_000 }).then(() => true, () => false))) failed.push("her own claim's party (Stoneline) has no phone box");
+            else {
+              await phone.fill(against.phone);
+              await phone.press("Tab");
+              const email = page.locator('[data-testid="own-claim-party-email"]').first();
+              await email.fill(against.email);
+              await email.press("Tab");
+              let held: Record<string, unknown> = {};
+              for (let tries = 0; tries < 20 && (held[`${OWN_CLAIM_PARTY_ID}phone`] !== against.phone || held[`${OWN_CLAIM_PARTY_ID}email`] !== against.email); tries++) {
+                if (tries) await page.waitForTimeout(1_000);
+                const { data } = await admin.from("cases").select("master_result").eq("id", caseId).single();
+                held = ((data?.master_result as { intakeCheckpoint?: { sections?: { builder?: { initialAnswers?: Record<string, unknown> } } } } | null)?.intakeCheckpoint?.sections?.builder?.initialAnswers) ?? {};
+              }
+              seen["Own claim party saved"] = `phone ${String(held[`${OWN_CLAIM_PARTY_ID}phone`] ?? "not saved")}, email ${String(held[`${OWN_CLAIM_PARTY_ID}email`] ?? "not saved")}`;
+              if (held[`${OWN_CLAIM_PARTY_ID}phone`] !== against.phone || held[`${OWN_CLAIM_PARTY_ID}email`] !== against.email) failed.push(`Stoneline's phone and email were not saved (${seen["Own claim party saved"]})`);
+            }
+          }
           // The forms she files, opened on the Forms tab as a person opens them; 10A only when it is offered (her own claim).
           await page.goto(`/cases/${caseId}/forms`);
           await passNotice(page);
@@ -362,7 +393,7 @@ for (const story of STORIES) {
           const whenOffered = ["10A", "9B", "14A", "20I"];
           for (const form of ["9A", "13A", ...whenOffered]) {
             const button = page.locator(`[data-testid="fill-from-case"][data-form="small-claims/${form}"] [data-testid="fill-from-case-button"]:visible`).first();
-            if (!(await button.waitFor({ state: "visible", timeout: form === "9A" ? 90_000 : 10_000 }).then(() => true, () => false))) { if (!whenOffered.includes(form)) failed.push(`no "Fill in Form ${form} from my case" on the Forms tab`); continue; }
+            if (!(await button.waitFor({ state: "visible", timeout: form === "9A" ? 90_000 : 10_000 }).then(() => true, () => false))) { if (!whenOffered.includes(form) || (form === "10A" && story.ownClaimAgainst)) failed.push(`no "Fill in Form ${form} from my case" on the Forms tab`); continue; }
             await button.click();
             const opened = page.locator(`[data-testid="forms-tab-filled"][data-form="small-claims/${form}"]:visible`).first();
             if (!(await opened.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false))) { failed.push(`Form ${form} did not open`); continue; }
@@ -372,16 +403,29 @@ for (const story of STORIES) {
             shown.push(`${form} labels: ${labels.length} boxes, ${code.length} by code`);
             if (!labels.length) failed.push(`Form ${form} shows no box labels`);
             if (code.length) failed.push(`Form ${form} names ${code.length} box(es) by code: ${code.slice(0, 2).join(" / ")}`);
-            const boxes = (await opened.locator('[data-testid="form-box"]').filter({ hasText: /claim number/i }).allInnerTexts().catch((): string[] => [])).map(flat);
+            // Each box by the label the person reads (B4), never the PDF's own field name, which 9B, 14A and 20I keep as a field
+            // path (live run 49718782110: their court office read "nothing" by name). 9A and 13A must have both boxes; a form
+            // offered when it applies is checked only where its PDF has the box (20I, the Financial Information Form, has neither).
+            const rows = await opened.locator('[data-testid="form-box"]').evaluateAll((items) => items.map((item) => ({ label: (item.querySelector("span")?.textContent ?? "").replace(/\s+/g, " ").trim(), text: (item.textContent ?? "").replace(/\s+/g, " ").trim() })));
+            const must = !whenOffered.includes(form);
+            const boxes = rows.filter((row) => /^claim number/i.test(row.label)).map((row) => row.text);
             shown.push(`${form}: ${boxes.join(" / ") || "no claim-number box"}`);
-            if (!boxes.length || !boxes.every((box) => box.includes(paper.number))) failed.push(`Form ${form}'s claim-number boxes do not all show ${paper.number} (${boxes.join(" / ") || "none"})`);
+            if ((must && !boxes.length) || !boxes.every((box) => box.includes(paper.number))) failed.push(`Form ${form}'s claim-number boxes do not all show ${paper.number} (${boxes.join(" / ") || "none"})`);
             // (B1) The court office she gave on page 1, on every form she files (Form 9A's box is "Small Claims Court").
             if (story.courtOffice) {
-              const office = flat(await opened.locator('[data-testid="form-box"][data-box="Name of Small Claims Court"], [data-testid="form-box"][data-box="Small Claims Court"]').first().innerText({ timeout: 5_000 }).catch(() => ""));
-              shown.push(`${form} court office: ${office || "nothing"}`);
-              if (!office.includes(story.courtOffice) || /not held/i.test(office)) failed.push(`Form ${form}'s court office box shows "${office || "nothing"}", not ${story.courtOffice}`);
+              const offices = rows.filter((row) => /^(name of )?small claims court:?$|name of small claims court location:?$/i.test(row.label)).map((row) => row.text);
+              shown.push(`${form} court office: ${offices.join(" / ") || "no court-office box"}`);
+              if ((must && !offices.length) || offices.some((office) => !office.includes(story.courtOffice as string) || /not held/i.test(office))) failed.push(`Form ${form}'s court office boxes show "${offices.join(" / ") || "nothing"}", not ${story.courtOffice}`);
             }
             // (B5) Her business name in Form 9A's "Defendant also known as".
+            // (B6) Form 10A: Stoneline's phone and email in the defendant-by-defendant's-claim boxes.
+            if (form === "10A" && story.ownClaimAgainst) {
+              const box = async (name: string) => flat(await opened.locator(`[data-testid="form-box"][data-box="${name}"]`).first().innerText({ timeout: 5_000 }).catch(() => ""));
+              const [phone, email] = [await box("Phone Number - Defendant"), await box("Email address - Defendant")];
+              seen["10A Stoneline phone and email"] = `${phone || "nothing"} / ${email || "nothing"}`;
+              if (!phone.includes(story.ownClaimAgainst.phone)) failed.push(`Form 10A's "Phone Number - Defendant" shows "${phone || "nothing"}", not ${story.ownClaimAgainst.phone}`);
+              if (!email.includes(story.ownClaimAgainst.email)) failed.push(`Form 10A's "Email address - Defendant" shows "${email || "nothing"}", not ${story.ownClaimAgainst.email}`);
+            }
             if (form === "9A" && story.businessName) {
               const aka = flat(await opened.locator('[data-testid="form-box"][data-box="Defendant also known as"]').first().innerText({ timeout: 5_000 }).catch(() => ""));
               seen["9A Defendant also known as"] = aka || "nothing";
