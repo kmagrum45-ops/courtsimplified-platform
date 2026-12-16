@@ -12,14 +12,13 @@
  */
 import { partyName, type Party } from "../../parties/parties";
 import type { FormMapDefinition } from "../formMap";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 
-const CLAIM_NUMBER = "the claim number (court file number)";
 const DEPONENT = "who served the papers (the person swearing this affidavit): their full name and the municipality and province they live in";
 const SERVICE = "the service itself: whom the papers were served on, on what day, at what address or email, and which papers";
 const METHOD = "how the papers were served (the person's own choice of the methods the form lists), and its details";
 
-const claimNumber = blank("The claim number is not held in the case record yet: copy it from the claim.", CLAIM_NUMBER);
+const claimNumber = claimNumberBox();
 // The court office from its one owner (caseFile/courtCity.ts courtOfficeOf); blank, with this reason, while the record holds none.
 const COURT_NOT_HELD = "The court office is not held in the case record yet: copy it from the claim.";
 const deponent = blank("Who served the papers is not recorded. The person who served them fills this in.", DEPONENT);

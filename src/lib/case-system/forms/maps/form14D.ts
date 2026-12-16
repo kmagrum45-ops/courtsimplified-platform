@@ -13,11 +13,10 @@
  */
 import { partyName, type Party } from "../../parties/parties";
 import type { FormMapDefinition } from "../formMap";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 
 const P = "form1[0].page1[0].body[0].";
-const CLAIM_NUMBER = "the claim number (court file number)";
 const AGREED = "what the parties agreed: who pays, to whom, the sum, and the terms of payment (start date, frequency, amount and duration)";
 
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
@@ -38,7 +37,7 @@ export const FORM_14D: FormMapDefinition = {
   },
   boxes: {
     // ---- Page 1: the court and the parties
-    ...each([`${P}sub[0].claimNumber[0]`, `${P}page2[0].titl[0].ti[0].claimNumber[0]`], blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER)),
+    ...each([`${P}sub[0].claimNumber[0]`, `${P}page2[0].titl[0].ti[0].claimNumber[0]`], claimNumberBox()),
     [`${P}sub[0].addr[0].smallClaims[0]`]: courtOfficeNameBox(FORM_BOX_WHY.courtOfficeNotHeld),
     ...courtOfficeDetailBoxes(`${P}sub[0].addr[0].address[0].address1[0]`, `${P}sub[0].addr[0].phoneNumber[0]`, FORM_BOX_WHY.courtOfficeNotHeld),
     [`${P}#subform[2].plaintiff[0]`]: { kind: "fill", fact: "plaintiffs[*] names", read: (ctx) => names(ctx.plaintiffs), missing: { what: "the name of each plaintiff", addAt: "parties" } },

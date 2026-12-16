@@ -123,6 +123,9 @@ const FACTS: Record<string, readonly CaseFact[]> = {
   "sc-date-settlement-conference": ["conferenceDate"],
   "sc-date-claim-issued": ["claimIssuedDate"],
   "sc-court-office": ["courtLocation"],
+  // The claim number, in each side's words (B2, 15 Dec 2026; caseFile/claimNumber.ts).
+  "sc-claim-number": ["courtFileNumber"],
+  "sc-claim-number-issued": ["courtFileNumber"],
   // A defence FILED with the court; a defence served on the other side is another moment (its own step-page date only).
   "sc-date-defence-filed": ["defenceFiledDate"],
   "sc-own-claim-amount": ["ownClaimAmount"],

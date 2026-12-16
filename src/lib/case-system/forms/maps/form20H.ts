@@ -18,16 +18,15 @@
  */
 import { partyName, type Party } from "../../parties/parties";
 import type { FormMapDefinition } from "../formMap";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { moreThanOneDefendant, onlyAddressOf, onlyNameOf } from "./enforcementBoxes";
 
-const CLAIM_NUMBER = "the claim number (court file number)";
 const EXAMINED = "who is to be examined (the debtor, or another person, such as an officer of a company that is the debtor) and their address";
 const JUDGMENT = "the judgment: the date it was made and the court that made it";
 const TOTAL = "the total due on the judgment and the date it is counted to (both as in the supporting affidavit, Form 20P)";
 
-const claimNumber = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
+const claimNumber = claimNumberBox();
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
 const morePlaintiffs = (ctx: { plaintiffs: readonly Party[] }) => (ctx.plaintiffs.length > 1 ? FORM_BOX_WHY.fillByHand : null);
 

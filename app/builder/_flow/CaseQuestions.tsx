@@ -24,6 +24,8 @@ import { useFlowRecord } from "./useFlowRecord";
 import PartiesStep from "../../_components/PartiesStep";
 import { OwnClaimPartyBoxes } from "./OwnClaimPartyBoxes";
 import { CourtOfficeChoice } from "./CourtOfficeChoice";
+import { ClaimNumberSuggestions } from "./ClaimNumberSuggestions";
+import { CLAIM_NUMBER_QUESTIONS } from "../../../src/lib/case-system/caseFile/claimNumber";
 import { COURT_OFFICE_QUESTION } from "../../../src/lib/case-system/caseFile/courtCity";
 import { ownClaimPartyFromStory } from "../../../src/lib/case-system/parties/ownClaimParty";
 import { OWN_CLAIM_AGAINST_OTHER } from "../../../src/lib/case-system/caseFile/factRegistry";
@@ -301,6 +303,8 @@ export function CaseQuestions() {
                   <button type="button" data-testid={`flow-use-offer-${field}`} onClick={() => type(field, item.offer!.value, true)} className="font-semibold text-[#2f7d67] underline">{USE_STORY_WORDS}</button>
                 </p>
               ) : null}
+              {/* The claim number read from the person's own court papers (B2): a suggestion until they use it. */}
+              {(CLAIM_NUMBER_QUESTIONS as readonly string[]).includes(field) ? <ClaimNumberSuggestions caseId={recovery?.getCaseId() ?? null} field={field} value={value} onUse={(number) => type(field, number, true)} /> : null}
               {field === KIND_QUESTION && kinds.length < smallClaimsKinds().length ? (
                 <button type="button" data-testid="flow-kinds-show-all" onClick={() => setShowAllKinds(true)} className="mt-2 mr-4 text-sm font-semibold text-[#2f7d67] underline">{KINDS_SHOW_ALL}</button>
               ) : null}

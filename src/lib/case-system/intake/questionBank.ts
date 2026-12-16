@@ -908,6 +908,36 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     status: "draft",
   },
   {
+    // THE CLAIM NUMBER (round of 15 Dec 2026, B2): asked once, in the owner's words, of the person served with a claim; the
+    // one source of every form's claim-number boxes (caseFile/claimNumber.ts claimNumberOf). Page 1 offers a number read
+    // from an uploaded court paper under it, as a suggestion. No example number: none is invented.
+    id: "sc-claim-number",
+    courtArea: "small-claims",
+    appliesWhen: { field: "claimFiled", op: "equals", value: true },
+    text: "The claim number on the claim you were served with",
+    examples: [],
+    answerType: "short-text",
+    allowUnknown: true,
+    sensitive: false,
+    phase: "substance",
+    reviewedAt: null,
+    status: "draft",
+  },
+  {
+    // The same fact for the person suing, once their claim is issued (B2: every form's claim-number boxes).
+    id: "sc-claim-number-issued",
+    courtArea: "small-claims",
+    appliesWhen: { field: "claimFiled", op: "equals", value: true },
+    text: "The claim number on your issued claim",
+    examples: [],
+    answerType: "short-text",
+    allowUnknown: true,
+    sensitive: false,
+    phase: "substance",
+    reviewedAt: null,
+    status: "draft",
+  },
+  {
     id: "sc-date-defence-filed",
     courtArea: "small-claims",
     appliesWhen: { field: "defenceFiled", op: "equals", value: true },

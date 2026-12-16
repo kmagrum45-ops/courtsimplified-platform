@@ -17,17 +17,16 @@
  */
 import { partyName, type Party } from "../../parties/parties";
 import type { FormMapDefinition } from "../formMap";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { moreThanOneDefendant, onlyAddressOf, onlyDebtorNameBoxes } from "./enforcementBoxes";
 import { ownAddressPhoneBox, ownNameBox } from "./signerBoxes";
 
 const B = "form1[0].page1[0].body[0].";
 const S = `${B}#subform[2].`;
-const CLAIM_NUMBER = "the claim number (court file number)";
 const GARNISHMENT = "the garnishment being ended, from its Notice of Garnishment (Form 20E) or Notice of Renewal of Garnishment (Form 20E.1): its garnishment number, its date, the garnishee it was served on, and the court location that issued it";
 
-const claimNumber = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
+const claimNumber = claimNumberBox();
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
 
 export const FORM_20R: FormMapDefinition = {

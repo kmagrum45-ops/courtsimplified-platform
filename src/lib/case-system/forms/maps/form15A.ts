@@ -16,11 +16,10 @@
  * Pure. States no law.
  */
 import type { FormContext, FormMapDefinition } from "../formMap";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { partyBoxes } from "../partyBoxes";
 
-const CLAIM_NUMBER = "the claim number (court file number)";
 const HEARING = "the date and time of the motion hearing, which the court office gives";
 const ATTENDING = "how the motion hearing is attended (video conference, telephone conference or in person) and its details, which the court office gives";
 const WHICH_PART = "whether the motion is heard (Part A) or made in writing (Part B), and who makes it: the person's own choice";
@@ -28,7 +27,7 @@ const ORDER = "the order the person asks for, chosen and worded by the person";
 const DEPONENT = "who swears or affirms the affidavit: their full name and the municipality and province they live in";
 const AFFIDAVIT = "the facts the person swears or affirms, in numbered paragraphs, in their own words (sworn evidence: never filled from the story)";
 
-const claimNumber = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
+const claimNumber = claimNumberBox();
 const plaintiff = (ctx: FormContext) => ctx.plaintiffs[0];
 const defendant = (ctx: FormContext) => ctx.defendants[0];
 

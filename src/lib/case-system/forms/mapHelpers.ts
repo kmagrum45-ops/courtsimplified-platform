@@ -6,6 +6,30 @@
 import type { BlankBox, BoxEntry, FormContext } from "./formMap";
 import { COURT_OFFICE_QUESTION, courtOfficeOf, smallClaimsOfficeOf } from "../caseFile/courtCity";
 import { FORM_BOX_WHY } from "../copy/formBoxCopy";
+import { CLAIM_NUMBER_ISSUED_QUESTION, CLAIM_NUMBER_QUESTION, claimNumberOf } from "../caseFile/claimNumber";
+import { contextOfFile, factApplies } from "../caseFile/factRegistry";
+
+/**
+ * A Small Claims form's claim-number box (round of 15 Dec 2026, B2: T2's papers showed TEST-SC-26-0822 and no form could
+ * fill it): filled with the claim number the case holds (caseFile/claimNumber.ts claimNumberOf, the one owner; one number
+ * for every form of the case, a defendant's claim's included). The person served is asked first in the fact, so the box's
+ * "add it" link opens their question. "Not sure": blank, to fill by hand. Not asked yet: `notAsked` when the form has its
+ * own reason (Form 1A, which also goes with a claim not yet issued), otherwise "Missing", with the link to page 1.
+ */
+export const claimNumberBox = (notAsked?: string): BoxEntry => ({
+  kind: "fill",
+  fact: `the claim number (caseFile/claimNumber.ts claimNumberOf) | answers["${CLAIM_NUMBER_QUESTION}"] | answers["${CLAIM_NUMBER_ISSUED_QUESTION}"]`,
+  read: (ctx) => claimNumberOf(ctx.file).words || null,
+  missing: { what: "the claim number on the claim", addAt: "story" },
+  blankWhen: (ctx) => {
+    const number = claimNumberOf(ctx.file);
+    if (number.words) return null;
+    if (number.notKnown) return FORM_BOX_WHY.claimNumberNotHeld;
+    // Not asked of this person (nothing filed yet: factRegistry.ts courtFileNumber): no page-1 question to link to.
+    if (!factApplies("courtFileNumber", contextOfFile(ctx.file))) return notAsked ?? FORM_BOX_WHY.claimNumberNotHeld;
+    return notAsked ?? null;
+  },
+});
 
 /** A box left blank on purpose: why, and the fact the case record would need to fill it (if any). */
 export const blank = (why: string, needsFact?: string): BlankBox => ({ kind: "blank", why, ...(needsFact ? { needsFact } : {}) });

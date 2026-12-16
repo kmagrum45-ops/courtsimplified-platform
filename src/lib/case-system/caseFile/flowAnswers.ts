@@ -11,6 +11,7 @@
  */
 import { SLOT_FACTS, type CaseFile } from "./caseFile";
 import { FLOW_QUESTIONS } from "./missingFacts";
+import { claimNumberOf } from "./claimNumber";
 import { AMOUNT_PAID_BY, AMOUNT_PAID_BY_YOU, AMOUNT_PAID_TO_YOU, COURT_OFFICE_TO_FILE, FLOW_ANSWER_LABELS, NOT_KNOWN_YET, UNDERSTOOD_EXTRA_LABELS } from "../copy/flowCopy";
 import { STATED_EXTRAS, extraAnswerId, storyReadOf } from "../flow/storyStated";
 import { sentences } from "../sentences";
@@ -195,6 +196,12 @@ export function flowAnswerLines(record: CaseFile | null | undefined): FlowAnswer
       if (!office.held) return [];
       // Before anything is filed, the office the person will file at (Part 4.6), never "where the claim is filed".
       return [{ fact: question, label: choosesOfficeToFile(contextOfFile(record)) ? COURT_OFFICE_TO_FILE.label : label, words: office.notKnown ? NOT_KNOWN_YET : asLine(office.words), notKnown: office.notKnown }];
+    }
+    // The claim number through its one owner (claimNumber.ts claimNumberOf): each side is asked its own question (B2).
+    if (fact === "courtFileNumber") {
+      const number = claimNumberOf(record);
+      if (!number.held) return [];
+      return [{ fact: number.question, label, words: number.notKnown ? NOT_KNOWN_YET : number.words, notKnown: number.notKnown }];
     }
     const answer = record.answers?.[question];
     const unsure = record.unknownQuestions?.includes(question) ?? false;

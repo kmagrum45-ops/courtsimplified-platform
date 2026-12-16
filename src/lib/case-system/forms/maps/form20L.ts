@@ -15,15 +15,14 @@
  */
 import { partyName, type Party } from "../../parties/parties";
 import type { FormMapDefinition } from "../formMap";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { moreThanOneDefendant, onlyNameOf } from "./enforcementBoxes";
 import { ownNameAddressPhoneBox } from "./signerBoxes";
 
-const CLAIM_NUMBER = "the claim number (court file number)";
 const UNDER = "what the missed payments were under (an order for periodic payment, or a proposal of terms of payment in the Defence, Form 9A) and its date";
 
-const claimNumber = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
+const claimNumber = claimNumberBox();
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
 
 export const FORM_20L: FormMapDefinition = {

@@ -14,14 +14,13 @@
  */
 import { partyName, type Party } from "../../parties/parties";
 import type { FormMapDefinition } from "../formMap";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 
-const CLAIM_NUMBER = "the claim number (court file number)";
 const DEPONENT = "who swears or affirms the affidavit (the plaintiff or the plaintiff's representative): their full name and the municipality and province they live in";
 const WHY_HERE = "which of the three places on the form makes this court's territorial division the right one (sworn evidence: ticked by the person, never filled from the story)";
 
-const claimNumber = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
+const claimNumber = claimNumberBox();
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
 
 export const FORM_11A: FormMapDefinition = {

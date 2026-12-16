@@ -12,6 +12,9 @@
  *  2b. The AI context builder (aiContext/courtOffice.ts) gives the AI the owner's words and city, nothing when none is held.
  *  3a. Every Small Claims form with a court-office box (found by its box names; 10A among them since B1, 15 Dec 2026) fills
  *     the owner's words when the office is held, never "not held", and is blank with its reason when none is.
+ *  3b. THE CLAIM NUMBER (B2, 15 Dec 2026): its owner (caseFile/claimNumber.ts claimNumberOf), page 2's line, every Small
+ *     Claims form with a claim-number box (by box names; not 7A, filed before it has one) filled with the held number and
+ *     blank with a reason for "not sure"; the court-paper reader (never an insurance "claim number"); the exhibit book.
  *  3. The filled Forms 9A and 8A put the owner's words in the court box (never "not held in the case record" while it is
  *     held) and the generated PDF's court location is the owner's words, never the city where the person lives.
  *  4. THE GUARD: every place in app/ or src/ that reads, picks or shows the court office its own way (five shapes, below) is
@@ -41,6 +44,7 @@ import { FORM_8A } from "../../src/lib/case-system/forms/maps/form8A";
 import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
 import { NOT_KNOWN_YET } from "../../src/lib/case-system/copy/flowCopy";
 import { caseContextForAi } from "../../src/lib/case-system/caseFile/aiContext";
+import { CLAIM_NUMBER_ISSUED_QUESTION, CLAIM_NUMBER_QUESTION, claimNumberIn, claimNumberOf } from "../../src/lib/case-system/caseFile/claimNumber";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -102,6 +106,41 @@ for (const map of officeMaps) {
   if (!name.length || !name.every((box) => box.state === "filled" && box.value === "Ottawa") || held.some((box) => box.state === "blank" && /not (?:held|chosen)/i.test(box.why)) || !none.every((box) => box.state === "blank" && box.why.trim().length > 0)) notOwned.push(`${map.number}: ${JSON.stringify(held.map((box) => [box.box, box.state, "value" in box ? box.value : "why" in box ? box.why : box.what]))}`);
 }
 check(`every Small Claims form with a court-office box (${officeMaps.length}) fills the owner's words when the office is held, never "not held", and is blank with its reason when none is`, notOwned.length === 0 && officeMaps.some((map) => map.number === "10A") && officeMaps.length >= 20, notOwned.join("\n      "));
+
+// 3b. THE CLAIM NUMBER (round of 15 Dec 2026, B2: T2's papers showed TEST-SC-26-0822 and no form could fill it). The owner
+// (caseFile/claimNumber.ts claimNumberOf): either side's answer; "not sure" not known; nothing when not asked.
+const NUMBER = "TEST-SC-26-0822";
+const numbered = claimNumberOf(fileOf({ [CLAIM_NUMBER_QUESTION]: ` ${NUMBER} ` }));
+check("the claim number: the person served's answer is held, in their words", numbered.held && !numbered.notKnown && numbered.words === NUMBER && numbered.question === CLAIM_NUMBER_QUESTION, JSON.stringify(numbered));
+const issued = claimNumberOf(fileOf({ [CLAIM_NUMBER_ISSUED_QUESTION]: NUMBER }));
+check("the claim number: the person suing's answer is held, under their own question", issued.words === NUMBER && issued.question === CLAIM_NUMBER_ISSUED_QUESTION, JSON.stringify(issued));
+const numberUnsure = [fileOf({}, [CLAIM_NUMBER_QUESTION]), fileOf({ [CLAIM_NUMBER_QUESTION]: "I don't know" })].map(claimNumberOf);
+check("the claim number: \"not sure\" is held, not known, with no words", numberUnsure.every((n) => n.held && n.notKnown && !n.words), JSON.stringify(numberUnsure));
+check("the claim number: no answer is not held", !claimNumberOf(fileOf({})).held && !claimNumberOf(null).held);
+const numberLine = flowAnswerLines(fileOf({ [CLAIM_NUMBER_QUESTION]: NUMBER })).find((line) => line.fact === CLAIM_NUMBER_QUESTION);
+check("the claim number: page 2's line shows the owner's words under its label", numberLine?.words === NUMBER && numberLine.label === "Claim number", JSON.stringify(numberLine));
+// Every Small Claims form with a claim-number box, found by its box names (a new map is checked too). Form 7A is filed before
+// the clerk gives a number (O. Reg. 258/98, as the published stage answers quote it), so its boxes stay "For the court office".
+const NUMBER_BOX = /claim\s*number|claimNumber\[0\]|claim no\b/i;
+const numberMaps = FORM_MAPS.filter((map) => map.court === "small-claims" && map.number !== "7A" && fillForm(map, formContextOf(checkpointOf({}))).some((box) => NUMBER_BOX.test(box.box)));
+const numberNotOwned: string[] = [];
+for (const map of numberMaps) {
+  const boxes = (answers: Record<string, string>, unknowns: string[] = []) => fillForm(map, formContextOf(checkpointOf(answers, unknowns))).filter((box) => NUMBER_BOX.test(box.box));
+  const held = boxes({ [CLAIM_NUMBER_QUESTION]: NUMBER });
+  const notSure = boxes({}, [CLAIM_NUMBER_QUESTION]);
+  if (!held.length || !held.every((box) => box.state === "filled" && box.value === NUMBER)) numberNotOwned.push(`${map.number} held: ${JSON.stringify(held.map((box) => [box.box, box.state, "value" in box ? box.value : "why" in box ? box.why : box.what]))}`);
+  if (!notSure.every((box) => box.state === "blank" && box.why.trim().length > 0)) numberNotOwned.push(`${map.number} not sure: ${JSON.stringify(notSure.map((box) => [box.box, box.state]))}`);
+}
+check(`every Small Claims form with a claim-number box (${numberMaps.length}) fills the case's claim number when it is held, and is blank with a reason when the person is not sure`, numberNotOwned.length === 0 && ["9A", "10A", "13A", "14A", "8A"].every((form) => numberMaps.some((map) => map.number === form)) && numberMaps.length >= 25, numberNotOwned.join("\n      "));
+// The reader of a court paper's own words (a suggestion on page 1 only): a court paper's "Claim No." line; never an insurance
+// letter's "claim number"; each number once.
+const fromClaim = claimNumberIn(`ONTARIO Superior Court of Justice  Plaintiff's Claim  Form 7A  Claim No. ${NUMBER}  London Small Claims Court ... Claim No. ${NUMBER}`);
+check("the claim number read from a court paper's own words, once, with the words it was read from", fromClaim.length === 1 && fromClaim[0].value === NUMBER && fromClaim[0].words === `Claim No. ${NUMBER}`, JSON.stringify(fromClaim));
+check("a court paper by its saved type is read too", claimNumberIn(`Claim Number: ${NUMBER}`, "court-notice")[0]?.value === NUMBER);
+check("an insurance letter's claim number is never offered", claimNumberIn("Northbridge Insurance. Your claim number 88-12345 is being reviewed.", "insurance-document").length === 0 && claimNumberIn("Your claim number 88-12345").length === 0);
+// The exhibit book's cover reads the owner for a Small Claims case (its "Court File No." line).
+const exhibitRoute = fs.readFileSync(path.join(process.cwd(), "app/api/workspace/exhibit-book/route.ts"), "utf8");
+check("the exhibit book's cover reads the claim number's owner for a Small Claims case", /claimNumberOf\(held\)\.words/.test(exhibitRoute));
 for (const map of [FORM_9A, FORM_8A]) {
   const boxes = (answers: Record<string, string>, unknowns: string[] = []) => fillForm(map, formContextOf(checkpointOf(answers, unknowns)));
   const held = boxes({ [COURT_OFFICE_QUESTION]: "Ottawa" }).find((box) => box.box === "Small Claims Court");

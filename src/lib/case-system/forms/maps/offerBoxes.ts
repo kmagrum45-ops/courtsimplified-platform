@@ -14,12 +14,11 @@
  */
 import { partyName, type Party } from "../../parties/parties";
 import type { BoxEntry } from "../formMap";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { ownNameBox, ownAddressPhoneBox, signerBlank } from "./signerBoxes";
 
 export const OFFER_P = "form1[0].page1[0].body[0].";
-const CLAIM_NUMBER = "the claim number (court file number)";
 const REPRESENTED = "the party or parties the representative acts for, if a representative signs";
 
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
@@ -28,7 +27,7 @@ const names = (parties: readonly Party[]): string | null => { const all = partie
 export function offerHeadingBoxes(representativeTick: string): Record<string, BoxEntry> {
   const P = OFFER_P;
   return {
-    [`${P}sub[0].ClimeNumber[0].claimNumber[0]`]: blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER),
+    [`${P}sub[0].ClimeNumber[0].claimNumber[0]`]: claimNumberBox(),
     [`${P}sub[0].Address[0].smallClaims[0]`]: courtOfficeNameBox(FORM_BOX_WHY.courtOfficeNotHeld),
     ...courtOfficeDetailBoxes(`${P}sub[0].Address[0].address[0].address1[0]`, `${P}sub[0].Address[0].phoneNumber[0]`, FORM_BOX_WHY.courtOfficeNotHeld),
     [`${P}Between[0].plaintiff[0]`]: { kind: "fill", fact: "plaintiffs[*] names", read: (ctx) => names(ctx.plaintiffs), missing: { what: "the name of each plaintiff", addAt: "parties" } },

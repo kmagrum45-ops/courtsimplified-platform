@@ -15,16 +15,15 @@
  */
 import { partyName, type Party } from "../../parties/parties";
 import type { FormMapDefinition } from "../formMap";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { ownNameBox, partyBlank } from "./signerBoxes";
 
-const CLAIM_NUMBER = "the claim number (court file number)";
 const WITNESS = "the witness to be summoned: their name";
 const TRIAL = "the trial's date and time, and whether it is by videoconference or in person, with the videoconference details or the court's address (from the notice of trial)";
 const DOCUMENTS = "the documents or other things the witness must bring to the trial, each identified and described";
 
-const claimNumber = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
+const claimNumber = claimNumberBox();
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
 
 export const FORM_18A: FormMapDefinition = {

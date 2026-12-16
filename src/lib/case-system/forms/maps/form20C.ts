@@ -16,18 +16,17 @@
  * Pure. States no law.
  */
 import type { FormMapDefinition } from "../formMap";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { creditorBoxes, morePlaintiffsTick, onlyDebtorBoxes, onlyDebtorNameBoxes, onlyNameOf } from "./enforcementBoxes";
 
-const CLAIM_NUMBER = "the claim number (court file number)";
 const ORDER = "the order being enforced: the date it was made";
 const BAILIFF = "the Small Claims Court location whose bailiff the writ is directed to";
 const THIRD_NAME = "the debtor's third name, if they have one";
 const MORE_DEBTORS = "any other debtor, and any other names the debtor is known by, listed on Form 1A.1";
 const SUMS = "the sums: the amount of the judgment (debt and pre-judgment interest), costs to date of judgment, payments received from the debtor after judgment, the post-judgment interest rate and the date it runs from, and costs incurred after judgment (including the cost of issuing the writ)";
 
-const claimNumber = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
+const claimNumber = claimNumberBox();
 
 export const FORM_20C: FormMapDefinition = {
   id: "small-claims/20C",

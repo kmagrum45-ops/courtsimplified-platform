@@ -18,12 +18,11 @@
  * Pure. States no law.
  */
 import type { FormContext, FormMapDefinition } from "../formMap";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { ownNameBox, partyBlank } from "./signerBoxes";
 import { partyBoxes } from "../partyBoxes";
 
-const CLAIM_NUMBER = "the claim number (court file number)";
 const STATEMENTS = "the three statements, each ticked only if true: each party has received a copy of the form; no party that would be affected by the order is under disability; all parties, including any to be added, deleted or substituted, have signed and consented";
 const ORDERS = "which order or orders all parties consent to (each ticked by the parties)";
 const DEFAULT_SET_ASIDE = "for setting aside a noting in default or a default judgment: the name of each defendant it is set aside for";
@@ -34,7 +33,7 @@ const COSTS = "for costs: the amount, and the party or parties paying and paid";
 const BEFORE_TRIAL = "for an order asked for when the originally scheduled trial date is less than 30 days away: which claim or defence is amended and the date it was issued or filed, or which party is added, deleted or substituted and in which claim";
 const CONSENTING = "each consenting party's name, the date and their signature, and a witness's name and signature";
 
-const claimNumber = blank(FORM_BOX_WHY.claimNumberNotHeld, CLAIM_NUMBER);
+const claimNumber = claimNumberBox();
 const plaintiff = (ctx: FormContext) => ctx.plaintiffs[0];
 const defendant = (ctx: FormContext) => ctx.defendants[0];
 
