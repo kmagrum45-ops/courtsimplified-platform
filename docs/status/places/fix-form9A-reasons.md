@@ -64,3 +64,10 @@ for why she disagrees.
 - grep the words on screen and on the form: `Reasons for disagreeing`, `disagree with all or part`, `disagreeInYourWords`,
   `What do I do now`.
 - Read Form 9A's official text (docs/sources/forms/scr-9a-aug22-en-fil.pdf, pages 2 and 3).
+
+## Also in this PR: the claim-number question's approved words (site owner, 15 Dec 2026)
+
+- src/lib/case-system/intake/questionBank.ts:932, `sc-claim-number-issued` (the person suing): "The claim number on your
+  issued claim (the court gives it when it issues your claim)", the owner's approved form. The question is shown from the
+  question bank only (CaseQuestions.tsx reads `text`); grep of the old words in app/, src/, scripts/, tests/ and docs/
+  found no other copy.
