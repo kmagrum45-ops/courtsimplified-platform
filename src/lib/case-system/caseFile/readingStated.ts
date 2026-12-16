@@ -426,6 +426,18 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
   return words.some((word) => inQuote.has(word));
 }
 
+/**
+ * The rules the reading's dated events are held to (round of 15 Dec 2026, C4; caseFile/storyEvents.ts), the same as its
+ * facts': a date is a day its quote writes or within a month of a day the story writes, or a month the story writes; a quote
+ * is the story's own words; a label shares a word or a figure with its quote, as a words fact does.
+ */
+export const eventDateRead = (value: string, quote: string, story: string): boolean => valueInQuote("date", value, quote, story, false);
+export const quoteInStory = (quote: string, story: string): boolean => quote.trim().split(/\s+/).length >= 3 && normal(story).includes(normal(quote));
+export function sharesWordWith(words: string, quote: string): boolean {
+  const inQuote = new Set(contentWords(quote));
+  return contentWords(words).some((word) => inQuote.has(word));
+}
+
 /** Each entry the reading returned, checked against the story; the first kept entry of a fact is the fact's. */
 
 /** The value a kept entry is held as: a words fact as the story writes it when it does, else in the reading's own words. */

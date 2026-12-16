@@ -26,7 +26,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Locator, type Page, type Request, type TestInfo } from "@playwright/test";
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
-import { todayInOntario } from "../../../src/lib/case-system/dates";
+import { formatForCourt, formatForPerson, todayInOntario } from "../../../src/lib/case-system/dates";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser } from "../harness/realTestSession";
 import { autoAnswerSituation, HOME_NOTICE_BY_SPEC, startAnswersOf } from "../harness/situation";
@@ -275,6 +275,22 @@ async function fillOwnDetails(page: Page, run: Run) {
  * "make sure all your checks can see what a user can see"; sixteen presses here swallowed every failure).
  */
 const PRESS_WAIT_MS = 45_000;
+/** (C4) The day each owner story's "What happened, in order" must list (round of 15 Dec 2026): T1's transmission failure, T2's conference. */
+function storyEventDayOf(id: string): string {
+  return id === "T1" ? "2026-09-05" : id === "T2" ? "2027-02-09" : "";
+}
+
+/** (C4) Page 2's "What happened, in order": the day is listed, and every event is added (as the person would) and shown added. */
+async function addStoryEvents(run: Run, page: Page, day: string): Promise<string[]> {
+  const section = page.getByTestId("story-events").first();
+  if (!(await section.waitFor({ timeout: 30_000 }).then(() => true).catch(() => false))) return ['page 2 shows no "What happened, in order"'];
+  const dates = await section.getByTestId("story-event").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-date") ?? ""));
+  const problems = dates.includes(day) ? [] : [`no event on ${day} (listed: ${dates.join(", ") || "none"})`];
+  if (!(await press(run, section.getByTestId("story-events-add-all")))) await press(run, section.getByTestId("story-event-add").first());
+  await expect.poll(() => section.getByTestId("story-event-add").count(), { timeout: 30_000, intervals: [1_000] }).toBe(0).catch(() => problems.push("an event was still not added after 30 seconds"));
+  return problems;
+}
+
 async function press(run: Run, target: Locator): Promise<boolean> {
   if (!(await target.isVisible().catch(() => false))) return false;
   // Waits up to PRESS_WAIT_MS (45 s; owner round 4, 6 Dec 2026) so a slow reading under load is not scored as a failed press, and records
@@ -700,6 +716,9 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     run.add(together.step, PAGE_TWO, "(i) kept", keptProblems(run.given.filter((g) => g.where === "typed" || g.where === "chat-yes"), together.text));
     run.add(together.step, PAGE_TWO, "(i) every answer on its line", answersShownProblems(run.given, together.lines, true));
     run.add(together.step, PAGE_TWO, "(one fact per line) the other party's address on its own line", await addressOwnLineProblems(page));
+    // (C4) What happened, in order (site owner's design, 15 Dec 2026): page 2 lists the story's dated events the checked
+    // reading kept; the person adds them; the Timeline and the Chronology show them (below).
+    if (storyEventDayOf(id)) run.add(together.step, PAGE_TWO, "(C4) the story's dated events are offered and added", await addStoryEvents(run, page, storyEventDayOf(id)));
   }
   const pageTwoFacts = v2 ? await practicalFacts(page) : { forms: [], fees: [] };
   // (fee) Page 2's fee lines, for the same-fee-on-every-page row after the Forms page (site owner, 15 Dec 2026).
@@ -908,6 +927,13 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // (D) The Timeline's Deadlines and the dashboard's card for this case, then one deadline on every page (round of 10 Dec
   // 2026, 1.1: T1's Timeline said "No deadlines can be worked out yet" under a header giving August 15, 2028).
   await page.goto(`/cases/${caseId}/timeline`);
+  // (C4) The story's events added on page 2 are in "What you have recorded" (T1: September 5).
+  if (v2 && storyEventDayOf(id)) {
+    const shown = formatForPerson(storyEventDayOf(id));
+    await page.getByTestId("recorded-event").filter({ hasText: shown }).first().waitFor({ timeout: 30_000 }).catch(() => {});
+    const recorded = await page.getByTestId("recorded-event").allInnerTexts().catch(() => [] as string[]);
+    run.add(caseFile.step, "Timeline", "(C4) the story's events are on the Timeline", recorded.some((row) => row.includes(shown)) ? [] : [`"What you have recorded" has nothing on ${shown} (${recorded.map((row) => row.replace(/\s+/g, " ").slice(0, 80)).join(" | ") || "empty"})`]);
+  }
   await page.getByRole("button", { name: "Deadlines", exact: true }).click({ timeout: 30_000 }).catch(() => {});
   // Its answer, whichever it is: counted deadlines, the "If … is right" line, or the empty line (shown only once loaded).
   await page.locator('[data-testid="timeline-deadline"], [data-testid="timeline-no-deadlines"], [data-testid="if-right-deadline"]').first().waitFor({ timeout: 30_000 }).catch(() => {});
@@ -978,6 +1004,11 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
       if (/\.(pdf|jpe?g|png|heic|docx?)\b/i.test(all)) fromRecord.push(`${title}: a file name ("${all.match(/[^\s]+\.(pdf|jpe?g|png|heic|docx?)\b/i)?.[0]}")`);
       const empty = part.text.split("\n").find((line) => /^[A-Z][^:]{2,40}:\s*$/.test(line.trim()));
       if (empty) fromRecord.push(`${title}: a line with nothing after its label ("${empty.trim()}")`);
+    }
+    if (/^Chronology$/i.test(title) && storyEventDayOf(run.journey.id)) {
+      // (C4) The story's events added on page 2 are in the Chronology, on their day in the court's words (no weekday).
+      const day = formatForCourt(storyEventDayOf(run.journey.id));
+      if (!parts.some((part) => part.heading.includes(day))) fromRecord.push(`Chronology: nothing on ${day} (C4)`);
     }
     if (/^Chronology$/i.test(title)) {
       const said = Number(words.match(/(\d+) items?\b/)?.[1] ?? NaN);

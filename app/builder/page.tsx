@@ -70,6 +70,7 @@ import EvidenceUploadCard from "./_components/EvidenceUploadCard";
 import ScopePreviewNotice from "./_components/ScopePreviewNotice";
 import ProcedureAuthorityDisplay from "./_components/ProcedureAuthorityDisplay";
 import EventCandidateSurface from "./_components/EventCandidateSurface";
+import StoryEvents from "./_flow/StoryEvents";
 import { buildDerivedFrom } from "../../src/lib/case-system/events/caseAnalysisFreshness";
 import { filingFactsFromDocuments } from "../../src/lib/case-system/intelligence/answeredQuestions";
 import type { CaseEventRow } from "../../src/lib/case-system/events/caseEventAdapter";
@@ -2003,6 +2004,8 @@ function BuilderPageContent() {
               <section data-testid="sc-results" className="space-y-6">
                 <TogetherHeading>{PAGE_HEADINGS.together}</TogetherHeading>
                 <WhatWeHave />
+                {/* The story's dated events, offered once to add to the case's events list (C4; owner's design, 15 Dec 2026). */}
+                <StoryEvents courtPath={courtPath} />
                 <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.next}</h3>
                 {/* Every deadline still to come, soonest first, from the saved case, as the Overview lists them (owner, 16 Dec 2026,
                     part of C1: never the dates typed on this visit). */}

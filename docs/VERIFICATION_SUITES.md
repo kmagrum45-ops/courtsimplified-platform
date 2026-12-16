@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-385 documented, 26 without a header.
+386 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -338,6 +338,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:story-basis` | **One record of which story version each story-derived answer was based on.**<br>What it checks (storyBasis.ts): an answer is tagged with the story version it was stored under; when the story changes, every older answer is stale in all three areas (Small Claims, civil, family): emptied in the view screens read, never shown as current, and  |
 | `npm run test:story-data-registry` | **Every place that stores data is listed, with where it stands when the story changes.**<br>What it checks (storyDataRegistry.ts, intakeStorageKeys.ts, storyDataScan.ts): - every intake section the code uses, every master_result key it writes and every table it writes is in the registry with one class, and every listed one is still used (an unused li |
 | `npm run test:story-date-never-replaces` | **A DATE THE STEP PAGE KEPT FROM THE STORY NEVER REPLACES THE PERSON'S ANSWER, THEIR ROUGH TIME OR THEIR "NOT SURE"**<br>(Chrome check of production c38e69fd, B2; site owner's decision, 9 Nov 2026). |
+| `npm run test:story-events` | **WHAT HAPPENED, IN ORDER: THE STORY'S DATED EVENTS (round of 15 Dec 2026, C4; caseFile/storyEvents.ts).**<br>What it asserts, with no browser, model, database or network: 1. checkedEvents keeps an event only when its quote is the story's own words, its date is written in or worked out from the quote (a year-less "September 20" or "in July" with the year the story wri |
 | `npm run test:story-fact` | **THE STORY IS A FACT OF THE CASE FILE (founder, 1 Nov; Chrome check of #536, round 2, item 2).**<br>In the Small Claims chat, after "Use the suggestion: <kind>", the chat showed its story box ("Tell us what happened in your own words...") with a Send box although the story had been sent, and no "Got it" for the kind. Cause (triage, read from the code): the c |
 | `npm run test:story-facts` | **EACH FACT THE STORY GIVES, IN PLAIN WORDS (Charter re-test, 27 Oct, root cause 1).**<br>Checks, as properties, on the six cases Chrome re-tested (messy pack cases 11, 14, 16, 19 and 20, and the Charter claim), through the readers "What we have so far" and the questions use (caseFile/storyFacts.ts, storyLines.ts, storyAnswers.ts childrenFromStory) |
 | `npm run test:story-fit` | **STORY FIT: ONLY THE LIBRARY ITEMS THAT FIT THE STORY (site owner, 14 Dec 2026, round 3.5; places list**<br>docs/status/places/fix-story-fit.md). No AI here: the model call is replaced by fixed answers. |

@@ -124,6 +124,12 @@ export type CaseUnderstanding = {
   /** The ids of the fact list the story does not state, or states unclearly: page 1 asks them (design step 5). */
   missing?: string[];
   /**
+   * What happened, each dated thing the story tells, with a short label and the story's own words (site owner, 15 Dec
+   * 2026, C4). Nothing is taken on the model's word: caseFile/storyEvents.ts checkedEvents keeps an event only when its
+   * quote is in the story and its date is written in, or worked out from, the quote; page 2 offers the kept ones once.
+   */
+  events?: { date: string; label: string; quote: string }[];
+  /**
    * The entries of the site's checked law list (docs/law-map/small-claims.json) that apply to this person now, best first
    * (site owner, 2 Dec 2026: "The AI picks advice by id"). Ids only: page 2 shows each entry's own reviewed words, after
    * results/lawAdvice.ts checkedAdvice checks them against the stage map, the deadline engine and the fee list. None when
@@ -180,6 +186,8 @@ export type UnderstandInput = {
 
 const MAX_QUESTIONS = 4;
 const MAX_FACTS = 10;
+/** The most dated events the reading returns (each checked against the story before it is offered: storyEvents.ts). */
+export const MAX_EVENTS = 20;
 /** A fact row the reading labels for the person's side ("Your side", "Role"): dropped at parse, the side is `side` / `suggestedSide`. */
 const SIDE_LABEL = /^\s*(?:your|their|the person'?s)?\s*(?:side|role|position)\s*:?\s*$/i;
 const MAX_POINTS = 12;
@@ -214,6 +222,7 @@ Return JSON:
  "kinds": [string],
  "stated": [{"fact": string, "value": string, "quote": string}],
  "missing": [string],
+ "events": [{"date": string, "label": string, "quote": string}],
  "advice": [string],
  "gaps": [string],
  "points": [{"text": string, "cites": [string]}]
@@ -249,6 +258,8 @@ kinds: when the main matter is in the Small Claims Court, the ids of up to ${MAX
 stated: every fact from the site's fact list in the message that the story gives, read as a careful person reading it would understand it: what it says outright, and what it plainly means (an amount still owed worked out from the figures it gives; a date fixed by "the day before" or "last Tuesday" from the dates it gives and today's date; what the person wants when they say they are owed money and not paid). "fact" is its id from that list, "value" its value in plain words, and "quote" the exact words of the story it comes from, copied word for word (a whole sentence or clause), so the person can see where it came from. Never a fact the story does not support. For a yes/no fact, value is "Yes" or "No". For an amount, the figure (for example "4000"). For a date, YYYY-MM-DD when the day can be known, otherwise the month and year. Use [] when the story gives none.
 
 missing: the ids from the site's fact list that matter to this person's matter and that the story does not state, or states unclearly (for example, two amounts and it is not clear which one is claimed, or a date that could be either of two events). A fact you put in "stated" is not also in "missing" unless what the story says about it is unclear. Only ids from that list.
+
+events: each thing that happened in the story on a day or in a month the story gives or plainly fixes, in the order it happened, at most ${MAX_EVENTS}: what was agreed, paid, done, sent, received, served or filed, and any day set for something still to come. "date" is YYYY-MM-DD when the day can be known (a date fixed by "the day before" or "last Tuesday" from the dates it gives and today's date), otherwise the month and year as YYYY-MM. "label" is 2 to 8 plain words saying what happened, in the story's words where it can ("Contract signed", "Deposit of $2,000 paid", "Work stopped"), never a word about law, fault or what it means. "quote" is the exact words of the story it comes from, copied word for word. One event per thing that happened. Use [] when the story dates nothing.
 
 advice: when the main matter is in the Small Claims Court, the ids of up to ${MAX_ADVICE} entries from the site's checked law list in the message that apply to THIS person now (what they must show, the limits and time limits that apply to them, the options the law gives them, a step people miss), most important first. Choose only ids from that list, and only entries their facts actually raise. You write nothing for them: the site shows each entry's own checked words. Use [] for any other court, or when none applies.
 
@@ -383,6 +394,7 @@ export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
   const step = validStep(str(record.step, 160), allMatters[0].court);
   const kinds = validKinds(record.kinds, allMatters[0].court);
   const stated = statedEntries(record.stated);
+  const events = eventEntries(record.events);
   const missing = Array.isArray(record.missing) ? [...new Set(record.missing.filter((id): id is string => typeof id === "string"))].slice(0, 30) : [];
   const advice = validAdvice(record.advice, allMatters[0].court);
   const gaps = Array.isArray(record.gaps) ? record.gaps.filter((gap): gap is string => typeof gap === "string" && gap.trim().length > 0).map((gap) => gap.trim().slice(0, 200)).slice(0, 8) : [];
@@ -404,6 +416,7 @@ export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
       kinds,
       stated,
       missing,
+      ...(events.length ? { events } : {}),
       advice,
       gaps,
       regime: null,
@@ -473,6 +486,15 @@ export function statedEntries(stated: unknown): { fact: string; value: string; q
     return typeof fact === "string" && typeof value === "string" && typeof quote === "string" ? [{ fact: fact.slice(0, 60), value: value.slice(0, 400), quote: quote.slice(0, 600) }] : [];
   });
   return all.slice(0, 30);
+}
+
+/** The reading's events as it wrote them: strings only, at most MAX_EVENTS, each checked on page 2 (caseFile/storyEvents.ts). Pure. */
+export function eventEntries(events: unknown): { date: string; label: string; quote: string }[] {
+  if (!Array.isArray(events)) return [];
+  return events.flatMap((entry) => {
+    const { date, label, quote } = (entry ?? {}) as Record<string, unknown>;
+    return typeof date === "string" && typeof label === "string" && typeof quote === "string" ? [{ date: date.trim().slice(0, 20), label: label.trim().slice(0, 120), quote: quote.trim().slice(0, 600) }] : [];
+  }).slice(0, MAX_EVENTS);
 }
 
 /** The reading's law-list ids kept: ids the Small Claims law map holds, once each, at most MAX_ADVICE; none for another
