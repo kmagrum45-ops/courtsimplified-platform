@@ -153,8 +153,12 @@ for (const story of STORIES) {
         // `home.continuedWith`): without it the claim-number question was never drawn (runs 49699806118, 49699810366).
         // Stand-in: written here as Continue writes it; the journeys run presses the real Continue.
         ...(story.claimPaper ? { home: { continuedWith: story.story } } : {}),
+        // (B6) Her own claim was answered on page 1 on an earlier visit: page 1 keeps that list with the case (flow.pageOneAnswered below,
+        // CaseQuestions.tsx), so the question shows again with its answer and Stoneline's boxes under it. Without it, an answered
+        // question is not listed and the boxes never show (live runs 49726879182 and 49726882124). Stand-in: the earlier answer
+        // is seeded; the phone and email are typed and saved through the page.
         ...(story.kind || story.courtOffice || story.disagree || story.ownClaimAgainst ? { builder: { initialAnswers: { ...(story.kind ? { "sc-orient-dispute-category": story.kind } : {}), ...(story.courtOffice ? { "sc-court-office": story.courtOffice } : {}), ...(story.disagree ? { "sc-defendant-response-facts": story.disagree } : {}), ...(story.ownClaimAgainst ? { [OWN_CLAIM_ANSWER]: "Yes", [OWN_CLAIM_AGAINST]: ownClaimChoice("someone-else"), [`${OWN_CLAIM_PARTY_ID}kind`]: "company", [`${OWN_CLAIM_PARTY_ID}companyName`]: story.ownClaimAgainst.name } : {}) } } } : {}),
-        flow: { elementStates: { [story.element.id]: { elementId: story.element.id, elementName: story.element.name, state: "not-yet" } } },
+        flow: { elementStates: { [story.element.id]: { elementId: story.element.id, elementName: story.element.name, state: "not-yet" } }, ...(story.ownClaimAgainst ? { pageOneAnswered: [OWN_CLAIM_AGAINST] } : {}) },
       };
       const { error } = await admin.from("cases").insert({
         id: caseId, user_id: userId, court_path: "small-claims", title: `Evidence live ${story.id}`, status: "active", current_stage: sued ? "responding" : "starting-case",
