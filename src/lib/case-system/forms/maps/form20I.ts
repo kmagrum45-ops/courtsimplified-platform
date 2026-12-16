@@ -42,9 +42,7 @@ const notForCompany = (ctx: FormContext): string | null => partyBlank(ctx) ?? (y
 const SECTIONS: Readonly<Record<string, string>> = {
   "form1[0].page1[0].body[0].page1[0].monthlyInc[0].emp1[0]": "MONTHLY INCOME (1 of 2)",
   "form1[0].page1[0].body[0].page1[0].monthlyInc[0].emp2[0]": "MONTHLY INCOME (2 of 2)",
-  "form1[0].page1[0].body[0].page1[0].monthlyInc[0].amt1[9]": "MONTHLY INCOME — Maintenance (if any)",
   "form1[0].page1[0].body[0].page1[0].monthlyInc[0].amt1[10]": "MONTHLY INCOME",
-  "form1[0].page1[0].body[0].page1[0].monthlyInc[0].sub[0].amt1[0]": "MONTHLY INCOME — Monthly income of other adult household members",
   "form1[0].page1[0].body[0].page2[0].debtsAssets[0].monthlydebts[0].creditPymt1[0]": "MONTHLY DEBTS (1 of 3)",
   "form1[0].page1[0].body[0].page2[0].debtsAssets[0].monthlydebts[0].amt1[0]": "MONTHLY DEBTS (1 of 3)",
   "form1[0].page1[0].body[0].page2[0].debtsAssets[0].monthlydebts[0].creditPymt2[0]": "MONTHLY DEBTS (2 of 3)",
