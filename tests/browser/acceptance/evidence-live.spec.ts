@@ -14,7 +14,9 @@
  *     file name, never "Nothing listed yet";
  *   - the Case file page: each document by its label with the item it is linked to, never a file name;
  *   - (A4, T2, whose case holds a kind) page 2: a point she may raise, whose document picker names each document as
- *     "Exhibit N: <label>", never a file name; one is linked with the page's own control and still shown after a reload.
+ *     "Exhibit N: <label>", never a file name; one is linked with the page's own control and still shown after a reload;
+ *   - (B2, T2) her claim uploaded on its own: page 1's claim-number question offers its number from it, "Use this" saves it,
+ *     and Forms 9A and 13A (and 10A when offered) show it in every claim-number box.
  *
  * Stand-ins (feedback: real save path in tests): the details are saved by the documents route (PATCH /api/workspace/documents,
  * the one write the Edit form and Confirm make) with the person's own session, not by typing in the form; the link to a
@@ -30,7 +32,8 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
-import { pageTwoHref } from "../../../src/lib/case-system/flow/pageAddress";
+import { pageOneHref, pageTwoHref } from "../../../src/lib/case-system/flow/pageAddress";
+import { CLAIM_NUMBER_QUESTION } from "../../../src/lib/case-system/caseFile/claimNumber";
 import { deleteHarnessUser, refuseProduction } from "../harness/realTestSession";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
@@ -66,6 +69,9 @@ type Story = {
   covered: RegExp;
   draft: string;
   draftSection: string;
+  /** (B2) A court paper with the claim number, uploaded on its own after the evidence checks: page 1 offers its number, and the
+   *  forms fill it once used. */
+  claimPaper?: { name: string; line: string; number: string };
   /** The kind of claim the case holds (A4: page 2's points to raise and their document picker), when the story has one. */
   kind?: string;
 };
@@ -95,6 +101,7 @@ const STORIES: Story[] = [
     draft: "Your story",
     draftSection: "What you have to show it",
     kind: "sc-claim-contractor-poor-or-incomplete-work",
+    claimPaper: { name: "TEST-C1-plaintiffs-claim.pdf", line: "ONTARIO Superior Court of Justice. Plaintiff's Claim, Form 7A. Claim No. TEST-SC-26-0822. London Small Claims Court.", number: "TEST-SC-26-0822" },
   },
 ];
 
@@ -271,6 +278,51 @@ for (const story of STORIES) {
           const linked = flat(await page.getByTestId("results-raise").first().getByTestId("results-element-linked").innerText({ timeout: 90_000 }).catch(() => ""));
           seen["Linked after a reload"] = linked;
           if (!story.docs.some((doc) => linked.includes(doc.label))) failed.push(`after a reload the point shows no linked document by its label ("${linked}")`);
+        }
+      }
+
+      // (B2) The claim number (round of 15 Dec 2026: T2's papers showed TEST-SC-26-0822 and no form could fill it). Her claim
+      // is uploaded on the Documents tab as a person does; page 1's claim-number question offers its number from it; "Use this"
+      // saves it through the page's own save; then the forms she files show it in their claim-number boxes.
+      if (story.claimPaper) {
+        const paper = story.claimPaper;
+        await page.goto(`/cases/${caseId}/documents`);
+        await passNotice(page);
+        const upload = page.getByTestId("evidence-upload");
+        await upload.waitFor({ state: "visible", timeout: 90_000 });
+        await upload.locator('input[type="file"]').first().setInputFiles([{ name: paper.name, mimeType: "application/pdf", buffer: await pdfWith(paper.line) }]);
+        const row = upload.locator("li", { hasText: paper.name });
+        await expect(row).toBeVisible({ timeout: 120_000 }).catch(() => {});
+        await expect(row).not.toContainText("uploading", { timeout: 120_000 }).catch(() => {});
+        await page.goto(pageOneHref({ caseId, flowId: null }, CLAIM_NUMBER_QUESTION));
+        await passNotice(page);
+        const offer = page.locator(`[data-testid="flow-claim-number-suggestion"][data-value="${paper.number}"]`).first();
+        let offered = await offer.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false);
+        if (!offered) { await page.reload(); await passNotice(page); offered = await offer.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false); }
+        seen["Claim number offered on page 1"] = offered ? flat(await offer.innerText().catch(() => "")) : "none";
+        await page.screenshot({ path: `${outDir}/evidence-${story.id}-claim-number.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+        if (!offered) failed.push(`page 1 does not offer the claim number ${paper.number} from the uploaded claim`);
+        else {
+          if (/\.pdf/i.test(seen["Claim number offered on page 1"])) failed.push("the claim-number suggestion names a file");
+          await offer.getByTestId("flow-claim-number-use").click();
+          await expect(page.getByTestId(`flow-answer-${CLAIM_NUMBER_QUESTION}`)).toHaveValue(paper.number, { timeout: 30_000 }).catch(() => failed.push("\"Use this\" did not put the number in the box"));
+          await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+          // The forms she files, opened on the Forms tab as a person opens them; 10A only when it is offered (her own claim).
+          await page.goto(`/cases/${caseId}/forms`);
+          await passNotice(page);
+          const shown: string[] = [];
+          for (const form of ["9A", "13A", "10A"]) {
+            const button = page.locator(`[data-testid="fill-from-case"][data-form="small-claims/${form}"] [data-testid="fill-from-case-button"]:visible`).first();
+            if (!(await button.waitFor({ state: "visible", timeout: form === "9A" ? 90_000 : 10_000 }).then(() => true, () => false))) { if (form !== "10A") failed.push(`no "Fill in Form ${form} from my case" on the Forms tab`); continue; }
+            await button.click();
+            const opened = page.locator(`[data-testid="forms-tab-filled"][data-form="small-claims/${form}"]:visible`).first();
+            if (!(await opened.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false))) { failed.push(`Form ${form} did not open`); continue; }
+            const boxes = (await opened.locator('[data-testid="form-box"]').filter({ hasText: /claim number/i }).allInnerTexts().catch((): string[] => [])).map(flat);
+            shown.push(`${form}: ${boxes.join(" / ") || "no claim-number box"}`);
+            if (!boxes.length || !boxes.every((box) => box.includes(paper.number))) failed.push(`Form ${form}'s claim-number boxes do not all show ${paper.number} (${boxes.join(" / ") || "none"})`);
+          }
+          seen["Claim number on the forms"] = shown.join(" | ");
+          await page.screenshot({ path: `${outDir}/evidence-${story.id}-claim-number-forms.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
         }
       }
     } finally {
