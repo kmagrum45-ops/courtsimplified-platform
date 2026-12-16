@@ -403,14 +403,19 @@ for (const story of STORIES) {
             shown.push(`${form} labels: ${labels.length} boxes, ${code.length} by code`);
             if (!labels.length) failed.push(`Form ${form} shows no box labels`);
             if (code.length) failed.push(`Form ${form} names ${code.length} box(es) by code: ${code.slice(0, 2).join(" / ")}`);
-            const boxes = (await opened.locator('[data-testid="form-box"]').filter({ hasText: /claim number/i }).allInnerTexts().catch((): string[] => [])).map(flat);
+            // Each box by the label the person reads (B4), never the PDF's own field name, which 9B, 14A and 20I keep as a field
+            // path (live run 49718782110: their court office read "nothing" by name). 9A and 13A must have both boxes; a form
+            // offered when it applies is checked only where its PDF has the box (20I, the Financial Information Form, has neither).
+            const rows = await opened.locator('[data-testid="form-box"]').evaluateAll((items) => items.map((item) => ({ label: (item.querySelector("span")?.textContent ?? "").replace(/\s+/g, " ").trim(), text: (item.textContent ?? "").replace(/\s+/g, " ").trim() })));
+            const must = !whenOffered.includes(form);
+            const boxes = rows.filter((row) => /^claim number/i.test(row.label)).map((row) => row.text);
             shown.push(`${form}: ${boxes.join(" / ") || "no claim-number box"}`);
-            if (!boxes.length || !boxes.every((box) => box.includes(paper.number))) failed.push(`Form ${form}'s claim-number boxes do not all show ${paper.number} (${boxes.join(" / ") || "none"})`);
+            if ((must && !boxes.length) || !boxes.every((box) => box.includes(paper.number))) failed.push(`Form ${form}'s claim-number boxes do not all show ${paper.number} (${boxes.join(" / ") || "none"})`);
             // (B1) The court office she gave on page 1, on every form she files (Form 9A's box is "Small Claims Court").
             if (story.courtOffice) {
-              const office = flat(await opened.locator('[data-testid="form-box"][data-box="Name of Small Claims Court"], [data-testid="form-box"][data-box="Small Claims Court"]').first().innerText({ timeout: 5_000 }).catch(() => ""));
-              shown.push(`${form} court office: ${office || "nothing"}`);
-              if (!office.includes(story.courtOffice) || /not held/i.test(office)) failed.push(`Form ${form}'s court office box shows "${office || "nothing"}", not ${story.courtOffice}`);
+              const offices = rows.filter((row) => /^(name of )?small claims court:?$|name of small claims court location:?$/i.test(row.label)).map((row) => row.text);
+              shown.push(`${form} court office: ${offices.join(" / ") || "no court-office box"}`);
+              if ((must && !offices.length) || offices.some((office) => !office.includes(story.courtOffice as string) || /not held/i.test(office))) failed.push(`Form ${form}'s court office boxes show "${offices.join(" / ") || "nothing"}", not ${story.courtOffice}`);
             }
             // (B5) Her business name in Form 9A's "Defendant also known as".
             // (B6) Form 10A: Stoneline's phone and email in the defendant-by-defendant's-claim boxes.
