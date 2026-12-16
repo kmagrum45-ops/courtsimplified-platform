@@ -7,7 +7,7 @@
  */
 import { askedQuestionsOf, caseFileOf, confirmedOnly, knownSideOf, storyOfFile, storyPendingFacts, type CaseFile } from "../caseFile/caseFile";
 import { parseRecordedAmount } from "../format/recordedAmount";
-import { partiesByRole, partyOfOffer, storyWithoutPartyDetails, type Party } from "../parties/parties";
+import { partiesByRole, partyOfOffer, storySentences, storyWithoutPartyDetails, type Party } from "../parties/parties";
 import { partiesRecordOf, storyPartyOffersOf } from "../parties/otherPartySuggestion";
 import { otherPartyOf } from "../caseFile/otherParty";
 import { personWordsOnly } from "../personWords";
@@ -27,9 +27,14 @@ export function heldAmount(file: CaseFile): number | null {
   return typeof file.amount.value === "number" ? file.amount.value : parseRecordedAmount(String(file.amount.value ?? ""));
 }
 
-/** The person's own words for the reasons for the claim. */
+/**
+ * The person's own words for the reasons for the claim (Forms 7A and 9A, their attached pages, and the drafts): the story,
+ * without the site's questions, the sentences that only give party details, and the questions the person asked the site in
+ * it (round of 15 Dec 2026, B3: T2's Form 9A reasons ended "What do I do now?"). A question is not a reason; the person's
+ * statements are kept as written.
+ */
 export function reasonsOf(file: CaseFile, asked: readonly string[]): string {
-  return storyWithoutPartyDetails(personWordsOnly(storyOfFile(file), asked)).trim();
+  return storySentences(storyWithoutPartyDetails(personWordsOnly(storyOfFile(file), asked))).filter((sentence) => !/\?["'”’)]*$/.test(sentence)).join(" ").trim();
 }
 
 /** The context a form is filled from, for a saved case's checkpoint (and its saved master, for an older case). */

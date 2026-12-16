@@ -93,6 +93,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { FORM_MAPS, filledFormFor } from "../../src/lib/case-system/forms/maps";
 import { FORM_9A } from "../../src/lib/case-system/forms/maps/form9A";
+import { FORM_7A } from "../../src/lib/case-system/forms/maps/form7A";
 import { FORM_10A, FORM_10A_DEFENDANT_BOXES, OWN_CLAIM_PARTY_ID, ownClaimChoice } from "../../src/lib/case-system/forms/maps/form10A";
 import { FORM_BOX_WHY } from "../../src/lib/case-system/copy/formBoxCopy";
 import { FORM_8A } from "../../src/lib/case-system/forms/maps/form8A";
@@ -835,6 +836,35 @@ async function main() {
     assert.ok(reasons.includes("$3,200") && reasons.includes("$2,000"), `the person's amounts are missing: ${reasons}`);
     assert.ok(!/What did you pay them with\?/.test(reasons), `a site question is in the reasons: ${reasons}`);
     assert.ok(!/My name is|613-555-0142/.test(reasons), `a party-detail sentence is in the reasons: ${reasons}`);
+  });
+
+  // 6b. Round of 15 Dec 2026, B3: T2 answered page 1's "why you disagree" and 9A's box stayed blank, while the reasons box
+  // held her raw story ending "What do I do now?". The box fills from her confirmed answer only; no reasons box holds a
+  // question the person asked.
+  const DISAGREE = "Reasons for disagreeing with all or part of the claim";
+  const DISAGREE_WORDS = "The cabinets were never finished, so the last $1,200 was never owed.";
+  const defenceWith = (builder: Record<string, unknown>) => ({ ...DEFENCE, sections: { ...DEFENCE.sections, builder } } as Checkpoint);
+  await check("6b. 9A: why the person disagrees is their confirmed answer; from the story it waits; not sure or not answered, blank with a reason", () => {
+    const box = (record: Checkpoint) => fillForm(FORM_9A, formContextOf(record)).find((result) => result.box === DISAGREE);
+    const confirmed = box(defenceWith({ initialAnswers: { "sc-defendant-response-facts": DISAGREE_WORDS } }));
+    assert.equal(confirmed?.state, "filled", JSON.stringify(confirmed));
+    assert.equal(confirmed?.state === "filled" && confirmed.value, DISAGREE_WORDS);
+    const fromStory = box(defenceWith({ initialAnswers: { "sc-defendant-response-facts": DISAGREE_WORDS }, storyHeld: { "sc-defendant-response-facts": { value: DISAGREE_WORDS, quote: DISAGREE_WORDS } } }));
+    assert.deepEqual(fromStory && fromStory.state === "blank" ? fromStory.why : fromStory, FORM_BOX_WHY.storyNotConfirmed, "an answer still the story's filled the box");
+    const notSure = box(defenceWith({ initialUnknowns: ["sc-defendant-response-facts"] }));
+    assert.ok(notSure && notSure.state !== "filled", `"not sure" filled the box: ${JSON.stringify(notSure)}`);
+    assert.ok(notSure?.state !== "missing", `"not sure" is shown as missing: ${JSON.stringify(notSure)}`);
+    const none = box(DEFENCE);
+    assert.ok(none?.state === "missing" && none.what.trim(), `not answered, the box does not say what is missing: ${JSON.stringify(none)}`);
+  });
+  await check("6b. no reasons box on 7A or 9A holds a question the person asked in their story (\"What do I do now?\")", () => {
+    const asking = `${DEFENCE_STORY}\n\nThey have now sued me for $3,200. What do I do now?`;
+    const values = [
+      ...Object.values(pdfValues(fillForm(FORM_9A, formContextOf({ ...DEFENCE, sections: { ...DEFENCE.sections, story: { text: asking } } } as Checkpoint)))),
+      ...Object.values(pdfValues(fillForm(FORM_7A, formContextOf({ ...STARTER, sections: { ...STARTER.sections, story: { text: asking } } } as Checkpoint)))),
+    ].filter((value): value is string => typeof value === "string");
+    assert.ok(values.some((value) => value.includes("They have now sued me for $3,200.")), "the story's last statement is missing: the check is not reading the reasons");
+    assert.deepEqual(values.filter((value) => /What do I do now\?/.test(value)), [], "a question the person asked reached a form box");
   });
 
   // 7. The defence's reasons only when the record says the person is the defendant (site owner, 15 Nov 2026), and never
