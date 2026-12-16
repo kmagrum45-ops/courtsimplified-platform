@@ -59,6 +59,12 @@ function monthAndDayWritten(day: string, quote: string, story: string): boolean 
   return findDayMonthWithoutYear(quote).some((found) => !found.numeric && found.month === month && found.day === date);
 }
 
+/** The month ("2026-07") a month-only entry's words give ("July 2026", a story event saved as approximate words), or null. */
+export function monthKeyOf(words: string | null | undefined): string | null {
+  const month = words ? findDates(words).find((found) => found.precision === "month") : undefined;
+  return month ? month.iso.slice(0, 7) : null;
+}
+
 /** Whether the date is a day (YYYY-MM-DD) and not a month only. */
 export const isEventDay = (event: Pick<StoryEvent, "date">): boolean => isRealIsoDate(event.date);
 

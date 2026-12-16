@@ -36,7 +36,7 @@ import { readingOfSections, withStoryStated } from "../../src/lib/case-system/fl
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { parseEventRequest } from "../../src/lib/case-system/events/caseEventRequest";
 import { resolveCandidates } from "../../src/lib/case-system/events/caseEventCandidates";
-import { chronologyDraft } from "../../src/lib/case-system/drafts/caseDrafts";
+import { chronologyDraft, orderTimeline } from "../../src/lib/case-system/drafts/caseDrafts";
 import { eventEntries } from "../../src/lib/case-system/understanding/understandCase";
 import { storyNotesForPage } from "../../src/lib/case-system/flow/storyNotes";
 
@@ -128,6 +128,18 @@ check("6. a month shows as its month", eventDateShown(keptT2[0]) === "July 2026"
 const chronology = chronologyDraft([{ date: "2026-09-05", when: null, title: "Transmission died on the 403", detail: null, source: "timeline" }], new Date("2026-12-16T12:00:00Z"));
 const chronologyText = JSON.stringify(chronology.sections);
 check("6. the Chronology lists the saved event on its day, without a weekday", chronologyText.includes("September 5, 2026") && chronologyText.includes("Transmission died on the 403") && !chronologyText.includes("Saturday"), chronologyText);
+
+// 6: the Chronology in order (second live run of C4, 49856284977): a month-only event at the start of its month, never
+// after the later days; a court day's time kept beside an added event on that day; same-day events in the order added.
+const ordered = orderTimeline([
+  { date: "2027-02-09", when: null, title: "Settlement conference scheduled", detail: null, source: "timeline" },
+  { date: null, when: "July 2026", title: "Patio built", detail: null, source: "timeline" },
+  { date: "2026-07-20", when: null, title: "A day in July", detail: null, source: "timeline" },
+  { date: null, when: "some time ago", title: "Undated", detail: null, source: "timeline" },
+]).map((entry) => entry.title);
+check("6. the Chronology places a month-only event at the start of its month, undated ones last", JSON.stringify(ordered) === JSON.stringify(["Patio built", "A day in July", "Settlement conference scheduled", "Undated"]), JSON.stringify(ordered));
+check("6. the Chronology keeps a court day held with its time beside an added event on that day", /recordDates\(ctx\)\.filter\(\(entry\) => entry\.time \|\| !listed\.some/.test(readFileSync("src/lib/case-system/drafts/recordDrafts.ts", "utf8")));
+check("6. the drafts read the saved events oldest first (the route lists the newest first)", /\.order\("created_at", \{ ascending: false \}\)/.test(readFileSync("app/api/cases/events/route.ts", "utf8")) && /\(events\?\.events \?\? \[\]\) as Array<Record<string, unknown>>\)\]\.reverse\(\)/.test(readFileSync("app/cases/[id]/drafts/page.tsx", "utf8")));
 
 // 7: the wiring.
 const read = (path: string) => readFileSync(path, "utf8");

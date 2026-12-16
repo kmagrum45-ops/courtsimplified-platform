@@ -24,7 +24,7 @@ What happened in the person's story, on which day. The owner's design (15 Dec 20
 ### Shown, 6 places
 - app/builder/page.tsx:2006 page 2 gives "What we have" its court; app/builder/_flow/CaseTogether.tsx:245 WhatWeHave draws app/builder/_flow/StoryEvents.tsx (new) after its lines, each quote through the page's story notes (src/lib/case-system/flow/storyNotes.ts quote) so a sentence is quoted once: "What happened, in order"; its words are by id in src/lib/case-system/copy/flowCopy.ts:305 STORY_EVENTS_COPY.
 - app/cases/_components/CaseTimeline.tsx:358 "What you have recorded", rows at :489 (unchanged; GET /api/cases/events).
-- app/cases/[id]/drafts/page.tsx:110 with src/lib/case-system/drafts/recordDrafts.ts:270 draftEntries: the Chronology and the Affidavit outline (unchanged).
+- app/cases/[id]/drafts/page.tsx:118 (the saved events read oldest first, so same-day events keep their order) with src/lib/case-system/drafts/recordDrafts.ts draftEntries (a court day held with its time kept beside an added event that day) and src/lib/case-system/drafts/caseDrafts.ts:207 orderTimeline (a month-only event at the start of its month): the Chronology and the Affidavit outline.
 - app/cases/[id]/case-file/page.tsx:142: the Case file's "Steps you recorded" (unchanged).
 - src/lib/case-system/events/caseEventCandidates.ts:167 resolveCandidates: the Timeline's story-sentence candidates. A sentence that holds a confirmed event's words counts as answered (ask once).
 
