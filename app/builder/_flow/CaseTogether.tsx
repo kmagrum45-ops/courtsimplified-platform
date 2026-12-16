@@ -19,7 +19,8 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFlowRecord } from "./useFlowRecord";
-import StoryEvents from "./StoryEvents";
+import StoryEvents, { useStoryEvents } from "./StoryEvents";
+import { WorkingNote } from "../../_components/Working";
 import ChangeAnswer from "../../_components/ChangeAnswer";
 import { factLabel } from "../../../src/lib/case-system/copy/factLabels";
 import FilledForm7A from "../../_components/FilledForm7A";
@@ -45,7 +46,7 @@ import { extraAnswerId, type STATED_EXTRAS } from "../../../src/lib/case-system/
 import { pageOneHref, questionOfFormFact } from "../../../src/lib/case-system/flow/pageAddress";
 import {
   BACK_TO_PAGE_ONE, EVIDENCE_GENERAL, FORM_SUMMARY, EVIDENCE_HEADING, LABELS_TOGETHER, NOT_KNOWN_YET, REVIEW_CHANGE, REVIEW_CHANGE_SAVE,
-  STORY_CONFIRM_ASK, STORY_CONFIRM_YES, STORY_CONFIRMED, TOGETHER_HEADINGS, TOGETHER_INTRO, TOGETHER_NOT_CONFIRMED, TWO_READINGS_CHOOSE,
+  STORY_CONFIRM_ASK, STORY_CONFIRM_YES, STORY_CONFIRMED, STORY_EVENTS_COPY, TOGETHER_HEADINGS, TOGETHER_INTRO, TOGETHER_NOT_CONFIRMED, TWO_READINGS_CHOOSE,
 } from "../../../src/lib/case-system/copy/flowCopy";
 import { storyNotesForPage } from "../../../src/lib/case-system/flow/storyNotes";
 
@@ -134,8 +135,9 @@ export function TogetherHeading({ children }: { children: string }) {
 
 /**
  * What we have: every line the case holds, each with Change in place; then, given the court, the story's dated events
- * ("What happened, in order", StoryEvents.tsx; C4), quoting through this page's notes so a sentence quoted above is never
- * quoted again (rules (f) and (p): the first live run of C4, 49852803678, quoted T1's first sentence twice).
+ * ("What happened, in order", StoryEvents.tsx; C4), above the one "Yes, this is right" that saves them with everything
+ * else (site owner, 16 Dec 2026), quoting through this page's notes so a sentence quoted above is never quoted again
+ * (rules (f) and (p): the first live run of C4, 49852803678, quoted T1's first sentence twice).
  */
 export function WhatWeHave({ courtPath }: { courtPath?: string } = {}) {
   const { record, recovery } = useFlowRecord();
@@ -151,21 +153,23 @@ export function WhatWeHave({ courtPath }: { courtPath?: string } = {}) {
   // The claim against the person is listed below its own way (claimsOf); held from the story, it waits for the same "Yes".
   const againstPending = record?.storyPendingAnswers?.[extraAnswerId("claimAgainst")];
   // A day with two readings waits for the person's choice, never for "Yes" (site owner, 11 Dec 2026, story 15).
-  const waiting = lines.some((line) => line.pending && !line.pending.otherReading) || Boolean(againstPending && claimsOf(record).against);
+  // The story's dated events (C4): an event not yet in the case's events list waits for the same "Yes".
+  const storyEvents = useStoryEvents(courtPath);
+  const waiting = lines.some((line) => line.pending && !line.pending.otherReading) || Boolean(againstPending && claimsOf(record).against) || Boolean(storyEvents?.unsaved.length);
   const [storyConfirmedNow, setStoryConfirmedNow] = useState(false);
   // The one "Yes, this is right": every fact read from the story becomes the person's answer (the marks cleared; the values
-  // already held stay as they are). An edit still open is saved first, so its new value is the one confirmed. A day with
-  // two readings keeps its mark: "Yes" never chooses between them (CLAUDE.md s. 4).
-  const confirmStory = () => {
+  // already held stay as they are), and the story's events, as the person left them, are saved to the case's events list.
+  // An edit still open is saved first, so its new value is the one confirmed. A day with two readings keeps its mark: "Yes"
+  // never chooses between them (CLAUDE.md s. 4). An event that fails to save keeps the button, with the failure said.
+  const confirmStory = async () => {
     if (!recovery || !saveOpenEditsBeforeConfirm(setError)) return;
     const held = objectOf(recovery.read("builder", "storyHeld")) as unknown as Record<string, { otherReading?: unknown }>;
     writeAnswer(recovery, "builder", "storyHeld", Object.fromEntries(Object.entries(held).filter(([, mark]) => typeof mark?.otherReading === "string")));
-    setStoryConfirmedNow(true);
+    if (!storyEvents || (await storyEvents.save())) setStoryConfirmedNow(true);
   };
   // This page's story notes: each sentence of the story quoted once, in the order the lines are shown (flow/storyNotes.ts).
   const notes = storyNotesForPage();
   return (
-    <>
     <section data-testid="together-have" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
       <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.have}</h3>
       <p className="mt-1 text-sm text-[#4d675f]">{TOGETHER_INTRO}</p>
@@ -233,17 +237,18 @@ export function WhatWeHave({ courtPath }: { courtPath?: string } = {}) {
           ) : null;
         })() : null}
       </dl>
+      {/* After every line above, in the page's order: each event's note quotes only what this page has not quoted yet. */}
+      {storyEvents ? <StoryEvents state={storyEvents} notes={storyEvents.events.map((event) => (storyEvents.isSaved(event) ? notes.says(event.quote, event.label) ?? "" : notes.pending({ quote: event.quote }, event.label)))} /> : null}
       {waiting ? (
         <div data-testid="story-confirm" className="mt-3 rounded-xl border border-[#f0c88a] bg-[#fffaf2] p-3">
           <p className="text-sm text-[#7a4b12]">{STORY_CONFIRM_ASK}</p>
-          <button type="button" data-testid="story-confirm-yes" onClick={confirmStory} className="mt-2 rounded-xl bg-[#2f7d67] px-4 py-2 text-sm font-semibold text-white">{STORY_CONFIRM_YES}</button>
+          <button type="button" data-testid="story-confirm-yes" disabled={Boolean(storyEvents?.saving)} onClick={() => void confirmStory()} className="mt-2 rounded-xl bg-[#2f7d67] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{STORY_CONFIRM_YES}</button>
+          <WorkingNote working={Boolean(storyEvents?.saving)}>{STORY_EVENTS_COPY.saving}</WorkingNote>
+          {storyEvents?.error ? <p role="alert" data-testid="story-events-save-error" className="mt-2 text-sm text-red-800">{storyEvents.error}</p> : null}
         </div>
       ) : storyConfirmedNow ? <p role="status" data-testid="story-confirmed" className="mt-3 text-sm text-[#2f7d67]">{STORY_CONFIRMED}</p> : null}
       {error ? <p role="alert" data-testid="together-save-error" className="mt-2 text-sm text-red-800">{error}</p> : null}
     </section>
-    {/* After every line above, in the page's order: each event's quote only where this page has not quoted it yet. */}
-    {courtPath && record?.readEvents?.length ? <StoryEvents courtPath={courtPath} quotes={record.readEvents.map((event) => notes.quote(event.quote))} /> : null}
-    </>
   );
 }
 

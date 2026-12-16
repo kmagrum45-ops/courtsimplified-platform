@@ -280,14 +280,22 @@ function storyEventDayOf(id: string): string {
   return id === "T1" ? "2026-09-05" : id === "T2" ? "2027-02-09" : "";
 }
 
-/** (C4) Page 2's "What happened, in order": the day is listed, and every event is added (as the person would) and shown added. */
-async function addStoryEvents(run: Run, page: Page, day: string): Promise<string[]> {
+/**
+ * (C4) Page 2's "What happened, in order" (site owner, 16 Dec 2026): the day is listed with Change and Remove, no button
+ * adds an event on its own, and "Yes, this is right" and nothing else confirms every event (each row then reads confirmed).
+ */
+async function confirmStoryEvents(run: Run, page: Page, day: string): Promise<string[]> {
   const section = page.getByTestId("story-events").first();
   if (!(await section.waitFor({ timeout: 30_000 }).then(() => true).catch(() => false))) return ['page 2 shows no "What happened, in order"'];
   const dates = await section.getByTestId("story-event").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-date") ?? ""));
   const problems = dates.includes(day) ? [] : [`no event on ${day} (listed: ${dates.join(", ") || "none"})`];
-  if (!(await press(run, section.getByTestId("story-events-add-all")))) await press(run, section.getByTestId("story-event-add").first());
-  await expect.poll(() => section.getByTestId("story-event-add").count(), { timeout: 30_000, intervals: [1_000] }).toBe(0).catch(() => problems.push("an event was still not added after 30 seconds"));
+  const rows = await section.getByTestId("story-event").count();
+  if ((await section.getByTestId("story-event-change").count()) !== rows || (await section.getByTestId("story-event-remove").count()) !== rows) problems.push("a row has no Change or no Remove");
+  if (await section.getByRole("button", { name: /Add (all )?to my timeline|Not right/ }).count()) problems.push("a per-event add button is still shown");
+  if (!(await press(run, page.getByTestId("story-confirm-yes").first()))) return [...problems, '"Yes, this is right" could not be pressed'];
+  await expect.poll(() => section.locator('[data-testid="story-event"][data-confirmed="no"]').count(), { timeout: 30_000, intervals: [1_000] }).toBe(0)
+    .catch(() => problems.push('an event was still not confirmed 30 seconds after "Yes, this is right"'));
+  if (await page.getByTestId("story-events-save-error").count()) problems.push(`the save failed: ${await page.getByTestId("story-events-save-error").first().innerText()}`);
   return problems;
 }
 
@@ -717,8 +725,9 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     run.add(together.step, PAGE_TWO, "(i) every answer on its line", answersShownProblems(run.given, together.lines, true));
     run.add(together.step, PAGE_TWO, "(one fact per line) the other party's address on its own line", await addressOwnLineProblems(page));
     // (C4) What happened, in order (site owner's design, 15 Dec 2026): page 2 lists the story's dated events the checked
-    // reading kept; the person adds them; the Timeline and the Chronology show them (below).
-    if (storyEventDayOf(id)) run.add(together.step, PAGE_TWO, "(C4) the story's dated events are offered and added", await addStoryEvents(run, page, storyEventDayOf(id)));
+    // reading kept, with Change and Remove; "Yes, this is right" and nothing else confirms them (site owner, 16 Dec 2026); the
+    // Timeline and the Chronology show them (below).
+    if (storyEventDayOf(id)) run.add(together.step, PAGE_TWO, "(C4) the story's dated events, confirmed by Yes, this is right", await confirmStoryEvents(run, page, storyEventDayOf(id)));
   }
   const pageTwoFacts = v2 ? await practicalFacts(page) : { forms: [], fees: [] };
   // (fee) Page 2's fee lines, for the same-fee-on-every-page row after the Forms page (site owner, 15 Dec 2026).
@@ -927,7 +936,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // (D) The Timeline's Deadlines and the dashboard's card for this case, then one deadline on every page (round of 10 Dec
   // 2026, 1.1: T1's Timeline said "No deadlines can be worked out yet" under a header giving August 15, 2028).
   await page.goto(`/cases/${caseId}/timeline`);
-  // (C4) The story's events added on page 2 are in "What you have recorded" (T1: September 5).
+  // (C4) The story's events confirmed on page 2 are in "What you have recorded" (T1: September 5).
   if (v2 && storyEventDayOf(id)) {
     const shown = formatForPerson(storyEventDayOf(id));
     await page.getByTestId("recorded-event").filter({ hasText: shown }).first().waitFor({ timeout: 30_000 }).catch(() => {});
@@ -1006,7 +1015,7 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
       if (empty) fromRecord.push(`${title}: a line with nothing after its label ("${empty.trim()}")`);
     }
     if (/^Chronology$/i.test(title) && storyEventDayOf(run.journey.id)) {
-      // (C4) The story's events added on page 2 are in the Chronology, on their day in the court's words (no weekday).
+      // (C4) The story's events confirmed on page 2 are in the Chronology, on their day in the court's words (no weekday).
       const day = formatForCourt(storyEventDayOf(run.journey.id));
       if (!parts.some((part) => part.heading.includes(day))) fromRecord.push(`Chronology: nothing on ${day} (C4)`);
     }
