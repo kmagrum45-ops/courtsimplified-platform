@@ -93,7 +93,25 @@ function ownClaimDeadline(master: unknown, courtPath: string | null, stepId: str
 export function caseDeadlinesShown(master: unknown, courtPath: string | null, stepId: string | null | undefined, today: string = todayInOntario()): CountedDeadline[] {
   const step = caseDeadlines(master, courtPath, stepId);
   const own = ownClaimDeadline(master, courtPath, stepId, step.map((entry) => entry.id), today);
-  return own ? [...step, own.counted] : step;
+  return soonestFirst(own ? [...step, own.counted] : step);
+}
+
+/**
+ * Every list of the case's deadlines is soonest first (round of 15 Dec 2026, C1: T2's Form 10A deadline of December 22 was
+ * listed below the settlement conference's January 26 disclosure deadline, on the Overview and the Case file). The order
+ * of two on the same day is kept.
+ */
+function soonestFirst<T extends { date: string }>(list: readonly T[]): T[] {
+  return [...list].sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? -1 : 1));
+}
+
+/**
+ * The case's deadlines still to come, soonest first: what "Your next step" lists above its cards (round of 15 Dec 2026, C1:
+ * "shows every upcoming deadline in the case, soonest first"). The same deadlines as caseDeadlinesShown, without the
+ * passed ones (each card says a passed one, with what the rule allows).
+ */
+export function upcomingCaseDeadlines(master: unknown, courtPath: string | null, stepId: string | null | undefined, today: string = todayInOntario()): CountedDeadline[] {
+  return caseDeadlinesShown(master, courtPath, stepId, today).filter((entry) => !entry.passed);
 }
 
 /**
@@ -131,7 +149,7 @@ export function caseTimelineDeadlines(master: unknown, courtPath: string | null,
   // The own claim's deadline, with the limit it was counted from (Part 3.7), as the Overview lists it.
   const own = ownClaimDeadline(master, courtPath, stepId, computed.map((entry) => entry.deadlineId), today);
   return {
-    computed: own ? [...computed, own.computed] : computed,
+    computed: soonestFirst(own ? [...computed, own.computed] : computed),
     limits: own ? [...limits, own.limit] : limits,
     ifRight: caseIfRightDeadline(master, courtPath, stepId, today),
   };
