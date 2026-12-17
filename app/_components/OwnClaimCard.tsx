@@ -13,7 +13,8 @@ import { courtCityOf } from "../../src/lib/case-system/caseFile/courtCity";
 import type { CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { ownClaimStep } from "../../src/lib/case-system/results/ownClaimStep";
 import { todayInOntario } from "../../src/lib/case-system/dates";
-import { OWN_CLAIM_ANSWER_FEE, OWN_CLAIM_CARD_HEADING, OWN_CLAIM_CHECK_WITH_COURT, OWN_CLAIM_DEADLINE_PASSED } from "../../src/lib/case-system/copy/flowCopy";
+import { OWN_CLAIM_ANSWER_FEE, OWN_CLAIM_CARD_HEADING, OWN_CLAIM_CHECK_WITH_COURT, OWN_CLAIM_DEADLINE_PASSED, OWN_CLAIM_PARTY_UNNAMED } from "../../src/lib/case-system/copy/flowCopy";
+import { ownClaimAgainstOf } from "../../src/lib/case-system/parties/ownClaimParty";
 
 export default function OwnClaimCard({ record, shownStepId = null, city = "", className = "rounded-2xl border border-[#d8e6df] bg-white p-4" }: {
   record: CaseFile | null | undefined;
@@ -25,6 +26,9 @@ export default function OwnClaimCard({ record, shownStepId = null, city = "", cl
 }) {
   const ownClaim = ownClaimStep(record, todayInOntario(), shownStepId, city);
   if (!ownClaim) return null;
+  // Whom the claim is against (round of 15 Dec 2026, E7): named in the defence line, and its kind picks the service lines
+  // (r. 10.02: served "on every person against whom it is made"; a company, the corporation lines).
+  const against = ownClaimAgainstOf(record);
   return (
     <section data-testid="results-own-claim" data-step={ownClaim.stepId} className={className}>
       <h3 className="font-bold text-[#10231f]">{OWN_CLAIM_CARD_HEADING}</h3>
@@ -32,16 +36,16 @@ export default function OwnClaimCard({ record, shownStepId = null, city = "", cl
       {ownClaim.deadline.leave ? <p data-testid="own-claim-leave" className="mt-1 text-sm text-[#8a4b12]">{OWN_CLAIM_DEADLINE_PASSED} {ownClaim.deadline.leave}</p> : null}
       <Source cite={ownClaim.deadline.rule} />
       {ownClaim.answerFee ? (
-        // What the plaintiff pays to answer the person's own claim: another step's fee, not the case's (fix/own-claim-card-tags).
+        // What the party the claim is against pays to answer it: another step's fee, not the case's (fix/own-claim-card-tags).
         <div data-testid="own-claim-answer-fee" data-other-step="fee" data-fee="sc-defence" className="mt-2 text-sm text-[#16302b]">
-          {OWN_CLAIM_ANSWER_FEE.replace("{form}", ownClaim.answerFee.form)}: ${ownClaim.answerFee.fee.amount}
+          {OWN_CLAIM_ANSWER_FEE.replace("{party}", against?.name || OWN_CLAIM_PARTY_UNNAMED).replace("{form}", ownClaim.answerFee.form)}: ${ownClaim.answerFee.fee.amount}
           <Source cite={ownClaim.answerFee.rule} />
           <Source cite={ownClaim.answerFee.fee.cite} />
         </div>
       ) : null}
       <p data-testid="own-claim-check-with-court" className="mt-1 text-sm text-[#16302b]">{OWN_CLAIM_CHECK_WITH_COURT}</p>
       {/* The form, its fee and how to serve it: the stage's own practical card (nextStepPractical.ts), the same as every step's. */}
-      <NextStepPractical stepId={ownClaim.stepId} court="small-claims" city={city} courtCity={courtCityOf(record)} responding sideKnown leaveOut={ownClaim.leaveOut} otherStep />
+      <NextStepPractical stepId={ownClaim.stepId} court="small-claims" city={city} courtCity={courtCityOf(record)} responding sideKnown leaveOut={ownClaim.leaveOut} otherStep served={against?.served ?? null} />
     </section>
   );
 }

@@ -73,7 +73,11 @@ const ownClaimChoices = (): readonly string[] => QUESTION_BANK.find((question) =
 /** The question bank's words for one answer (tests and samples write an answer this way, so a change of wording is no failure). */
 export const ownClaimChoice = (which: OwnClaimAgainst): string => ownClaimChoices()[OWN_CLAIM_CHOICES.indexOf(which)] ?? "";
 export function againstOf(ctx: FormContext): OwnClaimAgainst | null {
-  const words = (ctx.file.answers?.["sc-own-claim-against"] ?? "").trim().toLowerCase();
+  return againstOfFile(ctx.file);
+}
+/** The same answer read from the case file itself (parties/ownClaimParty.ts ownClaimAgainstOf: every screen names the party from it). */
+export function againstOfFile(file: { answers?: Record<string, string> } | null | undefined): OwnClaimAgainst | null {
+  const words = (file?.answers?.["sc-own-claim-against"] ?? "").trim().toLowerCase();
   const index = words ? ownClaimChoices().findIndex((choice) => choice.trim().toLowerCase() === words) : -1;
   return OWN_CLAIM_CHOICES[index] ?? null;
 }

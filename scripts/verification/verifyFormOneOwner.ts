@@ -16,6 +16,10 @@
  *     table reads them, and so does the AI context builder's check).
  *  5. THE COUNT: `OWN-WAY PLACES: N of M`, the rows of the places list's table whose state is STILL OWN-WAY. It may only shrink compared with
  *     origin/main's copy of the list; a table with a duplicated row or an unknown state fails.
+ *  6. THE OWN CLAIM NAMES ITS PARTY (round of 15 Dec 2026, E7): the question is the owner's words; "A claim of your own against
+ *     <name>", "Who your own claim is against: <name>" and the card's "If <name> disputes your own claim" name the party from
+ *     the one reader (parties/ownClaimParty.ts ownClaimAgainstOf), never "them", "Someone else" or "the plaintiff" when a name is
+ *     held; the card's service lines follow that party's kind (r. 10.02). T2: Stoneline (a company) and Grace Whitfield (a person).
  *
  * Failure it exists to catch: the same fact kept in several places that disagree (the owner's Chrome table, 6 Dec 2026: every Small Claims
  * Forms tab showed no form and no fee while page 2 did; the Forms tab still listed Form 18B and its fee after the time to defend had gone).
@@ -31,6 +35,12 @@ import { practicalFor, STEP_PRACTICAL, type PracticalCourt } from "../../src/lib
 import { flowFormsOfStep } from "../../src/lib/case-system/results/scResults";
 import { fillableMap } from "../../src/lib/case-system/forms/fillable";
 import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
+import { caseFileOf, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
+import { factLabel } from "../../src/lib/case-system/copy/factLabels";
+import { flowAnswerLines } from "../../src/lib/case-system/caseFile/flowAnswers";
+import { ownClaimAgainstOf } from "../../src/lib/case-system/parties/ownClaimParty";
+import { OWN_CLAIM_PARTY_ID, ownClaimChoice } from "../../src/lib/case-system/forms/maps/form10A";
+import { OWN_CLAIM_ANSWER_FEE, OWN_CLAIM_QUESTION } from "../../src/lib/case-system/copy/flowCopy";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -203,6 +213,34 @@ const siteFiles = [...walk("app"), ...walk("src")];
   const base = (() => { try { return stateCounts(execFileSync("git", ["show", `origin/main:${LIST}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })); } catch { return null; } })();
   if (base && base.rows > 0) check(`the own-way count may only shrink (origin/main: ${base.counts["STILL OWN-WAY"] ?? 0}, here: ${ownWay})`, ownWay <= (base.counts["STILL OWN-WAY"] ?? 0));
   else console.log("note: origin/main has no such table yet: the shrink-only check on the count is skipped");
+}
+
+// 6. The own claim names its party (round of 15 Dec 2026, E7).
+{
+  check("6. the own-claim question is the owner's words", OWN_CLAIM_QUESTION === "Do you want to make a claim of your own in this case (a defendant's claim, Form 10A)?");
+  const card = read("app/_components/OwnClaimCard.tsx");
+  check("6. the card names the party in the defence line and passes its kind to the service lines, from the one reader", /OWN_CLAIM_ANSWER_FEE\.replace\("\{party\}", against\?\.name/.test(card) && /served=\{against\?\.served/.test(card) && /ownClaimAgainstOf\(record\)/.test(card));
+  check("6. the defence line never says \"the plaintiff\" (T2's claim is against her subcontractor)", OWN_CLAIM_ANSWER_FEE.startsWith("If {party} disputes your own claim") && !/plaintiff/.test(OWN_CLAIM_ANSWER_FEE));
+  // T2: Grace Whitfield sues; the person's own claim is against her subcontractor, TEST Stoneline Concrete Ltd. (a company).
+  const fileOf = (answers: Record<string, string>): CaseFile => {
+    const sections = { story: { text: "Grace Whitfield is suing me for $12,000 over the patio." }, situation: { record: { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-13", court: "small-claims", courtFrom: "papers" } }, builder: { initialAnswers: { defendantsClaim: "Yes", ...answers } } };
+    const file = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000915", courtPath: "small-claims", revision: "r", sections } as unknown as Checkpoint);
+    return { ...file, parties: { ...(file.parties ?? { list: [] }), recorded: true, list: [...(file.parties?.list ?? []), { id: "other-1", side: "other" as const, kind: "person" as const, details: { firstName: "Grace", lastName: "Whitfield" }, unsure: [] }] } } as CaseFile;
+  };
+  const stoneline = fileOf({ "sc-own-claim-against": ownClaimChoice("someone-else"), [`${OWN_CLAIM_PARTY_ID}kind`]: "company", [`${OWN_CLAIM_PARTY_ID}companyName`]: "TEST Stoneline Concrete Ltd." });
+  const view = ownClaimAgainstOf(stoneline);
+  check("6. someone else: the one reader names TEST Stoneline Concrete Ltd., served as a company", view?.name === "TEST Stoneline Concrete Ltd." && JSON.stringify(view?.served?.kinds) === JSON.stringify(["company"]), JSON.stringify(view));
+  check("6. someone else: \"A claim of your own against TEST Stoneline Concrete Ltd.\"", factLabel("defendantsClaim", stoneline) === "A claim of your own against TEST Stoneline Concrete Ltd.", factLabel("defendantsClaim", stoneline));
+  const line = flowAnswerLines(stoneline).find((each) => each.fact === "sc-own-claim-against");
+  check("6. someone else: \"Who your own claim is against: TEST Stoneline Concrete Ltd.\", not \"Someone else\"", line?.words === "TEST Stoneline Concrete Ltd.", JSON.stringify(line));
+  const grace = fileOf({ "sc-own-claim-against": ownClaimChoice("other-party") });
+  check("6. the person suing (T2's live run): named Grace Whitfield, served as a person", ownClaimAgainstOf(grace)?.name === "Grace Whitfield" && factLabel("defendantsClaim", grace) === "A claim of your own against Grace Whitfield" && JSON.stringify(ownClaimAgainstOf(grace)?.served?.kinds) === JSON.stringify(["person"]), JSON.stringify(ownClaimAgainstOf(grace)));
+  const both = fileOf({ "sc-own-claim-against": ownClaimChoice("both"), [`${OWN_CLAIM_PARTY_ID}kind`]: "company", [`${OWN_CLAIM_PARTY_ID}companyName`]: "TEST Stoneline Concrete Ltd." });
+  check("6. both: both named, served as a person and a company", ownClaimAgainstOf(both)?.name === "Grace Whitfield and TEST Stoneline Concrete Ltd." && [...(ownClaimAgainstOf(both)?.served?.kinds ?? [])].sort().join(",") === "company,person", JSON.stringify(ownClaimAgainstOf(both)));
+  const unanswered = fileOf({});
+  check("6. not answered: no name, the line never says \"them\", every service line stays", ownClaimAgainstOf(unanswered) === null && factLabel("defendantsClaim", unanswered) === "A claim of your own" && factLabel("defendantsClaim", null) === "A claim of your own");
+  const nameless = fileOf({ "sc-own-claim-against": ownClaimChoice("someone-else") });
+  check("6. someone else with no name saved: the choice's words stay, never an empty line", flowAnswerLines(nameless).find((each) => each.fact === "sc-own-claim-against")?.words === ownClaimChoice("someone-else") && factLabel("defendantsClaim", nameless) === "A claim of your own");
 }
 
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }

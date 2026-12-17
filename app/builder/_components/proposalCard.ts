@@ -34,7 +34,7 @@ export const CARD_LABELS: Record<string, string> = {
   "sc-defendant-defence-filed": "Whether you filed a defence",
   "sc-defendant-outcome": "What you want to happen with the claim",
   "sc-defendant-service-method": "How you were served",
-  "sc-defendant-counterclaim": "A claim of your own against them",
+  "sc-defendant-counterclaim": "A claim of your own",
   "sc-evidence-available": "What proof you have",
   "sc-remedy-sought": "What you're asking the court to order",
   "sc-date-injury": "The date of the injury",

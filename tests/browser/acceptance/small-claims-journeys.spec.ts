@@ -505,7 +505,10 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
           const box = page.getByTestId(`flow-answer-${field}`);
           const choices = await box.locator("option").evaluateAll((options) => (options as HTMLOptionElement[]).map((option) => option.value).filter(Boolean)).catch(() => [] as string[]);
           const pick = choices.includes("Yes") ? (stated ? "Yes" : null) : choices[0] ?? null;
-          if (pick) { await box.selectOption(pick).catch(() => {}); run.given.push({ what: first.slice(0, 80), value: pick, where: "choice", facts }); give(field, pick); }
+          // Whom the own claim is against shows as that party's name (round of 15 Dec 2026, E7: "Who your own claim is against:
+          // TEST Stoneline Concrete Ltd."), so "The person suing me" is kept when the other party's name is on the line.
+          const shownAs = field === "sc-own-claim-against" && /suing me/i.test(pick ?? "") ? run.given.filter((g) => g.what === "The other party").map((g) => g.value) : undefined;
+          if (pick) { await box.selectOption(pick).catch(() => {}); run.given.push({ what: first.slice(0, 80), value: pick, where: "choice", facts, ...(shownAs?.length ? { shownAs } : {}) }); give(field, pick); }
           else await unsureButton();
         } else if (field !== "sc-orient-dispute-category") {
           const words = (againstQuestion && against) || (stated && sentenceOf(stated)) || NOT_SURE;
