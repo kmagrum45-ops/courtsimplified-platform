@@ -9,7 +9,7 @@ Cause, found by running the one name reader on T2's story (`bodyNameLabels`):
 - Before anything goes to the AI, every name in the story is replaced by a label. The fallback reader (`nameFallback.ts` `fallbackNames`) found "Stoneline Concrete Ltd" (a capitalised word cannot end in "."), so the AI saw "[name 1]." and returned "[name 1]", which was put back as "Stoneline Concrete Ltd".
 - Every other company name in the journeys document ("TEST Fakebuild Contracting Inc.", "Testfix Appliance Repair Ltd." and five more) is the other side, found by `storyNames` with its period. Stoneline was the only one found by the fallback reader alone.
 
-This applies in every court, to either side, for any name the fallback reader finds that ends in an abbreviation (Ltd., Inc., Corp., Co., Ltée.).
+This applies in every court, to either side, for any name the fallback reader finds that ends in a company abbreviation the sentence splitter lists (sentences.ts `endsWithCompanyAbbreviation`: Ltd., Inc., Corp., Co., LLC, LLP).
 
 ## Every place
 
