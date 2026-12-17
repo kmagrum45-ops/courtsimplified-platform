@@ -24,6 +24,9 @@
  *      (changedAfterConfirm);
  *   5. claimKindOf never proposes a kind the person turned down ("Not quite") or removed, even after
  *      the guided record is reset, and the review never suggests it.
+ *   7. "Change" opens with the answer held (round of 15 Dec 2026, E4): a day in the court's words, a month as given,
+ *      an amount as "$4,500", words as held; "Add it" and a list open empty; the held answer left as it opened is no change
+ *      (Save is off, and a Confirm pressed with the box open saves nothing).
  *
  * Failure it exists to catch: an older copy bringing a changed or removed answer back on any screen
  * or after a reload, or a change after Confirm that keeps the confirmation. The change records are
@@ -54,6 +57,7 @@ import { inWords } from "../../src/lib/case-system/copy/rawKeys";
 import { withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
 import { pendingWrites, readable } from "../../src/lib/case-system/caseFile/pendingFacts";
 import { readFileSync } from "node:fs";
+import { changeBoxText } from "../../app/_components/ChangeAnswer";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -281,6 +285,19 @@ for (const item of FACTS) {
   check("6. an amount the case file cannot read is not sent", unreadable.length === 0 && !readable("amount", "about five hundred") && readable("amount", "$500"), JSON.stringify(unreadable));
   const source = readFileSync("app/_components/ChangeAnswer.tsx", "utf8");
   check("6. \"Change\" refuses by the same test and says so (CHANGE_NOT_READABLE), and says a held-back change (CHANGE_NOT_SAVED)", /readable\(fact, words\)/.test(source) && /CHANGE_NOT_READABLE/.test(source) && /CHANGE_NOT_SAVED/.test(source) && /CHANGE_DONT_KNOW_KEEPS/.test(source));
+}
+
+// 7. E4 (round of 15 Dec 2026): "Change" opens with the answer held. T1's "Evidence you have" and T2's date opened empty.
+{
+  check("7. a day opens in the court's words, no weekday (\"August 15, 2026\")", changeBoxText("2026-08-15") === "August 15, 2026", changeBoxText("2026-08-15"));
+  check("7. a month opens as given (T2: \"July 2026\")", changeBoxText("July 2026") === "July 2026");
+  check("7. an amount opens as every page writes it (\"$4,500\")", changeBoxText(4500) === "$4,500", changeBoxText(4500));
+  const EVIDENCE = "Online advertisement, bill of sale and pre-purchase text messages";
+  check("7. words open as held (T1's evidence)", changeBoxText(EVIDENCE) === EVIDENCE);
+  check("7. nothing held, a list or Yes/No opens empty", [undefined, null, "", ["a", "b"], true].every((value) => changeBoxText(value) === ""));
+  const source = readFileSync("app/_components/ChangeAnswer.tsx", "utf8");
+  check("7. the box is filled from the held answer when it opens (opened by a click or by ?change=), never for \"Add it\"", /const held = adding \? "" : changeBoxText\(current\);/.test(source) && /useState\(startOpen \? held : ""\)/.test(source) && /onClick=\{\(\) => \{ setTyped\(held\); setOpen\(true\); \}\}/.test(source));
+  check("7. the held answer left as it opened is no change: Save is off and Confirm saves nothing", /if \(!words \|\| words === held\.trim\(\)\) return "empty";/.test(source) && /disabled=\{!typed\.trim\(\) \|\| typed\.trim\(\) === held\.trim\(\)\}/.test(source));
 }
 
 check("every slot fact is covered by a change test", SLOT_FACTS.filter((fact) => !["side", "court", "stage", "papers", "story", "claimAgainstYouServedDate"].includes(fact)).every((fact) => FACTS.some((item) => item.fact === fact)), SLOT_FACTS.filter((fact) => !FACTS.some((item) => item.fact === fact)).join(", "));

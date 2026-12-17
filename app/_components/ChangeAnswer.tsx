@@ -25,7 +25,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import { useIntakeRecovery } from "./IntakeRecovery";
 import { holdOpenEdit } from "./openEdits";
 import { factLabel } from "../../src/lib/case-system/copy/factLabels";
-import { CASE_FILE_SECTION, caseFileOf, type CaseFile, type ChangeInput, type SlotFact } from "../../src/lib/case-system/caseFile/caseFile";
+import { CASE_FILE_SECTION, caseFileOf, slotText, type CaseFile, type ChangeInput, type Slot, type SlotFact } from "../../src/lib/case-system/caseFile/caseFile";
 import { notSavedYet, readable } from "../../src/lib/case-system/caseFile/pendingFacts";
 import { factTypeOf } from "../../src/lib/case-system/caseFile/factTypes";
 import { isUnsureAnswer } from "../../src/lib/case-system/caseFile/unsureAnswer";
@@ -33,7 +33,7 @@ import { notMarriedOf, withoutMarriedOnly } from "../../src/lib/case-system/fami
 import { writeChange } from "./caseWrite";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import { CIVIL_ISSUE_OPTIONS, FAMILY_ISSUE_OPTIONS } from "../builder/_components/guidedFields";
-import { dateAnswerCheck } from "../../src/lib/case-system/dates";
+import { dateAnswerCheck, formatForCourt } from "../../src/lib/case-system/dates";
 import { ADD_IT_LATER, CHANGE_DONT_KNOW_KEEPS, CHANGE_NOT_READABLE_AMOUNT, CHANGE_NOT_READABLE_DATE, CHANGE_NOT_READABLE_NAME, CHANGE_NOT_READABLE_OTHER, CHANGE_NOT_READABLE_PLACE, CHANGE_NOT_READABLE_YES_NO, CHANGE_NOT_SAVED } from "../../src/lib/case-system/copy/askCopy";
 
 /** What "Change" says for an answer it cannot save as written, by the kind of answer the fact holds (factTypes.ts). */
@@ -75,10 +75,23 @@ export function changeChoices(
   return { kind: "text", day: DAYS.has(fact) };
 }
 
+/**
+ * The words a typed Change box opens with: the held answer as the case file writes it (caseFile.ts slotText, the one
+ * value-to-words function), a day in the court's words with no weekday ("August 15, 2026"), "" for nothing held or a list.
+ */
+export function changeBoxText(current: unknown): string {
+  if (current === undefined || current === null || current === "" || Array.isArray(current) || typeof current === "boolean") return "";
+  return slotText({ state: "answered", value: current } as Slot, (iso) => formatForCourt(iso)).trim();
+}
+
 export default function ChangeAnswer({ fact, court, startOpen = false, current, adding = false }: { fact: SlotFact; court: string | null | undefined; startOpen?: boolean; current?: unknown; /** For a fact not answered yet ("I don't know"): "Add it", nothing to remove (askCopy.ts NOT_KNOWN_YET). */ adding?: boolean }) {
   const recovery = useIntakeRecovery();
   const [open, setOpen] = useState(startOpen);
-  const [typed, setTyped] = useState("");
+  // The box opens with the answer held, in the words every page shows it (round of 15 Dec 2026, E4: T1's "Evidence you
+  // have" and T2's date opened empty): a day as the court writes it ("August 15, 2026", the box's own example), an amount
+  // as "$4,500", a month as given. Nothing is held for "Add it".
+  const held = adding ? "" : changeBoxText(current);
+  const [typed, setTyped] = useState(startOpen ? held : "");
   const [note, setNote] = useState("");
   const [picks, setPicks] = useState<string[]>(Array.isArray(current) ? current.filter((item): item is string => typeof item === "string") : []);
   const box = useRef<HTMLSpanElement>(null);
@@ -113,7 +126,9 @@ export default function ChangeAnswer({ fact, court, startOpen = false, current, 
     }
     if (choices.kind !== "text") return "empty";
     const words = typed.trim();
-    if (!words) return "empty";
+    // The held answer left as it opened is no change: a Confirm pressed with the box open never saves the story's value
+    // as the person's own answer.
+    if (!words || words === held.trim()) return "empty";
     // "I don't know" never replaces a held answer (caseFile.ts applyOne; factRecord.ts normalised): said here, not dropped
     // with the box closed (site owner, 10 Dec 2026, round 0.4). Removing an answer is "Remove this answer".
     // An answer the case file cannot read for this fact is never sent (pendingFacts.ts readable, the same test): said here.
@@ -136,7 +151,7 @@ export default function ChangeAnswer({ fact, court, startOpen = false, current, 
   const heldBack = notSavedYet(changes).some((waiting) => waiting.fact === fact);
   if (!recovery || !choices) return null;
   const saveTyped = () => { saveUnsent(); };
-  if (!open) return <span data-testid="change-answer" data-fact={fact}>{" "}<button type="button" data-testid="change-answer-open" onClick={() => setOpen(true)} className="font-semibold text-[#2f7d67] underline">{adding ? ADD_IT_LATER : "Change"}</button>{heldBack ? <span role="alert" data-testid="change-answer-not-saved" className="mt-1 block text-sm text-[#8a4b12]">{CHANGE_NOT_SAVED}</span> : null}</span>;
+  if (!open) return <span data-testid="change-answer" data-fact={fact}>{" "}<button type="button" data-testid="change-answer-open" onClick={() => { setTyped(held); setOpen(true); }} className="font-semibold text-[#2f7d67] underline">{adding ? ADD_IT_LATER : "Change"}</button>{heldBack ? <span role="alert" data-testid="change-answer-not-saved" className="mt-1 block text-sm text-[#8a4b12]">{CHANGE_NOT_SAVED}</span> : null}</span>;
   return (
     <span ref={box} data-testid="change-answer" data-fact={fact} data-open="true" className="mt-2 block rounded-xl border border-[#d8e6df] p-3">
       <span className="block font-semibold">{adding ? "Add" : "Change"}: {label}</span>
@@ -153,7 +168,7 @@ export default function ChangeAnswer({ fact, court, startOpen = false, current, 
       ) : (
         <span className="mt-1 flex flex-wrap items-center gap-2">
           <input type="text" data-testid="change-answer-text" aria-label={`New answer: ${label}`} placeholder={choices.day ? "For example: October 12, 2026" : "Your answer"} value={typed} onChange={(event) => setTyped(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") saveTyped(); }} className="min-w-[14rem] flex-1 rounded border px-2 py-1" />
-          <button type="button" data-testid="change-answer-save" disabled={!typed.trim()} onClick={saveTyped} className="rounded border px-3 py-1 disabled:opacity-50">Save</button>
+          <button type="button" data-testid="change-answer-save" disabled={!typed.trim() || typed.trim() === held.trim()} onClick={saveTyped} className="rounded border px-3 py-1 disabled:opacity-50">Save</button>
         </span>
       )}
       {note ? <span data-testid="change-answer-needs-more" className="mt-1 block text-sm text-[#8a4b12]">{note}</span> : null}
