@@ -1054,6 +1054,68 @@ jobs:
           path: .ai-passed
           key: ai-passed-safety-regression-${{ steps.safety-code.outputs.hash }}
 
+      # TEN REAL READINGS OF "WHEN IT HAPPENED" (site owner, 16 Dec 2026): T1's reading once gave the breakdown
+      # (September 5, 2026) instead of the sale (August 15, 2026), which puts the deadline three weeks past the safe
+      # date. Ten real readings each of T1, T2 and B1; it fails if any run HOLDS a day later than the act the claim is
+      # based on (T1 August 15, 2026; T2 July 2026; B1 July 13, 2026), or none. Billed: 30 model calls, so it runs only
+      # when the files that decide that day change (scripts/ai/whenHappenedKey.mjs, the reading's instructions and
+      # code, not its whole import closure), and like the safety regression only under the spend check and with credit.
+      - name: Hash the files that decide "when it happened"
+        id: when-code
+        if: env.OPENAI_API_KEY != ''
+        run: echo "hash=$(node scripts/ai/whenHappenedKey.mjs)" >> "$GITHUB_OUTPUT"
+
+      - name: Ten-run "when it happened" check already passed on these files?
+        id: when-passed
+        if: env.OPENAI_API_KEY != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: .ai-passed
+          key: ai-passed-when-happened-${{ steps.when-code.outputs.hash }}
+          lookup-only: true
+
+      - name: Check today's OpenAI spend (when it happened)
+        id: when-spend
+        if: env.OPENAI_API_KEY != '' && steps.when-passed.outputs.cache-hit != 'true'
+        continue-on-error: true
+        env:
+          OPENAI_ADMIN_KEY: ${{ secrets.OPENAI_ADMIN_KEY }}
+        run: node scripts/ai/spendGuard.mjs
+
+      - name: Can the OpenAI account make a call? (when it happened)
+        id: when-credit
+        if: env.OPENAI_API_KEY != '' && steps.when-passed.outputs.cache-hit != 'true'
+        run: node scripts/ai/openaiCredit.mjs >> "$GITHUB_OUTPUT"
+
+      - name: OpenAI balance empty -- ten-run when it happened check postponed
+        if: steps.when-credit.outputs.credit == 'no'
+        run: echo "::warning title=When it happened check postponed::The OpenAI balance is empty, so the ten-run when it happened check could not run. No pass is recorded; it runs on the next build with credit."
+
+      - name: Ten real readings each of T1, T2 and B1 -- when it happened is never later than the act (real OpenAI calls)
+        if: env.OPENAI_API_KEY != '' && steps.when-passed.outputs.cache-hit != 'true' && steps.when-spend.outcome == 'success' && steps.when-credit.outputs.credit != 'no'
+        # The report's per-story lines are copied into the annotations when it fails. The stories are fabricated; no key
+        # is printed; no database is touched (placeholder address, no AI call log).
+        env:
+          AI_CALL_LOG: "off"
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:1
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
+        run: |
+          set -o pipefail
+          npm run eval:when-happened -- --confirm --runs 10 --out /tmp/when-happened 2>&1 | tee /tmp/when.log || {
+            grep -E "^- |ERROR|held a day later" /tmp/when-happened/when-happened.md /tmp/when.log 2>/dev/null | head -15 | sed 's/^/::error title=When it happened::/'
+            exit 1
+          }
+
+      - name: Record that the ten-run when it happened check passed on these files
+        if: env.OPENAI_API_KEY != '' && steps.when-passed.outputs.cache-hit != 'true' && steps.when-spend.outcome == 'success' && steps.when-credit.outputs.credit != 'no'
+        run: mkdir -p .ai-passed && date -u > .ai-passed/passed
+
+      - if: env.OPENAI_API_KEY != '' && steps.when-passed.outputs.cache-hit != 'true' && steps.when-spend.outcome == 'success' && steps.when-credit.outputs.credit != 'no'
+        uses: actions/cache/save@v4
+        with:
+          path: .ai-passed
+          key: ai-passed-when-happened-${{ steps.when-code.outputs.hash }}
+
       - name: Family role comes from the user's answer
         run: npm run test:family-role
 
