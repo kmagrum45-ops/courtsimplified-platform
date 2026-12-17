@@ -18,11 +18,16 @@ Stored (one):
 - `app/builder/_flow/useStoryFit.ts:47` builds the list and `writeAnswer(recovery, "flow", "storyFit", ...)` stores the
   fit in the case file's checkpoint (`flow.storyFit`), once per case, story and kind.
 
-Worked out (three, one owner):
+Worked out (four, one owner):
 - `src/lib/case-system/results/storyFitModel.ts:22` `STORY_FIT_SYSTEM_PROMPT`: THE ONE OWNER of what fits. The rule for
-  evidence and examples stays (fits unless the story rules it out); a `[topic]` fits only when the story says it.
+  evidence and examples stays (fits unless the story rules it out). A `[topic]` depends on the person's side (`:32`,
+  `:34`): for the person bringing the claim it is a point the other side may raise and fits only when the story says it;
+  for the person being sued it is a point they may raise themselves and fits unless the story rules it out (the first
+  live runs, 50080065246 and 50080088158, applied the strict rule to both sides and T2, Grace, lost every point to raise,
+  against round A4). `storyFitUserPrompt` (`:44`) tells the call the side ("THE PERSON: ...").
 - `src/lib/case-system/results/storyFit.ts:91` `storyFitList` offers each consideration as `[topic] <name>: <when it comes
-  up>` (unchanged; the mark the prompt's topic rule reads).
+  up>` (unchanged; the mark the prompt's topic rule reads), and now carries the person's side: `responding` on the list
+  type (`:43`), from `viewForSide` (`:97`), the one reader of the side for this list (kindView.ts, `respondsToTheCase`).
 - `src/lib/case-system/results/storyFit.ts:125` `fitsStory`: an offered item not chosen is hidden (unchanged).
 - `app/api/case/story-fit/route.ts:63` asks the call (unchanged).
 
@@ -37,7 +42,8 @@ Shown (one list, two screens):
 
 Check:
 - `scripts/verification/verifyStoryFit.ts`: every consideration is offered marked `[topic]`, every evidence item and
-  example is not, and the prompt's topic rule says a topic the story does not say does not fit.
+  example is not; the prompt's two topic rules, by side; the list carries the side and the call is told it.
+- `scripts/verification/verifyKindShortNames.ts:90`: its test list gets `responding: false` (the type's new field).
 
 ## Owner
 

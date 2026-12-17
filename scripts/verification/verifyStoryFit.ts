@@ -7,7 +7,9 @@
  *     the kind's considerations: never a core element (rule 1: the legal test, causation, the amount always show), never a
  *     consideration that is a deadline line, never a procedural note. Every consideration, and only those, is offered as a
  *     [topic], and the call is told a topic the story does not say does not fit, while an evidence item it is unsure of
- *     fits (round of 15 Dec 2026, F3).
+ *     fits (round of 15 Dec 2026, F3). A topic is the other side's point for the person bringing the claim (left out
+ *     unless the story says it) and the person's own point to raise when they are being sued (kept unless the story rules
+ *     it out); the list carries the side and the call is told it.
  *  2. The answer is checked (checkedStoryFit): a number not in the list, a non-number or a duplicate is dropped; an answer
  *     with no number in the list is no fit (rule 3: the full list).
  *  3. Page 2's evidence list (scResults.ts evidenceForRecord): a category not chosen is gone, an example not chosen is gone,
@@ -39,7 +41,7 @@ import { evidenceForRecord, scResults } from "../../src/lib/case-system/results/
 import { checkedStoryFit, considerationKey, evidenceKey, exampleKey, storyFitList, storyKeyOf, type StoryFit } from "../../src/lib/case-system/results/storyFit";
 import { DEADLINE_LINE_ITEMS } from "../../src/lib/case-system/applicability/catalogueConditions.generated";
 import { createStoryFitPost } from "../../app/api/case/story-fit/route";
-import { STORY_FIT_SYSTEM_PROMPT } from "../../src/lib/case-system/results/storyFitModel";
+import { STORY_FIT_SYSTEM_PROMPT, storyFitUserPrompt } from "../../src/lib/case-system/results/storyFitModel";
 import { KIND_PART_WORDING } from "../../src/lib/case-system/copy/kindPartWording";
 import { KIND_PARTS } from "../../src/lib/case-system/copy/kindNames";
 import { buildClaimTypeOverviewContent } from "../../src/lib/case-system/intake/claimTypeOverviewContent";
@@ -81,7 +83,17 @@ check(storyFitList(fileOf("sc-claim-not-a-kind")) === null && storyFitList(null)
 const scLists = CLAIM_TYPES.filter((kind) => kind.courtArea === "small-claims").map((kind) => storyFitList(fileOf(kind.id))).filter((each) => each !== null);
 const misMarked = scLists.flatMap((each) => each!.items.filter((item) => item.key.startsWith("consideration:") !== item.line.startsWith("[topic] ")).map((item) => `${each!.kind}: ${item.key}`));
 check(scLists.length > 0 && scLists.some((each) => each!.items.some((item) => item.key.startsWith("consideration:"))) && misMarked.length === 0, `every consideration, and only a consideration, is offered as a [topic] (${scLists.length} kinds; ${misMarked.slice(0, 3).join("; ") || "none wrong"})`);
-check(/\[topic\][\s\S]*does not mention does not fit[\s\S]*not sure, the topic does not fit/.test(STORY_FIT_SYSTEM_PROMPT) && /\[evidence\][\s\S]*not sure, the item fits/.test(STORY_FIT_SYSTEM_PROMPT), "the call keeps an evidence item when unsure, and leaves out a topic the story does not say");
+// Which rule a topic gets depends on the person's side. Bringing the claim, a topic is a point the other side may raise:
+// left out unless the story says it (T1). Being sued, it is a point the person may raise themselves, which they choose:
+// kept unless the story rules it out (live runs 50080065246 and 50080088158: the strict rule alone left T2, Grace, with
+// no point to raise, against round A4).
+check(/When the person is bringing the claim[^\n]*does not mention does not fit[^\n]*not sure, the topic does not fit/.test(STORY_FIT_SYSTEM_PROMPT), "bringing the claim: a topic the story does not say is left out");
+check(/When the person is being sued[^\n]*fits unless the story plainly rules it out[^\n]*not sure, the topic fits/.test(STORY_FIT_SYSTEM_PROMPT), "being sued: the person's own point to raise is kept unless the story rules it out");
+check(/\[evidence\][^\n]*not sure, the item fits/.test(STORY_FIT_SYSTEM_PROMPT), "the call keeps an evidence item when unsure");
+const respondingFile = fileOf(DRONE, { side: { state: "answered", value: "responding", confirmed: true, source: { kind: "answer", question: "side" } } } as Partial<CaseFile>);
+const respondingList = storyFitList(respondingFile);
+check(list?.responding === false && respondingList?.responding === true, `the list carries the person's side (bringing ${list?.responding}, being sued ${respondingList?.responding})`);
+check(storyFitUserPrompt(respondingList!, STORY).includes("THE PERSON: is being sued") && storyFitUserPrompt(list!, STORY).includes("THE PERSON: is bringing the claim"), "the call is told the person's side");
 
 // 2. The answer, checked.
 const n = list!.items.length;
