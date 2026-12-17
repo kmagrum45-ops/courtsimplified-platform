@@ -37,6 +37,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Dialog, type Page } from "@playwright/test";
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
+import { COURT_PAGE_START } from "../../../src/lib/case-system/copy/flowCopy";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser } from "../harness/realTestSession";
 import { autoAnswerSituation, startAnswersOf } from "../harness/situation";
@@ -52,7 +53,13 @@ const BANNER = /Another tab changed this intake/i;
 
 
 /** A story's other party as the page shows it: the stated name, else its first capitalised words in the story. */
-const partyOf = (journey: Journey) => new RegExp(journey.stated.otherParty ?? journey.story.match(/\b[A-Z][a-z]+ Test[a-z]+\b/)?.[0] ?? "^$", "i");
+// The name as a whole word: story 2's "Alex" is not the "Alexandria Courthouse" in the list of court offices (#858's first
+// desktop run failed story 1 on that office's name, not on a name from story 2).
+const wholeName = (name: string) => `(?<![A-Za-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z0-9])`;
+const partyOf = (journey: Journey) => {
+  const name = journey.stated.otherParty ?? journey.story.match(/\b[A-Z][a-z]+ Test[a-z]+\b/)?.[0] ?? null;
+  return new RegExp(name ? wholeName(name) : "^$", "i");
+};
 
 type Answer = { id: string; value: string; status: string };
 type PageOne = { story: string; parties: string; answers: Answer[] };
@@ -83,14 +90,20 @@ function answersKept(before: Answer[], after: Answer[]): string[] {
   });
 }
 
-async function startStory(page: Page, journey: Journey, fromHome: boolean) {
+/** Starts a story; from Home, returns what the Small Claims page's way in got wrong (H1), else nothing. */
+async function startStory(page: Page, journey: Journey, fromHome: boolean): Promise<string[]> {
   await autoAnswerSituation(page, startAnswersOf(journey.start));
+  const wayIn: string[] = [];
   if (fromHome) {
     // As a person goes: the logo, then Small Claims, then its start (each a link on the page, no typed address).
     await page.locator("header a[href='/']").first().click();
     await page.waitForURL((url) => url.pathname === "/" && !url.search.includes("path="), { timeout: 60_000 });
     await page.locator("a[href='/small-claims']").first().click();
     await page.waitForURL((url) => url.pathname === "/small-claims", { timeout: 60_000 });
+    // (H1, round of 15 Dec 2026) One way into the case, worded for both sides; the second "Continue to ... Intake" is gone.
+    const links = await page.locator("main a[href='/?path=small-claims']").allInnerTexts().catch(() => [] as string[]);
+    if (links.length !== 1) wayIn.push(`the Small Claims page has ${links.length} links into a case, not one (${links.join(" | ")})`);
+    if (!links.some((text) => text.trim() === COURT_PAGE_START["small-claims"])) wayIn.push(`its way in does not read "${COURT_PAGE_START["small-claims"]}" (${links.join(" | ")})`);
     await page.locator("a[href='/?path=small-claims']").first().click();
   } else await page.goto("/?path=small-claims");
   await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
@@ -107,6 +120,7 @@ async function startStory(page: Page, journey: Journey, fromHome: boolean) {
   // The reading's card can stay beside the questions with no continue button (the journeys spec's own .catch).
   if (await card.isVisible().catch(() => false)) await page.getByTestId("case-understanding-continue-chosen").or(page.getByTestId("case-understanding-continue-suggested")).first().click({ timeout: 10_000 }).catch(() => {});
   await expect(page.getByTestId("case-questions")).toBeVisible({ timeout: 120_000 });
+  return wayIn;
 }
 
 /** Every open question answered: a choice gets "Yes" or its first option, a date box a date, a text box its own words. */
@@ -182,9 +196,13 @@ for (const chain of CHAINS) {
       n += 1;
       await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
       const shot = `bf-${label}-${String(n).padStart(2, "0")}.jpg`;
-      await page.screenshot({ path: `${outDir}/${shot}`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+      // A tab Back has taken off the site (the blank tab the first story was opened from, "about:blank") is not a page of
+      // ours: no screenshot is saved, so the phone-width check (scripts/browser/phoneWidths.ts) measures only the site's pages
+      // (#858's phone runs: the blank tab drew 981 px wide, on a phone, in both chains).
+      const onSite = !page.url().startsWith("about:");
+      if (onSite) await page.screenshot({ path: `${outDir}/${shot}`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
       const words = (seen ?? `${new URL(page.url()).pathname}${new URL(page.url()).search} ${(await page.locator("main, body").first().innerText().catch(() => "")).replace(/\s+/g, " ").replace(/^[\s\S]*?Log out\s*/, "").slice(0, 160)}`).replace(/\|/g, "/");
-      rows.push(`| stories ${chain.join(" then ")} | ${name} [image](${shot}) | ${words} | ${problems.length ? "FAIL" : "PASS"} | ${problems.join("; ").replace(/\|/g, "/")} |`);
+      rows.push(`| stories ${chain.join(" then ")} | ${name} ${onSite ? `[image](${shot})` : `(${page.url()}: not a page of the site, no image)`} | ${words} | ${problems.length ? "FAIL" : "PASS"} | ${problems.join("; ").replace(/\|/g, "/")} |`);
       failed.push(...problems.map((problem) => `${name}: ${problem}`));
     };
     const userId = await authenticateRealTestUser(page, { realCases: true });
@@ -215,9 +233,10 @@ for (const chain of CHAINS) {
         const onPageOne = async () => (await page.getByTestId("case-questions").isVisible().catch(() => false)) ? [] : ["page 1's questions did not show"];
 
         // The first story by its address; every later one from Home, by the links a person clicks.
-        await startStory(page, story, at > 0);
+        const wayIn = await startStory(page, story, at > 0);
         await page.waitForTimeout(2_000);
         if (at > 0) {
+          await row(`Story ${story.id}: the Small Claims page's one way in (H1)`, wayIn, `"${COURT_PAGE_START["small-claims"]}"`);
           // A3: the person's own "a person or a company?" is asked here, never answered from the case before (site owner, 3 Dec).
           const kind = (await page.locator("#q-parties").innerText().catch(() => "")).replace(/\s+/g, " ");
           const asked = await page.locator("[data-testid=parties-party][data-party=you] [data-testid=parties-kind]").first().isVisible().catch(() => false);

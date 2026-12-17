@@ -165,6 +165,12 @@ const DOORS: Array<{ file: string; why: string }> = [
     if (!text.includes(`href="/?path=${pathway}"`) || text.includes(`href="/builder?path=${pathway}"`)) {
       offenders.push(`${file}: Start must go through the court check (/?path=${pathway}), not straight to the builder`);
     }
+    // One way in, worded for both sides (round of 15 Dec 2026, H1: "Start or respond to a Small Claims case"; the second
+    // "Continue to ... Intake" link deleted).
+    const waysIn = text.split(`href="/?path=${pathway}"`).length - 1;
+    if (waysIn !== 1 || !text.includes(`{COURT_PAGE_START["${pathway}"]}`) || /Continue to [A-Za-z ]+ Intake/.test(text)) {
+      offenders.push(`${file}: one way into the case (${waysIn} found), worded by COURT_PAGE_START["${pathway}"]`);
+    }
   }
   if (!read("app/_components/HomeLocationGate.tsx").includes('"/api/classify-court-path"')) {
     offenders.push("HomeLocationGate no longer runs the court check");

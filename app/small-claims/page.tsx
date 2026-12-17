@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { COURT_PAGE_START } from "@/src/lib/case-system/copy/flowCopy";
 import CourtResourcesPanel from "../_components/CourtResourcesPanel";
 
 import { ONTARIO_SMALL_CLAIMS_LIMIT } from "@/src/lib/case-system/utils";
@@ -61,7 +62,7 @@ export default function SmallClaimsPage() {
               href="/?path=small-claims"
               className="rounded-full bg-[#2f7d67] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#276a57]"
             >
-              Start my Small Claims case
+              {COURT_PAGE_START["small-claims"]}
             </Link>
 
             <Link
@@ -168,13 +169,6 @@ export default function SmallClaimsPage() {
           </div>
 
           <div className="mt-8 flex flex-wrap gap-4">
-            <Link
-              href="/?path=small-claims"
-              className="inline-block rounded-full bg-[#2f7d67] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#276a57]"
-            >
-              Continue to Small Claims Intake →
-            </Link>
-
             <Link
               href="/dashboard"
               className="inline-block rounded-full border border-[#bdd4ca] bg-white px-6 py-3 text-sm font-semibold text-[#1c473d] transition hover:border-[#2f7d67] hover:text-[#2f7d67]"

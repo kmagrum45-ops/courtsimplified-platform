@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { COURT_PAGE_START } from "@/src/lib/case-system/copy/flowCopy";
 import CourtResourcesPanel from "../_components/CourtResourcesPanel";
 import PathwayUnavailable from "../_components/PathwayUnavailable";
 import { isPathwayAvailable } from "../../src/lib/content-library/phaseScope";
@@ -80,7 +81,7 @@ export default function FamilyPage() {
                 href="/?path=family"
                 className="rounded-full bg-[#2f7d67] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#276a57]"
               >
-                Start my Family case
+                {COURT_PAGE_START["family"]}
               </Link>
             )}
 
@@ -189,15 +190,6 @@ export default function FamilyPage() {
           </div>
 
           <div className="mt-8 flex flex-wrap gap-4">
-            {isPathwayAvailable("family") && (
-              <Link
-                href="/?path=family"
-                className="inline-block rounded-full bg-[#2f7d67] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#276a57]"
-              >
-                Continue to Family Intake →
-              </Link>
-            )}
-
             <Link
               href="/dashboard"
               className="inline-block rounded-full border border-[#bdd4ca] bg-white px-6 py-3 text-sm font-semibold text-[#1c473d] transition hover:border-[#2f7d67] hover:text-[#2f7d67]"
