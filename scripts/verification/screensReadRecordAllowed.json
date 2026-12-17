@@ -22,9 +22,9 @@
       "reason": "sweep A13, A14: the case page offers dates from the saved chat answers and reads the person's words from the analysis copy"
     },
     {
-      "file": "app/cases/[id]/forms/page.tsx",
+      "file": "app/cases/_components/casePractical.ts",
       "reads": 1,
-      "reason": "sweep A14: the Forms tab reads the person's words from the analysis copy"
+      "reason": "sweep A14: the Forms tab reads the person's words from the analysis copy (moved here with the Forms tab's inputs, D2 part 2; the Case file's fee reads it too)"
     },
     {
       "file": "app/dashboard/page.tsx",

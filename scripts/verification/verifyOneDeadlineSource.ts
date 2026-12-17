@@ -141,7 +141,8 @@ check("1.1 T1: the unconfirmed story date counts no deadline outright, on any pa
     ["app/cases/[id]/layout.tsx", /caseIfRightDeadline\(/],
     ["app/dashboard/page.tsx", /caseIfRightDeadline\(/],
     ["app/cases/[id]/case-file/page.tsx", /caseIfRightDeadline\(/],
-    ["app/cases/[id]/forms/page.tsx", /caseDeadlines\(/],
+    ["app/cases/[id]/forms/page.tsx", /caseStageLine\(/],
+    ["app/cases/_components/casePractical.ts", /caseDeadlines\(/],
     ["app/cases/_components/CaseFactsPanel.tsx", /caseDeadlinesShown\(/],
   ];
   for (const [file, owner] of pages) {

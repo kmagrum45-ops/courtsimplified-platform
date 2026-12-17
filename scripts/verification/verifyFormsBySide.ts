@@ -145,7 +145,8 @@ check("every own-step keep still lists its form (delete one that does not)", sta
   const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
   const panel = read("app/builder/_components/StageAnswerPanel.tsx");
   const block = read("app/_components/NextStepPractical.tsx");
-  const formsPage = read("app/cases/[id]/forms/page.tsx");
+  // The Forms page with the function that works out its inputs (casePractical.ts, D2 part 2).
+  const formsPage = read("app/cases/[id]/forms/page.tsx") + "\n" + read("app/cases/_components/casePractical.ts");
   // `sideKnown` anywhere in the call's options, not as its last word (the court city joined it, 2 Dec 2026).
   const passesSide = /practicalFor\([^\n]*\{[^\n]*\bsideKnown\b[^\n]*\}\)/;
   check("the next-step card passes the side to practicalFor and to its forms block", passesSide.test(panel) && /<NextStepPractical [^\n]*sideKnown=\{sideKnown\}/.test(panel) && /sideKnown=\{sideFromRecord\}/.test(panel));

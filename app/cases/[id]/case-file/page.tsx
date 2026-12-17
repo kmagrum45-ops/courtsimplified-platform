@@ -26,6 +26,7 @@ import { shownCaseFileOfMaster } from "@/src/lib/case-system/flow/flowCaseFile";
 import { storyWordsOfFile } from "@/src/lib/case-system/caseFile/caseFile";
 import { formatForPerson, formatMomentForPerson } from "@/src/lib/case-system/dates";
 import { keyDateLines } from "../../_components/keyDateLines";
+import { casePracticalOf } from "../../_components/casePractical";
 import CaseFactsPanel from "../../_components/CaseFactsPanel";
 import type { DecisionDetails } from "@/src/lib/case-workspace/courtDecision";
 
@@ -78,7 +79,7 @@ function whenText(event: EventRow): string {
 }
 
 export default function CaseFileSection() {
-  const { caseRecord, stepId, record, courtPath } = useCaseHome();
+  const { caseRecord, stepId, record, courtPath, responding } = useCaseHome();
   const master = (caseRecord.master_result ?? {}) as Record<string, unknown>;
   const drafts = readCaseDrafts(master);
   // The one record the case page shows (flowCaseFile.ts shownCaseFileOfMaster; Part 1.4, round of 10 Dec 2026: "Read the one
@@ -86,6 +87,9 @@ export default function CaseFileSection() {
   // wants, where the case is) is printed by CaseFactsPanel, the case page's own lines (D2, round of 15 Dec 2026).
   const file = shownCaseFileOfMaster(caseRecord.master_result, courtPath);
   const keyDates = keyDateLines(record);
+  // The step's fees, from the one owner with the case's own inputs, as the Forms tab and the next-step card list them
+  // (casePractical.ts; D2 part 2, site owner, 16 Dec 2026: "a short line from the same owner, not the whole block").
+  const fees = casePracticalOf({ master: caseRecord.master_result, courtPath, stepId, city: record.city, responding }).practical?.fees ?? [];
 
   const [events, setEvents] = useState<EventRow[] | null>(null);
   // The Communication log's entries, listed with the steps (site owner, 15 Dec 2026, C4).
@@ -160,6 +164,13 @@ export default function CaseFileSection() {
             with its time), printed with no links or buttons. */}
         <FileSection title="What we have so far">
           <CaseFactsPanel printed />
+          {/* The fee, one short line each: the fee's own label and amount (the next-step card's "What it costs" items), without
+              its source, notes or waiver (D2 part 2). */}
+          {fees.length ? (
+            <ul className="mt-3 space-y-1" data-testid="case-file-fees">
+              {fees.map((fee) => <li key={fee.id} data-fact="fee" data-fee={fee.id}>{fee.label}: <strong>${fee.amount}</strong></li>)}
+            </ul>
+          ) : null}
         </FileSection>
 
         {/* The case's dates, each with its time when it was given with one, as the Timeline lists them (keyDateLines; round of

@@ -282,7 +282,7 @@ for (const court of COURTS) {
 }
 // Every page that draws a Small Claims step's practical lines passes the court office (the Forms tab passed none).
 {
-  const forms = readFileSync(path.join(ROOT, "app", "cases", "[id]", "forms", "page.tsx"), "utf8");
+  const forms = (readFileSync(path.join(ROOT, "app", "cases", "[id]", "forms", "page.tsx"), "utf8") + "\n" + readFileSync(path.join(ROOT, "app/cases/_components/casePractical.ts"), "utf8"));
   check(
     "the Forms tab passes the court office to the card and to its forms list",
     /stepOfficeOf\(caseFile, stepId\)/.test(forms) && /const courtCity = office\.city;/.test(forms) && /practicalFor\([^;]*\{[^}]*\bcourtCity\b[^}]*\}\)/.test(forms) && /courtCity=\{courtCity\}/.test(forms),
@@ -332,7 +332,7 @@ for (const court of COURTS) {
   check("servedPartiesOf: a company in Gatineau, QC is outside Ontario", JSON.stringify(servedPartiesOf(fileWith([you, { id: "o", side: "other", kind: "company", details: { companyName: "Test Co. Inc.", province: "QC" }, unsure: [] }]))) === JSON.stringify({ kinds: ["company"], outsideOntario: true }));
   check("servedPartiesOf: a party with no kind counts as either", (servedPartiesOf(fileWith([you, { id: "o", side: "other", details: { fullName: "Sam Lee" }, unsure: [] }]))?.kinds ?? []).length === 2);
   const panel = readFileSync(path.join(ROOT, "app", "builder", "_components", "StageAnswerPanel.tsx"), "utf8");
-  const formsTab = readFileSync(path.join(ROOT, "app", "cases", "[id]", "forms", "page.tsx"), "utf8");
+  const formsTab = (readFileSync(path.join(ROOT, "app", "cases", "[id]", "forms", "page.tsx"), "utf8") + "\n" + readFileSync(path.join(ROOT, "app/cases/_components/casePractical.ts"), "utf8"));
   check("the Overview's card and the Forms tab pass who is served", /served=\{servedPartiesOf\(file\)\}/.test(panel) && /const served = servedPartiesOf\(caseFile\);/.test(formsTab) && /served=\{served\}/.test(formsTab) && /timeRanOut, courtCity, served \}/.test(formsTab));
 }
 // Site owner's item B0-H (8 Dec 2026): the Small Claims filing lines led with "in person or by mail". They lead with the
@@ -487,10 +487,10 @@ console.log("\n8. Walkthrough fixes, 2026-10-13 (each a property, not today's li
   // Review 2026-10-13 (6): the Forms tab passes the person's words and the
   // case's notice step, as the Overview card does, so both show the same.
   {
-    const formsPage = readFileSync(path.join(ROOT, "app", "cases", "[id]", "forms", "page.tsx"), "utf8");
+    const formsPage = (readFileSync(path.join(ROOT, "app", "cases", "[id]", "forms", "page.tsx"), "utf8") + "\n" + readFileSync(path.join(ROOT, "app/cases/_components/casePractical.ts"), "utf8"));
     check(
       "the Forms tab's practicalFor gets the person's words and the notice step",
-      /practicalFor\(stepId, courtPath as PracticalCourt, city, responding, userWords, noticeStepId(?:, \{[^}]*\})?\)/.test(formsPage) && /noticeStepForCase\(caseRecord\.master_result/.test(formsPage),
+      /practicalFor\(stepId, courtPath as PracticalCourt, city, responding, userWords, noticeStepId(?:, \{[^}]*\})?\)/.test(formsPage) && /noticeStepForCase\((?:caseRecord\.master_result|master)\b/.test(formsPage),
     );
     // Both props on the card itself, in any order and with any others beside them (a fixed distance failed when the court
     // office was passed too: Part 3.4).
@@ -915,7 +915,7 @@ console.log("\n9. The case's Forms tab: the step's forms lead the catalogue (wal
   check("the catalogue shows each leading form's own label", /leadLabels\.get\(/.test(readFileSync(path.join(ROOT, "app", "forms", "FormsWorkspace.tsx"), "utf8")));
   check("Form 14A's start line names it", /Form 14A/.test(CLAIM_AFTER_NOTICE.civil.start.say) && /Form 7A/.test(CLAIM_AFTER_NOTICE["small-claims"].start.say));
 
-  const formsPage = readFileSync(path.join(ROOT, "app", "cases", "[id]", "forms", "page.tsx"), "utf8");
+  const formsPage = (readFileSync(path.join(ROOT, "app", "cases", "[id]", "forms", "page.tsx"), "utf8") + "\n" + readFileSync(path.join(ROOT, "app/cases/_components/casePractical.ts"), "utf8"));
   const workspace = readFileSync(path.join(ROOT, "app", "forms", "FormsWorkspace.tsx"), "utf8");
   check("the Forms tab passes the step's lead forms to the catalogue", /<FormsWorkspace\b[^>]*leadForms=\{practical\?\.leadForms/.test(formsPage));
   check("and shows the step section for a notice step too (afterNotice)", /practical\.afterNotice\.length > 0/.test(formsPage));
