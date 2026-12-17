@@ -16,6 +16,7 @@
  */
 
 import { MONTH_NAMES_PATTERN, WEEKDAY_NAMES_PATTERN } from "../dates";
+import { endsWithCompanyAbbreviation } from "../sentences";
 
 /** Words that make a capitalised run not a person's name. Lower case; matched whole, one word at a time. */
 export const FALLBACK_ALLOWLIST: Readonly<Record<string, readonly string[]>> = {
@@ -101,6 +102,13 @@ export function fallbackNames(text: string): string[] {
     keep();
   }
   for (const name of singleNames(text)) found.add(name);
+  // A business name ending in an abbreviation keeps its period where the text writes one (round of 15 Dec 2026, E3: T2's
+  // "Stoneline Concrete Ltd." went to the model as "[name 1]." and came back as "Stoneline Concrete Ltd"). Longest first,
+  // so the name with its period is labelled before the name without it, and each comes back as written. Which endings take
+  // a period is the sentence splitter's one list (sentences.ts endsWithCompanyAbbreviation), never a second copy here.
+  for (const name of [...found]) {
+    if (endsWithCompanyAbbreviation(`${name}.`) && new RegExp(`(?<![\\p{L}\\p{N}])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\.`, "u").test(text)) found.add(`${name}.`);
+  }
   return [...found].sort((a, b) => b.length - a.length);
 }
 

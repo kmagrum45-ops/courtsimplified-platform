@@ -86,6 +86,8 @@ import { isOfferKey } from "../../src/lib/case-system/caseFile/offerChoice";
 import { FORM_BOX_WHY } from "../../src/lib/case-system/copy/formBoxCopy";
 import { getCaseValues } from "../../app/api/generate-form/route";
 import { describedAsYours, otherPartyOf } from "../../src/lib/case-system/caseFile/otherParty";
+import { bodyNameLabels } from "../../src/lib/security/requestNames";
+import { withNameLabels, withRealNames } from "../../src/lib/case-system/privacy/nameLabels";
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -986,6 +988,18 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("25. T2's subcontractor is kept from its sentence", keptValue(T2_FULL, { fact: "ownClaimParty", value: "Stoneline Concrete Ltd.", quote: STONELINE }) === "Stoneline Concrete Ltd.");
   check("25. a name the quote does not write is refused", why(T2_FULL, { fact: "ownClaimParty", value: "Stoneline Paving Ltd.", quote: STONELINE }) !== "kept");
   check("25. a relation word is no name (\"my subcontractor\")", why(T2_FULL, { fact: "ownClaimParty", value: "my subcontractor", quote: STONELINE }) !== "kept");
+  // 25b. E3 (round of 15 Dec 2026): the name comes back from the model exactly as written, its final period included. It
+  // went to the model as "[name 1]." (the fallback reader's "Stoneline Concrete Ltd", nameFallback.ts) and came back as
+  // "Stoneline Concrete Ltd" (the owner's Chrome test of T2).
+  const labels = bodyNameLabels({ story: T2_FULL });
+  const stoneline = labels.find((item) => item.name === "Stoneline Concrete Ltd.");
+  const sent = withNameLabels(T2_FULL, labels);
+  check("25b. T2: the name with its period is labelled whole, so the model sees no part of it", Boolean(stoneline) && !/Stoneline/.test(sent) && sent.includes(`${stoneline?.label}, who gave`), JSON.stringify(labels.map((item) => item.name)));
+  check("25b. the model's label comes back as written, \"Stoneline Concrete Ltd.\"", Boolean(stoneline) && withRealNames(stoneline!.label, labels) === "Stoneline Concrete Ltd.");
+  check("25b. at the end of the model's sentence it comes back with one period, never two", Boolean(stoneline) && withRealNames(`The work was done by ${stoneline!.label}.`, labels) === "The work was done by Stoneline Concrete Ltd.");
+  const NO_PERIOD = "My subcontractor Stoneline Concrete Ltd did the concrete and I paid them $3,000.";
+  check("25b. a name written without the period stays without it", !bodyNameLabels({ story: NO_PERIOD }).some((item) => item.name.endsWith(".")) && withRealNames(withNameLabels(NO_PERIOD, bodyNameLabels({ story: NO_PERIOD })), bodyNameLabels({ story: NO_PERIOD })) === NO_PERIOD);
+  check("25b. T2's sentence that names it makes the round trip unchanged", withRealNames(withNameLabels(STONELINE, labels), labels) === STONELINE);
   const served = { record: { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-13", court: "small-claims", courtFrom: "papers", stage: "defendant:awaiting-settlement-conference" } };
   const suing = { record: { where: "starting", court: "small-claims" } };
   const sectionsWith = (situation: unknown, stated: unknown[], answers: Record<string, string> = {}) => ({ story: { text: T2_FULL }, situation, home: { readFrom: T2_FULL, understood: { understanding: { stated, kinds: [] } } }, builder: { initialAnswers: { defendantsClaim: "Yes", "sc-own-claim-against": ownClaimChoice("someone-else"), ...answers } } });

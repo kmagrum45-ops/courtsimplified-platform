@@ -91,7 +91,9 @@ export function withNameLabels(input: string, labels: readonly NameLabel[]): str
 /** Text with each label put back as the real name. */
 export function withRealNames(input: string, labels: readonly NameLabel[]): string {
   let out = input;
-  for (const { name, label } of labels) out = out.split(label).join(name);
+  // A name ending in its own period ("Stoneline Concrete Ltd.") at the end of a sentence the model wrote ("[name 1].") is
+  // put back with one period, never two (round of 15 Dec 2026, E3).
+  for (const { name, label } of labels) out = (name.endsWith(".") ? out.split(`${label}.`).join(name) : out).split(label).join(name);
   return out;
 }
 
