@@ -100,7 +100,8 @@ type DocumentView = {
   extractionStatus: string;
   extractionNotice: string | null;
   parties: string[];
-  amount: string | null;
+  /** As saved (a number from the numeric column); written with formatRecordedAmount (G2). */
+  amount: number | string | null;
   notes: string | null;
   ambiguity: Ambiguity | null;
   /** Only on a court decision from CanLII (2026-10-07): the details for its "Source: CanLII" line. */

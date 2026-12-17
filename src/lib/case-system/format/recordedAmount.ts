@@ -137,8 +137,13 @@ export function parseRecordedAmount(raw: unknown): number | null {
  * Returns `$10,000` for "10000.00", "$10,000" and "10,000.00" alike (formatAmount: cents only when there are cents), and
  * returns the user's own text unchanged for anything it cannot parse as a
  * plain number. Never returns an empty string for a non-empty input.
+ *
+ * A saved number is a recorded amount too: a document's amount (workspace_documents.amount, numeric) reaches the page as
+ * a JSON number, 9800, and is written "$9,800" (round of 15 Dec 2026, G2; live run 50093718536 showed it as "" when only
+ * text was read).
  */
 export function formatRecordedAmount(raw: unknown): string {
+  if (typeof raw === "number") return Number.isFinite(raw) ? formatAmount(raw) : "";
   if (typeof raw !== "string") return "";
 
   const trimmed = raw.trim();

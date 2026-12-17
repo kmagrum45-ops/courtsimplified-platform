@@ -119,6 +119,9 @@ check(/amountNumber\(draftAmount\)/.test(panel) && /setDraftError\(DETAIL_EDIT_W
 // box go through formatRecordedAmount, and what the Edit box shows reads back to the same number.
 check(/<dd>\{document\.amount \? formatRecordedAmount\(document\.amount\)/.test(panel) && /setDraftAmount\(document\?\.amount \? formatRecordedAmount\(document\.amount\)/.test(panel) && !/\{document\.amount \?\?/.test(panel), "a saved amount shows as dollars in the details and the Edit box (formatRecordedAmount)");
 check(["9800", "9800.50", "$12,345"].every((raw) => amountNumber(formatRecordedAmount(raw)) === amountNumber(raw)), "an amount the Edit box shows reads back to the same number");
+// The saved amount reaches the panel as the database returns workspace_documents.amount (numeric): a JSON number. Live
+// run 50093718536 showed "" in the details and the Edit box when only text was formatted.
+check(formatRecordedAmount(9800) === "$9,800" && formatRecordedAmount(9800.5) === "$9,800.50" && amountNumber(formatRecordedAmount(9800)) === 9800 && formatRecordedAmount(Number.NaN) === "", "a saved amount as the database returns it (a number) shows as dollars and reads back to the same number");
 // An open Edit is not refilled by a list reload (the form kept closing and losing what was typed).
 check(/if \(editingRef\.current && !another\) return;/.test(panel), "an open Edit keeps what the person typed when the list reloads");
 // An Edit closes only when it saved: a refused save keeps what was typed and shows why (second review, 13 Dec 2026).
