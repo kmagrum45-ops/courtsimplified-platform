@@ -125,7 +125,7 @@ export default function CaseUnderstandingCard({
         <h2 className="text-lg font-bold text-[#10231f]">Here is what we understood</h2>
         {/* The reading's acknowledgement of the story (site owner, 9 and 10 Dec 2026): the site's own sentence with the
             story's phrase, checked again against the story (understanding/acknowledgement.ts). Here for Civil and Family;
-            Small Claims moves straight on to page 1, which shows it (CaseQuestions.tsx), so it is said once. The safety
+            for Small Claims, page 1's questions show it after this card's Continue (CaseQuestions.tsx), so it is said once. The safety
             halt hides this whole card (HomeLocationGate.tsx). */}
         {acknowledgement && chosenPath !== "small-claims" ? (
           <p className="mt-2 text-[15px] leading-7 text-[#16302b]" data-testid="case-understanding-acknowledgement">

@@ -248,6 +248,13 @@ check("8 the home page carries a reading to a new case without its acknowledgeme
 const haltAt = home.indexOf("{safetyHalt ? null : (");
 const cardAt = home.indexOf("<CaseUnderstandingCard");
 check("8 the home page draws the card only while the safety halt is not showing", haltAt > -1 && cardAt > haltAt, `halt ${haltAt}, card ${cardAt}`);
+// E8 (round of 15 Dec 2026): "Here is what we understood" flashed for about a second, because page 1 opened the questions
+// at once when the reading agreed with Small Claims. PROPERTY: after a reading is shown, page 1 moves on only by a click (the
+// card's Continue, openIntake); the one goToIntake in continueToIntake is the reading that failed, with no card to show.
+const continueStart = home.indexOf("async function continueToIntake");
+const continueBody = home.slice(continueStart, home.indexOf("await requestRef.current.run(", continueStart));
+const movesOn = continueBody.match(/goToIntake\([^)]*\)/g) ?? [];
+check("8 E8: the card stays until Continue: after a reading, page 1 never opens the questions by itself", continueStart > -1 && movesOn.length === 1 && /readingFailedRef\.current\) \{ setReadingPhase\("saving"\); await goToIntake\(path, answers, false\)/.test(continueBody) && /onContinue=\{\(chosen, answers\) => openIntake\(`understanding:\$\{chosen\}`/.test(home), JSON.stringify(movesOn));
 
 void throughTheReading().then(() => {
   if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

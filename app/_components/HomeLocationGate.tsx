@@ -503,10 +503,9 @@ function HomeLocationGateContent() {
       // Small Claims pages (no click on a reading's button): the reading's other party is NEVER written as an answer here. It stays a
       // suggestion the Parties step offers once, with its source, for the person to confirm (R4; the reviewer's finding on #691, row 42).
       if (twoPages && readingFailedRef.current) { setReadingPhase("saving"); await goToIntake(path, answers, false); setChecking(false); return; }
-      // Page 1 (two pages): a reading that agrees with Small Claims, with no tribunal and no regime of its own, opens the
-      // questions here at once; a reading that points elsewhere shows its card, and the person chooses (CLAUDE.md s. 4).
-      const read = (lastReadingRef.current as UnderstandResponse | null)?.understanding;
-      if (twoPages && read && asCourtPath(read.mainCourt) === "small-claims" && !read.regime && !read.matters.some((matter) => matter.court === "tribunal")) { setReadingPhase("saving"); await goToIntake(path, answers, false); }
+      // Page 1 (two pages): every reading shows its card, "Here is what we understood", and stays until the person moves on
+      // with its Continue (round of 15 Dec 2026, E8: a reading that agreed with Small Claims opened the questions at once, so
+      // the card flashed for about a second). The card's Continue opens the questions by the same path (openIntake).
       setChecking(false);
       return;
     }
