@@ -50,6 +50,8 @@
  *      text: "broadcast", "written notice");
  *   6. withStoryStated never changes the record it is given (the old screens read the record as before) and never
  *      replaces the person's own answer, "not sure", or a story value they said was not right.
+ *  24b. page 2 names both parties (round of 15 Dec 2026, E5): the person's own name and address from the one function the
+ *      case page reads too (storyLines.ts ownPartyLines), "Not known yet" for a name not held, above the other party.
  *
  * Failure it exists to catch: the new flow asking again what the story said or the person confirmed (Jason's live test),
  * asking about court papers that do not exist, or a guest's story read with the AI.
@@ -76,7 +78,7 @@ import { formatForCourt, isRealIsoDate } from "../../src/lib/case-system/dates";
 import { accountEmailToOffer, ACCOUNT_OFFER_KEY, storyPartyOffers, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
 import * as partiesModule from "../../src/lib/case-system/parties/parties";
 import { evidenceForRecord } from "../../src/lib/case-system/results/scResults";
-import { heldExtraLines } from "../../src/lib/case-system/caseFile/storyLines";
+import { heldExtraLines, ownPartyLines } from "../../src/lib/case-system/caseFile/storyLines";
 import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { linesWithQuotesOnce, sameSentence, togetherBySentence } from "../../src/lib/case-system/flow/oncePerScreen";
 
@@ -604,6 +606,17 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   check("24 the person's own name is listed with their details", person?.value === "Sam Testperson", JSON.stringify(person));
   check("24 a company's own name is listed as the company's", nameLine(withYou({ kind: "company", details: { companyName: "Testco Ltd." } }))?.value === "Testco Ltd.");
   check("24 never the other side's name, and no line when the person gave no name", !nameLine(withYou({ kind: "person", details: { street: "1 Road" } })) && !JSON.stringify(heldExtraLines(withYou({ kind: "person", details: {} }))).includes("Jordan"));
+  // 24b. E5 (round of 15 Dec 2026): page 2 shows both parties' names and addresses (the person's own were missing in T1).
+  const t1 = withYou({ kind: "person", details: { city: "Hamilton" } });
+  const own = ownPartyLines(t1, { nameAlways: true });
+  check("24b. T1 (no name given, the city held): page 2's own lines are \"Your name\" not known yet and \"Your city or town: Hamilton\"", own.length === 2 && own[0].fact === "you:name" && own[0].value === "" && own[1].fact === "you:city" && own[1].value === "Hamilton", JSON.stringify(own));
+  const full = ownPartyLines(withYou({ kind: "person", details: { firstName: "Sam", lastName: "Testperson", street: "100 Test Street", city: "Hamilton" } }), { nameAlways: true });
+  check("24b. a name and an address held: the name first, then the street and the city, each on its own line", full.map((line) => `${line.fact}=${line.value}`).join("|") === "you:name=Sam Testperson|you:street=100 Test Street|you:city=Hamilton", JSON.stringify(full));
+  check("24b. the case page lists the same lines (heldExtraLines reads ownPartyLines), with no empty name line", JSON.stringify(heldExtraLines(t1).filter((line) => line.fact.startsWith("you:"))) === JSON.stringify(ownPartyLines(t1)) && !heldExtraLines(t1).some((line) => line.fact === "you:name"));
+  const together = readFileSync(path.join(ROOT, "app/builder/_flow/CaseTogether.tsx"), "utf8");
+  check("24b. page 2 draws ownPartyLines(record, { nameAlways: true }) before the other party's line, with Change to the Parties step", /ownPartyLines\(record, \{ nameAlways: true \}\)/.test(together) && together.indexOf("ownPartyLines(record") < together.indexOf('data-fact="otherParty" className') && /line\.value \|\| NOT_KNOWN_YET/.test(together) && /flow-review-change-\$\{line\.fact\.replace\(":", "-"\)\}`\} href=\{partiesHref\}/.test(together));
+  const storyLinesSource = readFileSync(path.join(ROOT, "src/lib/case-system/caseFile/storyLines.ts"), "utf8");
+  check("24b. one place builds the person's own lines: OWN_NAME_LABEL and OWN_DETAIL_LABELS are used only in ownPartyLines", (storyLinesSource.replace(/^import .*$/gm, "").match(/OWN_NAME_LABEL|OWN_DETAIL_LABELS\[/g) ?? []).length === 2 && storyLinesSource.indexOf("OWN_NAME_LABEL, value") > storyLinesSource.indexOf("export function ownPartyLines"));
 }
 
 // 22. A date question takes words (site owner, 30 Nov 2026, acceptance rule (v), stories 5 and 6): the question bank says a

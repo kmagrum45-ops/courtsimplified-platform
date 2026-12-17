@@ -33,6 +33,7 @@ import { askedQuestionsOf, type CaseFile, type StoryPending } from "../../../src
 import { formatForPerson } from "../../../src/lib/case-system/dates";
 import { twoReadingsOf } from "../../../src/lib/case-system/caseFile/readingStated";
 import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
+import { ownPartyLines } from "../../../src/lib/case-system/caseFile/storyLines";
 import { dateSlotOf } from "../../../src/lib/case-system/caseFile/dateSlots";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
 import { formContextOfFile } from "../../../src/lib/case-system/forms/formContext";
@@ -191,6 +192,15 @@ export function WhatWeHave({ courtPath }: { courtPath?: string } = {}) {
           const partiesHref = pageOneHref(at, questionOfFormFact("parties", "otherParty"));
           return (
             <>
+              {/* The person's own name and address first, as the Parties step holds them (round of 15 Dec 2026, E5: "shows both
+                  parties' names and addresses"), from the one function the case page reads too (storyLines.ts ownPartyLines). */}
+              {ownPartyLines(record, { nameAlways: true }).map((line) => (
+                <div key={line.fact} data-testid="flow-review-line" data-fact={line.fact} className="rounded-xl border border-[#e3ede8] p-3">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{line.label}</dt>
+                  <dd className="text-[#16302b]">{line.value || NOT_KNOWN_YET}</dd>
+                  <a data-testid={`flow-review-change-${line.fact.replace(":", "-")}`} href={partiesHref} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</a>
+                </div>
+              ))}
               <div data-testid="flow-review-line" data-fact="otherParty" className="rounded-xl border border-[#e3ede8] p-3">
                 <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{other.label}</dt>
                 {/* The name alone is marked (data-party-name): the element the cross-page check reads (owner, 15 Dec 2026). */}
