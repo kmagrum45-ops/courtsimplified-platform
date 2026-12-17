@@ -29,6 +29,9 @@ Shown:
 Check:
 - `scripts/verification/verifyDocumentSuggestions.ts`: the details and the Edit box write the amount with
   `formatRecordedAmount`, and no `{document.amount` is drawn raw.
+- `tests/browser/acceptance/evidence-live.spec.ts` (live, T1): an invoice saying "$9800" is uploaded on the Documents
+  tab, its suggested amount confirmed with the panel's Confirm; the details must show "$9,800" and the Edit box open
+  with "$9,800".
 
 ## Owner
 
