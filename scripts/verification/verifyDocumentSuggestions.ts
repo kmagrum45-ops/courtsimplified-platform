@@ -15,6 +15,9 @@
  *     panel saves one only through the person's Confirm or Edit (onSave, the documents PATCH); nothing writes a
  *     suggestion on its own (CLAUDE.md s. 4).
  *  8. A saved amount shows as dollars ("$9,800", not "9800"; round of 15 Dec 2026, G2) in the details and the Edit box.
+ *  9. (G3, round of 15 Dec 2026) Confirm is drawn only while a suggestion is offered, so it is gone once confirmed; every
+ *     save that reloads a list names the block the person acted in, each block name is on an element, and the reload
+ *     brings that element back into view (the page jumped to the footer after a save).
  *
  * Failure it exists to catch: a suggestion saved without the person's Confirm, a name or a date the document does not
  * support, or a document's text sent to a model to make suggestions.
@@ -126,6 +129,16 @@ check(formatRecordedAmount(9800) === "$9,800" && formatRecordedAmount(9800.5) ==
 check(/if \(editingRef\.current && !another\) return;/.test(panel), "an open Edit keeps what the person typed when the list reloads");
 // An Edit closes only when it saved: a refused save keeps what was typed and shows why (second review, 13 Dec 2026).
 check(/\.then\(\(failed\) => \(failed \? setDraftError\(failed\) : setEditing\(false\)\)\)/.test(panel), "a refused Edit save keeps the form open with its words and says why");
+
+// 9. After a save (G3, round of 15 Dec 2026: "After saving, 'Confirm' disappears and the page stays where it was (it jumped
+// to the footer, also after a log save)").
+check(/\{hasSuggestion\(document\.suggestion\) \? \(\s*<button\s+type="button"\s+data-testid="document-confirm"/.test(panel), "Confirm is drawn only while a suggestion is offered (gone once confirmed)");
+const reloads = [...panel.matchAll(/\bload\("(documents|communications|exhibit-book)"(, [A-Za-z_]+)?\)/g)].map((match) => ({ view: match[1], block: match[2]?.slice(2) ?? null }));
+const afterSave = reloads.filter((reload) => reload.view !== "documents" || reload.block);
+check(/await load\("documents", keep\)/.test(panel) && /onAdded=\{\(\) => void load\("communications", COMMUNICATION_LOG_BLOCK\)\}/.test(panel) && /onNumbered=\{\(\) => void load\("exhibit-book", EXHIBIT_BOOK_BLOCK\)\}/.test(panel) && /onConfirmDate=\{\(id, iso\) => void save\(id, \{[^}]*\}, documentRowBlock\(id\)\)\}/.test(panel), `every save that reloads a list names its block (${afterSave.length} reloads after a save)`);
+const blocks = ["DOCUMENT_PANEL", "COMMUNICATION_LOG_BLOCK", "EXHIBIT_BOOK_BLOCK"].filter((name) => !new RegExp(`data-keep-in-view=\\{${name}\\}`).test(panel));
+check(blocks.length === 0 && /data-keep-in-view=\{documentRowBlock\(document\.id\)\}/.test(panel), `every block a save names is on an element (missing: ${blocks.join(", ") || "none"})`);
+check(/if \(keep\) setKeep\(\{ block: keep, at: Date\.now\(\) \}\)/.test(panel) && /querySelector<HTMLElement>\(`\[data-keep-in-view="\$\{keep\.block\}"\]`\)\?\.scrollIntoView\(/.test(panel), "the reload brings the saved block back into view once the lists are drawn");
 
 console.log(failures ? `\n${failures} failed` : "\nAll passed");
 if (failures) process.exitCode = 1;

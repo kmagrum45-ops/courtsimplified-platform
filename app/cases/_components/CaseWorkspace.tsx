@@ -192,6 +192,21 @@ async function authHeaders(): Promise<Record<string, string> | null> {
 const typeLabel = (id: string | null): string | null =>
   id ? DOCUMENT_TYPES.find((type) => type.id === id)?.label ?? id : null;
 
+/** The blocks a save keeps in view (data-keep-in-view; `load`'s `keep`, G3): the document's panel, a document's row, the
+ *  Communication log, the exhibit book. */
+const DOCUMENT_PANEL = "document-panel";
+const documentRowBlock = (id: string) => `document-row-${id}`;
+const COMMUNICATION_LOG_BLOCK = "communication-log";
+const EXHIBIT_BOOK_BLOCK = "exhibit-book";
+
+/** Whether a document has anything for Confirm to save: a suggestion for a detail not set (the route offers one only for a
+ *  read document none of whose details are set yet: documentSuggestions.ts suggestionsWanted). Several amounts with none
+ *  chosen are for Edit. Every other detail the panel shows is already the person's own (G3: "After saving, 'Confirm'
+ *  disappears"). */
+function hasSuggestion(suggestion: DocumentSuggestionView | null | undefined): boolean {
+  return Boolean(suggestion && (suggestion.type || suggestion.date || suggestion.people.length || suggestion.amount || suggestion.description));
+}
+
 // ---------------------------------------------------------------------------
 
 export default function CaseWorkspace({
@@ -223,9 +238,18 @@ export default function CaseWorkspace({
   const [ifRight, setIfRight] = useState<IfRightDeadline | null>(null);
   const [communications, setCommunications] = useState<CommunicationEntry[]>([]);
   const [exhibitIndex, setExhibitIndex] = useState<ExhibitIndexEntry[]>([]);
+  // The block the person just saved in, shown again once the reloaded lists are drawn (round of 15 Dec 2026, G3: after a
+  // save the page "jumped to the footer, also after a log save": what was saved got shorter, and a page scrolled down was
+  // held at its new bottom). `at` makes each save a new request, even in the same block.
+  const [keep, setKeep] = useState<{ block: string; at: number } | null>(null);
+  useEffect(() => {
+    if (!keep) return;
+    window.document.querySelector<HTMLElement>(`[data-keep-in-view="${keep.block}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [keep]);
 
+  /** The one reload of a list; `keep`: after a save, the block the person acted in (data-keep-in-view), shown again. */
   const load = useCallback(
-    async (view: string) => {
+    async (view: string, keep?: string) => {
       setLoading(true);
       setError(null);
       try {
@@ -264,6 +288,7 @@ export default function CaseWorkspace({
         setError("That did not load. Please try again.");
       } finally {
         setLoading(false);
+        if (keep) setKeep({ block: keep, at: Date.now() });
       }
     },
     [caseId],
@@ -303,7 +328,7 @@ export default function CaseWorkspace({
    * what went wrong, in words the person can read, or null when it saved.
    */
   const save = useCallback(
-    async (documentId: string, change: Record<string, unknown>): Promise<string | null> => {
+    async (documentId: string, change: Record<string, unknown>, keep: string = DOCUMENT_PANEL): Promise<string | null> => {
       const headers = await authHeaders();
       if (!headers) return "Please sign in again.";
       const response = await fetch("/api/workspace/documents", {
@@ -312,7 +337,7 @@ export default function CaseWorkspace({
         body: JSON.stringify({ documentId, ...change }),
       }).catch(() => null);
       if (response?.ok) {
-        await load("documents");
+        await load("documents", keep);
         return null;
       }
       const payload = response ? await response.json().catch(() => null) : null;
@@ -408,7 +433,7 @@ export default function CaseWorkspace({
               decisions={decisions}
               selectedId={selectedId}
               onSelect={setSelectedId}
-              onConfirmDate={(id, iso) => void save(id, { userDate: iso, userDatePrecision: "day" })}
+              onConfirmDate={(id, iso) => void save(id, { userDate: iso, userDatePrecision: "day" }, documentRowBlock(id))}
             />
           ) : null}
 
@@ -422,11 +447,11 @@ export default function CaseWorkspace({
           {section === "timeline" ? <TimelineView items={timeline} /> : null}
 
           {section === "communications" ? (
-            <CommunicationsView caseId={caseId} entries={communications} documents={[...dated, ...dateNeeded]} onAdded={() => void load("communications")} />
+            <CommunicationsView caseId={caseId} entries={communications} documents={[...dated, ...dateNeeded]} onAdded={() => void load("communications", COMMUNICATION_LOG_BLOCK)} />
           ) : null}
 
           {section === "exhibit-book" ? (
-            <ExhibitBookView caseId={caseId} index={exhibitIndex} onNumbered={() => void load("exhibit-book")} />
+            <ExhibitBookView caseId={caseId} index={exhibitIndex} onNumbered={() => void load("exhibit-book", EXHIBIT_BOOK_BLOCK)} />
           ) : null}
 
           {section === "deadlines" ? (
@@ -476,6 +501,7 @@ function DocumentRow({
   return (
     <>
       <tr
+        data-keep-in-view={documentRowBlock(document.id)}
         onClick={() => onSelect(document.id)}
         className={`cursor-pointer border-t border-[#e8efec] ${
           selected ? "bg-[#f1f8f6]" : "hover:bg-[#fafcfb]"
@@ -838,6 +864,7 @@ function DetailPanel({
   if (document.type === COURT_DECISION_TYPE) {
     return (
       <aside
+        data-keep-in-view={DOCUMENT_PANEL}
         aria-label={`Details for ${document.decision?.caseName?.trim() || document.label?.trim() || document.originalName}`}
         className="w-full shrink-0 rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm lg:w-80"
       >
@@ -868,6 +895,7 @@ function DetailPanel({
 
   return (
     <aside
+      data-keep-in-view={DOCUMENT_PANEL}
       aria-label={`Details for ${document.label?.trim() || document.originalName}`}
       className="w-full shrink-0 rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm lg:w-80"
     >
@@ -1069,8 +1097,11 @@ function DetailPanel({
             own; Edit lets them correct it first. Both go through the same PATCH, which is
             the only thing in this product that writes what a document is.
           */}
+          {/* Only while a suggestion is offered: once confirmed the route offers none, and Confirm is gone (G3). */}
+          {hasSuggestion(document.suggestion) ? (
           <button
             type="button"
+            data-testid="document-confirm"
             onClick={() => {
               // Anything typed in an open box is saved first (openEdits.ts, the one path for every Confirm).
               if (!saveOpenEditsBeforeConfirm(setUnsaved)) return;
@@ -1092,6 +1123,7 @@ function DetailPanel({
           >
             Confirm
           </button>
+          ) : null}
           {unsaved ? <p data-testid="confirm-unsaved-edit" role="alert" className="text-sm font-semibold text-[#8a4b12]">{unsaved}</p> : null}
           <button
             type="button"
@@ -1290,7 +1322,7 @@ function CommunicationsView({
   const field = "mt-1 w-full rounded-xl border border-[#d8e6df] px-3 py-2 text-sm";
 
   return (
-    <section className="rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm">
+    <section data-keep-in-view={COMMUNICATION_LOG_BLOCK} className="rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-semibold text-[#10231f]">{COMMUNICATION_LOG_NAME}</h2>
         {!adding ? (
@@ -1545,7 +1577,7 @@ function ExhibitBookView({ caseId, index, onNumbered }: { caseId: string; index:
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-      <section className="rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm">
+      <section data-keep-in-view={EXHIBIT_BOOK_BLOCK} className="rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-semibold text-[#10231f]">Exhibit book</h2>
           <button
