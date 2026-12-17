@@ -566,6 +566,50 @@ for (const story of STORIES) {
         }
       }
 
+      // (G1, round of 15 Dec 2026, first half: "suggest the type from the document's own title ... for several amounts, offer
+      // each to pick") A read demand letter is suggested as a Letter, names the other party, and offers its two amounts as
+      // choices; the one picked is saved by Confirm and shows as dollars. T1 only, after G2, so nothing read above changes.
+      if (story.id === "T1") {
+        const letter = { name: "demand-letter-g1.pdf", line: "Demand letter. To: TEST Jordan Pell. I paid $4,350 for the transmission and $150 for towing." };
+        await page.goto(`/cases/${caseId}/documents`);
+        await passNotice(page);
+        const upload = page.getByTestId("evidence-upload");
+        await upload.waitFor({ state: "visible", timeout: 90_000 });
+        await upload.locator('input[type="file"]').first().setInputFiles([{ name: letter.name, mimeType: "application/pdf", buffer: await pdfWith(letter.line) }]);
+        const uploaded = upload.locator("li", { hasText: letter.name });
+        await expect(uploaded).not.toContainText("uploading", { timeout: 120_000 }).catch(() => {});
+        const panel = page.locator('aside[aria-label^="Details for"]');
+        let offered = false;
+        for (let tries = 0; tries < 8 && !offered; tries++) {
+          await page.goto(`/cases/${caseId}/documents`);
+          await passNotice(page);
+          await page.locator("tr", { hasText: letter.name }).first().click({ timeout: 30_000 }).catch(() => {});
+          offered = await panel.getByTestId("suggested-type").waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false);
+          if (!offered) await page.waitForTimeout(10_000);
+        }
+        if (!offered) failed.push("(G1) the read demand letter's type was never suggested on the Documents tab");
+        else {
+          const typeShown = (await panel.getByTestId("suggested-type").innerText().catch(() => "")).trim();
+          const peopleShown = (await panel.getByTestId("suggested-people").innerText({ timeout: 5_000 }).catch(() => "")).trim();
+          const options = panel.getByTestId("suggested-amount-option");
+          const choices = (await options.allInnerTexts().catch(() => [] as string[])).map((text) => text.trim());
+          seen["(G1) Demand letter suggested"] = `type "${typeShown}"; people "${peopleShown || "none"}"; amounts to pick [${choices.join(", ")}]`;
+          if (!/Letter/.test(typeShown)) failed.push(`(G1) the demand letter is suggested as "${typeShown}", not a Letter`);
+          if (!/Jordan Pell/.test(peopleShown)) failed.push(`(G1) the demand letter's people do not include the other party (shows "${peopleShown}")`);
+          if (choices.length !== 2) failed.push(`(G1) the demand letter offers ${choices.length} amounts to pick, not its two`);
+          else {
+            await options.filter({ hasText: "$4,350" }).first().click();
+            await panel.getByTestId("document-confirm").click({ timeout: 10_000 }).catch(() => {});
+            const amountShown = panel.locator("dt", { hasText: /^amount$/i }).locator("xpath=following-sibling::dd[1]");
+            await expect(amountShown).toHaveText("$4,350", { timeout: 30_000 }).catch(() => {});
+            const shown = (await amountShown.innerText().catch(() => "")).trim();
+            seen["(G1) The picked amount after Confirm"] = `details "${shown}"`;
+            if (shown !== "$4,350") failed.push(`(G1) after picking $4,350 and Confirm, the details show "${shown}"`);
+          }
+          await page.screenshot({ path: `${outDir}/evidence-${story.id}-g1-letter.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+        }
+      }
+
       // (G5, round of 15 Dec 2026: "the attached document shows on the saved entry") A Communication log entry added with the
       // log's own form, one uploaded document picked from its list as a person does; the saved entry, and the Case file's
       // "Steps you recorded", name that document. Last, so the entry changes nothing read above.
