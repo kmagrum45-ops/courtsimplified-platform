@@ -18,6 +18,10 @@
  * that such a name IS found, so a detector that silently stopped matching
  * would fail here instead of passing everything.
  *
+ * A PART OF A NAME COMES BACK AS WRITTEN (round of 15 Dec 2026, E2): "Jordan says sold as is" (the whole name "Jordan
+ * Pell") goes to the model under the part's own label and comes back "Jordan", never "Jordan Pell". With one label for both,
+ * T1's reading quote came back "Jordan Pell says ..." and the check that a quote is the story's own words refused it.
+ *
  * No model call, no database, no network.
  *
  * Run: npm run test:no-names-to-model
@@ -29,7 +33,7 @@ import { runFamilyIntakeCanonicalIntegration } from "../../src/lib/case-system/o
 import { mapGuidedIntakeToSmallClaimsInput } from "./fixtures/guidedIntakeToSmallClaimsInput";
 import { caseFactsText, readCaseRecord } from "../../src/lib/case-system/caseRecord";
 import { forceNoStore } from "../../src/lib/case-system/openaiClient";
-import { knownNameLabels } from "../../src/lib/case-system/privacy/nameLabels";
+import { knownNameLabels, withNameLabels, withRealNames } from "../../src/lib/case-system/privacy/nameLabels";
 import { withNameLabelsFor } from "../../src/lib/case-system/privacy/modelNameContext";
 import { withConfirmedGuidance } from "../../src/lib/security/intakeGuidanceGate";
 import { storyNames, withRequestNames } from "../../src/lib/security/requestNames";
@@ -276,6 +280,20 @@ function smallClaimsInput(story: string): SmallClaimsIntelligenceInput {
   check("Story (control): a name the site does not know is sent as typed", sent.join("").includes("Zebulon Fairweather"));
   const storyOnly = knownNameLabels({}, storyNames("My ex, Sarah Jones, kept the car."));
   check("Story: a name the story readers pick out as the other party is labelled", storyOnly.some((item) => item.name === "Sarah Jones" && item.label === "[the other party]"), JSON.stringify(storyOnly));
+
+  // A part of a name comes back as written (round of 15 Dec 2026, E2; T1's story).
+  {
+    const T1 = "I bought a used 2017 Honda Civic from a guy named Jordan Pell on August 15 2026 for $9,800. Jordan says sold as is and told me not to contact him again.";
+    const labels = knownNameLabels({ otherParty: "Jordan Pell" });
+    const sentOut = withNameLabels(T1, labels);
+    check("Name part: neither the whole name nor its first name is sent", !sentOut.includes("Jordan") && !sentOut.includes("Pell"), sentOut);
+    check("Name part: the whole name and the part alone get different labels", sentOut.includes("[the other party] on August") && sentOut.includes("[the other party, part 1] says"), sentOut);
+    check("Name part: the text comes back exactly as written (the part as the part, the whole as the whole)", withRealNames(sentOut, labels) === T1, withRealNames(sentOut, labels));
+    const quote = withRealNames("[the other party, part 1] says sold as is and told me not to contact him again.", labels);
+    check("Name part: a reply quoting the part alone gives the story's own words (\"Jordan says\", not \"Jordan Pell says\")", quote === "Jordan says sold as is and told me not to contact him again." && T1.includes(quote), quote);
+    const both = knownNameLabels({ otherParty: "Stoneline Concrete Ltd." });
+    check("Name part: a company's name keeps its period, and its part alone comes back alone (\"it's Stoneline, not me\")", withRealNames(withNameLabels("The work was done by Stoneline Concrete Ltd. If anyone owes her it's Stoneline, not me.", both), both) === "The work was done by Stoneline Concrete Ltd. If anyone owes her it's Stoneline, not me.");
+  }
 
   console.log(failures ? `\n${failures} failure(s).` : "\nAll checks passed.");
   if (failures) process.exitCode = 1;
