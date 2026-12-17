@@ -78,7 +78,7 @@ const CONFIRM_CONTROLS: { file: string; control: string; how: RegExp }[] = [
   // The flush, then the save (Part 2.2: the save also carries the document's suggestions; comments and consts may sit between).
   // The exhibit-number control's Confirm (Part 2.3): the flush, then the person's order is sent.
   { file: "app/cases/_components/CaseWorkspace.tsx", control: "exhibit-numbering-confirm", how: /if \(!rows\) return;\n\s*\/\/[^\n]*\n\s*if \(!saveOpenEditsBeforeConfirm\(setFailed\)\) return;\n\s*setBusy\(true\);/ },
-  { file: "app/cases/_components/CaseWorkspace.tsx", control: "Confirm", how: /if \(!saveOpenEditsBeforeConfirm\(setUnsaved\)\) return;\n\s*setUnsaved\(""\);\n(?:\s*(?:\/\/[^\n]*|const [^\n]*)\n)*\s*void onSave\(document\.id, \{/ },
+  { file: "app/cases/_components/CaseWorkspace.tsx", control: "document-confirm", how: /if \(!saveOpenEditsBeforeConfirm\(setUnsaved\)\) return;\n\s*setUnsaved\(""\);\n(?:\s*(?:\/\/[^\n]*|const [^\n]*)\n)*\s*void onSave\(document\.id, \{/ },
 ];
 function screens(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -95,9 +95,13 @@ for (const file of screens("app")) {
     if (/<button\b[^>]*>\s*Confirm\b/.test(line) && !/data-testid="[a-z-]*-confirm"/.test(line)) found.push({ file, control: "Confirm" });
     if (/^\s*Confirm\b[^<{]*$/.test(line)) {
       // Inside a button: the nearest tag opened above it is a button.
-      const opened = lines.slice(Math.max(0, index - 40), index).reverse().find((before) => /<[A-Za-z]/.test(before)) ?? "";
-      const insideButton = /<(button|WorkingButton)\b/.test(opened);
-      if (insideButton) found.push({ file, control: "Confirm" });
+      const above = lines.slice(Math.max(0, index - 40), index);
+      const openedAt = above.map((before) => /<[A-Za-z]/.test(before)).lastIndexOf(true);
+      const insideButton = openedAt >= 0 && /<(button|WorkingButton)\b/.test(above[openedAt]);
+      // A button whose own tag carries a confirm test id was found above by that id: one control, not two (G3 gave the
+      // document panel's Confirm its id, data-testid="document-confirm").
+      const hasConfirmId = insideButton && above.slice(openedAt).some((before) => /data-testid="[a-z-]*-confirm"/.test(before));
+      if (insideButton && !hasConfirmId) found.push({ file, control: "Confirm" });
     }
   });
 }
