@@ -16,9 +16,6 @@
  */
 
 import { useEffect, useState } from "react";
-import { AMOUNT_AGAINST_LABEL, claimsOf } from "@/src/lib/case-system/caseFile/amounts";
-import { partyNames } from "@/src/lib/case-system/parties/parties";
-import { otherPartyOf } from "@/src/lib/case-system/caseFile/otherParty";
 import { DecisionAttribution, DecisionCaution } from "@/app/cases/_components/CourtDecisionPanel";
 import { DeadlineStandingNote } from "@/app/cases/_components/CaseWorkspace";
 import type { TimelineStanding } from "@/src/lib/case-workspace/timeline";
@@ -26,20 +23,15 @@ import { caseDeadlinesShown, caseIfRightDeadline } from "@/src/lib/case-system/c
 import { togetherHref } from "@/src/lib/case-system/flow/pageAddress";
 import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
 import { shownCaseFileOfMaster } from "@/src/lib/case-system/flow/flowCaseFile";
-import { heldWordsOf } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
-import { slotText, storyWordsOfFile } from "@/src/lib/case-system/caseFile/caseFile";
+import { storyWordsOfFile } from "@/src/lib/case-system/caseFile/caseFile";
 import { formatForPerson, formatMomentForPerson } from "@/src/lib/case-system/dates";
 import { keyDateLines } from "../../_components/keyDateLines";
+import CaseFactsPanel from "../../_components/CaseFactsPanel";
 import type { DecisionDetails } from "@/src/lib/case-workspace/courtDecision";
 
-import { getStageLabel } from "../../../builder/_components/builderTypes";
 import { readCaseDrafts } from "@/src/lib/case-system/drafts/caseDrafts";
-import { findStage, type StagePathway } from "@/src/lib/case-system/stage-map/stageMap";
-import { caseStageWords } from "@/src/lib/case-system/caseStep";
 import { COURT_LABELS, authHeaders, caseTitle, useCaseHome } from "../../_components/CaseHomeContext";
-import { answerWords } from "@/src/lib/case-system/caseFile/unsureAnswer";
 import { communicationWhen, eventDayOf, recordedSteps, type CommunicationEntry } from "@/src/lib/case-workspace/communicationLog";
-import { storyNotesForPage } from "@/src/lib/case-system/flow/storyNotes";
 import { evidenceRecordOf, type EvidenceDocumentIn } from "@/src/lib/case-system/evidence/evidenceRecord";
 
 type EventRow = {
@@ -86,31 +78,14 @@ function whenText(event: EventRow): string {
 }
 
 export default function CaseFileSection() {
-  const { caseRecord, position, stepId, record, courtPath } = useCaseHome();
+  const { caseRecord, stepId, record, courtPath } = useCaseHome();
   const master = (caseRecord.master_result ?? {}) as Record<string, unknown>;
-  const intake = (master.intakeData ?? {}) as { facts?: string; goal?: string; yourName?: string; otherParty?: string };
   const drafts = readCaseDrafts(master);
-  // The amount and the other party, read from the case file (the one reader "What we have so far" uses): shown when
-  // recorded, nothing when not (Chrome check of #545 at 7bce410, 1.6c: no amount line here after three changes).
   // The one record the case page shows (flowCaseFile.ts shownCaseFileOfMaster; Part 1.4, round of 10 Dec 2026: "Read the one
-  // case record"): what the story states comes with it, so this page and the Overview show the same amount, other side and
-  // story. It joined caseFileOfMaster with the shown file for who the other side is only (B0 answer 3, 8 Dec 2026), so an
-  // amount the reading held showed on the Overview and not here.
+  // case record"): the story and the documents' links read it. Every fact line (the parties, the amounts, what the person
+  // wants, where the case is) is printed by CaseFactsPanel, the case page's own lines (D2, round of 15 Dec 2026).
   const file = shownCaseFileOfMaster(caseRecord.master_result, courtPath);
   const keyDates = keyDateLines(record);
-  // The other party from its one owner (#679); the two amounts from theirs (#684).
-  const fileWords = (fact: "amount" | "wants") => (file[fact].state === "answered" && !file[fact].removed ? slotText(file[fact], (iso) => formatForPerson(iso)) : "");
-  // What the person wants: the case file's (their answer, or the story's words with their note); an older intake's goal only
-  // when the file holds nothing (heldWordsOf): a removal or "not sure" never brings the older copy back. Its note is made
-  // where the line is drawn, so the page's story notes quote each sentence once, in order.
-  const wants = heldWordsOf(file, "wants").held ? answerWords(fileWords("wants")) : answerWords(intake.goal);
-  const otherParty = otherPartyOf(file);
-  const claims = claimsOf(file);
-  // This page's story notes: each sentence of the story quoted once, in the order the lines are shown (flow/storyNotes.ts).
-  const notes = storyNotesForPage();
-  const names = { you: partyNames(file.parties.recorded ? file.parties.list.filter((party) => party.you) : [], { you: record.yourName }).you, others: otherParty.names };
-  // The chosen step, or the one the confirmed stage points to (Phase 1).
-  const step = stepId ? findStage(stepId) : undefined;
 
   const [events, setEvents] = useState<EventRow[] | null>(null);
   // The Communication log's entries, listed with the steps (site owner, 15 Dec 2026, C4).
@@ -180,10 +155,11 @@ export default function CaseFileSection() {
           <p className="mt-1 text-sm text-[#4f685f]">Printed {formatMomentForPerson(new Date().toISOString())}</p>
         </header>
 
-        <FileSection title="Where the case is">
-          <p>{caseStageWords(caseRecord.master_result, caseRecord.court_path as StagePathway | null) ?? (position.confirmedStage ? getStageLabel(position.confirmedStage) : "Not confirmed yet.")}</p>
-          {/* The step is named once: above when it is the step picked, else here. */}
-          {step && caseStageWords(caseRecord.master_result, caseRecord.court_path as StagePathway | null) !== step.title ? <p className="mt-1">Exact step: {step.userQuestion}</p> : null}
+        {/* Every fact the case holds, the same lines as the case page and the Forms tab (CaseFactsPanel; D2, round of 15 Dec
+            2026: court office, claim number, both parties with addresses, the own claim and whom it is against, the conference
+            with its time), printed with no links or buttons. */}
+        <FileSection title="What we have so far">
+          <CaseFactsPanel printed />
         </FileSection>
 
         {/* The case's dates, each with its time when it was given with one, as the Timeline lists them (keyDateLines; round of
@@ -232,31 +208,9 @@ export default function CaseFileSection() {
         </FileSection>
 
         <FileSection title="What happened, in your words">
-          {/* Names from the one case record (Step 2A, 2026-10-12): civil keeps
-              them in civilInput, so reading intakeData alone left them blank. */}
-          {/* The parties from the one function (parties.ts partyNames): each party its own name (Chrome milestone test of
-              #550, row 21: "Other side" named only the first defendant). */}
-          {names.you || names.others.length || otherParty.described ? (
-            <p className="mb-2" data-testid="case-file-parties" data-fact="otherParty">
-              {names.you ? `You: ${names.you}` : null}
-              {names.you && (names.others.length || otherParty.described) ? " · " : null}
-              {/* The other party's name alone is marked (data-party-name): the element the cross-page check reads (owner, 15 Dec 2026). */}
-              {names.others.length || otherParty.described ? <>{otherParty.label}: {otherParty.words ? <span data-fact="otherParty" data-party-name="">{otherParty.words}</span> : otherParty.described}</> : null}
-            </p>
-          ) : null}
-          {fileWords("amount") ? <p className="mb-2" data-testid="case-file-amount" data-fact="amount" data-claim="own">Amount: {fileWords("amount")}{file.amount.storyPending ? ` ${notes.pending(file.amount.storyPending, fileWords("amount"))}` : ""}</p> : null}
-          {claims.against ? <p className="mb-2" data-testid="case-file-amount-against" data-fact="amount" data-claim="against">{AMOUNT_AGAINST_LABEL}: {claims.against.value}{file.storyPendingAnswers?.claimAgainst ? ` ${notes.pending(file.storyPendingAnswers.claimAgainst, claims.against.value)}` : claims.against.confirmed ? "" : ` ${notes.offered(claims.against.quote, claims.against.value)}`}</p> : null}
           {/* The story from the case file's one owner (caseFile.ts storyWordsOfFile: the saved story in the person's words, else an older intake's),
               never the older intake field alone: it said "Not recorded." while the story was saved (Part 1.4). */}
           <p className="whitespace-pre-line" data-testid="case-file-story">{storyWordsOfFile(file).trim() || "Not recorded."}</p>
-          {/* "I do not know yet" is never shown as what the person wants (unsureAnswer.ts answerWords). */}
-          {wants ? (
-            <p className="mt-3 whitespace-pre-line" data-testid="case-file-wants" data-fact="wants">
-              <strong>What you want:</strong> {wants}
-              {/* Only a fact not yet confirmed says where it came from, as on page 2 and the case page (D1, round of 15 Dec 2026). */}
-              {fileWords("wants") && file.wants.storyPending ? ` ${notes.pending(file.wants.storyPending, wants)}` : ""}
-            </p>
-          ) : null}
         </FileSection>
 
         <FileSection title="Steps you recorded">

@@ -9,7 +9,7 @@
  * Restates the person's own answers; states no law.
  */
 import Link from "next/link";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { formatForPerson } from "@/src/lib/case-system/dates";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "@/src/lib/case-system/caseFile/amounts";
 import { factLabel } from "@/src/lib/case-system/copy/factLabels";
@@ -68,15 +68,19 @@ function shownValue(fact: SlotFact, file: CaseFile, stageLine?: (stepId: string)
   return slotText(slot, (iso) => formatForPerson(iso));
 }
 
-export default function CaseFilePanel({ file, court, changeHref, situationHref, stepHref, deadlines = [], stageLine, step = null }: { file: CaseFile; court?: string | null; changeHref: string; situationHref: string; stepHref: string; deadlines?: CountedDeadline[]; stageLine?: (stepId: string) => string | null; /** The step the case page, the header and the next-step card all stand on (caseStep.ts stepOfCase): shown for "Where the case is" while no step is chosen. */ step?: string | null }) {
+export default function CaseFilePanel({ file, court, changeHref, situationHref, stepHref, deadlines = [], stageLine, step = null, printed = false }: { file: CaseFile; /** The Case file tab's printed page (D2, round of 15 Dec 2026): the same lines, no links or buttons, no heading of its own. */ printed?: boolean; court?: string | null; changeHref: string; situationHref: string; stepHref: string; deadlines?: CountedDeadline[]; stageLine?: (stepId: string) => string | null; /** The step the case page, the header and the next-step card all stand on (caseStep.ts stepOfCase): shown for "Where the case is" while no step is chosen. */ step?: string | null }) {
   // Small Claims lists the record only (3 Dec 2026, review causes B2, D1, D4): its story facts are already in the record
   // from the checked reading (flowCaseFile.ts), and the pattern readers here named the other side "Your ex" and showed
   // scraps ("it on sept 14 2025") and a second "Evidence you have". Civil and Family keep them until they move to the
   // same record (two-day plan, after Small Claims).
   // The other party the story names while none is confirmed: the same suggestion as page 2 (site owner, 8 Dec 2026, decision 2).
-  const suggested = useOtherPartySuggestion(otherPartyOf(file).held ? null : file);
+  // A printed page shows what the case holds: no suggestion to accept (D2).
+  const suggested = useOtherPartySuggestion(printed || otherPartyOf(file).held ? null : file);
   // Their address the story gives, once the name is held: the same suggestion as page 2 (owner, 14 Dec 2026, item 2).
-  const addressSuggested = useOtherPartyAddressSuggestion(file);
+  const addressOffered = useOtherPartyAddressSuggestion(file);
+  const addressSuggested = printed ? [] : addressOffered;
+  // A printed page has nothing to press: every Change, Add and "See your next step" link is left out.
+  const link = (node: ReactNode) => (printed ? null : node);
   // Who they are when no name is given and none is suggested (B0 answer 3, 8 Dec 2026), from the one owner.
   const described = suggested ? "" : otherPartyOf(file).described;
   const fromStory = court === "small-claims" ? [] : storyLines(file.storyText ?? "", file, file.side.state === "answered" && file.side.value === "responding");
@@ -115,11 +119,8 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
   // The other party's own line in the record (the name, held): the address line is drawn under it.
   const otherPartyListed = groups.some((group) => group.includes("otherParty"));
   const otherPartyChangeHref = `${changeHref}${changeHref.includes("?") ? "&" : "?"}change=otherParty`;
-  return (
-    <section aria-labelledby="case-file-heading" data-testid="case-file" className="rounded-3xl border border-[#d8e6df] bg-white p-5">
-      <h2 id="case-file-heading" className="text-xl font-bold text-[#10231f]">What we have so far</h2>
-      <p className="mt-1 text-sm text-[#4f685f]">Your answers, each asked once. Change any of them here.</p>
-      <dl className="mt-3 grid grid-cols-[auto,1fr] gap-x-4 gap-y-2 text-sm">
+  const listed = (
+      <dl data-testid={printed ? "case-file-facts" : undefined} className="mt-3 grid grid-cols-[auto,1fr] gap-x-4 gap-y-2 text-sm">
         {suggested ? (
           <div className="contents" data-testid="case-file-line" data-question="otherParty" data-state="suggested">
             <dt className="font-semibold text-[#10231f]">{OTHER_PARTY_LABEL}</dt>
@@ -134,7 +135,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
               <dt className="font-semibold text-[#10231f]">{OTHER_PARTY_LABEL}</dt>
               <dd><span data-fact="otherParty" data-party-name="">{otherPartyOf(file).words}</span></dd>
             </div>
-            <OtherPartyAddressLine file={file} address={addressSuggested} quote={addressQuote} layout="case" change={{ href: otherPartyChangeHref, testId: "case-file-change" }} />
+            <OtherPartyAddressLine file={file} address={addressSuggested} quote={addressQuote} layout="case" change={printed ? null : { href: otherPartyChangeHref, testId: "case-file-change" }} />
           </>
         ) : described ? (
           // No name, and the story says who they are: "your client (name not given)", as page 2 shows it (B0 answer 3).
@@ -161,14 +162,14 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
                   // No step chosen yet: the step the header and the next-step card stand on (stepOfCase), worded as they word it, marked a suggestion.
                   <>
                     <span data-fact="step">{stageLine?.(step) ?? stepWordsWithoutDates(step) ?? findStage(step)!.title}</span>{" "}<span data-testid="step-suggested" className="text-[#4d675f]">(suggested; not right? choose another step)</span>{" "}
-                    <Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">Change</Link>
+                    {link(<Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">Change</Link>)}
                   </>
                 ) : status(fact) === "settled" && slot.state === "unsure" && !roughTime(slot.value) ? (
                   // Said "not sure": never asked again (site owner, 31 Oct). The quiet line, and "Add it": a day on
                   // the step page below (folded there too), a start answer at the top, anything else in the review.
                   <>
                     <span data-testid="not-answered-yet" data-fact={fact}>{NOT_KNOWN_YET}.</span>{" "}
-                    <Link data-testid="case-file-change" href={STEP_PAGE_DATES.has(fact) ? stepHref : ["side", "court", "stage", "papers"].includes(fact) ? situationHref : `${changeHref}${changeHref.includes("?") ? "&" : "?"}change=${fact}`} className="font-semibold text-[#2f7d67] underline">{ADD_IT_LATER}</Link>
+                    {link(<Link data-testid="case-file-change" href={STEP_PAGE_DATES.has(fact) ? stepHref : ["side", "court", "stage", "papers"].includes(fact) ? situationHref : `${changeHref}${changeHref.includes("?") ? "&" : "?"}change=${fact}`} className="font-semibold text-[#2f7d67] underline">{ADD_IT_LATER}</Link>)}
                   </>
                 ) : <>
                 {/* A date line carries its slot (dateSlots.ts, #685); the side is tagged on the row above (#683). */}
@@ -178,15 +179,15 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
                 {group.map((each) => file[each].storyPending).find(Boolean) ? <><span data-testid="case-file-pending" className="text-[#8a4b12]">{notes.pending(group.map((each) => file[each].storyPending).find(Boolean)!, asLine(shownValue(fact, file, stageLine)))}</span>{" "}</> : null}
                 {slot.state === "unsure" && STEP_PAGE_DATES.has(fact) ? (
                   // A rough time given ("July 2026"), the day not known: added on the step page below, where it is folded.
-                  <Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">Add it with your next step</Link>
+                  link(<Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">Add it with your next step</Link>)
                 ) : (
-                  <Link data-testid="case-file-change" href={href} className="font-semibold text-[#2f7d67] underline">Change</Link>
+                  link(<Link data-testid="case-file-change" href={href} className="font-semibold text-[#2f7d67] underline">Change</Link>)
                 )}
                 </>}
               </dd>
             </div>
             {/* Their address, its own line under the name, as page 2 draws it (owner, 15 Dec 2026). */}
-            {group.includes("otherParty") ? <OtherPartyAddressLine file={file} address={addressSuggested} quote={addressQuote} layout="case" change={{ href, testId: "case-file-change" }} /> : null}
+            {group.includes("otherParty") ? <OtherPartyAddressLine file={file} address={addressSuggested} quote={addressQuote} layout="case" change={printed ? null : { href, testId: "case-file-change" }} /> : null}
             </Fragment>
           );
         })}
@@ -194,20 +195,20 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
           // The claim against the person, beside their own amount (caseFile/amounts.ts): both held, both shown.
           <div className="contents" data-testid="case-file-line" data-fact="amount" data-claim="against">
             <dt className="font-semibold text-[#10231f]">{AMOUNT_AGAINST_LABEL}</dt>
-            <dd>{claims.against.value}{file.storyPendingAnswers?.claimAgainst ? <span data-testid="case-file-pending" className="text-[#8a4b12]"> {notes.pending(file.storyPendingAnswers.claimAgainst, claims.against.value)}</span> : claims.against.confirmed ? null : <span className="text-[#4f685f]"> {notes.offered(claims.against.quote, claims.against.value)}</span>}{" "}<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link></dd>
+            <dd>{claims.against.value}{file.storyPendingAnswers?.claimAgainst ? <span data-testid="case-file-pending" className="text-[#8a4b12]"> {notes.pending(file.storyPendingAnswers.claimAgainst, claims.against.value)}</span> : claims.against.confirmed ? null : <span className="text-[#4f685f]"> {notes.offered(claims.against.quote, claims.against.value)}</span>}{" "}{link(<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link>)}</dd>
           </div>
         ) : null}
         {extras.filter((line) => line.fact !== "claimAgainst" && (!line.joinedTo || !lines.includes(line.joinedTo))).map((line) => (
           <div key={line.fact} className="contents" data-testid="case-file-extra-line" data-fact={line.fact}>
             <dt className="font-semibold text-[#10231f]">{line.label}</dt>
-            <dd>{line.value}{line.pending ? <span data-testid="case-file-pending" className="text-[#8a4b12]"> {notes.pending(line.pending, line.value)}</span> : null}{" "}<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link></dd>
+            <dd>{line.value}{line.pending ? <span data-testid="case-file-pending" className="text-[#8a4b12]"> {notes.pending(line.pending, line.value)}</span> : null}{" "}{link(<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link>)}</dd>
           </div>
         ))}
         {/* The deadlines counted for the step, the same count as the next-step card (stepDeadlines.ts). */}
         {deadlines.map((deadline) => (
           <div key={deadline.id} className="contents" data-testid="case-file-deadline" data-fact="deadline" data-deadline={deadline.date} data-deadline-id={deadline.id}>
             <dt className="font-semibold text-[#10231f]">Deadline</dt>
-            <dd>{deadline.what}: {formatForPerson(deadline.date)}{deadline.passed ? ". That date has already passed." : ""}{" "}<Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">See your next step</Link></dd>
+            <dd>{deadline.what}: {formatForPerson(deadline.date)}{deadline.passed ? ". That date has already passed." : ""}{" "}{link(<Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">See your next step</Link>)}</dd>
           </div>
         ))}
         {storyShown.map((line) => (
@@ -222,11 +223,19 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
                   <span className="block">&ldquo;{line.quote.trim()}&rdquo;</span>
                 </details>
               ) : <span className="text-[#4f685f]">(from your story)</span>}{" "}
-              <Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link>
+              {link(<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link>)}
             </dd>
           </div>
         ))}
       </dl>
+  );
+  // Printed on the Case file tab: the lines alone, under the page's own section title (D2).
+  if (printed) return listed;
+  return (
+    <section aria-labelledby="case-file-heading" data-testid="case-file" className="rounded-3xl border border-[#d8e6df] bg-white p-5">
+      <h2 id="case-file-heading" className="text-xl font-bold text-[#10231f]">What we have so far</h2>
+      <p className="mt-1 text-sm text-[#4f685f]">Your answers, each asked once. Change any of them here.</p>
+      {listed}
     </section>
   );
 }

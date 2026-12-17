@@ -179,8 +179,8 @@ for (const court of ["civil", "family"] as const) {
       await expect(page.locator("article[data-testid=case-file]")).toBeVisible({ timeout: 90_000 });
       // The one label every screen puts on the other party's line (otherParty.ts OTHER_PARTY_LABEL, #679), never a page's own words.
       await expect(page.locator("article[data-testid=case-file]"), "B7: the case file shows the other party").toContainText(`${OTHER_PARTY_LABEL}: ${name}`, { timeout: 30_000 });
-      if (court !== "family") await expect(page.getByTestId("case-file-amount"), "B7: the case file shows the amount").toContainText(/\$5,200(\.00)?\b/);
-      else await expect(page.getByTestId("case-file-amount"), "B7: no amount line when none is recorded").toHaveCount(0);
+      if (court !== "family") await expect(page.locator('[data-testid="case-file-facts"] [data-fact~="amount"]').first(), "B7: the case file shows the amount").toContainText(/\$5,200(\.00)?\b/);
+      else await expect(page.locator('[data-testid="case-file-facts"] [data-fact~="amount"]'), "B7: no amount line when none is recorded").toHaveCount(0);
     } finally {
       await deleteHarnessUser(userId);
     }

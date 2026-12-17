@@ -301,7 +301,7 @@ check("self-test: one section cited by two statements passes", problemsOn("The d
   check("C1: page 2 draws it under \"Your next step\" (Small Claims, and Civil and Family), from the saved case only", pageTwoLists.length === 2 && pageTwoLists.every((props) => props === "master={recovery?.getSavedMaster() ?? null} courtPath={courtPath}") && /\{TOGETHER_HEADINGS\.next\}<\/h3>[\s\S]{0,300}<UpcomingDeadlines /.test(pageTwo), JSON.stringify(pageTwoLists));
   const everyPage = ["app", "src"].flatMap((dir) => (readdirSync(dir, { recursive: true }) as string[]).map((file) => path.join(dir, file))).filter((file) => /\.tsx$/.test(file)).filter((file) => /<UpcomingDeadlines\b/.test(readFileSync(file, "utf8")));
   check("C1: no page passes the list a deadlines list of its own", everyPage.every((file) => !/<UpcomingDeadlines\s+deadlines=/.test(readFileSync(file, "utf8"))), everyPage.join(", "));
-  check("own claim deadline: the Overview and the case file page read caseDeadlinesShown", /deadlines=\{caseDeadlinesShown\(/.test(panel) && /const counted = caseDeadlinesShown\(/.test(caseFilePage));
+  check("own claim deadline: the Overview and the case file page read caseDeadlinesShown", /deadlines=\{(?:printed \? \[\] : )?caseDeadlinesShown\(/.test(panel) && /const counted = caseDeadlinesShown\(/.test(caseFilePage));
 }
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }

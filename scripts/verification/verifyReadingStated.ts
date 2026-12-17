@@ -602,12 +602,13 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     check("21. no page writes \"(the story says …\" itself: the note-maker words it", literalQuoting.length === 0, literalQuoting.join(", "));
     // The claim against the person, which "Yes" does not confirm, is never noted "not yet confirmed" (which promises the Yes
     // path): every line that shows an offered claim against calls notes.offered (third review of ec808dd4, 4a).
-    const againstPages = ["app/builder/_flow/CaseTogether.tsx", "app/cases/_components/CaseFilePanel.tsx", "app/cases/[id]/case-file/page.tsx"];
+    // The Case file tab prints the case page's lines (CaseFactsPanel printed; D2), so it draws no claim-against line of its own.
+    const againstPages = ["app/builder/_flow/CaseTogether.tsx", "app/cases/_components/CaseFilePanel.tsx"];
     const againstWrong = againstPages.filter((file) => {
       const lines = readFileSync(file, "utf8").split("\n").filter((line) => /against\.confirmed \?/.test(line));
       return lines.length === 0 || lines.some((line) => !/notes\.offered\(/.test(line.slice(line.indexOf("against.confirmed ?"))));
     });
-    check("21. the claim against the person, when only offered, is noted by notes.offered on page 2, the case page and the case-file page", againstWrong.length === 0, againstWrong.join(", "));
+    check("21. the claim against the person, when only offered, is noted by notes.offered on page 2 and the case page (the Case file prints the case page's line)", againstWrong.length === 0 && /<CaseFactsPanel printed \/>/.test(readFileSync("app/cases/[id]/case-file/page.tsx", "utf8")) && !/against\.confirmed/.test(readFileSync("app/cases/[id]/case-file/page.tsx", "utf8")), againstWrong.join(", "));
     // D1 (round of 15 Dec 2026): "After confirmation no line says 'story says' or 'not confirmed'." A confirmed line carries
     // no story note: STORY_SAYS (notes.says) is read only before confirmation (page 1's Parties step), and a slot is noted
     // only by its pending mark, never as "offered" for having been read from the story (T2's Case file amount, run 49920334445).
