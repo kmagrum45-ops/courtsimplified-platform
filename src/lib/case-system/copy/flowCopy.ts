@@ -364,6 +364,13 @@ export const READING_PROGRESS = {
 } as const;
 /** Page 2: a filled form, folded until the person opens it. */
 export const FORM_SUMMARY = (form: string) => `${form}, filled in from your case (open to see every box)`;
+/** A court page's one way into a case, worded for both sides (round of 15 Dec 2026, H1, the owner's words for Small Claims:
+ *  "Start or respond to a Small Claims case"; the same for Civil and Family). */
+export const COURT_PAGE_START = {
+  "small-claims": "Start or respond to a Small Claims case",
+  civil: "Start or respond to a Civil case",
+  family: "Start or respond to a Family case",
+} as const;
 /** The Forms tab's steps in order (stage-map/stepsInOrder.ts; round of 10 Dec 2026, Part 4.2, the heading in the owner's words). */
 export const FORMS_STEPS = {
   heading: "Your forms, step by step",
