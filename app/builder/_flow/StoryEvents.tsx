@@ -151,7 +151,8 @@ export default function StoryEvents({ state, notes }: { state: StoryEventsState;
             <li key={event.key} data-testid="story-event" data-date={event.date} data-confirmed={confirmed ? "yes" : "no"} className="rounded-xl border border-[#e3ede8] p-3">
               <p className="text-[#16302b]">
                 <span data-testid="story-event-date" className="font-semibold">{eventDateShown(event)}</span>: <span data-testid="story-event-label">{event.label}</span>
-                {notes[index] ? <span data-testid={confirmed ? "story-event-source" : "story-event-pending"} className={confirmed ? "text-[#4d675f]" : "text-[#8a4b12]"}> {notes[index]}</span> : null}
+                {/* A confirmed event says nothing about the story (D1); one not yet confirmed says so. */}
+                {!confirmed && notes[index] ? <span data-testid="story-event-pending" className="text-[#8a4b12]"> {notes[index]}</span> : null}
               </p>
               {confirmed ? null : <p className="mt-1 flex flex-wrap gap-3 text-sm"><EventChange event={event} state={state} /></p>}
             </li>

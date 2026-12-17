@@ -21,6 +21,7 @@
  *      writes it in (case_events_occurred_raw_present; the first live run saved no day without them).
  *   8. Each story sentence is quoted once on page 2: an event whose sentence "What we have" already quotes, or an earlier
  *      event quoted, shows no second quote (rules (f) and (p)); the list quotes only what page 2's notes give it.
+ *      A saved (confirmed) event carries no story note (D1, round of 15 Dec 2026).
  *   7. The wiring, read from the source: the reading asks for `events`; page 2 shows the events inside "What we have",
  *      above "Yes, this is right", which is the one thing that saves them (site owner, 16 Dec 2026: one confirmation; no
  *      per-event add); an unsaved event keeps the button; each row has Change and Remove; the removed and changed lists
@@ -166,7 +167,9 @@ const towed = notes.pending({ quote: T1_EVENTS[1].quote }, T1_EVENTS[1].label);
 const NO_QUOTE = "(from your story, not yet confirmed)";
 check("8. an event's sentence already quoted above is not quoted again", quoted[0] === NO_QUOTE, JSON.stringify(quoted[0]));
 check("8. a sentence not yet quoted is quoted once: a second event from it is not", quoted[1] !== NO_QUOTE && quoted[1].includes("September 5") && towed === NO_QUOTE, JSON.stringify([quoted[1], towed]));
-check("8. the rows quote only what the page's notes give them", /notes\[index\]/.test(surface) && !/event\.quote\}/.test(surface) && /notes\.pending\(\{ quote: event\.quote \}, event\.label\)/.test(together) && /notes\.says\(event\.quote, event\.label\)/.test(together));
+check("8. the rows quote only what the page's notes give them", /notes\[index\]/.test(surface) && !/event\.quote\}/.test(surface) && /notes\.pending\(\{ quote: event\.quote \}, event\.label\)/.test(together));
+// D1 (round of 15 Dec 2026): "After confirmation no line says 'story says' or 'not confirmed'": a saved event carries no note.
+check("8. a saved (confirmed) event carries no story note", /storyEvents\.isSaved\(event\) \? "" :/.test(together) && /!confirmed && notes\[index\]/.test(surface) && !/notes\.says\(/.test(together));
 // 7: one confirmation (site owner, 16 Dec 2026, review of #826): the events are saved by "Yes, this is right" and nothing
 // else; no per-event add; each row has Change and Remove.
 check("7. events are saved only through savedEventRequest, inside the hook's one save", (surface.match(/savedEventRequest\(/g) ?? []).length === 1 && /const save = async \(\): Promise<boolean> => \{[^]*?savedEventRequest\(caseId, event\)/.test(surface));

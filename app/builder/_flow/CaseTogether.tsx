@@ -213,9 +213,8 @@ export function WhatWeHave({ courtPath }: { courtPath?: string } = {}) {
                   <TwoReadings answerId={heldId} mark={mark} />
                 </>
               );
-              if (mark) return <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(mark, line.kind === "slot" && line.notAnswered ? "" : line.words)}</span>;
-              const said = line.kind === "extra" && line.source ? notes.says(line.source, line.words) : null;
-              return said ? <span data-testid="flow-review-source" className="text-[#4d675f]"> {said}</span> : null;
+              // A confirmed fact says nothing about the story (D1, round of 15 Dec 2026: "After confirmation no line says 'story says'").
+              return mark ? <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(mark, line.kind === "slot" && line.notAnswered ? "" : line.words)}</span> : null;
             })()}</dd>
             {/* A fact the start answers gave (the day the papers were served: "situation:received") is changed with the start
                 questions on page 1, as the case page changes it there (CaseFilePanel situationHref), never in a second box here. */}
@@ -238,7 +237,7 @@ export function WhatWeHave({ courtPath }: { courtPath?: string } = {}) {
         })() : null}
       </dl>
       {/* After every line above, in the page's order: each event's note quotes only what this page has not quoted yet. */}
-      {storyEvents ? <StoryEvents state={storyEvents} notes={storyEvents.events.map((event) => (storyEvents.isSaved(event) ? notes.says(event.quote, event.label) ?? "" : notes.pending({ quote: event.quote }, event.label)))} /> : null}
+      {storyEvents ? <StoryEvents state={storyEvents} notes={storyEvents.events.map((event) => (storyEvents.isSaved(event) ? "" : notes.pending({ quote: event.quote }, event.label)))} /> : null}
       {waiting ? (
         <div data-testid="story-confirm" className="mt-3 rounded-xl border border-[#f0c88a] bg-[#fffaf2] p-3">
           <p className="text-sm text-[#7a4b12]">{STORY_CONFIRM_ASK}</p>

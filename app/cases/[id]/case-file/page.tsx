@@ -244,7 +244,7 @@ export default function CaseFileSection() {
               {names.others.length || otherParty.described ? <>{otherParty.label}: {otherParty.words ? <span data-fact="otherParty" data-party-name="">{otherParty.words}</span> : otherParty.described}</> : null}
             </p>
           ) : null}
-          {fileWords("amount") ? <p className="mb-2" data-testid="case-file-amount" data-fact="amount" data-claim="own">Amount: {fileWords("amount")}{file.amount.storyPending ? ` ${notes.pending(file.amount.storyPending, fileWords("amount"))}` : file.amount.source?.kind === "story" && !file.amount.confirmed ? ` ${notes.offered(file.amount.source.quote, fileWords("amount"))}` : ""}</p> : null}
+          {fileWords("amount") ? <p className="mb-2" data-testid="case-file-amount" data-fact="amount" data-claim="own">Amount: {fileWords("amount")}{file.amount.storyPending ? ` ${notes.pending(file.amount.storyPending, fileWords("amount"))}` : ""}</p> : null}
           {claims.against ? <p className="mb-2" data-testid="case-file-amount-against" data-fact="amount" data-claim="against">{AMOUNT_AGAINST_LABEL}: {claims.against.value}{file.storyPendingAnswers?.claimAgainst ? ` ${notes.pending(file.storyPendingAnswers.claimAgainst, claims.against.value)}` : claims.against.confirmed ? "" : ` ${notes.offered(claims.against.quote, claims.against.value)}`}</p> : null}
           {/* The story from the case file's one owner (caseFile.ts storyWordsOfFile: the saved story in the person's words, else an older intake's),
               never the older intake field alone: it said "Not recorded." while the story was saved (Part 1.4). */}
@@ -253,7 +253,8 @@ export default function CaseFileSection() {
           {wants ? (
             <p className="mt-3 whitespace-pre-line" data-testid="case-file-wants" data-fact="wants">
               <strong>What you want:</strong> {wants}
-              {fileWords("wants") && file.wants.storyPending ? ` ${notes.pending(file.wants.storyPending, wants)}` : fileWords("wants") && file.wants.source?.kind === "story" && !file.wants.confirmed ? ` ${notes.offered(file.wants.source.quote, wants)}` : ""}
+              {/* Only a fact not yet confirmed says where it came from, as on page 2 and the case page (D1, round of 15 Dec 2026). */}
+              {fileWords("wants") && file.wants.storyPending ? ` ${notes.pending(file.wants.storyPending, wants)}` : ""}
             </p>
           ) : null}
         </FileSection>
