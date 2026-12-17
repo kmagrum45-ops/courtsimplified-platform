@@ -20,6 +20,7 @@ import { OFFER_UNSURE_PLACE, sectionWithOfferChoices, type OfferChoice } from ".
 import { PARTIES_SEQ, sectionWithSavedParties } from "./serverFacts";
 import type { PartiesRecord } from "../parties/parties";
 import { partiesTitle } from "../caseTitle";
+import { flowWithDocumentLinks, type DocumentLink } from "../evidence/documentLinks";
 
 const NOTHING_TO_SAVE = "nothing-to-save";
 
@@ -36,6 +37,8 @@ export async function saveFactWrites(
   offers: readonly { key: string; choice: OfferChoice }[] = [],
   /** The Parties record the tab sent (checked by the route, parties.ts readParties): saved with the next number (serverFacts.ts). */
   parties?: PartiesRecord,
+  /** A document's links to checklist items, from its details on a case page (evidence/documentLinks.ts; G4). */
+  links: readonly DocumentLink[] = [],
 ): Promise<FactSaveOutcome> {
   let partiesSeq: number | null = null;
   // The change runs once per attempt; the last attempt's result is the one written.
@@ -47,13 +50,17 @@ export async function saveFactWrites(
     const kept = held ? writes.filter((write) => !(write.state === "unsure" && write.question?.startsWith(`${OFFER_UNSURE_PLACE}:`) && held[write.fact as keyof typeof held] && (held[write.fact as keyof typeof held] as { state?: string }).state === "answered")) : writes;
     last = applyFactWrites(master, ids.court, ids.caseId, kept, clock());
     if (!last.ok) return { reject: last.reject };
-    if (offers.length || parties) {
+    if (offers.length || parties || links.length) {
       const checkpoint = readCheckpoint(last.master.intakeCheckpoint, ids.court, ids.caseId);
       if (!checkpoint) return { reject: "no-intake-checkpoint" };
       let section: unknown = checkpoint.sections[CASE_FILE_SECTION];
       if (offers.length) section = sectionWithOfferChoices(section, offers);
       if (parties) { section = sectionWithSavedParties(section, parties); partiesSeq = (section as Record<string, unknown>)[PARTIES_SEQ] as number; }
-      const next = { ...checkpoint, sections: { ...checkpoint.sections, [CASE_FILE_SECTION]: section as Record<string, unknown> } };
+      // The links go to the case file's element map, through the one writer (recordLinkedDocuments), as the results page's do.
+      const flow = links.length ? { flow: flowWithDocumentLinks(checkpoint.sections.flow, links) } : {};
+      // The case file's own section is written only when an offer choice or a Parties record changed it (links alone leave it).
+      const caseFileSection = offers.length || parties ? { [CASE_FILE_SECTION]: section as Record<string, unknown> } : {};
+      const next = { ...checkpoint, sections: { ...checkpoint.sections, ...caseFileSection, ...flow } };
       if (!readCheckpoint(next, ids.court, ids.caseId)) return { reject: "intake-too-large" };
       // The list of cases reads a saved title (factRecord.ts applyFactWrites saves it with an otherParty fact): a Parties
       // record saves it too, from the other party it names, so the dashboard is titled with the newest name given on the

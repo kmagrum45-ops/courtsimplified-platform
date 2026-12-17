@@ -392,6 +392,7 @@
     "test:one-writer": "node --import tsx scripts/verification/verifyOneWriter.ts",
     "test:fact-rails": "node --import tsx scripts/verification/verifyFactRails.ts",
     "test:server-parties": "node --import tsx scripts/verification/verifyServerParties.ts",
+    "test:document-links": "node --import tsx scripts/verification/verifyDocumentLinks.ts",
     "test:server-order": "node --import tsx scripts/verification/verifyServerOrder.ts",
     "test:fact-coexistence": "node --import tsx scripts/verification/verifyFactCoexistence.ts",
     "test:no-page-held-answers": "node --import tsx scripts/verification/verifyNoPageHeldAnswers.ts",

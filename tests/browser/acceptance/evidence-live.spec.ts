@@ -632,6 +632,41 @@ for (const story of STORIES) {
           if (inList !== chosen) failed.push(`(G4) the list's Exhibit column shows "${inList}", not ${chosen}`);
         }
       }
+
+      // (G4, second half: "evidence links can be set in each document's own details") The last document, in its own details,
+      // is linked to a checklist item it is not yet linked to, with the panel's own ticks and Save; the details then say it
+      // shows that item. Last, so the link changes nothing read above.
+      {
+        const target = story.docs[story.docs.length - 1];
+        await page.goto(`/cases/${caseId}/documents`);
+        await passNotice(page);
+        await page.locator("tr", { hasText: target.name }).first().click({ timeout: 30_000 }).catch(() => {});
+        const panel = page.locator('aside[aria-label^="Details for"]');
+        const open = panel.getByTestId("document-links-open");
+        if (!(await open.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false))) failed.push("(G4 links) the document's details offer no checklist items to link");
+        else {
+          await open.click();
+          const options = panel.getByTestId("document-links-option");
+          const count = await options.count();
+          let picked = "";
+          for (let index = 0; index < count && !picked; index++) {
+            const option = options.nth(index);
+            if (await option.isChecked()) continue;
+            await option.check();
+            picked = ((await option.locator("xpath=following-sibling::span[1]").innerText().catch(() => "")) || "").trim();
+          }
+          if (!picked) failed.push("(G4 links) every checklist item was already linked to this document");
+          else {
+            await panel.getByTestId("document-links-save").click({ timeout: 30_000 }).catch(() => failed.push("(G4 links) could not press Save"));
+            await expect(panel.getByTestId("document-links-shown")).toContainText(picked, { timeout: 30_000 }).catch(() => {});
+            const shown = (await panel.getByTestId("document-links-shown").innerText().catch(() => "")).replace(/\s+/g, " ").trim();
+            const said = (await panel.getByTestId("document-links-failed").innerText({ timeout: 1_000 }).catch(() => "")).trim();
+            seen["(G4) Links set in its details"] = `${target.name}: picked "${picked}" of ${count}; details "${shown}"${said ? `; said "${said}"` : ""}`;
+            await page.screenshot({ path: `${outDir}/evidence-${story.id}-links-in-details.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+            if (!shown.includes(picked)) failed.push(`(G4 links) after Save the details do not say the document shows "${picked}" (shows "${shown}")`);
+          }
+        }
+      }
     } finally {
       const row = Object.entries(seen).map(([key, value]) => `${key}: ${value}`).join("; ").replace(/\|/g, "/");
       fs.writeFileSync(`${outDir}/evidence-${story.id}.md`, `| small-claims, ${story.id} (${story.side}), ${story.docs.length} PDFs uploaded on the Documents tab | Check my case file, ${story.draft} draft, Case file [review](evidence-${story.id}-review.jpg) [draft](evidence-${story.id}-draft.jpg) [case file](evidence-${story.id}-case-file.jpg) | ${row.slice(0, 3500)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);

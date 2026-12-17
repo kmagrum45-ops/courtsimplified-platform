@@ -262,6 +262,16 @@ export const RESULTS_ELEMENT_LINK_SAVE = "Save";
 export const RESULTS_ELEMENT_LINK_CANCEL = "Cancel";
 export const RESULTS_ELEMENT_NO_DOCUMENTS = "No documents uploaded yet.";
 export const RESULTS_ELEMENT_ADD_DOCUMENTS = "Add documents";
+/**
+ * The same links set from a document's own details on the Documents tab (round of 15 Dec 2026, G4): the checklist items
+ * this document shows. UI words only, as above. Save and Cancel are RESULTS_ELEMENT_LINK_SAVE / _CANCEL.
+ */
+export const DOCUMENT_LINKS = {
+  question: "Which checklist items does this document show?",
+  linked: "It shows:",
+  none: "Not linked to a checklist item yet.",
+  failed: "The links could not be saved. Please try again.",
+} as const;
 export const RESULTS_ELEMENT_LINK_COUNT = (linked: number, items: number) =>
   `You have linked a document to ${linked} of ${items} item${items === 1 ? "" : "s"}.`;
 /** Under the kind list when it shows only the kinds that fit the story (site owner, 30 Nov 2026, H). */
