@@ -26,6 +26,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Locator, type Page, type Request, type TestInfo } from "@playwright/test";
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
+import { FORMS_STEPS } from "../../../src/lib/case-system/copy/flowCopy";
+import { JUDGMENT_AND_ENFORCEMENT, SOON_AHEAD } from "../../../src/lib/case-system/stage-map/stepsInOrder";
 import { formatForCourt, formatForPerson, todayInOntario } from "../../../src/lib/case-system/dates";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser } from "../harness/realTestSession";
@@ -893,6 +895,20 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     run.add(formsTab.step, "Forms tab check", "(F) the step's forms and fee, as on page 2", formsPageProblems(pageTwoFacts, onTab));
     // (H) the catalogue under the card is open too, not the confirm-your-information gate (the Forms tab's own gate, FormsWorkspace).
     run.add(formsTab.step, "Forms tab check", "(H) the Forms tab's catalogue is not gated", (await page.getByTestId("forms-intake-gate").count()) > 0 ? ["the Forms tab shows its own intake gate (forms-intake-gate) after page 2 was shown"] : []);
+    // (F6, round of 15 Dec 2026: "show the next one or two steps; judgment and enforcement steps fold ('Later steps')")
+    // Under "Steps that usually come next": at most SOON_AHEAD steps, none a judgment or enforcement step (the live stories
+    // are not at judgment), and any further step folded, closed, under "Later steps".
+    {
+      const soonSteps = await page.locator('[data-testid="forms-steps-next"] [data-testid="forms-step"]').evaluateAll((items) => items.map((item) => item.getAttribute("data-step") ?? ""));
+      const laterSteps = await page.locator('[data-testid="forms-steps-later"] [data-testid="forms-step"]').evaluateAll((items) => items.map((item) => item.getAttribute("data-step") ?? ""));
+      const laterOpen = await page.getByTestId("forms-steps-later").evaluate((el) => (el as HTMLDetailsElement).open).catch(() => false);
+      const stepProblems = [
+        ...(soonSteps.length > SOON_AHEAD ? [`${soonSteps.length} steps under "${FORMS_STEPS.next}" (at most ${SOON_AHEAD}): ${soonSteps.join(", ")}`] : []),
+        ...soonSteps.filter((id) => JUDGMENT_AND_ENFORCEMENT.includes(id)).map((id) => `"${FORMS_STEPS.next}" shows a judgment or enforcement step: ${id}`),
+        ...(laterSteps.length && laterOpen ? [`"${FORMS_STEPS.later}" is open on arrival`] : []),
+      ];
+      run.add(formsTab.step, "Forms tab check", `(F6) next ${soonSteps.length} step(s) [${soonSteps.join(", ")}]; ${laterSteps.length} under "${FORMS_STEPS.later}"`, stepProblems);
+    }
     const savedBefore = (formsTab.text.match(/Saved to your case/g) ?? []).length;
     const unansweredBefore = (formsTab.text.match(/Select an answer/g) ?? []).length;
     await page.reload();

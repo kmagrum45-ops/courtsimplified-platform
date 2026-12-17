@@ -101,11 +101,19 @@ export default function CaseFormsSection() {
           />
         </section>
       ) : null}
-          {order.after.length ? (
+          {/* The next one or two steps; the rest, judgment and enforcement among them, fold (stepsInOrder.ts soon and later;
+              round of 15 Dec 2026, F6). */}
+          {order.soon.length ? (
             <div data-testid="forms-steps-next">
               <h3 className="font-semibold text-[#16302b]">{FORMS_STEPS.next}</h3>
-              <ol className="mt-2 space-y-2">{order.after.map((id) => otherStep(id, true))}</ol>
+              <ol className="mt-2 space-y-2">{order.soon.map((id) => otherStep(id, true))}</ol>
             </div>
+          ) : null}
+          {order.later.length ? (
+            <details data-testid="forms-steps-later">
+              <summary className="cursor-pointer text-sm font-semibold text-[#2f7d67]">{FORMS_STEPS.later}</summary>
+              <ol className="mt-2 space-y-2">{order.later.map((id) => otherStep(id, true))}</ol>
+            </details>
           ) : null}
           {order.openEnded ? <p data-testid="forms-steps-open-ended" className="text-sm text-[#4d675f]">{FORMS_STEPS.openEnded}</p> : null}
         </section>

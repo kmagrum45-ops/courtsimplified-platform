@@ -371,6 +371,8 @@ export const FORMS_STEPS = {
   current: "Your step now",
   earlier: (count: number) => `Earlier steps (${count})`,
   next: "Steps that usually come next",
+  /** The steps after those, judgment and enforcement among them, folded (round of 15 Dec 2026, F6, the owner's words). */
+  later: "Later steps",
   openEnded: "What comes after this depends on what happens in your case.",
   noForm: "No form is listed for you at this step.",
   /** A form already listed above, at the person's step or an earlier step ahead (live run of #794, story 11). */
