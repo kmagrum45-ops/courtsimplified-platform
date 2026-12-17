@@ -107,7 +107,7 @@ export const READ_FACTS = {
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
-export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "the day served is its own fact" | "the quote names another moment" | "fact already read" | "not a street address" | "not a place name" | "a court's place" | "the person's own address" | "names no one" };
+export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "the day served is its own fact" | "the quote names another moment" | "fact already read" | "not a street address" | "not a place name" | "a court's place" | "the person's own address" | "names no one" | "says the opposite of its line" };
 
 /** Page 1's question for the newspaper or broadcast fact (its one id: missingFacts.ts FLOW_QUESTIONS, questionBank.ts). */
 export const NEWSPAPER_QUESTION = "sc-defamation-newspaper-or-broadcast";
@@ -568,6 +568,38 @@ function whyNotOtherSide(value: string, quote: string): "the person's own addres
   return why;
 }
 
+/**
+ * The act a line's label names (round of 15 Dec 2026, E1): "What was paid" and "Amount paid" are about paying, "Evidence
+ * you have" about having it. T1's "What was paid" held "The seller has not paid the requested $4,500" (what was NOT paid).
+ * `after` is the words that, just after the act, say it did not happen ("paid nothing", "have no receipt").
+ */
+const LINE_ACT: Partial<Record<ReadFact, { act: RegExp; after: RegExp }>> = {
+  paymentHistory: { act: /^(?:paid|pay|pays|paying|repaid|repay|repays|repaying|unpaid|payment|payments|non-?payment)$/i, after: /^(?:nothing|none|zero|anything)$/i },
+  amountPaid: { act: /^(?:paid|pay|pays|paying|repaid|repay|repays|repaying|unpaid|payment|payments|non-?payment)$/i, after: /^(?:nothing|none|zero|anything)$/i },
+  evidence: { act: /^(?:have|has|had|having|kept|keep|saved|got)$/i, after: /^(?:no|nothing|none|any)$/i },
+};
+/** A word saying the act did not happen, in the three words before it ("has not paid", "never paid", "refused to pay"). */
+const NOT_WORD = /^(?:not|never|no|nothing|none|cannot|refused|refuses|refusing|failed|fails|without|neither|nor)$|n['’]t$/i;
+/**
+ * Whether these words name the line's act only in the negative: at least once, and never as done ("he never paid" for
+ * "What was paid"). "I paid $600 in June but he never paid the rest" names a payment, so it is not refused; a sentence that
+ * never names the act ("she gave me 2000 as a deposit") is not refused either.
+ */
+export function saysTheOpposite(fact: string, words: string): boolean {
+  const line = LINE_ACT[fact as ReadFact];
+  if (!line) return false;
+  const tokens = words.replace(/[‘’‛]/g, "'").split(/\s+/).map((token) => token.replace(/^[^\p{L}\d]+|[^\p{L}\d']+$/gu, "")).filter(Boolean);
+  let named = 0;
+  let done = 0;
+  tokens.forEach((token, at) => {
+    if (!line.act.test(token)) return;
+    named += 1;
+    const negated = /^(?:unpaid|non-?payment)$/i.test(token) || tokens.slice(Math.max(0, at - 3), at).some((word) => NOT_WORD.test(word)) || tokens.slice(at + 1, at + 3).some((word) => line.after.test(word));
+    if (!negated) done += 1;
+  });
+  return named > 0 && done === 0;
+}
+
 /** The longest story sentence a words fact is held as; a longer one holds the reading's checked quote instead. */
 export const HELD_SENTENCE_WORDS = 25;
 
@@ -596,6 +628,9 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     if (!words || said.split(/\s+/).length < 3) { rejected.push({ fact: id, why: "no words" }); continue; }
     if (!whole.includes(normal(said))) { rejected.push({ fact: id, why: "quote not in the story" }); continue; }
     if (!valueInQuote(READ_FACTS[id as ReadFact].type, words, said, story, id === "whenHappened")) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
+    // A value whose own words or quote say the opposite of its line (E1, round of 15 Dec 2026): "What was paid" never holds
+    // what was not paid ("he never paid"), "Evidence you have" never what the person does not have.
+    if (saysTheOpposite(id, given) || saysTheOpposite(id, said)) { rejected.push({ fact: id, why: "says the opposite of its line" }); continue; }
     // A court office only as a saved Small Claims court city the quote writes (courtCity.ts).
     if ((id === "courtLocation" || id === "rightCourtLocation") && !writesCity(said, courtCityIn(words) ?? "")) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
     // A yes/no answer only when the quote's own words show it (a "Yes" or a "No" the words do not show is never kept).

@@ -36,16 +36,19 @@
  *  25. The someone else the own claim may be against (Part 3.7, T2: Stoneline Concrete Ltd.): kept only as a name its
  *      quote writes; offered (parties/ownClaimParty.ts) signed in, to the person being sued, while no name is held, never
  *      the other side's own name; Form 10A's Defendant name box holds it only after Yes (check 21).
+ *  27. E1 (round of 15 Dec 2026): a value never says the opposite of its line. "What was paid" and "Amount paid" never hold
+ *      what was not paid (T1: "he never paid"), "Evidence you have" never what the person does not have; a payment beside
+ *      a refusal, and words that never name the act, are kept.
  *
  * WHAT FAILURE THIS CATCHES: a fact on page 1 taken on the model's word: an invented amount or date, a quote the person
- * never wrote, or a model's wording shown in place of the story's.
+ * never wrote, a model's wording shown in place of the story's, or a value shown under a line it contradicts.
  *
  * Run: npm run test:reading-stated
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { servedDateAt } from "../../src/lib/case-system/servedWords";
 import { startOfMonthRange } from "../../src/lib/case-system/dates";
-import { checkedStated, HELD_SENTENCE_WORDS, heldValueOf, kindShownBy, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue, readingAnswersOf } from "../../src/lib/case-system/caseFile/readingStated";
+import { checkedStated, HELD_SENTENCE_WORDS, heldValueOf, kindShownBy, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue, readingAnswersOf, saysTheOpposite } from "../../src/lib/case-system/caseFile/readingStated";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
@@ -1080,6 +1083,33 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("26b. the person's own Yes holds even where the reading said nothing", readingAnswersOf(silentYes).partyIsMinor === true);
   const parties = readFileSync("app/_components/PartiesStep.tsx", "utf8");
   check("26b. the Parties step offers the words with the three choices, from parentAsk on the flow record page 2 reads, on the first other party only, until Yes", /const storyFile = flowCaseFileOf\(/.test(parties) && /const parentOffer = parentAsk\(storyFile\);/.test(parties) && /\{parentOffer && !parentOffer\.confirmed && party\.id === firstOther\?\.id \? \(\s*<UseSuggestion offer=\{\{ key: PARTY_IS_MINOR_OFFER, fact: null \}\}/.test(parties) && /ask=\{CHILD_PARENT_NAME_HINT\}/.test(parties) && /\[PARTY_IS_MINOR_ANSWER\]: "Yes"/.test(parties) && (parties.match(/CHILD_PARENT_NAME_HINT/g) ?? []).length === 2);
+}
+
+{
+  // 27. E1 (round of 15 Dec 2026): a value never says the opposite of its line. T1's "What was paid" held "The seller has
+  // not paid the requested $4,500", from "... and he never paid."
+  const T1 = "I bought a used 2017 Honda Civic from a guy named Jordan Pell on August 15 2026 for $9,800. His online ad and the bill of sale both said it was never in an accident and the transmission was fine, and when I texted him before buying he said \"nope never\". On September 5 the transmission died on the 403 and I had to get it towed, that was $150. Bayview Auto replaced the transmission for $4,350 on September 9 and the mechanic found an old frame repair from an accident. Jordan says sold as is and told me not to contact him again. I sent him a demand letter on September 20 asking for $4,500 by September 30 and he never paid. I want my $4,500. I live in Hamilton and he lives at 88 Barton Street East in Hamilton.";
+  const NEVER = "I sent him a demand letter on September 20 asking for $4,500 by September 30 and he never paid.";
+  check("27. T1: \"What was paid\" never holds what was not paid (the live run's value and quote)", why(T1, { fact: "paymentHistory", value: "The seller has not paid the requested $4,500.", quote: NEVER }) === "says the opposite of its line");
+  check("27. T1: the same quote with a neutral value is refused too: the quote says the opposite", why(T1, { fact: "paymentHistory", value: "$4,500 demanded by September 30", quote: NEVER }) === "says the opposite of its line");
+  check("27. T1: the price paid for the car is kept (\"... for $9,800\" names no refusal)", why(T1, { fact: "amountPaid", value: "9800", quote: "I bought a used 2017 Honda Civic from a guy named Jordan Pell on August 15 2026 for $9,800." }) === "kept");
+  check("27. \"Amount paid\" from \"he never paid\" is refused", why(T1, { fact: "amountPaid", value: "4500", quote: NEVER }) === "says the opposite of its line");
+  check("27. \"He has not paid anything\" is refused as what was paid", why(STORY, { fact: "paymentHistory", value: "He has not paid anything", quote: "He has not paid anything." }) === "says the opposite of its line");
+  const MIXED = "I paid $600 in June but he never paid the rest back to me.";
+  check("27. a payment beside a refusal is kept (\"I paid $600 in June but he never paid the rest\")", why(MIXED, { fact: "paymentHistory", value: "$600 paid in June", quote: MIXED }) === "kept");
+  const PAID = "In March 2026 I paid them a $12,500 deposit by e-transfer.";
+  check("27. a plain payment is kept", why(PAID, { fact: "paymentHistory", value: "$12,500 deposit by e-transfer", quote: PAID }) === "kept");
+  const GAVE = "she gave me 2000 to start the job as a deposit and I started work.";
+  check("27. words that never name paying are not refused (\"she gave me 2000\")", why(GAVE, { fact: "paymentHistory", value: "she gave me 2000 to start the job as a deposit", quote: GAVE }) === "kept");
+  const UNPAID = "The invoice for $3,200 is still unpaid after three months.";
+  check("27. \"unpaid\" is refused as what was paid", why(UNPAID, { fact: "paymentHistory", value: "$3,200 invoice unpaid", quote: UNPAID }) === "says the opposite of its line");
+  const REFUSED = "She refused to pay the $1,100 balance when I finished the deck.";
+  check("27. \"refused to pay\" is refused as what was paid", why(REFUSED, { fact: "paymentHistory", value: "refused to pay the $1,100 balance", quote: REFUSED }) === "says the opposite of its line");
+  const NO_RECEIPT = "I don't have the receipt for the repair anymore.";
+  check("27. \"Evidence you have\" never holds what the person does not have", why(NO_RECEIPT, { fact: "evidence", value: "the receipt for the repair", quote: NO_RECEIPT }) === "says the opposite of its line");
+  const SOME = "I don't have the receipt but I have the texts and photos of the damage.";
+  check("27. evidence the person has, beside what they do not, is kept", why(SOME, { fact: "evidence", value: "the texts and photos of the damage", quote: SOME }) === "kept");
+  check("27. a line naming no act (\"What you want\") is never refused for a \"not\"", why(T1, { fact: "wants", value: "my $4,500", quote: "I want my $4,500." }) !== "says the opposite of its line" && !saysTheOpposite("wants", "he never paid"));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
