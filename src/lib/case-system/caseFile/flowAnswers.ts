@@ -22,6 +22,7 @@ import { asLine } from "./asLine";
 import { COURT_OFFICE_QUESTION, courtOfficeOf } from "./courtCity";
 import { otherPartyOf } from "./otherParty";
 import { choosesOfficeToFile, contextOfFile } from "./factRegistry";
+import { ownClaimAgainstOf } from "../parties/ownClaimParty";
 
 /** An answer as every screen writes it: a full date in the one date format ("April 15, 2026", never "2026-04-15"), and a
  *  plain amount in the one amount format (full review of 3 Dec 2026, I). Anything else is the person's own words. */
@@ -202,6 +203,12 @@ export function flowAnswerLines(record: CaseFile | null | undefined): FlowAnswer
       const number = claimNumberOf(record);
       if (!number.held) return [];
       return [{ fact: number.question, label, words: number.notKnown ? NOT_KNOWN_YET : number.words, notKnown: number.notKnown }];
+    }
+    // Whom the person's own claim is against, by name (round of 15 Dec 2026, E7: "Who your own claim is against: TEST
+    // Stoneline Concrete Ltd.", never "Someone else"), from the one reader; the choice's words while no name is held.
+    if (question === "sc-own-claim-against") {
+      const named = ownClaimAgainstOf(record)?.name;
+      if (named) return [{ fact: question, label, words: named, notKnown: false }];
     }
     const answer = record.answers?.[question];
     const unsure = record.unknownQuestions?.includes(question) ?? false;

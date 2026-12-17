@@ -189,7 +189,10 @@ export const REVIEW_CHANGE_SAVE = "Save";
  */
 export const OWN_CLAIM_CHECK_WITH_COURT = "Whether the $50,000 limit applies to your own claim is not confirmed here: check with the court.";
 /** Beside the $77 defence fee and its two rules, r. 10.03 and O. Reg. 332/16 s. 1 (2) para. 5 (site owner, 3 Dec 2026). */
-export const OWN_CLAIM_ANSWER_FEE = "If the plaintiff disputes your own claim, they answer it with a defence (Form {form}). The fee to file a defence";
+// {party}: whoever the claim is against, by name (parties/ownClaimParty.ts ownClaimAgainstOf; round of 15 Dec 2026, E7:
+// T2's claim is against Stoneline, not the plaintiff), or OWN_CLAIM_PARTY_UNNAMED while no name is held.
+export const OWN_CLAIM_ANSWER_FEE = "If {party} disputes your own claim, they answer it with a defence (Form {form}). The fee to file a defence";
+export const OWN_CLAIM_PARTY_UNNAMED = "the party your claim is against";
 /** "Your next step" on the Overview, above its cards, when the case has more than one deadline to come (UpcomingDeadlines.tsx; C1). */
 export const UPCOMING_DEADLINES_HEADING = "Your deadlines, soonest first";
 export const OWN_CLAIM_CARD_HEADING = "Your own claim (a defendant's claim)";
@@ -204,9 +207,9 @@ export const CLAIM_NUMBER_FROM_DOCUMENTS = { from: "From your documents, not yet
  */
 export const UNLABELLED_UPLOAD_NAME = (fileName: string): string => `an uploaded document not labelled yet (${fileName})`;
 export const OWN_CLAIM_DEADLINE_PASSED = "That day has passed.";
-/** Asked once of the person being sued; only yes offers Form 10A. Both halves are the site owner's words (round of 10 Dec
- *  2026, Part 3.7: r. 10.01 (1) lets a defendant claim against the plaintiff, another person, or both). */
-export const OWN_CLAIM_QUESTION = "Do you have your own claim, against the person suing you or against someone else (for example a subcontractor)?";
+/** Asked once of the person being sued; only yes offers Form 10A. The site owner's words (round of 15 Dec 2026, E7), with
+ *  Yes / No / I'm not sure. Whom it is against is asked after a yes (sc-own-claim-against). */
+export const OWN_CLAIM_QUESTION = "Do you want to make a claim of your own in this case (a defendant's claim, Form 10A)?";
 /** Above the boxes for the someone else the own claim is against (Part 3.7, site owner 11 Dec 2026): they fill Form 10A's
  *  "Defendant by Defendant's Claim" boxes. None is required: a box left empty says to fill it in by hand. */
 export const OWN_CLAIM_PARTY_HEADING = "The person or company your own claim is against";

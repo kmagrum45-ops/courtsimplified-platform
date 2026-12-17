@@ -11,6 +11,7 @@ import { OTHER_PARTY_LABEL } from "../caseFile/otherParty";
 import type { SlotFact } from "../caseFile/slotFacts";
 import type { Side } from "../caseFile/side";
 import { AGREEMENT_TERMS_LABEL } from "./askCopy";
+import { ownClaimAgainstOf } from "../parties/ownClaimParty";
 
 /** Each fact's name, for a page that does not know the person's side (and for the person bringing the case). */
 export const FACT_LABEL: Record<SlotFact, string> = {
@@ -33,7 +34,8 @@ export const FACT_LABEL: Record<SlotFact, string> = {
   conferenceDate: "Conference date",
   defenceFiled: "Defence or answer filed",
   outcome: "Outcome you want",
-  defendantsClaim: "A claim of your own against them",
+  // Named by whom it is against where the case holds it (factLabel; round of 15 Dec 2026, E7), never "against them".
+  defendantsClaim: "A claim of your own",
   urgent: "Anything urgent",
   safety: "Safety concerns",
   courtDate: "Next court date",
@@ -49,6 +51,12 @@ const BY_SIDE: Partial<Record<SlotFact, Record<Side, string>>> = {
 
 /** The name of a fact's line for this person's side (knownSideOf, the one side reader); the table's name while the side is not known. */
 export function factLabel(fact: SlotFact, file: CaseFile | null | undefined): string {
+  // "A claim of your own against TEST Stoneline Concrete Ltd." (round of 15 Dec 2026, E7): the party, by name, from the one
+  // reader of whom the claim is against; "A claim of your own" while no name is held.
+  if (fact === "defendantsClaim") {
+    const name = ownClaimAgainstOf(file)?.name;
+    return name ? `${FACT_LABEL.defendantsClaim} against ${name}` : FACT_LABEL.defendantsClaim;
+  }
   const side = file ? knownSideOf(file) : null;
   if (!side) return FACT_LABEL[fact];
   return BY_SIDE[fact]?.[side] ?? FACT_LABEL[fact];
