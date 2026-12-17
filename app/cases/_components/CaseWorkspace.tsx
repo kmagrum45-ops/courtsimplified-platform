@@ -41,7 +41,7 @@
 
 import { readChip, readNote, waitsForBrowserReading } from "@/src/lib/case-workspace/readStatus";
 import { notReadYet, readUpload, storedFileOf } from "@/src/lib/case-workspace/readUpload";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { supabase } from "../../../src/lib/supabase/client";
 import { VerifiedServingPanel } from "../../../src/components/case-workspace/VerifiedServingPanel";
@@ -64,6 +64,11 @@ import CountedFromLine from "@/app/_components/CountedFrom";
 import type { CountedFrom } from "@/src/lib/case-system/caseFile/countedFrom";
 import type { IfRightDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { togetherHref } from "@/src/lib/case-system/flow/pageAddress";
+import { CaseHomeContext } from "./CaseHomeContext";
+import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
+import { linkedNow, scResults } from "@/src/lib/case-system/results/scResults";
+import { linksForDocument } from "@/src/lib/case-system/evidence/documentLinks";
+import { DOCUMENT_LINKS, RESULTS_ELEMENT_LINK_CANCEL, RESULTS_ELEMENT_LINK_SAVE } from "@/src/lib/case-system/copy/flowCopy";
 
 // ---------------------------------------------------------------------------
 // The left nav. Order follows the work: gather, order, produce.
@@ -302,6 +307,8 @@ export default function CaseWorkspace({
   }, [section, load, refreshKey]);
 
   const allDocuments = useMemo(() => [...dated, ...dateNeeded, ...decisions], [dated, dateNeeded, decisions]);
+  // The case's evidence, never a court decision: the documents a checklist item may be linked to (G4; as the results page).
+  const evidenceIds = useMemo(() => [...dated, ...dateNeeded].map((document) => document.id), [dated, dateNeeded]);
 
   // A document still not read when the list opens (a read that never finished: the tab closed, or the function stopped)
   // is asked for once per visit (readUpload.ts, Part 2.2). Never a court decision: those are kept apart (`decisions`),
@@ -462,7 +469,7 @@ export default function CaseWorkspace({
         </div>
 
         {/* ---- detail panel ---- */}
-        {section === "documents" ? <DetailPanel caseId={caseId} document={selected} onSave={save} onOpen={openFile} onRemove={removeFile} onNumbered={() => void load("documents", DOCUMENT_PANEL)} /> : null}
+        {section === "documents" ? <DetailPanel caseId={caseId} document={selected} onSave={save} onOpen={openFile} onRemove={removeFile} onNumbered={() => void load("documents", DOCUMENT_PANEL)} evidenceIds={evidenceIds} /> : null}
       </div>
     </div>
   );
@@ -801,6 +808,7 @@ function DetailPanel({
   onOpen,
   onRemove,
   onNumbered,
+  evidenceIds,
 }: {
   caseId: string;
   document: DocumentView | null;
@@ -809,6 +817,8 @@ function DetailPanel({
   onRemove: (id: string) => Promise<string | null>;
   /** After its exhibit number is saved in its own details (G4): the list is read again, the panel kept in view. */
   onNumbered: () => void;
+  /** The case's documents a checklist item may be linked to (G4). */
+  evidenceIds: string[];
 }) {
   const [editing, setEditing] = useState(false);
   const [unsaved, setUnsaved] = useState("");
@@ -966,6 +976,9 @@ function DetailPanel({
           </dd>
         </div>
       </dl>
+
+      {/* The checklist items this document shows, set here as on the results page (round of 15 Dec 2026, G4). */}
+      {evidenceIds.includes(document.id) ? <DocumentLinks key={document.id} caseId={caseId} documentId={document.id} evidenceIds={evidenceIds} /> : null}
 
       {document.suggestion ? <SuggestionBox suggestion={document.suggestion} /> : null}
 
@@ -1457,6 +1470,70 @@ type NumberingRow = { documentId: string; name: string; date: string | null; dat
  * asks for the tick before a number already in use moves (exhibit-book route, CLAUDE.md s. 4). Nothing is saved before
  * Confirm. Words: EXHIBIT_NUMBERING_WORDS.
  */
+/**
+ * One document's links to checklist items, in its own details (round of 15 Dec 2026, G4). The items are the results page's
+ * (scResults, from the case as saved, its story fit included: no AI runs here), each link read through linkedNow; a save
+ * sends each changed item's whole list to POST /api/cases/facts, where the one writer (recordLinkedDocuments) keeps it in
+ * the case file's element map, and the case is read again. Only on a case page (the case home) with a Small Claims
+ * checklist; elsewhere nothing is drawn.
+ */
+function DocumentLinks({ caseId, documentId, evidenceIds }: { caseId: string; documentId: string; evidenceIds: string[] }) {
+  const home = useContext(CaseHomeContext);
+  const items = useMemo(() => {
+    if (!home || home.courtPath !== "small-claims") return [];
+    const results = scResults(caseFileOfMaster(home.caseRecord.master_result, home.courtPath), undefined, undefined, home.stepId || undefined);
+    const existing = new Set(evidenceIds);
+    return [...results.elements, ...results.raise].map((line) => ({ elementId: line.elementId, elementName: line.name, current: linkedNow(line, existing) }));
+  }, [home, evidenceIds]);
+  const [ticked, setTicked] = useState<Set<string> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState("");
+  if (!home || !items.length) return null;
+  const shows = items.filter((item) => item.current.includes(documentId));
+
+  const save = async () => {
+    if (!ticked) return;
+    const links = linksForDocument(documentId, items, ticked);
+    if (!links.length) { setTicked(null); return; }
+    setBusy(true); setFailed("");
+    try {
+      const headers = await authHeaders();
+      if (!headers) { setFailed(DOCUMENT_LINKS.failed); return; }
+      const response = await fetch("/api/cases/facts", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ caseId, facts: [], links }) });
+      if (!response.ok) { setFailed(DOCUMENT_LINKS.failed); return; }
+      await home.reload();
+      setTicked(null);
+    } catch { setFailed(DOCUMENT_LINKS.failed); } finally { setBusy(false); }
+  };
+
+  return (
+    <div data-testid="document-links" className="mt-4 text-sm text-[#24463d]">
+      <p data-testid="document-links-shown">
+        {shows.length ? <>{DOCUMENT_LINKS.linked} {shows.map((item) => item.elementName).join(", ")}</> : <span className="text-[#6b8078]">{DOCUMENT_LINKS.none}</span>}
+      </p>
+      {ticked === null ? (
+        <button type="button" data-testid="document-links-open" onClick={() => setTicked(new Set(shows.map((item) => item.elementId)))} className="mt-1 font-semibold text-[#2f7d67] underline">{DOCUMENT_LINKS.question}</button>
+      ) : (
+        <fieldset className="mt-2 rounded-xl border border-[#d8e6df] p-3">
+          <legend className="px-1 font-semibold text-[#16302b]">{DOCUMENT_LINKS.question}</legend>
+          {items.map((item) => (
+            <label key={item.elementId} className="flex items-start gap-2 py-0.5">
+              <input type="checkbox" data-testid="document-links-option" data-element-id={item.elementId} checked={ticked.has(item.elementId)} disabled={busy}
+                onChange={(event) => setTicked((now) => { const next = new Set(now ?? []); if (event.target.checked) next.add(item.elementId); else next.delete(item.elementId); return next; })} />
+              <span>{item.elementName}</span>
+            </label>
+          ))}
+          <span className="mt-2 flex gap-2">
+            <WorkingButton type="button" data-testid="document-links-save" onClick={() => void save()} disabled={busy} working={busy} workingLabel={RESULTS_ELEMENT_LINK_SAVE} className="rounded-xl bg-[#2f7d67] px-4 py-1.5 font-semibold text-white">{RESULTS_ELEMENT_LINK_SAVE}</WorkingButton>
+            <button type="button" onClick={() => { setTicked(null); setFailed(""); }} disabled={busy} className="rounded-xl border border-[#2f7d67] px-4 py-1.5 font-semibold text-[#2f7d67]">{RESULTS_ELEMENT_LINK_CANCEL}</button>
+          </span>
+        </fieldset>
+      )}
+      {failed ? <p role="alert" data-testid="document-links-failed" className="mt-2 text-sm font-semibold text-[#8a4b12]">{failed}</p> : null}
+    </div>
+  );
+}
+
 function ExhibitNumbering({ caseId, onSaved, documentId }: {
   caseId: string;
   onSaved: () => void;

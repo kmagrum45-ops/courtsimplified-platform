@@ -28,6 +28,8 @@ import { NextResponse } from "next/server";
 
 import { readFactWrites } from "../../../../src/lib/case-system/caseFile/factRecord";
 import { readOfferChoices } from "../../../../src/lib/case-system/caseFile/offerChoice";
+import { linkedDocumentIds, readDocumentLinks } from "../../../../src/lib/case-system/evidence/documentLinks";
+import { COURT_DECISION_TYPE } from "../../../../src/lib/case-workspace/courtDecisionStore";
 import { readParties } from "../../../../src/lib/case-system/parties/parties";
 import { intakeCourtOfRow, saveFactWrites } from "../../../../src/lib/case-system/caseFile/factSave";
 import type { CaseRecordClient } from "../../../../src/lib/case-system/updateCaseRecord";
@@ -65,8 +67,11 @@ export async function POST(request: Request) {
   // The Parties record, when sent: refused unless it is well formed (parties.ts readParties).
   const parties = body.parties === undefined ? undefined : readParties(body.parties);
   if (parties === null) return NextResponse.json({ error: "The parties could not be saved: the record is not well formed." }, { status: 400 });
-  // A "No" on an offer, or a Parties record, saves alone: an empty facts list only beside at least one of them.
-  const offersOnly = (offers.offers.length > 0 || Boolean(parties)) && Array.isArray(body.facts) && body.facts.length === 0;
+  // A document's links to checklist items (its details on a case page; G4): refused unless well formed.
+  const linked = readDocumentLinks(body);
+  if (!linked.ok) return NextResponse.json({ error: linked.error }, { status: 400 });
+  // A "No" on an offer, a Parties record, or links, saves alone: an empty facts list only beside at least one of them.
+  const offersOnly = (offers.offers.length > 0 || Boolean(parties) || linked.links.length > 0) && Array.isArray(body.facts) && body.facts.length === 0;
   const read: ReturnType<typeof readFactWrites> = offersOnly ? { ok: true, writes: [] } : readFactWrites(body);
   if (!read.ok) return NextResponse.json({ error: read.error }, { status: 400 });
 
@@ -80,7 +85,16 @@ export async function POST(request: Request) {
   const supabase = authenticatedClient(request);
   if (!supabase) return NextResponse.json({ error: "Authentication is required." }, { status: 401 });
 
-  const outcome = await saveFactWrites(supabase as unknown as CaseRecordClient, { caseId, userId: user.id, court }, read.writes, undefined, offers.offers, parties);
+  // Every linked document is the person's own, in this case, not deleted, and not a court decision (never evidence):
+  // read with their own token, so RLS answers for the owner too.
+  const documentIds = linkedDocumentIds(linked.links);
+  if (documentIds.length) {
+    const { data: held, error: heldError } = await supabase.from("workspace_documents").select("id,user_type").eq("user_id", user.id).eq("case_id", caseId).is("deleted_at", null).in("id", documentIds);
+    const own = new Set((Array.isArray(held) ? held : []).filter((row) => row.user_type !== COURT_DECISION_TYPE).map((row) => row.id as string));
+    if (heldError || !documentIds.every((id) => own.has(id))) return NextResponse.json({ error: "That document could not be found in this case." }, { status: 400 });
+  }
+
+  const outcome = await saveFactWrites(supabase as unknown as CaseRecordClient, { caseId, userId: user.id, court }, read.writes, undefined, offers.offers, parties, linked.links);
   if (outcome.ok) return NextResponse.json({ saved: outcome.saved, conflicts: outcome.conflicts, facts: outcome.facts, ...(outcome.parties ? { parties: outcome.parties } : {}) });
   if (outcome.reason === "no-intake-checkpoint") return NextResponse.json({ error: NO_INTAKE }, { status: 409 });
   if (outcome.reason === "rejected") return NextResponse.json({ error: outcome.error }, { status: 400 });
