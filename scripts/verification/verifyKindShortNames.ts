@@ -87,7 +87,7 @@ check(kindPartOf(`${DRONE}: ball`) === null && kindPartOf(DRONE) === null, "word
 // 3. Code checks the story fit's parts (checkedStoryFit). One evidence number is chosen so the fit is kept at all.
 const STORY = "My neighbour's son hit a baseball through my front window on June 3, 2026. The glass cost $640 to replace.";
 const QUOTE = "hit a baseball through my front window";
-const DRONE_LIST: StoryFitList = { kind: DRONE, kindName: library.get(DRONE) ?? "", items: [{ key: "evidence:x", line: "x" }], parts: [...KIND_PARTS[DRONE].parts] };
+const DRONE_LIST: StoryFitList = { kind: DRONE, kindName: library.get(DRONE) ?? "", responding: false, items: [{ key: "evidence:x", line: "x" }], parts: [...KIND_PARTS[DRONE].parts] };
 const partsOf = (parts: unknown, partQuote: string, story = STORY) => checkedStoryFit({ fit: [1], parts, partQuote }, DRONE_LIST, story)?.parts ?? null;
 check(JSON.stringify(partsOf([2], QUOTE)) === "[2]", "a valid part with its quote in the story is kept");
 check(JSON.stringify(partsOf([2], "flew a drone into my window")) === "[]", "a quote not in the story: no part");

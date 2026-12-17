@@ -39,7 +39,8 @@ export const exampleKey = (name: string, example: string) => `example:${norm(nam
 export const considerationKey = (id: string) => `consideration:${id}`;
 
 export type StoryFitItem = { key: string; line: string };
-export type StoryFitList = { kind: string; kindName: string; items: StoryFitItem[]; parts: string[] };
+/** responding: the person is being sued, so a [topic] is a point they may raise themselves, not one the other side may raise (F3). */
+export type StoryFitList = { kind: string; kindName: string; responding: boolean; items: StoryFitItem[]; parts: string[] };
 export type StoryFit = { kind: string; storyKey: string; offered: string[]; chosen: string[]; parts: number[]; partQuote: string; readAt?: string };
 
 /** The story the fit is read from and keyed on: the case file's story (the same field on page 2 and on the server). */
@@ -93,7 +94,7 @@ export function storyFitList(file: CaseFile | null | undefined): StoryFitList | 
   // A combined kind's parts only when the reading may name one (kindPart.ts: a held kind, not a side-chosen one).
   const entry = KIND_PARTS[shown.id];
   const parts = entry && kindPartOf(`${shown.id}: 1`) ? [...entry.parts] : [];
-  return { kind: shown.id, kindName: shown.name, items, parts };
+  return { kind: shown.id, kindName: shown.name, responding: viewForSide(file!, heldKindOf(file)!).responding, items, parts };
 }
 
 const object = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
