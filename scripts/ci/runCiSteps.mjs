@@ -10,7 +10,7 @@
  *
  * WHAT IT SKIPS, AND WHY (`skippedReason`). A `uses:` step (checkout, setup-node, cache) is done by the
  * container itself. A step with an `if:` is skipped only when that `if:` is about the billed OpenAI suite
- * (OPENAI_API_KEY, the spend or credit check, the safety-pass cache): ci:local never spends OpenAI money.
+ * (OPENAI_API_KEY, the spend or credit check, the safety-pass or ten-run cache): ci:local never spends OpenAI money.
  * Any other `if:` makes planSteps throw, so a new conditional step is decided on, never silently skipped.
  * test:ci-local (scripts/verification/verifyCiLocal.ts) checks this plan against the workflow file.
  *
@@ -23,7 +23,9 @@ import { fileURLToPath } from "node:url";
 import YAML from "yaml";
 
 export const JOB = "typecheck-and-build";
-const OPENAI_IF = /OPENAI_API_KEY|steps\.(safety-passed|spend|credit)\./;
+// The safety regression's gates, and the ten-run "when it happened" check's (when-passed, when-spend, when-credit;
+// site owner, 16 Dec 2026).
+const OPENAI_IF = /OPENAI_API_KEY|steps\.(safety-passed|spend|credit|when-passed|when-spend|when-credit)\./;
 
 /** Why a step is not run here, or null when it is run. Throws on a conditional step nobody has decided on. */
 export function skippedReason(step) {

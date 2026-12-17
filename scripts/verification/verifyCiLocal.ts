@@ -40,7 +40,8 @@ async function main() {
   const skippedRuns = plan.filter((step) => step.skipped && !/^done by the container/.test(step.skipped));
   check(
     "every skipped run step is a billed OpenAI step",
-    skippedRuns.every((step) => /OpenAI/.test(step.skipped ?? "") && /openai|safety|spend|credit/i.test(`${step.name} ${step.run}`)),
+    // The safety regression's steps and the ten-run "when it happened" check's (site owner, 16 Dec 2026).
+    skippedRuns.every((step) => /OpenAI/.test(step.skipped ?? "") && /openai|safety|spend|credit|when it happened|eval:when-happened/i.test(`${step.name} ${step.run}`)),
     skippedRuns.map((step) => step.name).join("; "),
   );
   const ran = plan.filter((step) => !step.skipped).map((step) => step.run ?? "").join("\n");
