@@ -34,6 +34,7 @@ import { isAdviceId } from "../results/lawAdvice";
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 import { stepAsksDateQuestion } from "../caseFile/stepAsks";
 import { checkedEvents } from "../caseFile/storyEvents";
+import { earlierClaimEvent, heldWordsOfEvent } from "../caseFile/limitationStart";
 
 /** The facts the Understood step can hold from the story, in the order it shows them. */
 // "defenceFiled" (site owner, 1 Dec 2026, finding 4): a story that says no defence was filed, or the other side was noted in
@@ -215,15 +216,23 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   const minorSetAside = minorChoice === "no" || minorChoice === "unsure";
   const checked = (reading?.stated?.length ? checkedStated(reading.stated, story).kept : []).filter((entry) => !(minorSetAside && entry.fact === "partyIsMinor"));
   // Each fact the reading kept, in its own words with its quote as the source (heldValueOf).
-  if (checked.length) next.readStated = Object.fromEntries(checked.map((entry) => [entry.fact, { value: heldValueOf(entry, story), quote: entry.quote }]));
-  // The facts it said are missing or unclear, kept by id. A fact the story states is never asked (owner): the list never
-  // removes a value a reader found in the story (a live run showed the reading calling a stated $950 unclear).
-  const unclear = readFactIds(reading?.missing);
-  if (unclear.length) next.readUnclear = unclear;
+  const kept = Object.fromEntries(checked.map((entry) => [entry.fact, { value: heldValueOf(entry, story), quote: entry.quote }]));
   // The story's dated events the reading gave, kept only when checkedEvents finds each quote in the story, its date in or
   // worked out from the quote, and its label in the quote's words (C4; caseFile/storyEvents.ts). Page 2 offers them once.
   const events = checkedEvents(reading?.events, story);
   if (events.length) next.readEvents = events;
+  // "When it happened" never later than the act or omission the claim is based on (site owner, 16 Dec 2026; T1 on main run
+  // 49915045826 read the breakdown, September 5, not the sale, August 15): when an earlier event the reading marked as the
+  // claim's basis is in the events, its day and its story words are held with the kept facts, so every reader (storyReadOf,
+  // the slot, the deadline) has the one day. The day only moves earlier (limitationStart.ts earlierClaimEvent). Worked out
+  // before the kept facts are set, so they are set once.
+  const heldWhen = storyReadOf({ ...next, ...(checked.length ? { readStated: kept } : {}), storyText: story }).whenHappened;
+  const earlier = heldWhen ? earlierClaimEvent(words(heldWhen.value), events) : null;
+  if (checked.length || earlier) next.readStated = earlier ? { ...kept, whenHappened: { value: heldWordsOfEvent(earlier), quote: earlier.quote } } : kept;
+  // The facts it said are missing or unclear, kept by id. A fact the story states is never asked (owner): the list never
+  // removes a value a reader found in the story (a live run showed the reading calling a stated $950 unclear).
+  const unclear = readFactIds(reading?.missing);
+  if (unclear.length) next.readUnclear = unclear;
   // The total the reading adds up (its "Total sought" line), kept only where the story writes it or the story's own amounts
   // add up to it (storyOffers.ts offeredAmount, inTheStory): "I want to claim $5,000 ..., $450 ... and $18.45" states
   // $5,468.45. It is kept in the record (readStated), quoted in the story's own sentence, so every page reads the same

@@ -27,6 +27,9 @@ export type StoryEvent = {
   label: string;
   /** The story's own words it was read from. */
   quote: string;
+  /** The reading marked it as the act or omission the claim is based on (the sale, the statement, the work, the damage):
+   *  limitationStart.ts earlierClaimEvent reads it (site owner, 16 Dec 2026). Absent for every other event. */
+  claimBasis?: true;
 };
 
 /** A month the story gives without its day, as the reading writes it ("2026-09"). */
@@ -74,7 +77,7 @@ export function checkedEvents(events: unknown, story: string): StoryEvent[] {
   if (!text || !Array.isArray(events)) return [];
   const kept: StoryEvent[] = [];
   for (const entry of events) {
-    const { date, label, quote } = (entry ?? {}) as Record<string, unknown>;
+    const { date, label, quote, claimBasis } = (entry ?? {}) as Record<string, unknown>;
     if (typeof date !== "string" || typeof label !== "string" || typeof quote !== "string") continue;
     const day = date.trim();
     const words = label.trim().replace(/\s+/g, " ").replace(/[.;:]+$/, "");
@@ -87,7 +90,7 @@ export function checkedEvents(events: unknown, story: string): StoryEvent[] {
     const written = monthAndDayWritten(day, said, text) || (isRealIsoDate(day) && dateWrittenIn(said, day));
     if (!written && (writesADay(said) || !eventDateRead(dateWords(day), said, text))) continue;
     if (kept.some((event) => event.date === day && event.label.toLowerCase() === words.toLowerCase())) continue;
-    kept.push({ date: day, label: words.charAt(0).toUpperCase() + words.slice(1), quote: said });
+    kept.push({ date: day, label: words.charAt(0).toUpperCase() + words.slice(1), quote: said, ...(claimBasis === true ? { claimBasis: true as const } : {}) });
   }
   // In order: a month before the days in it, then by day (a stable sort keeps the story's order within a date).
   return kept.sort((a, b) => a.date.localeCompare(b.date));

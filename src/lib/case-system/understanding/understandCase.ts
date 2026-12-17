@@ -222,7 +222,7 @@ Return JSON:
  "kinds": [string],
  "stated": [{"fact": string, "value": string, "quote": string}],
  "missing": [string],
- "events": [{"date": string, "label": string, "quote": string}],
+ "events": [{"date": string, "label": string, "quote": string, "claimBasis": boolean}],
  "advice": [string],
  "gaps": [string],
  "points": [{"text": string, "cites": [string]}]
@@ -259,7 +259,7 @@ stated: every fact from the site's fact list in the message that the story gives
 
 missing: the ids from the site's fact list that matter to this person's matter and that the story does not state, or states unclearly (for example, two amounts and it is not clear which one is claimed, or a date that could be either of two events). A fact you put in "stated" is not also in "missing" unless what the story says about it is unclear. Only ids from that list.
 
-events: each thing that happened in the story on a day or in a month the story gives or plainly fixes, in the order it happened, at most ${MAX_EVENTS}: what was agreed, paid, done, sent, received, served or filed, and any day set for something still to come. "date" is YYYY-MM-DD when the day can be known (a date fixed by "the day before" or "last Tuesday" from the dates it gives and today's date), otherwise the month and year as YYYY-MM. "label" is 2 to 8 plain words saying what happened, in the story's words where it can ("Contract signed", "Deposit of $2,000 paid", "Work stopped"), never a word about law, fault or what it means. "quote" is the exact words of the story it comes from, copied word for word. One event per thing that happened. Use [] when the story dates nothing.
+events: each thing that happened in the story on a day or in a month the story gives or plainly fixes, in the order it happened, at most ${MAX_EVENTS}: what was agreed, paid, done, sent, received, served or filed, and any day set for something still to come. "date" is YYYY-MM-DD when the day can be known (a date fixed by "the day before" or "last Tuesday" from the dates it gives and today's date), otherwise the month and year as YYYY-MM. "label" is 2 to 8 plain words saying what happened, in the story's words where it can ("Contract signed", "Deposit of $2,000 paid", "Work stopped"), never a word about law, fault or what it means. "quote" is the exact words of the story it comes from, copied word for word. "claimBasis" is true only for the act or omission the claim is based on (the sale, the loan, the false statement, the work done, the damage being caused), and false for everything else: a problem found out or showing itself later, a later consequence (a breakdown, a repair, a bill), a demand, a payment asked for, and anything served, filed or set by a court. One event per thing that happened. Use [] when the story dates nothing.
 
 advice: when the main matter is in the Small Claims Court, the ids of up to ${MAX_ADVICE} entries from the site's checked law list in the message that apply to THIS person now (what they must show, the limits and time limits that apply to them, the options the law gives them, a step people miss), most important first. Choose only ids from that list, and only entries their facts actually raise. You write nothing for them: the site shows each entry's own checked words. Use [] for any other court, or when none applies.
 
@@ -489,11 +489,11 @@ export function statedEntries(stated: unknown): { fact: string; value: string; q
 }
 
 /** The reading's events as it wrote them: strings only, at most MAX_EVENTS, each checked on page 2 (caseFile/storyEvents.ts). Pure. */
-export function eventEntries(events: unknown): { date: string; label: string; quote: string }[] {
+export function eventEntries(events: unknown): { date: string; label: string; quote: string; claimBasis?: true }[] {
   if (!Array.isArray(events)) return [];
   return events.flatMap((entry) => {
-    const { date, label, quote } = (entry ?? {}) as Record<string, unknown>;
-    return typeof date === "string" && typeof label === "string" && typeof quote === "string" ? [{ date: date.trim().slice(0, 20), label: label.trim().slice(0, 120), quote: quote.trim().slice(0, 600) }] : [];
+    const { date, label, quote, claimBasis } = (entry ?? {}) as Record<string, unknown>;
+    return typeof date === "string" && typeof label === "string" && typeof quote === "string" ? [{ date: date.trim().slice(0, 20), label: label.trim().slice(0, 120), quote: quote.trim().slice(0, 600), ...(claimBasis === true ? { claimBasis: true as const } : {}) }] : [];
   }).slice(0, MAX_EVENTS);
 }
 

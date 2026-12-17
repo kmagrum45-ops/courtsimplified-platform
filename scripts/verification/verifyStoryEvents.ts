@@ -152,7 +152,7 @@ check("6. the drafts read the saved events oldest first (the route lists the new
 // 7: the wiring.
 const read = (path: string) => readFileSync(path, "utf8");
 const prompt = read("src/lib/case-system/understanding/understandCase.ts");
-check("7. the reading asks for dated events with their story words", /"events": \[\{"date": string, "label": string, "quote": string\}\]/.test(prompt) && /^events: /m.test(prompt));
+check("7. the reading asks for dated events with their story words", /"events": \[\{"date": string, "label": string, "quote": string[,}]/.test(prompt) && /^events: /m.test(prompt));
 const page = read("app/builder/page.tsx");
 const together = read("app/builder/_flow/CaseTogether.tsx");
 const surface = read("app/builder/_flow/StoryEvents.tsx");

@@ -1067,6 +1067,8 @@ jobs:
         run: npm run test:reading-stated
       - name: The story's dated events are checked against the story, saved as the table allows, and quoted once on page 2 (C4)
         run: npm run test:story-events
+      - name: When it happened is never later than the act the claim is based on (the earlier claim event wins; owner, 16 Dec)
+        run: npm run test:limitation-start
       - name: The Communication log on the Timeline, in the drafts and the Case file, through one owner (C4)
         run: npm run test:communications-recorded
       - name: Phone runs are real phones (a Pixel 7 for every spec; a phone run measured, none past 430 px)

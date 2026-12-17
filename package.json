@@ -484,7 +484,9 @@
     "docs:decision-saves": "node --import tsx scripts/content/writeDecisionSaves.ts",
     "test:evidence-record": "node --import tsx scripts/verification/verifyEvidenceRecord.ts",
     "forms:box-labels": "node --import tsx scripts/forms/buildBoxLabels.ts",
-    "test:box-labels": "node --import tsx scripts/verification/verifyBoxLabels.ts"
+    "test:box-labels": "node --import tsx scripts/verification/verifyBoxLabels.ts",
+    "test:limitation-start": "node --import tsx scripts/verification/verifyLimitationStart.ts",
+    "eval:when-happened": "node --import tsx scripts/eval/whenHappenedStability.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",
