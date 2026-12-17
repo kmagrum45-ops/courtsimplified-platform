@@ -79,21 +79,31 @@ export function knownNameLabels(source: unknown, storyNames: readonly string[] =
 
 const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/**
+ * Each name and each of its parts, with its own label: the whole name its label ("[the other party]"), each part the same
+ * label with the part's number ("[the other party, part 1]"). A part written on its own ("Jordan says sold as is") comes
+ * back as written, never as the whole name: with one label for both, T1's quote came back "Jordan Pell says sold as is",
+ * which the story never says, and the reading's evidence was refused (live run 49994920613; round of 15 Dec 2026, E2).
+ */
+function labelPairs(labels: readonly NameLabel[]): { part: string; label: string }[] {
+  return labels.flatMap((item) => (item.whole ? [item.name] : partsOf(item.name)).map((part, index) => ({ part, label: index === 0 ? item.label : `${item.label.slice(0, -1)}, part ${index}]` })));
+}
+
 /** Text with every known name (and each part of it) replaced by its label. */
 export function withNameLabels(input: string, labels: readonly NameLabel[]): string {
   let out = input;
   // Longest first, so "Ottoline Brackenbury" is replaced before "Ottoline".
-  const pairs = labels.flatMap((item) => (item.whole ? [item.name] : partsOf(item.name)).map((part) => ({ part, label: item.label }))).sort((a, b) => b.part.length - a.part.length);
+  const pairs = labelPairs(labels).sort((a, b) => b.part.length - a.part.length);
   for (const { part, label } of pairs) out = out.replace(new RegExp(`(?<![\\p{L}\\d])${escape(part)}(?![\\p{L}\\d])`, "gu"), label);
   return out;
 }
 
-/** Text with each label put back as the real name. */
+/** Text with each label put back as the words it replaced: a whole name as the name, a part as that part. */
 export function withRealNames(input: string, labels: readonly NameLabel[]): string {
   let out = input;
   // A name ending in its own period ("Stoneline Concrete Ltd.") at the end of a sentence the model wrote ("[name 1].") is
   // put back with one period, never two (round of 15 Dec 2026, E3).
-  for (const { name, label } of labels) out = (name.endsWith(".") ? out.split(`${label}.`).join(name) : out).split(label).join(name);
+  for (const { part, label } of labelPairs(labels)) out = (part.endsWith(".") ? out.split(`${label}.`).join(part) : out).split(label).join(part);
   return out;
 }
 
