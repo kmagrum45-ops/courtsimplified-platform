@@ -411,6 +411,8 @@ export const COURT_OFFICE_TO_FILE = {
   noMatch: "No Small Claims court office in the official list matches that.",
   noOffice: (city: string) => `${city} has no Small Claims court office of its own in the official list. The office for the area that includes ${city} may be in another town: choose it from the list. You can also file at the court location nearest to where they live or do business (see (b) in the rule below).`,
   chosen: "You chose",
+  /** The fold over the official list once an office is suggested or chosen (round of 15 Dec 2026, H2: the owner's words). */
+  different: "Choose a different office",
 } as const;
 /**
  * The next-step card's "Where you are" line once a step's own time has run out (site owner, 4 Dec 2026, item 3): the plain

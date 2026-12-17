@@ -26,7 +26,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Locator, type Page, type Request, type TestInfo } from "@playwright/test";
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
-import { FORMS_STEPS } from "../../../src/lib/case-system/copy/flowCopy";
+import { COURT_OFFICE_TO_FILE, FORMS_STEPS } from "../../../src/lib/case-system/copy/flowCopy";
 import { JUDGMENT_AND_ENFORCEMENT, SOON_AHEAD } from "../../../src/lib/case-system/stage-map/stepsInOrder";
 import { formatForCourt, formatForPerson, todayInOntario } from "../../../src/lib/case-system/dates";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
@@ -492,6 +492,17 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
           // picks it, kept with the city it saved; none suggested, "I'm not sure". The suggestions are on the page-1 screen above.
           const suggested = page.getByTestId("court-office-choose").first();
           if (await suggested.isVisible().catch(() => false)) {
+            // (H2, round of 15 Dec 2026: "The 59-office list folds behind 'Choose a different office' when an office is
+            // suggested or chosen") With an office suggested, the official list is folded, closed, under the owner's words.
+            const fold = page.getByTestId("court-office-different");
+            const foldOpen = await fold.evaluate((el) => (el as HTMLDetailsElement).open).catch(() => null);
+            const listShown = await page.getByTestId("court-office-list").isVisible().catch(() => false);
+            const foldWords = (await fold.locator("summary").innerText().catch(() => "")).trim();
+            run.add(`T${journey.id}-q${round}`, "Page 1: questions", `(H2) the office list folds under "${COURT_OFFICE_TO_FILE.different}" when an office is suggested`, [
+              ...(foldOpen === null ? ["no fold over the official list though an office is suggested"] : foldOpen ? ["the fold over the official list is open on arrival"] : []),
+              ...(listShown ? ["the 59-office list is shown open under the suggestion"] : []),
+              ...(foldOpen !== null && foldWords !== COURT_OFFICE_TO_FILE.different ? [`the fold reads "${foldWords}"`] : []),
+            ]);
             const city = (await suggested.getAttribute("data-office").catch(() => null)) ?? "";
             await press(run, suggested);
             run.given.push({ what: first.slice(0, 80), value: city, where: "choice", facts });

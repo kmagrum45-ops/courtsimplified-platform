@@ -17,7 +17,7 @@ import { SMALL_CLAIMS_OFFICES, smallClaimsOfficeOf, type SmallClaimsOffice } fro
 import { courtOfficeSuggestions } from "../../../src/lib/case-system/caseFile/courtOfficeSuggestions";
 import type { CaseFile } from "../../../src/lib/case-system/caseFile/caseFile";
 import { R_6_01_WHERE_TO_START } from "../../../src/lib/case-system/stage-map/citations";
-import { COURT_OFFICE_TO_FILE, REVIEW_CHANGE } from "../../../src/lib/case-system/copy/flowCopy";
+import { COURT_OFFICE_TO_FILE } from "../../../src/lib/case-system/copy/flowCopy";
 import { SUGGESTED_OFFICE_FROM } from "../../../src/lib/case-system/caseFile/storyOffers";
 
 const button = "rounded-xl border border-[#2f7d67] px-3 py-1 text-sm font-semibold text-[#2f7d67]";
@@ -34,64 +34,76 @@ function OfficeLines({ office }: { office: SmallClaimsOffice }) {
 
 export function CourtOfficeChoice({ field, record, value, onChoose }: { field: string; record: CaseFile | null | undefined; value: string; onChoose: (city: string) => void }) {
   const [query, setQuery] = useState("");
-  const [changing, setChanging] = useState(false);
   const suggestions = useMemo(() => courtOfficeSuggestions(record), [record]);
   const chosen = smallClaimsOfficeOf(value);
+  const offered = suggestions.offices.filter(({ office }) => office.slug !== chosen?.slug);
   const matches = SMALL_CLAIMS_OFFICES.filter((office) => !query.trim() || plain(office.city).includes(plain(query)) || plain(office.name).includes(plain(query)));
   const choose = (office: SmallClaimsOffice) => {
     onChoose(office.city);
-    setChanging(false);
     setQuery("");
   };
+  // The official list: open when nothing is suggested or chosen; otherwise folded behind "Choose a different office" (H2).
+  const list = (
+    <>
+      <label className="block text-xs font-semibold text-[#16302b]">
+        {COURT_OFFICE_TO_FILE.search}
+        <input type="search" data-testid="court-office-search" value={query} onChange={(event) => setQuery(event.target.value)} className="mt-1 w-full rounded-xl border border-[#d8e6df] px-3 py-2 text-sm font-normal" />
+      </label>
+      <ul data-testid="court-office-list" className="max-h-64 space-y-1 overflow-auto rounded-xl border border-[#d8e6df] p-2">
+        {matches.map((office) => (
+          <li key={office.slug}>
+            <button type="button" data-testid="court-office-option" data-office={office.city} onClick={() => choose(office)} className="w-full rounded-lg px-2 py-1 text-left text-sm hover:bg-[#eef6f2]">
+              <OfficeLines office={office} />
+            </button>
+          </li>
+        ))}
+        {!matches.length ? <li data-testid="court-office-no-match" className="px-2 py-1 text-sm text-[#4d675f]">{COURT_OFFICE_TO_FILE.noMatch}</li> : null}
+      </ul>
+    </>
+  );
+  const suggested = offered.length ? (
+    <div data-testid="court-office-suggestions">
+      <p className="text-xs font-semibold text-[#16302b]">{COURT_OFFICE_TO_FILE.suggested}</p>
+      <ul className="mt-1 space-y-2">
+        {offered.map(({ office, reasons }) => (
+          <li key={office.slug} data-testid="court-office-suggestion" data-office={office.city} className="rounded-xl border border-[#d8e6df] p-3">
+            <OfficeLines office={office} />
+            <ul className="mt-1 text-xs text-[#4d675f]">
+              {reasons.map((reason) => (
+                <li key={reason.basis} data-testid="court-office-basis" data-basis={reason.basis}>
+                  {COURT_OFFICE_TO_FILE.basis[reason.basis]}: {SUGGESTED_OFFICE_FROM[reason.from]}
+                </li>
+              ))}
+            </ul>
+            <button type="button" data-testid="court-office-choose" data-office={office.city} onClick={() => choose(office)} className={`mt-2 ${button}`}>{COURT_OFFICE_TO_FILE.choose(office.city)}</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ) : null;
+  const folded = Boolean(chosen) || suggestions.offices.length > 0;
   return (
     <div data-testid="court-office-choice" className="mt-2 space-y-3">
-      {chosen && !changing ? (
+      {chosen ? (
         <p className="text-sm">
           <span className="block text-xs text-[#4d675f]">{COURT_OFFICE_TO_FILE.chosen}</span>
           <span data-testid={`flow-answer-chosen-${field}`} data-office={chosen.city}><OfficeLines office={chosen} /></span>
-          <button type="button" data-testid={`flow-answer-change-${field}`} onClick={() => setChanging(true)} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</button>
         </p>
-      ) : (
-        <>
-          {suggestions.offices.length ? (
-            <div data-testid="court-office-suggestions">
-              <p className="text-xs font-semibold text-[#16302b]">{COURT_OFFICE_TO_FILE.suggested}</p>
-              <ul className="mt-1 space-y-2">
-                {suggestions.offices.map(({ office, reasons }) => (
-                  <li key={office.slug} data-testid="court-office-suggestion" data-office={office.city} className="rounded-xl border border-[#d8e6df] p-3">
-                    <OfficeLines office={office} />
-                    <ul className="mt-1 text-xs text-[#4d675f]">
-                      {reasons.map((reason) => (
-                        <li key={reason.basis} data-testid="court-office-basis" data-basis={reason.basis}>
-                          {COURT_OFFICE_TO_FILE.basis[reason.basis]}: {SUGGESTED_OFFICE_FROM[reason.from]}
-                        </li>
-                      ))}
-                    </ul>
-                    <button type="button" data-testid="court-office-choose" data-office={office.city} onClick={() => choose(office)} className={`mt-2 ${button}`}>{COURT_OFFICE_TO_FILE.choose(office.city)}</button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          {suggestions.noOffice.map((item) => (
-            <p key={`${item.basis}-${item.city}`} data-testid="court-office-no-office" data-basis={item.basis} className="text-xs text-[#7a4b12]">{COURT_OFFICE_TO_FILE.noOffice(item.city)}</p>
-          ))}
-          <label className="block text-xs font-semibold text-[#16302b]">
-            {COURT_OFFICE_TO_FILE.search}
-            <input type="search" data-testid="court-office-search" value={query} onChange={(event) => setQuery(event.target.value)} className="mt-1 w-full rounded-xl border border-[#d8e6df] px-3 py-2 text-sm font-normal" />
-          </label>
-          <ul data-testid="court-office-list" className="max-h-64 space-y-1 overflow-auto rounded-xl border border-[#d8e6df] p-2">
-            {matches.map((office) => (
-              <li key={office.slug}>
-                <button type="button" data-testid="court-office-option" data-office={office.city} onClick={() => choose(office)} className="w-full rounded-lg px-2 py-1 text-left text-sm hover:bg-[#eef6f2]">
-                  <OfficeLines office={office} />
-                </button>
-              </li>
-            ))}
-            {!matches.length ? <li data-testid="court-office-no-match" className="px-2 py-1 text-sm text-[#4d675f]">{COURT_OFFICE_TO_FILE.noMatch}</li> : null}
-          </ul>
-        </>
-      )}
+      ) : null}
+      {chosen ? null : suggested}
+      {chosen ? null : suggestions.noOffice.map((item) => (
+        <p key={`${item.basis}-${item.city}`} data-testid="court-office-no-office" data-basis={item.basis} className="text-xs text-[#7a4b12]">{COURT_OFFICE_TO_FILE.noOffice(item.city)}</p>
+      ))}
+      {folded ? (
+        // Keyed on the office chosen: a choice made inside the fold closes it again.
+        <details key={chosen?.slug ?? "none"} data-testid="court-office-different" className="rounded-xl border border-[#d8e6df] p-3">
+          <summary className="cursor-pointer text-sm font-semibold text-[#2f7d67]">{COURT_OFFICE_TO_FILE.different}</summary>
+          <div className="mt-2 space-y-3">
+            {chosen ? suggested : null}
+            {list}
+          </div>
+        </details>
+      ) : list}
       <p data-testid="court-office-plain-line" className="text-sm text-[#16302b]">{COURT_OFFICE_TO_FILE.plainLine}</p>
       <div data-testid="court-office-rule"><Source cite={R_6_01_WHERE_TO_START} open /></div>
     </div>
