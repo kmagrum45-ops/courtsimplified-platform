@@ -23,7 +23,11 @@ export const STORY_FIT_SYSTEM_PROMPT = `You help an Ontario court self-help site
 
 You are given the person's story, the kind of claim the case is, and a numbered list of checklist items for that kind: kinds of evidence, examples of each, and topics that come up in some cases of this kind.
 
-Return the numbers of the items that FIT the story. An item fits unless the story plainly shows it is about something else: a different thing (a drone when the story is about a baseball), a different place (a roof when a car window was hit), or a situation the story rules out (a topic about a child when the story says the person who did it is an adult). When you are not sure, the item fits. An example fits only if its evidence item fits.
+Return the numbers of the items that FIT the story.
+
+Kinds of evidence and their examples (items marked [evidence] or [example ...]): an item fits unless the story plainly shows it is about something else: a different thing (a drone when the story is about a baseball) or a different place (a roof when a car window was hit). When you are not sure, the item fits. An example fits only if its evidence item fits.
+
+Topics (items marked [topic]) are different: each one comes up only in some cases, and says when. A topic fits only when the story itself says that situation: it happened, or someone in the story says or claims it (a topic about a seller who sells vehicles regularly fits when the story says the seller had several cars for sale; a topic about a child fits when the story says a child did it). A topic the story does not mention does not fit, and neither does one the story rules out. When you are not sure, the topic does not fit.
 
 If the kind's name has numbered PARTS, also return the part number or numbers the story names, and "partQuote": words copied exactly, character for character, from the story, at most 30 words, that name it. If the story names no part, return an empty list and an empty quote.
 

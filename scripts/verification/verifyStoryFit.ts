@@ -5,7 +5,9 @@
  * What it checks, as properties:
  *  1. The list the call chooses from (results/storyFit.ts storyFitList) holds only evidence categories, their examples and
  *     the kind's considerations: never a core element (rule 1: the legal test, causation, the amount always show), never a
- *     consideration that is a deadline line, never a procedural note.
+ *     consideration that is a deadline line, never a procedural note. Every consideration, and only those, is offered as a
+ *     [topic], and the call is told a topic the story does not say does not fit, while an evidence item it is unsure of
+ *     fits (round of 15 Dec 2026, F3).
  *  2. The answer is checked (checkedStoryFit): a number not in the list, a non-number or a duplicate is dropped; an answer
  *     with no number in the list is no fit (rule 3: the full list).
  *  3. Page 2's evidence list (scResults.ts evidenceForRecord): a category not chosen is gone, an example not chosen is gone,
@@ -37,6 +39,7 @@ import { evidenceForRecord, scResults } from "../../src/lib/case-system/results/
 import { checkedStoryFit, considerationKey, evidenceKey, exampleKey, storyFitList, storyKeyOf, type StoryFit } from "../../src/lib/case-system/results/storyFit";
 import { DEADLINE_LINE_ITEMS } from "../../src/lib/case-system/applicability/catalogueConditions.generated";
 import { createStoryFitPost } from "../../app/api/case/story-fit/route";
+import { STORY_FIT_SYSTEM_PROMPT } from "../../src/lib/case-system/results/storyFitModel";
 import { KIND_PART_WORDING } from "../../src/lib/case-system/copy/kindPartWording";
 import { KIND_PARTS } from "../../src/lib/case-system/copy/kindNames";
 import { buildClaimTypeOverviewContent } from "../../src/lib/case-system/intake/claimTypeOverviewContent";
@@ -72,6 +75,13 @@ const offeredDeadline = deadlineConsiderations.filter(({ kind, item }) => kind.c
 check(deadlineConsiderations.length > 0 && offeredDeadline.length === 0, `no deadline consideration is offered (${deadlineConsiderations.length} checked, ${offeredDeadline.length} offered)`);
 check(!type.proceduralNotes.some((note) => lines.includes(note.note.slice(0, 40))), "no procedural note is offered");
 check(storyFitList(fileOf("sc-claim-not-a-kind")) === null && storyFitList(null) === null, "no list without a Small Claims kind");
+// 1b. Topics (round of 15 Dec 2026, F3): a conditional item is offered marked [topic], and the call is told a topic the
+// story does not say does not fit (T1's "The 'private' seller was in the business of selling vehicles" showed though
+// nothing said so). Every Small Claims kind's list: the marks are what the prompt's two rules read.
+const scLists = CLAIM_TYPES.filter((kind) => kind.courtArea === "small-claims").map((kind) => storyFitList(fileOf(kind.id))).filter((each) => each !== null);
+const misMarked = scLists.flatMap((each) => each!.items.filter((item) => item.key.startsWith("consideration:") !== item.line.startsWith("[topic] ")).map((item) => `${each!.kind}: ${item.key}`));
+check(scLists.length > 0 && scLists.some((each) => each!.items.some((item) => item.key.startsWith("consideration:"))) && misMarked.length === 0, `every consideration, and only a consideration, is offered as a [topic] (${scLists.length} kinds; ${misMarked.slice(0, 3).join("; ") || "none wrong"})`);
+check(/\[topic\][\s\S]*does not mention does not fit[\s\S]*not sure, the topic does not fit/.test(STORY_FIT_SYSTEM_PROMPT) && /\[evidence\][\s\S]*not sure, the item fits/.test(STORY_FIT_SYSTEM_PROMPT), "the call keeps an evidence item when unsure, and leaves out a topic the story does not say");
 
 // 2. The answer, checked.
 const n = list!.items.length;
