@@ -45,9 +45,10 @@ const none: PartiesRecord = { version: 1, list: [], declined: [] };
 const offers = (story: string, record: PartiesRecord = none) => storyPartyOffers(story, record).map((offer) => `${offer.party}|${offer.kind}|${offer.detail}|${offer.value}`);
 
 // 1. Read on arrival.
-check("1. Small Claims (Chrome 1.4, 1.12): your name, the other party (a company), each side's city are offered", JSON.stringify(offers(SC)) === JSON.stringify(["you|person|fullName|TEST Tess Plaintiff", "you|person|city|Ottawa", "other:1|company|companyName|TEST Fakebuild Contracting Inc.", "other:1|company|city|Ottawa"]), JSON.stringify(offers(SC)));
-check("1. Civil (Chrome 2.7, 2.12): your name, TEST BuildRight Ltd. (a company), Toronto", JSON.stringify(offers(CIVIL)) === JSON.stringify(["you|person|fullName|TEST Alex Plaintiff", "you|person|city|Ottawa", "other:1|company|companyName|TEST BuildRight Ltd.", "other:1|company|city|Toronto"]), JSON.stringify(offers(CIVIL)));
-check("1. Family (Chrome 3.7, 3.8): your name with TEST kept, your city", JSON.stringify(offers(FAMILY)) === JSON.stringify(["you|person|fullName|TEST Sam Applicant", "you|person|city|Ottawa"]), JSON.stringify(offers(FAMILY)));
+// Each Ontario city brings its province, "ON" (round of 15 Dec 2026, E6), after the details the story writes.
+check("1. Small Claims (Chrome 1.4, 1.12): your name, the other party (a company), each side's city and its province are offered", JSON.stringify(offers(SC)) === JSON.stringify(["you|person|fullName|TEST Tess Plaintiff", "you|person|city|Ottawa", "other:1|company|companyName|TEST Fakebuild Contracting Inc.", "other:1|company|city|Ottawa", "you|person|province|ON", "other:1|company|province|ON"]), JSON.stringify(offers(SC)));
+check("1. Civil (Chrome 2.7, 2.12): your name, TEST BuildRight Ltd. (a company), Toronto, and each city's province", JSON.stringify(offers(CIVIL)) === JSON.stringify(["you|person|fullName|TEST Alex Plaintiff", "you|person|city|Ottawa", "other:1|company|companyName|TEST BuildRight Ltd.", "other:1|company|city|Toronto", "you|person|province|ON", "other:1|company|province|ON"]), JSON.stringify(offers(CIVIL)));
+check("1. Family (Chrome 3.7, 3.8): your name with TEST kept, your city and its province", JSON.stringify(offers(FAMILY)) === JSON.stringify(["you|person|fullName|TEST Sam Applicant", "you|person|city|Ottawa", "you|person|province|ON"]), JSON.stringify(offers(FAMILY)));
 for (const story of ["Ottawa, Toronto, hired someone.", "In January, Bob Smith, Ottawa, was there.", "My friend Alex Testwood, Ottawa, lent me money.", "I hired a contractor in Ottawa."]) {
   check(`1. not an introduction, nothing read: "${story}"`, offers(story).length === 0, JSON.stringify(offers(story)));
 }

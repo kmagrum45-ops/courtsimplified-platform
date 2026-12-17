@@ -19,7 +19,7 @@
  * Pure: no React, no network, no model. States no law.
  */
 import { sentences } from "../sentences";
-import { isPlaceName, partyDetailFits } from "../caseFile/factTypes";
+import { isOntarioCity, isPlaceName, partyDetailFits } from "../caseFile/factTypes";
 
 export const PARTY_DETAILS = [
   "companyName", "firstName", "secondName", "lastName", "fullName", "alsoKnownAs",
@@ -540,6 +540,19 @@ export function storyPartyOffers(story: string, record: PartiesRecord, named?: {
     if (!read || fromStory.some((offer) => offer.party === "other:1" && offer.detail === detail)) continue;
     fromStory.push(...offersOf("other:1", [{ detail, value: read.value, quote: read.quote }], firstOther?.partyName ?? name, firstOther?.kind));
   }
+  // The province of an Ontario city the story gives (round of 15 Dec 2026, E6: T1's Defendant 1 had "Hamilton" offered and
+  // "Province" still asked): "ON", with the city's own quote, for each party whose city is offered and whose province the
+  // story does not write. Offered like any story detail (Yes / No / I'm not sure), never filled without a Yes (s. 4).
+  // The city each such province comes from: offered only while the party holds no city, or holds that same city (a person
+  // who answered "Kanata" is never offered Ontario from the story's "Ottawa").
+  const provinceOfCity = new Map<PartyOffer, string>();
+  for (const city of fromStory.filter((offer) => offer.detail === "city" && isOntarioCity(offer.value))) {
+    if (fromStory.some((offer) => offer.party === city.party && offer.detail === "province")) continue;
+    const [province] = offersOf(city.party, [{ detail: "province", value: "ON", quote: city.quote }], city.partyName, city.kind);
+    provinceOfCity.set(province, city.value);
+    fromStory.push(province);
+  }
+  const sameCity = (one: string, two: string) => one.trim().toLowerCase() === two.trim().toLowerCase();
   return fromStory.filter((offer) => {
     if (declined.has(offer.key) || seen.has(offer.key)) return false;
     // Only a value of the detail's type: a place is never offered as a name (factTypes.ts; decision 1, 18 Nov 2026).
@@ -547,6 +560,9 @@ export function storyPartyOffers(story: string, record: PartiesRecord, named?: {
     seen.add(offer.key);
     const party = partyOfOffer(record, offer);
     if (!party) return true;
+    const fromCity = provinceOfCity.get(offer);
+    const heldCity = (party.details.city ?? "").trim();
+    if (fromCity !== undefined && heldCity && !sameCity(heldCity, fromCity)) return false;
     return detailStatus(party, offer.detail) === "ask" && !nameHeld(party, offer.detail);
   });
 }
