@@ -59,7 +59,7 @@ Lane B builds only the form maps and their explanations (owner's brief, 10 Dec 2
   - 30B: the box named for the court is the swear/affirm choice;
   - 29E: the box described as a commissioner box is the deponent's signature.
   Their sections now say what each box is ("that the following is true", "before me at", "Signature"). The labels still carry the court's descriptions.
-- **Pages read by eye:** 15C p3, 20I p1 and 13.1 (in the layout dump). The rest are checked by the suite's printed-words check, not by eye. No live run: no Vercel previews (owner, 11 Dec). The labels show on the Forms tab's filled-form card (`FilledForm.tsx`), which is not seen on screen in this PR.
+- **Pages read by eye:** 15C p3 and 20I p1 (rendered pictures). The rest, 13.1 included, were read from the page-text dump and are checked by the suite's printed-words check, not by eye. No live run: no Vercel previews (owner, 11 Dec). The labels show on the Forms tab's filled-form card (`FilledForm.tsx`), which is not seen on screen in this PR.
 
 ---
 
