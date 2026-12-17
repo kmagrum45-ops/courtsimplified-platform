@@ -191,9 +191,23 @@ export default function NextStepPractical({
             {view.feeNotesFirst ? null : view.feeNotes.map((line) => <Line key={line.cite.pinpoint + line.say} line={line} />)}
             {view.feeWaiver ? <Line line={view.feeWaiver} /> : null}
           </ul>
+          {/* A fee only some people pay, folded under the step's own fees (round of 15 Dec 2026, F5: the $228). */}
+          {view.otherFees.length > 0 ? (
+            <details className="mt-1" data-testid="next-step-other-fees">
+              <summary className="cursor-pointer text-sm text-[#2f7d67] underline">{CARD_TEXT.otherFees}</summary>
+              <ul className="mt-1 space-y-1">
+                {view.otherFees.map((fee) => (
+                  <li key={fee.id} {...mark("fee")} data-fee={fee.id}>
+                    {fee.label}: <span className="font-semibold">${fee.amount}</span>
+                    <Source cite={fee.cite} />
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
           {/* The date the fees were checked against the fee regulation (owner, 2 Dec 2026: fees change from January 1, 2027). */}
           {(() => {
-            const asOf = feesAsOf([...view.fees, ...(view.feesIfClaimed?.fees ?? [])]);
+            const asOf = feesAsOf([...view.fees, ...view.otherFees, ...(view.feesIfClaimed?.fees ?? [])]);
             return asOf && view.fees.length + (view.feesIfClaimed?.fees.length ?? 0) > 0 ? <p data-testid="next-step-fees-as-of" className="mt-1 text-xs text-[#4d675f]">{CARD_TEXT.feesAsOf.replace("{date}", formatForPerson(asOf))}</p> : null;
           })()}
           {view.feesIfClaimed ? (

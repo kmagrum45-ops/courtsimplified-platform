@@ -1326,5 +1326,21 @@ console.log("\n11. An employer named only vaguely: the garnishee and the examina
   check("the card renders the view's heading", /\{view\.servingHeading\}/.test(readFileSync(path.join(ROOT, "app", "_components", "NextStepPractical.tsx"), "utf8")));
 }
 
+// F5 (round of 15 Dec 2026): a fee only some people pay (Fee.other: the $228 frequent claimant's fee) folds under "Other
+// fees". On every step and court: never among the step's own fees, always in otherFees when the step lists it, and the
+// step's own fees stay (T1: "Filing a claim (most people): $108").
+{
+  const marked = Object.values(FEES).filter((fee) => fee.other).map((fee) => fee.id);
+  check("F5: the frequent claimant's fee ($228) is marked other", marked.includes("sc-claim-frequent"), marked.join(", "));
+  const views = Object.keys(STEP_PRACTICAL).flatMap((id) => (["small-claims", "civil", "family"] as const).map((court) => [id, practicalFor(id, court)] as const)).filter(([, view]) => view);
+  const ownHasOther = views.filter(([, view]) => view!.fees.some((fee) => fee.other)).map(([id]) => id);
+  check("F5: no step lists a fee marked other among its own fees", ownHasOther.length === 0, ownHasOther.join(", "));
+  const listed = Object.keys(STEP_PRACTICAL).filter((id) => (STEP_PRACTICAL[id]?.fees ?? []).includes("sc-claim-frequent") && practicalFor(id, "small-claims"));
+  const misplaced = listed.filter((id) => { const view = practicalFor(id, "small-claims")!; return !view.otherFees.some((fee) => fee.id === "sc-claim-frequent") || !view.fees.some((fee) => fee.id === "sc-claim"); });
+  check("F5: a step that lists the $228 shows the $108 and folds the $228 under other fees", listed.length > 0 && misplaced.length === 0, `${listed.length} steps; misplaced: ${misplaced.join(", ")}`);
+  const card = readFileSync(path.join(ROOT, "app", "_components", "NextStepPractical.tsx"), "utf8");
+  check("F5: the card draws other fees folded, under CARD_TEXT.otherFees", /<details[^>]*next-step-other-fees/.test(card) && /\{CARD_TEXT\.otherFees\}/.test(card) && CARD_TEXT.otherFees === "Other fees");
+}
+
 console.log(failures ? `\n${failures} check(s) FAILED.` : "\nAll checks passed.");
 process.exitCode = failures ? 1 : 0;
