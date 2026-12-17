@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
 import { UUID_PATTERN } from "@/src/lib/case-system/events/caseEventRequest";
-import { getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
+import { getAuthenticatedOwnedCase, getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
 
 /**
  * The assistant conversation, saved with the case (2026-10-08). It lived
@@ -158,6 +158,9 @@ export async function DELETE(request: Request) {
   if (!UUID_PATTERN.test(caseId)) return NextResponse.json({ ok: false, error: "A saved case is required." }, { status: 400 });
   const session = await signedIn(request);
   if (!session) return NextResponse.json({ ok: false, error: "Sign in to clear the conversation." }, { status: 401 });
+  // Outside the guidance gate, so the case is checked here: only the signed-in person's own case (17 Dec 2026).
+  const owned = await getAuthenticatedOwnedCase(request, session.user, caseId, { masterKeys: [] }).catch(() => null);
+  if (!owned) return NextResponse.json({ ok: false, error: "Case not found." }, { status: 404 });
   const { error } = await session.supabase.from("case_chat_messages").delete().eq("case_id", caseId);
   return NextResponse.json({ ok: !error });
 }
