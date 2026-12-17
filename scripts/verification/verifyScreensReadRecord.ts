@@ -49,7 +49,7 @@ export const DEMO_FILES = [
   "app/builder/page.tsx",
   "app/_components/IntakeReviewPanel.tsx", "app/builder/_components/IntelligenceOverviewPanel.tsx",
   "app/builder/_components/StageAnswerPanel.tsx", "app/cases/[id]/layout.tsx", "app/cases/[id]/page.tsx", "app/cases/[id]/case-file/page.tsx",
-  "app/cases/[id]/forms/page.tsx", "app/cases/_components/CaseHomeContext.tsx", "app/cases/_components/CaseFilePanel.tsx", "app/dashboard/page.tsx",
+  "app/cases/[id]/forms/page.tsx", "app/cases/_components/casePractical.ts", "app/cases/_components/CaseHomeContext.tsx", "app/cases/_components/CaseFilePanel.tsx", "app/dashboard/page.tsx",
   "app/forms/FormsWorkspace.tsx", "src/lib/case-system/intakeReview.ts", "src/lib/case-system/caseRecord.ts", "src/lib/case-system/caseStep.ts",
 ];
 

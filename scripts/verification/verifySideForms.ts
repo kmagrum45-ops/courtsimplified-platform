@@ -185,15 +185,15 @@ void (async () => {
 
   // 6. No second copy.
   await check("6. no default to the plaintiff, no stage-first read and no start-answer-only 'side known' remain in the forms code", () => {
-    const sources = ["app/api/cases/form-applicability/route.ts", "app/forms/FormsWorkspace.tsx", "app/cases/[id]/forms/page.tsx", "app/_components/PartiesStep.tsx", "src/lib/case-system/forms/formContext.ts", "app/api/generate-form/route.ts", "src/lib/case-system/drafts/recordDrafts.ts"];
+    const sources = ["app/api/cases/form-applicability/route.ts", "app/forms/FormsWorkspace.tsx", "app/cases/[id]/forms/page.tsx", "app/cases/_components/casePractical.ts", "app/_components/PartiesStep.tsx", "src/lib/case-system/forms/formContext.ts", "app/api/generate-form/route.ts", "src/lib/case-system/drafts/recordDrafts.ts"];
     for (const file of sources) {
       const text = readFileSync(file, "utf8");
       assert.ok(!/\|\|\s*!\s*\w+(?:\.\w+)*\.side\.value/.test(text), `${file}: a default to the plaintiff when the side is unknown`);
       assert.ok(!/confirmedStage\s*===\s*"(?:starting-case|responding)"/.test(text.replace(/\/\/[^\n]*/g, "")) || file.endsWith("PartiesStep.tsx"), `${file}: reads the confirmed stage by itself`);
       assert.ok(!/sideOf\(situationOfCase\(/.test(text), `${file}: reads "side known" from the start answer alone`);
     }
-    const page = readFileSync("app/cases/[id]/forms/page.tsx", "utf8");
-    assert.ok(/knownSideOf\(/.test(page), "the forms page does not read the case file's side");
+    const page = readFileSync("app/cases/[id]/forms/page.tsx", "utf8") + readFileSync("app/cases/_components/casePractical.ts", "utf8");
+    assert.ok(/casePracticalOf\(/.test(page) && /knownSideOf\(/.test(page), "the forms page does not read the case file's side");
     const fills = readFileSync("src/lib/case-system/forms/maps/index.ts", "utf8");
     assert.ok(/startsTheCase: boolean \| null/.test(fills), "filledFormFor has no unknown-side case");
   });

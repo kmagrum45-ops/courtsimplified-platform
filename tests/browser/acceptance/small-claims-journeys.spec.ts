@@ -86,6 +86,10 @@ async function addressOwnLineProblems(page: Page): Promise<string[]> {
     return [...inName.map((n) => `the other party's line holds their address: "${words(n)}"`), ...loose.map((n) => `their address "${words(n)}" is not on its own line`)];
   }).catch((error) => [`could not read the page: ${(error as Error).message.slice(0, 80)}`]);
 }
+/** The step's own fee items (data-fact="fee" with data-fee; another step's carry data-other-step), each as its words. */
+async function ownStepFeesOn(page: Page, scope = "body"): Promise<string[]> {
+  return page.evaluate((root) => [...(document.querySelector(root) ?? document.body).querySelectorAll('[data-fact="fee"][data-fee]')].map((n) => (n.textContent ?? "").replace(/\s+/g, " ").trim()).filter(Boolean), scope).catch(() => []);
+}
 /** Every fee line the page shows (each element with data-fee: the step's own and another step's, as the own claim's card). */
 async function feeLinesOn(page: Page): Promise<string[]> {
   return page.evaluate(() => [...document.querySelectorAll("[data-fee]")].map((n) => (n.textContent ?? "").replace(/\s+/g, " ").trim()).filter(Boolean)).catch(() => []);
@@ -832,6 +836,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   await page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }).catch(() => {});
   const casePage = await run.screen("Case page");
   const casePageFees = await feeLinesOn(page);
+  const casePageOwnFees = await ownStepFeesOn(page);
   run.add(casePage.step, "Case page", "(one fact per line) the other party's address on its own line", await addressOwnLineProblems(page));
   deadlinePages.push(await deadlineMarksOf(page, "Case page"));
   // "I don't know yet" is looked for by its line (shown as not known), not as the words typed.
@@ -968,6 +973,16 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     const printedLines = new Set(caseFile.lines.map((line) => plain(line.text)));
     const notPrinted = casePage.lines.map((line) => plain(line.text)).filter((text) => text && !printedLines.has(text));
     run.add(caseFile.step, "Case file page", "(D2) every fact line the case page lists is on the Case file", notPrinted.map((text) => text.slice(0, 160)));
+    // (D2 part 2) The fee, one short line each from the same owner (site owner, 16 Dec 2026: "Filing fee: $108", not the whole
+    // "What it costs" block): each is how one of the case page's own fee items starts (its label and amount, without the source),
+    // one for each, and nothing else of the block (no source, no waiver, no notes).
+    const fileFees = await ownStepFeesOn(page, '[data-testid="case-file-fees"]');
+    const feeProblems = [
+      ...(fileFees.length !== casePageOwnFees.length ? [`the Case file lists ${fileFees.length} fee line(s), the case page ${casePageOwnFees.length}`] : []),
+      ...fileFees.filter((line) => !casePageOwnFees.some((card) => card.startsWith(line))).map((line) => `"${line}" is not how a case page fee item starts`),
+      ...fileFees.filter((line) => !/^[^:]+: \$[0-9][0-9,]*(?:\.[0-9]{2})?$/.test(line)).map((line) => `"${line.slice(0, 120)}" is more than a label and an amount`),
+    ];
+    run.add(caseFile.step, "Case file page", "(D2) the fee is one short line each from the same owner, as the case page lists it", feeProblems);
   }
   // (P) Part 1.4, round of 10 Dec 2026: "What happened, in your words: … Not recorded." while the story was saved, and no
   // amount. Every journey saves a story, so the page shows it; and an amount the case page shows is on this page too (both

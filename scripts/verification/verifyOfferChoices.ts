@@ -181,7 +181,7 @@ check("2. the 11 offers are all covered", CASES.length === 11, String(CASES.leng
       check("7. married Yes still shows the married-only content", !married.hidesMarriedOnly(answeredYes));
       const read = (file: string) => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
       check("7. the triage's third choice uses the shared wording", /OFFER_CHOICES\.unsure/.test(read("app/builder/_components/FamilyStatusTriage.tsx")) && OFFER_CHOICES.unsure === "I'm not sure");
-      const screens = ["app/builder/page.tsx", "app/cases/[id]/page.tsx", "app/cases/[id]/forms/page.tsx"];
+      const screens = ["app/builder/page.tsx", "app/cases/[id]/page.tsx", "app/cases/_components/casePractical.ts"];
       const stillNever = screens.filter((file) => /notMarried(?:=\{| = )neverMarried\(/.test(read(file)));
       check("7. every screen that hides married-only content hides it for \"not sure\" too (hidesMarriedOnly)", stillNever.length === 0 && screens.every((file) => /hidesMarriedOnly\(/.test(read(file))), stillNever.join(", "));
       check("7. the Family topics list says the note where it leaves the married-only topics out", /MARRIED_UNSURE_NOTE/.test(read("app/builder/_components/FamilyIntake.tsx")));

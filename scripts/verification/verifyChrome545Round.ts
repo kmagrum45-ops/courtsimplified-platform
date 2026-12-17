@@ -62,9 +62,12 @@ for (const file of ["app/builder/_components/StageAnswerPanel.tsx", "app/cases/[
   check(`B1. ${file} lists no forms read out of a step's words (the one list is practicalFor's)`, !/FormsNamedHere|officialFormsNamedIn/.test(read(file)));
 }
 for (const file of ["app/builder/_components/StageAnswerPanel.tsx", "app/cases/[id]/forms/page.tsx"] as const) {
-  check(`B1. ${file} passes the record's answer (notMarried) to the step's forms`, /notMarried/.test(read(file)) && /withoutDivorceApplication\(/.test(read(file)));
+  // The Forms page works out its inputs in casePractical.ts (D2 part 2): read with it.
+  const source = read(file) + (file.endsWith("forms/page.tsx") ? read("app/cases/_components/casePractical.ts") : "");
+  check(`B1. ${file} passes the record's answer (notMarried) to the step's forms`, /notMarried/.test(source) && /withoutDivorceApplication\(/.test(source));
 }
-for (const file of ["app/builder/page.tsx", "app/cases/[id]/page.tsx", "app/cases/[id]/forms/page.tsx"]) {
+// The Forms page works its inputs out in casePractical.ts (D2 part 2), so that file is the one read for it.
+for (const file of ["app/builder/page.tsx", "app/cases/[id]/page.tsx", "app/cases/_components/casePractical.ts"]) {
   // Through the one reader (neverMarried), or the one helper over it that also hides married-only content for "not sure"
   // (marriedOnly.ts hidesMarriedOnly; site owner, 14 Nov 2026, decision A), checked below to call neverMarried itself.
   check(`B1. ${file} reads "never married" through neverMarried, never its own copy`, /(?:neverMarried|hidesMarriedOnly)\(/.test(read(file)) && !/married\.value === false/.test(read(file)));
