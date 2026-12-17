@@ -150,6 +150,15 @@ export const PARTY_DETAIL_LABELS = {
 /** Another name a party uses, on the Parties step (round of 15 Dec 2026, B5): the person's own entry in the site owner's words,
  *  another party's from its point of view (draft). Asked with " (if any)"; held, the label alone. Fills the forms' "Also known as". */
 export const ALSO_KNOWN_AS_LABEL = { you: "Business name or other name you use", other: "Business name or other name they use", ifAny: " (if any)" } as const;
+/**
+ * The Parties step's two links to the optional boxes (round of 15 Dec 2026, E9: "separate 'Add phone and email' from 'Add a
+ * representative'"), by whose entry it is and, for the second name, whether it is a company (a company has none). The
+ * person's own phone and email are always asked, so their first link is the second name alone. UI words; they state no law.
+ */
+export const PARTY_MORE_LINKS = {
+  contact: (you: boolean, company: boolean): string => (you ? "Add a second name (if you have one)" : company ? "Add a phone number or email (if you have them)" : "Add a phone number, email or second name (if you have them)"),
+  representative: (you: boolean): string => (you ? "Add your representative (if you have one)" : "Add their representative (if they have one)"),
+} as const;
 /** A party's two kinds, as the buttons and the held line say them. */
 export const PARTY_KIND_WORDS = { person: "A person", company: "A company or business" } as const;
 /** Between two labels whose fact is the same sentence of the story (flow/oncePerScreen.ts). */

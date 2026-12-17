@@ -16,7 +16,7 @@
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { supabase } from "../../src/lib/supabase/client";
-import { ALSO_KNOWN_AS_LABEL, CHILD_PARENT_NAME_HINT, PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PERSON_OR_COMPANY, RESULTS_VERIFIED } from "../../src/lib/case-system/copy/flowCopy";
+import { ALSO_KNOWN_AS_LABEL, CHILD_PARENT_NAME_HINT, PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PARTY_MORE_LINKS, PERSON_OR_COMPANY, RESULTS_VERIFIED } from "../../src/lib/case-system/copy/flowCopy";
 import { parentAsk } from "../../src/lib/case-system/results/scResults";
 import { PARTY_IS_MINOR_ANSWER, PARTY_IS_MINOR_OFFER } from "../../src/lib/case-system/caseFile/readingStated";
 import { storyNotesForPage } from "../../src/lib/case-system/flow/storyNotes";
@@ -43,7 +43,18 @@ import { boxView } from "../../src/lib/case-system/caseFile/boxView";
 import { storyPartyOffersOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
 
 const LABELS: Record<PartyDetail, string> = PARTY_DETAIL_LABELS;
-const OPTIONAL: PartyDetail[] = ["secondName", "phone", "email", "repName", "repLso", "repStreet", "repCity", "repProvince", "repPostalCode", "repPhone", "repEmail"];
+/**
+ * The optional boxes, in two groups, each opened by its own link (round of 15 Dec 2026, E9: opening a party's phone and email
+ * also opened eight representative boxes). The person's own phone and email are always asked, so their contact group is
+ * the second name alone; a company has no second name.
+ */
+const OPTIONAL_GROUPS = {
+  contact: ["secondName", "phone", "email"],
+  representative: ["repName", "repLso", "repStreet", "repCity", "repProvince", "repPostalCode", "repPhone", "repEmail"],
+} as const satisfies Record<string, readonly PartyDetail[]>;
+type OptionalGroup = keyof typeof OPTIONAL_GROUPS;
+const optionalOf = (party: Party, group: OptionalGroup): PartyDetail[] =>
+  OPTIONAL_GROUPS[group].filter((detail) => !(party.you && (detail === "phone" || detail === "email")) && !(party.kind === "company" && detail === "secondName"));
 
 /** A detail's label on this party's entry: another name in the party's own point of view (B5), the rest as everywhere. */
 const labelFor = (party: Party, detail: PartyDetail): string => (detail === "alsoKnownAs" ? (party.you ? ALSO_KNOWN_AS_LABEL.you : ALSO_KNOWN_AS_LABEL.other) : LABELS[detail]);
@@ -266,7 +277,9 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
         const asked = detailsToAsk(party);
         const own = offersFor(party);
         const number = record.list.filter((other) => other.side === party.side).indexOf(party) + 1;
-        const optionalOpen = OPTIONAL.filter((detail) => !(party.you && (detail === "phone" || detail === "email"))).some((detail) => detailStatus(party, detail) === "known") || showOptional[party.id];
+        // Each group open when a detail of it is held, or its own link was pressed.
+        const groupOpen = (group: OptionalGroup) => optionalOf(party, group).some((detail) => detailStatus(party, detail) === "known") || Boolean(showOptional[`${party.id}:${group}`]);
+        const groups = (Object.keys(OPTIONAL_GROUPS) as OptionalGroup[]).filter((group) => optionalOf(party, group).length > 0);
         return (
           <article key={party.id} data-testid="parties-party" data-party={party.you ? "you" : party.side} data-party-id={party.id} className="space-y-2 rounded-lg border border-[#e3ece7] p-3"
             // Entering another entry folds the one left: that redraw waits for the press too (afterPointer). Pressing Yes on the
@@ -310,15 +323,13 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
                 onUse={() => give(party.id, "email", emailOffer)} onNo={() => save((current) => ({ ...current, declined: [...new Set([...current.declined, ACCOUNT_OFFER_KEY])] }))} />
             ) : null}
             {party.you ? (["phone", "email"] as PartyDetail[]).map((detail) => box(party, detail)) : null}
-            {optionalOpen
-              ? OPTIONAL.filter((detail) => !(party.you && (detail === "phone" || detail === "email")) && !(party.kind === "company" && detail === "secondName")).map((detail) => box(party, detail, true))
-              : null}
+            {groups.flatMap((group) => (groupOpen(group) ? optionalOf(party, group).map((detail) => box(party, detail, true)) : []))}
             {/* The card's links, apart from each other (full review of 3 Dec 2026, I: "(if you have them)Remove this
                 defendant" ran together, two inline buttons with nothing between them). */}
             <div data-testid="parties-links" className="flex flex-wrap gap-x-6 gap-y-2">
-              {optionalOpen
+              {groups.map((group) => (groupOpen(group)
                 ? null
-                : <button type="button" data-testid="parties-optional-open" className="text-left text-sm text-[#2f7d67] underline" onClick={() => setShowOptional((current) => ({ ...current, [party.id]: true }))}>Add {party.you ? "a second name or a representative" : "a phone number, email or representative"} (if you have them)</button>}
+                : <button key={group} type="button" data-testid="parties-optional-open" data-group={group} className="text-left text-sm text-[#2f7d67] underline" onClick={() => setShowOptional((current) => ({ ...current, [`${party.id}:${group}`]: true }))}>{PARTY_MORE_LINKS[group](party.you === true, party.kind === "company")}</button>))}
               {!party.you ? <button type="button" data-testid="parties-remove" className="text-left text-sm text-[#8a4b12] underline" onClick={() => save((current) => ({ ...current, list: current.list.filter((other) => other.id !== party.id) }))}>Remove this {sideWord(party).toLowerCase()}</button> : null}
             </div>
           </article>

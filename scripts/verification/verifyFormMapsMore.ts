@@ -1434,6 +1434,9 @@ async function main() {
     const step = readFileSync("app/_components/PartiesStep.tsx", "utf8");
     const drawn = new Set<string>([...step.matchAll(/box\(party, "(\w+)"/g)].map((found) => found[1]));
     for (const line of step.split("\n")) if (/box\(party, detail|const OPTIONAL\b/.test(line)) for (const found of line.matchAll(/"(\w+)"/g)) drawn.add(found[1]);
+    // The optional boxes in their groups, each opened by its own link (round of 15 Dec 2026, E9: OPTIONAL_GROUPS).
+    const groupsAt = step.indexOf("const OPTIONAL_GROUPS = {");
+    if (groupsAt > -1) for (const found of step.slice(groupsAt, step.indexOf("} as const", groupsAt)).matchAll(/"(\w+)"/g)) drawn.add(found[1]);
     assert.ok(wanted.has("alsoKnownAs") && wanted.size >= 15, `only ${wanted.size} party details read from the maps`);
     assert.deepEqual([...wanted.keys()].filter((detail) => !drawn.has(detail)).map((detail) => `${detail} (${[...new Set(wanted.get(detail))].join(", ")})`), [], "a form says to add it in The parties, and the Parties step does not ask it");
   });
