@@ -15,6 +15,7 @@ import { stepOfCase } from "../../src/lib/case-system/caseStep";
 import type { StagePathway } from "../../src/lib/case-system/stage-map/stageMap";
 import { formatForPerson } from "../../src/lib/case-system/dates";
 import { UPCOMING_DEADLINES_HEADING } from "../../src/lib/case-system/copy/flowCopy";
+import CountedFromLine from "./CountedFrom";
 
 export default function UpcomingDeadlines({ master, courtPath }: { master: unknown; courtPath: StagePathway | null }) {
   if (!master || !courtPath) return null;
@@ -27,6 +28,7 @@ export default function UpcomingDeadlines({ master, courtPath }: { master: unkno
         {deadlines.map((deadline) => (
           <li key={deadline.id} data-testid="upcoming-deadline" data-deadline={deadline.date} data-deadline-id={deadline.id}>
             <strong>{formatForPerson(deadline.date)}</strong>: {deadline.what}
+            <CountedFromLine found={deadline.countedFrom} />
           </li>
         ))}
       </ul>

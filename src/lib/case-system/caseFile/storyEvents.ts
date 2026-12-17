@@ -154,7 +154,8 @@ export function eventsAsLeft(read: readonly StoryEvent[] | undefined, changed: u
       const change = changes[key] ?? {};
       const date = typeof change.date === "string" && isEventDate(change.date) ? change.date : event.date;
       const label = typeof change.label === "string" && change.label.trim() ? change.label.trim() : event.label;
-      return { key, date, label, quote: event.quote };
+      // The reading's mark of the act the claim is based on stays with the event (countedFrom.ts names it).
+      return { key, date, label, quote: event.quote, ...(event.claimBasis === true ? { claimBasis: true as const } : {}) };
     })
     .filter((event) => !gone.has(event.key))
     .sort((a, b) => a.date.localeCompare(b.date));

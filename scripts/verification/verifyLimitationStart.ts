@@ -18,15 +18,24 @@
  *   4. The one setter (flow/storyStated.ts withStoryStated): T1 with the live run's September 5 reading and the sale marked
  *      holds August 15, 2026, quoting the sale's sentence, on the slot AND in storyReadOf (every reader); with nothing
  *      marked it is unchanged (the day moves only on the reading's mark); T2's July and B1's July 13 are unchanged.
+ *   5. "Counted from" (site owner, 16 Dec 2026, wording approved): countedFrom.ts names the story event the count starts
+ *      from (T1: the sale, also when the cross-check moved September 5 to it), from the events as the person left them
+ *      (their words win, a removed event names nothing, two unmarked events on a day name nothing); "(from your story, not
+ *      yet confirmed)" until When it happened is the person's own on that day; the approved words exactly; the "If ... is
+ *      right" deadline carries it; every deadline list draws the one CountedFrom.tsx line and no file but flowCopy.ts
+ *      writes the words.
  *
  * WHAT FAILURE THIS CATCHES: a deadline counted from a breakdown, a repair or a demand letter when the story's events hold
  * the earlier sale the claim is about; and the opposite error, a date moved to an event that is not part of the claim.
  * The live stability (ten real readings) is the billed eval scripts/eval/whenHappenedStability.ts, run by hand.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { READ_FACTS, checkedStated } from "../../src/lib/case-system/caseFile/readingStated";
 import { earlierClaimEvent, heldWordsOfEvent } from "../../src/lib/case-system/caseFile/limitationStart";
-import { checkedEvents, type StoryEvent } from "../../src/lib/case-system/caseFile/storyEvents";
+import { checkedEvents, storyEventKey, type StoryEvent } from "../../src/lib/case-system/caseFile/storyEvents";
+import { countedFromOf } from "../../src/lib/case-system/caseFile/countedFrom";
+import { ifRightDeadline } from "../../src/lib/case-system/caseFile/stepDeadlines";
+import { COUNTED_FROM } from "../../src/lib/case-system/copy/flowCopy";
 import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { eventEntries } from "../../src/lib/case-system/understanding/understandCase";
 import { storyReadOf, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
@@ -120,6 +129,48 @@ check("4. T2 stays July 2026 (the served day, even marked, is never used)", type
 const B1_QUOTE = "this happened on july 13 2026.";
 const b1 = held(B1, "Ottawa", STARTING, [{ fact: "whenHappened", value: "2026-07-13", quote: B1_QUOTE }], [{ date: "2026-07-13", label: "Ball shattered car window", quote: "he hit the ball and it shatter my car window", claimBasis: true }]);
 check("4. B1 stays July 13, 2026", b1.slot?.value === "2026-07-13", JSON.stringify(b1.slot));
+
+// 5. "Counted from" (site owner, 16 Dec 2026, wording approved): the story event the two-year count starts from, one owner.
+const t1File = withStoryStated(caseFileOfMaster(savedCase(T1, "Hamilton", STARTING), "small-claims"), { story: T1, reading: { facts: [], matterTitles: [], stated: [LIVE], missing: [], events: T1_EVENTS }, signedIn: true });
+const fromSale = countedFromOf(t1File, "2026-08-15");
+check("5. T1 counts from the sale, named by its event (the cross-check moved September 5 to it), not yet confirmed", fromSale?.label === "Bought used Honda Civic" && fromSale.confirmed === false, JSON.stringify(fromSale));
+check("5. the approved words, unconfirmed", COUNTED_FROM("August 15, 2026", "Bought used Honda Civic", false) === "Counted from August 15, 2026: Bought used Honda Civic (from your story, not yet confirmed)");
+check("5. the approved words, after \"Yes, this is right\"", COUNTED_FROM("August 15, 2026", "Bought used Honda Civic", true) === "Counted from August 15, 2026: Bought used Honda Civic");
+const confirmedFile = { ...t1File, whenHappened: { ...t1File.whenHappened!, confirmed: true, state: "answered" as const } };
+check("5. once the person confirmed When it happened, the line says so (no brackets)", countedFromOf(confirmedFile, "2026-08-15")?.confirmed === true);
+check("5. a confirmed When it happened on another day does not confirm this one", countedFromOf({ ...confirmedFile, whenHappened: { ...confirmedFile.whenHappened, value: "2026-08-16" } }, "2026-08-15")?.confirmed === false);
+check("5. the person's own words for the event win (page 2's Change)", countedFromOf({ ...t1File, storyEventEdits: { changed: { [storyEventKey(T1_EVENTS[0])]: { label: "Bought the Civic from Jordan" } }, removed: [] } }, "2026-08-15")?.label === "Bought the Civic from Jordan");
+check("5. an event the person removed names nothing", countedFromOf({ ...t1File, storyEventEdits: { changed: {}, removed: [storyEventKey(T1_EVENTS[0])] } }, "2026-08-15") === null);
+check("5. of two events on one day, the marked one; two unmarked name nothing (never a guess)",
+  countedFromOf({ ...t1File, readEvents: [ev("2026-09-05", "Transmission died", BREAKDOWN), ev("2026-09-05", "Car towed", BREAKDOWN, true)] }, "2026-09-05")?.label === "Car towed" &&
+  countedFromOf({ ...t1File, readEvents: [ev("2026-09-05", "Transmission died", BREAKDOWN), ev("2026-09-05", "Car towed", BREAKDOWN)] }, "2026-09-05") === null);
+check("5. one unmarked event on the day is named", countedFromOf({ ...t1File, readEvents: [ev("2026-07-13", "Ball shattered car window", "q")] }, "2026-07-13")?.label === "Ball shattered car window");
+check("5. no day, a month, or no event on the day gives nothing", countedFromOf(t1File, null) === null && countedFromOf(t1File, "2026-08") === null && countedFromOf(t1File, "2026-08-14") === null);
+// As page 1 saves the held day (an answer marked storyPending, caseFile.ts markStoryPending), not yet confirmed.
+const savedHeld = { ...t1File, whenHappened: { state: "answered" as const, value: "2026-08-15", source: { kind: "answer" as const, question: "review:case-date-act-or-omission" }, confirmed: false, storyPending: { quote: SALE } } };
+const ifRight = ifRightDeadline("plaintiff:claim-drafted-not-filed", savedHeld, null, "2026-12-16");
+check("5. T1's \"If ... is right\" deadline carries the sale as its Counted from", ifRight?.day === "2026-08-15" && ifRight.countedFrom?.label === "Bought used Honda Civic" && ifRight.countedFrom.confirmed === false, JSON.stringify(ifRight));
+// The count never reads the shown file (test:one-case-record check 4): the deadlines' owner reaches it only through
+// countedFrom.ts caseCountedFromOf, and only to set the label (a countedFrom field), never a day it counts from.
+const deadlineOwner = readFileSync("src/lib/case-system/caseFile/stepDeadlines.ts", "utf8");
+const labelUses = deadlineOwner.split("\n").filter((line) => /caseCountedFromOf\(/.test(line) && !/^\s*(\*|\/\/)/.test(line));
+check("5. stepDeadlines.ts reaches the shown file only for the label (caseCountedFromOf, setting countedFrom), never to count",
+  !/flowCaseFile|shownCaseFileOfMaster/.test(deadlineOwner) && labelUses.length >= 2 && labelUses.every((line) => /countedFrom: caseCountedFromOf\(|withCountedFrom\(.*caseCountedFromOf\(/.test(line)), labelUses.join(" | "));
+// Every page that shows a deadline counted from the day it happened draws the one line; none words it itself.
+const RENDERERS = ["app/_components/IfRightDeadline.tsx", "app/builder/_components/StageAnswerPanel.tsx", "app/cases/[id]/case-file/page.tsx", "app/cases/_components/CaseFilePanel.tsx", "app/_components/UpcomingDeadlines.tsx", "app/cases/_components/CaseWorkspace.tsx", "app/dashboard/page.tsx"];
+const missing = RENDERERS.filter((file) => !/<CountedFromLine found=\{/.test(readFileSync(file, "utf8")));
+check("5. every deadline list draws the one Counted from line (CountedFrom.tsx)", missing.length === 0, missing.join(", "));
+// Code only: a doc comment may quote the words.
+const codeOnly = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
+function buildsTheWords(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) return entry.name === "node_modules" ? [] : buildsTheWords(full);
+    return /\.(ts|tsx)$/.test(entry.name) && /`Counted from \$\{/.test(codeOnly(readFileSync(full, "utf8"))) ? [full] : [];
+  });
+}
+const ownWords = [...buildsTheWords("app"), ...buildsTheWords("src")];
+check("5. the words \"Counted from <day>: <event>\" are built once (flowCopy.ts COUNTED_FROM; the arrival note's own \"Counted from the day you gave\" is another sentence)", ownWords.length === 1 && ownWords[0] === "src/lib/case-system/copy/flowCopy.ts", ownWords.join(", "));
 
 console.log(failures ? `\n${failures} check(s) failed.` : "\nAll checks passed.");
 process.exit(failures ? 1 : 0);

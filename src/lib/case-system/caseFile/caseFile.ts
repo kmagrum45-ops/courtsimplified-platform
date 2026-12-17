@@ -158,6 +158,10 @@ export type CaseFile = Record<SlotFact, Slot> & {
   /** The story's dated events the AI reading gave, each kept only after caseFile/storyEvents.ts checkedEvents (C4): offered
    *  once on page 2 ("What happened, in order"); the ones the person confirms are saved to the case's events list. */
   readEvents?: { date: string; label: string; quote: string; claimBasis?: true }[];
+  /** The person's changes to those events and the ones they removed on page 2 (builder.storyEventsChanged and
+   *  builder.storyEventsSetAside), read here once so every page reads the list as they left it (storyEvents.ts eventsAsLeft;
+   *  countedFrom.ts: the event a deadline is counted from, owner 16 Dec 2026). Not fact values. */
+  storyEventEdits?: { changed: unknown; removed: unknown };
   /** The law-list ids the reading picked for this person (understandCase.ts advice); checked on page 2 (lawAdvice.ts). */
   adviceIds?: string[];
   /** Which of the kind's library items fit the story, and the part of its name the story names (results/storyFit.ts; site
@@ -359,6 +363,9 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
   const sections = checkpoint ? freshSections(checkpoint) : {};
   // The story fit page 2 wrote (flow.storyFit; results/storyFit.ts reads it, for this kind and story only).
   if (object(sections.flow).storyFit !== undefined) file.storyFit = object(sections.flow).storyFit;
+  // The person's changes to the story's events and their removals (page 2, C4): the list as they left it (countedFrom.ts).
+  const eventEdits = object(sections.builder);
+  if (eventEdits.storyEventsChanged !== undefined || eventEdits.storyEventsSetAside !== undefined) file.storyEventEdits = { changed: eventEdits.storyEventsChanged, removed: eventEdits.storyEventsSetAside };
   const court = checkpoint?.courtPath ?? (typeof object(master).courtPath === "string" ? (object(master).courtPath as string) : null);
 
   // 0. A step the person chose on the step page is their latest answer to "where the case is":

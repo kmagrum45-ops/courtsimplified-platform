@@ -21,9 +21,15 @@ import { fullDayIn, readCasePosition } from "../casePosition";
 import { stageLineWords } from "../stage-map/timeRanOut";
 import { isRealIsoDate, todayInOntario } from "../dates";
 import { ISSUE_DEADLINE, ownClaimStep } from "../results/ownClaimStep";
+import { caseCountedFromOf, countedFromOf, type CountedFrom } from "./countedFrom";
 
-/** `passed`: has the day gone by, today being Ontario's? limitPassedState, the one test the next-step card uses. */
-export type CountedDeadline = { id: string; what: string; date: string; passed: boolean; statutory?: boolean; presumption?: string | null };
+/**
+ * `passed`: has the day gone by, today being Ontario's? limitPassedState, the one test the next-step card uses.
+ * `fromDay`: the day a deadline counted under the s. 5 (2) presumption runs from (the day it happened); `countedFrom`: the
+ * story event on that day, for the "Counted from" line (countedFrom.ts; site owner, 16 Dec 2026), on the pages that list
+ * a saved case's deadlines (caseDeadlines).
+ */
+export type CountedDeadline = { id: string; what: string; date: string; passed: boolean; statutory?: boolean; presumption?: string | null; fromDay?: string; countedFrom?: CountedFrom | null };
 
 /**
  * The person's words and city, for the one notice filter (keptForNotices, the next-step card's own): once a notice fits
@@ -42,15 +48,44 @@ function stepLimits(stepId: string | null | undefined, notices?: NoticeWords | n
 export function countedStepDeadlines(stepId: string | null | undefined, dateAnswers: Record<string, string> | null | undefined, today: string = todayInOntario(), notices?: NoticeWords | null): CountedDeadline[] {
   const limits = stepLimits(stepId, notices);
   if (!limits.length || !dateAnswers || !Object.keys(dateAnswers).length) return [];
-  return computedDeadlinesFor(limits, caseDatesFrom(dateAnswers), "caseFile").map((entry) => ({
-    id: entry.deadlineId,
-    what: limits.find((deadline) => deadline.id === entry.deadlineId)?.what ?? "",
-    date: entry.date,
-    passed: limitPassedState({ date: entry.date, statutory: entry.statutory }, today).passed,
-    statutory: entry.statutory,
-    // Why the two-year limit counts from the day it happened (deadlineTemplates "presumed-discovery-from-injury"), when it does.
-    presumption: entry.presumption,
-  })).filter((entry) => entry.what);
+  const dates = caseDatesFrom(dateAnswers);
+  return computedDeadlinesFor(limits, dates, "caseFile").map((entry) => {
+    const limit = limits.find((deadline) => deadline.id === entry.deadlineId);
+    // The day a presumed count runs from (the day it happened), for the "Counted from" line.
+    const fromDay = entry.presumption && limit ? countFromDate(limit, dates).from : undefined;
+    return {
+      id: entry.deadlineId,
+      what: limit?.what ?? "",
+      date: entry.date,
+      passed: limitPassedState({ date: entry.date, statutory: entry.statutory }, today).passed,
+      statutory: entry.statutory,
+      // Why the two-year limit counts from the day it happened (deadlineTemplates "presumed-discovery-from-injury"), when it does.
+      presumption: entry.presumption,
+      ...(fromDay ? { fromDay } : {}),
+    };
+  }).filter((entry) => entry.what);
+}
+
+/**
+ * THE "COUNTED FROM" EVENT FOR A LIST OF COUNTED DEADLINES (site owner, 16 Dec 2026): each one counted from the day it
+ * happened gets the story event on that day (`eventOn`: countedFrom.ts, which reads the case file as shown; this file
+ * never does, and the count never reads it). Set only when there is an event to name; nothing else changes.
+ */
+export function withCountedFrom<T extends CountedDeadline>(list: T[], eventOn: (day: string) => CountedFrom | null): T[] {
+  return list.map((entry) => {
+    const found = entry.fromDay ? eventOn(entry.fromDay) : null;
+    return found ? { ...entry, countedFrom: found } : entry;
+  });
+}
+
+/**
+ * The "Counted from" event of the step's deadline counted from the day it happened, over a case file a page already holds
+ * with its reading's events (the next-step card: its file and its dates), as caseDeadlines gives it on the case pages.
+ */
+export function stepCountedFrom(stepId: string | null | undefined, file: CaseFile | null | undefined, dateAnswers: Record<string, string> | null | undefined, notices?: NoticeWords | null): CountedFrom | null {
+  if (!file) return null;
+  const presumed = countedStepDeadlines(stepId, fileDateAnswers(file, dateAnswers), todayInOntario(), notices).find((entry) => entry.fromDay);
+  return presumed?.fromDay ? countedFromOf(file, presumed.fromDay) : null;
 }
 
 /**
@@ -60,7 +95,8 @@ export function countedStepDeadlines(stepId: string | null | undefined, dateAnsw
  * file's dates added (withCaseFileDates, as the card's initialDateAnswers). How a deadline is counted is not changed.
  */
 export function caseDeadlines(master: unknown, courtPath: string | null, stepId: string | null | undefined): CountedDeadline[] {
-  return countedStepDeadlines(stepId, caseDateAnswers(master, courtPath), todayInOntario(), caseNoticeWords(master, courtPath));
+  const counted = countedStepDeadlines(stepId, caseDateAnswers(master, courtPath), todayInOntario(), caseNoticeWords(master, courtPath));
+  return withCountedFrom(counted, (day) => caseCountedFromOf(master, courtPath, day));
 }
 
 /**
@@ -132,7 +168,13 @@ export function caseNoticeWords(master: unknown, courtPath: string | null): Noti
  * limits they were counted from, and the same "If … is right" deadline as caseIfRightDeadline. The step is the caller's
  * (caseStep.ts stepOfCase, as the header and the dashboard).
  */
-export type TimelineDeadlines = { computed: ComputedDeadline[]; limits: readonly StageDeadline[]; ifRight: IfRightDeadline | null };
+export type TimelineDeadlines = {
+  computed: ComputedDeadline[];
+  limits: readonly StageDeadline[];
+  ifRight: IfRightDeadline | null;
+  /** The computed deadline counted from the day it happened, and the story event on that day ("Counted from"; 16 Dec 2026). */
+  countedFrom: { deadlineId: string; found: CountedFrom } | null;
+};
 
 export function caseTimelineDeadlines(master: unknown, courtPath: string | null, stepId: string | null | undefined, today: string = todayInOntario()): TimelineDeadlines {
   const notices = caseNoticeWords(master, courtPath);
@@ -142,7 +184,9 @@ export function caseTimelineDeadlines(master: unknown, courtPath: string | null,
   const court = courtPath === "small-claims" || courtPath === "civil" || courtPath === "family" ? courtPath : null;
   // A date the step page kept from the story (and the person saved there) says so, as on the next-step card.
   const kept = readCasePosition(record, court).datesFromStory ?? [];
-  const counted = new Set(countedStepDeadlines(stepId, answers, today, notices).map((entry) => entry.id));
+  const countedList = countedStepDeadlines(stepId, answers, today, notices);
+  const counted = new Set(countedList.map((entry) => entry.id));
+  const presumed = withCountedFrom(countedList.filter((entry) => entry.fromDay), (day) => caseCountedFromOf(master, courtPath, day)).find((entry) => entry.countedFrom);
   const computed = limits.length && Object.keys(answers).length
     ? computedDeadlinesFor(limits, markStoryDates(caseDatesFrom(answers), answers, kept), "workspace").filter((entry) => counted.has(entry.deadlineId))
     : [];
@@ -152,6 +196,7 @@ export function caseTimelineDeadlines(master: unknown, courtPath: string | null,
     computed: soonestFirst(own ? [...computed, own.computed] : computed),
     limits: own ? [...limits, own.limit] : limits,
     ifRight: caseIfRightDeadline(master, courtPath, stepId, today),
+    countedFrom: presumed?.countedFrom && counted.has(presumed.id) ? { deadlineId: presumed.id, found: presumed.countedFrom } : null,
   };
 }
 
@@ -194,9 +239,17 @@ export function fileStageLine(stepId: string | null | undefined, file: CaseFile 
  * (withOutrightStoryDays). Only a deadline the confirmed count does not already give, counted from one of those days; a
  * worked-out day ("the day before") gives none. The nearest still to come, else the latest passed. Null: nothing to say.
  */
-export type IfRightDeadline = { day: string; deadline: string; daysAway: number; passed: boolean; presumption: string | null };
+export type IfRightDeadline = { day: string; deadline: string; daysAway: number; passed: boolean; presumption: string | null; countedFrom: CountedFrom | null };
 
+/** `countedFrom`: from the file given (page 1 and the next-step card hold the shown file, with the reading's events); a saved
+ *  case's is set by caseIfRightDeadline from its shown file. */
 export function ifRightDeadline(stepId: string | null | undefined, file: CaseFile | null | undefined, dateAnswers: Record<string, string> | null | undefined, today: string = todayInOntario(), notices?: NoticeWords | null): IfRightDeadline | null {
+  const found = ifRightCount(stepId, file, dateAnswers, today, notices);
+  // A deadline counted from the day it happened names the story event on that day (site owner, 16 Dec 2026).
+  return found ? { ...found, countedFrom: found.presumption ? countedFromOf(file, found.day) : null } : null;
+}
+
+function ifRightCount(stepId: string | null | undefined, file: CaseFile | null | undefined, dateAnswers: Record<string, string> | null | undefined, today: string, notices?: NoticeWords | null): Omit<IfRightDeadline, "countedFrom"> | null {
   const stage = stepId ? findStage(stepId) : null;
   if (!stage || !file) return null;
   const outright = new Set<string>();
@@ -224,7 +277,7 @@ export function ifRightDeadline(stepId: string | null | undefined, file: CaseFil
       if (daysAway < 0 && !entry.passed) return null;
       return from && outright.has(from) ? { day: from, deadline: entry.date, daysAway, passed: entry.passed, presumption: entry.presumption ?? null } : null;
     })
-    .filter((entry): entry is IfRightDeadline => entry !== null);
+    .filter((entry): entry is Omit<IfRightDeadline, "countedFrom"> => entry !== null);
   const coming = found.filter((entry) => !entry.passed).sort((a, b) => a.daysAway - b.daysAway);
   return coming[0] ?? found.sort((a, b) => b.daysAway - a.daysAway)[0] ?? null;
 }
@@ -234,7 +287,8 @@ export function caseIfRightDeadline(master: unknown, courtPath: string | null, s
   const record = (master && typeof master === "object" ? master : {}) as Record<string, unknown>;
   const court = courtPath === "small-claims" || courtPath === "civil" || courtPath === "family" ? courtPath : null;
   const file = caseFileOfMaster(record, court);
-  return ifRightDeadline(stepId, file, readCasePosition(record, court).dateAnswers, today, caseNoticeWords(master, courtPath));
+  const found = ifRightDeadline(stepId, file, readCasePosition(record, court).dateAnswers, today, caseNoticeWords(master, courtPath));
+  return found?.presumption ? { ...found, countedFrom: caseCountedFromOf(master, courtPath, found.day) } : found;
 }
 
 /** The same from a case file a page already holds (page 1), with the saved case's step page dates (as fileStageLine). */

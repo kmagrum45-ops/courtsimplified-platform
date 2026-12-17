@@ -46,6 +46,7 @@
  */
 
 import type { ComputedDeadline } from "../content-library/computedDeadline";
+import type { CountedFrom } from "../case-system/caseFile/countedFrom";
 import { isRealIsoDate, type DatePrecision, formatForPerson } from "../case-system/dates";
 import { documentDateWords } from "./documentDate";
 import { exhibitLabel } from "./exhibitNumbering";
@@ -103,6 +104,9 @@ export type TimelineItem = {
    * when it has passed or its counted day was a closed day; absent otherwise.
    */
   standing?: TimelineStanding;
+  /** For a computed item counted from the day it happened: the story event it counts from (caseFile/countedFrom.ts; site
+   *  owner, 16 Dec 2026), shown as "Counted from" under it. Supplied by the caller. */
+  countedFrom?: CountedFrom;
 };
 
 /** The card's words for a counted deadline that has passed or ran on past a closed day (nextStepPractical.deadlineStandingFor). */
@@ -168,6 +172,8 @@ export type TimelineBuildInput = {
          * card would not call it that); the rest are shown as `standing`.
          */
         standing?: { statement: string; passed: boolean; urgent: boolean; lines: string[]; rule: string | null; ruleQuote: string | null };
+        /** The story event a count from the day it happened starts from (stepDeadlines.ts caseTimelineDeadlines). */
+        countedFrom?: CountedFrom;
       }
     >
   >;
@@ -325,6 +331,7 @@ export function buildTimeline(input: TimelineBuildInput): Timeline {
             },
           }
         : {}),
+      ...(meta?.countedFrom ? { countedFrom: meta.countedFrom } : {}),
     });
   }
 

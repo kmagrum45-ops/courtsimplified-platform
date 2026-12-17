@@ -29,6 +29,8 @@ export type CountedDateReminder = {
   /** Whole days from today (Ontario); negative once passed. */
   daysAway: number;
   passed: boolean;
+  /** The story event a count from the day it happened starts from (the Timeline item's; "Counted from", 16 Dec 2026). */
+  countedFrom?: TimelineItem["countedFrom"];
 };
 
 /** How far ahead a counted date is shown as coming up. */
@@ -64,6 +66,7 @@ export function nextCountedDate(items: readonly TimelineItem[], today: string): 
         displayDate: item.displayDate,
         daysAway,
         passed: daysAway < 0 || Boolean(item.standing?.passed),
+        ...(item.countedFrom ? { countedFrom: item.countedFrom } : {}),
       };
     });
   const coming = counted
