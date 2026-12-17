@@ -53,7 +53,13 @@ const BANNER = /Another tab changed this intake/i;
 
 
 /** A story's other party as the page shows it: the stated name, else its first capitalised words in the story. */
-const partyOf = (journey: Journey) => new RegExp(journey.stated.otherParty ?? journey.story.match(/\b[A-Z][a-z]+ Test[a-z]+\b/)?.[0] ?? "^$", "i");
+// The name as a whole word: story 2's "Alex" is not the "Alexandria Courthouse" in the list of court offices (#858's first
+// desktop run failed story 1 on that office's name, not on a name from story 2).
+const wholeName = (name: string) => `(?<![A-Za-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z0-9])`;
+const partyOf = (journey: Journey) => {
+  const name = journey.stated.otherParty ?? journey.story.match(/\b[A-Z][a-z]+ Test[a-z]+\b/)?.[0] ?? null;
+  return new RegExp(name ? wholeName(name) : "^$", "i");
+};
 
 type Answer = { id: string; value: string; status: string };
 type PageOne = { story: string; parties: string; answers: Answer[] };
