@@ -12,13 +12,54 @@ Lane B builds only the form maps and their explanations (owner's brief, 10 Dec 2
   35.1 (#753, 12 Dec); Family Forms 6, 13A and 15 (#754, 12 Dec); Family Forms 14, 15B and 15C after Lane A's filler fix
   #755 (#757, 12 Dec); Family Forms 17, 17A, 17C, 17E and 17F (#759, 12 Dec); Family Forms 13B, 22A, 23 and 23C
   (#761, 12 Dec; 13C has no official PDF); Family Forms 29E, 30B and 36 (#764, 12 Dec; 38, 43B and 43C have no
-  official PDF); the Civil Word-file report (`docs/status/civil-word-report.md`, report only, 12 Dec).
+  official PDF); the Civil Word-file report (`docs/status/civil-word-report.md`, report only, 12 Dec); box sections where a form gives two boxes the same label, 346 boxes on 20 maps (#832, 16 Dec).
 - **Family:** every Family form a step names that has an official PDF is now mapped. Not mapped, because the official
   list gives only a Word file: 13C, 38, 43B, 43C (they would follow the Civil Word-file plan if the owner approves it).
 - **Waiting for the owner:** s. 18 wording (8A, 10A, 12); the revised 14C details (s. 19); s. 20 wording (6, 13A, 15,
   15B, 15C); s. 21 wording (17, 17A, 17C, 17E, 17F); s. 22 wording (13B, 22A, 23, 23C); s. 23 wording (29E, 30B, 36);
   the five decisions in the Civil Word-file report; the 17E step finding (Lane A reports it, G7).
 - **Next:** Civil, once the owner decides the Word-file questions (Civil PDFs have no fillable boxes).
+
+---
+
+# Report 16: each box's printed section where a form gives two boxes the same label (#832), 16 Dec 2026
+
+- **The owner's order (16 Dec):** 129 box labels were shared by two or more boxes on one form, across 20 forms and 379 boxes (capitals ignored). Lane A's #830 tells 6 groups apart from the map's facts. Lane B gave the other 123 each box's section, the words printed above or beside it on its PDF page. Lane A's `boxLabel` shows "<label> - <section>".
+- **#832**: merged, `d235f44d6af7ab525746f4b439042cf38e8070c1`. Rebased on #830 and #831. typecheck-and-build passed twice: 25m51s, then 23m44s after the owner's wording. Locally: tsc; test:form-maps, form-accented-names, box-labels, site-map, places-list, no-control-characters, case-file-guard; the 24 other suites that read the changed files.
+- **Result:** 346 boxes on 20 maps carry a section. 19 are bare on purpose, at most one per group (the page-1 copy of a box repeated on a later page; a text line beside its own checkbox). Lane A's `WAITING_FOR_SECTIONS` is empty (123 lines deleted). test:box-labels check 6 passes: no two boxes on any mapped form read the same.
+- **The owner's plain positions (16 Dec):** used only where the form prints nothing that tells boxes apart. Labels show on the site only, never on the printed form.
+  - "(line 1 of 3)": 59 boxes (20I 16, 11.3A 12, 14D 22, 15B 5, 15C 4).
+  - "(tick box)": 10 boxes (Family 6 7, 9B 1, 15C 1, 23C 1).
+
+| Form | Sections | Examples (label - section) |
+|---|---|---|
+| SC 15A | 26 | Signature of Deponent - Complete if affidavit is being sworn or affirmed in person / … by videoconference and deponent and commissioner are in same city or town / … are not in same city or town |
+| SC 9B | 8 | Year - pursuant to the attached written offer to settle, dated; Claim Number - PAGE 2; Other: (Specify.) - (tick box) |
+| SC 14A, 14B, 14C | 6, 4, 4 | (Name of party(ies)) - 1. In this action, I am the / 2. I offer to settle this action against |
+| SC 14D | 23 | Signature of witness - (Signature of party) (line 3 of 4) |
+| SC 11.3A | 12 | First name - the following defendant(s) (line 2 of 3) |
+| SC 20I | 18 | Employer(s) - MONTHLY INCOME (line 1 of 2); Other. Dollars. - VALUE OF ASSETS |
+| SC 20R | 4 | Year - The Notice of Garnishment/Notice of Renewal of Garnishment dated |
+| Family 6 | 7 | Application dated - (tick box) |
+| Family 10A, 13, 13.1 | 1, 2, 4 | frequency - 6. My spouse/partner earns (give amount) |
+| Family 13B | 90 | APPLICANT. Item 1 - TABLE 3: Net value on date of marriage of property (other than a matrimonial home), DEBT ITEM |
+| Family 15B | 39 | Current term - 11. c.; Income source(s) … - Responding party’s income (line 2 of 3) |
+| Family 15C | 61 | date - 10. The spousal support owed to (name of recipient) — with payments to begin on (date) |
+| Family 22A | 13 | My reasons 01 - 6. I refuse to admit that the following documents are genuine for the following reasons |
+| Family 23C | 13 | time - 8. p.m. on Friday until |
+| Family 29E, 30B | 8, 3 | Sworn/Affirmed - that the following is true / before me at |
+
+- **How the sections were read:** each form's page text and box positions were dumped and read in order. Hard cases were checked against the rendered page (15C p3, 20I p1, 29E and 30B swear blocks). test:form-maps check 8 now proves:
+  - every word of every section is printed on the box's own page, the plain positions aside;
+  - "(tick box)" appears only on a check box;
+  - any other way of writing a position fails;
+  - negative controls cover all of the above, and a mutation run showed the check catches an unprinted word.
+- **Found and fixed:** on SC 20I, the box on the "Monthly income of other adult household members" row carried the court's description of the row above ("Maintenance (if any). Dollars."). It is now labelled from its own row (`BESIDE_THE_BOX`, `forms:box-labels` rerun). The 20I group no longer needs sections.
+- **Found, for the owner:** several court PDFs describe boxes wrongly, beyond 20I:
+  - 30B: the box named for the court is the swear/affirm choice;
+  - 29E: the box described as a commissioner box is the deponent's signature.
+  Their sections now say what each box is ("that the following is true", "before me at", "Signature"). The labels still carry the court's descriptions.
+- **Pages read by eye:** 15C p3, 20I p1 and 13.1 (in the layout dump). The rest are checked by the suite's printed-words check, not by eye. No live run: no Vercel previews (owner, 11 Dec). The labels show on the Forms tab's filled-form card (`FilledForm.tsx`), which is not seen on screen in this PR.
 
 ---
 
