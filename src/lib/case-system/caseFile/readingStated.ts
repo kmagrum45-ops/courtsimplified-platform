@@ -47,7 +47,11 @@ export const READ_FACTS = {
   // the other side says they owe is not what they want.
   wants: { type: "words", means: "what the person wants (their outcome). For the person bringing the claim, money they say they are owed and not paid is what they want: quote the words that say it is owed" },
   agreementTerms: { type: "words", means: "what was agreed between the parties" },
-  evidence: { type: "words", means: "the evidence the person says they have (documents, photos, messages, witnesses)" },
+  // E2 (site owner's round of 15 Dec 2026): "Evidence you have" lists every document the story names. T1 left out the
+  // repair's invoice, the tow's receipt and the demand letter; T2 listed only the email. The old wording ("the evidence
+  // the person says they have") kept only what the story says the person HAS, so a document named by what it was for
+  // was dropped.
+  evidence: { type: "words", means: "every piece of evidence the story names, as one list in the story's order: each document, receipt, invoice, bill, contract, letter, email, text message, photo, video, record and witness, including one the story names only by what it was for or what it showed (the demand letter sent, the written warning given, a warranty), and the receipt or invoice for each cost the story says was paid (\"I had it towed, that was $150\" gives the tow receipt; \"the garage replaced the engine for $3,000\" gives the repair invoice); never court papers served on or by the person (a claim, a defence, a notice from the court)" },
   paymentHistory: { type: "words", means: "what has been paid, and what has not" },
   // B0, site owner's answer 4 (8 Dec 2026): the paid and agreed figures as figures, each with its quote (story b0: a
   // contract "for the amount of 6000", a deposit "she gave me 2000"); the amount owed is `amount`.
