@@ -15,6 +15,7 @@ import { partyName, type Party } from "../../parties/parties";
 import type { FormMapDefinition } from "../formMap";
 import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
+import { withSections } from "./boxSections";
 
 const P = "form1[0].page1[0].body[0].";
 const AGREED = "what the parties agreed: who pays, to whom, the sum, and the terms of payment (start date, frequency, amount and duration)";
@@ -23,6 +24,36 @@ const names = (parties: readonly Party[]): string | null => { const all = partie
 const block = (path: string, suffix: "" | "1") => [`${path}day${suffix}[0]`, `${path}preprYear${suffix}[0]`, `${path}sigParty${suffix}[0]`, `${path}partyName${suffix}[0]`, `${path}sigWitness${suffix}[0]`, `${path}witnessName${suffix}[0]`];
 const SIGN = `${P}page2[0].#subform[2].`;
 const blocks = [...block(`${SIGN}partySig[0].`, ""), ...block(`${SIGN}partySig[0].party2[0].`, "1"), ...block(`${SIGN}partySig2[0].`, ""), ...block(`${SIGN}partySig2[0].party2[0].`, "1")];
+
+/**
+ * Each box's section, where the form gives another box the same label (site owner, 16 Dec 2026; maps/boxSections.ts):
+ * the words printed by the box on its page of the official PDF. test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "form1[0].page1[0].body[0].page2[0].titl[0].ti[0].claimNumber[0]": "PAGE 2",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig[0].day[0]": "(Signature of party) (line 1 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig[0].preprYear[0]": "(Signature of party) (line 1 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig[0].party2[0].day1[0]": "(Signature of party) (line 3 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig[0].party2[0].preprYear1[0]": "(Signature of party) (line 3 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig2[0].day[0]": "(Signature of party) (line 2 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig2[0].preprYear[0]": "(Signature of party) (line 2 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig2[0].party2[0].day1[0]": "(Signature of party) (line 4 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig2[0].party2[0].preprYear1[0]": "(Signature of party) (line 4 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig[0].sigWitness[0]": "(Signature of party) (line 1 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig[0].party2[0].sigParty1[0]": "(Signature of party) (line 3 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig[0].party2[0].sigWitness1[0]": "(Signature of party) (line 3 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig2[0].sigParty[0]": "(Signature of party) (line 2 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig2[0].sigWitness[0]": "(Signature of party) (line 2 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig2[0].party2[0].sigParty1[0]": "(Signature of party) (line 4 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig2[0].party2[0].sigWitness1[0]": "(Signature of party) (line 4 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig[0].witnessName[0]": "(Signature of party) (line 1 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig[0].party2[0].partyName1[0]": "(Signature of party) (line 3 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig[0].party2[0].witnessName1[0]": "(Signature of party) (line 3 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig2[0].partyName[0]": "(Signature of party) (line 2 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig2[0].witnessName[0]": "(Signature of party) (line 2 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig2[0].party2[0].partyName1[0]": "(Signature of party) (line 4 of 4)",
+  "form1[0].page1[0].body[0].page2[0].#subform[2].partySig2[0].party2[0].witnessName1[0]": "(Signature of party) (line 4 of 4)",
+};
 
 export const FORM_14D: FormMapDefinition = {
   id: "small-claims/14D",
@@ -35,7 +66,7 @@ export const FORM_14D: FormMapDefinition = {
     sha256: "fb18bca864ab4e42c0c857591e693b98bdf9d1cb42b30cddf4cc95649b3400c1",
     fetched: "2026-12-11",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     // ---- Page 1: the court and the parties
     ...each([`${P}sub[0].claimNumber[0]`, `${P}page2[0].titl[0].ti[0].claimNumber[0]`], claimNumberBox()),
     [`${P}sub[0].addr[0].smallClaims[0]`]: courtOfficeNameBox(FORM_BOX_WHY.courtOfficeNotHeld),
@@ -50,5 +81,5 @@ export const FORM_14D: FormMapDefinition = {
     ...each(blocks.filter((box) => /\.(day1?|preprYear1?)\[0\]$/.test(box)), blank(FORM_BOX_WHY.writtenOnTheDay)),
     ...each(blocks.filter((box) => /\.(sigParty1?|sigWitness1?)\[0\]$/.test(box)), blank(FORM_BOX_WHY.signedByHand)),
     ...each(blocks.filter((box) => /\.(partyName1?|witnessName1?)\[0\]$/.test(box)), blank(FORM_BOX_WHY.fillByHand)),
-  },
+  }),
 };

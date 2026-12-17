@@ -19,6 +19,7 @@ import { blank, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { ownNameBox, partyBlank, you } from "./signerBoxes";
 import { NOT_FOR_COMPANY } from "./enforcementBoxes";
+import { withSections } from "./boxSections";
 
 const B = "form1[0].page1[0].body[0].";
 const INC = `${B}page1[0].monthlyInc[0].`;
@@ -34,6 +35,31 @@ const ASSETS_HELD = "the value of what the debtor owns (real estate, vehicles, a
 const range = (prefix: string, from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `${prefix}amt1[${from + i}]`);
 const notForCompany = (ctx: FormContext): string | null => partyBlank(ctx) ?? (you(ctx)?.kind === "company" ? NOT_FOR_COMPANY : null);
 
+/**
+ * Each box's section, where the form gives another box the same label (site owner, 16 Dec 2026; maps/boxSections.ts):
+ * the words printed by the box on its page of the official PDF. test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "form1[0].page1[0].body[0].page1[0].monthlyInc[0].emp1[0]": "MONTHLY INCOME (line 1 of 2)",
+  "form1[0].page1[0].body[0].page1[0].monthlyInc[0].emp2[0]": "MONTHLY INCOME (line 2 of 2)",
+  "form1[0].page1[0].body[0].page1[0].monthlyInc[0].amt1[10]": "MONTHLY INCOME",
+  "form1[0].page1[0].body[0].page2[0].debtsAssets[0].monthlydebts[0].creditPymt1[0]": "MONTHLY DEBTS (line 1 of 3)",
+  "form1[0].page1[0].body[0].page2[0].debtsAssets[0].monthlydebts[0].amt1[0]": "MONTHLY DEBTS (line 1 of 3)",
+  "form1[0].page1[0].body[0].page2[0].debtsAssets[0].monthlydebts[0].creditPymt2[0]": "MONTHLY DEBTS (line 2 of 3)",
+  "form1[0].page1[0].body[0].page2[0].debtsAssets[0].monthlydebts[0].amt2[0]": "MONTHLY DEBTS (line 2 of 3)",
+  "form1[0].page1[0].body[0].page2[0].debtsAssets[0].monthlydebts[0].creditPymt3[0]": "MONTHLY DEBTS (line 3 of 3)",
+  "form1[0].page1[0].body[0].page2[0].debtsAssets[0].monthlydebts[0].amt3[0]": "MONTHLY DEBTS (line 3 of 3)",
+  "form1[0].page1[0].body[0].page2[0].debtsAssets[0].monthlydebts[0].creditPymt3[1]": "MONTHLY DEBTS (line 1 of 2)",
+  "form1[0].page1[0].body[0].page2[0].debtsAssets[0].monthlydebts[0].amt3[1]": "MONTHLY DEBTS (line 1 of 2)",
+  "form1[0].page1[0].body[0].page2[0].debtsAssets[0].monthlydebts[0].creditPymt2[1]": "MONTHLY DEBTS (line 2 of 2)",
+  "form1[0].page1[0].body[0].page2[0].debtsAssets[0].monthlydebts[0].amt2[1]": "MONTHLY DEBTS (line 2 of 2)",
+  "form1[0].page1[0].body[0].page2[0].debtsAssets[0].monthlydebts[0].creditPymt1[1]": "MONTHLY DEBTS (line 1 of 2)",
+  "form1[0].page1[0].body[0].page2[0].debtsAssets[0].monthlydebts[0].amt1[1]": "MONTHLY DEBTS (line 1 of 2)",
+  "form1[0].page1[0].body[0].page2[0].debtsAssets[0].monthlydebts[0].creditPymt1[2]": "MONTHLY DEBTS (line 2 of 2)",
+  "form1[0].page1[0].body[0].page2[0].debtsAssets[0].monthlydebts[0].amt1[2]": "MONTHLY DEBTS (line 2 of 2)",
+  "form1[0].page1[0].body[0].page2[0].debtsAssets[0].valueOfAssets[0].amt1[11]": "VALUE OF ASSETS",
+};
+
 export const FORM_20I: FormMapDefinition = {
   id: "small-claims/20I",
   court: "small-claims",
@@ -45,7 +71,7 @@ export const FORM_20I: FormMapDefinition = {
     sha256: "da6d29f918532faf1f58e09efb33e8d6251c772c9d602b8f1182c51e29642e43",
     fetched: "2026-12-11",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     // ---- Page 1: monthly income
     ...each([`${INC}emp1[0]`, `${INC}emp2[0]`, ...range(INC, 0, 12), `${INC}sub[0].amt1[0]`], blank(FORM_BOX_WHY.fillByHand, INCOME)),
     // ---- Page 1: monthly expenses
@@ -64,5 +90,5 @@ export const FORM_20I: FormMapDefinition = {
     // ---- Page 2: (Name) and (Signature): the debtor
     [`${B}page2[0].name[0]`]: ownNameBox(notForCompany),
     [`${B}page2[0].sig1[0]`]: blank(FORM_BOX_WHY.signedByHand),
-  },
+  }),
 };

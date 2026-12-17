@@ -25,6 +25,7 @@ import { partyName } from "../../parties/parties";
 import { blank, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { familyPartyBlock } from "./familyPartyBlock";
+import { withSections } from "./boxSections";
 
 const COURT_OFFICE = "the Family court office the case is filed at (its name and address, as on the application)";
 const FILE_NUMBER = "the court file number on the application";
@@ -43,6 +44,14 @@ const P1 = "form1[0].page1[0].body[0]";
 const applicants = (ctx: FormContext) => ctx.plaintiffs;
 const respondents = (ctx: FormContext) => ctx.defendants;
 
+/**
+ * Each box's section, where the form gives another box the same label (site owner, 16 Dec 2026; maps/boxSections.ts):
+ * the words printed by the box on its page of the official PDF. test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "form1[0].page1[0].body[0].#subform[5].courtFileNumber[0]": "(page 2)",
+};
+
 export const FAMILY_FORM_10A: FormMapDefinition = {
   id: "family/10A",
   court: "family",
@@ -54,7 +63,7 @@ export const FAMILY_FORM_10A: FormMapDefinition = {
     sha256: "4787d1e6d52ee2ae2671f84ab438dcdb571043f4175ee7abc458cb613ba32c7b",
     fetched: "2026-12-11",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     ...each([`${P1}.courtDetails[0].courtFileNo[0]`, `${P1}.#subform[5].courtFileNumber[0]`], fileNumber),
     ...each([`${P1}.courtDetails[0].court[0].nameOfCourt[0]`, `${P1}.courtDetails[0].court[0].courtOfficeAddress[0]`], court),
     // "Form 10A: Reply By ☐ applicant ☐ added respondent": one radio-button group in the official PDF.
@@ -83,5 +92,5 @@ export const FAMILY_FORM_10A: FormMapDefinition = {
     [`${P1}.q5[0].sub[0].info[0]`]: blank(FORM_BOX_WHY.positionFactsInYourWords, FACTS),
     ...each(["form1[0].page1[0].signature[0].signature[0].Date[0]", "form1[0].page1[0].signature[0].signature[0].sig[0]"], signed),
     ...each(["form1[0].page1[0].navigationBtns[0].saveForm[0]", "form1[0].page1[0].navigationBtns[0].Print[0]", "form1[0].page1[0].navigationBtns[0].Reset[0]"], formButton),
-  },
+  }),
 };

@@ -21,6 +21,7 @@ import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { moreThanOneDefendant, onlyAddressOf, onlyDebtorNameBoxes } from "./enforcementBoxes";
 import { ownAddressPhoneBox, ownNameBox } from "./signerBoxes";
+import { withSections } from "./boxSections";
 
 const B = "form1[0].page1[0].body[0].";
 const S = `${B}#subform[2].`;
@@ -28,6 +29,17 @@ const GARNISHMENT = "the garnishment being ended, from its Notice of Garnishment
 
 const claimNumber = claimNumberBox();
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
+
+/**
+ * Each box's section, where the form gives another box the same label (site owner, 16 Dec 2026; maps/boxSections.ts):
+ * the words printed by the box on its page of the official PDF. test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "form1[0].page1[0].body[0].#subform[2].sub1[0].dayMonth1[0]": "The Notice of Garnishment/Notice of Renewal of Garnishment dated",
+  "form1[0].page1[0].body[0].#subform[2].sub1[0].servYear[0]": "The Notice of Garnishment/Notice of Renewal of Garnishment dated",
+  "form1[0].page1[0].body[0].#subform[2].end[0].Day[0]": "(Signature of creditor or representative)",
+  "form1[0].page1[0].body[0].#subform[2].end[0].year[0]": "(Signature of creditor or representative)",
+};
 
 export const FORM_20R: FormMapDefinition = {
   id: "small-claims/20R",
@@ -40,7 +52,7 @@ export const FORM_20R: FormMapDefinition = {
     sha256: "dbeae4ece8c5bee61f44f3fe68be9186d24cc2dca97bf4511c5701cd8d8a6d19",
     fetched: "2026-12-11",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     // ---- The court and the parties
     [`${B}sub[0].claimNumber[0]`]: claimNumber,
     [`${B}sub[0].garnNumber[0]`]: blank(FORM_BOX_WHY.fillByHand, GARNISHMENT),
@@ -64,5 +76,5 @@ export const FORM_20R: FormMapDefinition = {
     [`${S}end[0].sig1[0]`]: blank(FORM_BOX_WHY.signedByHand),
     [`${S}end[0].secondName[0]`]: ownNameBox(),
     [`${S}end[0].addr[0].addrlines[0]`]: ownAddressPhoneBox,
-  },
+  }),
 };

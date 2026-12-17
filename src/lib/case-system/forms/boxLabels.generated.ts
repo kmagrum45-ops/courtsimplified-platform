@@ -648,7 +648,7 @@ export const BOX_LABELS: Readonly<Record<string, Readonly<Record<string, string>
     "form1[0].page1[0].body[0].page1[0].monthlyInc[0].amt1[10]": "Other. Dollars.",
     "form1[0].page1[0].body[0].page1[0].monthlyInc[0].amt1[11]": "Income assistance. Dollars.",
     "form1[0].page1[0].body[0].page1[0].monthlyInc[0].amt1[12]": "INCOME TOTAL. Dollars.",
-    "form1[0].page1[0].body[0].page1[0].monthlyInc[0].sub[0].amt1[0]": "Maintenance (if any). Dollars.",
+    "form1[0].page1[0].body[0].page1[0].monthlyInc[0].sub[0].amt1[0]": "Monthly income of other adult household members. Dollars.",
     "form1[0].page1[0].body[0].page1[0].monthlyExp[0].amt1[0]": "Rent/Mortgage. Dollars.",
     "form1[0].page1[0].body[0].page1[0].monthlyExp[0].amt1[1]": "Maintenance/Support Payments. Dollars.",
     "form1[0].page1[0].body[0].page1[0].monthlyExp[0].amt1[2]": "Property taxes. Dollars.",

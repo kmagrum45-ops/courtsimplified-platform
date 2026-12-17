@@ -17,6 +17,7 @@ import { familySideBoxes, municipalityAndProvince, you } from "../familyPartyBox
 import { blank, each } from "../mapHelpers";
 import { financesByHand } from "../../copy/formBoxCopy";
 import { sideTick } from "./signerBoxes";
+import { withSections } from "./boxSections";
 
 const FILE_NUMBER = "the court file number of the case";
 const COURT_OFFICE = "the Family court office of the case (its name and address)";
@@ -346,6 +347,17 @@ const PAGE_10: readonly string[] = [
   "Total Net Monthly Amount (0.00)",
 ];
 
+/**
+ * Each box's section, where the form gives another box the same label (site owner, 16 Dec 2026; maps/boxSections.ts):
+ * the words printed by the box on its page of the official PDF. test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "frequency": "6. My spouse/partner earns (give amount)",
+  "frequency_2": "7. My spouse/partner or other adult residing in the home contributes about $",
+  "VALUE OF ALL DEDUCTIONS (0.00)": "PART 6: PROPERTY, DEBTS AND OTHER LIABILITIES ON DATE OF MARRIAGE",
+  "value of all deductions (0.00)": "PART 9: CALCULATION OF NET FAMILY PROPERTY",
+};
+
 export const FAMILY_FORM_13_1: FormMapDefinition = {
   id: "family/13.1",
   court: "family",
@@ -357,7 +369,7 @@ export const FAMILY_FORM_13_1: FormMapDefinition = {
     sha256: "26c3dc34267f93a107ffdec0a9c31693e998f54bf81778756fe9f33cf2c00e53",
     fetched: "2026-11-15",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     ...each(["Court File Number", "Court file number - Page 2", "Court file number - Page 3", "Court file number - Page 4", "Court file number - Page 5", "Court file number - Page 6", "Court file number - Page 7", "Court file number - Page 8", "Court file number - Page 9"], fileNumber),
     ...each(["Name of court", "Court office address"], court),
 
@@ -382,5 +394,5 @@ export const FAMILY_FORM_13_1: FormMapDefinition = {
     // ---- Swearing (pages 1 and 9)
     ...each(["date sworn/affirmed", "municipality", "province, state or country", "date", "Name of commissioner for taking affidavits"], sworn),
     ...each(["Signature of commissioner for taking affidavits", "Signature"], blank("Signed by hand, before the commissioner.")),
-  },
+  }),
 };

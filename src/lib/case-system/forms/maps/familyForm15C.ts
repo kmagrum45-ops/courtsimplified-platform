@@ -27,6 +27,7 @@ import type { Party } from "../../parties/parties";
 import { blank, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { familySideBoxes } from "../familyPartyBoxes";
+import { withSections } from "./boxSections";
 
 const COURT_OFFICE = "the Family court office the case is filed at (its name and address, as on the order or the application)";
 const FILE_NUMBER = "the court file number of the case";
@@ -198,6 +199,74 @@ const TERMS_BOXES: readonly string[] = [
   "Schedule of proposed changes",
 ];
 
+/**
+ * Each box's section, where the form gives another box the same label (site owner, 16 Dec 2026; maps/boxSections.ts):
+ * the words printed by the box on its page of the official PDF. test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "Date_18": "LAWYER’S CERTIFICATE — and I am the applicant’s lawyer in this case",
+  "Date_19": "LAWYER’S CERTIFICATE — and I am the respondent’s lawyer in this case",
+  "date": "3. Notice of Recalculation was issued by the online Child Support Service dated",
+  "name(s) of person(s) or party(ies)": "4. shall have decision-making responsibility",
+  "name(s) of person(s) or party(ies)_2": "shall have parenting time with",
+  "name(s) and birthdate(s) of child(ren)": "shall have parenting time with",
+  "name(s) of person(s) or party(ies)_3": "shall have contact with",
+  "name(s) and birthdate(s) of child(ren)_2": "shall have contact with",
+  "annual income": "7. Based on the payor’s annual income of $",
+  "name of party": "7. Based on the payor’s annual income of $",
+  "name of party_2": "7. shall pay to",
+  "dollar amount": "7. per month",
+  "name(s) and birthdate(s) of child(ren)_3": "7. for the following child(ren)",
+  "date_2": "7. with payments to begin on (date)",
+  "date_3": "7. Starting on (date)",
+  "name of party_3": "7. Starting on (date)",
+  "name of party_4": "7. following special or extraordinary expenses",
+  "dollar amount_2": "7. following special or extraordinary expenses",
+  "Terms of Payment frequency of payment date due etc_2": "7. following special or extraordinary expenses (line 1 of 4)",
+  "Terms of Payment frequency of payment date due etc_3": "7. following special or extraordinary expenses (line 2 of 4)",
+  "Terms of Payment frequency of payment date due etc_4": "7. following special or extraordinary expenses (line 3 of 4)",
+  "Terms of Payment frequency of payment date due etc_5": "7. following special or extraordinary expenses (line 4 of 4)",
+  "annual income_2": "7. The recipient’s total annual income is",
+  "name(s) and birthdate(s) of child(ren)_4": "7. The order or agreement for child support",
+  "date_4": "7. The order or agreement for child support — dated",
+  "date_5": "7. The order or agreement for child support — shall be terminated as of (date)",
+  "name of recipient": "8. The child support owed to (name of recipient)",
+  "dollar amount_3": "8. The child support owed to (name of recipient) — fixed at $",
+  "date_6": "8. The child support owed to (name of recipient) — as of (date)",
+  "name of payor": "8. The child support owed to (name of recipient)",
+  "name of recipient_2": "8. The child support owed to (name of recipient) — shall pay (name of recipient)",
+  "dollar amount_4": "8. The child support owed to (name of recipient) — per month",
+  "date_7": "8. The child support owed to (name of recipient) — with payments to begin on (date)",
+  "name of agency or other person": "8. The child support owed to (name of agency or other person)",
+  "dollar amount_5": "8. The child support owed to (name of agency or other person) — fixed at $",
+  "date_8": "8. The child support owed to (name of agency or other person) — as of (date)",
+  "name of payor_2": "8. The child support owed to (name of agency or other person)",
+  "name of agency or other person_2": "8. The child support owed to (name of agency or other person) — shall pay (name of agency or other person)",
+  "dollar amount_6": "8. The child support owed to (name of agency or other person) — per month",
+  "date_9": "8. The child support owed to (name of agency or other person) — with payments to begin on (date)",
+  "Name of party": "9. We agree that the spousal support payments should be as follows (tick box)",
+  "name of party_5": "9. shall pay to",
+  "name of party_6": "9. the amount of",
+  "dollar amount_7": "9. per month",
+  "date_10": "9. with payments to begin on (date)",
+  "date_11": "9. The order or agreement for spousal support, dated",
+  "date_12": "9. The order or agreement for spousal support — shall be terminated as of",
+  "dollar amount_8": "10. The spousal support owed to (name of recipient) — fixed at $",
+  "date_13": "10. The spousal support owed to (name of recipient) — as of (date)",
+  "name of payor_3": "10. The spousal support owed to (name of recipient)",
+  "name of recipient_4": "10. The spousal support owed to (name of recipient) — shall pay (name of recipient)",
+  "dollar amount_9": "10. The spousal support owed to (name of recipient) — per month",
+  "date_14": "10. The spousal support owed to (name of recipient) — with payments to begin on (date)",
+  "name of agency or other person_3": "10. The spousal support owed to (name of agency or other person)",
+  "dollar amount_10": "10. The spousal support owed to (name of agency or other person) — shall be fixed at $",
+  "date_15": "10. The spousal support owed to (name of agency or other person) — as of (date)",
+  "name of payor_4": "10. The spousal support owed to (name of agency or other person)",
+  "name of recipient_5": "10. The spousal support owed to (name of agency or other person) — shall pay (name of recipient)",
+  "dollar amount_11": "10. The spousal support owed to (name of agency or other person) — per month",
+  "date_16": "10. The spousal support owed to (name of agency or other person) — with payments to begin on (date)",
+  "date_17": "11. of Justice (name of judge) — dated",
+};
+
 export const FAMILY_FORM_15C: FormMapDefinition = {
   id: "family/15C",
   court: "family",
@@ -209,7 +278,7 @@ export const FAMILY_FORM_15C: FormMapDefinition = {
     sha256: "c41e02463eb1ed26badce383871f9262e398750f380405b545502b7ce3d36326",
     fetched: "2026-12-12",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     // ---- The parties (filled from the record): a box for each detail of each side, and of its lawyer
     ...familySideBoxes({
       name: "Applicant full legal name", address: "Applicant address", phone: "Applicant phone & fax", email: "Applicant email",
@@ -232,5 +301,5 @@ export const FAMILY_FORM_15C: FormMapDefinition = {
     ...each(["Applicants signature", "Signature of witness", "Address of witness", "Telephone number of witness", "Respondents signature", "Signature of witness_2", "Address of witness_2", "Telephone number of witness_2", "Signature of person authorized to sign on behalf of assignee", "Print name and title of person signing the consent", "Witnesss signature", "Name of witness type or print legibly", "Date_18", "Lawyers signature", "Date_19", "Lawyers signature_2", "Date of applicant's signature", "Date of respondent's signature", "Type or print name of witness to applicant's signature", "Type or print name of witness to respondent's signature", "Date of signature",], signed),
     // ---- The terms the parties agree to
     ...each(TERMS_BOXES, blank(FORM_BOX_WHY.ordersInYourWords, TERMS)),
-  },
+  }),
 };

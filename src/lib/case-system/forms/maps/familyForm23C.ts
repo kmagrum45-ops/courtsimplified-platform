@@ -23,6 +23,7 @@ import { blank, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { familyPartyBlock } from "./familyPartyBlock";
 import { ownNameBox, partyBlank, you } from "./signerBoxes";
+import { withSections } from "./boxSections";
 
 const COURT_OFFICE = "the Family court office the case is filed at (its name and address, as on the application)";
 const FILE_NUMBER = "the court file number on the application";
@@ -46,6 +47,26 @@ const livesIn: BoxEntry = {
 const applicants = (ctx: FormContext) => ctx.plaintiffs;
 const respondents = (ctx: FormContext) => ctx.defendants;
 
+/**
+ * Each box's section, where the form gives another box the same label (site owner, 16 Dec 2026; maps/boxSections.ts):
+ * the words printed by the box on its page of the official PDF. test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "number of children": "2. There is/are (number)",
+  "number of children_2": "11. I am claiming support for (number)",
+  "other (specify)": "3. I am asking for the following order",
+  "time": "8. every other weekend from",
+  "time_2": "8. p.m. on Friday until",
+  "date": "8. every other weekend — starting on (date)",
+  "date_2": "8. one half of the winter break, starting on (date)",
+  "date_3": "8. one half of the winter break — and ending",
+  "other (specify)_2": "List any other special days such as religious festivals",
+  "other (specify)_3": "12. the source(s) of the respondent’s income",
+  "any additional terms": "15. c) (tick box)",
+  "any additional terms_2": "15. c)",
+  "Date": "Sworn/Affirmed before me at",
+};
+
 export const FAMILY_FORM_23C: FormMapDefinition = {
   id: "family/23C",
   court: "family",
@@ -57,7 +78,7 @@ export const FAMILY_FORM_23C: FormMapDefinition = {
     sha256: "3f5f0110943f805eddae0f63309b3fefb9f75a1a4ea564be8e65a10ab82a5420",
     fetched: "2026-12-12",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     "Court File Number": fileNumber,
     ...each(["Name of court", "court office address"], court),
     // "Form 23C: Affidavit for Uncontested Trial, dated": the day it is sworn.
@@ -152,5 +173,5 @@ export const FAMILY_FORM_23C: FormMapDefinition = {
     // ---- The swearing or affirming, completed when it is sworn
     ...each(["municipality", "province state or country", "Date", "Commissioner for taking affidavits"], blank(FORM_BOX_WHY.writtenOnTheDay)),
     Signature: blank(FORM_BOX_WHY.signedByHand),
-  },
+  }),
 };

@@ -9,11 +9,17 @@ import { officialPdfBytes, pdfBoxes } from "../../src/lib/case-system/forms/offi
 import { LOOKS_LIKE_A_FIELD_PATH, tidyBoxWords } from "../../src/lib/case-system/forms/boxLabel";
 
 /**
- * A box whose PDF gives no description: the words printed beside it on the form, read from the official PDF's page text.
- * Family Form 10A, page 1: "Form 10A: Reply By ☐ applicant ☐ added respondent" (one radio-button group).
+ * A box whose PDF gives no description, or a wrong one: the words printed beside it on the form, read from the official
+ * PDF's page text.
+ *   - Family Form 10A, page 1: "Form 10A: Reply By ☐ applicant ☐ added respondent" (one radio-button group).
+ *   - Small Claims Form 20I, page 1 (16 Dec 2026): the box on the row "Monthly income of other adult household members
+ *     $ ____" carries the court's description of the row above it, "Maintenance (if any). Dollars.". Its place on the
+ *     page decides: its top edge (371) sits between the Maintenance row's text (383) and this row's (364, 354). Written
+ *     as its neighbours are ("Net salary. Dollars.").
  */
 const BESIDE_THE_BOX: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   "family/10A": { "form1[0].page1[0].body[0].courtDetails[0].application[0]": "Reply By: applicant / added respondent" },
+  "small-claims/20I": { "form1[0].page1[0].body[0].page1[0].monthlyInc[0].sub[0].amt1[0]": "Monthly income of other adult household members. Dollars." },
 };
 
 export async function boxLabelsFromPdfs(): Promise<Record<string, Record<string, string>>> {

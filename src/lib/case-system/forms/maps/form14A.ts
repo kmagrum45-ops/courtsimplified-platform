@@ -15,11 +15,25 @@ import type { FormMapDefinition } from "../formMap";
 import { blank, claimNumberBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { OFFER_P, offerFootBoxes, offerHeadingBoxes } from "./offerBoxes";
+import { withSections } from "./boxSections";
 
 const P = OFFER_P;
 const TO_WHOM = "the party or parties the offer is made to";
 const TERMS = "the terms of the offer, in numbered paragraphs, in the person's own words (their decision: never taken from the story)";
 const UNTIL = "the date until which the offer is open for acceptance, if the person sets one";
+
+/**
+ * Each box's section, where the form gives another box the same label (site owner, 16 Dec 2026; maps/boxSections.ts):
+ * the words printed by the box on its page of the official PDF. test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "form1[0].page1[0].body[0].#subform[2].#subform[3].nameOfsmallclaims[0]": "1. In this action, I am the",
+  "form1[0].page1[0].body[0].#subform[2].pag2[0].#subform[0].claimNumber[0]": "PAGE 2",
+  "form1[0].page1[0].body[0].#subform[2].#subform[4].requestingParty[0]": "2. I offer to settle this action against",
+  "form1[0].page1[0].body[0].#subform[2].pag2[0].line[0].Lines[0].Reason[0]": "PAGE 2",
+  "form1[0].page1[0].body[0].#subform[2].pag2[0].date[0].year[0]": "3. This offer to settle is available for acceptance until",
+  "form1[0].page1[0].body[0].#subform[2].pag2[0].#subform[4].year[0]": "(Signature of party or representative making offer)",
+};
 
 export const FORM_14A: FormMapDefinition = {
   id: "small-claims/14A",
@@ -32,7 +46,7 @@ export const FORM_14A: FormMapDefinition = {
     sha256: "7e19bf574952fdc1c06bb6cfe55b03881cc9c4c9a128dc59d8f942737b6fe86d",
     fetched: "2026-12-11",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     // ---- Page 1: the court, the parties, "My name is", "I am the"
     ...offerHeadingBoxes("motion3[0]"),
     [`${P}#subform[2].pag2[0].#subform[0].claimNumber[0]`]: claimNumberBox(),
@@ -46,5 +60,5 @@ export const FORM_14A: FormMapDefinition = {
 
     // ---- Page 2: the date, the signature, and the name, address and phone number of the person making the offer
     ...offerFootBoxes("#subform[4]."),
-  },
+  }),
 };

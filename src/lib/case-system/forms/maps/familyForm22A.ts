@@ -24,6 +24,7 @@ import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { familyPartyBlock } from "./familyPartyBlock";
 import { partyBlank } from "./signerBoxes";
 import { partyName } from "../../parties/parties";
+import { withSections } from "./boxSections";
 
 const COURT_OFFICE = "the Family court office the case is filed at (its name and address, as on the application)";
 const FILE_NUMBER = "the court file number on the application";
@@ -48,6 +49,26 @@ const P2 = "form1[0].page2[0].body[0]";
 const applicants = (ctx: FormContext) => ctx.plaintiffs;
 const respondents = (ctx: FormContext) => ctx.defendants;
 
+/**
+ * Each box's section, where the form gives another box the same label (site owner, 16 Dec 2026; maps/boxSections.ts):
+ * the words printed by the box on its page of the official PDF. test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "form1[0].Master[0].Page2[0].#subform[0].courtFileNumber[0]": "(page 2)",
+  "form1[0].page1[0].body[0].Table1[0].Row1[0].Cell2[0]": "5. I refuse to admit the following facts for the following reasons",
+  "form1[0].page1[0].body[0].Table1[0].Row1[1].Cell2[0]": "5. I refuse to admit the following facts for the following reasons",
+  "form1[0].page1[0].body[0].Table1[0].Row1[2].Cell2[0]": "5. I refuse to admit the following facts for the following reasons",
+  "form1[0].page1[0].body[0].Table1[0].Row1[3].Cell2[0]": "5. I refuse to admit the following facts for the following reasons",
+  "form1[0].page1[0].body[0].Table1[0].Row1[4].Cell2[0]": "5. I refuse to admit the following facts for the following reasons",
+  "form1[0].page1[0].body[0].Table1[0].Row1[5].Cell2[0]": "5. I refuse to admit the following facts for the following reasons",
+  "form1[0].page2[0].body[0].Table1[0].Row1[0].Cell2[0]": "6. I refuse to admit that the following documents are genuine for the following reasons",
+  "form1[0].page2[0].body[0].Table1[0].Row1[1].Cell2[0]": "6. I refuse to admit that the following documents are genuine for the following reasons",
+  "form1[0].page2[0].body[0].Table1[0].Row1[2].Cell2[0]": "6. I refuse to admit that the following documents are genuine for the following reasons",
+  "form1[0].page2[0].body[0].Table1[0].Row1[3].Cell2[0]": "6. I refuse to admit that the following documents are genuine for the following reasons",
+  "form1[0].page2[0].body[0].Table1[0].Row1[4].Cell2[0]": "6. I refuse to admit that the following documents are genuine for the following reasons",
+  "form1[0].page2[0].body[0].Table1[0].Row1[5].Cell2[0]": "6. I refuse to admit that the following documents are genuine for the following reasons",
+};
+
 export const FAMILY_FORM_22A: FormMapDefinition = {
   id: "family/22A",
   court: "family",
@@ -59,7 +80,7 @@ export const FAMILY_FORM_22A: FormMapDefinition = {
     sha256: "ca189ad937a424f9e328d689e3e7e28107e3f9a2ffc3d3dc35e4b288dfc8aae1",
     fetched: "2026-12-12",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     ...each([`${P1}.courtDetails[0].courtFileNumber[0]`, "form1[0].Master[0].Page2[0].#subform[0].courtFileNumber[0]"], fileNumber),
     ...each([`${P1}.courtDetails[0].court[0].nameOfCourt[0]`, `${P1}.courtDetails[0].court[0].#subform[0].courtOfficeAddress[0]`], court),
 
@@ -92,5 +113,5 @@ export const FAMILY_FORM_22A: FormMapDefinition = {
     // ---- Page 2: the signature and its date
     [`${P2}.#subform[1].sig[0]`]: blank(FORM_BOX_WHY.signedByHand),
     [`${P2}.#subform[1].sigDate[0]`]: blank(FORM_BOX_WHY.writtenOnTheDay),
-  },
+  }),
 };

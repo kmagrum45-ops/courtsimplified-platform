@@ -19,6 +19,7 @@ import type { FormMapDefinition } from "../formMap";
 import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { ownNameBox } from "./signerBoxes";
+import { withSections } from "./boxSections";
 
 const REQUEST = "what the person asks the clerk to do: the person's own choice, ticked by hand";
 const WHICH_DEFENDANTS = "which defendants the person asks the clerk to note in default (those who did not file a Defence in time)";
@@ -29,6 +30,21 @@ const OTHER = "any other request to the clerk, in the person's own words";
 const P = "form1[0].page1[0].body[0].";
 const claimNumber = claimNumberBox();
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
+
+/**
+ * Each box's section, where the form gives another box the same label (site owner, 16 Dec 2026; maps/boxSections.ts):
+ * the words printed by the box on its page of the official PDF. test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "form1[0].page1[0].body[0].Page2[0].order[0].claimNumber[0]": "PAGE 2",
+  "form1[0].page1[0].body[0].#subform[2].year[0]": "according to an order of the court, dated",
+  "form1[0].page1[0].body[0].#subform[2].TextField1[1]": "for a person under disability according to an order or settlement dated",
+  "form1[0].page1[0].body[0].#subform[2].year[1]": "for a person under disability according to an order or settlement dated",
+  "form1[0].page1[0].body[0].#subform[2].TextField1[2]": "pursuant to the attached written offer to settle, dated",
+  "form1[0].page1[0].body[0].#subform[2].year[2]": "pursuant to the attached written offer to settle, dated",
+  "form1[0].page1[0].body[0].Page2[0].order[0].video[0]": "(tick box)",
+  "form1[0].page1[0].body[0].Page2[0].signature[0].year[0]": "(Signature of party or representative)",
+};
 
 /** The person using the site: the party the record marks as them. */
 
@@ -43,7 +59,7 @@ export const FORM_9B: FormMapDefinition = {
     sha256: "32bb3da1a982002cb26ed9fc8b9fa75fa1cbf37430bde3f38c8ec8118aaf21b7",
     fetched: "2026-12-10",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     // ---- Page 1: the court and the parties
     ...each([`${P}sub[0].ClimeNumber[0].claimNumber[0]`, `${P}Page2[0].order[0].claimNumber[0]`], claimNumber),
     [`${P}sub[0].Address[0].smallClaims[0]`]: courtOfficeNameBox(FORM_BOX_WHY.courtOfficeNotHeld),
@@ -71,5 +87,5 @@ export const FORM_9B: FormMapDefinition = {
     ...each([`${P}Page2[0].order[0].video[0]`, `${P}Page2[0].order[0].Lines[0].Reason[0]`], blank(FORM_BOX_WHY.fillByHandIfItApplies, OTHER)),
     ...each([`${P}Page2[0].signature[0].Day[0]`, `${P}Page2[0].signature[0].year[0]`], blank(FORM_BOX_WHY.writtenOnTheDay)),
     [`${P}Page2[0].signature[0].sig[0]`]: blank(FORM_BOX_WHY.signedByHand),
-  },
+  }),
 };
