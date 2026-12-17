@@ -59,6 +59,8 @@ import { FILE_DOWNLOAD_FAILED, FILE_OPEN_FAILED, fetchFileWithRetry, fileNameFro
 import { WorkingButton } from "@/app/_components/Working";
 import { saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
 import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
+import CountedFromLine from "@/app/_components/CountedFrom";
+import type { CountedFrom } from "@/src/lib/case-system/caseFile/countedFrom";
 import type { IfRightDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { togetherHref } from "@/src/lib/case-system/flow/pageAddress";
 
@@ -126,6 +128,8 @@ type TimelineItem = {
   notes: string[];
   /** A counted date that has passed or ran on past a closed day, in the Overview card's words (route: deadlineStandingFor). */
   standing?: TimelineStanding;
+  /** The story event a count from the day it happened starts from (route: caseTimelineDeadlines; "Counted from", 16 Dec 2026). */
+  countedFrom?: CountedFrom;
 };
 
 /**
@@ -1193,6 +1197,8 @@ function DeadlinesView({ items, ifRight, loading }: { items: TimelineItem[]; ifR
           <li key={index} data-testid="timeline-deadline" data-deadline={item.date} data-deadline-id={item.source.kind === "computed" ? item.source.deadlineId : undefined} className="rounded-2xl bg-[#fafcfb] p-4">
             <p className="text-sm font-medium">{item.title}</p>
             <p className="mt-1 text-sm">{item.displayDate}</p>
+            {/* The story event the count starts from, when counted from the day it happened (16 Dec 2026). */}
+            {item.countedFrom ? <p className="mt-1 text-sm"><CountedFromLine found={item.countedFrom} /></p> : null}
             <div className="mt-2">
               <SourceTag source={item.source} />
             </div>

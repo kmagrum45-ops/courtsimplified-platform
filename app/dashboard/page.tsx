@@ -37,6 +37,7 @@ import { getStageLabel } from "../builder/_components/builderTypes";
 import { caseStageWords, stepOfCase } from "@/src/lib/case-system/caseStep";
 import { caseIfRightDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
+import CountedFromLine from "@/app/_components/CountedFrom";
 import type { StagePathway } from "@/src/lib/case-system/stage-map/stageMap";
 import { COURT_LABELS, caseTitle, type CaseRecord } from "../cases/_components/CaseHomeContext";
 import { nextCountedDate, ontarioToday, reminderLine, type CountedDateReminder } from "../../src/lib/case-workspace/upcomingDeadline";
@@ -132,6 +133,7 @@ function CaseCard({ record, highlighted, reminder }: { record: CaseRecord; highl
           }`}
         >
           {!caseGuidanceReady(record.master_result, record.court_path, record.id) && "Urgent procedural warning — previously recorded date; verify it: "}{reminderLine(reminder)}
+          <CountedFromLine found={reminder.countedFrom} />
         </p>
       ) : caseGuidanceReady(record.master_result, record.court_path, record.id) ? (
         // A day the story writes outright, not yet confirmed: the deadline it would give, as conditional (site owner, 9 Dec

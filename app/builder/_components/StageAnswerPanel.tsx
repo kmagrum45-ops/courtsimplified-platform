@@ -7,9 +7,11 @@ import { periodUnit } from "../../../src/lib/content-library/periodWords";
 import { limitationWhat } from "../../../src/lib/case-system/results/scResults";
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
 import { dayOfSlot, questionStatus, storyDayWaiting } from "../../../src/lib/case-system/caseFile/factStatus";
-import { ifRightDeadline } from "../../../src/lib/case-system/caseFile/stepDeadlines";
+import { ifRightDeadline, stepCountedFrom } from "../../../src/lib/case-system/caseFile/stepDeadlines";
 import { togetherHref } from "../../../src/lib/case-system/flow/pageAddress";
 import IfRightDeadlineLine from "../../_components/IfRightDeadline";
+import CountedFromLine from "../../_components/CountedFrom";
+import type { CountedFrom } from "../../../src/lib/case-system/caseFile/countedFrom";
 import { withTogetherLink } from "../../_components/TogetherLink";
 import { caseFileTimes, outrightStoryDay, slotText, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
 import { dayWithTime } from "../../../src/lib/case-system/caseRecord";
@@ -574,7 +576,11 @@ export function NextStepCard({
   withoutSourcesLine = false,
   sideKnown = false,
   served = null,
+  countedFrom = null,
 }: {
+  /** The story event the deadline counted from the day it happened starts from (stepDeadlines.ts stepCountedFrom; "Counted
+   *  from", site owner 16 Dec 2026), shown under that deadline. */
+  countedFrom?: CountedFrom | null;
   /** Who the papers are served on (caseFile/otherParty.ts servedPartiesOf; Part 3.3): the service lines follow it. */
   served?: ServedParties | null;
   /** The person's side is known from their own answer (the either-side step's other side's form is left out; onlyFor). */
@@ -654,6 +660,7 @@ export function NextStepCard({
         {line.statement && line.passed ? <span className="font-semibold text-[#8a1c1c]"> That date has already passed.</span> : null}
         {/* Why the two-year limit counts from the day it happened, and when it starts later (owner's sentence, 1.6). */}
         {deadline.presumption ? <>{" "}<span data-testid="next-step-presumption" className="block">{deadline.presumption}</span></> : null}
+        {deadline.presumption && countedFrom ? <CountedFromLine found={countedFrom} /> : null}
         {line.closedDay ? (
           <span data-testid="next-step-closed-day" className={`block font-semibold ${line.passed || line.closedDay.say.includes("Act ") ? "text-[#8a1c1c]" : "text-[#16302b]"}`}>
             {line.closedDay.say}
@@ -1737,6 +1744,8 @@ export default function StageAnswerPanel({
   // from a saved case's (the review of that fix found four ways), so one shared count of them could not agree. Part 2 holds
   // each story date in the case file by its moment, and then every page says its conditional.
   const ifRight = ifRightDeadline(stageId, file, dateAnswers, undefined, { words: userWords, city });
+  // The story event a counted deadline from the day it happened starts from, as the case pages give it (16 Dec 2026).
+  const countedFrom = stepCountedFrom(stageId, file, dateAnswers, { words: userWords, city });
   /** The person chooses a step: from "Where is your case?", or the card's "Open this step" (whenTimeRunsOut). */
   function chooseStep(id: string) {
     setStageId(id);
@@ -2033,6 +2042,7 @@ export default function StageAnswerPanel({
           courtCity={stageId === WRONG_PLACE_STEP ? rightCourtCityOf(file) : courtCityOf(file)}
           courtCityBelongs={stageId === WRONG_PLACE_STEP}
           served={servedPartiesOf(file)}
+          countedFrom={countedFrom}
           arrival={arrivalNoteFor(result.dateQuestions ?? [], arrivalOnly, dateAnswers, serviceCourt, serviceMethod, storyServiceMethod, {
             stageId,
             hints: storyHints,
