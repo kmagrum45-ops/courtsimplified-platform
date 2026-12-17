@@ -619,6 +619,9 @@ export const SC_SOONER_WAYS: PlainLine[] = [
   {
     say: "In person, you leave a copy with the person, if they are an individual.",
     cite: scrCite("r. 8.02 (a)", "on an individual, other than a person under disability, by leaving a copy of the document with him or her"),
+    // Shown for whom is served, like the step's own service lines (linesAbout; round of 15 Dec 2026, F1: T2's case page
+    // showed the corporation line to a person serving Grace Whitfield, a person).
+    servedIs: "person",
   },
   {
     say: "For a corporation, you leave a copy with an officer, a director or another person authorized to act for it, or with the person in charge at one of its places of business.",
@@ -626,6 +629,7 @@ export const SC_SOONER_WAYS: PlainLine[] = [
       "r. 8.02 (c)",
       "on any other corporation, by leaving a copy of the document with, (i) an officer, a director or another person authorized to act on behalf of the corporation, or (ii) a person at any place of business of the corporation who appears to be in control or management of the place of business",
     ),
+    servedIs: "company",
   },
 ];
 function scrCite(pinpoint: string, quote: string): RuleCitation {
@@ -3147,7 +3151,9 @@ export function practicalFor(
   const iso = (value?: string) => Boolean(value && isRealIsoDate(value));
   const tooClose = iso(timing.deadline) && iso(timing.today) ? tooCloseFilingLine(court, timing.today!, timing.deadline!, Boolean(timing.divisionalOnly)) : null;
   const portalLines = filingLinesFor(filingLines, toronto);
-  const mailTiming = iso(timing.serveBy) && iso(timing.today) && court === "small-claims" && step.serve === "ordinary" ? mailTimingLines(timing.today!, timing.serveBy!) : [];
+  // Through the one filter by whom is served, like the service lines above (round of 15 Dec 2026, F1): its in-person lines
+  // are for an individual or a corporation. No story words: none of these lines has an `about`.
+  const mailTiming = iso(timing.serveBy) && iso(timing.today) && court === "small-claims" && step.serve === "ordinary" ? linesAbout(mailTimingLines(timing.today!, timing.serveBy!), "", false, timing.served ?? null) : [];
   return {
     ...(step.fees.some(feeKeptForOtherSide) ? { feesWithheldForSide: true as const } : {}),
     // On a responding step, Form 13 carries r. 13 (1) (b)'s condition beside it.
