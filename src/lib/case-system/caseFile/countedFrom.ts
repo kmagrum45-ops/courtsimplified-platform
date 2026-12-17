@@ -11,11 +11,12 @@
  * When the code cross-check moved the day earlier (limitationStart.ts earlierClaimEvent), the held day is that event's, so
  * the line names it. A day the person changed to one no event holds names nothing.
  *
- * `confirmed`: the case file's "when it happened" is the person's own (slotStatus "known") and is this day.
+ * `confirmed`: the case file's "when it happened" is the person's own (confirmedOnly: not a story day still waiting for
+ * "Yes, this is right"; slotStatus "known") and is this day.
  *
  * Pure: no React, no network. States no law: the line says which of the person's own events a count starts from.
  */
-import type { CaseFile } from "./caseFile";
+import { confirmedOnly, type CaseFile } from "./caseFile";
 import { dayOfSlot, slotStatus } from "./factStatus";
 import { eventsAsLeft } from "./storyEvents";
 import { isRealIsoDate } from "../dates";
@@ -28,7 +29,9 @@ export function countedFromOf(file: CaseFile | null | undefined, day: string | n
   const onDay = eventsAsLeft(file.readEvents, file.storyEventEdits?.changed, file.storyEventEdits?.removed).filter((event) => event.date === day);
   const event = onDay.find((each) => each.claimBasis === true) ?? (onDay.length === 1 ? onDay[0] : null);
   if (!event) return null;
-  const held = file.whenHappened;
+  // The person's own, by the one rule (caseFile.ts confirmedOnly): a day page 1 kept from the story is saved as an answer but
+  // stays marked storyPending until "Yes, this is right" (live runs of #838: page 2 said it without the brackets).
+  const held = confirmedOnly(file).whenHappened;
   const confirmed = Boolean(held) && slotStatus(held) === "known" && dayOfSlot(held!) === day;
   return { day, label: event.label, confirmed };
 }

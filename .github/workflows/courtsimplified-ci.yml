@@ -36,7 +36,9 @@ jobs:
 
   typecheck-and-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 45, not 30 (16 Dec 2026): the job takes about 22 minutes; the ten-run "when it happened" check adds about 7 when
+    # the reading's files change (#837 finished in 29m22s; #838's first build was cancelled at 30 minutes).
+    timeout-minutes: 45
 
     env:
       NODE_OPTIONS: --max-old-space-size=8192

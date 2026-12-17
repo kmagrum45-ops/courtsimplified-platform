@@ -40,7 +40,9 @@ The courts are Small Claims (where the events list exists) and the person suing.
 5. the dashboard, `app/dashboard/page.tsx:140`;
 6. the Timeline's deadlines, `app/cases/_components/CaseWorkspace.tsx:1183`.
 
-### Shown: after "Yes, this is right", as a counted deadline (6)
+### Shown: after "Yes, this is right", as a counted deadline (6 places, the line on 4)
+
+Once a page: the case page shows the counted deadline in the Overview's Deadline row (3) and "Your next step"'s list (4) as well as in the next-step card (1). Live runs 49972401373 and 49972404928 found the line twice on the case page, which breaks rule (f). So the line is the card's there, and (3) and (4) do not draw it. The Forms tab's Deadline row (also CaseFilePanel) says "See your next step" instead.
 
 1. The next-step card's deadline item, `app/builder/_components/StageAnswerPanel.tsx:652` (with the presumption sentence at :656).
 2. The Case file's "Deadlines worked out from your dates", `app/cases/[id]/case-file/page.tsx:193`.

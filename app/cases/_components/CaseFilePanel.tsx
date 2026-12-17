@@ -29,7 +29,6 @@ import { storyNotesForPage } from "@/src/lib/case-system/flow/storyNotes";
 import { sameSentence, togetherBySentence } from "@/src/lib/case-system/flow/oncePerScreen";
 import { asLine } from "@/src/lib/case-system/caseFile/asLine";
 import type { CountedDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
-import CountedFromLine from "@/app/_components/CountedFrom";
 import OtherPartySuggestion, { OtherPartyAddressLine, useOtherPartyAddressSuggestion, useOtherPartySuggestion } from "@/app/_components/OtherPartySuggestion";
 
 /** A rough time the person gave for a day ("July 2026"): kept and shown, the day still to add. */
@@ -209,7 +208,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
         {deadlines.map((deadline) => (
           <div key={deadline.id} className="contents" data-testid="case-file-deadline" data-fact="deadline" data-deadline={deadline.date} data-deadline-id={deadline.id}>
             <dt className="font-semibold text-[#10231f]">Deadline</dt>
-            <dd>{deadline.what}: {formatForPerson(deadline.date)}{deadline.passed ? ". That date has already passed." : ""}{" "}{link(<Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">See your next step</Link>)}<CountedFromLine found={deadline.countedFrom} /></dd>
+            <dd>{deadline.what}: {formatForPerson(deadline.date)}{deadline.passed ? ". That date has already passed." : ""}{" "}{link(<Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">See your next step</Link>)}</dd>
           </div>
         ))}
         {storyShown.map((line) => (

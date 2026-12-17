@@ -22,8 +22,9 @@
  *      from (T1: the sale, also when the cross-check moved September 5 to it), from the events as the person left them
  *      (their words win, a removed event names nothing, two unmarked events on a day name nothing); "(from your story, not
  *      yet confirmed)" until When it happened is the person's own on that day; the approved words exactly; the "If ... is
- *      right" deadline carries it; every deadline list draws the one CountedFrom.tsx line and no file but flowCopy.ts
- *      writes the words.
+ *      right" deadline carries it; every deadline list draws the one CountedFrom.tsx line, except the two that share the
+ *      next-step card's page (the Overview's Deadline row, "Your next step"'s list: once a page), and no file but
+ *      flowCopy.ts writes the words.
  *
  * WHAT FAILURE THIS CATCHES: a deadline counted from a breakdown, a repair or a demand letter when the story's events hold
  * the earlier sale the claim is about; and the opposite error, a date moved to an event that is not part of the claim.
@@ -138,6 +139,7 @@ check("5. the approved words, unconfirmed", COUNTED_FROM("August 15, 2026", "Bou
 check("5. the approved words, after \"Yes, this is right\"", COUNTED_FROM("August 15, 2026", "Bought used Honda Civic", true) === "Counted from August 15, 2026: Bought used Honda Civic");
 const confirmedFile = { ...t1File, whenHappened: { ...t1File.whenHappened!, confirmed: true, state: "answered" as const } };
 check("5. once the person confirmed When it happened, the line says so (no brackets)", countedFromOf(confirmedFile, "2026-08-15")?.confirmed === true);
+check("5. a day page 1 saved as an answer, still marked from the story (storyPending), is not confirmed (live runs of #838, page 2)", countedFromOf({ ...t1File, whenHappened: { state: "answered" as const, value: "2026-08-15", source: { kind: "answer" as const, question: "review:case-date-act-or-omission" }, confirmed: true, storyPending: { quote: SALE } } }, "2026-08-15")?.confirmed === false);
 check("5. a confirmed When it happened on another day does not confirm this one", countedFromOf({ ...confirmedFile, whenHappened: { ...confirmedFile.whenHappened, value: "2026-08-16" } }, "2026-08-15")?.confirmed === false);
 check("5. the person's own words for the event win (page 2's Change)", countedFromOf({ ...t1File, storyEventEdits: { changed: { [storyEventKey(T1_EVENTS[0])]: { label: "Bought the Civic from Jordan" } }, removed: [] } }, "2026-08-15")?.label === "Bought the Civic from Jordan");
 check("5. an event the person removed names nothing", countedFromOf({ ...t1File, storyEventEdits: { changed: {}, removed: [storyEventKey(T1_EVENTS[0])] } }, "2026-08-15") === null);
@@ -157,9 +159,14 @@ const labelUses = deadlineOwner.split("\n").filter((line) => /caseCountedFromOf\
 check("5. stepDeadlines.ts reaches the shown file only for the label (caseCountedFromOf, setting countedFrom), never to count",
   !/flowCaseFile|shownCaseFileOfMaster/.test(deadlineOwner) && labelUses.length >= 2 && labelUses.every((line) => /countedFrom: caseCountedFromOf\(|withCountedFrom\(.*caseCountedFromOf\(/.test(line)), labelUses.join(" | "));
 // Every page that shows a deadline counted from the day it happened draws the one line; none words it itself.
-const RENDERERS = ["app/_components/IfRightDeadline.tsx", "app/builder/_components/StageAnswerPanel.tsx", "app/cases/[id]/case-file/page.tsx", "app/cases/_components/CaseFilePanel.tsx", "app/_components/UpcomingDeadlines.tsx", "app/cases/_components/CaseWorkspace.tsx", "app/dashboard/page.tsx"];
+const RENDERERS = ["app/_components/IfRightDeadline.tsx", "app/builder/_components/StageAnswerPanel.tsx", "app/cases/[id]/case-file/page.tsx", "app/cases/_components/CaseWorkspace.tsx", "app/dashboard/page.tsx"];
 const missing = RENDERERS.filter((file) => !/<CountedFromLine found=\{/.test(readFileSync(file, "utf8")));
 check("5. every deadline list draws the one Counted from line (CountedFrom.tsx)", missing.length === 0, missing.join(", "));
+// Once a page: the case page shows the counted deadline in the Overview's Deadline row and "Your next step"'s list as well
+// as in the next-step card, so the line is the card's there (live runs 49972401373 and 49972404928 of #838: rule (f), the
+// same sentence twice on the case page). Those two lists never draw it.
+const samePage = ["app/cases/_components/CaseFilePanel.tsx", "app/_components/UpcomingDeadlines.tsx"].filter((file) => /CountedFromLine|countedFrom/.test(readFileSync(file, "utf8")));
+check("5. the lists that share the next-step card's page leave the line to the card (once a page, rule (f))", samePage.length === 0, samePage.join(", "));
 // Code only: a doc comment may quote the words.
 const codeOnly = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
 function buildsTheWords(dir: string): string[] {
