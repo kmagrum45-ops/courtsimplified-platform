@@ -41,11 +41,15 @@ export const storyAnswerKey = (fact: StatedFact | string): string =>
 /** The kind question's key. */
 export const KIND_QUESTION = "sc-orient-dispute-category";
 
-/** The one Small Claims kind the reading names (on the site's list); null when it names none or several. */
-export function onlyKindRead(record: CaseFile | null | undefined): string | null {
+/**
+ * The Small Claims kind the reading holds: the first it names on the site's list (it names them best first, kindChoices),
+ * null when it names none. Held "from your story, not yet confirmed"; the person confirms or changes it (s. 4). Site
+ * owner's round of 15 Dec 2026, E6: both tests listed the right kind first but made the person click it. Until then only a
+ * single kind was held, because a reading of story 13 put a wrong kind first (run 48231823936); the owner chose the offer.
+ */
+export function kindRead(record: CaseFile | null | undefined): string | null {
   const known = new Set(smallClaimsKinds().map((kind) => kind.id));
-  const fit = [...new Set((record?.kindsThatFit ?? []).filter((id) => known.has(id)))];
-  return fit.length === 1 ? fit[0] : null;
+  return (record?.kindsThatFit ?? []).find((id) => known.has(id)) ?? null;
 }
 
 /**
@@ -60,7 +64,7 @@ export function storyAnswers(record: CaseFile | null | undefined, held: Readonly
     const key = storyAnswerKey(item.field);
     if (held[key] === undefined) out[key] = item.value;
   }
-  const kind = onlyKindRead(record);
+  const kind = kindRead(record);
   const kindHeld = ["known", "settled"].includes(slotStatus(record.claimKind));
   if (kind && !kindHeld && held[KIND_QUESTION] === undefined) out[KIND_QUESTION] = kind;
   // The contractor told first (site owner's decision, 2 Dec 2026, "hold it from the story"): when the story says the person

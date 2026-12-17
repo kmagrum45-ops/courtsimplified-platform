@@ -384,15 +384,18 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("14. a figure the story gives is the reading's to understand (32 tiles as an amount is the reading's call, confirmed by the person)", noMoney.kept.length === 1);
   const notGiven = checkedStated([{ fact: "amount", value: "$320", quote: "we finished the 32 tiles on the floor" }], "we finished the 32 tiles on the floor and left.");
   check("14. a figure the story never gives, nor follows from its figures, is never an amount", notGiven.kept.length === 0);
-  // The kind: written only when the reading names exactly one; several wait for the person (full run 48231823936 on #713:
-  // taking the first of several made story 13 WRONG; two readings each of stories 13 and 15, 9 Dec 2026, showed no order
-  // rule right for both). Real kinds on the site's list, so the check cannot pass by a kind being filtered out.
+  // The kind: the reading's first kind on the site's list is written, "from your story, not yet confirmed" (site owner's
+  // round of 15 Dec 2026, E6; until then only a single kind was, because run 48231823936 on #713 had story 13's first kind
+  // wrong). Real kinds on the site's list, so the check cannot pass by a kind being filtered out.
   const kindRecord = (kinds: string[]) => {
     const sections = { story: { text: B0 }, home: { readFrom: B0, understood: { understanding: { stated: [], missing: [], kinds } } } };
     return withStoryStated(caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000617", courtPath: "small-claims", revision: "r", sections } as unknown as Checkpoint), { story: B0, reading: readingOfSections(sections, B0), signedIn: true });
   };
   const several = storyAnswers(kindRecord(["sc-claim-unpaid-debt-services", "sc-claim-business-to-business-invoice"]));
-  check("14. a reading naming several kinds writes none: page 1 asks, with the reading's kinds offered first", several["sc-orient-dispute-category"] === undefined, JSON.stringify(several));
+  check("14. a reading naming several kinds writes its first (its best fit), for the person to confirm", several["sc-orient-dispute-category"] === "sc-claim-unpaid-debt-services", JSON.stringify(several));
+  const unknownFirst = storyAnswers(kindRecord(["no-such-kind", "sc-claim-business-to-business-invoice"]));
+  check("14. a kind not on the site's list is passed over: the first one on the list is written", unknownFirst["sc-orient-dispute-category"] === "sc-claim-business-to-business-invoice", JSON.stringify(unknownFirst));
+  check("14. a reading naming no kind writes none: page 1 asks", storyAnswers(kindRecord([]))["sc-orient-dispute-category"] === undefined);
   const one = storyAnswers(kindRecord(["sc-claim-homeowner-wont-pay-contractor"]));
   check("14. a reading naming one kind writes it", one["sc-orient-dispute-category"] === "sc-claim-homeowner-wont-pay-contractor", JSON.stringify(one));
 
