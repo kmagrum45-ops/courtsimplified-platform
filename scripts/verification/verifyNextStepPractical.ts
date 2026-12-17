@@ -1340,6 +1340,10 @@ console.log("\n11. An employer named only vaguely: the garnishee and the examina
   check("F5: a step that lists the $228 shows the $108 and folds the $228 under other fees", listed.length > 0 && misplaced.length === 0, `${listed.length} steps; misplaced: ${misplaced.join(", ")}`);
   const card = readFileSync(path.join(ROOT, "app", "_components", "NextStepPractical.tsx"), "utf8");
   check("F5: the card draws other fees folded, under CARD_TEXT.otherFees", /<details[^>]*next-step-other-fees/.test(card) && /\{CARD_TEXT\.otherFees\}/.test(card) && CARD_TEXT.otherFees === "Other fees");
+  // The folded fee is not the step's own: marked fee-other, never data-fact="fee", which the Case file and the agreement
+  // between pages read as the step's own fees (live runs 50069598694 and 50069618592: "the Case file lists 1 fee line(s),
+  // the case page 2").
+  check("F5: an other fee is marked fee-other, never as the step's own fee", /view\.otherFees\.map\(\(fee\) => \(\s*<li key=\{fee\.id\} \{\.\.\.mark\("fee-other"\)\}/.test(card));
 }
 
 console.log(failures ? `\n${failures} check(s) FAILED.` : "\nAll checks passed.");

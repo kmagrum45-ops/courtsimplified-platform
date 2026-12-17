@@ -31,7 +31,7 @@ screen that draws the step's fees draws `otherFees` under "Other fees". No fee i
 
 ### Shown (3)
 
-- `app/_components/NextStepPractical.tsx:194` the step card's "What it costs" (page 2, the Overview, the Forms tab, the
+- `app/_components/NextStepPractical.tsx:196` the step card's "What it costs" (page 2, the Overview, the Forms tab, the
   own-claim card): the folded "Other fees" under the fees.
 - `app/cases/[id]/case-file/page.tsx:93` the Case file's fee list (the printed summary, D2 part 2: "a short line from the same owner"): it reads `fees`, so it now lists only the step's own fees. Code unchanged.
 - `src/lib/case-system/caseFile/aiContext/fee.ts:18` what the AI is told the step costs: both lists, the other fees
