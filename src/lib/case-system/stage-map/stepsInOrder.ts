@@ -19,8 +19,53 @@ import { stepWordsWithoutDates } from "./timeRanOut";
 /** How many steps ahead the ordinary course is followed. */
 export const MAX_AHEAD = 12;
 
-/** `openEnded`: the list stops before a final step, because what comes next depends on what happens in the case. */
-export type StepsInOrder = { before: string[]; current: string; after: string[]; openEnded: boolean };
+/** How many steps ahead are shown as what usually comes next; the rest fold (round of 15 Dec 2026, F6). */
+export const SOON_AHEAD = 2;
+
+/**
+ * The map's judgment and enforcement steps (round of 15 Dec 2026, F6: "judgment and enforcement steps fold ('Later
+ * steps') so a person being sued isn't shown 'Judgment being enforced against the debtor' as what comes next"). Each is a
+ * step after a judgment or order is made: the judgment itself, its enforcement, and an appeal from it. Steps that only
+ * lead towards one (noted in default, no judgment yet; a motion for summary judgment) are not here (test:steps-in-order
+ * reads every step whose title names a judgment, enforcement, garnishment or a debtor, and NOT_JUDGMENT_STEPS).
+ */
+export const JUDGMENT_AND_ENFORCEMENT: readonly string[] = [
+  "plaintiff:assessment-of-damages-needed",
+  "plaintiff:default-judgment-signed",
+  "plaintiff:judgment-in-my-favour-unpaid",
+  "plaintiff:debtor-examination",
+  "defendant:default-judgment-against-me",
+  "defendant:judgment-against-me",
+  "defendant:judgment-being-enforced",
+  "civil:plaintiff:judgment-unpaid",
+  "civil:defendant:default-judgment-against-me",
+  "civil:defendant:judgment-being-enforced",
+  "civil:both:judgment-given",
+  "civil:both:appeal-in-progress",
+  "family:both:served-with-notice-of-default-hearing",
+  "family:both:served-with-notice-of-garnishment",
+  "family:both:served-with-request-for-financial-statement",
+  "family:both:served-with-financial-examination-appointment",
+  "family:both:served-with-notice-of-appeal",
+];
+
+/** Steps whose title names a judgment, enforcement, garnishment or a debtor that are not a judgment or enforcement step, each
+ *  with its reason (read by test:steps-in-order, so a new judgment step is placed on purpose, never by accident). */
+export const NOT_JUDGMENT_STEPS: Readonly<Record<string, string>> = {
+  "plaintiff:defendant-noted-in-default": "noted in default: no judgment yet",
+  "defendant:noted-in-default": "noted in default: no judgment yet",
+  "civil:plaintiff:defendant-noted-in-default": "noted in default: no judgment yet",
+  "civil:defendant:noted-in-default": "noted in default: no judgment yet",
+  "civil:both:summary-judgment-motion": "a motion before any judgment",
+  "family:both:responding-to-summary-judgment": "a motion before any judgment",
+};
+
+/**
+ * `openEnded`: the list stops before a final step, because what comes next depends on what happens in the case.
+ * `after` is the whole ordinary course ahead; `soon` is what is shown as usually coming next (at most SOON_AHEAD steps,
+ * stopping before the first judgment or enforcement step unless the person's own step is one), `later` the rest, folded.
+ */
+export type StepsInOrder = { before: string[]; current: string; after: string[]; soon: string[]; later: string[]; openEnded: boolean };
 
 const courtOf = (id: string) => (id.startsWith("civil:") ? "civil" : id.startsWith("family:") ? "family" : "small-claims");
 const sideOf = (id: string) => ALL_STAGES.find((stage) => stage.id === id)?.side ?? "both";
@@ -62,6 +107,20 @@ const RESPONDING_SIDES = ["defendant", "respondent"];
  *     comes next depends on the case (`openEnded`).
  */
 export function stepsInOrder(stepId: string | null | undefined, responding: boolean): StepsInOrder | null {
+  const order = ordinaryOrder(stepId, responding);
+  return order ? { ...order, ...soonAndLater(order.current, order.after) } : null;
+}
+
+/** What is shown as usually coming next, and the rest (F6): at most SOON_AHEAD steps, stopping before the first judgment or
+ *  enforcement step, unless the person's own step is one (then what follows it is what comes next for them). */
+function soonAndLater(current: string, after: string[]): { soon: string[]; later: string[] } {
+  const atJudgment = JUDGMENT_AND_ENFORCEMENT.includes(current);
+  const stop = after.findIndex((id, index) => index >= SOON_AHEAD || (!atJudgment && JUDGMENT_AND_ENFORCEMENT.includes(id)));
+  const cut = stop < 0 ? after.length : stop;
+  return { soon: after.slice(0, cut), later: after.slice(cut) };
+}
+
+function ordinaryOrder(stepId: string | null | undefined, responding: boolean): Omit<StepsInOrder, "soon" | "later"> | null {
   if (!stepId || !ALL_STAGES.some((stage) => stage.id === stepId)) return null;
   const court = courtOf(stepId);
   const line = mainLine(court, responding);

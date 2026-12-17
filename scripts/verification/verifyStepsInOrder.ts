@@ -12,6 +12,10 @@
  *   5. where the map names the ordinary next step from a step (USUAL_NEXT), it comes first after it (unless it is behind the
  *      person or the other side's);
  *   6. the list ends at a final step of the map, or says it is open-ended;
+ *   7. (F6, round of 15 Dec 2026) what is shown as usually coming next is at most SOON_AHEAD steps and never a judgment or
+ *      enforcement step unless the person's own step is one; the rest fold as "Later steps", nothing dropped; every step
+ *      whose title names a judgment, enforcement, garnishment or a debtor is placed on purpose (JUDGMENT_AND_ENFORCEMENT or
+ *      NOT_JUDGMENT_STEPS with a reason);
  * and, reading the source: the Forms tab draws the order from stepsInOrder and each step's forms from practicalFor, other
  * steps' forms carry data-other-step (never data-fact), and the person's own step keeps the section the acceptance harness
  * reads (forms-for-next-step).
@@ -23,7 +27,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { ALL_STAGES } from "../../src/lib/case-system/stage-map/stageMap";
 import { FINAL_STEPS, USUAL_NEXT, movesFrom } from "../../src/lib/case-system/stage-map/stageSequence";
-import { mainLine, stepsInOrder } from "../../src/lib/case-system/stage-map/stepsInOrder";
+import { JUDGMENT_AND_ENFORCEMENT, NOT_JUDGMENT_STEPS, SOON_AHEAD, mainLine, stepsInOrder } from "../../src/lib/case-system/stage-map/stepsInOrder";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
@@ -78,6 +82,28 @@ check("other steps' forms carry data-other-step, never data-fact (the agreement 
 check("the person's own step keeps the section the acceptance harness reads (forms-for-next-step)", /data-testid="forms-for-next-step"/.test(tab));
 check("the Forms tab writes no step id of its own (the order is the map's)", !/"(before-filing|plaintiff|defendant|both|civil|family):[a-z-]+"/.test(tab));
 check("every step's form is drawn with the one row (StepFormRow), on the card and the steps in order", /<StepFormRow\b/.test(tab) && /<StepFormRow\b/.test(read("app/_components/NextStepPractical.tsx")));
+
+// 7. What usually comes next, and what folds (round of 15 Dec 2026, F6): "show the next one or two steps; judgment and
+// enforcement steps fold ('Later steps') so a person being sued isn't shown 'Judgment being enforced against the debtor'
+// as what comes next".
+const later = { split: [] as string[], many: [] as string[], judgment: [] as string[] };
+for (const { id, responding } of views) {
+  const order = stepsInOrder(id, responding);
+  if (!order) continue;
+  const label = `${id} (${responding ? "responding" : "starting"})`;
+  if (JSON.stringify([...order.soon, ...order.later]) !== JSON.stringify(order.after)) later.split.push(label);
+  if (order.soon.length > SOON_AHEAD) later.many.push(`${label}: ${order.soon.length}`);
+  if (!JUDGMENT_AND_ENFORCEMENT.includes(id) && order.soon.some((step) => JUDGMENT_AND_ENFORCEMENT.includes(step))) later.judgment.push(`${label}: ${order.soon.join(" > ")}`);
+}
+check("what usually comes next and the later steps are the steps after, in order, nothing dropped or added", later.split.length === 0, later.split.join("; "));
+check(`at most ${SOON_AHEAD} steps are shown as usually coming next`, later.many.length === 0, later.many.join("; "));
+check("no judgment or enforcement step is shown as usually coming next, unless the person's own step is one", later.judgment.length === 0, later.judgment.join("; "));
+const t2Like = stepsInOrder("defendant:trial-date-set", true);
+check("the person sued at trial: neither the judgment nor its enforcement is what comes next; both are in the later steps (T2's case)", Boolean(t2Like && !t2Like.soon.some((step) => /judgment/.test(step)) && t2Like.later.includes("defendant:judgment-being-enforced")), JSON.stringify(t2Like));
+const unknownSet = [...JUDGMENT_AND_ENFORCEMENT, ...Object.keys(NOT_JUDGMENT_STEPS)].filter((step) => !ALL_STAGES.some((stage) => stage.id === step));
+const unplaced = ALL_STAGES.filter((stage) => /judgment|enforc|garnish|debtor/i.test(stage.title) && !JUDGMENT_AND_ENFORCEMENT.includes(stage.id) && !(stage.id in NOT_JUDGMENT_STEPS)).map((stage) => `${stage.id} (${stage.title})`);
+check("every step whose title names a judgment, enforcement, garnishment or a debtor is a judgment or enforcement step or declared not one, with its reason; every one named is a step of the map", unplaced.length === 0 && unknownSet.length === 0, [...unplaced, ...unknownSet].join("; "));
+check("the Forms tab draws what usually comes next under its heading and folds the later steps", /order\.soon\.map\(/.test(tab) && /<details data-testid="forms-steps-later">[\s\S]*FORMS_STEPS\.later[\s\S]*order\.later\.map\(/.test(tab) && !/order\.after\.map\(/.test(tab));
 
 console.log(failed ? `\n${failed} check(s) FAILED.` : "\nAll steps-in-order checks passed.");
 process.exit(failed ? 1 : 0);
