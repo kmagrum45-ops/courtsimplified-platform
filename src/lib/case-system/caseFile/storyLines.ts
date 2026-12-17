@@ -132,18 +132,28 @@ export function heldExtraLines(file: CaseFile): HeldExtraLine[] {
     const pending = file.storyPendingAnswers?.[extraAnswerId(fact)];
     return [{ fact, label: extraLabelOf(file, fact), value, ...(joined ? { joinedTo: joined } : {}), ...(source ? { source } : {}), ...(pending ? { pending } : {}) }];
   });
+  // The Questions page's answers with no slot of their own, from the one reader the review uses too (flowAnswers.ts;
+  // site owner, 29 Nov 2026, finding A: typed there and shown nowhere).
+  const answers = flowAnswerLines(file).map((line): HeldExtraLine => ({ fact: line.fact, label: line.label, value: line.words, ...(file.storyPendingAnswers?.[line.fact] ? { pending: file.storyPendingAnswers[line.fact] } : {}) }));
+  return [...extras, ...ownPartyLines(file), ...answers];
+}
+
+/**
+ * The person's own lines, as the Parties step holds them: their name first (a person's name, or a company's), then their
+ * details (street, city, province, postal code, phone, email), each held one on its own line. The one place they are built:
+ * the case page (heldExtraLines) and page 2 (CaseTogether.tsx; round of 15 Dec 2026, E5: "shows both parties' names and
+ * addresses (the person's own were missing in T1)"). `nameAlways`: the name line even when none is held, with `value` ""
+ * (page 2 names both parties, saying "Not known yet" for the person's own).
+ */
+export function ownPartyLines(file: CaseFile, { nameAlways = false }: { nameAlways?: boolean } = {}): HeldExtraLine[] {
   const you = file.parties.list.find((party) => party.you);
-  // The person's own name first, as the Parties step holds it (a person's name, or a company's), then their details.
   const ownName = you ? partyName(you) : "";
-  const named: HeldExtraLine[] = ownName ? [{ fact: "you:name", label: OWN_NAME_LABEL, value: ownName }] : [];
+  const named: HeldExtraLine[] = ownName || nameAlways ? [{ fact: "you:name", label: OWN_NAME_LABEL, value: ownName }] : [];
   const own = (Object.keys(OWN_DETAIL_LABELS) as (keyof typeof OWN_DETAIL_LABELS)[]).flatMap((detail): HeldExtraLine[] => {
     const value = you?.details[detail]?.trim();
     return value ? [{ fact: `you:${detail}`, label: OWN_DETAIL_LABELS[detail], value }] : [];
   });
-  // The Questions page's answers with no slot of their own, from the one reader the review uses too (flowAnswers.ts;
-  // site owner, 29 Nov 2026, finding A: typed there and shown nowhere).
-  const answers = flowAnswerLines(file).map((line): HeldExtraLine => ({ fact: line.fact, label: line.label, value: line.words, ...(file.storyPendingAnswers?.[line.fact] ? { pending: file.storyPendingAnswers[line.fact] } : {}) }));
-  return [...extras, ...named, ...own, ...answers];
+  return [...named, ...own];
 }
 
 /**
