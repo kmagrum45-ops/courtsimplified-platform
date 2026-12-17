@@ -128,7 +128,26 @@ const OPENS_WITH_YES_NO = /^\s*(yes|no)\s*[.,!;:—-]\s*\S/i;
 
 export const PLAIN_YES_NO = /^\s*(yes|no)\s*[.!]?\s*$/i;
 
-/** Places a name is never: Canada's provinces and territories and largest cities, and every Ontario courthouse's city. */
+/** Ontario's largest cities and parts of them, and every Ontario courthouse's city: the one list of Ontario places. */
+const ONTARIO_CITIES = new Set(
+  [
+    "Toronto", "Ottawa", "Mississauga", "Brampton", "Hamilton", "London", "Markham", "Vaughan", "Kitchener", "Windsor",
+    "Richmond Hill", "Oakville", "Burlington", "Oshawa", "Barrie", "St. Catharines", "Cambridge", "Kingston", "Guelph",
+    "Waterloo", "Whitby", "Ajax", "Pickering", "Milton", "Niagara Falls", "Thunder Bay", "Sudbury", "Peterborough", "Belleville",
+    "Kanata", "Nepean", "Orleans", "Scarborough", "Etobicoke", "North York",
+    ...(ocj as { courthouses: { city: string }[] }).courthouses.map((house) => house.city),
+  ].map((place) => place.toLowerCase()),
+);
+/**
+ * Whether a city is an Ontario city on the site's list ("Hamilton", "London"; "Hamilton, ON" too): the province the story
+ * does not write is offered as Ontario (parties.ts storyPartyOffers; round of 15 Dec 2026, E6), never filled without a Yes.
+ */
+export function isOntarioCity(value: string): boolean {
+  const city = value.trim().replace(/[.]+$/, "").replace(/\s*,?\s+(?:on|ont\.?|ontario)$/i, "").trim().toLowerCase();
+  return Boolean(city) && ONTARIO_CITIES.has(city);
+}
+
+/** Places a name is never: Canada's provinces and territories and largest cities, and every Ontario place above. */
 const PLACES = new Set(
   [
     "Ontario", "Quebec", "Québec", "British Columbia", "Alberta", "Saskatchewan", "Manitoba", "New Brunswick", "Nova Scotia",
@@ -136,12 +155,7 @@ const PLACES = new Set(
     "Montreal", "Montréal", "Gatineau", "Quebec City", "Laval", "Longueuil", "Sherbrooke", "Vancouver", "Surrey", "Burnaby",
     "Victoria", "Calgary", "Edmonton", "Winnipeg", "Regina", "Saskatoon", "Halifax", "Moncton", "Fredericton", "Saint John",
     "Charlottetown", "St. John's", "Whitehorse", "Yellowknife", "Iqaluit",
-    "Toronto", "Ottawa", "Mississauga", "Brampton", "Hamilton", "London", "Markham", "Vaughan", "Kitchener", "Windsor",
-    "Richmond Hill", "Oakville", "Burlington", "Oshawa", "Barrie", "St. Catharines", "Cambridge", "Kingston", "Guelph",
-    "Waterloo", "Whitby", "Ajax", "Pickering", "Milton", "Niagara Falls", "Thunder Bay", "Sudbury", "Peterborough", "Belleville",
-    "Kanata", "Nepean", "Orleans", "Scarborough", "Etobicoke", "North York",
-    ...(ocj as { courthouses: { city: string }[] }).courthouses.map((house) => house.city),
-  ].map((place) => place.toLowerCase()),
+  ].map((place) => place.toLowerCase()).concat([...ONTARIO_CITIES]),
 );
 
 /** Whether some words are a place, as a whole ("Gatineau", "Gatineau, QC", "Ottawa ON"). */
