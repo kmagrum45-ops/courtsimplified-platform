@@ -184,6 +184,33 @@ const FEE_LIST: Fee[] = [
 export const FEES: Record<string, Fee> = Object.fromEntries(FEE_LIST.map((fee) => [fee.id, fee]));
 
 /**
+ * The step's words without a sentence that only restates the card's fees and names one folded under "Other fees" (round of
+ * 15 Dec 2026, F5: "show the $108; the $228 ... folds under 'Other fees'"). The card is the one owner of the fee, so where
+ * it is shown, the published "The fee is $108, or $228 if you have already filed 10 or more claims at that court office
+ * this calendar year." is left out (live run 50071214410: T1's card lead and full answer still said the $228 openly). A
+ * sentence with any amount the card does not list, or with no folded fee, keeps every word; no sentence is reworded.
+ */
+export function withoutFoldedFeeSentences(text: string, stepId: string | null | undefined): string {
+  const ids = (stepId && STEP_PRACTICAL[stepId]?.fees) || [];
+  const listed = ids.map((id) => FEES[id]).filter(Boolean);
+  const folded = new Set(listed.filter((fee) => fee.other).map((fee) => fee.amount));
+  if (!folded.size || !text) return text;
+  const amounts = new Set(listed.map((fee) => fee.amount));
+  const restatesFolded = (sentence: string) => {
+    const said = [...sentence.matchAll(/\$(\d[\d,]*)(?:\.\d+)?/g)].map((match) => Number(match[1].replace(/,/g, "")));
+    return said.some((amount) => folded.has(amount)) && said.every((amount) => amounts.has(amount));
+  };
+  return text
+    .split(/\n\s*\n/)
+    .map((paragraph) => {
+      const kept = sharedSentences(paragraph);
+      return kept.some(restatesFolded) ? kept.filter((sentence) => !restatesFolded(sentence)).join(" ") : paragraph;
+    })
+    .filter((paragraph) => paragraph.trim())
+    .join("\n\n");
+}
+
+/**
  * FEES AS OF A DATE (site owner, 2 Dec 2026: "Court fees change on January 1, 2027 ... show 'fees as of [date]' on page
  * 2"). The fee list is checked against its saved regulation (each fee's quote, test:next-step-practical; the saved date,
  * SOURCE_SAVED_ON, is the manifest's), so the fees shown are as of the oldest saved date among their sources. Null when a
