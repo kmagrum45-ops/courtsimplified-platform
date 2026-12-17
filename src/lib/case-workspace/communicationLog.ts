@@ -70,6 +70,8 @@ export type CommunicationRow = {
   method: CommunicationMethod;
   summary: string;
   documentId: string | null;
+  /** The attached document's name (the person's label, or the file's name), read by the route; null with none. */
+  documentName?: string | null;
 };
 
 export type CommunicationEntry = CommunicationRow & {
@@ -78,6 +80,8 @@ export type CommunicationEntry = CommunicationRow & {
   displayDate: string;
   /** Null where a document is attached. The only sentence about its absence. */
   noDocumentNote: string | null;
+  /** "Document: <its name>" where one is attached, else null (round of 15 Dec 2026, G5: the attached document shows). */
+  documentLine: string | null;
 };
 
 export function methodLabel(method: CommunicationMethod): string {
@@ -93,6 +97,9 @@ export function methodLabel(method: CommunicationMethod): string {
  * wording is not the shield.
  */
 export const NO_DOCUMENT_NOTE = "No document recorded for this.";
+
+/** The one line naming an entry's attached document (round of 15 Dec 2026, G5). */
+export const ATTACHED_DOCUMENT_LINE = (name: string): string => `Document: ${name}`;
 
 export function toEntry(row: CommunicationRow): CommunicationEntry {
   const verb = row.direction === "sent" ? "Sent" : "Received";
@@ -115,6 +122,7 @@ export function toEntry(row: CommunicationRow): CommunicationEntry {
     headline,
     displayDate: formatForPerson(row.occurredOn, "day"),
     noDocumentNote: row.documentId === null ? NO_DOCUMENT_NOTE : null,
+    documentLine: row.documentId !== null && row.documentName?.trim() ? ATTACHED_DOCUMENT_LINE(row.documentName.trim()) : null,
   };
 }
 

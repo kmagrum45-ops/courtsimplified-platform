@@ -239,6 +239,7 @@ export default function CaseFileSection() {
               ) : (
                 <li key={step.entry.id} data-testid="case-file-communication">
                   <strong>{communicationWhen(step.entry)}</strong>: {step.entry.headline} — {step.entry.summary}
+                  {step.entry.documentLine ? <span data-testid="communication-entry-document"> ({step.entry.documentLine})</span> : null}
                 </li>
               ))}
             </ul>

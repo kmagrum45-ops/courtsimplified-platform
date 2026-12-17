@@ -15,6 +15,8 @@
  *   5. recordedSteps, the one order of events and log entries: by the day each happened, newest first, undated last, ties
  *      in the order given (the events route returns rows newest SAVED first; #829 listed T1's September 21 entry below
  *      August 15). Both screens list through it.
+ *   6. The attached document shows on the saved entry (G5): toEntry's one line, "Document: <its name>", on the
+ *      Documents tab's log, the Timeline and the Case file; the route names the document from the person's own rows.
  *
  * WHAT FAILURE THIS CATCHES: a log entry recorded and then missing from the Timeline, the Chronology, the Affidavit outline
  * or the Case file; a screen that words an entry's day or time its own way; the log's name copied into a screen; a log
@@ -76,6 +78,20 @@ const order = recordedSteps(EVENTS, eventDayOf, LOGGED).map((step) => (step.kind
 check("5. events and log entries in one list, newest day first, undated last", JSON.stringify(order) === JSON.stringify(["dec01", "sept21", "sept20", "aug15", "undated"]), JSON.stringify(order));
 check("5. an event's day is its normalized date or month", eventDayOf({ occurred_at_normalized: "2026-09" }) === "2026-09" && eventDayOf({ occurred_at_normalized: "September" }) === null);
 check("5. both screens list events and log entries through recordedSteps", [timelineTab, caseFile].every((code) => /recordedSteps\(events( \?\? \[\])?, eventDayOf, communications\)/.test(code)) && ![timelineTab, caseFile].some((code) => /communications\.map\(/.test(code)));
+
+// 6. The attached document shows on the saved entry (round of 15 Dec 2026, G5: "the attached document shows on the saved
+// entry"). One line, written once (toEntry), on every screen that shows an entry.
+const ATTACHED = buildCommunicationLog([
+  { id: "with", occurredOn: "2026-09-21", occurredAtTime: null, direction: "sent", otherParty: "TEST Jordan Pell", method: "email", summary: "I sent the invoice.", documentId: "d1", documentName: "Mechanic's invoice" },
+  { id: "without", occurredOn: "2026-09-22", occurredAtTime: null, direction: "received", otherParty: null, method: "phone", summary: "They called.", documentId: null },
+]).entries;
+const withDocument = ATTACHED.find((entry) => entry.id === "with")!;
+const withoutDocument = ATTACHED.find((entry) => entry.id === "without")!;
+check("6. an entry with a document names it, and has no 'no document' note", withDocument.documentLine === "Document: Mechanic's invoice" && withDocument.noDocumentNote === null, JSON.stringify(withDocument));
+check("6. an entry with none has the note and no document line", withoutDocument.documentLine === null && withoutDocument.noDocumentNote !== null);
+check("6. every screen that shows an entry draws its document line", [/entry\.documentLine/.test(workspace), /entry\.documentLine/.test(timelineTab), /step\.entry\.documentLine/.test(caseFile)].every(Boolean));
+const route = read("app/api/workspace/organisation/route.ts");
+check("6. the route names each attached document from the person's own rows", /documentName: row\.document_id \? names\.get\(row\.document_id\)/.test(route) && /\.from\("workspace_documents"\)\s*\.select\("id,user_label,original_name"\)\s*\.eq\("user_id", user\.id\)/.test(route));
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\nAll communication log checks passed.");

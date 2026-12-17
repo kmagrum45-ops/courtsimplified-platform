@@ -168,6 +168,8 @@ type CommunicationEntry = {
   displayDate: string;
   summary: string;
   noDocumentNote: string | null;
+  /** "Document: <its name>" where one is attached (communicationLog.ts toEntry; G5). */
+  documentLine: string | null;
 };
 
 type ExhibitIndexEntry = {
@@ -1415,6 +1417,7 @@ function CommunicationsView({
             <p className="text-xs text-[#6b8078]">{entry.displayDate}</p>
             <p className="text-sm font-medium">{entry.headline}</p>
             <p className="text-sm">{entry.summary}</p>
+            {entry.documentLine ? <p data-testid="communication-entry-document" className="mt-1 text-sm text-[#16302b]">{entry.documentLine}</p> : null}
             {entry.noDocumentNote ? (
               <p className="mt-1 text-xs text-[#6b8078]">{entry.noDocumentNote}</p>
             ) : null}
