@@ -101,8 +101,17 @@ export function fallbackNames(text: string): string[] {
     keep();
   }
   for (const name of singleNames(text)) found.add(name);
+  // A business name ending in an abbreviation keeps its period where the text writes one (round of 15 Dec 2026, E3: T2's
+  // "Stoneline Concrete Ltd." went to the model as "[name 1]." and came back as "Stoneline Concrete Ltd"). Longest first,
+  // so the name with its period is labelled before the name without it, and each comes back as written.
+  for (const name of [...found]) {
+    if (ABBREVIATED_ENDING.test(name) && new RegExp(`(?<![\\p{L}\\p{N}])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\.`, "u").test(text)) found.add(`${name}.`);
+  }
   return [...found].sort((a, b) => b.length - a.length);
 }
+
+/** A business name's ending written with a period ("Ltd.", "Inc.", "Corp.", "Co.", "Ltée."). */
+const ABBREVIATED_ENDING = /\s(?:Ltd|Inc|Corp|Co|Ltée|Ltee|Bros|Mfg|Intl)$/u;
 
 /** A capitalised word anywhere: an upper-case letter then lower-case letters (apostrophes and hyphens inside). */
 const ONE_WORD = new RegExp(`(?<![\\p{L}\\p{N}'’])${WORD}(?![\\p{L}\\p{N}])`, "gu");
