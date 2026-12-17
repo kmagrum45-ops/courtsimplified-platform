@@ -524,6 +524,7 @@ export default function CaseTimeline({
                   <p className="text-sm text-[#4f685f]">{communicationWhen(entry)}</p>
                 </div>
                 <p className="mt-2 text-sm text-[#4f685f]">{entry.summary}</p>
+                {entry.documentLine ? <p data-testid="communication-entry-document" className="mt-1 text-sm text-[#16302b]">{entry.documentLine}</p> : null}
                 <p className="mt-2 text-xs text-[#4f685f]">{COMMUNICATION_LOG_NAME}</p>
               </li>
             ); })())}

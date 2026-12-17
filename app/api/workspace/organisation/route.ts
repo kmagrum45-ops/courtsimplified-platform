@@ -504,6 +504,19 @@ async function getOrganisation(req: NextRequest) {
         return refuse(500, "CourtSimplified could not load the communication log.");
       }
 
+      // The attached documents' names, the person's own rows only, so each entry can name its document (G5).
+      const attachedIds = [...new Set((rows ?? []).map((row) => row.document_id).filter((id): id is string => typeof id === "string"))];
+      const names = new Map<string, string>();
+      if (attachedIds.length) {
+        const { data: attached } = await supabase
+          .from("workspace_documents")
+          .select("id,user_label,original_name")
+          .eq("user_id", user.id)
+          .eq("case_id", caseId)
+          .in("id", attachedIds);
+        for (const document of attached ?? []) names.set(document.id, document.user_label?.trim() || document.original_name);
+      }
+
       const log = buildCommunicationLog(
         (rows ?? []).map(
           (row): CommunicationRow => ({
@@ -515,6 +528,7 @@ async function getOrganisation(req: NextRequest) {
             method: row.method,
             summary: row.summary,
             documentId: row.document_id,
+            documentName: row.document_id ? names.get(row.document_id) ?? null : null,
           }),
         ),
       );

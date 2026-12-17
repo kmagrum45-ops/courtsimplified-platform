@@ -565,6 +565,38 @@ for (const story of STORIES) {
           await page.getByRole("button", { name: "Cancel", exact: true }).click().catch(() => {});
         }
       }
+
+      // (G5, round of 15 Dec 2026: "the attached document shows on the saved entry") A Communication log entry added with the
+      // log's own form, one uploaded document picked from its list as a person does; the saved entry, and the Case file's
+      // "Steps you recorded", name that document. Last, so the entry changes nothing read above.
+      {
+        await page.goto(`/cases/${caseId}/documents`);
+        await passNotice(page);
+        await page.getByRole("button", { name: "Communication log", exact: true }).click({ timeout: 30_000 }).catch(() => {});
+        await page.getByTestId("communication-add").first().click({ timeout: 30_000 }).catch(() => {});
+        const summary = `TEST: they wrote about ${story.docs[0].name}.`;
+        await page.getByTestId("communication-date").fill("2026-09-21").catch(() => {});
+        await page.getByTestId("communication-method").selectOption("email").catch(() => {});
+        await page.getByTestId("communication-summary").fill(summary).catch(() => {});
+        const choices = await page.getByTestId("communication-document").locator("option").evaluateAll((options) => (options as HTMLOptionElement[]).filter((option) => option.value).map((option) => ({ value: option.value, name: (option.textContent ?? "").trim() }))).catch(() => [] as { value: string; name: string }[]);
+        const attached = choices.find((choice) => choice.name.includes(story.docs[0].name)) ?? choices[0] ?? null;
+        if (!attached) failed.push("(G5) the Communication log's document list offers none of the uploaded documents");
+        else {
+          await page.getByTestId("communication-document").selectOption(attached.value).catch(() => {});
+          await page.getByTestId("communication-save").first().click({ timeout: 30_000 }).catch(() => {});
+          const entry = page.getByTestId("communication-entry").filter({ hasText: summary }).first();
+          const saved = await entry.waitFor({ timeout: 30_000 }).then(() => true, () => false);
+          const onEntry = saved ? (await entry.getByTestId("communication-entry-document").innerText({ timeout: 10_000 }).catch(() => "")).trim() : "";
+          await page.screenshot({ path: `${outDir}/evidence-${story.id}-log-document.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+          await page.goto(`/cases/${caseId}/case-file`);
+          const caseFileStep = page.getByTestId("case-file-communication").filter({ hasText: summary }).first();
+          const onCaseFile = (await caseFileStep.getByTestId("communication-entry-document").innerText({ timeout: 30_000 }).catch(() => "")).trim();
+          seen["(G5) Log entry's document"] = `picked "${attached.name}"; saved entry "${onEntry || (saved ? "none shown" : "entry not saved")}"; Case file "${onCaseFile || "none shown"}"`;
+          if (!saved) failed.push("(G5) the log entry with a document was not saved");
+          else if (!onEntry.includes(attached.name)) failed.push(`(G5) the saved log entry does not name its document "${attached.name}" (shows "${onEntry}")`);
+          if (saved && !onCaseFile.includes(attached.name)) failed.push(`(G5) the Case file's log entry does not name its document "${attached.name}" (shows "${onCaseFile}")`);
+        }
+      }
     } finally {
       const row = Object.entries(seen).map(([key, value]) => `${key}: ${value}`).join("; ").replace(/\|/g, "/");
       fs.writeFileSync(`${outDir}/evidence-${story.id}.md`, `| small-claims, ${story.id} (${story.side}), ${story.docs.length} PDFs uploaded on the Documents tab | Check my case file, ${story.draft} draft, Case file [review](evidence-${story.id}-review.jpg) [draft](evidence-${story.id}-draft.jpg) [case file](evidence-${story.id}-case-file.jpg) | ${row.slice(0, 3500)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);
