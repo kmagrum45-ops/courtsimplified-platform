@@ -21,6 +21,8 @@
  *       weekday); no empty notice box above "Your case, together"; no stray links line on the case page; "no entry for
  *       your situation" only when no law is shown below; the long reading sections fold on a phone, never the step's;
  *   (h) the tenancy strip never says "suing in Small Claims Court" above the notice that the matter goes to a tribunal.
+ *   (i) the Parties step's optional boxes open in two groups, each from its own link (round of 15 Dec 2026, E9): a party's
+ *       phone and email never open the representative's eight boxes, and the words come from flowCopy.ts.
  *
  * What failure it catches: any of these coming back, or a new screen that does not follow them.
  */
@@ -45,6 +47,7 @@ import { slotText } from "../../src/lib/case-system/caseFile/caseFile";
 import { formatForCourt } from "../../src/lib/case-system/dates";
 import { extraHeld, flowAnswerLines } from "../../src/lib/case-system/caseFile/flowAnswers";
 import { FLOW_QUESTIONS } from "../../src/lib/case-system/caseFile/missingFacts";
+import { PARTY_MORE_LINKS } from "../../src/lib/case-system/copy/flowCopy";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
@@ -261,6 +264,17 @@ const questionsPage = read("app/builder/_flow/CaseQuestions.tsx");
 check("(f) page 1 names each wait by its short label, not its question", /SHOW_MY_CASE_WAITS\(waits\.map\(\(item\) => item\.label\)\)/.test(questionsPage) && /label: shortLabel\(item\)/.test(questionsPage));
 check("(f) the review's \"Still needed\" never ends \"?.\"", !/\?\.$/.test(continueNeedsLine(["an answer for: What is it?"])) && continueNeedsLine(["a", "b."]).endsWith("b."));
 check("(f) the party card's links sit apart, in one wrapping row (never \"(if you have them)Remove this defendant\")", /data-testid="parties-links" className="flex flex-wrap gap-x-\d+/.test(partiesStep) && /data-testid="parties-links"[\s\S]{0,600}data-testid="parties-optional-open"[\s\S]{0,800}data-testid="parties-remove"[\s\S]{0,400}<\/div>/.test(partiesStep));
+// (i) E9 (round of 15 Dec 2026): "Opening the extra boxes for a party's phone and email also opened eight representative boxes".
+{
+  const groupsAt = partiesStep.indexOf("const OPTIONAL_GROUPS = {");
+  const groupsText = partiesStep.slice(groupsAt, partiesStep.indexOf("} as const", groupsAt));
+  const contact = /contact: \[([^\]]*)\]/.exec(groupsText)?.[1] ?? "";
+  const representative = /representative: \[([^\]]*)\]/.exec(groupsText)?.[1] ?? "";
+  check("(i) the phone and email are in the contact group, with no representative box; the representative's eight boxes are a group of their own", /"phone"/.test(contact) && /"email"/.test(contact) && !/"rep/.test(contact) && (representative.match(/"rep\w+"/g) ?? []).length === 8 && !/"phone"|"email"/.test(representative), JSON.stringify({ contact, representative }));
+  check("(i) each group opens only its own boxes, from its own link, remembered by party and group", /groupOpen\(group\) \? optionalOf\(party, group\)\.map\(\(detail\) => box\(party, detail, true\)\)/.test(partiesStep) && /data-testid="parties-optional-open" data-group=\{group\}/.test(partiesStep) && /\[`\$\{party\.id\}:\$\{group\}`\]: true/.test(partiesStep) && !/const OPTIONAL: PartyDetail/.test(partiesStep));
+  check("(i) the links' words are the shared ones (flowCopy.ts PARTY_MORE_LINKS), never written on the screen", /PARTY_MORE_LINKS\[group\]\(/.test(partiesStep) && !/representative \(if/.test(partiesStep) && !/a phone number, email or/.test(partiesStep));
+  check("(i) the words: phone and email for the other side, the second name for the person, and the representative apart", PARTY_MORE_LINKS.contact(false, false) === "Add a phone number, email or second name (if you have them)" && PARTY_MORE_LINKS.contact(false, true) === "Add a phone number or email (if you have them)" && PARTY_MORE_LINKS.contact(true, false) === "Add a second name (if you have one)" && !/representative/.test(PARTY_MORE_LINKS.contact(false, false)) && /representative/.test(PARTY_MORE_LINKS.representative(false)) && !/phone|email/.test(PARTY_MORE_LINKS.representative(true)));
+}
 check("(f) a drop-down answered \"I'm not sure\" says so in its box, and its saved line never says to type", /<option value="">\{unsure \? OFFER_CHOICES\.unsure : ""\}<\/option>/.test(questionsPage) && /choiceQuestion\(field\) \? ANSWER_UNSURE_SAVED_CHOICE : ANSWER_UNSURE_SAVED/.test(questionsPage) && !/type/i.test(ANSWER_UNSURE_SAVED_CHOICE));
 const OWN_CLAIM_FIELDS = FLOW_QUESTIONS.filter((item) => item.fact.startsWith("ownClaim"));
 check("(f) \"Show me my case\" waits on the own-claim questions a yes opens, as on every other question there", OWN_CLAIM_FIELDS.length >= 3 && /const OWN_CLAIM_QUESTIONS = new Set\(FLOW_QUESTIONS\.filter\(\(item\) => item\.fact\.startsWith\("ownClaim"\)\)/.test(questionsPage) && /const waits = \[[^\n]*\.\.\.essentials, \.\.\.ownClaimOpen\]/.test(questionsPage) && /disabled=\{waits\.length > 0/.test(questionsPage));

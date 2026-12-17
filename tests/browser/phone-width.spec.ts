@@ -49,7 +49,8 @@ async function openEveryPartiesBox(page: Page) {
   const step = page.getByTestId("parties-step").filter({ visible: true }).first();
   await expect(step, "the Parties step is drawn").toBeVisible({ timeout: 60_000 });
   await step.getByTestId("parties-add-other").click();
-  for (let i = 0; i < 6; i++) {
+  // Two links per party since E9 (round of 15 Dec 2026): the phone and email apart from the representative.
+  for (let i = 0; i < 12; i++) {
     const open = step.getByTestId("parties-optional-open");
     if (!(await open.count())) break;
     await open.first().click();
