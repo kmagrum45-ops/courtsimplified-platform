@@ -13,6 +13,10 @@
  *     (site owner, 2026-10-08: never stop work mid-way);
  *   - the billed CI suite running on code it already passed on, or without the
  *     spend check;
+ *   - any billed step in CI (the safety regression, the ten-run "when it
+ *     happened" check of 16 Dec 2026) not gated on the spend check, on not
+ *     having passed on this code, and on credit; the ten-run check keyed on
+ *     more than the files that decide that day (a fee change re-running it);
  *   - the walkthrough or nightly check (not tests of answer quality) running
  *     at full reasoning effort;
  *   - a test run's hard spending cap not stopping calls once reached, a call
@@ -89,7 +93,8 @@ async function main() {
   // The billed suite is keyed on the code it runs (2026-10-08): a change to the
   // safety pass re-runs it; a change to a fee table does not.
   const closure = (await import("../../scripts/ai/importClosureHash.mjs")) as { importClosure: (entries: string[]) => string[] };
-  const files = closure.importClosure(["scripts/verification/verifySafetyPassRegression.ts"]).map((file) => path.relative(ROOT, file));
+  // Forward slashes: on Windows path.relative gives backslashes, and this check failed there while passing in CI (16 Dec 2026).
+  const files = closure.importClosure(["scripts/verification/verifySafetyPassRegression.ts"]).map((file) => path.relative(ROOT, file).split(path.sep).join("/"));
   check(
     "the billed suite's key covers the safety pass and the OpenAI client, and not unrelated content",
     files.includes("src/lib/case-system/intake/safetyPass.ts") && files.includes("src/lib/case-system/openaiClient.ts") && !files.includes("src/lib/content-library/nextStepPractical.ts"),
@@ -107,6 +112,34 @@ async function main() {
     "with no credit the suite is skipped with a warning and NO pass is recorded",
     /credit != 'no'/.test(billed.split("\n")[1] ?? "") && /credit != 'no'/.test(recordStep.split("\n")[1] ?? "") && /Safety regression postponed/.test(ci),
   );
+  // Every billed step in CI, not only the safety regression (site owner, 16 Dec 2026: the ten-run "when it happened"
+  // check joined it): a step whose command runs a billed suite or eval is gated on the spend check, on not having passed
+  // on this code already, and on the account having credit. A new billed step without those gates fails here.
+  const steps = ci.split(/\n(?=      - )/);
+  // Billed: a command line (not a warning's echo) running the safety regression, or an eval run with --confirm (the
+  // billed evals run nothing without it; eval:free-finish-line, free, takes none).
+  const billedSteps = steps.filter((step) => step.split("\n").some((line) => !/\becho\b/.test(line) && /npm run (?:test:safety-regression\b|eval:[\w-]+ -- (?:.* )?--confirm\b)/.test(line)));
+  const ungated = billedSteps.filter((step) => {
+    const condition = step.match(/\n\s+if: (.*)/)?.[1] ?? "";
+    return !/\.outcome == 'success'/.test(condition) || !/cache-hit != 'true'/.test(condition) || !/credit != 'no'/.test(condition);
+  });
+  check(
+    "every billed step in CI runs only after the spend check, on code it has not passed on, and with credit",
+    billedSteps.length >= 2 && ungated.length === 0,
+    `${billedSteps.length} billed steps; ungated: ${ungated.map((step) => step.match(/- name: (.*)/)?.[1] ?? step.slice(0, 80)).join(" | ")}`,
+  );
+  // The ten-run "when it happened" check is keyed on the files that decide that day, not on its whole import closure
+  // (about 370 files with the fee table): a change to the reading re-runs it; a fee change does not.
+  const whenKey = (await import("../../scripts/ai/whenHappenedKey.mjs")) as { WHEN_HAPPENED_KEY_FILES: string[]; whenHappenedKey: () => string };
+  const keyFiles = whenKey.WHEN_HAPPENED_KEY_FILES;
+  check(
+    "the when-it-happened key covers the reading's instructions, its checks, the setter and the cross-check, and not unrelated content",
+    ["src/lib/case-system/understanding/understandCase.ts", "src/lib/case-system/caseFile/readingStated.ts", "src/lib/case-system/flow/storyStated.ts", "src/lib/case-system/caseFile/limitationStart.ts", "scripts/eval/whenHappenedStability.ts"].every((file) => keyFiles.includes(file)) &&
+      !keyFiles.some((file) => /nextStepPractical|court-fees|stageMap/.test(file)),
+    keyFiles.join(", "),
+  );
+  check("the when-it-happened key hashes every listed file (none missing)", /^[0-9a-f]{64}$/.test(whenKey.whenHappenedKey()));
+  check("CI keys the ten-run check on that list", /whenHappenedKey\.mjs/.test(ci) && /ai-passed-when-happened-\$\{\{ steps\.when-code\.outputs\.hash \}\}/.test(ci) && /When it happened check postponed/.test(ci));
   // Cast: Next.js types require NODE_ENV on every env object; this run deliberately passes PATH only (no keys).
   const noKey = spawnSync(process.execPath, [path.join(ROOT, "scripts/ai/spendGuard.mjs")], { env: { PATH: process.env.PATH ?? "" } as unknown as NodeJS.ProcessEnv, encoding: "utf8" });
   check("with no admin key the note says so and the run continues (never stops work)", noKey.status === 0 && /OPENAI_ADMIN_KEY/.test(noKey.stdout));
