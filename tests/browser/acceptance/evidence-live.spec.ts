@@ -597,6 +597,41 @@ for (const story of STORIES) {
           if (saved && !onCaseFile.includes(attached.name)) failed.push(`(G5) the Case file's log entry does not name its document "${attached.name}" (shows "${onCaseFile}")`);
         }
       }
+
+      // (G4, round of 15 Dec 2026: "Exhibit number ... can be set in each document's own details") The first document's
+      // number is changed in its own details panel, as a person does (the control's number list, the tick, Confirm); its
+      // details and the list's Exhibit column then show the new number. Last, so the move changes nothing read above.
+      {
+        const target = story.docs[0];
+        await page.goto(`/cases/${caseId}/documents`);
+        await passNotice(page);
+        const listRow = page.locator("tr", { hasText: target.name }).first();
+        await listRow.click({ timeout: 30_000 }).catch(() => {});
+        const panel = page.locator('aside[aria-label^="Details for"]');
+        const before = (await panel.getByTestId("document-exhibit-number").locator("xpath=text()").first().textContent({ timeout: 10_000 }).catch(() => null))?.trim() ?? "";
+        await panel.getByTestId("exhibit-numbering-suggest").click({ timeout: 30_000 }).catch(() => {});
+        const pick = panel.getByTestId("exhibit-numbering-number");
+        if (!(await pick.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false))) failed.push("(G4) the document's details offer no exhibit number to set");
+        else {
+          const numbers = await pick.locator("option").evaluateAll((options) => (options as HTMLOptionElement[]).map((option) => option.value));
+          const current = await pick.inputValue();
+          const chosen = numbers.find((value) => value !== current) ?? current;
+          await pick.selectOption(chosen);
+          const others = (await panel.getByTestId("exhibit-numbering-others").innerText({ timeout: 5_000 }).catch(() => "")).replace(/\s+/g, " ").trim();
+          const acknowledge = panel.getByTestId("exhibit-numbering-acknowledge");
+          if (await acknowledge.isVisible().catch(() => false)) await acknowledge.check().catch(() => acknowledge.click());
+          await panel.getByTestId("exhibit-numbering-confirm").click({ timeout: 30_000 }).catch(() => failed.push("(G4) could not confirm the number in the document's details"));
+          await panel.getByTestId("exhibit-numbering-saved").waitFor({ state: "visible", timeout: 30_000 }).catch(() => {});
+          await expect(panel.getByTestId("document-exhibit-number")).toContainText(chosen, { timeout: 30_000 }).catch(() => {});
+          const after = (await panel.getByTestId("document-exhibit-number").locator("xpath=text()").first().textContent().catch(() => null))?.trim() ?? "";
+          const inList = (await page.locator("tr", { hasText: target.name }).first().locator("th").first().innerText().catch(() => "")).trim();
+          seen["(G4) Exhibit number set in its details"] = `${target.name}: was "${before || "none"}", picked ${chosen} of ${numbers.length}; details "${after}", list "${inList}"; also changes: ${others || "none"}`;
+          await page.screenshot({ path: `${outDir}/evidence-${story.id}-exhibit-in-details.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+          if (chosen === current) failed.push("(G4) the details offered only the number it already has");
+          if (after !== chosen) failed.push(`(G4) after Confirm the details show "${after}", not ${chosen}`);
+          if (inList !== chosen) failed.push(`(G4) the list's Exhibit column shows "${inList}", not ${chosen}`);
+        }
+      }
     } finally {
       const row = Object.entries(seen).map(([key, value]) => `${key}: ${value}`).join("; ").replace(/\|/g, "/");
       fs.writeFileSync(`${outDir}/evidence-${story.id}.md`, `| small-claims, ${story.id} (${story.side}), ${story.docs.length} PDFs uploaded on the Documents tab | Check my case file, ${story.draft} draft, Case file [review](evidence-${story.id}-review.jpg) [draft](evidence-${story.id}-draft.jpg) [case file](evidence-${story.id}-case-file.jpg) | ${row.slice(0, 3500)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);

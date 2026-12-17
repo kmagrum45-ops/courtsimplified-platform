@@ -34,6 +34,8 @@
  * COSTS NOTHING in money. Builds and re-reads a few small PDFs, so it takes a couple
  * of seconds.
  *
+ *   Also: one document's exhibit number set in its own details (G4) moves only that document, from the numbers in use.
+ *
  * Run: node --import tsx scripts/verification/verifyWorkspaceOrganisation.ts
  */
 
@@ -42,6 +44,8 @@ import {
   exhibitLabel,
   EXHIBIT_NUMBERING_WORDS,
   numberedWithoutDate,
+  inCurrentNumberOrder,
+  placeDocumentAt,
   proposeInYourOrder,
   renumberWarning,
   proposeNumbering,
@@ -600,6 +604,44 @@ async function main() {
 
     if (problems.length === 0) pass("exhibit numbers: the date order is suggested, the person's order is numbered, and a number in use moves only with their tick");
     else fail("the exhibit-number control", problems.join("\n"));
+  }
+
+  // -------------------------------------------------------------------------
+  // 5b. ONE DOCUMENT'S NUMBER, SET IN ITS OWN DETAILS (round of 15 Dec 2026, G4: "Exhibit number ... can be set in each
+  //     document's own details (today only under Exhibit book ...)"). The same control, the same route: the document moves
+  //     to the number picked, every other keeps its order, and the start is the numbers in use, never the date order.
+  // -------------------------------------------------------------------------
+
+  {
+    const problems: string[] = [];
+    const ids = (rows: { documentId: string }[]) => rows.map((row) => row.documentId).join();
+    const four = ["a", "b", "c", "d"].map((documentId) => ({ documentId }));
+    if (ids(placeDocumentAt(four, "d", 2)) !== "a,d,b,c") problems.push(`d to 2: ${ids(placeDocumentAt(four, "d", 2))}`);
+    if (ids(placeDocumentAt(four, "a", 4)) !== "b,c,d,a") problems.push(`a to 4: ${ids(placeDocumentAt(four, "a", 4))}`);
+    if (ids(placeDocumentAt(four, "b", 99)) !== "a,c,d,b" || ids(placeDocumentAt(four, "c", 0)) !== "c,a,b,d") problems.push("a number past either end is not the first or last place");
+    if (ids(placeDocumentAt(four, "z", 1)) !== "a,b,c,d") problems.push("a document not in the order changes the order");
+    const shown = [
+      { documentId: "new", was: null },
+      { documentId: "two", was: "2" },
+      { documentId: "one", was: "1" },
+      { documentId: "oneA", was: "1A" },
+      { documentId: "ten", was: "10" },
+    ];
+    if (ids(inCurrentNumberOrder(shown)) !== "one,oneA,two,ten,new") problems.push(`the numbers in use, then the rest: ${ids(inCurrentNumberOrder(shown))}`);
+
+    const root = path.resolve(__dirname, "../..");
+    const screen = readSource(path.join(root, "app/cases/_components/CaseWorkspace.tsx"), "utf8");
+    if (!screen.includes("<ExhibitNumbering key={document.id} caseId={caseId} documentId={document.id}")) problems.push("a document's details do not draw the numbering control for that document");
+    if (!screen.includes("setRows(documentId ? inCurrentNumberOrder(proposed) : proposed)")) problems.push("one document's move does not start from the numbers in use");
+    if (!/const placeAt = \(number: number\) => \{\s*if \(!documentId\) return;\s*setAcknowledged\(false\);/.test(screen)) problems.push("a new number for one document keeps a tick given before it");
+    if (!screen.includes('data-testid="exhibit-numbering-others"')) problems.push("the other documents a number changes are not named before the confirm");
+    if (!screen.includes('data-testid="document-exhibit-number"') || !screen.includes("EXHIBIT_NUMBERING_WORDS.notNumbered")) problems.push("a document's details do not say its exhibit number, or that it has none");
+    // How a number is written: exhibitLabel, never a screen's own template (the list's Exhibit column had one).
+    if (/\$\{document\.exhibitNumber\}\$\{document\.exhibitSuffix/.test(screen)) problems.push("a screen writes an exhibit number its own way, not by exhibitLabel");
+    for (const word of [EXHIBIT_NUMBERING_WORDS.setOne, EXHIBIT_NUMBERING_WORDS.othersMove, EXHIBIT_NUMBERING_WORDS.oneNeedsDate, EXHIBIT_NUMBERING_WORDS.notNumbered]) if (screen.includes(word)) problems.push(`the screen keeps its own copy of "${word}"`);
+
+    if (problems.length === 0) pass("exhibit numbers: one document's number is set in its own details through the same control, its move keeps every other document's order");
+    else fail("one document's exhibit number in its details", problems.join("\n"));
   }
 
   // -------------------------------------------------------------------------

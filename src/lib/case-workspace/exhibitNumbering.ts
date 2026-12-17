@@ -435,4 +435,40 @@ export const EXHIBIT_NUMBERING_WORDS = {
   needDates: "These documents need a date before they can be numbered:",
   noneToNumber: "No dated documents to number yet. Confirm each document's date first.",
   failed: "The numbers could not be saved. Please try again.",
+  // One document's number, set in its own details (round of 15 Dec 2026, G4): the same control and the same route; the
+  // chosen document moves to the number picked and the others keep their order.
+  setOne: "Set its exhibit number",
+  number: "Exhibit number",
+  notNumbered: "Not numbered yet",
+  now: (label: string) => `now ${label}`,
+  othersMove: "This also changes:",
+  oneNeedsDate: "Give this document a date first; then it can be numbered.",
 } as const;
+
+/**
+ * One document moved to the number chosen (1 is first), the others kept in their order (G4: a document's number set in its
+ * own details). The order goes to the same "your-order" confirmation as the Exhibit book's list. Unchanged when the
+ * document is not in the order (undated, so not numbered yet).
+ */
+export function placeDocumentAt<T extends { documentId: string }>(rows: readonly T[], documentId: string, number: number): T[] {
+  const from = rows.findIndex((row) => row.documentId === documentId);
+  if (from < 0 || !Number.isInteger(number)) return [...rows];
+  const others = rows.filter((row) => row.documentId !== documentId);
+  const at = Math.max(0, Math.min(number - 1, others.length));
+  return [...others.slice(0, at), rows[from], ...others.slice(at)];
+}
+
+/**
+ * The proposal's rows in the order of the numbers in use (G4), where one document's move starts from: the numbered ones
+ * first, by number then letter ("3" before "3A" before "4"); the dated documents with none after, in the order given
+ * (date order). One document's move then changes no other number it does not have to.
+ */
+export function inCurrentNumberOrder<T extends { was: string | null }>(rows: readonly T[]): T[] {
+  const keyOf = (was: string): [number, string] => {
+    const match = /^(\d+)(.*)$/.exec(was.trim());
+    return match ? [Number(match[1]), match[2]] : [Number.POSITIVE_INFINITY, was];
+  };
+  const numbered = rows.flatMap((row, index) => (row.was === null ? [] : [{ row, index, key: keyOf(row.was) }]));
+  numbered.sort((a, b) => a.key[0] - b.key[0] || a.key[1].localeCompare(b.key[1]) || a.index - b.index);
+  return [...numbered.map((entry) => entry.row), ...rows.filter((row) => row.was === null)];
+}
