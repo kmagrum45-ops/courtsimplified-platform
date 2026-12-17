@@ -39,6 +39,9 @@
  *  27. E1 (round of 15 Dec 2026): a value never says the opposite of its line. "What was paid" and "Amount paid" never hold
  *      what was not paid (T1: "he never paid"), "Evidence you have" never what the person does not have; a payment beside
  *      a refusal, and words that never name the act, are kept.
+ *  28. E2 (round of 15 Dec 2026): the reading is asked for every piece of evidence the story names, the receipt or
+ *      invoice of each cost it says was paid included, and never court papers; a list of every document T1 names, with
+ *      the reading's long quote (three real readings, 17 Dec 2026), is kept whole.
  *
  * WHAT FAILURE THIS CATCHES: a fact on page 1 taken on the model's word: an invented amount or date, a quote the person
  * never wrote, a model's wording shown in place of the story's, or a value shown under a line it contradicts.
@@ -1124,6 +1127,24 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   const SOME = "I don't have the receipt but I have the texts and photos of the damage.";
   check("27. evidence the person has, beside what they do not, is kept", why(SOME, { fact: "evidence", value: "the texts and photos of the damage", quote: SOME }) === "kept");
   check("27. a line naming no act (\"What you want\") is never refused for a \"not\"", why(T1, { fact: "wants", value: "my $4,500", quote: "I want my $4,500." }) !== "says the opposite of its line" && !saysTheOpposite("wants", "he never paid"));
+}
+
+{
+  // 28. E2 (round of 15 Dec 2026): "Evidence you have" lists every document the story names. T1 left out the repair's
+  // invoice, the tow's receipt and the demand letter; T2 listed only the email.
+  const means = READ_FACTS.evidence.means;
+  check("28. the reading is asked for every piece of evidence the story names, not only what the person says they have", /every piece of evidence the story names/.test(means) && !/says they have/.test(means));
+  check("28. ... the receipt or invoice of each cost the story says was paid", /receipt or invoice for each cost the story says was paid/.test(means));
+  check("28. ... a document named only by what it was for (the demand letter sent, the written warning given)", /demand letter sent/.test(means) && /written warning given/.test(means));
+  check("28. ... never court papers served", /never court papers served/.test(means));
+  check("28. the instruction reaches the reading (its catalogue)", readFactsCatalogue().includes("receipt or invoice for each cost"));
+  const T1 = "I bought a used 2017 Honda Civic from a guy named Jordan Pell on August 15 2026 for $9,800. His online ad and the bill of sale both said it was never in an accident and the transmission was fine, and when I texted him before buying he said \"nope never\". On September 5 the transmission died on the 403 and I had to get it towed, that was $150. Bayview Auto replaced the transmission for $4,350 on September 9 and the mechanic found an old frame repair from an accident. Jordan says sold as is and told me not to contact him again. I sent him a demand letter on September 20 asking for $4,500 by September 30 and he never paid. I want my $4,500. I live in Hamilton and he lives at 88 Barton Street East in Hamilton.";
+  const LIST = "Online ad; bill of sale; pre-purchase text messages; $150 towing receipt; $4,350 Bayview Auto transmission replacement invoice; mechanic who found the old accident-related frame repair; September 20 demand letter.";
+  const QUOTE = "His online ad and the bill of sale both said it was never in an accident and the transmission was fine, and when I texted him before buying he said \"nope never\". On September 5 the transmission died on the 403 and I had to get it towed, that was $150. Bayview Auto replaced the transmission for $4,350 on September 9 and the mechanic found an old frame repair from an accident. Jordan says sold as is and told me not to contact him again. I sent him a demand letter on September 20 asking for $4,500 by September 30 and he never paid.";
+  check("28. T1: the list of every document, with the reading's quote, is kept (not refused by E1's \"never paid\")", why(T1, { fact: "evidence", value: LIST, quote: QUOTE }) === "kept");
+  const kept = checkedStated([{ fact: "evidence", value: LIST, quote: QUOTE }], T1).kept[0];
+  const held = kept ? heldValueOf(kept, T1) : "";
+  check("28. T1: the held line names the tow receipt, the repair invoice and the demand letter", /towing receipt/.test(held) && /replacement invoice/.test(held) && /demand letter/.test(held));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
