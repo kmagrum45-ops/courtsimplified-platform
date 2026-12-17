@@ -18,12 +18,17 @@
  *      with where to choose it, before then;
  *   6. reading the source: page 1 draws the choice with the approved plain line and r. 6.01 (1) word for word, and the
  *      quote is the corpus's own words.
+ *   7. the official list folds behind "Choose a different office" when an office is suggested or chosen, and is open with
+ *      neither (round of 15 Dec 2026, H2), read on the rendered choice.
  *
  * What failure it catches: the person's home city taken for the court office, a guessed office for a city without one, an
  * office suggested without its basis, a second store of the office, a form box filled before the person chose, or the
  * approved line or the rule's words changed.
  */
 import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { CourtOfficeChoice } from "../../app/builder/_flow/CourtOfficeChoice";
 import path from "node:path";
 import { COURT_OFFICE_QUESTION, SMALL_CLAIMS_OFFICES, courtOfficeOf, smallClaimsOfficeOf } from "../../src/lib/case-system/caseFile/courtCity";
 import { courtOfficeSuggestions } from "../../src/lib/case-system/caseFile/courtOfficeSuggestions";
@@ -146,6 +151,27 @@ const read$ = (facts: Record<string, string>) => ({ readStated: Object.fromEntri
   check("the plain line is the owner's approved words, unchanged", COURT_OFFICE_TO_FILE.plainLine === "You can start your claim where the problem happened, where the person you are suing (or any one of them) lives or does business, or at the court location nearest to where they live or do business.");
   const corpus = read("docs/sources/corpus/oreg-258-98-small-claims-rules.txt").replace(/\s+/g, " ");
   check("the quote is r. 6.01 (1) word for word, (a) and (b), from the saved Rules", corpus.includes(`6.01 (1) ${R_6_01_WHERE_TO_START.quote}`) && R_6_01_WHERE_TO_START.pinpoint === "r. 6.01 (1)" && /\(b\) at the court's place of sitting/.test(R_6_01_WHERE_TO_START.quote));
+}
+
+// 7. The official list folds (round of 15 Dec 2026, H2: "The 59-office list folds behind "Choose a different office"
+// when an office is suggested or chosen"). The choice itself, rendered: with an office suggested or chosen, the search box
+// and the list are inside a closed fold under the owner's words; with neither, they are open.
+{
+  const render = (record: CaseFile, value: string) => renderToStaticMarkup(createElement(CourtOfficeChoice, { field: COURT_OFFICE_QUESTION, record, value, onChoose: () => {} }));
+  const inFold = (html: string, testId: string) => {
+    const open = html.indexOf('data-testid="court-office-different"');
+    const at = html.indexOf(`data-testid="${testId}"`);
+    return open >= 0 && at > open && at < html.indexOf("</details>", open);
+  };
+  const closed = (html: string) => /<details(?![^>]*\sopen)[^>]*data-testid="court-office-different"/.test(html);
+  const sc = (extra: Record<string, unknown>) => fileOf("small-claims", "bringing", false, extra);
+  const suggestedHtml = render(sc({ ...read$({ whereHappened: "Hamilton", otherPartyCity: "Hamilton" }) }), "");
+  check("an office suggested: the suggestion is open and the list folds, closed, behind the owner's words", suggestedHtml.includes('data-testid="court-office-choose"') && !inFold(suggestedHtml, "court-office-choose") && inFold(suggestedHtml, "court-office-list") && inFold(suggestedHtml, "court-office-search") && closed(suggestedHtml) && suggestedHtml.includes(`>${COURT_OFFICE_TO_FILE.different}</summary>`));
+  check("the fold's words are the owner's", COURT_OFFICE_TO_FILE.different === "Choose a different office");
+  const noneHtml = render(sc({ location: { city: "Ottawa", province: "Ontario" } }), "");
+  check("nothing suggested or chosen: the list is open, with no fold", !noneHtml.includes('data-testid="court-office-different"') && noneHtml.includes('data-testid="court-office-list"'));
+  const chosenHtml = render(sc({ ...read$({ whereHappened: "Kingston", otherPartyCity: "Ottawa" }) }), "Kingston");
+  check("an office chosen: it shows, the list and the other suggestion fold, closed, and the chosen one is not offered again", chosenHtml.includes('data-office="Kingston"') && inFold(chosenHtml, "court-office-list") && inFold(chosenHtml, "court-office-choose") && closed(chosenHtml) && !/data-testid="court-office-choose" data-office="Kingston"/.test(chosenHtml));
 }
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nAll court-office-to-file checks passed");
