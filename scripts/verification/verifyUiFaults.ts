@@ -300,6 +300,8 @@ check("(g) C2: the copies are deleted (holidays.ts formatLongDate, CaseHomeConte
 const TYPED_VALUES: Record<string, string> = {
   "app/_components/SituationQuestions.tsx": "the day they received or were served with the papers: the box's value and its example",
   "app/builder/_components/FamilyIntake.tsx": "the served date put in the Family form's box as its starting value",
+  // E4 (round of 15 Dec 2026): "Change" opens with the held day in its box, in the box's own example format.
+  "app/_components/ChangeAnswer.tsx": "the held day put in Change's text box as its starting value (read back by the date reader)",
 };
 const courtOnScreens = tsx.filter((file) => !TYPED_VALUES[file] && (/\bformatForCourt\(/.test(read(file)) || /toLocaleDateString\(/.test(read(file))));
 check("(g) C2: no screen writes a date with formatForCourt or toLocaleDateString (each typed value declared)", courtOnScreens.length === 0, courtOnScreens.join(", "));
