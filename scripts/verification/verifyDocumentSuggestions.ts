@@ -18,6 +18,10 @@
  *  9. (G3, round of 15 Dec 2026) Confirm is drawn only while a suggestion is offered, so it is gone once confirmed; every
  *     save that reloads a list names the block the person acted in, each block name is on an element, and the reload
  *     brings that element back into view (the page jumped to the footer after a save).
+ * 10. (G1, round of 15 Dec 2026, first half) The type from the document's own title (an online classified ad, a demand letter,
+ *     a court paper giving a claim number, emails named as such), the range a titled thread runs, both parties' names (the
+ *     route passes the person's own with the other party's), and several amounts each offered to pick, Confirm saving the one
+ *     picked.
  *
  * Failure it exists to catch: a suggestion saved without the person's Confirm, a name or a date the document does not
  * support, or a document's text sent to a model to make suggestions.
@@ -132,13 +136,42 @@ check(/\.then\(\(failed\) => \(failed \? setDraftError\(failed\) : setEditing\(f
 
 // 9. After a save (G3, round of 15 Dec 2026: "After saving, 'Confirm' disappears and the page stays where it was (it jumped
 // to the footer, also after a log save)").
-check(/\{hasSuggestion\(document\.suggestion\) \? \(\s*<button\s+type="button"\s+data-testid="document-confirm"/.test(panel), "Confirm is drawn only while a suggestion is offered (gone once confirmed)");
+check(/\{hasSuggestion\(document\.suggestion\) \|\| chosenAmount \? \(\s*<button\s+type="button"\s+data-testid="document-confirm"/.test(panel), "Confirm is drawn only while a suggestion is offered or an amount is picked (gone once confirmed)");
 const reloads = [...panel.matchAll(/\bload\("(documents|communications|exhibit-book)"(, [A-Za-z_]+)?\)/g)].map((match) => ({ view: match[1], block: match[2]?.slice(2) ?? null }));
 const afterSave = reloads.filter((reload) => reload.view !== "documents" || reload.block);
 check(/await load\("documents", keep\)/.test(panel) && /onAdded=\{\(\) => void load\("communications", COMMUNICATION_LOG_BLOCK\)\}/.test(panel) && /onNumbered=\{\(\) => void load\("exhibit-book", EXHIBIT_BOOK_BLOCK\)\}/.test(panel) && /onConfirmDate=\{\(id, iso\) => void save\(id, \{[^}]*\}, documentRowBlock\(id\)\)\}/.test(panel), `every save that reloads a list names its block (${afterSave.length} reloads after a save)`);
 const blocks = ["DOCUMENT_PANEL", "COMMUNICATION_LOG_BLOCK", "EXHIBIT_BOOK_BLOCK"].filter((name) => !new RegExp(`data-keep-in-view=\\{${name}\\}`).test(panel));
 check(blocks.length === 0 && /data-keep-in-view=\{documentRowBlock\(document\.id\)\}/.test(panel), `every block a save names is on an element (missing: ${blocks.join(", ") || "none"})`);
 check(/if \(keep\) setKeep\(\{ block: keep, at: Date\.now\(\) \}\)/.test(panel) && /querySelector<HTMLElement>\(`\[data-keep-in-view="\$\{keep\.block\}"\]`\)\?\.scrollIntoView\(/.test(panel), "the reload brings the saved block back into view once the lists are drawn");
+
+// 10. G1, round of 15 Dec 2026 (first half), on the shapes of the owner's own test documents.
+// The type from the document's own title.
+const ad = suggestFromText("Online classified ad (copy saved August 9, 2026)\n2017 Honda Civic LX - $10,500 or best offer.");
+check(ad?.type?.id === "advertisement", "an online classified ad is an advertisement (A2)", JSON.stringify(ad?.type));
+const demand = suggestFromText("Demand letter (sent by email and registered mail,\nSeptember 20, 2026)\nTo: Jordan Pell. From: Alex Moreau.\nPlease pay me $4,500 by September 30, 2026, or I will start a claim in the Small Claims Court.");
+check(demand?.type?.id === "letter-demand-letter", "a demand letter is a letter (A5), though it names the Small Claims Court", JSON.stringify(demand?.type));
+const inSentence = suggestFromText("I sent him a letter about it and he never answered.");
+check(inSentence?.type === null, "\"letter\" inside a sentence does not make the text a letter", JSON.stringify(inSentence?.type));
+const served = suggestFromText("Plaintiff's claim served on Dana Ruiz\nLondon Small Claims Court. Claim No. SC-26-0822. Issued November 6, 2026.\nAmount claimed: $12,000 plus interest and costs.");
+check(served?.type?.id === "court-form" && served.type.words === "Claim No. SC-26-0822", "a court paper giving a claim number is a court form, read from its claim number, never a side's word (C1)", JSON.stringify(served?.type));
+const defence = suggestFromText("Defence filed by Dana Ruiz\nLondon Small Claims Court. Claim No. SC-26-0822. Filed December 2, 2026, with proof of service.");
+check(defence?.type?.id === "court-form", "a filed defence giving a claim number is a court form (C6)", JSON.stringify(defence?.type));
+const conference = suggestFromText("Notice of Settlement Conference\nLondon Small Claims Court. Claim No. SC-26-0822.\nA settlement conference will be held on Tuesday, February 9, 2027, at 1:30 p.m.");
+check(conference?.type?.id === "court-notice", "a court notice with a claim number is still a notice from the court (C7)", JSON.stringify(conference?.type));
+const insurer = suggestFromText("Policy holder letter\nYour claim number is 88812-4. We will call you.");
+check(insurer?.type?.id !== "court-form", "an insurer's claim number does not make a court form", JSON.stringify(insurer?.type));
+// The date range across the days a titled message thread runs (C3).
+const emails = suggestFromText("Emails between Grace Whitfield and Dana Ruiz\nJune 20, 2026 - Grace: Please skip the second gravel layer.\nJune 21, 2026 - Dana: I advise against it.\nJune 21, 2026 - Grace: Confirmed, skip it.");
+check(emails?.type?.id === "email-or-text-message" && emails.date?.start === "2026-06-20" && emails.date.end === "2026-06-21", "emails named as such in the title suggest the range from their first day to their last (C3)", JSON.stringify({ type: emails?.type, date: emails?.date }));
+// Both parties: the route passes the person's own name with the other party's.
+const both = suggestFromText("Demand letter\nTo: Jordan Pell. From: Alex Moreau.", { names: ["Alex Moreau", "Jordan Pell"] });
+check(both?.people.join("|") === "Alex Moreau|Jordan Pell", "both parties named in a document are suggested, the person's own name too", JSON.stringify(both?.people));
+check(/ownPartyLines\(file\)\.find\(\(line\) => line\.fact === "you:name"\)/.test(route) && /return \[\.\.\.\(own \? \[own\] : \[\]\), \.\.\.otherPartyOf\(file\)\.names\]/.test(route), "the Documents route matches the person's own name (ownPartyLines) and the other party's (otherPartyOf)");
+// Several amounts: each a choice the person picks; Confirm saves the picked one through the one reader of amounts.
+const fourAmounts = suggestFromText("Invoice 2026-0911\nReplace transmission: $3,849.56. HST: $500.44. Total: $4,350.00.\nTow: $150.00, paid.");
+check(fourAmounts?.amount === null && fourAmounts.amountsSeen.length === 4, "several amounts: none chosen by the reader, all four offered (A4)", JSON.stringify(fourAmounts?.amountsSeen));
+check(/suggestion\.amountsSeen\.map\(\(words\) => \(\s*<button[\s\S]*?data-testid="suggested-amount-option"[\s\S]*?aria-pressed=\{chosenAmount === words\}/.test(panel), "the panel offers each amount as a choice, showing which is picked");
+check(/!suggested\?\.amount && chosenAmount && amountNumber\(chosenAmount\) !== null \? \{ amount: amountNumber\(chosenAmount\) \}/.test(panel), "Confirm saves the picked amount, read by the one reader of amounts, only where none is set");
 
 console.log(failures ? `\n${failures} failed` : "\nAll passed");
 if (failures) process.exitCode = 1;

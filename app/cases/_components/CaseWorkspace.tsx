@@ -208,7 +208,7 @@ const EXHIBIT_BOOK_BLOCK = "exhibit-book";
 
 /** Whether a document has anything for Confirm to save: a suggestion for a detail not set (the route offers one only for a
  *  read document none of whose details are set yet: documentSuggestions.ts suggestionsWanted). Several amounts with none
- *  chosen are for Edit. Every other detail the panel shows is already the person's own (G3: "After saving, 'Confirm'
+ *  chosen offer nothing to save; once the person picks one, Confirm saves it (the panel's chosenAmount; G1). Every other detail the panel shows is already the person's own (G3: "After saving, 'Confirm'
  *  disappears"). */
 function hasSuggestion(suggestion: DocumentSuggestionView | null | undefined): boolean {
   return Boolean(suggestion && (suggestion.type || suggestion.date || suggestion.people.length || suggestion.amount || suggestion.description));
@@ -732,7 +732,7 @@ function DocumentsTable({
  * nothing about the case.
  */
 /** What the read text suggests, each with the words it was read from; saved only by the person's Confirm. */
-function SuggestionBox({ suggestion }: { suggestion: DocumentSuggestionView }) {
+function SuggestionBox({ suggestion, chosenAmount, onChooseAmount }: { suggestion: DocumentSuggestionView; chosenAmount: string | null; onChooseAmount: (words: string | null) => void }) {
   const said = (words: string) => <span className="text-[#6b8078]"> ({SUGGESTION_WORDS.readFrom} “{words}”)</span>;
   return (
     <div data-testid="document-suggestion" className="mt-4 rounded-xl border border-[#ead9b8] bg-[#fdf8ee] p-3 text-sm text-[#16302b]">
@@ -742,7 +742,26 @@ function SuggestionBox({ suggestion }: { suggestion: DocumentSuggestionView }) {
         {suggestion.date?.display ? <li data-testid="suggested-date"><span className="font-semibold">{SUGGESTION_WORDS.date}:</span> {suggestion.date.display}{said(suggestion.date.words)}</li> : null}
         {suggestion.people.length ? <li data-testid="suggested-people"><span className="font-semibold">{SUGGESTION_WORDS.people}:</span> {suggestion.people.join(", ")}</li> : null}
         {suggestion.amount ? <li data-testid="suggested-amount"><span className="font-semibold">{SUGGESTION_WORDS.amount}:</span> {suggestion.amount.words}</li> : null}
-        {!suggestion.amount && suggestion.amountsSeen.length > 1 ? <li data-testid="suggested-amounts-seen"><span className="font-semibold">{SUGGESTION_WORDS.amountsSeen}:</span> {suggestion.amountsSeen.join(", ")}</li> : null}
+        {/* Several amounts: each is a choice, none chosen until the person picks one (G1, round of 15 Dec 2026, A4). */}
+        {!suggestion.amount && suggestion.amountsSeen.length > 1 ? (
+          <li data-testid="suggested-amounts-seen">
+            <span className="font-semibold">{SUGGESTION_WORDS.amountsSeen}:</span>
+            <span className="mt-1 flex flex-wrap gap-2">
+              {suggestion.amountsSeen.map((words) => (
+                <button
+                  key={words}
+                  type="button"
+                  data-testid="suggested-amount-option"
+                  aria-pressed={chosenAmount === words}
+                  onClick={() => onChooseAmount(chosenAmount === words ? null : words)}
+                  className={`rounded-full border px-3 py-1 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2FB8AC] ${chosenAmount === words ? "border-[#2f7d67] bg-[#e3f3ee] font-semibold" : "border-[#d8c79f] bg-white"}`}
+                >
+                  {words}{chosenAmount === words ? ` (${SUGGESTION_WORDS.amountChosen})` : ""}
+                </button>
+              ))}
+            </span>
+          </li>
+        ) : null}
         {suggestion.description ? <li data-testid="suggested-description"><span className="font-semibold">{SUGGESTION_WORDS.description}:</span> {suggestion.description}</li> : null}
       </ul>
       <p className="mt-2 text-xs text-[#4c615b]">{SUGGESTION_WORDS.confirmHint}</p>
@@ -829,6 +848,8 @@ function DetailPanel({
   const [draftPeople, setDraftPeople] = useState("");
   const [draftAmount, setDraftAmount] = useState("");
   const [draftNotes, setDraftNotes] = useState("");
+  // The amount the person picked from several the document gives (G1, A4); saved only by Confirm or Edit.
+  const [chosenAmount, setChosenAmount] = useState<string | null>(null);
 
   const [draftError, setDraftError] = useState("");
   // An open Edit keeps what the person is typing: a list reload (another file's read finishing) refills nothing until they
@@ -844,6 +865,7 @@ function DetailPanel({
     if (editingRef.current && !another) return;
     filledFor.current = document?.id ?? null;
     setEditing(false);
+    if (another) setChosenAmount(null);
     setDraftError("");
     setDraftDate(document?.date ?? "");
     setDraftDateEnd(document?.dateRangeEnd ?? "");
@@ -980,7 +1002,7 @@ function DetailPanel({
       {/* The checklist items this document shows, set here as on the results page (round of 15 Dec 2026, G4). */}
       {evidenceIds.includes(document.id) ? <DocumentLinks key={document.id} caseId={caseId} documentId={document.id} evidenceIds={evidenceIds} /> : null}
 
-      {document.suggestion ? <SuggestionBox suggestion={document.suggestion} /> : null}
+      {document.suggestion ? <SuggestionBox suggestion={document.suggestion} chosenAmount={chosenAmount} onChooseAmount={setChosenAmount} /> : null}
 
       {document.extractionNotice ? (
         <p className="mt-4 rounded-xl bg-[#fdf3e3] p-3 text-xs leading-5 text-[#7a5418]">
@@ -1124,7 +1146,7 @@ function DetailPanel({
             the only thing in this product that writes what a document is.
           */}
           {/* Only while a suggestion is offered: once confirmed the route offers none, and Confirm is gone (G3). */}
-          {hasSuggestion(document.suggestion) ? (
+          {hasSuggestion(document.suggestion) || chosenAmount ? (
           <button
             type="button"
             data-testid="document-confirm"
@@ -1142,6 +1164,7 @@ function DetailPanel({
                 userType: document.type ?? suggested?.type?.id ?? null,
                 ...(document.parties.length === 0 && suggested?.people.length ? { parties: suggested.people } : {}),
                 ...(document.amount === null && suggested?.amount ? { amount: suggested.amount.value } : {}),
+                ...(document.amount === null && !suggested?.amount && chosenAmount && amountNumber(chosenAmount) !== null ? { amount: amountNumber(chosenAmount) } : {}),
                 ...(!document.notes && suggested?.description ? { notes: suggested.description } : {}),
               });
             }}
@@ -1153,7 +1176,11 @@ function DetailPanel({
           {unsaved ? <p data-testid="confirm-unsaved-edit" role="alert" className="text-sm font-semibold text-[#8a4b12]">{unsaved}</p> : null}
           <button
             type="button"
-            onClick={() => setEditing(true)}
+            onClick={() => {
+              // An amount picked from several the document gives fills the Edit box, still the person's to change (G1).
+              if (chosenAmount && document.amount === null) setDraftAmount(chosenAmount);
+              setEditing(true);
+            }}
             className="rounded-full border border-[#cfe3dd] px-4 py-1.5 text-sm hover:bg-[#f1f8f6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2FB8AC]"
           >
             Edit

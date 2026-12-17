@@ -8,15 +8,17 @@
  * them as "From the document, not yet confirmed", and Confirm writes them through the one documents PATCH.
  *
  * What it suggests, and what it leaves alone:
- *   - type: only where the document names itself in its own words ("Bill of sale", "Invoice", "Plaintiff's Claim",
- *     "Notice of Settlement Conference"); otherwise nothing.
+ *   - type: only where the document names itself in its own words ("Bill of sale", "Invoice", "Demand letter", "Online
+ *     classified ad", "Emails between …", "Notice of Settlement Conference"), or is a court paper giving a claim number
+ *     (claimNumber.ts, which reads no side's word); otherwise nothing.
  *   - date (from the dates the caller read with findDates): the first whole date the text gives that has one reading (a date that could be read two ways is asked, never
  *     chosen: the list's own prompt). A message thread with several days suggests the range from its first day to its
  *     last (T1's texts, August 10 to September 10); any other document suggests one day.
- *   - people: only the other party's names the case holds, where the text has them as whole words ("Lee" is not in
- *     "Fleet"). A name the case does not hold is never suggested: this reader cannot tell a person from a street.
+ *   - people: only the names the case holds, both parties' (the caller passes the person's own name and the other
+ *     party's: G1), where the text has them as whole words ("Lee" is not in "Fleet"). A name the case does not hold is never suggested: this reader cannot tell a person from a street.
  *   - amount: only where the text gives exactly one dollar amount, read by the one reader of dollar figures
- *     (format/dollarFigures.ts; "$4,500.00" and "$4500.00" are one amount); several are listed, never chosen.
+ *     (format/dollarFigures.ts; "$4,500.00" and "$4500.00" are one amount); several are each offered for the person to
+ *     pick (the panel), never chosen here.
  *   - description: the line where the document names itself, as written ("BILL OF SALE", "Plaintiff's Claim, Ruiz
  *     Landscaping, July 20, 2026"); a document that names no type gets none.
  *
@@ -29,6 +31,7 @@
  * It never says what a document proves or whether it helps (the panel's line: "Suggestions describe what a document is.
  * They never say whether it helps your case.").
  */
+import { claimNumberIn } from "../case-system/caseFile/claimNumber";
 import type { ParsedDate } from "../case-system/dates";
 import { dollarFiguresIn } from "../case-system/format/dollarFigures";
 import type { DocumentTypeId } from "./documentTypes";
@@ -83,10 +86,14 @@ const SELF_NAMES: readonly { id: DocumentTypeId; pattern: RegExp }[] = [
   // A claim is known by its form number (every Small Claims form prints "Form 7A", "Form 10A"), never by role words: a
   // pattern over "plaintiff" or "defendant" is a side reading test:side-one-owner forbids (CI on #780, 13 Dec 2026).
   { id: "court-form", pattern: /\b(?:statement of claim|statement of defence|form \d{1,2}[a-z](?:\.\d)?)\b|^[ \t]*defence[ \t]*$/im },
+  // Messages named as such in the title ("Emails between Grace Whitfield and Dana Ruiz": G1, C3), so their dates read as
+  // a range like any other thread.
+  { id: "email-or-text-message", pattern: /^[^\S\n]*(?:e-?mails?|text messages?|messages)\b(?=[^\n]{0,80}\b(?:between|with|from|to)\b)/im },
   { id: "bill-of-sale", pattern: /\bbill of sale\b/i },
+  { id: "letter-demand-letter", pattern: /\bdemand letter\b|^[^\S\n]*(?:letter\b|dear\s)/im },
   { id: "invoice-receipt", pattern: /\b(?:invoice|receipt)\b/i },
   { id: "estimate-quote", pattern: /\b(?:estimate|quotation)\b/i },
-  { id: "advertisement", pattern: /\b(?:for sale|asking price|listing|listed on)\b/i },
+  { id: "advertisement", pattern: /\b(?:advertisement|classified ad|online ad|for sale|asking price|listing|listed on)\b/i },
   { id: "bank-or-transfer-record", pattern: /\b(?:e-transfer|interac|bank statement|account statement)\b/i },
   { id: "insurance-document", pattern: /\b(?:insurance policy|policy number|claim number)\b/i },
   { id: "contract-agreement", pattern: /\b(?:agreement|contract)\b/i },
@@ -98,9 +105,13 @@ const TEXT_TIMES = /\b\d{1,2}:\d{2}\s?(?:a\.?m\.?|p\.?m\.?)/gi;
 
 function typeOf(text: string): DocumentSuggestion["type"] {
   const opening = text.slice(0, OPENING_CHARS);
+  // A court paper that gives a claim number is a court form, read by the claim number's one reader (claimNumber.ts), which
+  // reads no side's word (C1 "Plaintiff's claim", C6 "Defence filed by …": G1). A court notice is matched before it.
+  const courtNumber = claimNumberIn(opening)[0];
   for (const { id, pattern } of SELF_NAMES) {
     const found = pattern.exec(opening);
     if (found) return { id, words: found[0].trim() };
+    if (id === "court-form" && courtNumber) return { id, words: courtNumber.words };
   }
   return null;
 }
@@ -180,7 +191,8 @@ export const SUGGESTION_WORDS = {
   date: "Date",
   people: "People named",
   amount: "Amount",
-  amountsSeen: "Amounts in it (choose one with Edit, if any is the document's amount)",
+  amountsSeen: "Amounts in it (choose the one that is the document's amount, if any)",
+  amountChosen: "Chosen",
   description: "Description",
   confirmHint: "Confirm saves these with the details already set. Edit changes any of them first.",
 } as const;
