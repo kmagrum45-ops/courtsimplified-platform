@@ -317,6 +317,16 @@ for (const court of COURTS) {
   check("small-claims: a party whose kind is not known gets both kinds' lines", has(either, "r. 8.02 (a)", "leave a copy") && has(either, "r. 8.02 (c)"));
   const unknown = pinpoints(scServe, "small-claims", null);
   check("small-claims: nobody known as served, every line shows as before (both halves of r. 8.02 (a) too)", ["r. 8.02 (a)", "r. 8.03 (7)", "r. 8.02 (c)", "r. 8.05"].every((pin) => has(unknown, pin)) && has(unknown, "r. 8.02 (a)", "under disability"), unknown.join(" || "));
+  // F1 (round of 15 Dec 2026): a step served the ordinary way (T2's Form 13A) adds the mail-timing lines, whose in-person
+  // lines go through the same filter: a person served sees the individual's line and never the corporation's.
+  const scOrdinary = steps.find((stage) => pathwayOf(stage) === "small-claims" && STEP_PRACTICAL[stage.id]?.serve === "ordinary")?.id ?? "";
+  const mailed = (served: ServedParties | null) => (practicalFor(scOrdinary, "small-claims", "", true, "", "", { served, today: "2026-12-17", serveBy: "2027-01-26" })?.serving ?? []).map((line) => `${line.cite.pinpoint}|${line.say}`);
+  const t2 = mailed(person);
+  check("small-claims, an ordinary step's mail timing, a person served (T2): the individual's in-person line, never the corporation's", Boolean(scOrdinary) && has(t2, "r. 8.07 (2)") && has(t2, "r. 8.02 (a)", "if they are an individual") && !has(t2, "r. 8.02 (c)"), t2.join(" || "));
+  const t2company = mailed(company);
+  check("small-claims, an ordinary step's mail timing, a company served: the corporation's line, never the individual's", has(t2company, "r. 8.02 (c)") && !has(t2company, "r. 8.02 (a)", "if they are an individual"), t2company.join(" || "));
+  const t2unknown = mailed(null);
+  check("small-claims, an ordinary step's mail timing, nobody known as served: both in-person lines, as before", has(t2unknown, "r. 8.02 (a)", "if they are an individual") && has(t2unknown, "r. 8.02 (c)"), t2unknown.join(" || "));
   const civilPerson = pinpoints(civilServe, "civil", person);
   check("civil, a person served: no corporation or disability line (the same code)", has(civilPerson, "r. 16.02 (1) (a)", "leave a copy") && !has(civilPerson, "r. 16.02 (1) (c)") && !has(civilPerson, "r. 16.02 (1) (a)", "under disability"), civilPerson.join(" || "));
   // The split keeps the words: the two halves are the old line's two sentences, each with the old quote.
