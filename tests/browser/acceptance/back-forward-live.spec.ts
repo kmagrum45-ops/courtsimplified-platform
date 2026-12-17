@@ -196,9 +196,13 @@ for (const chain of CHAINS) {
       n += 1;
       await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
       const shot = `bf-${label}-${String(n).padStart(2, "0")}.jpg`;
-      await page.screenshot({ path: `${outDir}/${shot}`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+      // A tab Back has taken off the site (the blank tab the first story was opened from, "about:blank") is not a page of
+      // ours: no screenshot is saved, so the phone-width check (scripts/browser/phoneWidths.ts) measures only the site's pages
+      // (#858's phone runs: the blank tab drew 981 px wide, on a phone, in both chains).
+      const onSite = !page.url().startsWith("about:");
+      if (onSite) await page.screenshot({ path: `${outDir}/${shot}`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
       const words = (seen ?? `${new URL(page.url()).pathname}${new URL(page.url()).search} ${(await page.locator("main, body").first().innerText().catch(() => "")).replace(/\s+/g, " ").replace(/^[\s\S]*?Log out\s*/, "").slice(0, 160)}`).replace(/\|/g, "/");
-      rows.push(`| stories ${chain.join(" then ")} | ${name} [image](${shot}) | ${words} | ${problems.length ? "FAIL" : "PASS"} | ${problems.join("; ").replace(/\|/g, "/")} |`);
+      rows.push(`| stories ${chain.join(" then ")} | ${name} ${onSite ? `[image](${shot})` : `(${page.url()}: not a page of the site, no image)`} | ${words} | ${problems.length ? "FAIL" : "PASS"} | ${problems.join("; ").replace(/\|/g, "/")} |`);
       failed.push(...problems.map((problem) => `${name}: ${problem}`));
     };
     const userId = await authenticateRealTestUser(page, { realCases: true });
