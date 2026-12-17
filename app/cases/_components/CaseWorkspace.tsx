@@ -49,7 +49,7 @@ import { DOCUMENT_TYPES } from "../../../src/lib/case-workspace/documentTypes";
 import { DOCUMENT_DATE_END_LABEL } from "../../../src/lib/case-workspace/documentDate";
 import { COMMUNICATION_ADD_WORDS, COMMUNICATION_LOG_NAME, COMMUNICATION_METHODS, MAX_COMMUNICATION_PARTY, MAX_COMMUNICATION_SUMMARY } from "../../../src/lib/case-workspace/communicationLog";
 import { todayInOntario, type DatePrecision, formatForPerson } from "../../../src/lib/case-system/dates";
-import { EXHIBIT_NUMBERING_WORDS, renumberWarning } from "../../../src/lib/case-workspace/exhibitNumbering";
+import { EXHIBIT_NUMBERING_WORDS, exhibitLabel, inCurrentNumberOrder, placeDocumentAt, renumberWarning } from "../../../src/lib/case-workspace/exhibitNumbering";
 import { DETAIL_EDIT_WORDS, SUGGESTION_WORDS } from "../../../src/lib/case-workspace/documentSuggestions";
 import { amountNumber } from "../../../src/lib/case-system/format/dollarFigures";
 import { formatRecordedAmount } from "../../../src/lib/case-system/format/recordedAmount";
@@ -462,7 +462,7 @@ export default function CaseWorkspace({
         </div>
 
         {/* ---- detail panel ---- */}
-        {section === "documents" ? <DetailPanel document={selected} onSave={save} onOpen={openFile} onRemove={removeFile} /> : null}
+        {section === "documents" ? <DetailPanel caseId={caseId} document={selected} onSave={save} onOpen={openFile} onRemove={removeFile} onNumbered={() => void load("documents", DOCUMENT_PANEL)} /> : null}
       </div>
     </div>
   );
@@ -510,9 +510,7 @@ function DocumentRow({
         }`}
       >
         <th scope="row" className="px-3 py-2 text-left text-sm font-semibold">
-          {document.exhibitNumber !== null
-            ? `${document.exhibitNumber}${document.exhibitSuffix ?? ""}`
-            : "—"}
+          {document.exhibitNumber !== null ? exhibitLabel(document.exhibitNumber, document.exhibitSuffix) : "—"}
         </th>
         <td className="px-3 py-2 text-sm">
           {document.label?.trim() || document.originalName}
@@ -797,15 +795,20 @@ function FileActions({
 }
 
 function DetailPanel({
+  caseId,
   document,
   onSave,
   onOpen,
   onRemove,
+  onNumbered,
 }: {
+  caseId: string;
   document: DocumentView | null;
   onSave: (id: string, change: Record<string, unknown>) => Promise<string | null>;
   onOpen: (id: string, download: boolean) => Promise<string | null>;
   onRemove: (id: string) => Promise<string | null>;
+  /** After its exhibit number is saved in its own details (G4): the list is read again, the panel kept in view. */
+  onNumbered: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [unsaved, setUnsaved] = useState("");
@@ -953,6 +956,14 @@ function DetailPanel({
         <div>
           <dt className="text-xs uppercase tracking-wide text-[#6b8078]">Description</dt>
           <dd>{document.notes ?? <span className="text-[#6b8078]">None recorded</span>}</dd>
+        </div>
+        <div>
+          <dt className="text-xs uppercase tracking-wide text-[#6b8078]">{EXHIBIT_NUMBERING_WORDS.number}</dt>
+          <dd data-testid="document-exhibit-number">
+            {document.exhibitNumber !== null ? exhibitLabel(document.exhibitNumber, document.exhibitSuffix) : <span className="text-[#6b8078]">{EXHIBIT_NUMBERING_WORDS.notNumbered}</span>}
+            {/* Set here as on the Exhibit book tab: the one control, for this document (round of 15 Dec 2026, G4). */}
+            <ExhibitNumbering key={document.id} caseId={caseId} documentId={document.id} onSaved={onNumbered} />
+          </dd>
         </div>
       </dl>
 
@@ -1446,7 +1457,12 @@ type NumberingRow = { documentId: string; name: string; date: string | null; dat
  * asks for the tick before a number already in use moves (exhibit-book route, CLAUDE.md s. 4). Nothing is saved before
  * Confirm. Words: EXHIBIT_NUMBERING_WORDS.
  */
-function ExhibitNumbering({ caseId, onSaved }: { caseId: string; onSaved: () => void }) {
+function ExhibitNumbering({ caseId, onSaved, documentId }: {
+  caseId: string;
+  onSaved: () => void;
+  /** One document's number, set in its own details (round of 15 Dec 2026, G4): the same proposal, tick and route. */
+  documentId?: string;
+}) {
   const words = EXHIBIT_NUMBERING_WORDS;
   const [rows, setRows] = useState<NumberingRow[] | null>(null);
   const [needDates, setNeedDates] = useState<NumberingRow[]>([]);
@@ -1468,7 +1484,9 @@ function ExhibitNumbering({ caseId, onSaved }: { caseId: string; onSaved: () => 
     try {
       const { ok, payload } = await post({ mode: "renumber-from-one", preview: true });
       if (!ok) { setFailed(String(payload.error || words.failed)); return; }
-      setRows((payload.proposed as NumberingRow[]) ?? []);
+      // One document's move starts from the numbers in use, never from date order (inCurrentNumberOrder).
+      const proposed = (payload.proposed as NumberingRow[]) ?? [];
+      setRows(documentId ? inCurrentNumberOrder(proposed) : proposed);
       setNeedDates((payload.needDates as NumberingRow[]) ?? []);
     } catch { setFailed(words.failed); } finally { setBusy(false); }
   };
@@ -1484,6 +1502,13 @@ function ExhibitNumbering({ caseId, onSaved }: { caseId: string; onSaved: () => 
       [next[index], next[to]] = [next[to], next[index]];
       return next;
     });
+  };
+
+  // One document (G4): it moves to the number picked; the others keep their order.
+  const placeAt = (number: number) => {
+    if (!documentId) return;
+    setAcknowledged(false);
+    setRows((old) => (old ? placeDocumentAt(old, documentId, number) : old));
   };
 
   // A number already in use that this order changes (the server checks the same and asks for the tick).
@@ -1507,6 +1532,66 @@ function ExhibitNumbering({ caseId, onSaved }: { caseId: string; onSaved: () => 
   };
 
   const dateOf = (row: NumberingRow) => (row.date ? formatForPerson(row.date, row.datePrecision) : "—");
+  const close = () => { setRows(null); setNeedDates([]); setFailed(""); };
+  const tick = moves > 0 ? (
+    <>
+      <p data-testid="exhibit-numbering-warning" className="mt-3 text-sm text-[#7a5418]">{renumberWarning(moves)}</p>
+      <label className="mt-3 flex items-start gap-2 text-sm text-[#7a5418]">
+        <input type="checkbox" data-testid="exhibit-numbering-acknowledge" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} />
+        <span>{words.acknowledge}</span>
+      </label>
+    </>
+  ) : null;
+  const saidAfter = (
+    <>
+      {message ? <p role="status" data-testid="exhibit-numbering-saved" className="mt-2 text-sm text-[#1f7f77]">{message}</p> : null}
+      {failed ? <p role="alert" data-testid="exhibit-numbering-failed" className="mt-2 text-sm font-semibold text-[#8a4b12]">{failed}</p> : null}
+    </>
+  );
+
+  // One document's number in its own details (G4): its number is picked from the list's numbers; every other document
+  // whose number this changes, or that gets one, is named before the confirm.
+  if (documentId) {
+    const at = rows ? rows.findIndex((row) => row.documentId === documentId) : -1;
+    const others = (rows ?? []).flatMap((row, index) => (row.documentId !== documentId && row.was !== String(index + 1) ? [{ row, now: String(index + 1) }] : []));
+    return (
+      <div data-testid="exhibit-numbering" data-document-id={documentId} className="mt-3">
+        {rows === null ? (
+          <button type="button" data-testid="exhibit-numbering-suggest" onClick={() => void suggest()} disabled={busy} className="rounded-full border border-[#2FB8AC] px-3 py-1 text-xs font-semibold text-[#1f7f77] disabled:opacity-50">
+            {busy ? words.suggesting : words.setOne}
+          </button>
+        ) : at < 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm text-[#6b8078]">{needDates.some((row) => row.documentId === documentId) ? words.oneNeedsDate : words.noneToNumber}</p>
+            <button type="button" onClick={close} className="rounded-full border border-[#d8e6df] px-3 py-1 text-xs">{words.cancel}</button>
+          </div>
+        ) : (
+          <>
+            <label className="block text-xs uppercase tracking-wide text-[#6b8078]">
+              {words.number}
+              <select data-testid="exhibit-numbering-number" value={at + 1} onChange={(event) => placeAt(Number(event.target.value))} disabled={busy} className="mt-1 w-full rounded-lg border border-[#cfe3dd] px-2 py-1 text-sm text-[#16302b]">
+                {rows.map((row, index) => <option key={row.documentId} value={index + 1}>{exhibitLabel(index + 1, null)}</option>)}
+              </select>
+            </label>
+            {others.length ? (
+              <div data-testid="exhibit-numbering-others" className="mt-2 text-sm text-[#7a5418]">
+                <p>{words.othersMove}</p>
+                <ul className="ml-4 list-disc">
+                  {others.map(({ row, now }) => <li key={row.documentId}>{row.name} ({row.was !== null ? `${words.was(row.was)}, ` : ""}{words.now(now)})</li>)}
+                </ul>
+              </div>
+            ) : null}
+            {tick}
+            <div className="mt-3 flex gap-2">
+              <button type="button" data-testid="exhibit-numbering-confirm" onClick={() => void confirm()} disabled={busy || (moves > 0 && !acknowledged)} className="rounded-full bg-[#2FB8AC] px-3 py-1 text-xs font-semibold text-white disabled:opacity-50">{busy ? words.saving : words.confirm}</button>
+              <button type="button" onClick={close} disabled={busy} className="rounded-full border border-[#d8e6df] px-3 py-1 text-xs">{words.cancel}</button>
+            </div>
+          </>
+        )}
+        {saidAfter}
+      </div>
+    );
+  }
 
   return (
     <div data-testid="exhibit-numbering" className="mt-4 rounded-2xl border border-[#e8efec] p-4">
@@ -1517,7 +1602,7 @@ function ExhibitNumbering({ caseId, onSaved }: { caseId: string; onSaved: () => 
       ) : rows.length === 0 ? (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm text-[#6b8078]">{words.noneToNumber}</p>
-          <button type="button" onClick={() => { setRows(null); setNeedDates([]); setFailed(""); }} className="rounded-full border border-[#d8e6df] px-4 py-1.5 text-sm">{words.cancel}</button>
+          <button type="button" onClick={close} className="rounded-full border border-[#d8e6df] px-4 py-1.5 text-sm">{words.cancel}</button>
         </div>
       ) : (
         <>
@@ -1532,18 +1617,10 @@ function ExhibitNumbering({ caseId, onSaved }: { caseId: string; onSaved: () => 
               </li>
             ))}
           </ol>
-          {moves > 0 ? (
-            <p data-testid="exhibit-numbering-warning" className="mt-3 text-sm text-[#7a5418]">{renumberWarning(moves)}</p>
-          ) : null}
-          {moves > 0 ? (
-            <label className="mt-3 flex items-start gap-2 text-sm text-[#7a5418]">
-              <input type="checkbox" data-testid="exhibit-numbering-acknowledge" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} />
-              <span>{words.acknowledge}</span>
-            </label>
-          ) : null}
+          {tick}
           <div className="mt-3 flex gap-2">
             <button type="button" data-testid="exhibit-numbering-confirm" onClick={() => void confirm()} disabled={busy || (moves > 0 && !acknowledged)} className="rounded-full bg-[#2FB8AC] px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? words.saving : words.confirm}</button>
-            <button type="button" onClick={() => { setRows(null); setNeedDates([]); setFailed(""); }} disabled={busy} className="rounded-full border border-[#d8e6df] px-4 py-1.5 text-sm">{words.cancel}</button>
+            <button type="button" onClick={close} disabled={busy} className="rounded-full border border-[#d8e6df] px-4 py-1.5 text-sm">{words.cancel}</button>
           </div>
         </>
       )}
@@ -1553,8 +1630,7 @@ function ExhibitNumbering({ caseId, onSaved }: { caseId: string; onSaved: () => 
           <ul className="ml-4 list-disc">{needDates.map((row) => <li key={row.documentId}>{row.name}</li>)}</ul>
         </div>
       ) : null}
-      {message ? <p role="status" data-testid="exhibit-numbering-saved" className="mt-2 text-sm text-[#1f7f77]">{message}</p> : null}
-      {failed ? <p role="alert" data-testid="exhibit-numbering-failed" className="mt-2 text-sm font-semibold text-[#8a4b12]">{failed}</p> : null}
+      {saidAfter}
     </div>
   );
 }
