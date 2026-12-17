@@ -4,9 +4,10 @@
  * of Deponent"). The label is shown with its section ("Signature of Deponent - Complete if affidavit is being
  * sworn or affirmed in person"), so each box reads differently. forms/boxLabel.ts does the joining.
  *
- * A section is the form's own words. Only two kinds of words are not printed. A count ("(1 of 3)", "(row 2 of 3)") is
- * added where the form prints identical rows or blocks. "tick box" is added where a tick box and its own text line
- * share a label. test:form-maps checks every other word of a section is printed on the box's page.
+ * A section is the form's own words. The only words that are not printed are the owner's plain positions (16 Dec 2026):
+ * "(line 1 of 3)" where the form prints identical lines or blocks, and "(tick box)" where a checkbox and its own text
+ * line share a label. Labels show only on the site, never on the printed form. test:form-maps checks every other word of
+ * a section is printed on the box's page.
  */
 import type { BoxEntry } from "../formMap";
 

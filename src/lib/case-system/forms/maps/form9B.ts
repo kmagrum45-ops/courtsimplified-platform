@@ -42,7 +42,7 @@ const SECTIONS: Readonly<Record<string, string>> = {
   "form1[0].page1[0].body[0].#subform[2].year[1]": "for a person under disability according to an order or settlement dated",
   "form1[0].page1[0].body[0].#subform[2].TextField1[2]": "pursuant to the attached written offer to settle, dated",
   "form1[0].page1[0].body[0].#subform[2].year[2]": "pursuant to the attached written offer to settle, dated",
-  "form1[0].page1[0].body[0].Page2[0].order[0].video[0]": "tick box",
+  "form1[0].page1[0].body[0].Page2[0].order[0].video[0]": "(tick box)",
   "form1[0].page1[0].body[0].Page2[0].signature[0].year[0]": "(Signature of party or representative)",
 };
 

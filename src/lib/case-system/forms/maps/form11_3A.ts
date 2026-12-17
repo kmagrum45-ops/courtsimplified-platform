@@ -33,18 +33,18 @@ const defendantBlock = (n: number) => ["lastName", "firstName", "secondName", "k
  * the words printed by the box on its page of the official PDF. test:form-maps checks they are printed there.
  */
 const SECTIONS: Readonly<Record<string, string>> = {
-  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def1[0].lastName[0]": "the following defendant(s) (1 of 3)",
-  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def1[0].firstName[0]": "the following defendant(s) (1 of 3)",
-  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def1[0].secondName[0]": "the following defendant(s) (1 of 3)",
-  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def1[0].knownas[0]": "the following defendant(s) (1 of 3)",
-  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def2[0].lastName[0]": "the following defendant(s) (2 of 3)",
-  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def2[0].firstName[0]": "the following defendant(s) (2 of 3)",
-  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def2[0].secondName[0]": "the following defendant(s) (2 of 3)",
-  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def2[0].knownas[0]": "the following defendant(s) (2 of 3)",
-  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def3[0].lastName[0]": "the following defendant(s) (3 of 3)",
-  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def3[0].firstName[0]": "the following defendant(s) (3 of 3)",
-  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def3[0].secondName[0]": "the following defendant(s) (3 of 3)",
-  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def3[0].knownas[0]": "the following defendant(s) (3 of 3)",
+  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def1[0].lastName[0]": "the following defendant(s) (line 1 of 3)",
+  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def1[0].firstName[0]": "the following defendant(s) (line 1 of 3)",
+  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def1[0].secondName[0]": "the following defendant(s) (line 1 of 3)",
+  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def1[0].knownas[0]": "the following defendant(s) (line 1 of 3)",
+  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def2[0].lastName[0]": "the following defendant(s) (line 2 of 3)",
+  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def2[0].firstName[0]": "the following defendant(s) (line 2 of 3)",
+  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def2[0].secondName[0]": "the following defendant(s) (line 2 of 3)",
+  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def2[0].knownas[0]": "the following defendant(s) (line 2 of 3)",
+  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def3[0].lastName[0]": "the following defendant(s) (line 3 of 3)",
+  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def3[0].firstName[0]": "the following defendant(s) (line 3 of 3)",
+  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def3[0].secondName[0]": "the following defendant(s) (line 3 of 3)",
+  "form1[0].page1[0].body[0].pg1[0].defendantList[0].def3[0].knownas[0]": "the following defendant(s) (line 3 of 3)",
 };
 
 export const FORM_11_3A: FormMapDefinition = {

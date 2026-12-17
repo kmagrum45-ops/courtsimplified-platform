@@ -18,9 +18,9 @@ shared, and neither box needs a section (122 groups get sections).
 
 The section is the form's own words. Where the form prints nothing that tells two boxes apart, as with identical rows
 or blocks (20I's two "Employer(s)" lines, 11.3A's three defendant blocks, 14D's four signature blocks, 15B's and 15C's
-table rows), the section adds a count, "(1 of 3)" or "(row 2 of 3)". A tick box paired with its own text line under one
-label (Family 6, 9B "Other", 15C paragraph 9, 23C paragraph 15 c)) adds "tick box". These are the only words that are
-not printed. Both are listed in the report to the owner.
+table rows), the section adds the owner's plain position (16 Dec 2026), "(line 1 of 3)". A checkbox paired with its own
+text line under one label (Family 6, 9B "Other", 15C paragraph 9, 23C paragraph 15 c)) adds "(tick box)". These are the
+only words that are not printed. Labels show only on the site, never on the printed form.
 
 ## Every place
 
@@ -67,7 +67,7 @@ how many boxes get a section.
 **Checked (2 places).**
 
 - `scripts/verification/verifyFormMaps.ts` (`test:form-maps`) check 8: every word of every section is printed on its
-  box's own PDF page, apart from the count and "tick box"; "tick box" appears only on a check box. It includes a
+  box's own PDF page, apart from "(line 1 of 3)" and "(tick box)"; "(tick box)" appears only on a check box, and a position written any other way fails. It includes a
   negative control.
 - `scripts/verification/verifyBoxLabels.ts` (`test:box-labels`) check 6, Lane A's uniqueness check: no two boxes on one
   form read the same, capitals ignored. This branch empties its `WAITING_FOR_SECTIONS` list (123 lines deleted). With

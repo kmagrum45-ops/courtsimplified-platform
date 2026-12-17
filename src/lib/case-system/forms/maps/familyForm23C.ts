@@ -62,7 +62,7 @@ const SECTIONS: Readonly<Record<string, string>> = {
   "date_3": "8. one half of the winter break — and ending",
   "other (specify)_2": "List any other special days such as religious festivals",
   "other (specify)_3": "12. the source(s) of the respondent’s income",
-  "any additional terms": "15. c) — tick box",
+  "any additional terms": "15. c) (tick box)",
   "any additional terms_2": "15. c)",
   "Date": "Sworn/Affirmed before me at",
 };

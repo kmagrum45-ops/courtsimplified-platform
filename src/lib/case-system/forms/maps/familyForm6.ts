@@ -42,13 +42,13 @@ const P2 = "form1[0].page2[0].body[0].objects[0]";
  * the words printed by the box on its page of the official PDF. test:form-maps checks they are printed there.
  */
 const SECTIONS: Readonly<Record<string, string>> = {
-  "form1[0].page1[0].body[0].#subform[16].chk2[0]": "tick box",
-  "form1[0].page1[0].body[0].#subform[16].chk2[2]": "tick box",
-  "form1[0].page1[0].body[0].#subform[16].chk2[4]": "tick box",
-  "form1[0].page1[0].body[0].#subform[16].chk2[5]": "tick box",
-  "form1[0].page1[0].body[0].#subform[16].chk2[6]": "tick box",
-  "form1[0].page1[0].body[0].#subform[25].chk2[7]": "tick box",
-  "form1[0].page1[0].body[0].#subform[25].chk2[8]": "tick box",
+  "form1[0].page1[0].body[0].#subform[16].chk2[0]": "(tick box)",
+  "form1[0].page1[0].body[0].#subform[16].chk2[2]": "(tick box)",
+  "form1[0].page1[0].body[0].#subform[16].chk2[4]": "(tick box)",
+  "form1[0].page1[0].body[0].#subform[16].chk2[5]": "(tick box)",
+  "form1[0].page1[0].body[0].#subform[16].chk2[6]": "(tick box)",
+  "form1[0].page1[0].body[0].#subform[25].chk2[7]": "(tick box)",
+  "form1[0].page1[0].body[0].#subform[25].chk2[8]": "(tick box)",
 };
 
 export const FAMILY_FORM_6: FormMapDefinition = {
