@@ -36,6 +36,8 @@
  *  25. The someone else the own claim may be against (Part 3.7, T2: Stoneline Concrete Ltd.): kept only as a name its
  *      quote writes; offered (parties/ownClaimParty.ts) signed in, to the person being sued, while no name is held, never
  *      the other side's own name; Form 10A's Defendant name box holds it only after Yes (check 21).
+ *      23 (round of 15 Dec 2026, E6): the place the person did work for the other side ("the patio I built at ...") is
+ *      theirs; "I built my shed at ...", "..., my cottage" and "I parked at ..." stay the person's own.
  *  27. E1 (round of 15 Dec 2026): a value never says the opposite of its line. "What was paid" and "Amount paid" never hold
  *      what was not paid (T1: "he never paid"), "Evidence you have" never what the person does not have; a payment beside
  *      a refusal, and words that never name the act, are kept.
@@ -880,6 +882,10 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     ["My store at 12 King Street was broken into by him.", "otherPartyStreet", "12 King Street"],
     ["I live with my brother at 5 Elm Avenue.", "otherPartyStreet", "5 Elm Avenue"],
     ["We rent from him at 5 Elm Ave.", "otherPartyStreet", "5 Elm Ave"],
+    // Round of 15 Dec 2026, E6: work the person did is the other side's place only when nothing makes it the person's.
+    ["I built my shed at 4 Oak Lane and he took it.", "otherPartyStreet", "4 Oak Lane"],
+    ["The deck I built at 4 Oak Lane, my cottage, rotted.", "otherPartyStreet", "4 Oak Lane"],
+    ["I parked at 4 Oak Lane and he hit my car.", "otherPartyStreet", "4 Oak Lane"],
   ];
   for (const [sentence, fact, value] of OWN_FORMS) check(`23. the person's own ${fact === "otherPartyCity" ? "city" : "street"} is refused: "${sentence}"`, whyOf(sentence, fact, value) === "the person's own address", String(whyOf(sentence, fact, value)));
   const OTHER_FORMS: [string, "otherPartyStreet" | "otherPartyCity", string][] = [
@@ -892,6 +898,10 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     ["His company is at 12 King Street in Hamilton.", "otherPartyStreet", "12 King Street"],
     ["I live in Toronto, he lives at 5 Elm Avenue.", "otherPartyStreet", "5 Elm Avenue"],
     ["He'd moved to 5 Elm Avenue by then.", "otherPartyStreet", "5 Elm Avenue"],
+    // Round of 15 Dec 2026, E6: the place the person did work for the other side (T2's own sentence) is theirs.
+    ["Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September.", "otherPartyStreet", "17 Oakridge Crescent"],
+    ["Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September.", "otherPartyCity", "London"],
+    ["We renovated the kitchen at 9 Pine Road for them and they never paid.", "otherPartyStreet", "9 Pine Road"],
   ];
   for (const [sentence, fact, value] of OTHER_FORMS) check(`23. the other side's ${fact === "otherPartyCity" ? "city" : "street"} is kept: "${sentence}"`, whyOf(sentence, fact, value) === "kept", String(whyOf(sentence, fact, value)));
   for (const [sentence, fact, value] of [["The accident happened at 300 Bay Street in Toronto.", "otherPartyStreet", "300 Bay Street"], ["Hamilton is where I live, and he never came back.", "otherPartyCity", "Hamilton"]] as const) check(`23. a sentence that names no one before the value gives no one's address: "${sentence}"`, whyOf(sentence, fact, value) === "names no one", String(whyOf(sentence, fact, value)));

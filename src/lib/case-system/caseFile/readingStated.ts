@@ -91,9 +91,10 @@ export const READ_FACTS = {
   // The other side's address (round of 10 Dec 2026, Part 2.1: T1's "he lives at 88 Barton Street East in Hamilton" left
   // Defendant 1's address boxes empty; the parties reader reads an address only in "I am suing X, street, City, ON").
   // Read here, never by a new story pattern (site owner, 10 Dec 2026); offered on the Parties step for the person to
-  // confirm (parties.ts storyPartyOffers), never put in a form box until they do (check 21).
-  otherPartyStreet: { type: "words", means: "the street address of the other side (who the case is against, or who is suing the person), only when the story gives it: the number and the street exactly as written (for example \"88 Barton Street East\"), with a unit if given; never the person's own address, never where something happened, never a city alone" },
-  otherPartyCity: { type: "words", means: "the city or town where the other side lives or has its business, only when the story says so, as written; never the person's own city unless the story says the other side is there too, never the court's city" },
+  // confirm (parties.ts storyPartyOffers), never put in a form box until they do (check 21). Round of 15 Dec 2026, E6: the
+  // address of work the person did for the other side is theirs (T2: "the patio I built at 17 Oakridge Crescent in London").
+  otherPartyStreet: { type: "words", means: "the street address of the other side (who the case is against, or who is suing the person), only when the story gives it: the number and the street exactly as written (for example \"88 Barton Street East\"), with a unit if given; also the address where the person did work for the other side (for example \"the fence I built at 12 Maple Road\"); never the person's own address, never any other place where something happened, never a city alone" },
+  otherPartyCity: { type: "words", means: "the city or town where the other side lives or has its business, only when the story says so, as written; also the city of the address where the person did work for the other side (\"the fence I built at 12 Maple Road in Guelph\" gives Guelph); never the person's own city unless the story says the other side is there too, never the court's city" },
   // Where it happened (round of 10 Dec 2026, Part 4.6; site owner, 13 Dec 2026): one of the two court offices page 1
   // suggests to the person bringing a Small Claims case (caseFile/courtOfficeSuggestions.ts), shown "from your story, not
   // yet confirmed". Held only as a place name the quote writes (the checks of otherPartyCity, below).
@@ -530,6 +531,18 @@ const bareWord = (token: string) => token.replace(/^[^\p{L}]+|[^\p{L}'’]+$/gu,
 const isPersonWord = (token: string) => bareWord(token) !== "US" && PERSON_WORD.test(bareWord(token));
 /** "my" or "our" just before a word: "my landlord" (the other side) or "my company" (the person's own). */
 const isPossessive = (token: string | undefined) => token !== undefined && /^(?:my|our)$/i.test(bareWord(token));
+/** Work the person does for someone at their place: "the patio I built at ...", "we renovated the kitchen at ...". */
+const WORK_VERB = /^(?:built|build|installed|install|poured|pour|renovated|renovate|repaired|repair|fixed|fix|painted|paint|laid|lay|roofed|landscaped|paved|framed|shingled|replaced|remodelled|remodeled|finished|did|cleaned|plowed|ploughed)$/i;
+/**
+ * The words between the person ("I", "we") and the address, in reading order: a work verb first, then "at" or "on" before
+ * the address, and the person named nowhere between ("I built my shed at ..." is their own). Where the person did work
+ * for the other side, the address is the other side's (round of 15 Dec 2026, E6).
+ */
+function workSite(between: readonly string[]): boolean {
+  if (!between.length || between.length > 8 || !WORK_VERB.test(bareWord(between[0]))) return false;
+  if (between.some(isPersonWord)) return false;
+  return between.slice(1).some((token) => /^(?:at|on)$/i.test(bareWord(token)));
+}
 /** Where a clause starts, read back from a word: a conjunction, or a word a comma or a semicolon ends. */
 const endsClause = (token: string) => /[,;]$/.test(token) || /^(?:and|but|while|whereas)$/i.test(bareWord(token));
 /**
@@ -558,7 +571,14 @@ function whyNotOtherSide(value: string, quote: string): "the person's own addres
     if (index < 0) continue;
     why = "the person's own address";
     const nearest = before[index];
-    if (isPersonWord(nearest)) continue;
+    if (isPersonWord(nearest) && !workSite(before.slice(0, index).reverse())) continue;
+    if (isPersonWord(nearest)) {
+      // The place the person did work for the other side (round of 15 Dec 2026, E6, T2: "the patio I built at 17 Oakridge
+      // Crescent in London"): theirs, unless the person is named after it ("..., my cottage").
+      const after = flat.slice(at + wanted.length, span.end).split(" ").filter(Boolean);
+      if (after.some(isPersonWord)) continue;
+      return null;
+    }
     if (OWNABLE_WORD.test(bareWord(nearest)) && isPossessive(before[index + 1])) continue;
     // The rest of the clause, read back past the other side's word ("my" just before it is "my landlord", not the person).
     const rest = before.slice(index + 1);
