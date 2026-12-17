@@ -539,6 +539,22 @@ for (const story of STORIES) {
           await panel.getByRole("button", { name: "Confirm", exact: true }).click();
           const amountShown = panel.locator("dt", { hasText: /^amount$/i }).locator("xpath=following-sibling::dd[1]");
           await expect(amountShown).not.toHaveText(/None recorded/, { timeout: 30_000 }).catch(() => {});
+          // (G3, round of 15 Dec 2026: "After saving, 'Confirm' disappears and the page stays where it was (it jumped to
+          // the footer)") Once the amount is confirmed and the list reloaded, no Confirm is left for it, and the details the
+          // person acted in are still on screen.
+          await page.waitForTimeout(1_500);
+          const confirmsLeft = await panel.getByTestId("document-confirm").count();
+          const where = await page.evaluate(() => {
+            const aside = document.querySelector('aside[aria-label^="Details for"]')?.getBoundingClientRect();
+            const footer = document.querySelector("footer")?.getBoundingClientRect();
+            return {
+              panelInView: Boolean(aside && aside.bottom > 0 && aside.top < window.innerHeight),
+              footerInView: Boolean(footer && footer.top < window.innerHeight && footer.bottom > 0),
+            };
+          });
+          seen["(G3) After Confirm"] = `Confirm buttons left ${confirmsLeft}; details on screen ${where.panelInView}; footer on screen ${where.footerInView}`;
+          if (confirmsLeft) failed.push(`(G3) ${confirmsLeft} Confirm button(s) still shown after the amount was confirmed`);
+          if (!where.panelInView) failed.push("(G3) after Confirm the document's details are not on screen");
           const shown = (await amountShown.innerText().catch(() => "")).trim();
           await panel.getByRole("button", { name: "Edit", exact: true }).click().catch(() => {});
           const inBox = await page.getByTestId("document-amount").inputValue({ timeout: 10_000 }).catch(() => "");
