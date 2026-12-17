@@ -78,6 +78,7 @@ import { servedPartiesOf, type ServedParties } from "../../src/lib/case-system/c
 import type { Party } from "../../src/lib/case-system/parties/parties";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
+import { sentences as paragraphSentences } from "../../src/lib/case-system/sentences";
 
 import { ALL_STAGES, isSpecialStage, pathwayOf } from "../../src/lib/case-system/stage-map/stageMap";
 import type { RuleCitation } from "../../src/lib/case-system/stage-map/citations";
@@ -89,6 +90,7 @@ import {
   FEE_WAIVER,
   FEES,
   FEES_IF_CLAIMED_LABEL,
+  withoutFoldedFeeSentences,
   FILING,
   SERVICE,
   SOURCE_SAVED_ON,
@@ -1324,6 +1326,47 @@ console.log("\n11. An employer named only vaguely: the garnishee and the examina
   }).map(([id]) => id);
   check("none leaves the fee blank", noFeeGap.length === 0, noFeeGap.join(", "));
   check("the card renders the view's heading", /\{view\.servingHeading\}/.test(readFileSync(path.join(ROOT, "app", "_components", "NextStepPractical.tsx"), "utf8")));
+}
+
+// F5 (round of 15 Dec 2026): a fee only some people pay (Fee.other: the $228 frequent claimant's fee) folds under "Other
+// fees". On every step and court: never among the step's own fees, always in otherFees when the step lists it, and the
+// step's own fees stay (T1: "Filing a claim (most people): $108").
+{
+  const marked = Object.values(FEES).filter((fee) => fee.other).map((fee) => fee.id);
+  check("F5: the frequent claimant's fee ($228) is marked other", marked.includes("sc-claim-frequent"), marked.join(", "));
+  const views = Object.keys(STEP_PRACTICAL).flatMap((id) => (["small-claims", "civil", "family"] as const).map((court) => [id, practicalFor(id, court)] as const)).filter(([, view]) => view);
+  const ownHasOther = views.filter(([, view]) => view!.fees.some((fee) => fee.other)).map(([id]) => id);
+  check("F5: no step lists a fee marked other among its own fees", ownHasOther.length === 0, ownHasOther.join(", "));
+  const listed = Object.keys(STEP_PRACTICAL).filter((id) => (STEP_PRACTICAL[id]?.fees ?? []).includes("sc-claim-frequent") && practicalFor(id, "small-claims"));
+  const misplaced = listed.filter((id) => { const view = practicalFor(id, "small-claims")!; return !view.otherFees.some((fee) => fee.id === "sc-claim-frequent") || !view.fees.some((fee) => fee.id === "sc-claim"); });
+  check("F5: a step that lists the $228 shows the $108 and folds the $228 under other fees", listed.length > 0 && misplaced.length === 0, `${listed.length} steps; misplaced: ${misplaced.join(", ")}`);
+  const card = readFileSync(path.join(ROOT, "app", "_components", "NextStepPractical.tsx"), "utf8");
+  check("F5: the card draws other fees folded, under CARD_TEXT.otherFees", /<details[^>]*next-step-other-fees/.test(card) && /\{CARD_TEXT\.otherFees\}/.test(card) && CARD_TEXT.otherFees === "Other fees");
+  // The folded fee is not the step's own: marked fee-other, never data-fact="fee", which the Case file and the agreement
+  // between pages read as the step's own fees (live runs 50069598694 and 50069618592: "the Case file lists 1 fee line(s),
+  // the case page 2").
+  check("F5: an other fee is marked fee-other, never as the step's own fee", /view\.otherFees\.map\(\(fee\) => \(\s*<li key=\{fee\.id\} \{\.\.\.mark\("fee-other"\)\}/.test(card));
+  // The step's published words do not restate a folded fee where the card lists the fees (live run 50071214410: T1's
+  // card lead and full answer said "The fee is $108, or $228 if you have already filed 10 or more claims ..." openly).
+  // Asserted on every published answer whose step folds a fee, so a new one is covered without a list.
+  const published = JSON.parse(readFileSync(path.join(ROOT, "src", "lib", "content-library", "published", "stageAnswers.published.json"), "utf8")) as { blocks: { stageId: string; whatToDoNext: string }[] };
+  const folding = published.blocks.filter((block) => (STEP_PRACTICAL[block.stageId]?.fees ?? []).some((id) => FEES[id]?.other));
+  const foldedAmounts = new Set(Object.values(FEES).filter((fee) => fee.other).map((fee) => `$${fee.amount}`));
+  const stillSaid = folding.filter((block) => [...foldedAmounts].some((amount) => withoutFoldedFeeSentences(block.whatToDoNext, block.stageId).includes(amount))).map((block) => block.stageId);
+  check("F5: no published answer of a step that folds a fee still states that fee once the card's fees are shown", folding.length > 0 && stillSaid.length === 0, `${folding.length} answers; still said: ${stillSaid.join(", ")}`);
+  const lost = folding.filter((block) => {
+    const kept = withoutFoldedFeeSentences(block.whatToDoNext, block.stageId);
+    return block.whatToDoNext.split(/\n\s*\n/).flatMap((paragraph) => paragraphSentences(paragraph)).filter((sentence) => !kept.includes(sentence)).some((sentence) => ![...foldedAmounts].some((amount) => sentence.includes(amount)));
+  }).map((block) => block.stageId);
+  check("F5: only a sentence naming a folded fee is left out; every other sentence keeps every word", lost.length === 0, lost.join(", "));
+  const withOther = "The fee is $108, or $228 if you have already filed 10 or more claims. A motion costs $94, or $228 for some.";
+  check("F5: a sentence with an amount the card does not list is kept whole", withoutFoldedFeeSentences(withOther, "plaintiff:claim-drafted-not-filed") === "A motion costs $94, or $228 for some.");
+  check("F5: a step that folds no fee keeps its words exactly", withoutFoldedFeeSentences(withOther, "plaintiff:claim-issued-not-served") === withOther);
+  check("F5: no step id keeps the words exactly", withoutFoldedFeeSentences(withOther, null) === withOther);
+  // Both places the panel draws the step's words under the card: the card lead and the full answer's "What to do next".
+  const panel = readFileSync(path.join(ROOT, "app", "builder", "_components", "StageAnswerPanel.tsx"), "utf8");
+  check("F5: the card lead leaves out a sentence restating a folded fee", /const firstParagraph = cardShowsLead\([^)]*\)\s*\?\s*withoutFoldedFeeSentences\(forThisPerson\(/.test(panel));
+  check("F5: the full answer under the card leaves it out too", /withoutFoldedFeeSentences\(withoutLeaveSentencesForAmount\(own, amount\), cardFeesOf\)/.test(panel) && /cardFeesOf=\{stageId\}/.test(panel));
 }
 
 console.log(failures ? `\n${failures} check(s) FAILED.` : "\nAll checks passed.");

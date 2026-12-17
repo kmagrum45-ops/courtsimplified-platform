@@ -54,6 +54,7 @@ export type NextStepCardKind =
   | "form-note"
   | "form-if-claimed"
   | "fee"
+  | "fee-other"
   | "fee-note"
   | "fee-waiver"
   | "fee-if-claimed"
@@ -77,6 +78,7 @@ export const NEXT_STEP_CARD_FIELDS: Record<keyof PracticalView, NextStepCardKind
   forms: ["form", "form-note"],
   formsIfClaimed: ["form-if-claimed"],
   fees: ["fee"],
+  otherFees: ["fee-other"],
   feeNotes: ["fee-note"],
   feeNotesFirst: { noText: "Only the order of the fee notes and the fees." },
   feesWithheldForSide: { noText: "Only that a fee of the step is the other side's (feesOnlyFor), so the card does not call the fee missing." },
@@ -186,6 +188,7 @@ const KIND_LABEL: Record<NextStepCardKind, string> = {
   "form-note": "The form, the condition beside it",
   "form-if-claimed": "The form, only if the case has that kind of claim",
   fee: "What it costs",
+  "fee-other": "What it costs, other fees (folded)",
   "fee-note": "What it costs, a note",
   "fee-waiver": "What it costs, the fee waiver",
   "fee-if-claimed": "What it costs, only if claimed",
@@ -263,6 +266,7 @@ export function collectNextStepCardItems(): ContentItem[] {
         lines("form-if-claimed", [form.when]);
       }
       fees("fee", view.fees);
+      fees("fee-other", view.otherFees);
       lines("fee-note", view.feeNotes);
       if (view.feeWaiver) lines("fee-waiver", [view.feeWaiver]);
       if (view.feesIfClaimed) {

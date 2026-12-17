@@ -78,6 +78,7 @@ import {
   type PracticalCourt,
   withoutDivorceApplication,
   withoutSentencesNaming,
+  withoutFoldedFeeSentences,
   leadFormWords,
 } from "@/src/lib/content-library/nextStepPractical";
 import { datesFromPicture, stepFromPicture, type CasePicture } from "@/src/lib/case-system/intake/caseReader";
@@ -629,12 +630,13 @@ export function NextStepCard({
   // answer (walkthrough run 38500825561, SW: "Leave the notice to the Crown
   // ..." led a Toronto sidewalk card). "How to give the notice" covers the
   // kept one from its own rule.
+  // The card lists the step's fees, the frequent claimant's folded under "Other fees" (F5): the lead does not restate them.
   const firstParagraph = cardShowsLead(summary, userWords, city)
-    ? forThisPerson(toDo.split(/\n\s*\n/)[0]?.trim() ?? "", {
+    ? withoutFoldedFeeSentences(forThisPerson(toDo.split(/\n\s*\n/)[0]?.trim() ?? "", {
         userWords,
         filingShown: Boolean(practical?.filing.length),
         amount: parseRecordedAmount(recordedAmount),
-      })
+      }), stepId)
     : "";
   const unit = periodUnit; // the one copy of a period's words (periodWords.ts), shared with the results step
   const mayApply = {
@@ -989,10 +991,13 @@ function AnswerView({
   servedWhen = [],
   notMarried = false,
   amount = null,
+  cardFeesOf = null,
 }: {
   answer: RenderedAnswer;
   court: string;
   userWords?: string;
+  /** Under the next-step card, the step whose fees the card lists: a sentence restating a fee it folds is left out (F5). */
+  cardFeesOf?: string | null;
   /** Shown under the next-step card, which already shows the first step. */
   underCard?: boolean;
   /** Service-timing sentences of the step's deadlines, each with its subrule, shown under "Your deadline" where the sentence appears. */
@@ -1014,7 +1019,7 @@ function AnswerView({
       ) : null}
       {answer.sections.map((section) => {
         const own = withoutCardLead(section.heading, section.text, cardLead);
-        const text = courtWords(section.heading === "What to do next" ? withoutLeaveSentencesForAmount(own, amount) : own, court);
+        const text = courtWords(section.heading === "What to do next" ? withoutFoldedFeeSentences(withoutLeaveSentencesForAmount(own, amount), cardFeesOf) : own, court);
         return (
           <div key={section.heading}>
             <p className="text-sm font-semibold text-[#16302b]">{section.heading}</p>
@@ -2427,6 +2432,7 @@ export default function StageAnswerPanel({
             servedWhen={servedWhenOf(result.nextStep)}
             notMarried={notMarried}
             amount={parseRecordedAmount(recordedAmount)}
+            cardFeesOf={stageId}
           />
         </details>
       ) : result?.outcome === "rendered" ? (

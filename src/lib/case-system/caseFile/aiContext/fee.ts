@@ -14,5 +14,6 @@ export type FeeForAi = { label: string; amount: number }[] | null;
 
 export function feeForAi(file: CaseFile): FeeForAi {
   const view = practicalOfFile(file);
-  return view ? view.fees.map((fee) => ({ label: fee.label, amount: fee.amount })) : null;
+  // A fee only some people pay is named as one, as the card folds it under "Other fees" (round of 15 Dec 2026, F5).
+  return view ? [...view.fees.map((fee) => ({ label: fee.label, amount: fee.amount })), ...view.otherFees.map((fee) => ({ label: `Other fees: ${fee.label}`, amount: fee.amount }))] : null;
 }

@@ -48,6 +48,8 @@ export type Fee = {
   /** Plain words for what the fee is for; says only what `cite` says. */
   label: string;
   cite: RuleCitation;
+  /** A fee only some people pay (the frequent claimant's): listed under "Other fees", folded (round of 15 Dec 2026, F5). */
+  other?: true;
 };
 
 export type StepPractical = {
@@ -138,7 +140,7 @@ const sup = (pinpoint: string, quote: string) => cite("oreg-293-92-superior-cour
 
 const FEE_LIST: Fee[] = [
   { id: "sc-claim", court: "small-claims", amount: 108, label: "Filing a claim (most people)", cite: sc("s. 1 (2), para. 1", "On the filing of a claim by an infrequent claimant, $108.") },
-  { id: "sc-claim-frequent", court: "small-claims", amount: 228, label: "Filing a claim, if you have already filed 10 or more claims in that office this year", cite: sc("s. 1 (2), para. 2", "On the filing of a claim by a frequent claimant, $228.") },
+  { id: "sc-claim-frequent", court: "small-claims", other: true, amount: 228, label: "Filing a claim, if you have already filed 10 or more claims in that office this year", cite: sc("s. 1 (2), para. 2", "On the filing of a claim by a frequent claimant, $228.") },
   { id: "sc-defendants-claim", court: "small-claims", amount: 108, label: "Filing a defendant's claim", cite: sc("s. 1 (2), para. 3", "On the filing of a defendant’s claim, $108.") },
   { id: "sc-motion", court: "small-claims", amount: 127, label: "Filing a motion (paid by the person bringing it)", cite: sc("s. 1 (2), para. 4", "On the filing of a notice of motion served on another party, a notice of motion without notice or a notice of motion for a consent order (except a notice of motion under the Wages Act), $127.") },
   { id: "sc-defence", court: "small-claims", amount: 77, label: "Filing a defence", cite: sc("s. 1 (2), para. 5", "On the filing of a defence, $77.") },
@@ -180,6 +182,33 @@ const FEE_LIST: Fee[] = [
 ];
 
 export const FEES: Record<string, Fee> = Object.fromEntries(FEE_LIST.map((fee) => [fee.id, fee]));
+
+/**
+ * The step's words without a sentence that only restates the card's fees and names one folded under "Other fees" (round of
+ * 15 Dec 2026, F5: "show the $108; the $228 ... folds under 'Other fees'"). The card is the one owner of the fee, so where
+ * it is shown, the published "The fee is $108, or $228 if you have already filed 10 or more claims at that court office
+ * this calendar year." is left out (live run 50071214410: T1's card lead and full answer still said the $228 openly). A
+ * sentence with any amount the card does not list, or with no folded fee, keeps every word; no sentence is reworded.
+ */
+export function withoutFoldedFeeSentences(text: string, stepId: string | null | undefined): string {
+  const ids = (stepId && STEP_PRACTICAL[stepId]?.fees) || [];
+  const listed = ids.map((id) => FEES[id]).filter(Boolean);
+  const folded = new Set(listed.filter((fee) => fee.other).map((fee) => fee.amount));
+  if (!folded.size || !text) return text;
+  const amounts = new Set(listed.map((fee) => fee.amount));
+  const restatesFolded = (sentence: string) => {
+    const said = [...sentence.matchAll(/\$(\d[\d,]*)(?:\.\d+)?/g)].map((match) => Number(match[1].replace(/,/g, "")));
+    return said.some((amount) => folded.has(amount)) && said.every((amount) => amounts.has(amount));
+  };
+  return text
+    .split(/\n\s*\n/)
+    .map((paragraph) => {
+      const kept = sharedSentences(paragraph);
+      return kept.some(restatesFolded) ? kept.filter((sentence) => !restatesFolded(sentence)).join(" ") : paragraph;
+    })
+    .filter((paragraph) => paragraph.trim())
+    .join("\n\n");
+}
 
 /**
  * FEES AS OF A DATE (site owner, 2 Dec 2026: "Court fees change on January 1, 2027 ... show 'fees as of [date]' on page
@@ -294,6 +323,8 @@ export function familyFeeNotesFor(claims: FamilyClaims | null, exemptionLeads: b
 export const CARD_TEXT = {
   // The date the fee list was last checked against the saved fee regulation (feesAsOf below).
   feesAsOf: "Fees as of {date}.",
+  // A fee only some people pay, folded under the step's own fees (round of 15 Dec 2026, F5: the $228 under "Other fees").
+  otherFees: "Other fees",
   formsIfClaimed: "Only if the case has that kind of claim",
   formsSource: "From the official Ontario Court Forms site. Check the version date there before you file.",
   garnisheeChoice: "The rules give these ways forward; which to use is your choice.",
@@ -2560,6 +2591,8 @@ export type PracticalView = {
   /** Forms a rule needs only with a claim the person's words do not name, with that rule. Shown folded. */
   formsIfClaimed: { court: PracticalCourt; number: string; when: PlainLine }[];
   fees: Fee[];
+  /** Fees only some people pay (Fee.other), shown folded under "Other fees" (round of 15 Dec 2026, F5). */
+  otherFees: Fee[];
   feeNotes: PlainLine[];
   /** The notes lead the fees: the person's words point to a case the fee exemption covers. */
   feeNotesFirst: boolean;
@@ -3011,7 +3044,7 @@ export function feeSideOf(fee: Fee): "responding" | "bringing" | null {
 export function practicalKeys(view: PracticalView | null): Set<string> {
   if (!view) return new Set();
   const lines = [...view.feeNotes, ...(view.feeWaiver ? [view.feeWaiver] : []), ...view.filing, ...(view.courtOffices?.place ?? []), ...view.serving];
-  return new Set([...view.forms.map((form) => `form:${form.court}-${form.number}`), ...view.fees.map(feeKey), ...lines.map((line) => `line:${line.say}`)]);
+  return new Set([...view.forms.map((form) => `form:${form.court}-${form.number}`), ...view.fees.map(feeKey), ...view.otherFees.map(feeKey), ...lines.map((line) => `line:${line.say}`)]);
 }
 const feeKey = (fee: Fee) => `fee:${fee.cite.sourceId}|${fee.cite.pinpoint}`;
 
@@ -3024,6 +3057,7 @@ export function withoutLines(view: PracticalView, leaveOut: ReadonlySet<string> 
     ...view,
     forms: view.forms.filter((form) => !out.has(`form:${form.court}-${form.number}`)),
     fees: view.fees.filter((fee) => !out.has(feeKey(fee))),
+    otherFees: view.otherFees.filter((fee) => !out.has(feeKey(fee))),
     feeNotes: view.feeNotes.filter(keep),
     feeWaiver: view.feeWaiver && keep(view.feeWaiver) ? view.feeWaiver : null,
     filing: view.filing.filter(keep),
@@ -3195,7 +3229,8 @@ export function practicalFor(
         ? [{ number: "10A", label: "Optional: your own claim" as const }]
         : []),
     ],
-    fees: foldFees ? [] : fees,
+    fees: foldFees ? [] : fees.filter((fee) => !fee.other),
+    otherFees: foldFees ? [] : fees.filter((fee) => fee.other),
     feesIfClaimed: foldFees
       ? {
           fees,

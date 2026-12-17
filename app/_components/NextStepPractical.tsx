@@ -134,7 +134,9 @@ export default function NextStepPractical({
   // What only fits while the time to defend runs (Form 18B and its fee) is left out inside practicalFor, the one owner (timeRanOut).
   const view = withoutLines(read, leaveOut);
   // The case's own form and fee carry data-fact; another step's carry data-other-step (otherStep above).
-  const mark = (fact: "form" | "fee") => (otherStep ? { "data-other-step": fact } : { "data-fact": fact });
+  // "fee-other": a fee only some people pay, folded under "Other fees" (F5); not the step's own fee, so the checks that read
+  // data-fact="fee" (the case page against the Case file, the agreement between pages) never count it as one.
+  const mark = (fact: "form" | "fee" | "fee-other") => (otherStep ? { "data-other-step": fact } : { "data-fact": fact });
   return (
     <div data-testid="next-step-practical" className="mt-3 space-y-3 text-sm leading-6 text-[#16302b]">
       {view.forms.length > 0 ? (
@@ -191,9 +193,23 @@ export default function NextStepPractical({
             {view.feeNotesFirst ? null : view.feeNotes.map((line) => <Line key={line.cite.pinpoint + line.say} line={line} />)}
             {view.feeWaiver ? <Line line={view.feeWaiver} /> : null}
           </ul>
+          {/* A fee only some people pay, folded under the step's own fees (round of 15 Dec 2026, F5: the $228). */}
+          {view.otherFees.length > 0 ? (
+            <details className="mt-1" data-testid="next-step-other-fees">
+              <summary className="cursor-pointer text-sm text-[#2f7d67] underline">{CARD_TEXT.otherFees}</summary>
+              <ul className="mt-1 space-y-1">
+                {view.otherFees.map((fee) => (
+                  <li key={fee.id} {...mark("fee-other")} data-fee={fee.id}>
+                    {fee.label}: <span className="font-semibold">${fee.amount}</span>
+                    <Source cite={fee.cite} />
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
           {/* The date the fees were checked against the fee regulation (owner, 2 Dec 2026: fees change from January 1, 2027). */}
           {(() => {
-            const asOf = feesAsOf([...view.fees, ...(view.feesIfClaimed?.fees ?? [])]);
+            const asOf = feesAsOf([...view.fees, ...view.otherFees, ...(view.feesIfClaimed?.fees ?? [])]);
             return asOf && view.fees.length + (view.feesIfClaimed?.fees.length ?? 0) > 0 ? <p data-testid="next-step-fees-as-of" className="mt-1 text-xs text-[#4d675f]">{CARD_TEXT.feesAsOf.replace("{date}", formatForPerson(asOf))}</p> : null;
           })()}
           {view.feesIfClaimed ? (
