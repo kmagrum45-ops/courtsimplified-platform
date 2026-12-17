@@ -52,6 +52,7 @@ import { todayInOntario, type DatePrecision, formatForPerson } from "../../../sr
 import { EXHIBIT_NUMBERING_WORDS, renumberWarning } from "../../../src/lib/case-workspace/exhibitNumbering";
 import { DETAIL_EDIT_WORDS, SUGGESTION_WORDS } from "../../../src/lib/case-workspace/documentSuggestions";
 import { amountNumber } from "../../../src/lib/case-system/format/dollarFigures";
+import { formatRecordedAmount } from "../../../src/lib/case-system/format/recordedAmount";
 import { COURT_DECISION_TYPE, type DecisionDetails } from "../../../src/lib/case-workspace/courtDecision";
 import type { TimelineStanding } from "../../../src/lib/case-workspace/timeline";
 import CourtDecisionPanel, { DecisionAttribution } from "./CourtDecisionPanel";
@@ -814,7 +815,8 @@ function DetailPanel({
     }
     if (!document?.type && suggested?.type) setDraftType(suggested.type.id);
     setDraftPeople((document?.parties?.length ? document.parties : suggested?.people ?? []).join(", "));
-    setDraftAmount(document?.amount ?? (suggested?.amount ? String(suggested.amount.value) : ""));
+    // Written as every amount is shown ("$9,800", round of 15 Dec 2026, G2); amountNumber reads it back to the same number.
+    setDraftAmount(document?.amount ? formatRecordedAmount(document.amount) : suggested?.amount ? formatRecordedAmount(String(suggested.amount.value)) : "");
     setDraftNotes(document?.notes ?? suggested?.description ?? "");
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the arrays are compared by their keys, not by identity
   }, [document?.id, document?.date, document?.dateRangeEnd, document?.type, document?.label, partiesKey, document?.amount, document?.notes, suggestionKey, editing]);
@@ -915,7 +917,7 @@ function DetailPanel({
         </div>
         <div>
           <dt className="text-xs uppercase tracking-wide text-[#6b8078]">Amount</dt>
-          <dd>{document.amount ?? <span className="text-[#6b8078]">None recorded</span>}</dd>
+          <dd>{document.amount ? formatRecordedAmount(document.amount) : <span className="text-[#6b8078]">None recorded</span>}</dd>
         </div>
         <div>
           <dt className="text-xs uppercase tracking-wide text-[#6b8078]">Description</dt>

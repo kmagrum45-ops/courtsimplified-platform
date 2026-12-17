@@ -14,6 +14,7 @@
  *  7. The Documents route offers a suggestion only for a detail not set yet (wantsSuggestions / suggestionFor), and the
  *     panel saves one only through the person's Confirm or Edit (onSave, the documents PATCH); nothing writes a
  *     suggestion on its own (CLAUDE.md s. 4).
+ *  8. A saved amount shows as dollars ("$9,800", not "9800"; round of 15 Dec 2026, G2) in the details and the Edit box.
  *
  * Failure it exists to catch: a suggestion saved without the person's Confirm, a name or a date the document does not
  * support, or a document's text sent to a model to make suggestions.
@@ -26,6 +27,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { SUGGESTION_SCAN_CHARS, suggestFromText as suggestWith, suggestionsWanted } from "../../src/lib/case-workspace/documentSuggestions";
 import { findDates } from "../../src/lib/case-system/dates";
+import { amountNumber } from "../../src/lib/case-system/format/dollarFigures";
+import { formatRecordedAmount } from "../../src/lib/case-system/format/recordedAmount";
 
 // As the Documents route calls it: with the dates findDates reads from the same text.
 const suggestFromText = (text: string | null, known: { names: string[] } = { names: [] }) => suggestWith(text, { ...known, dates: text ? findDates(text) : [] });
@@ -112,6 +115,10 @@ const effectBodies = [...panel.matchAll(/useEffect\(\s*\(\)\s*=>\s*\{([\s\S]*?)\
 check(effectBodies.length >= 3 && effectBodies.every((body) => !/onSave\(/.test(body)), "no effect saves a suggestion: only Confirm and Edit call onSave", `${effectBodies.length} effects read`);
 // The edit form reads an amount with the one reader and refuses one it cannot read (never sends NaN as nothing).
 check(/amountNumber\(draftAmount\)/.test(panel) && /setDraftError\(DETAIL_EDIT_WORDS\.amountNotRead\)/.test(panel) && !/(?<!amount)Number\(draftAmount/.test(panel), "an amount the edit form cannot read is said, not saved as nothing");
+// A saved amount is written as every amount is ("$9,800", not "9800"; round of 15 Dec 2026, G2): the details and the Edit
+// box go through formatRecordedAmount, and what the Edit box shows reads back to the same number.
+check(/<dd>\{document\.amount \? formatRecordedAmount\(document\.amount\)/.test(panel) && /setDraftAmount\(document\?\.amount \? formatRecordedAmount\(document\.amount\)/.test(panel) && !/\{document\.amount \?\?/.test(panel), "a saved amount shows as dollars in the details and the Edit box (formatRecordedAmount)");
+check(["9800", "9800.50", "$12,345"].every((raw) => amountNumber(formatRecordedAmount(raw)) === amountNumber(raw)), "an amount the Edit box shows reads back to the same number");
 // An open Edit is not refilled by a list reload (the form kept closing and losing what was typed).
 check(/if \(editingRef\.current && !another\) return;/.test(panel), "an open Edit keeps what the person typed when the list reloads");
 // An Edit closes only when it saved: a refused save keeps what was typed and shows why (second review, 13 Dec 2026).
