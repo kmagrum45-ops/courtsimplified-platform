@@ -141,7 +141,12 @@ function main(): void {
   check("an empty string stays empty", formatRecordedAmount("") === "");
   check("whitespace only stays empty", formatRecordedAmount("   ") === "");
   check("a non-string is empty", formatRecordedAmount(undefined) === "");
-  check("a number input is empty, not coerced", formatRecordedAmount(10000 as never) === "");
+  // A saved number carries no words of the person's to lose: it is written exactly as its own digits would be (a
+  // document's amount comes back from the numeric column as a JSON number; round of 15 Dec 2026, G2). A number that is
+  // not finite is nothing to show. (This line used to pin "a number is empty", a type guard from when the function took
+  // only text.)
+  check("a saved number is written as its digits are", [10000, 9800, 9800.5, 0.5].every((value) => formatRecordedAmount(value) === formatRecordedAmount(String(value))));
+  check("a number that is not finite is empty", [Number.NaN, Number.POSITIVE_INFINITY].every((value) => formatRecordedAmount(value) === ""));
 
   // A non-empty input NEVER yields an empty output. Losing the user's text
   // entirely is worse than showing it unformatted.

@@ -509,6 +509,46 @@ for (const story of STORIES) {
         seen["Forms tab missing information"] = said.join(" | ") || (drawn ? "covers no form" : "not drawn");
         await page.screenshot({ path: `${outDir}/evidence-${story.id}-forms-missing.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
       }
+
+      // (G2, round of 15 Dec 2026: "Amounts show as '$9,800' everywhere (they showed '9800' after saving)") A read document's
+      // suggested amount, confirmed with the panel's own Confirm as a person does, shows as dollars in its details and in its
+      // Edit box. T1 only, and last, so the extra document changes nothing read above. The invoice says "$9800" (no comma):
+      // "$9,800" on screen is the site's formatting, not the document's words.
+      if (story.id === "T1") {
+        const invoice = { name: "invoice-transmission.pdf", line: "Invoice No. 42 for the transmission repair. Amount due: $9800" };
+        await page.goto(`/cases/${caseId}/documents`);
+        await passNotice(page);
+        const upload = page.getByTestId("evidence-upload");
+        await upload.waitFor({ state: "visible", timeout: 90_000 });
+        await upload.locator('input[type="file"]').first().setInputFiles([{ name: invoice.name, mimeType: "application/pdf", buffer: await pdfWith(invoice.line) }]);
+        const uploaded = upload.locator("li", { hasText: invoice.name });
+        await expect(uploaded).toBeVisible({ timeout: 120_000 }).catch(() => {});
+        await expect(uploaded).not.toContainText("uploading", { timeout: 120_000 }).catch(() => {});
+        // The suggestion is offered once the document is read: the tab is opened again until it is.
+        const panel = page.locator('aside[aria-label^="Details for"]');
+        let offered = false;
+        for (let tries = 0; tries < 8 && !offered; tries++) {
+          await page.goto(`/cases/${caseId}/documents`);
+          await passNotice(page);
+          await page.locator("tr", { hasText: invoice.name }).first().click({ timeout: 30_000 }).catch(() => {});
+          offered = await panel.getByTestId("suggested-amount").waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false);
+          if (!offered) await page.waitForTimeout(10_000);
+        }
+        if (!offered) failed.push("(G2) the read invoice's amount was never suggested on the Documents tab");
+        else {
+          await panel.getByRole("button", { name: "Confirm", exact: true }).click();
+          const amountShown = panel.locator("dt", { hasText: /^amount$/i }).locator("xpath=following-sibling::dd[1]");
+          await expect(amountShown).not.toHaveText(/None recorded/, { timeout: 30_000 }).catch(() => {});
+          const shown = (await amountShown.innerText().catch(() => "")).trim();
+          await panel.getByRole("button", { name: "Edit", exact: true }).click().catch(() => {});
+          const inBox = await page.getByTestId("document-amount").inputValue({ timeout: 10_000 }).catch(() => "");
+          seen["(G2) The invoice's amount after Confirm"] = `details "${shown}", Edit box "${inBox}"`;
+          await page.screenshot({ path: `${outDir}/evidence-${story.id}-amount.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+          if (shown !== "$9,800") failed.push(`(G2) the invoice's details show the amount as "${shown}", not "$9,800"`);
+          if (inBox !== "$9,800") failed.push(`(G2) the invoice's Edit box opens with "${inBox}", not "$9,800"`);
+          await page.getByRole("button", { name: "Cancel", exact: true }).click().catch(() => {});
+        }
+      }
     } finally {
       const row = Object.entries(seen).map(([key, value]) => `${key}: ${value}`).join("; ").replace(/\|/g, "/");
       fs.writeFileSync(`${outDir}/evidence-${story.id}.md`, `| small-claims, ${story.id} (${story.side}), ${story.docs.length} PDFs uploaded on the Documents tab | Check my case file, ${story.draft} draft, Case file [review](evidence-${story.id}-review.jpg) [draft](evidence-${story.id}-draft.jpg) [case file](evidence-${story.id}-case-file.jpg) | ${row.slice(0, 3500)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);

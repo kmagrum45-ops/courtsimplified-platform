@@ -91,7 +91,8 @@ type DocumentRow = {
   exhibit_number: number | null;
   exhibit_suffix: string | null;
   parties: string[] | null;
-  amount: string | null;
+  /** numeric(12, 2): the database returns it as a JSON number (G2). */
+  amount: number | string | null;
   notes: string | null;
   extraction_status: string;
   extraction_notice: string | null;
