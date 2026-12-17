@@ -23,8 +23,9 @@ import { pageOneHref } from "../../../src/lib/case-system/flow/pageAddress";
 import { KIND_QUESTION } from "../../../src/lib/case-system/flow/storyAnswers";
 import { recordCannotProvide, recordDepthAnswer, recordLinkedDocuments, recordUnsure, withElements, type ElementStateMap } from "../../../src/lib/case-system/intake/depth/elementStateMap";
 
-const ELEMENT_BUTTONS = [[RESULTS_ELEMENT_HAVE, "have"], [RESULTS_ELEMENT_DONT, "dont"]] as const;
-const RAISE_BUTTONS = [...ELEMENT_BUTTONS, [RESULTS_ELEMENT_UNSURE, "unsure"]] as const;
+// One list of three on every checklist line: what the person will need to show and the points the person being sued may
+// raise alike (round of 15 Dec 2026, A4 for the points; E10: "What you will need to show" gets RESULTS_ELEMENT_UNSURE too).
+const CHECKLIST_BUTTONS = [[RESULTS_ELEMENT_HAVE, "have"], [RESULTS_ELEMENT_DONT, "dont"], [RESULTS_ELEMENT_UNSURE, "unsure"]] as const;
 
 export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, city = "" }: {
   onCasePage: () => void;
@@ -44,8 +45,9 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
   const advice = checkedAdvice(record?.adviceIds ?? [], { stepId: shownStepId ?? "", responding: results.responding });
   // "I have this" / "I don't have this" on each item (Chrome on #580 (K)): saved in the case file's element map by the one
   // writer, read back from the saved case (scResults recorded), so a reload shows what was pressed. On both sides
-  // (site owner, 30 Nov 2026): the person responding gets the same two buttons on their side's list. The points the person
-  // being sued may raise are checklist lines too, with a third button, RESULTS_ELEMENT_UNSURE (round of 15 Dec 2026, A4).
+  // (site owner, 30 Nov 2026): the person responding gets the same buttons on their side's list. The points the person
+  // being sued may raise are checklist lines too. Each line has a third button, RESULTS_ELEMENT_UNSURE (round of 15 Dec 2026,
+  // A4 for the points; E10 for what the person will need to show).
   const lines = [...results.elements, ...results.raise];
   const heldMap = () => withElements(((record?.elementStates ?? {}) as ElementStateMap), lines.map((line) => ({ id: line.elementId, name: line.name })));
   const record_ = (elementId: string, value: "have" | "dont" | "unsure") => {
@@ -146,12 +148,12 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
               <button type="button" data-testid="results-add-documents" onClick={() => onCaseSection("documents")} className="font-semibold underline">{RESULTS_ELEMENT_ADD_DOCUMENTS}</button>
             </p>
           )}
-          {results.elements.length ? <ul className="mt-2 space-y-3">{results.elements.map((line) => checklistItem(line, "results-element", ELEMENT_BUTTONS))}</ul> : null}
+          {results.elements.length ? <ul className="mt-2 space-y-3">{results.elements.map((line) => checklistItem(line, "results-element", CHECKLIST_BUTTONS))}</ul> : null}
           {/* The points the person being sued may raise (A4): the kind's own words, each with three buttons and documents. */}
           {results.raise.length ? (
             <>
               <h4 data-testid="results-raise-heading" className="mt-4 text-sm font-semibold text-[#16302b]">{headings.considerations}</h4>
-              <ul className="mt-2 space-y-3">{results.raise.map((line) => checklistItem(line, "results-raise", RAISE_BUTTONS))}</ul>
+              <ul className="mt-2 space-y-3">{results.raise.map((line) => checklistItem(line, "results-raise", CHECKLIST_BUTTONS))}</ul>
             </>
           ) : null}
         </section>

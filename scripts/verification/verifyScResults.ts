@@ -347,8 +347,16 @@ check("5 the closure was walked (more than the two files)", seen.size > 2, Strin
   const evidence = evidenceRecordOf(servedWith(T2_KIND, { elementStates: unsure }), []);
   check("13 the evidence record reads it as not sure", evidence.items.find((item) => item.elementId === point.elementId)?.answer === "not-sure");
   const blocks = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8");
-  check("13 the screen: three buttons on a point, two on an element, from the shared words", /const RAISE_BUTTONS = \[\.\.\.ELEMENT_BUTTONS, \[RESULTS_ELEMENT_UNSURE, "unsure"\]\]/.test(blocks) && !/ELEMENT_BUTTONS = [^\n]*RESULTS_ELEMENT_UNSURE/.test(blocks) && !blocks.includes(RESULTS_ELEMENT_UNSURE));
-  check("13 the screen draws the points under their side's heading, on the checklist", /results\.raise\.map\(\(line\) => checklistItem\(line, "results-raise", RAISE_BUTTONS\)\)/.test(blocks) && /headings\.considerations/.test(blocks));
+  // E10 (round of 15 Dec 2026): "What you will need to show" gets "I'm not sure" too. PROPERTY: every checklist line the
+  // screen draws is given the one list of buttons, and that list holds all three of the shared words.
+  check("13 the screen: one list of three buttons from the shared words (I have this, I don't have this, I'm not sure)", /const CHECKLIST_BUTTONS = \[\[RESULTS_ELEMENT_HAVE, "have"\], \[RESULTS_ELEMENT_DONT, "dont"\], \[RESULTS_ELEMENT_UNSURE, "unsure"\]\] as const;/.test(blocks) && !blocks.includes(RESULTS_ELEMENT_UNSURE));
+  const drawn = [...blocks.matchAll(/checklistItem\(line, "([^"]+)", (\w+)\)/g)].map((found) => `${found[1]}:${found[2]}`);
+  check("13 every checklist line (what to show, and the points to raise) gets the three buttons, so T1 has \"I'm not sure\"", drawn.length >= 2 && drawn.includes("results-element:CHECKLIST_BUTTONS") && drawn.includes("results-raise:CHECKLIST_BUTTONS") && drawn.every((each) => each.endsWith(":CHECKLIST_BUTTONS")), JSON.stringify(drawn));
+  const showLine = scResults(servedWith(T2_KIND, {})).elements[0];
+  const showMap = showLine ? recordUnsure(withElements({}, [{ id: showLine.elementId, name: showLine.name }]), { elementId: showLine.elementId, questionId: "q" }) : {};
+  const showRead = showLine ? scResults(servedWith(T2_KIND, { elementStates: showMap })).elements.find((line) => line.elementId === showLine.elementId)?.recorded : undefined;
+  check("13 \"I'm not sure\" on a line of what to show is read back pressed, as on a point (the one reader, scResults)", Boolean(showLine) && showRead === "unsure", String(showRead));
+  check("13 the screen draws the points under their side's heading, on the checklist", /results\.raise\.map\(\(line\) => checklistItem\(line, "results-raise", CHECKLIST_BUTTONS\)\)/.test(blocks) && /headings\.considerations/.test(blocks));
   check("13 the screen names each document by the evidence record, never its file name", /evidenceRecordOf\(null, rows, formatForPerson\)\.documents\.map\(\(doc\) => \(\{ id: doc\.id, name: documentLine\(doc\) \}\)\)/.test(blocks) && !/original_name/.test(blocks));
 }
 
