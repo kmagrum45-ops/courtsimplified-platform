@@ -421,7 +421,8 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   // press to the questions (the page's own time, not the model's alone).
   const readStarted = Date.now();
   if (await page.getByTestId("read-progress").waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false)) await run.screen("Page 1: reading your story");
-  // A reading that points elsewhere shows its card: the story's person continues with Small Claims, the court they chose.
+  // Every reading shows its card and it stays until Continue (round of 15 Dec 2026, E8): the story's person continues with
+  // Small Claims, the court they chose.
   const card = page.getByTestId("case-understanding");
   await expect(card.or(page.getByTestId("case-questions")).first()).toBeVisible({ timeout: 180_000 }).catch(() => {});
   if (await card.isVisible().catch(() => false)) {
