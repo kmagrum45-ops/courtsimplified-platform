@@ -34,6 +34,7 @@ import { isAdviceId } from "../results/lawAdvice";
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 import { stepAsksDateQuestion } from "../caseFile/stepAsks";
 import { checkedEvents } from "../caseFile/storyEvents";
+import { earlierClaimEvent, heldWordsOfEvent } from "../caseFile/limitationStart";
 
 /** The facts the Understood step can hold from the story, in the order it shows them. */
 // "defenceFiled" (site owner, 1 Dec 2026, finding 4): a story that says no defence was filed, or the other side was noted in
@@ -224,6 +225,13 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   // worked out from the quote, and its label in the quote's words (C4; caseFile/storyEvents.ts). Page 2 offers them once.
   const events = checkedEvents(reading?.events, story);
   if (events.length) next.readEvents = events;
+  // "When it happened" never later than the act or omission the claim is based on (site owner, 16 Dec 2026; T1 on main run
+  // 49915045826 read the breakdown, September 5, not the sale, August 15): when an earlier event the reading marked as the
+  // claim's basis is in the events, its day and its story words are held, so every reader (storyReadOf, the slot, the
+  // deadline) has the one day. The day only moves earlier (limitationStart.ts earlierClaimEvent).
+  const heldWhen = storyReadOf({ ...next, storyText: story }).whenHappened;
+  const earlier = heldWhen ? earlierClaimEvent(words(heldWhen.value), events) : null;
+  if (earlier) next.readStated = { ...(next.readStated ?? {}), whenHappened: { value: heldWordsOfEvent(earlier), quote: earlier.quote } };
   // The total the reading adds up (its "Total sought" line), kept only where the story writes it or the story's own amounts
   // add up to it (storyOffers.ts offeredAmount, inTheStory): "I want to claim $5,000 ..., $450 ... and $18.45" states
   // $5,468.45. It is kept in the record (readStated), quoted in the story's own sentence, so every page reads the same

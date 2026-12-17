@@ -35,7 +35,12 @@ export const READ_FACTS = {
   // Story 26 (the person sued AND sued back): the person's own claim, never the claim against them, when they bring one
   // (the code that replaced the reading's amount with a regex figure is gone, 9 Dec 2026).
   amount: { type: "amount", means: "the amount of money the person claims from the other side; for a person who is only being sued, the amount claimed against them. When the person brings a claim and is also sued back, their own claim" },
-  whenHappened: { type: "date", means: "when the events the claim is about happened, never the day the person was served with court papers or a court date" },
+  // The day the two-year limit is counted from: "the day the act or omission on which the claim is based took place"
+  // (Limitations Act, 2002, s. 5 (2); stage-map/citations.ts). Site owner, 16 Dec 2026: on main run 49915045826 T1's reading
+  // gave the breakdown (September 5) instead of the sale (August 15), three weeks later than the safe date. The examples
+  // are T1-style but not the test stories, so scripts/eval/whenHappenedStability.ts measures the rule, not a memorised answer.
+  // Never an example pointing at a day money was due or not paid: run 48965862783 gave a loan's due day for it (check 1.5).
+  whenHappened: { type: "date", means: "the day of the act or omission the claim is based on (the day the law counts the time to sue from): the day of the sale, the loan, the false statement, the work done, or the damage being caused. Never the day a problem was found out or showed itself, never a later consequence (a breakdown, a repair, a bill, a demand letter), never the day the person was served with court papers, and never a court date. One day (YYYY-MM-DD), or one month when the story gives only the month; never a range or a list of dates. For example: \"I bought a used fridge from her on March 3 2026; on April 20 it stopped cooling and the repair shop found it had been flooded\" gives 2026-03-03 (the sale), not April 20; \"he told me the roof was new when he sold me the house on May 2 2026, and in June it leaked\" gives 2026-05-02 (the statement and the sale), not June; \"the deck they built in May rotted through by October\" gives the month of May (the work), not October" },
   // B0 (site owner's live test, 8 Dec 2026, story b0): "they refuse to pay me the 4000 they owe me" is the outcome the person
   // suing asks for, and the reading returned no "wants" for it (one reading, 8 Dec: five facts kept, none dropped, no
   // "wants"), so page 1 asked the outcome question (sc-remedy-sought) blank. Never for the person being sued: money
@@ -582,7 +587,11 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     // 2026", T2 in full run 48974019370, becomes "July 2026").
     const given = typeof value === "string" ? value.trim() : "";
     const firstClause = given.split(";")[0].trim();
-    const words = id === "whenHappened" ? startOfMonthRange(firstClause) ?? firstClause : given;
+    // A month written as the events write it ("2026-07") is the month in words ("July 2026"), checked and held as any month
+    // (the after-run of scripts/eval/whenHappenedStability.ts, 16 Dec 2026: T2's reading gave "2026-07" in 5 of 10 runs, the
+    // right month, and each was dropped as "value not in the quote").
+    const monthWritten = id === "whenHappened" && /^\d{4}-(?:0[1-9]|1[0-2])$/.test(firstClause) ? formatForCourt(`${firstClause}-01`, "month") : firstClause;
+    const words = id === "whenHappened" ? startOfMonthRange(monthWritten) ?? monthWritten : given;
     const said = typeof quote === "string" ? quote.trim() : "";
     if (!words || said.split(/\s+/).length < 3) { rejected.push({ fact: id, why: "no words" }); continue; }
     if (!whole.includes(normal(said))) { rejected.push({ fact: id, why: "quote not in the story" }); continue; }

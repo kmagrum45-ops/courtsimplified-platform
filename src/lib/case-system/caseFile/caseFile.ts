@@ -157,7 +157,7 @@ export type CaseFile = Record<SlotFact, Slot> & {
   readUnclear?: string[];
   /** The story's dated events the AI reading gave, each kept only after caseFile/storyEvents.ts checkedEvents (C4): offered
    *  once on page 2 ("What happened, in order"); the ones the person confirms are saved to the case's events list. */
-  readEvents?: { date: string; label: string; quote: string }[];
+  readEvents?: { date: string; label: string; quote: string; claimBasis?: true }[];
   /** The law-list ids the reading picked for this person (understandCase.ts advice); checked on page 2 (lawAdvice.ts). */
   adviceIds?: string[];
   /** Which of the kind's library items fit the story, and the part of its name the story names (results/storyFit.ts; site
