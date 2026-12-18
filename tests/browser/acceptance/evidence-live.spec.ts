@@ -352,7 +352,29 @@ for (const story of STORIES) {
       // the one control; "Yes" puts it in the box and saves it through the page's own save; the received date is never offered.
       if (story.conferenceNotice) {
         const notice = story.conferenceNotice;
-        await page.goto(`/cases/${caseId}/documents`);
+        // Its own case: a defendant whose Defence is filed, as a person holding a conference notice is. Page 1 asks the
+        // conference question only then (questionBank.ts, appliesWhen defenceFiled), and T2's own step is "defence period
+        // running", so on her case the question, and the offer under it, never show (batch live run 50321091758). On its own
+        // case the notice is also kept out of her claim-number row: it gives the same claim number, and was named there in
+        // place of her claim. Stand-in: the Defence answer and the step are seeded, not clicked; upload and Yes are the page's.
+        const conferenceCaseId = crypto.randomUUID();
+        const conferenceRevision = crypto.randomUUID();
+        const { error: conferenceError } = await admin.from("cases").insert({
+          id: conferenceCaseId, user_id: userId, court_path: "small-claims", title: `Evidence live ${story.id} conference`, status: "active", current_stage: "responding",
+          master_result: {
+            courtPath: "small-claims", province: "Ontario",
+            intakeCheckpoint: { version: 1, courtPath: "small-claims", flowId: conferenceCaseId, revision: conferenceRevision, sections: {
+              situation: { record: { where: "served", court: "small-claims" } },
+              story: { text: story.story, location: { province: "Ontario", city: story.city } },
+              home: { continuedWith: story.story },
+              builder: { initialAnswers: { "sc-defendant-defence-filed": "Yes" } },
+            } },
+            workflowStatus: { intakeCompleted: true, intakeReview: { version: 1, reviewedRevision: conferenceRevision, confirmedRevision: conferenceRevision } },
+            position: { stepId: "defendant:awaiting-settlement-conference", dateAnswers: {}, service: {} },
+          },
+        });
+        if (conferenceError) throw new Error(`could not seed the conference case: ${conferenceError.message}`);
+        await page.goto(`/cases/${conferenceCaseId}/documents`);
         await passNotice(page);
         const upload = page.getByTestId("evidence-upload");
         await upload.waitFor({ state: "visible", timeout: 90_000 });
@@ -360,7 +382,7 @@ for (const story of STORIES) {
         const row = upload.locator("li", { hasText: notice.name });
         await expect(row).toBeVisible({ timeout: 120_000 }).catch(() => {});
         await expect(row).not.toContainText("uploading", { timeout: 120_000 }).catch(() => {});
-        await page.goto(pageOneHref({ caseId, flowId: null }, SETTLEMENT_CONFERENCE_QUESTION));
+        await page.goto(pageOneHref({ caseId: conferenceCaseId, flowId: null }, SETTLEMENT_CONFERENCE_QUESTION));
         await passNotice(page);
         const offer = page.locator(`[data-testid="flow-conference-date-suggestion"][data-day="${notice.day}"]`).first();
         let offered = await offer.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false);
@@ -377,7 +399,7 @@ for (const story of STORIES) {
           await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
           let savedAnswers: Record<string, unknown> = {};
           for (let tries = 0; tries < 20 && savedAnswers[SETTLEMENT_CONFERENCE_QUESTION] !== notice.value; tries++) {
-            const { data } = await admin.from("cases").select("master_result").eq("id", caseId).single();
+            const { data } = await admin.from("cases").select("master_result").eq("id", conferenceCaseId).single();
             savedAnswers = ((data?.master_result as { intakeCheckpoint?: { sections?: { builder?: { initialAnswers?: Record<string, unknown> } } } } | null)?.intakeCheckpoint?.sections?.builder?.initialAnswers) ?? {};
             if (savedAnswers[SETTLEMENT_CONFERENCE_QUESTION] !== notice.value) await page.waitForTimeout(1_000);
           }
