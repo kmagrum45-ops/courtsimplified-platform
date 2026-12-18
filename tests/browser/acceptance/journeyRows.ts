@@ -58,8 +58,9 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: "Page 1: questions answered", rule: "(t) next step reachable", doesNotApply: TWO_PAGES },
   { screen: "Page 1: questions answered", rule: "saved", doesNotApply: TWO_PAGES },
   { screen: "Review", rule: "(i) kept", doesNotApply: OLD_FLOW },
-  { screen: "Next step", rule: "reached", doesNotApply: OLD_FLOW },
-  { screen: "Next step", rule: "(m) quick", doesNotApply: OLD_FLOW },
+  // Both flows reach the next step and time it (T2 runs 50404289111 / 50404293323 added both rows on the two-page flow).
+  { screen: "Next step", rule: "reached" },
+  { screen: "Next step", rule: "(m) quick" },
   { screen: PAGE_TWO, rule: "(3.5) the story fit settles", doesNotApply: TWO_PAGES },
   { screen: PAGE_TWO, rule: "(3.5) the story fit is made", doesNotApply: onlyFor(["B1"], "B1 is the story the owner chose to prove a fitted list on") },
   { screen: PAGE_TWO, rule: "(3.5) a failed story fit shows the full list", doesNotApply: { to: "every route but stop-and-review", why: "only that route forces the story fit to fail", when: (story) => story.facts?.flow !== "v2" || !STOP_ROUTE(story) } },
