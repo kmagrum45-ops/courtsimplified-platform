@@ -272,6 +272,8 @@ class Run {
     const last = `the run's last screen was ${this.marks.at(-1)?.screen ?? "none"}${this.stoppedBecause ? ` (${this.stoppedBecause})` : ""}`;
     // A row the plan does not list could go missing unseen: one row, a FAIL naming each until it is planned.
     const unplanned = unplannedRows(JOURNEY_ROWS, this.rows).map((row) => `"${row.screen.slice(0, 80)}" "${row.rule.slice(0, 120)}" is not on the plan`);
+    // A row the plan lists as not applying to this story that ran anyway: the list is wrong, and says so.
+    for (const planned of JOURNEY_ROWS) if (planned.doesNotApply?.when(story) && this.rows.some((row) => isRow(planned, row))) unplanned.push(`"${planned.screen}" "${planned.rule}" ran, though the plan lists it as not applying to ${planned.doesNotApply.to}`);
     this.add(`T${this.journey.id}-plan`, "The plan", "(plan) every row is on JOURNEY_ROWS", unplanned);
     for (const row of rowsNeverRun(JOURNEY_ROWS, this.rows, story, last)) this.add(`T${this.journey.id}-plan`, row.screen, row.rule, [row.problem]);
     this.notApplying = doesNotApplyTo(JOURNEY_ROWS, story);
