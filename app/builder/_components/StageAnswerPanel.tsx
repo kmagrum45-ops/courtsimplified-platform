@@ -1,5 +1,7 @@
 "use client";
 
+import TermsExplained from "@/app/_components/TermsExplained";
+import { courtOfSource } from "@/src/lib/content-library/glossary/termExplanations";
 import { formatForPerson } from "@/src/lib/case-system/dates";
 import { stepIsAnsweringPapers } from "@/src/lib/case-system/caseFile/sideOfStep";
 import { sideWordsOf } from "@/src/lib/case-system/parties/parties";
@@ -286,7 +288,9 @@ function QuotedRule({ rule, quote = true }: { rule: RuleCitation; quote?: boolea
   return (
     <details className="mt-1 text-xs">
       <summary className="cursor-pointer">{head}</summary>
-      <span className="mt-1 block italic">“{rule.quote}”</span>
+      <span className="mt-1 block italic">
+        <TermsExplained text={rule.quote} court={courtOfSource(rule.sourceId)} quoted />
+      </span>
     </details>
   );
 }
@@ -658,7 +662,7 @@ export function NextStepCard({
     const line = deadlineLineFor(deadline, today);
     return (
       <li key={`${deadline.what}-${deadline.date}`} data-testid="next-step-deadline" data-deadline={deadline.date} data-deadline-id={deadline.id}>
-        <span className="font-semibold">{deadline.what}.</span> {line.statement ? courtWords(line.statement, court) : line.statement}
+        <span className="font-semibold">{deadline.what}.</span> {line.statement ? <TermsExplained text={courtWords(line.statement, court)} court={court} /> : line.statement}
         {line.statement && line.passed ? <span className="font-semibold text-[#8a1c1c]"> That date has already passed.</span> : null}
         {/* Why the two-year limit counts from the day it happened, and when it starts later (owner's sentence, 1.6). */}
         {deadline.presumption ? <>{" "}<span data-testid="next-step-presumption" className="block">{deadline.presumption}</span></> : null}
@@ -721,7 +725,9 @@ export function NextStepCard({
           </div>
           {deadline.qualifier ? (
             <div data-testid="next-step-passed-qualifier" className="mt-2">
-              <p>{courtWords(deadline.qualifier, court)}</p>
+              <p>
+                <TermsExplained text={courtWords(deadline.qualifier, court)} court={court} />
+              </p>
               {deadline.qualifierRules?.map((rule) => (
                 <QuotedRule key={`${rule.sourceId}:${rule.pinpoint}`} rule={rule} />
               ))}
@@ -739,7 +745,9 @@ export function NextStepCard({
               <ul className="mt-1 list-disc space-y-1 pl-5">
                 {deadline.notABar.map((rule) => (
                   <li key={rule.pinpoint}>
-                    <span className="italic">“{rule.quote}”</span>
+                    <span className="italic">
+                      <TermsExplained text={rule.quote} court={courtOfSource(rule.sourceId)} quoted />
+                    </span>
                     <QuotedRule rule={rule} quote={false} />
                   </li>
                 ))}
@@ -769,7 +777,7 @@ export function NextStepCard({
               <p className="mt-1">
                 {arrival.claimRule.say}
                 <span className="block text-xs">
-                  {arrival.claimRule.rule}: “{arrival.claimRule.quote}”
+                  {arrival.claimRule.rule}: <TermsExplained text={arrival.claimRule.quote} court={court} quoted />
                 </span>
               </p>
               {arrival.postWays.length > 0 ? (
@@ -781,7 +789,7 @@ export function NextStepCard({
                         {way.label}
                         {way.effective ? `: ${way.effective}.` : "."}
                         <span className="block text-xs">
-                          {way.rule}: “{way.quote}”
+                          {way.rule}: <TermsExplained text={way.quote} court={court} quoted />
                         </span>
                       </li>
                     ))}
@@ -886,7 +894,7 @@ export function NextStepCard({
           </ul>
         </details>
       ) : null}
-      {shownLead ? <p className="mt-3 whitespace-pre-line text-sm leading-6 text-[#2b4640]">{shownLead}</p> : null}
+      {shownLead ? <p className="mt-3 whitespace-pre-line text-sm leading-6 text-[#2b4640]"><TermsExplained text={shownLead} court={court} /></p> : null}
       {shownLead ? <SentenceRulesBox entries={(answer.sentenceRules ?? []).filter((entry) => !isLeaveSentence(entry.sentence) && shownLead.includes(courtWords(entry.sentence, court)))} /> : null}
       {/* The form, fee, filing and service for this step (Phase 2); the forms
           the answer's text names are the fallback for a step with none recorded. */}
@@ -1024,7 +1032,7 @@ function AnswerView({
           <div key={section.heading}>
             <p className="text-sm font-semibold text-[#16302b]">{section.heading}</p>
             <p className="mt-1 whitespace-pre-line text-sm leading-6 text-[#2b4640]">
-              {text || "The first step is in \"Your next step\" above."}
+              {text ? <TermsExplained text={text} court={court} /> : "The first step is in \"Your next step\" above."}
             </p>
             <SentenceRulesBox entries={(answer.sentenceRules ?? []).filter((entry) => !isLeaveSentence(entry.sentence) && text.includes(courtWords(entry.sentence, court)))} />
             {section.heading === "Your deadline" && servedWhen.some((line) => text.includes(line.say)) ? (

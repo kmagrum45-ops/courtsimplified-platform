@@ -909,6 +909,9 @@ jobs:
       - name: Glossary definitions are the law's own words
         run: npm run test:glossary
 
+      - name: Legal terms explained beside the term, from the glossary's one place (F7)
+        run: npm run test:terms-explained
+
       - name: In-depth guides quote their sources and cite every paragraph
         run: npm run test:topic-guides
 

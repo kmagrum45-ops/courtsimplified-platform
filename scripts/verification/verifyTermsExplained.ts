@@ -1,0 +1,124 @@
+/**
+ * Legal terms explained beside the term, from the glossary's one place (F7; site owner 17 Dec 2026, approved).
+ *
+ * COSTS NOTHING. No model call; reads the glossary, the stage map's quotes and the published answers.
+ *
+ * WHAT FAILURE THIS CATCHES:
+ *   - termExplanations.generated.json drifting from the glossary (an entry's opening edited, the file not rebuilt), so the
+ *     glossary page and the explanation beside a term would say different things;
+ *   - the owner's approved openings ("set aside", "disability", "special party") reworded or lost;
+ *   - a part of a phrase explained ("leave", "default", "aside" alone), or a term explained in a court whose rules do not
+ *     use it ("under disability" in Family, "special party" outside Family), or "child party" explained at all;
+ *   - the text changed by being explained: the pieces of every quote and answer must join back to the text, letter for
+ *     letter (a rule quote stays the whole provision, word for word; Lane B, 17 Dec);
+ *   - an explanation drawn inside a quote's marks, or a render point that shows a rule quote, a card line, an answer's
+ *     text or a form description without TermsExplained.
+ *
+ * Run: node --import tsx scripts/verification/verifyTermsExplained.ts
+ * Rebuild after a glossary edit: npm run content:term-explanations
+ */
+import { readFileSync } from "node:fs";
+import { termExplanationsJson, TERM_EXPLANATIONS_FILE } from "../content/buildTermExplanations";
+import { EXPLAINED_TERMS, termsIn, courtOfSource, type TermExplanation } from "../../src/lib/content-library/glossary/termExplanations";
+import { GLOSSARY } from "../../src/lib/content-library/glossary/glossary";
+import { ALL_STAGES } from "../../src/lib/case-system/stage-map/stageMap";
+
+let failures = 0;
+function check(name: string, ok: boolean, detail?: string): void {
+  if (ok) console.log(`pass  ${name}`);
+  else {
+    failures += 1;
+    console.log(`FAIL  ${name}${detail ? `\n      ${detail}` : ""}`);
+  }
+}
+
+const explained = (text: string, court: string | null) =>
+  termsIn(text, court).filter((piece): piece is TermExplanation => typeof piece !== "string");
+const joined = (text: string, court: string | null) => termsIn(text, court).map((piece) => (typeof piece === "string" ? piece : piece.phrase)).join("");
+
+// 1. One place: the generated file is exactly what the glossary gives.
+check("termExplanations.generated.json is the glossary's openings (npm run content:term-explanations)", readFileSync(TERM_EXPLANATIONS_FILE, "utf8").replace(/\r\n/g, "\n") === termExplanationsJson());
+for (const { term } of EXPLAINED_TERMS) check(`"${term}" has a glossary entry`, GLOSSARY.some((entry) => entry.term === term));
+
+// 2. The owner's approved openings, word for word.
+const OWNER: Record<string, string> = {
+  "set aside": "Cancelled by the court, as if it had not been made.",
+  disability:
+    "A person under disability is a minor; someone who is mentally incapable (under section 6 or 45 of the Substitute Decisions Act, 1992) about an issue in the case, whether or not they have a guardian; or an absentee (under the Absentees Act).",
+  "special party":
+    "A special party is a party, other than a child party, who is or appears to be mentally incapable (under the Substitute Decisions Act, 1992) about an issue in the case and who, as a result, requires legal representation.",
+};
+for (const [term, text] of Object.entries(OWNER)) {
+  const phrase = EXPLAINED_TERMS.find((item) => item.term === term)!.phrase;
+  const court = term === "special party" ? "family" : "small-claims";
+  check(`"${phrase}" explains with the owner's approved words`, explained(`x ${phrase} x`, court)[0]?.text === text, explained(`x ${phrase} x`, court)[0]?.text);
+}
+check('"A legal status, not a medical label." is gone (owner: no source says it)', !GLOSSARY.some((entry) => entry.meaning.includes("not a medical label")));
+
+// 3. Full phrase only, letter case kept, courts.
+check('"leave" alone is not explained', explained("You need leave to file.", "civil").length === 0);
+check('"aside" or "default" alone is not explained', explained("Put it aside; the default is fine.", "civil").length === 0);
+check("a phrase inside a longer word is not explained", explained("unset asidex", "civil").length === 0);
+check('"Leave of the Court" keeps its letters', explained("With Leave of the Court, you may.", "civil")[0]?.phrase === "Leave of the Court");
+check('"under disability" in Small Claims and Civil', explained("a party under disability", "small-claims").length === 1 && explained("a party under disability", "civil").length === 1);
+check('"under disability" not in Family or with no court', explained("a party under disability", "family").length === 0 && explained("a party under disability", null).length === 0);
+check('"special party" only in Family', explained("a special party", "family").length === 1 && explained("a special party", "civil").length === 0 && explained("a special party", "small-claims").length === 0);
+check('"child party" is never explained', explained("a special party or a child party", "family").every((term) => term.phrase.toLowerCase() !== "child party"));
+check("the court of a rule quote comes from its source", courtOfSource("family-law-rules") === "family" && courtOfSource("oreg-258-98-small-claims-rules") === "small-claims" && courtOfSource("rules-of-civil-procedure") === "civil" && courtOfSource("limitations-act-2002") === null);
+check("each explanation links to its glossary entry", EXPLAINED_TERMS.every(({ phrase, term }) => {
+  const piece = explained(phrase, "family")[0] ?? explained(phrase, "civil")[0];
+  return piece && GLOSSARY.some((entry) => entry.term === term && entry.id === `glossary:${piece.anchor}`);
+}));
+
+// 4. Explaining never changes the text: every rule quote of the map and every published answer joins back letter for letter.
+const quotes = new Set<{ text: string; court: string | null }>();
+const seen = new Set<unknown>();
+function citationsIn(value: unknown): void {
+  if (!value || typeof value !== "object" || seen.has(value)) return;
+  seen.add(value);
+  const cite = value as { sourceId?: unknown; quote?: unknown };
+  if (typeof cite.sourceId === "string" && typeof cite.quote === "string") quotes.add({ text: cite.quote, court: courtOfSource(cite.sourceId) });
+  for (const inner of Object.values(value)) citationsIn(inner);
+}
+citationsIn(ALL_STAGES);
+const ruleQuotes = quotes.size;
+const published = JSON.parse(readFileSync("src/lib/content-library/published/stageAnswers.published.json", "utf8")) as { blocks: Record<string, unknown>[] };
+for (const block of published.blocks) {
+  for (const field of ["whatsHappening", "whatToDoNext", "yourDeadline", "whatHappensAfter"]) {
+    const text = block[field];
+    if (typeof text === "string") for (const court of ["small-claims", "civil", "family"]) quotes.add({ text, court });
+  }
+}
+check(`the stage map's rule quotes are read (${ruleQuotes})`, ruleQuotes > 100);
+let changed = 0;
+let withTerms = 0;
+for (const { text, court } of quotes) {
+  if (joined(text, court) !== text) changed += 1;
+  if (explained(text, court).length) withTerms += 1;
+}
+check(`${quotes.size} rule quotes and answer texts keep every letter when explained`, quotes.size > 100 && changed === 0, `${changed} changed`);
+check(`terms are found in the real texts (${withTerms})`, withTerms > 0);
+
+// 5. Every phase-1 render point draws its text through TermsExplained, and an explanation never sits inside quote marks.
+const read = (file: string) => readFileSync(file, "utf8");
+const component = read("app/_components/TermsExplained.tsx");
+check("the explanations come after the closing quote mark", component.indexOf('quoted ? "”" : null') > 0 && component.indexOf('quoted ? "”" : null') < component.indexOf("shown.map("));
+const POINTS: [string, RegExp][] = [
+  ["app/_components/NextStepPractical.tsx", /<TermsExplained text=\{cite\.quote\} court=\{courtOfSource\(cite\.sourceId\)\} quoted \/>/],
+  ["app/_components/NextStepPractical.tsx", /<TermsExplained text=\{line\.say\} court=\{court\} \/>/],
+  ["app/builder/_components/StageAnswerPanel.tsx", /<TermsExplained text=\{rule\.quote\} court=\{courtOfSource\(rule\.sourceId\)\} quoted \/>/],
+  ["app/builder/_components/StageAnswerPanel.tsx", /<TermsExplained text=\{text\} court=\{court\} \/>/],
+  ["app/builder/_components/StageAnswerPanel.tsx", /<TermsExplained text=\{shownLead\} court=\{court\} \/>/],
+  ["app/builder/_components/StageAnswerPanel.tsx", /<TermsExplained text=\{courtWords\(line\.statement, court\)\} court=\{court\} \/>/],
+  ["app/builder/_components/StageAnswerPanel.tsx", /<TermsExplained text=\{courtWords\(deadline\.qualifier, court\)\} court=\{court\} \/>/],
+  ["app/forms/guide/FormGuideList.tsx", /<TermsExplained text=\{item\.summary\} court=\{court\} \/>/],
+  ["app/forms/guide/FormGuideList.tsx", /<TermsExplained text=\{rule\.quote\} court=\{court\} quoted \/>/],
+  ["app/forms/FormsWorkspace.tsx", /<TermsExplained text=\{explained\} court=\{form\.court_type\} \/>/],
+];
+for (const [file, pattern] of POINTS) check(`${file} draws ${pattern.source.match(/text=\\\{([^\\]+)/)?.[1] ?? "its text"} through TermsExplained`, pattern.test(read(file)));
+for (const file of ["app/_components/NextStepPractical.tsx", "app/builder/_components/StageAnswerPanel.tsx", "app/forms/guide/FormGuideList.tsx"]) {
+  check(`${file} shows no rule quote outside TermsExplained`, !/(?<!You wrote: )(?:“|&ldquo;)\{[\w.]+\.quote\}/.test(read(file)));
+}
+
+console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
+process.exit(failures === 0 ? 0 : 1);

@@ -105,7 +105,7 @@ export default async function FormGuidePage({
         </p>
       </div>
 
-      <FormGuideList items={items} officialFormsPage={officialFormsPage || ""} />
+      <FormGuideList items={items} officialFormsPage={officialFormsPage || ""} court={court} />
     </div>
   );
 }
