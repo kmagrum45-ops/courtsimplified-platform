@@ -101,6 +101,7 @@ export default function CaseTimelineSection() {
           canRecord={canRecord}
           confirmedStage={readCasePosition(caseRecord.master_result, courtPath).confirmedStage}
           stepTitle={(stepId && (caseStageLine(caseRecord.master_result, courtPath, stepId) ?? findStage(stepId)?.title)) || ""}
+          court={courtPath}
         />
       </section>
       <section aria-labelledby="chronology-heading">

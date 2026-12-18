@@ -1,3 +1,5 @@
+import TermsExplained from "./TermsExplained";
+import { courtOfSource } from "@/src/lib/content-library/glossary/termExplanations";
 import { officialFormFor } from "@/src/lib/content-library/forms/officialFormLink";
 import type { ServedParties } from "../../src/lib/case-system/caseFile/otherParty";
 import { CARD_TEXT, FEES_IF_CLAIMED_LABEL, SOURCE_SAVED_ON, feesAsOf, practicalFor, withoutDivorceApplication, withoutLines, type PlainLine, type PracticalCourt } from "@/src/lib/content-library/nextStepPractical";
@@ -27,15 +29,17 @@ export function Source({ cite, open = false }: { cite: RuleCitation; open?: bool
         , {cite.pinpoint}
         {saved ? ` · checked ${saved}` : ""}
       </summary>
-      <p className="mt-1 italic">“{cite.quote}”</p>
+      <p className="mt-1 italic">
+        <TermsExplained text={cite.quote} court={courtOfSource(cite.sourceId)} quoted />
+      </p>
     </details>
   );
 }
 
-function Line({ line }: { line: PlainLine }) {
+function Line({ line, court }: { line: PlainLine; court: string }) {
   return (
     <li>
-      {line.say}
+      <TermsExplained text={line.say} court={court} />
       <Source cite={line.cite} />
     </li>
   );
@@ -183,15 +187,15 @@ export default function NextStepPractical({
         <div data-testid="next-step-fee">
           <p className="font-semibold">What it costs</p>
           <ul className="mt-1 space-y-1">
-            {view.feeNotesFirst ? view.feeNotes.map((line) => <Line key={line.cite.pinpoint + line.say} line={line} />) : null}
+            {view.feeNotesFirst ? view.feeNotes.map((line) => <Line court={court} key={line.cite.pinpoint + line.say} line={line} />) : null}
             {view.fees.map((fee) => (
               <li key={fee.id} {...mark("fee")} data-fee={fee.id}>
                 {fee.label}: <span className="font-semibold">${fee.amount}</span>
                 <Source cite={fee.cite} />
               </li>
             ))}
-            {view.feeNotesFirst ? null : view.feeNotes.map((line) => <Line key={line.cite.pinpoint + line.say} line={line} />)}
-            {view.feeWaiver ? <Line line={view.feeWaiver} /> : null}
+            {view.feeNotesFirst ? null : view.feeNotes.map((line) => <Line court={court} key={line.cite.pinpoint + line.say} line={line} />)}
+            {view.feeWaiver ? <Line court={court} line={view.feeWaiver} /> : null}
           </ul>
           {/* A fee only some people pay, folded under the step's own fees (round of 15 Dec 2026, F5: the $228). */}
           {view.otherFees.length > 0 ? (
@@ -225,9 +229,9 @@ export default function NextStepPractical({
                   </li>
                 ))}
                 {view.feesIfClaimed.notes.map((line) => (
-                  <Line key={line.cite.pinpoint + line.say} line={line} />
+                  <Line court={court} key={line.cite.pinpoint + line.say} line={line} />
                 ))}
-                {view.feesIfClaimed.waiver ? <Line line={view.feesIfClaimed.waiver} /> : null}
+                {view.feesIfClaimed.waiver ? <Line court={court} line={view.feesIfClaimed.waiver} /> : null}
               </ul>
             </details>
           ) : null}
@@ -239,10 +243,10 @@ export default function NextStepPractical({
           <p className="font-semibold">Where and how to file</p>
           <ul className="mt-1 space-y-1">
             {view.filing.map((line) => (
-              <Line key={line.say} line={line} />
+              <Line court={court} key={line.say} line={line} />
             ))}
             {view.courtOffices?.place.map((line) => (
-              <Line key={line.say} line={line} />
+              <Line court={court} key={line.say} line={line} />
             ))}
           </ul>
           {view.courtOffices && view.courtOffices.offices.length > 0 ? (
@@ -302,7 +306,7 @@ export default function NextStepPractical({
           </p>
           <ul className="mt-1 space-y-1">
             {view.garnishee.lines.map((line) => (
-              <Line key={line.say} line={line} />
+              <Line court={court} key={line.say} line={line} />
             ))}
           </ul>
         </div>
@@ -313,7 +317,7 @@ export default function NextStepPractical({
           <p className="font-semibold">{view.servingHeading}</p>
           <ul className="mt-1 space-y-1">
             {view.serving.map((line) => (
-              <Line key={line.say} line={line} />
+              <Line court={court} key={line.say} line={line} />
             ))}
           </ul>
         </div>
@@ -326,7 +330,7 @@ export default function NextStepPractical({
           <p className="font-semibold">How to give the notice</p>
           <ul className="mt-1 space-y-1">
             {view.noticeHow.map((line) => (
-              <Line key={line.say} line={line} />
+              <Line court={court} key={line.say} line={line} />
             ))}
           </ul>
         </div>
@@ -338,7 +342,9 @@ export default function NextStepPractical({
           <ul className="mt-1 space-y-1">
             {view.also.map((rule) => (
               <li key={rule.pinpoint}>
-                <span className="italic">“{rule.quote}”</span>
+                <span className="italic">
+                  <TermsExplained text={rule.quote} court={courtOfSource(rule.sourceId)} quoted />
+                </span>
                 <span className="block text-xs text-[#4d675f]">
                   <a href={officialUrl(rule)} target="_blank" rel="noreferrer" className="underline">
                     {sourceName(rule)}
@@ -360,7 +366,7 @@ export default function NextStepPractical({
           <p className="font-semibold">Then, starting the court case</p>
           <ul className="mt-1 space-y-1">
             {view.afterNotice.map((line) => (
-              <Line key={line.say} line={line} />
+              <Line court={court} key={line.say} line={line} />
             ))}
           </ul>
         </div>

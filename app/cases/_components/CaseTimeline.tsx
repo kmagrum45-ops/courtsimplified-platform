@@ -26,6 +26,7 @@
  * the old case dashboard linked to it.
  */
 
+import TermsExplained from "@/app/_components/TermsExplained";
 import { formatForPerson, isRealIsoDate } from "@/src/lib/case-system/dates";
 import { COMMUNICATION_LOG_NAME, communicationWhen, eventDayOf, recordedSteps, type CommunicationEntry } from "@/src/lib/case-workspace/communicationLog";
 import Link from "next/link";
@@ -119,7 +120,10 @@ export default function CaseTimeline({
   canRecord = true,
   confirmedStage = null,
   stepTitle = "",
+  court = null,
 }: {
+  /** The case's court: the step title's legal terms are explained in its words (F7). */
+  court?: string | null;
   caseId: string;
   /**
    * The exact step the person is at (the step on their Overview). It is what
@@ -308,7 +312,7 @@ export default function CaseTimeline({
         <p className="mt-1 text-lg font-bold text-[#10231f]">
           <span data-testid="case-stage" data-stage={data?.stage.stage ?? "unknown"}>
             {stepTitle
-              ? stepTitle
+              ? <TermsExplained text={stepTitle} court={court} />
               : (data?.stage.stage ?? "unknown") === "unknown" && confirmedStage
               ? stageLabel(confirmedStage)
               : confirmedStage
