@@ -30,6 +30,7 @@ import { sameSentence, togetherBySentence } from "@/src/lib/case-system/flow/onc
 import { asLine } from "@/src/lib/case-system/caseFile/asLine";
 import type { CountedDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import OtherPartySuggestion, { OtherPartyAddressLine, useOtherPartyAddressSuggestion, useOtherPartySuggestion } from "@/app/_components/OtherPartySuggestion";
+import TermsExplained from "@/app/_components/TermsExplained";
 
 /** A rough time the person gave for a day ("July 2026"): kept and shown, the day still to add. */
 const roughTime = (value: unknown) => typeof value === "string" && Boolean(value.trim()) && !isUnsureAnswer(value);
@@ -161,7 +162,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
                 {fact === "stage" && slot.state !== "answered" && step && findStage(step) ? (
                   // No step chosen yet: the step the header and the next-step card stand on (stepOfCase), worded as they word it, marked a suggestion.
                   <>
-                    <span data-fact="step">{stageLine?.(step) ?? stepWordsWithoutDates(step) ?? findStage(step)!.title}</span>{" "}<span data-testid="step-suggested" className="text-[#4d675f]">(suggested; not right? choose another step)</span>{" "}
+                    <span data-fact="step">{printed ? (stageLine?.(step) ?? stepWordsWithoutDates(step) ?? findStage(step)!.title) : <TermsExplained text={stageLine?.(step) ?? stepWordsWithoutDates(step) ?? findStage(step)!.title} court={court} />}</span>{" "}<span data-testid="step-suggested" className="text-[#4d675f]">(suggested; not right? choose another step)</span>{" "}
                     {link(<Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">Change</Link>)}
                   </>
                 ) : status(fact) === "settled" && slot.state === "unsure" && !roughTime(slot.value) ? (
@@ -174,7 +175,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
                 ) : <>
                 {/* A date line carries its slot (dateSlots.ts, #685); the side is tagged on the row above (#683). */}
                 {/* The other party's held name alone is marked (data-party-name): the element the cross-page check reads (owner, 15 Dec 2026). */}
-                <span {...(dateSlotOf(fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(fact) } : fact === "otherParty" && otherPartyOf(file).held ? { "data-fact": "otherParty", "data-party-name": "" } : {})}>{asLine(shownValue(fact, file, stageLine))}</span>{" "}
+                <span {...(dateSlotOf(fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(fact) } : fact === "otherParty" && otherPartyOf(file).held ? { "data-fact": "otherParty", "data-party-name": "" } : {})}>{fact === "stage" && !printed ? <TermsExplained text={asLine(shownValue(fact, file, stageLine))} court={court} /> : asLine(shownValue(fact, file, stageLine))}</span>{" "}
                 {/* Read from the story, not yet the person's (site owner, 9 Dec 2026): confirmed on "Your case, together". */}
                 {group.map((each) => file[each].storyPending).find(Boolean) ? <><span data-testid="case-file-pending" className="text-[#8a4b12]">{notes.pending(group.map((each) => file[each].storyPending).find(Boolean)!, asLine(shownValue(fact, file, stageLine)))}</span>{" "}</> : null}
                 {slot.state === "unsure" && STEP_PAGE_DATES.has(fact) ? (

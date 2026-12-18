@@ -776,7 +776,8 @@ checked-answer engine or the published pipeline blocks.
       terms (F7, owner 17 Dec 2026): `glossary/termExplanations.ts` owns which phrase, in which court;
       `termExplanations.generated.json` holds the opening sentences (built from the glossary, checked by
       `test:terms-explained`); `app/_components/TermsExplained.tsx` draws them on rule quotes, the step card, the full
-      answer and the form descriptions, opening below the text, never inside a quote.
+      answer, the form descriptions, page 2's lines and every step title (next-step card, Forms tab, Timeline, overview, case
+      file; plain on printed pages), opening below the text, never inside a quote.
     - Form summaries: `forms/formSummaries.json`.
   - The `claimTypes.ts` header still says "DRAFT wording ... pending lawyer/paralegal review".
   - The output guard checks only that a string is a library item. Approval is not required unless

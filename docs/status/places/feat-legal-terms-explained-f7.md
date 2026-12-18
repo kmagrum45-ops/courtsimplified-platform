@@ -36,9 +36,19 @@ a quote's marks):
 - The link's words: `src/lib/case-system/copy/flowCopy.ts` TERM_GLOSSARY_LINK.
 - The person's own words ("You wrote: ...") are never explained: they are the story, not the law.
 
-Not in phase 1 (owner's phases 2 and 3): page 2's lines, the step titles, the guides, the kind library pages.
+Phase 2 (same PR): page 2's lines and the step titles.
+- Page 2 (Small Claims results; `results/scResults.ts` builds Small Claims kinds only): `app/builder/_flow/ResultsBlocks.tsx` the
+  checklist line's text, the leading items, the deadlines, the law's considerations, the notes, the law for your situation.
+- Step titles (12 of 150 hold a term: "noted in default", "default judgment", "territorial division", "garnishment"):
+  the next-step card's "Your step" (`app/builder/_components/StageAnswerPanel.tsx`), the Forms tab's step and its other
+  steps (`app/cases/[id]/forms/page.tsx`), the Timeline's "Your step" (`app/cases/_components/CaseTimeline.tsx`, the court from
+  `app/cases/[id]/timeline/page.tsx`), the overview's "Current stage" (`app/builder/_components/IntelligenceOverviewPanel.tsx`),
+  the case file's "Where the case is" (`app/cases/_components/CaseFilePanel.tsx`; plain on its printed page).
+- Not explained: page 1's step choices (a term inside a choice would be a button inside a button).
 
-By line (18):
+Not in this PR (owner's phase 3): the guides, the kind library pages.
+
+By line (31):
 
 - `src/lib/content-library/glossary/glossaryEntries.json:1329` disability, `:3275` special party, `:5883` set aside (stored).
 - `src/lib/content-library/glossary/termExplanations.ts:21` EXPLAINED_TERMS, `:49` termsIn, `:69` courtOfSource (worked out, the owner).
@@ -48,6 +58,11 @@ By line (18):
   `:780` papers-arrived rule, `:792` ways by post, `:897` card lead, `:1035` AnswerView.
 - `app/forms/guide/FormGuideList.tsx:64` summary, `:73` rule quotes; `app/forms/guide/page.tsx:108` the court.
 - `app/forms/FormsWorkspace.tsx:1324` the guide summary.
+- Phase 2: `app/builder/_flow/ResultsBlocks.tsx:100` checklist text, `:128` leading item, `:138` deadline, `:175` law for you,
+  `:199` consideration, `:209` note; `app/builder/_components/StageAnswerPanel.tsx:1951` "Your step";
+  `app/cases/[id]/forms/page.tsx:44` another step, `:75` and `:82` the current step; `app/cases/_components/CaseTimeline.tsx:315`
+  "Your step" (court from `app/cases/[id]/timeline/page.tsx:104`); `app/builder/_components/IntelligenceOverviewPanel.tsx:429`
+  "Current stage"; `app/cases/_components/CaseFilePanel.tsx:165` the suggested step, `:178` the chosen step.
 
 ## Owner
 
