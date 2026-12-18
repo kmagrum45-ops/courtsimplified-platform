@@ -10,6 +10,7 @@
  * the case page's header and section tabs take its place.
  */
 
+import TermsExplained from "@/app/_components/TermsExplained";
 import Link from "next/link";
 import { loadOwnedCase } from "@/src/lib/case-system/loadCase";
 import { caseGuidanceReady, guidanceIsCurrent, guidanceNeedsUpdate } from "@/src/lib/case-system/intakeReview";
@@ -1320,7 +1321,7 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
                         {(() => {
                           const guide = formSummaryFor(form.court_type, cleanSpaces(form.form_number));
                           const explained = guide ? assertApprovedUserContent(guide.summary, "FormsPage:form-guide") : "";
-                          return explained || cleanSpaces(form.purpose) || cleanSpaces(form.official_title);
+                          return explained ? <TermsExplained text={explained} court={form.court_type} /> : cleanSpaces(form.purpose) || cleanSpaces(form.official_title);
                         })()}
                       </p>
                       {formSummaryFor(form.court_type, cleanSpaces(form.form_number)) ? (

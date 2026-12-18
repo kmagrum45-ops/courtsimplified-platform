@@ -1332,7 +1332,7 @@
     "party under disability",
     "litigation guardian"
    ],
-   "meaning": "A legal status, not a medical label. A party is under disability if, for example, they are a minor or are mentally incapable about an issue in the case. A party under disability must usually start, continue or defend the case through a litigation guardian. The time limit to sue does not run while a minor or incapable person has no litigation guardian.",
+   "meaning": "A person under disability is a minor; someone who is mentally incapable (under section 6 or 45 of the Substitute Decisions Act, 1992) about an issue in the case, whether or not they have a guardian; or an absentee (under the Absentees Act). A party under disability must usually start, continue or defend the case through a litigation guardian. The time limit to sue does not run while a minor or incapable person has no litigation guardian.",
    "courts": {
     "family": "The family rules use special party for someone who is or appears mentally incapable about an issue and needs legal representation."
    },
@@ -1383,7 +1383,7 @@
      "citation": "O. Reg. 258/98",
      "url": "https://www.ontario.ca/laws/regulation/980258",
      "pinpoint": "r. 1.02 (1)",
-     "quote": "\"disability\", where used in respect of a person or party, means that the person or party is, (a) a minor, (b) mentally incapable"
+     "quote": "\"disability\", where used in respect of a person or party, means that the person or party is, (a) a minor, (b) mentally incapable within the meaning of section 6 or 45 of the Substitute Decisions Act, 1992 in respect of an issue in the proceeding, whether the person or party has a guardian or not, or (c) an absentee within the meaning of the Absentees Act;"
     },
     {
      "id": "rules-of-civil-procedure",
@@ -1391,7 +1391,7 @@
      "citation": "R.R.O. 1990, Reg. 194",
      "url": "https://www.ontario.ca/laws/regulation/900194",
      "pinpoint": "r. 1.03 (1)",
-     "quote": "\"disability\", where used in respect of a person, means that the person is, (a) a minor, (b) mentally incapable"
+     "quote": "\"disability\", where used in respect of a person, means that the person is, (a) a minor, (b) mentally incapable within the meaning of section 6 or 45 of the Substitute Decisions Act, 1992 in respect of an issue in the proceeding, whether the person has a guardian or not, or (c) an absentee within the meaning of the Absentees Act;"
     }
    ]
   },
@@ -3273,7 +3273,7 @@
   },
   {
    "term": "special party",
-   "meaning": "A family court term for a party, other than a child party, who is, or seems to be, mentally incapable about an issue in the case and as a result needs legal representation. The court can authorize a suitable person to represent them or, if no appropriate person is willing, the Public Guardian and Trustee, with its consent. An offer to settle made or accepted by a special party is not binding on them until the court approves.",
+   "meaning": "A special party is a party, other than a child party, who is or appears to be mentally incapable (under the Substitute Decisions Act, 1992) about an issue in the case and who, as a result, requires legal representation. The court can authorize someone suitable to represent them or, if none is willing, the Public Guardian and Trustee, with its consent. An offer to settle made or accepted by a special party does not bind them until the court approves.",
    "courts": {
     "small-claims": "Similar situations are covered by \"disability\", which includes a party who is mentally incapable about an issue in the case, and also minors.",
     "civil": "Similar situations are covered by \"disability\", which includes a person who is mentally incapable about an issue in the proceeding, and also minors."
@@ -3285,7 +3285,7 @@
      "citation": "O. Reg. 114/99",
      "url": "https://www.ontario.ca/laws/regulation/990114",
      "pinpoint": "r. 2 (1)",
-     "quote": "“special party” means a party, other than a child party, who is or appears to be mentally incapable"
+     "quote": "“special party” means a party, other than a child party, who is or appears to be mentally incapable for the purposes of the Substitute Decisions Act, 1992 in respect of an issue in the case and who, as a result, requires legal representation;"
     },
     {
      "id": "family-law-rules",
@@ -5888,7 +5888,7 @@
     "set aside default judgment",
     "vary"
    ],
-   "meaning": "To cancel an order, judgment or step so that it no longer has effect. For example, a defendant who was noted in default, or who had default judgment signed against them, can ask the court to set it aside so they can defend the case. You usually ask by motion, and in some cases the other side can agree to it.",
+   "meaning": "Cancelled by the court, as if it had not been made. For example, a defendant who was noted in default, or who had default judgment signed against them, can ask the court to set it aside so they can defend the case. You usually ask by motion, and in some cases the other side can agree to it.",
    "courts": {
     "small-claims": "A motion to set aside default judgment is to be brought as soon as reasonably possible. An order made without notice can be challenged by motion within 30 days after you are served with it.",
     "family": "The court can change an order obtained by fraud, containing a mistake, or made without notice."
