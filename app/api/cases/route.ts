@@ -344,13 +344,30 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { data, error } = await supabase
-      .from("cases")
-      .upsert(row, {
-        onConflict: "id",
-      })
-      .select("*")
-      .single();
+    // Update-or-insert (owner, 17 Dec 2026). The update is limited to the person's own row and the insert never
+    // replaces a row, so a case someone else creates with the same id after the read above is never written over
+    // (one upsert by id would have). An insert that finds the id taken tries the person's own row once: their own
+    // other tab may have created it; another person's row matches nothing and answers "Case not found."
+    const updateOwnCase = () =>
+      supabase
+        .from("cases")
+        .update(row)
+        .eq("id", row.id)
+        .eq("user_id", user.id)
+        .select("*")
+        .maybeSingle();
+
+    let saved = existingCase
+      ? await updateOwnCase()
+      : await supabase
+          .from("cases")
+          .insert({ ...row, user_id: user.id })
+          .select("*")
+          .maybeSingle();
+
+    if (!existingCase && saved.error?.code === "23505") saved = await updateOwnCase();
+
+    const { data, error } = saved;
 
     if (error) {
       return NextResponse.json(
@@ -359,6 +376,16 @@ export async function POST(req: NextRequest) {
           error: error.message,
         },
         { status: 500 },
+      );
+    }
+
+    if (!data) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Case not found.",
+        },
+        { status: 404 },
       );
     }
 

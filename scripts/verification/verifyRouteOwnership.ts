@@ -34,11 +34,6 @@ const check = (name: string, ok: boolean, detail = "") => {
  * in the file; `chain`, when given, is the one service-role query the entry also answers for (check 3).
  */
 const EXCEPTIONS: Record<string, { reason: string; proof: RegExp; chain?: RegExp }> = {
-  "app/api/cases/route.ts POST": {
-    reason: "Saving a case: the row is read by id for its owner column, refused when it is someone else's, and only then written, with user_id set to the signed-in user (buildCaseRow). Kept as one upsert: test:one-writer's list of save points may only shrink, so an update-or-insert needs the owner's approval. NOT closed: a case someone else creates with the same id between the read and the write (a random id, chosen by them) would be written over.",
-    proof: /existingCase && existingCase\.user_id !== user\.id[\s\S]*user_id: authenticatedUserId|user_id: authenticatedUserId[\s\S]*existingCase && existingCase\.user_id !== user\.id/,
-    chain: /^\s*\.upsert\(row, \{\s*onConflict: "id",?\s*\}\)/,
-  },
   "app/api/intake/safety-check/route.ts POST": {
     reason: "The case id only receives the halt marker, written by recordSafetyHalt through updateMasterResult with the signed-in user's id.",
     proof: /recordHalt\(request, \{ userId: user\.id, caseId: body\.caseId \}/,

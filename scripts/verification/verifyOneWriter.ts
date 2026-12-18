@@ -24,7 +24,9 @@
  *       lowered or deleted (the list says only true things, and so it shrinks);
  *   (c) the list allows anything origin/main's list does not (a new entry or a higher count): it may
  *       only SHRINK. Until the list is on main, it is compared with oneWriterBaseline.json, the seeded
- *       inventory committed with it.
+ *       inventory committed with it. The one way past (c) is OWNER_APPROVED_GROWTH: growth the site owner
+ *       approved, recorded with the owner's words and date, up to the approved count and no further;
+ *   (d) an owner approval names no entry on the list (stale: delete it).
  * Entries are counted per (kind, file, target), not per line, so moving code within a file is not a
  * change. The one writer's own files (WRITER_FILES) are exempt, and must exist.
  *
@@ -152,17 +154,36 @@ export function countSavePoints(found: SavePoint[]): Map<string, { kind: SaveKin
   return counts;
 }
 
+/**
+ * Growth the site owner approved, each with the owner's words and date. An approval lets an entry reach `count` above the
+ * base list, and no further; any other growth still fails. Once the list is on origin/main the base holds it and the
+ * approval does nothing more; an approval that no longer matches an entry on the list fails as stale (delete it).
+ */
+export type OwnerApprovedGrowth = { kind: SaveKind; file: string; target: string; count: number; approved: string };
+export const OWNER_APPROVED_GROWTH: OwnerApprovedGrowth[] = [
+  // Owner, 17 Dec 2026: "Saving a case: YES, split into update-or-insert to close the overwrite gap; it stays inside the
+  // one writer, and test:one-writer's list may grow by this one entry with the reason recorded." The single upsert by
+  // id could write over a case someone else created with the same id; it became an update of the person's own row and
+  // an insert that never replaces a row (one save point became two: the list grows by one).
+  { kind: "cases-write", file: "app/api/cases/route.ts", target: "update", count: 1, approved: "owner, 17 Dec 2026: case save split into update-or-insert" },
+  { kind: "cases-write", file: "app/api/cases/route.ts", target: "insert", count: 1, approved: "owner, 17 Dec 2026: case save split into update-or-insert" },
+];
+
 /** The verdict, pure: the save points found, the allowed list, and the list it may not grow beyond. */
-export function judgeOneWriter(found: SavePoint[], allowed: OneWriterEntry[], base: OneWriterEntry[]) {
+export function judgeOneWriter(found: SavePoint[], allowed: OneWriterEntry[], base: OneWriterEntry[], approvals: OwnerApprovedGrowth[] = OWNER_APPROVED_GROWTH) {
   const counts = countSavePoints(found);
   const allowedBy = new Map(allowed.map((entry) => [keyOf(entry), entry]));
   const baseBy = new Map(base.map((entry) => [keyOf(entry), entry]));
+  const approvedBy = new Map(approvals.map((approval) => [keyOf(approval), approval]));
   const newWriters = [...counts.values()].filter((item) => item.count > (allowedBy.get(keyOf(item))?.count ?? 0)).map((item) => ({ ...item, allowed: allowedBy.get(keyOf(item))?.count ?? 0 }));
   const stale = allowed.filter((entry) => entry.count > (counts.get(keyOf(entry))?.count ?? 0)).map((entry) => ({ ...entry, found: counts.get(keyOf(entry))?.count ?? 0 }));
-  const grown = allowed.filter((entry) => entry.count > (baseBy.get(keyOf(entry))?.count ?? 0)).map((entry) => ({ ...entry, base: baseBy.get(keyOf(entry))?.count ?? 0 }));
+  const grown = allowed
+    .filter((entry) => entry.count > Math.max(baseBy.get(keyOf(entry))?.count ?? 0, approvedBy.get(keyOf(entry))?.count ?? 0))
+    .map((entry) => ({ ...entry, base: baseBy.get(keyOf(entry))?.count ?? 0 }));
+  const staleApprovals = approvals.filter((approval) => !allowedBy.has(keyOf(approval)));
   const duplicates = allowed.filter((entry, index) => allowed.findIndex((other) => keyOf(other) === keyOf(entry)) !== index);
   const malformed = allowed.filter((entry) => !GROUPS.has(entry.group) || !Number.isInteger(entry.count) || entry.count < 1);
-  return { newWriters, stale, grown, duplicates, malformed };
+  return { newWriters, stale, grown, staleApprovals, duplicates, malformed };
 }
 
 /** origin/main's list, or the seeded baseline while main has none; and which it was. */
@@ -202,6 +223,17 @@ function selfTest(allowed: OneWriterEntry[], found: SavePoint[]) {
   check("self-test: an entry added to the list fails, even when it makes the writer allowed", withAdded.grown.length === 1 && !withAdded.newWriters.some((item) => item.file === plantedFile && item.kind === added.kind));
   const raised = allowed[0] ? [{ ...allowed[0], count: allowed[0].count + 1 }, ...allowed.slice(1)] : [];
   check("self-test: a raised count fails as growth and as stale", raised.length > 0 && judgeOneWriter(found, raised, allowed).grown.some((entry) => keyOf(entry) === keyOf(raised[0])) && judgeOneWriter(found, raised, raised).stale.some((entry) => keyOf(entry) === keyOf(raised[0])));
+  const approved = OWNER_APPROVED_GROWTH[0];
+  if (approved) {
+    const entry: OneWriterEntry = { kind: approved.kind, file: approved.file, target: approved.target, count: approved.count, group: "G6" };
+    const point: SavePoint = { kind: approved.kind, file: approved.file, target: approved.target, line: 1 };
+    const without = allowed.filter((item) => keyOf(item) !== keyOf(entry));
+    const points = Array.from({ length: approved.count + 1 }, () => point);
+    check("self-test: an owner-approved entry may grow up to its approved count", judgeOneWriter(points.slice(1), [...without, entry], without).grown.length === 0);
+    check("self-test: one more than the approved count still fails as growth", judgeOneWriter(points, [...without, { ...entry, count: approved.count + 1 }], without).grown.some((item) => keyOf(item) === keyOf(entry)));
+    check("self-test: the same entry with no approval fails as growth", judgeOneWriter(points.slice(1), [...without, entry], without, []).grown.some((item) => keyOf(item) === keyOf(entry)));
+    check("self-test: an approval that names no entry on the list fails as stale", judgeOneWriter(found, without, without).staleApprovals.some((item) => keyOf(item) === keyOf(approved)));
+  }
   const ghost: OneWriterEntry = { kind: "update-master", file: "app/NoSuchFile.tsx", target: "updateMasterResult", count: 1, group: "G6" };
   check("self-test: an entry that matches nothing fails as stale", judgeOneWriter(found, [...allowed, ghost], [...allowed, ghost]).stale.some((entry) => entry.file === ghost.file));
 }
@@ -263,7 +295,8 @@ async function main() {
   for (const file of WRITER_FILES) check(`the one writer's file exists: ${file}`, existsSync(path.join(ROOT, file)));
   check("every save point is on the list (no new writer bypassing give / POST /api/cases/facts)", verdict.newWriters.length === 0, verdict.newWriters.map((item) => `${keyOf(item)} found ${item.count} (lines ${item.lines.join(", ")}), allowed ${item.allowed} -- write through the one writer instead`).join("\n      "));
   check("every entry is still found as often as it allows (lower or delete moved save points)", verdict.stale.length === 0, verdict.stale.map((entry) => `${keyOf(entry)} allows ${entry.count}, found ${entry.found}: lower it to ${entry.found}${entry.found ? "" : " (delete the entry)"}`).join("\n      "));
-  check(`the list allows nothing ${from} does not: it may only shrink`, verdict.grown.length === 0, verdict.grown.map((entry) => `${keyOf(entry)} allows ${entry.count}, base ${entry.base}`).join("\n      "));
+  check(`the list allows nothing ${from} does not, beyond owner-approved growth: it may only shrink`, verdict.grown.length === 0, verdict.grown.map((entry) => `${keyOf(entry)} allows ${entry.count}, base ${entry.base}`).join("\n      "));
+  check("every owner-approved growth still names an entry on the list (delete a stale approval)", verdict.staleApprovals.length === 0, verdict.staleApprovals.map(keyOf).join("\n      "));
   check("every entry is listed once, with a count and a group (rails, G1-G6, outside)", verdict.duplicates.length === 0 && verdict.malformed.length === 0, [...verdict.duplicates, ...verdict.malformed].map(keyOf).join("\n      "));
   selfTest(allowed, found);
   if (failures) {

@@ -233,7 +233,14 @@
   {
     "kind": "cases-write",
     "file": "app/api/cases/route.ts",
-    "target": "upsert",
+    "target": "update",
+    "count": 1,
+    "group": "G6"
+  },
+  {
+    "kind": "cases-write",
+    "file": "app/api/cases/route.ts",
+    "target": "insert",
     "count": 1,
     "group": "G6"
   },
