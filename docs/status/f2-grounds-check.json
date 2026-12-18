@@ -1,0 +1,2733 @@
+{
+ "checkedOn": "2026-12-17",
+ "what": "F2: each kind's plaintiffElements sorted into separate grounds (alt), needed whichever ground (need), parts of one test (parts) and other, checked by a second agent against the sources each item cites. getsLine: the kind shows the grounds lines (claimGrounds.ts).",
+ "kinds": [
+  {
+   "id": "civil-claim-adverse-possession-or-boundary",
+   "verdict": "changed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [],
+    "parts": [],
+    "other": [
+     "When the right to recover land runs out: ten years",
+     "Where the boundary is"
+    ]
+   },
+   "changes": [
+    {
+     "item": "When the right to recover land runs out: ten years",
+     "from": "ALT",
+     "to": "OTHER",
+     "why": "The RPLA period cannot give title to land registered under the Land Titles Act, so it applies only in some cases.",
+     "source": "docs/sources/corpus/real-property-limitations-act.txt; docs/sources/corpus/land-titles-act.txt",
+     "quote": "No person shall make an entry or distress, or bring an action to recover any land or rent, but within ten years next after the time at which the right ... first accrued (RPLA s. 4); Despite any provision of this Act, the Real Property Limitations Act or any other Act, no title to and no right or interest in land registered under this Act that is adverse to or in derogation of the title of the registered owner shall be acquired hereafter or be deemed to have been acquired heretofore by any length of possession or by prescription. (LTA s. 51 (1))"
+    },
+    {
+     "item": "Where the boundary is",
+     "from": "ALT",
+     "to": "OTHER",
+     "why": "Its sources are a rule that a registered description is not conclusive and a procedural rule allowing an application for a boundary declaration; neither sets out a ground with elements.",
+     "source": "docs/sources/corpus/land-titles-act.txt; docs/sources/corpus/rules-of-civil-procedure.txt",
+     "quote": "The description of registered land is not conclusive as to the boundaries or extent of the land. (LTA s. 140 (2)); (e) the declaration of an interest in or charge on land, including the nature and extent of the interest or charge or the boundaries of the land (r. 14.05 (3))"
+    }
+   ],
+   "confirmedBy": [],
+   "wasDoubtful": true
+  },
+  {
+   "id": "civil-claim-breach-of-contract",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "If the claim is about dishonesty in carrying out the contract: the duty of honest performance",
+     "What was not done under the contract, and the loss that followed"
+    ],
+    "need": [
+     "A contract existed, and what its terms were"
+    ],
+    "parts": [],
+    "other": [
+     "How the contract's words are read"
+    ]
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "If the claim is about dishonesty in carrying out the contract: the duty of honest performance",
+     "source": "docs/sources/decisions/bhasin-v-hrynew-2014-SCC-71.english.txt; docs/sources/decisions/cm-callow-inc-v-zollinger-2020-SCC-45.english.txt",
+     "quote": "there is a common law duty which applies to all contracts to act honestly in the performance of contractual obligations (Bhasin); the duty of honest performance attracts damages (Callow)"
+    },
+    {
+     "item": "What was not done under the contract, and the loss that followed",
+     "source": "docs/sources/decisions/fidler-v-sun-life-assurance-co-2006-SCC-30.english.txt",
+     "quote": "The court should ask “what did the contract promise?” and provide compensation for those promises. The aim of compensatory damages is to restore the wronged party to the position he or she would have been in had the contract not been broken. (para. 44)"
+    }
+   ],
+   "note": "The loss sits inside the second ALT item only; the honest-performance route also ends in damages (Callow), so the wording of the items may want a look, but each is a ground of its own.",
+   "wasDoubtful": true
+  },
+  {
+   "id": "civil-claim-claim-against-municipality",
+   "verdict": "changed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The road or bridge was not kept in a reasonable state of repair",
+     "For other city services: carelessness in carrying out a service"
+    ],
+    "need": [],
+    "parts": [
+     "The plaintiff suffered a particular loss, beyond what everyone suffered"
+    ],
+    "other": []
+   },
+   "changes": [
+    {
+     "item": "The plaintiff suffered a particular loss, beyond what everyone suffered",
+     "from": "ALT",
+     "to": "PARTS",
+     "why": "s. 44 (15) is a condition of liability under s. 44, not a ground: without the repair default there is no claim, and without the particular loss there is no s. 44 liability.",
+     "source": "docs/sources/corpus/municipal-act-2001.txt",
+     "quote": "A municipality is not liable for damages under this section unless the person claiming the damages has suffered a particular loss or damage beyond what is suffered by that person in common with all other persons affected by the lack of repair (s. 44 (15))"
+    }
+   ],
+   "confirmedBy": [
+    {
+     "item": "The road or bridge was not kept in a reasonable state of repair",
+     "source": "docs/sources/corpus/municipal-act-2001.txt",
+     "quote": "A municipality that defaults in complying with subsection (1) is, subject to the Negligence Act, liable for all damages any person sustains because of the default. (s. 44 (2))"
+    },
+    {
+     "item": "For other city services: carelessness in carrying out a service",
+     "source": "docs/sources/decisions/nelson-city-v-marchi-2021-SCC-41.html.txt",
+     "quote": "Activities falling outside this protected sphere of core policy — that is, activities that open up a public authority to liability for negligence — have been defined as “the practical implementation of the formulated policies” or “the performance or carrying out of a policy” (para. 52)"
+    }
+   ],
+   "note": "The PARTS item applies to the road ground only; no NEED item covers harm and causation for the negligence ground (checklist gap).",
+   "wasDoubtful": true
+  },
+  {
+   "id": "civil-claim-estate-dispute-will-challenge",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "Whether the will was made with the required formalities",
+     "How the estate trustee is handling the estate"
+    ],
+    "need": [
+     "The person has a financial interest in the estate"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "Whether the will was made with the required formalities",
+     "source": "docs/sources/corpus/succession-law-reform-act.txt",
+     "quote": "Subject to subsection (3) and to sections 5 and 6, a will is not valid unless, (a) at its end it is signed by the testator or by some other person in his or her presence and by his or her direction; (b) the testator makes or acknowledges the signature in the presence of two or more attesting witnesses present at the same time; and (c) two or more of the attesting witnesses subscribe the will (s. 4 (2))"
+    },
+    {
+     "item": "How the estate trustee is handling the estate",
+     "source": "docs/sources/corpus/rules-of-civil-procedure.txt; docs/sources/corpus/trustee-act.txt",
+     "quote": "any person who appears to have a financial interest in an estate may move, ... (h) for an order requiring an estate trustee to pass accounts (r. 74.15 (1)); The Superior Court of Justice may remove a personal representative upon any ground upon which the court may remove any other trustee (Trustee Act s. 37 (1))"
+    }
+   ]
+  },
+  {
+   "id": "civil-claim-insurance-claim-denied",
+   "verdict": "changed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [],
+    "parts": [
+     "The policy covers the loss"
+    ],
+    "other": [
+     "Notice and proof of loss were given",
+     "How the insurer handled the claim (the duty of good faith)"
+    ]
+   },
+   "changes": [
+    {
+     "item": "Notice and proof of loss were given",
+     "from": "PARTS",
+     "to": "OTHER",
+     "why": "The statutory conditions it cites belong to Part IV, which applies to fire insurance only, so it is a point that applies only in some cases.",
+     "source": "docs/sources/corpus/insurance-act.txt",
+     "quote": "This Part applies to insurance against loss of or damage to property arising from the peril of fire in any contract made in Ontario except, (s. 143 (1))"
+    }
+   ],
+   "confirmedBy": [],
+   "wasDoubtful": true
+  },
+  {
+   "id": "civil-claim-wrongful-dismissal",
+   "verdict": "confirmed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [],
+    "parts": [
+     "The employment was ended without just cause and without reasonable notice"
+    ],
+    "other": [
+     "The Employment Standards Act minimum -- a floor, not the whole picture",
+     "What reasonable notice means at common law"
+    ]
+   },
+   "changes": [],
+   "confirmedBy": [],
+   "note": "No ALT. The ESA minimum could be argued a separate ground (ESA s. 8 (2) civil proceeding 'under this Act'), but OTHER is the safe side and gives no line.",
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-against-a-municipality-other",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "Carelessness in carrying out a service",
+     "An unsafe condition in a city building or property"
+    ],
+    "need": [
+     "A wrong was done by a council member, officer, employee or agent of the municipality"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "Carelessness in carrying out a service",
+     "source": "docs/sources/decisions/nelson-city-v-marchi-2021-SCC-41.html.txt",
+     "quote": "Activities falling outside this protected sphere of core policy — that is, activities that open up a public authority to liability for negligence — have been defined as “the practical implementation of the formulated policies” or “the performance or carrying out of a policy” (para. 52)"
+    },
+    {
+     "item": "An unsafe condition in a city building or property",
+     "source": "docs/sources/corpus/occupiers-liability-act.txt",
+     "quote": "An occupier of premises owes a duty to take such care as in all the circumstances of the case is reasonable to see that persons entering on the premises, and the property brought on the premises by those persons are reasonably safe while on the premises. (s. 3 (1)); this Act applies in place of the rules of the common law that determine the care that the occupier of premises at common law is required to show for the purpose of determining the occupier's liability in law (s. 2)"
+    }
+   ],
+   "note": "No NEED item covers harm and causation for either ground; that is a checklist gap, not a sorting error."
+  },
+  {
+   "id": "sc-claim-against-a-school-board",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The school did not supervise as a careful parent would",
+     "An unsafe condition on school property"
+    ],
+    "need": [
+     "The harm, and that the carelessness caused it"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The school did not supervise as a careful parent would",
+     "source": "docs/sources/decisions/myers-v-peel-county-board-of-education-1981-2-SCR-21.html.txt",
+     "quote": "The standard of care to be exercised by school authorities in providing for the supervision and protection of students for whom they are responsible is that of the careful or prudent parent"
+    },
+    {
+     "item": "An unsafe condition on school property",
+     "source": "docs/sources/corpus/occupiers-liability-act.txt",
+     "quote": "An occupier of premises owes a duty to take such care as in all the circumstances of the case is reasonable to see that persons entering on the premises, and the property brought on the premises by those persons are reasonably safe while on the premises. (s. 3 (1)); this Act applies in place of the rules of the common law that determine the care that the occupier of premises at common law is required to show for the purpose of determining the occupier's liability in law (s. 2)"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-against-police",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "Where the claim is negligence: the officer did not take reasonable care",
+     "Where the claim is malicious prosecution: the four elements"
+    ],
+    "need": [
+     "Who answers for the officer"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "Where the claim is negligence: the officer did not take reasonable care",
+     "source": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt",
+     "quote": "A successful action in negligence requires that the plaintiff demonstrate (1) that the defendant owed him a duty of care; (2) that the defendant’s behaviour breached the standard of care; (3) that the plaintiff sustained damage; and (4) that the damage was caused, in fact and in law, by the defendant’s breach."
+    },
+    {
+     "item": "Where the claim is malicious prosecution: the four elements",
+     "source": "docs/sources/decisions/miazga-v-kvello-estate-2009-SCC-51.html.txt",
+     "quote": "To succeed in an action for malicious prosecution, a plaintiff must prove that the prosecution was: (1) initiated by the defendant; (2) terminated in favour of the plaintiff; (3) undertaken without reasonable and probable cause; and (4) motivated by malice or a primary purpose other than that of carrying the law into effect. (para. 3)"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-airline-baggage-lost-or-damaged",
+   "verdict": "unconfirmed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [],
+    "parts": [],
+    "other": [
+     "The baggage was lost for more than 21 days, admitted lost, or damaged",
+     "The baggage was lost for 21 days or less",
+     "The airline's terms for lost or damaged baggage"
+    ]
+   },
+   "changes": [
+    {
+     "item": "The baggage was lost for more than 21 days, admitted lost, or damaged",
+     "from": "ALT",
+     "to": "OTHER",
+     "why": "The two items are the two factual branches of one provision (s. 23), not separate grounds; s. 2 (1)'s liability to passengers lists ss. 7-22 and 24 and leaves s. 23 out, and the compensation rests on the Carriage by Air Act, which is not saved.",
+     "source": "docs/sources/corpus/air-passenger-protection-regulations.txt",
+     "quote": "The carrier operating a flight is liable to passengers with respect to the obligations set out in sections 7 to 22 and 24 (s. 2 (1)); If a carrier admits to the loss of baggage, or if baggage is lost for more than 21 days or is damaged, the carrier must provide compensation equal to or greater than the sum of (a) the fees paid for that baggage, (b) in cases where the Carriage by Air Act applies, the compensation payable in accordance with that Act (s. 23 (1))"
+    },
+    {
+     "item": "The baggage was lost for 21 days or less",
+     "from": "ALT",
+     "to": "OTHER",
+     "why": "Same provision, the other factual branch; it applies only where the bag was lost 21 days or less.",
+     "source": "docs/sources/corpus/air-passenger-protection-regulations.txt",
+     "quote": "If baggage is lost for 21 days or less, the carrier must provide compensation equal to or greater than the sum of (a) the fees paid for that baggage, (s. 23 (2))"
+    }
+   ],
+   "confirmedBy": [],
+   "unconfirmedBecause": "The law the baggage claim rests on (the Carriage by Air Act and its Convention) is not saved, and APPR s. 2 (1) does not list s. 23 among the obligations the carrier is liable to passengers for, so no ground can be confirmed from saved text.",
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-airline-delay-or-cancellation",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The minimum compensation set by the Regulations",
+     "Refund, rebooking and care during the wait"
+    ],
+    "need": [
+     "What happened, and whether it was within the airline's control"
+    ],
+    "parts": [],
+    "other": [
+     "The compensation request and the airline's answer"
+    ]
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The minimum compensation set by the Regulations",
+     "source": "docs/sources/corpus/air-passenger-protection-regulations.txt",
+     "quote": "The carrier operating a flight is liable to passengers with respect to the obligations set out in sections 7 to 22 and 24 (s. 2 (1)); In the case of a delay, the carrier must ... (d) if a passenger is informed 14 days or less before the departure time on their original ticket that the arrival of their flight at the destination that is indicated on that original ticket will be delayed, provide the minimum compensation for inconvenience in the manner set out in section 19. (s. 12 (2))"
+    },
+    {
+     "item": "Refund, rebooking and care during the wait",
+     "source": "docs/sources/corpus/air-passenger-protection-regulations.txt",
+     "quote": "The carrier operating a flight is liable to passengers with respect to the obligations set out in sections 7 to 22 and 24 (s. 2 (1)); (c) if the delay is a delay of three hours or more, provide alternate travel arrangements or a refund, in the manner set out in section 17, to a passenger who desires such arrangements (s. 12 (2))"
+    }
+   ],
+   "note": "Doubt resolved: s. 2 (1) makes each obligation one the carrier is liable to passengers for. The s. 19 (3) request is a precondition for compensation only, so OTHER fits.",
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-bank-error-or-unauthorized-transaction",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "Charges on a lost or stolen credit card",
+     "An error on a credit card statement",
+     "A cheque paid on a forged or unauthorized signature"
+    ],
+    "need": [
+     "The account, and the transaction disputed"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "Charges on a lost or stolen credit card",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "A borrower is not liable for any amount that is greater than the prescribed maximum for unauthorized charges under a credit agreement for open credit."
+    },
+    {
+     "item": "An error on a credit card statement",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "If there is an error in a statement of account issued under a credit agreement for open credit, the lender shall correct the error in accordance with the prescribed requirements."
+    },
+    {
+     "item": "A cheque paid on a forged or unauthorized signature",
+     "source": "docs/sources/corpus/bills-of-exchange-act.txt",
+     "quote": "the forged or unauthorized signature is wholly inoperative ... the drawer has no right of action against the drawee for the recovery of the amount so paid, nor any defence to any claim made by the drawee for the amount so paid, as the case may be, unless he gives notice in writing of the forgery to the drawee within one year after he has acquired notice of the forgery."
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-borrowed-item-not-returned",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The item is yours, it was lent, and it has not come back",
+     "If it came back broken: the borrower did not take reasonable care"
+    ],
+    "need": [
+     "The value claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The item is yours, it was lent, and it has not come back",
+     "source": "docs/sources/corpus/cja-courts-of-justice-act.txt",
+     "quote": "has jurisdiction in any action for the recovery of possession of personal property where the value of the property does not exceed the prescribed amount."
+    },
+    {
+     "item": "If it came back broken: the borrower did not take reasonable care",
+     "source": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt",
+     "quote": "A successful action in negligence requires that the plaintiff demonstrate (1) that the defendant owed him a duty of care"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-charity-or-fundraising-dispute",
+   "verdict": "confirmed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [
+     "The amount claimed"
+    ],
+    "parts": [
+     "Money was given or raised, and the other person received and kept it",
+     "What the money was raised or given for",
+     "There is no reason in law for the other person to keep the money"
+    ],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [],
+   "note": "No ALT. Two PARTS items are Kerr's unjust enrichment elements (paras. 32, 40); 'What the money was raised or given for' bears on the juristic-reason element (donative intent) and stays PARTS.",
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-co-owner-dispute",
+   "verdict": "changed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [
+     "What the co-owners agreed about paying for the property"
+    ],
+    "parts": [],
+    "other": [
+     "The amount claimed is money, within the Small Claims limit"
+    ]
+   },
+   "changes": [
+    {
+     "item": "What the co-owners agreed about paying for the property",
+     "from": "PARTS",
+     "to": "NEED",
+     "why": "Its source states no legal test with parts; it is the dealing between the parties (cosmetic: both classes mean needed).",
+     "source": "docs/sources/corpus/scj-steps-to-a-civil-case.txt",
+     "quote": "In every civil case, the plaintiff has the burden of proof to establish on a balance of probabilities the allegations contained in the Statement of Claim."
+    }
+   ],
+   "confirmedBy": [],
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-commercial-tenancy-dispute",
+   "verdict": "changed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [
+     "A lease or tenancy agreement existed on the terms claimed"
+    ],
+    "parts": [],
+    "other": [
+     "The tenancy is a commercial/business tenancy, not a residential one",
+     "The amount owing falls within Small Claims Court's jurisdiction"
+    ]
+   },
+   "changes": [
+    {
+     "item": "A lease or tenancy agreement existed on the terms claimed",
+     "from": "PARTS",
+     "to": "NEED",
+     "why": "The source sets out no multi-part legal test; the lease is the contract the whole claim rests on, so it is needed, not one part of a test.",
+     "source": "docs/sources/corpus/ontario-renting-commercial-property.txt",
+     "quote": "A lease is a written contract that helps make sure both the landlord and tenant know what their rental rights and responsibilities are."
+    }
+   ],
+   "confirmedBy": []
+  },
+  {
+   "id": "sc-claim-condo-water-or-noise-damage",
+   "verdict": "changed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [
+     "Duty, breach, damage and cause"
+    ],
+    "need": [],
+    "parts": [],
+    "other": [
+     "Someone caused a condition likely to damage property",
+     "Unreasonable noise that is a nuisance"
+    ]
+   },
+   "changes": [
+    {
+     "item": "Someone caused a condition likely to damage property",
+     "from": "ALT",
+     "to": "OTHER",
+     "why": "s. 117 (1) is a prohibition; the Act's own enforcement route is a compliance application to the Superior Court (s. 134 (1)), and a statutory breach is only evidence of negligence, not a claim on its own.",
+     "source": "docs/sources/corpus/condominium-act-1998.txt; docs/sources/decisions/ryan-v-victoria-city-1999-1-SCR-201.english.txt",
+     "quote": "may make an application to the Superior Court of Justice for an order enforcing compliance with any provision of this Act (Condominium Act s. 134 (1)); a statutory breach does not automatically give rise to civil liability; it is merely some evidence of negligence (Ryan para. 29)"
+    },
+    {
+     "item": "Unreasonable noise that is a nuisance",
+     "from": "ALT",
+     "to": "OTHER",
+     "why": "Its only source is the s. 117 (2) (a) prohibition; no saved text read gives a money claim for breaching it (enforcement is a s. 134 (1) compliance application), so it cannot be confirmed as a ground on its own.",
+     "source": "docs/sources/corpus/condominium-act-1998.txt; docs/sources/decisions/ryan-v-victoria-city-1999-1-SCR-201.english.txt",
+     "quote": "No person shall carry on an activity or permit an activity to be carried on in a unit, the common elements or the assets, if any, of the corporation if the activity results in the creation of or continuation of, (a) any unreasonable noise that is a nuisance, annoyance or (s. 117 (2)); a statutory breach does not automatically give rise to civil liability (Ryan para. 29)"
+    }
+   ],
+   "confirmedBy": [
+    {
+     "item": "Duty, breach, damage and cause",
+     "source": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt",
+     "quote": "A successful action in negligence requires that the plaintiff demonstrate (1) that the defendant owed him a duty of care; (2) that the defendant’s behaviour breached the standard of care; (3) that the plaintiff sustained damage; and (4) that the damage was caused, in fact and in law, by the defendant’s breach."
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-contractor-damage",
+   "verdict": "changed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [
+     "An agreement existed describing the work to be done",
+     "The contractor's work caused damage, or did not match what was agreed",
+     "The amount claimed reflects the cost of repair or loss"
+    ],
+    "parts": [],
+    "other": [
+     "The amount claimed falls within Small Claims Court's jurisdiction"
+    ]
+   },
+   "changes": [
+    {
+     "item": "The contractor's work caused damage, or did not match what was agreed",
+     "from": "PARTS",
+     "to": "NEED",
+     "why": "The source names no multi-part legal test; it is a fact the plaintiff must prove whatever the basis, so it is needed, not one part of a test.",
+     "source": "docs/sources/corpus/scj-steps-to-a-civil-case.txt",
+     "quote": "In every civil case, the plaintiff has the burden of proof to establish on a balance of probabilities the allegations contained in the Statement of Claim."
+    }
+   ],
+   "confirmedBy": []
+  },
+  {
+   "id": "sc-claim-contractor-lien-on-a-home",
+   "verdict": "changed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [
+     "Services or materials were supplied to an improvement",
+     "The unpaid price as a money claim"
+    ],
+    "parts": [],
+    "other": [
+     "Whether the lien was preserved and perfected in time"
+    ]
+   },
+   "changes": [
+    {
+     "item": "Services or materials were supplied to an improvement",
+     "from": "PARTS",
+     "to": "NEED",
+     "why": "The two PARTS items are not parts of one test: s. 14 (1) is the lien, the other item is a money claim 'apart from the lien'; the supply is the dealing either route needs. Note s. 50 (1): a lien claim is enforced in the Superior Court.",
+     "source": "docs/sources/corpus/construction-act.txt",
+     "quote": "A person who supplies services or materials to an improvement for an owner, contractor or subcontractor, has a lien upon the interest of the owner in the premises improved for the price of those services or materials. (s. 14 (1)); A lien claim is enforceable in an action in the Superior Court of Justice. (s. 50 (1))"
+    },
+    {
+     "item": "The unpaid price as a money claim",
+     "from": "PARTS",
+     "to": "NEED",
+     "why": "Its source is the court's monetary jurisdiction, not part of the lien test; it is the amount owed.",
+     "source": "docs/sources/corpus/cja-courts-of-justice-act.txt",
+     "quote": "The Small Claims Court, (a) has jurisdiction in any action for the payment of money where the amount claimed does not exceed the prescribed amount exclusive of interest and costs"
+    }
+   ],
+   "confirmedBy": [],
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-cryptocurrency-or-exchange-loss",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The platform or seller did not do what it promised",
+     "If the platform or seller lied to get the money"
+    ],
+    "need": [
+     "What the agreement with the platform or seller said",
+     "The amount claimed"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The platform or seller did not do what it promised",
+     "source": "docs/sources/decisions/fidler-v-sun-life-assurance-co-2006-SCC-30.english.txt",
+     "quote": "The court should ask “what did the contract promise?” and provide compensation for those promises. The aim of compensatory damages is to restore the wronged party to the position he or she would have been in had the contract not been broken. (para. 44)"
+    },
+    {
+     "item": "If the platform or seller lied to get the money",
+     "source": "docs/sources/decisions/hryniak-v-mauldin-2014-SCC-7.html.txt",
+     "quote": "the tort of civil fraud has four elements, which must be proven on a balance of probabilities: (1) a false representation by the defendant; (2) some level of knowledge of the falsehood of the representation on the part of the defendant (whether knowledge or recklessness); (3) the false representation caused the plaintiff to act; (4) the plaintiff’s actions resulted in a loss. (para. 87)"
+    }
+   ],
+   "note": "The fraud item stands for the whole Hryniak test (its loss part is covered by the NEED amount)."
+  },
+  {
+   "id": "sc-claim-damage-caused-by-a-dog",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The dog bit or attacked a pet or other domestic animal",
+     "A dog not allowed to run at large damaged property"
+    ],
+    "need": [
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The dog bit or attacked a pet or other domestic animal",
+     "source": "docs/sources/corpus/dog-owners-liability-act.txt",
+     "quote": "The owner of a dog is liable for damages resulting from a bite or attack by the dog on another person or domestic animal."
+    },
+    {
+     "item": "A dog not allowed to run at large damaged property",
+     "source": "docs/sources/corpus/pounds-act.txt",
+     "quote": "the owner of any animal not permitted to run at large by the by-laws of the municipality is liable for any damage done by such animal"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-damage-to-a-parked-vehicle",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The lot or garage did not take reasonable care to keep the vehicle reasonably safe",
+     "A valet or business that had the vehicle did not take reasonable care"
+    ],
+    "need": [
+     "That caused the damage to the vehicle",
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The lot or garage did not take reasonable care to keep the vehicle reasonably safe",
+     "source": "docs/sources/corpus/occupiers-liability-act.txt",
+     "quote": "An occupier of premises owes a duty to take such care as in all the circumstances of the case is reasonable to see that persons entering on the premises, and the property brought on the premises by those persons are reasonably safe while on the premises."
+    },
+    {
+     "item": "A valet or business that had the vehicle did not take reasonable care",
+     "source": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt",
+     "quote": "A successful action in negligence requires that the plaintiff demonstrate (1) that the defendant owed him a duty of care"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-daycare-or-camp-fees",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "If fees were paid in advance and no proper written agreement was given",
+     "If the program never started, or a refund was not paid"
+    ],
+    "need": [
+     "What the provider agreed to and what was paid",
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "If fees were paid in advance and no proper written agreement was given",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "A consumer may cancel a future performance agreement within one year after the date of entering into the agreement if the consumer does not receive a copy of the agreement that meets the requirements required by section 22. ... If a consumer has cancelled a consumer agreement and the supplier has not met the supplier's obligations under subsection (1), the consumer may commence an action."
+    },
+    {
+     "item": "If the program never started, or a refund was not paid",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "A consumer may cancel a future performance agreement at any time before delivery under the agreement or the commencement of performance under the agreement if the supplier, ... does not begin performance of his, her or its obligations within 30 days after the commencement date specified in the agreement ... If a consumer has cancelled a consumer agreement and the supplier has not met the supplier's obligations under subsection (1), the consumer may commence an action."
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-defective-product",
+   "verdict": "confirmed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [
+     "The item was bought, and what it was described as",
+     "The loss caused by the defect"
+    ],
+    "parts": [
+     "The item was not of merchantable quality, or not fit for the purpose made known"
+    ],
+    "other": [
+     "If bought from a business for personal use: the implied terms cannot be signed away"
+    ]
+   },
+   "changes": [],
+   "confirmedBy": []
+  },
+  {
+   "id": "sc-claim-door-to-door-sale",
+   "verdict": "confirmed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [
+     "The agreement was cancelled within the time allowed",
+     "If it was a water heater, furnace, air or water device, or duct cleaning"
+    ],
+    "need": [
+     "The agreement was made at the door",
+     "The money was not refunded after cancelling"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The agreement was cancelled within the time allowed",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "A consumer may, without any reason, cancel a direct agreement at any time from the date of entering into the agreement until 10 days after the consumer has received the written copy of the agreement. ... If a consumer has cancelled a consumer agreement and the supplier has not met the supplier's obligations under subsection (1), the consumer may commence an action."
+    },
+    {
+     "item": "If it was a water heater, furnace, air or water device, or duct cleaning",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "A direct agreement that the parties enter into in contravention of subsection (1) is void. ... the goods or services are deemed to be unsolicited and subsections 13 (1), (2), (3), (6), (7) and (8) apply to them. ... The consumer who made the payment may commence an action to recover the payment in accordance with section 100."
+    }
+   ],
+   "heldByOwner": "18 Dec 2026: \"The agreement was made at the door\" is to be split (the direct agreement under \"You need these\", the $50 threshold with the cancellation ground); drawn as before until the owner approves the two drafted parts"
+  },
+  {
+   "id": "sc-claim-driving-school",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The lessons were not of a reasonably acceptable quality",
+     "The lessons did not start, the agreement was cancelled, and no refund came",
+     "The school or instructor was not what it said it was"
+    ],
+    "need": [
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The lessons were not of a reasonably acceptable quality",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "The supplier is deemed to warrant that the services supplied under a consumer agreement are of a reasonably acceptable quality."
+    },
+    {
+     "item": "The lessons did not start, the agreement was cancelled, and no refund came",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "A consumer may cancel a future performance agreement at any time before delivery under the agreement or the commencement of performance under the agreement if the supplier, ... does not begin performance of his, her or its obligations within 30 days after the commencement date specified in the agreement ... If a consumer has cancelled a consumer agreement and the supplier has not met the supplier's obligations under subsection (1), the consumer may commence an action."
+    },
+    {
+     "item": "The school or instructor was not what it said it was",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "A representation that the person who is to supply the goods or services has sponsorship, approval, status, affiliation or connection the person does not have. ... Any agreement, whether written, oral or implied, entered into by a consumer after or while a person has engaged in an unfair practice may be rescinded by the consumer and the consumer is entitled to any remedy that is available in law, including damages."
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-elder-financial-abuse",
+   "verdict": "changed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "Money or property was transferred for nothing in return",
+     "If the person was an attorney under a power of attorney: they broke their duties",
+     "The other person was enriched at the older person's expense"
+    ],
+    "need": [
+     "The amount claimed"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [
+    {
+     "item": "Money or property was transferred for nothing in return",
+     "from": "NEED",
+     "to": "ALT",
+     "why": "It is not needed for the power-of-attorney ground (SDA ss. 32-33 do not require a gratuitous transfer), and Pecore states it as a ground of its own: a transferee who gave no value is under an obligation to return.",
+     "source": "docs/sources/decisions/pecore-v-pecore-2007-SCC-17.english.txt",
+     "quote": "A resulting trust arises when title to property is in one party’s name, but that party, because he or she is a fiduciary or gave no value for the property, is under an obligation to return it to the original title owner (para. 20); where a transfer is made for no consideration, the onus is placed on the person who received it to demonstrate that a gift was intended (para. 24, as summarised in the element; the para. 20 words are quoted)"
+    }
+   ],
+   "confirmedBy": [
+    {
+     "item": "If the person was an attorney under a power of attorney: they broke their duties",
+     "source": "docs/sources/corpus/substitute-decisions-act.txt",
+     "quote": "A guardian of property is liable for damages resulting from a breach of the guardian’s duty. (s. 33 (1)); Section 32, except subsections (10) and (11), and sections 33, 33.1, 33.2, 34, 35.1, 36 and 37 also apply, with necessary modifications, to an attorney acting under a continuing power of attorney if the grantor is incapable of managing property or the attorney has reasonable grounds to believe that the grantor is incapable of managing property. (s. 38 (1))"
+    },
+    {
+     "item": "The other person was enriched at the older person's expense",
+     "source": "docs/sources/decisions/kerr-v-baranow-2011-SCC-10.english.txt",
+     "quote": "Canadian law, however, does not limit unjust enrichment claims to these categories. It permits recovery whenever the plaintiff can establish three elements: an enrichment of or benefit to the defendant, a corresponding deprivation of the plaintiff, and the absence of a juristic reason for the enrichment (para. 32)"
+    },
+    {
+     "item": "Money or property was transferred for nothing in return",
+     "source": "docs/sources/decisions/pecore-v-pecore-2007-SCC-17.english.txt",
+     "quote": "A resulting trust arises when title to property is in one party’s name, but that party, because he or she is a fiduciary or gave no value for the property, is under an obligation to return it to the original title owner (para. 20)"
+    }
+   ],
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-employer-suing-former-employee",
+   "verdict": "changed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [
+     "For an overpayment: the former employee received and kept money not owed"
+    ],
+    "need": [
+     "What was agreed or what happened",
+     "The amount owed, or the property to be returned"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [
+    {
+     "item": "What was agreed or what happened",
+     "from": "ALT",
+     "to": "NEED",
+     "why": "Its only source is the burden-of-proof statement; it names no legal ground, it is the dealing between the parties that every route needs.",
+     "source": "docs/sources/corpus/scj-steps-to-a-civil-case.txt",
+     "quote": "In every civil case, the plaintiff has the burden of proof to establish on a balance of probabilities the allegations contained in the Statement of Claim."
+    }
+   ],
+   "confirmedBy": [
+    {
+     "item": "For an overpayment: the former employee received and kept money not owed",
+     "source": "docs/sources/decisions/kerr-v-baranow-2011-SCC-10.english.txt",
+     "quote": "Canadian law, however, does not limit unjust enrichment claims to these categories. It permits recovery whenever the plaintiff can establish three elements: an enrichment of or benefit to the defendant, a corresponding deprivation of the plaintiff, and the absence of a juristic reason for the enrichment (para. 32)"
+    }
+   ],
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-escooter-bicycle-or-pedestrian-collision",
+   "verdict": "confirmed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [
+     "You were hurt, and the harm came from what happened"
+    ],
+    "parts": [
+     "The other person did not take the care a reasonable person would have taken"
+    ],
+    "other": [
+     "If a motor vehicle was involved: the driver and owner are liable for negligent operation, and must disprove negligence"
+    ]
+   },
+   "changes": [],
+   "confirmedBy": [],
+   "note": "No ALT. Mustapha para. 3 is one four-part test; HTA s. 192 (1)-(2) and s. 193 (1)-(2) apply only where a motor vehicle on a highway was involved, so OTHER fits.",
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-financial-advisor-or-mortgage-broker",
+   "verdict": "unconfirmed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [],
+    "parts": [
+     "What you were told"
+    ],
+    "other": [
+     "The broker or agent was dealing in mortgages",
+     "The adviser was advising on investing in securities"
+    ]
+   },
+   "changes": [],
+   "confirmedBy": [],
+   "unconfirmedBecause": "The element's own text says the saved Acts (MBLAA s. 43 (2), Securities Act s. 44 (2)) state rules but not what a court needs before awarding money; no saved source gives the civil test, so the PARTS label cannot be checked. No ALT either way, so no line.",
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-food-poisoning",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The business owed a duty of care in making or supplying the food, and fell below the standard",
+     "If you bought it: the food was not of merchantable quality or fit for its purpose"
+    ],
+    "need": [
+     "You became ill, and the illness came from the food"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The business owed a duty of care in making or supplying the food, and fell below the standard",
+     "source": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt",
+     "quote": "A successful action in negligence requires that the plaintiff demonstrate (1) that the defendant owed him a duty of care"
+    },
+    {
+     "item": "If you bought it: the food was not of merchantable quality or fit for its purpose",
+     "source": "docs/sources/corpus/sale-of-goods-act.txt",
+     "quote": "there is an implied condition that the goods will be reasonably fit for such purpose ... there is an implied condition that the goods will be of merchantable quality"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-franchise-dispute",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The other side did not deal fairly or honestly",
+     "The franchisor did not give proper disclosure"
+    ],
+    "need": [
+     "What the franchise agreement required",
+     "The amount claimed"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The other side did not deal fairly or honestly",
+     "source": "docs/sources/corpus/arthur-wishart-act-franchise.txt",
+     "quote": "A party to a franchise agreement has a right of action for damages against another party to the franchise agreement who breaches the duty of fair dealing in the performance or enforcement of the franchise agreement. (s. 3 (2))"
+    },
+    {
+     "item": "The franchisor did not give proper disclosure",
+     "source": "docs/sources/corpus/arthur-wishart-act-franchise.txt",
+     "quote": "If a franchisee suffers a loss because of a misrepresentation contained in the disclosure document or in a statement of a material change or as a result of the franchisor’s failure to comply in any way with section 5, the franchisee has a right of action for damages against, (a) the franchisor (s. 7 (1))"
+    }
+   ],
+   "note": "Doubt resolved: the Act states an express right of action for each.",
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-funeral-or-cemetery-dispute",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The contract did not meet the Act's requirements",
+     "The contract was cancelled within 30 days",
+     "The contract was cancelled later, before it was fully performed",
+     "Charged more than the price list or the contract price"
+    ],
+    "need": [],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The contract did not meet the Act's requirements",
+     "source": "docs/sources/corpus/funeral-burial-cremation-services-act.txt",
+     "quote": "A purchaser under a contract that does not meet the requirements of clauses (1) (a), (b) or (c) ... may bring an action in a court of competent jurisdiction to recover any amounts paid under the contract together with costs if, (a) the purchaser has given the operator notice of cancellation under subsection 41 (1) (s. 40 (2))"
+    },
+    {
+     "item": "The contract was cancelled within 30 days",
+     "source": "docs/sources/corpus/funeral-burial-cremation-services-act.txt",
+     "quote": "An operator who receives a notice of cancellation under subsection (2) shall, within 30 days after receiving the notice, refund to the purchaser all money received under the contract together with the amounts that are prescribed. (s. 42 (3)); An operator who receives a notice of cancellation under subsection (2) shall, within 30 days of receiving the notice, refund to the purchaser, (a) all money received under the contract, if none of the licensed supplies and services under the contract have been provided (s. 43 (4))"
+    },
+    {
+     "item": "The contract was cancelled later, before it was fully performed",
+     "source": "docs/sources/corpus/funeral-burial-cremation-services-act.txt",
+     "quote": "An operator who receives a notice of cancellation under subsection (3) shall, within 30 days of receiving the notice, refund to the purchaser, (a) all money received under the contract, together with the amounts that are prescribed, less a prescribed amount, if none of the licensed supplies and services under the contract have been provided (s. 44 (4))"
+    },
+    {
+     "item": "Charged more than the price list or the contract price",
+     "source": "docs/sources/corpus/funeral-burial-cremation-services-act.txt",
+     "quote": "A licensee who charges, collects or receives an amount of money for a licensed supply or service that is more than the price indicated on the price list ... shall repay the difference to the purchaser within 30 days. (s. 34 (2))"
+    }
+   ],
+   "note": "Each is a separate statutory refund or repayment owed to the purchaser; s. 40 (2) is an express right of action. The prescribed amounts (regulation) are not saved but do not affect the sorting.",
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-furniture-or-appliance-delivery",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "If the item was not delivered",
+     "If the item arrived damaged or defective"
+    ],
+    "need": [
+     "What was bought, for what price, and the delivery date",
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "If the item was not delivered",
+     "source": "docs/sources/corpus/sale-of-goods-act.txt",
+     "quote": "Where the seller wrongfully neglects or refuses to deliver the goods to the buyer, the buyer may maintain an action against the seller for damages for non-delivery."
+    },
+    {
+     "item": "If the item arrived damaged or defective",
+     "source": "docs/sources/corpus/sale-of-goods-act.txt",
+     "quote": "Where goods are bought by description from a seller who deals in goods of that description (whether the seller is the manufacturer or not), there is an implied condition that the goods will be of merchantable quality"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-gig-platform-payment",
+   "verdict": "changed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The work was done and the pay or tips were not paid",
+     "Each job was paid at least the minimum wage"
+    ],
+    "need": [
+     "What the platform told the worker about pay"
+    ],
+    "parts": [],
+    "other": [
+     "If claiming what employees get: the worker was an employee"
+    ]
+   },
+   "changes": [
+    {
+     "item": "If claiming what employees get: the worker was an employee",
+     "from": "ALT",
+     "to": "OTHER",
+     "why": "Being an employee is a status that decides whether ESA entitlements apply at all; on its own it supports no claim, so it is a point that applies only in some cases.",
+     "source": "docs/sources/corpus/esa-2000-ontario.txt",
+     "quote": "\"employee\" includes, (a) a person, including an officer of a corporation, who performs work for an employer for wages, (b) a person who supplies services to an employer for wages"
+    }
+   ],
+   "confirmedBy": [
+    {
+     "item": "The work was done and the pay or tips were not paid",
+     "source": "docs/sources/corpus/digital-platform-workers-rights-act.txt",
+     "quote": "An operator shall establish a recurring pay period and a recurring pay day and shall pay all amounts earned during each pay period and all tips or other gratuities collected by the operator during each pay period no later than the pay day for that period. (s. 8 (1)); A worker who commences a civil proceeding with respect to an alleged failure to pay for work performed may not file a complaint with respect to the same matter (s. 26)"
+    },
+    {
+     "item": "Each job was paid at least the minimum wage",
+     "source": "docs/sources/corpus/digital-platform-workers-rights-act.txt",
+     "quote": "An operator shall pay workers at least the minimum wage payable under section 23.1 of the Employment Standards Act, 2000 for the class of employees set out in subparagraph 1 iv of subsection 23.1 (1) of that Act. (s. 9 (1)); Subject to section 27, no civil remedy of a worker against an operator is affected by this Act. (s. 6)"
+    }
+   ],
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-group-prize-dispute",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The group agreed to share the ticket or prize",
+     "If no agreement is shown: the other person was enriched at your expense"
+    ],
+    "need": [
+     "The amount of the share, and that it has not been paid"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The group agreed to share the ticket or prize",
+     "source": "docs/sources/corpus/ontario-suing-someone-small-claims.txt",
+     "quote": "You can sue for claims for money owed under an agreement, such as:"
+    },
+    {
+     "item": "If no agreement is shown: the other person was enriched at your expense",
+     "source": "docs/sources/decisions/garland-v-consumers-gas-2004-SCC-25.english.txt",
+     "quote": "The cause of action has three elements: (1) an enrichment of the defendant; (2) a corresponding deprivation of the plaintiff; and (3) an absence of juristic reason for the enrichment"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-guarantor-or-cosigner-pursued",
+   "verdict": "confirmed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [
+     "What was agreed between the co-signer and the borrower",
+     "The amount the co-signer paid, and what is still owed to them"
+    ],
+    "parts": [
+     "The co-signer's payment gave the borrower a benefit",
+     "There was no reason in law or justice for the borrower to keep that benefit"
+    ],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": []
+  },
+  {
+   "id": "sc-claim-harassment-or-cyberbullying",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "Intentional infliction of mental suffering: flagrant conduct, meant to harm, that made you ill",
+     "Intrusion upon seclusion: someone deliberately got into your private affairs",
+     "Defamation: untrue things posted or said about you to others"
+    ],
+    "need": [],
+    "parts": [],
+    "other": [
+     "Which recognized claim the conduct fits -- Ontario has not recognized a separate claim called \"harassment\""
+    ]
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "Intentional infliction of mental suffering: flagrant conduct, meant to harm, that made you ill",
+     "source": "docs/sources/decisions/merrifield-v-canada-2019-ONCA-205.txt",
+     "quote": "the test for IIMS is met where the plaintiff establishes conduct that is (1) flagrant and outrageous, (2) calculated to produce harm, and which (3) results in visible and provable illness. (para. 45)"
+    },
+    {
+     "item": "Intrusion upon seclusion: someone deliberately got into your private affairs",
+     "source": "docs/sources/decisions/jones-v-tsige-2012-ONCA-32.txt",
+     "quote": "The key features of this cause of action are, first, that the defendant‟s conduct must be intentional, within which I would include reckless; second that the defendant must have invaded, without lawful justification, the plaintiff‟s private affairs or concerns; and third, that a reasonable person would regard the invasion as highly offensive causing (para. 71)"
+    },
+    {
+     "item": "Defamation: untrue things posted or said about you to others",
+     "source": "docs/sources/decisions/grant-v-torstar-2009-SCC-61.english.txt",
+     "quote": "A plaintiff in a defamation action is required to prove three things to obtain judgment and an award of damages: (1) that the impugned words were defamatory ... (2) that the words in fact referred to the plaintiff; and (3) that the words were published (para. 28)"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-home-inspector-missed-defects",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The inspection was not of a reasonably acceptable quality",
+     "What the report said was untrue, inaccurate or misleading"
+    ],
+    "need": [
+     "What the inspector agreed to inspect",
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The inspection was not of a reasonably acceptable quality",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "The supplier is deemed to warrant that the services supplied under a consumer agreement are of a reasonably acceptable quality."
+    },
+    {
+     "item": "What the report said was untrue, inaccurate or misleading",
+     "source": "docs/sources/decisions/queen-v-cognos-inc-1993-1-SCR-87.html.txt",
+     "quote": "The tort of negligent misrepresentation is an established principle of Canadian tort law. There are five general requirements for a successful claim"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-home-purchase-closing-dispute",
+   "verdict": "changed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [
+     "The agreement, and who did not complete it"
+    ],
+    "parts": [],
+    "other": [
+     "The deposit when a buyer fails to close",
+     "The amount claimed is money, within the Small Claims limit"
+    ]
+   },
+   "changes": [
+    {
+     "item": "The agreement, and who did not complete it",
+     "from": "PARTS",
+     "to": "NEED",
+     "why": "Its source states no legal test with parts; it is the dealing between the parties.",
+     "source": "docs/sources/corpus/scj-steps-to-a-civil-case.txt",
+     "quote": "In every civil case, the plaintiff has the burden of proof to establish on a balance of probabilities the allegations contained in the Statement of Claim."
+    },
+    {
+     "item": "The deposit when a buyer fails to close",
+     "from": "PARTS",
+     "to": "OTHER",
+     "why": "Jesan states a rule that applies only when the purchaser failed to close (the vendor keeps the deposit, subject to relief from forfeiture); it is not a part of a test every claimant must meet.",
+     "source": "docs/sources/decisions/jesan-real-estate-v-doyle-2020-ONCA-714.txt",
+     "quote": "When a purchaser fails to close an agreement of purchase and sale, the vendor is entitled to retain the deposit regardless of whether he or she suffers a loss, subject to the court’s ability to grant relief from forfeiture (para. 54)"
+    }
+   ],
+   "confirmedBy": [],
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-home-services-not-performed",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The work was not done, or not of a reasonably acceptable quality",
+     "If the service never started"
+    ],
+    "need": [
+     "What the company agreed to do",
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The work was not done, or not of a reasonably acceptable quality",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "The supplier is deemed to warrant that the services supplied under a consumer agreement are of a reasonably acceptable quality."
+    },
+    {
+     "item": "If the service never started",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "A consumer may cancel a future performance agreement at any time before delivery under the agreement or the commencement of performance under the agreement if the supplier, ... does not begin performance of his, her or its obligations within 30 days after the commencement date specified in the agreement ... If a consumer has cancelled a consumer agreement and the supplier has not met the supplier's obligations under subsection (1), the consumer may commence an action."
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-hosting-or-saas-billing",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "Charges for a change the customer did not agree to",
+     "An online sign-up that can be cancelled"
+    ],
+    "need": [
+     "The subscription, and what it was for",
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "Charges for a change the customer did not agree to",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "the goods or services shall be deemed to be unsolicited from the time of the material change forward unless the supplier is able to establish that the consumer consented to the material change. ... The consumer who made the payment may commence an action to recover the payment in accordance with section 100."
+    },
+    {
+     "item": "An online sign-up that can be cancelled",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "A consumer may cancel an internet agreement at any time from the date the agreement is entered into until seven days after the consumer receives a copy of the agreement if, ... If a consumer has cancelled a consumer agreement and the supplier has not met the supplier's obligations under subsection (1), the consumer may commence an action."
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-immigration-consultant-or-paralegal-fee",
+   "verdict": "confirmed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [
+     "Who was hired: a lawyer or a licensed paralegal",
+     "What was paid, and any overpayment"
+    ],
+    "parts": [
+     "The bill in dispute"
+    ],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [],
+   "note": "No ALT. Solicitors Act ss. 2 (1), 6 (2): the bill and the assessment are one route; who was hired and what was paid are needed for it.",
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-improper-unauthorized-towing",
+   "verdict": "unconfirmed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [
+     "The vehicle was towed without required consent",
+     "Required rate or cost disclosure was not given"
+    ],
+    "need": [],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The vehicle was towed without required consent",
+     "source": "docs/sources/corpus/towing-and-storage-safety-and-enforcement-act-2021.txt",
+     "quote": "Unless the consent of the person specified by the regulations in relation to a motor vehicle is first obtained by a tow truck driver or tow operator in accordance with the regulations, ... neither the tow truck driver nor the tow operator shall charge or demand payment for any towing services in respect of the motor vehicle."
+    }
+   ],
+   "unconfirmedBecause": "The consent item is a ground on its own (TSSEA s. 20 (1) (b); the towing page: \"If the tow truck driver or towing company did not get consent, they cannot charge you for towing services.\"). The rate-disclosure item is not confirmed: the saved Act has no rate-disclosure duty (s. 26 leaves estimates to \"the prescribed circumstances\"), the regulation that holds it is not saved, and the towing page says rates \"must be given to you before providing services\" but states no consequence. TSSEA s. 32 (1) makes an amount charged in non-compliance \"with this Act or the regulations\" not payable, but whether non-disclosure alone triggers it cannot be read in a saved source. So the kind cannot get the line; the sorting is left as the sorter had it."
+  },
+  {
+   "id": "sc-claim-injury-at-a-gym-or-sport",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "Against the facility: it did not take reasonable care to keep people reasonably safe",
+     "Against another person: their careless conduct caused the injury"
+    ],
+    "need": [
+     "You were hurt, and the harm came from what happened"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "Against the facility: it did not take reasonable care to keep people reasonably safe",
+     "source": "docs/sources/corpus/occupiers-liability-act.txt",
+     "quote": "An occupier of premises owes a duty to take such care as in all the circumstances of the case is reasonable to see that persons entering on the premises, and the property brought on the premises by those persons are reasonably safe while on the premises."
+    },
+    {
+     "item": "Against another person: their careless conduct caused the injury",
+     "source": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt",
+     "quote": "A successful action in negligence requires that the plaintiff demonstrate (1) that the defendant owed him a duty of care"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-injury-at-school-or-daycare",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The school or daycare did not take the care required in supervising and protecting the child",
+     "The building or grounds were not reasonably safe"
+    ],
+    "need": [
+     "The child was hurt, and the harm came from what happened"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The school or daycare did not take the care required in supervising and protecting the child",
+     "source": "docs/sources/decisions/myers-v-peel-county-board-of-education-1981-2-SCR-21.html.txt",
+     "quote": "The standard of care to be exercised by school authorities in providing for the supervision and protection of students for whom they are responsible is that of the careful or prudent parent"
+    },
+    {
+     "item": "The building or grounds were not reasonably safe",
+     "source": "docs/sources/corpus/occupiers-liability-act.txt",
+     "quote": "An occupier of premises owes a duty to take such care as in all the circumstances of the case is reasonable to see that persons entering on the premises, and the property brought on the premises by those persons are reasonably safe while on the premises."
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-injury-from-a-cosmetic-procedure",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The salon or practitioner did not take the care a reasonable person would have taken",
+     "If you paid for it: the service was not of a reasonably acceptable quality"
+    ],
+    "need": [
+     "You were hurt, and the harm came from what happened"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The salon or practitioner did not take the care a reasonable person would have taken",
+     "source": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt",
+     "quote": "A successful action in negligence requires that the plaintiff demonstrate (1) that the defendant owed him a duty of care; (2) that the defendant’s behaviour breached the standard of care; (3) that the plaintiff sustained damage; and (4) that the damage was caused, in fact and in law, by the defendant’s breach."
+    },
+    {
+     "item": "If you paid for it: the service was not of a reasonably acceptable quality",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt; docs/sources/corpus/sale-of-goods-act.txt",
+     "quote": "The supplier is deemed to warrant that the services supplied under a consumer agreement are of a reasonably acceptable quality. (CPA s. 9 (1)); \"warranty\" means an agreement ... the breach of which gives rise to a claim for damages (SGA s. 1 (1))"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-injury-from-a-defective-product",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The maker or seller owed a duty of care and fell below the standard",
+     "If you bought it: the product was not of merchantable quality or fit for its purpose"
+    ],
+    "need": [
+     "You were hurt, and the harm came from the product"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The maker or seller owed a duty of care and fell below the standard",
+     "source": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt",
+     "quote": "A successful action in negligence requires that the plaintiff demonstrate (1) that the defendant owed him a duty of care"
+    },
+    {
+     "item": "If you bought it: the product was not of merchantable quality or fit for its purpose",
+     "source": "docs/sources/corpus/sale-of-goods-act.txt",
+     "quote": "there is an implied condition that the goods will be reasonably fit for such purpose ... there is an implied condition that the goods will be of merchantable quality"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-injury-from-a-falling-object",
+   "verdict": "changed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [
+     "If you were not on their property: their careless conduct caused the injury"
+    ],
+    "need": [
+     "You were hurt, and the harm came from what happened"
+    ],
+    "parts": [
+     "The person or business you are suing was an occupier of the place the object fell from or where you were hurt",
+     "The occupier did not take the care that was reasonable in the circumstances"
+    ],
+    "other": []
+   },
+   "changes": [
+    {
+     "item": "The person or business you are suing was an occupier of the place the object fell from or where you were hurt",
+     "from": "ALT",
+     "to": "PARTS",
+     "why": "Being an occupier is one part of the single Occupiers' Liability Act duty; on its own it supports no claim.",
+     "source": "docs/sources/corpus/occupiers-liability-act.txt",
+     "quote": "An occupier of premises owes a duty to take such care as in all the circumstances of the case is reasonable to see that persons entering on the premises, and the property brought on the premises by those persons are reasonably safe while on the premises."
+    },
+    {
+     "item": "The occupier did not take the care that was reasonable in the circumstances",
+     "from": "ALT",
+     "to": "PARTS",
+     "why": "Failing to take reasonable care is the other part of the same s. 3 (1) duty, owed only by an occupier; both parts are needed together.",
+     "source": "docs/sources/corpus/occupiers-liability-act.txt",
+     "quote": "An occupier of premises owes a duty to take such care as in all the circumstances of the case is reasonable to see that persons entering on the premises, and the property brought on the premises by those persons are reasonably safe while on the premises."
+    }
+   ],
+   "confirmedBy": [
+    {
+     "item": "If you were not on their property: their careless conduct caused the injury",
+     "source": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt",
+     "quote": "A successful action in negligence requires that the plaintiff demonstrate (1) that the defendant owed him a duty of care"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-injury-on-public-transit",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "At a station, platform or stopped vehicle: the operator did not take reasonable care",
+     "On a moving vehicle: the driver or operator was careless"
+    ],
+    "need": [
+     "You were hurt, and the harm came from what happened"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "At a station, platform or stopped vehicle: the operator did not take reasonable care",
+     "source": "docs/sources/corpus/occupiers-liability-act.txt",
+     "quote": "trains, railway cars, vehicles and aircraft, except while in operation. ... An occupier of premises owes a duty to take such care as in all the circumstances of the case is reasonable to see that persons entering on the premises, and the property brought on the premises by those persons are reasonably safe while on the premises."
+    },
+    {
+     "item": "On a moving vehicle: the driver or operator was careless",
+     "source": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt",
+     "quote": "A successful action in negligence requires that the plaintiff demonstrate (1) that the defendant owed him a duty of care"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-investment-in-a-friends-business",
+   "verdict": "changed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [
+     "If no repayment was agreed: the business was enriched without a legal reason"
+    ],
+    "need": [
+     "What was agreed about the money: a loan, or a stake in the business",
+     "The amount put in, anything returned, and what is still owed"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [
+    {
+     "item": "What was agreed about the money: a loan, or a stake in the business",
+     "from": "ALT",
+     "to": "NEED",
+     "why": "This item asks what was agreed, which decides both routes: a stake in the business is not itself a ground for repayment, and any agreement (a contract) or a gift is a juristic reason that defeats unjust enrichment, so it is needed whichever route is used, not a ground on its own.",
+     "source": "docs/sources/decisions/garland-v-consumers-gas-2004-SCC-25.english.txt",
+     "quote": "The established categories that can constitute juristic reasons include a contract (Pettkus, supra), a disposition of law (Pettkus, supra), a donative intent (Peter, supra)"
+    }
+   ],
+   "confirmedBy": [
+    {
+     "item": "If no repayment was agreed: the business was enriched without a legal reason",
+     "source": "docs/sources/decisions/garland-v-consumers-gas-2004-SCC-25.english.txt",
+     "quote": "The cause of action has three elements: (1) an enrichment of the defendant; (2) a corresponding deprivation of the plaintiff; and (3) an absence of juristic reason for the enrichment"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-item-damaged-by-a-service",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The service was not of a reasonably acceptable quality",
+     "A repairer holding the item had to take reasonable care of it"
+    ],
+    "need": [
+     "The item was left with the business, and its condition then",
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The service was not of a reasonably acceptable quality",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "The supplier is deemed to warrant that the services supplied under a consumer agreement are of a reasonably acceptable quality."
+    },
+    {
+     "item": "A repairer holding the item had to take reasonable care of it",
+     "source": "docs/sources/corpus/repair-and-storage-liens-act.txt",
+     "quote": "shall use reasonable care in the custody and preservation of the article, unless a higher standard of care is imposed by law ... A lien claimant is liable for any loss or damage caused by a failure to meet any obligation imposed by this section"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-landlord-against-former-tenant",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "Rent that was lawfully required was not paid",
+     "Undue damage was caused wilfully or negligently"
+    ],
+    "need": [],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "Rent that was lawfully required was not paid",
+     "source": "docs/sources/corpus/residential-tenancies-act-2006.txt",
+     "quote": "A landlord may apply to the Board for an order requiring a tenant or former tenant to pay arrears of rent if, (a) the tenant or former tenant did not pay rent lawfully required under the tenancy agreement (s. 87 (1))"
+    },
+    {
+     "item": "Undue damage was caused wilfully or negligently",
+     "source": "docs/sources/corpus/residential-tenancies-act-2006.txt",
+     "quote": "A landlord may apply to the Board for an order requiring a tenant or former tenant to pay reasonable costs that the landlord has incurred or will incur for the repair of or, where repairing is not reasonable, the replacement of damaged property if, (a) while the tenant or former tenant is or was in possession of the rental unit, the tenant or former tenant, another occupant of the rental unit or a person permitted in the residential complex by the tenant or former tenant wilfully or negligently causes or caused undue (s. 89 (1))"
+    }
+   ],
+   "note": "Both grounds are Board applications under the RTA (ss. 87 (1), 89 (1)); this kind is filed as small-claims. Forum is outside this check but worth a look."
+  },
+  {
+   "id": "sc-claim-livestock-or-animals-at-large",
+   "verdict": "changed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The animals were not allowed to run at large and did damage",
+     "Where the land is outside any organized municipality"
+    ],
+    "need": [
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [
+    {
+     "item": "The animals were not allowed to run at large and did damage",
+     "from": "PARTS",
+     "to": "ALT",
+     "why": "Pounds Act s. 2 is a complete liability rule on its own (inside a municipality whose by-laws forbid running at large), not one part of a larger test.",
+     "source": "docs/sources/corpus/pounds-act.txt",
+     "quote": "the owner of any animal not permitted to run at large by the by-laws of the municipality is liable for any damage done by such animal"
+    },
+    {
+     "item": "Where the land is outside any organized municipality",
+     "from": "OTHER",
+     "to": "ALT",
+     "why": "Pounds Act s. 4 is a separate liability rule for cattle, goats, horses, sheep and swine at large in a territorial district outside any organized municipality; it is a ground on its own, the geographic alternative to s. 2.",
+     "source": "docs/sources/corpus/pounds-act.txt",
+     "quote": "The owner of any cattle, goat, horse, sheep or swine running at large contrary to section 3 is liable in damages for all injuries committed by such animal or animals"
+    }
+   ],
+   "confirmedBy": [
+    {
+     "item": "The animals were not allowed to run at large and did damage",
+     "source": "docs/sources/corpus/pounds-act.txt",
+     "quote": "the owner of any animal not permitted to run at large by the by-laws of the municipality is liable for any damage done by such animal"
+    },
+    {
+     "item": "Where the land is outside any organized municipality",
+     "source": "docs/sources/corpus/pounds-act.txt",
+     "quote": "The owner of any cattle, goat, horse, sheep or swine running at large contrary to section 3 is liable in damages for all injuries committed by such animal or animals"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-marketplace-private-sale",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The item did not match the description, or was not the seller's to sell",
+     "If the item was paid for but never handed over"
+    ],
+    "need": [
+     "There was a sale of goods",
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The item did not match the description, or was not the seller's to sell",
+     "source": "docs/sources/corpus/sale-of-goods-act.txt",
+     "quote": "Where there is a contract for the sale of goods by description, there is an implied condition that the goods will correspond with the description ... an implied condition on the part of the seller that in the case of a sale the seller has a right to sell the goods"
+    },
+    {
+     "item": "If the item was paid for but never handed over",
+     "source": "docs/sources/corpus/sale-of-goods-act.txt",
+     "quote": "Where the seller wrongfully neglects or refuses to deliver the goods to the buyer, the buyer may maintain an action against the seller for damages for non-delivery."
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-mobile-home-park",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The park landlord did not meet its responsibilities",
+     "The park charged more than the Act allows"
+    ],
+    "need": [],
+    "parts": [],
+    "other": [
+     "The rented site is a rental unit under the Act"
+    ]
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The park landlord did not meet its responsibilities",
+     "source": "docs/sources/corpus/residential-tenancies-act-2006.txt",
+     "quote": "A tenant or former tenant of a rental unit may apply to the Board for any of the following orders: 1. An order determining that the landlord has breached an obligation under subsection 20 (1) or section 161. (s. 29 (1)); In addition to a landlord's obligations under section 20, a landlord is responsible for, (a) removing or disposing of garbage ... (s. 161)"
+    },
+    {
+     "item": "The park charged more than the Act allows",
+     "source": "docs/sources/corpus/residential-tenancies-act-2006.txt",
+     "quote": "A tenant or former tenant of a rental unit may apply to the Board for an order that the landlord, superintendent or agent of the landlord pay to the tenant any money the person collected or retained in contravention of this Act or the Tenant Protection Act, 1997. (s. 135 (1)); A landlord shall not charge for any of the following matters, except to the extent of the landlord's reasonable out-of-pocket expenses incurred with regard to those matters (s. 166)"
+    }
+   ],
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-moving-company-damage-or-loss",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The move was not of a reasonably acceptable quality",
+     "If the mover held belongings back to get more money"
+    ],
+    "need": [
+     "What the moving company agreed to do",
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The move was not of a reasonably acceptable quality",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "The supplier is deemed to warrant that the services supplied under a consumer agreement are of a reasonably acceptable quality."
+    },
+    {
+     "item": "If the mover held belongings back to get more money",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "It is an unfair practice for a person to use his, her or its custody or control of a consumer's goods to pressure the consumer into renegotiating the terms of a consumer transaction. ... Any agreement, whether written, oral or implied, entered into by a consumer after or while a person has engaged in an unfair practice may be rescinded by the consumer and the consumer is entitled to any remedy that is available in law, including damages."
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-non-compete-or-non-solicit",
+   "verdict": "changed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [
+     "What the clause says and who agreed to it",
+     "The money claimed"
+    ],
+    "parts": [],
+    "other": [
+     "Whether the Employment Standards Act lets the clause stand"
+    ]
+   },
+   "changes": [
+    {
+     "item": "What the clause says and who agreed to it",
+     "from": "PARTS",
+     "to": "NEED",
+     "why": "Its source states no legal test with parts; it is the dealing between the parties (cosmetic: both classes mean needed).",
+     "source": "docs/sources/corpus/scj-steps-to-a-civil-case.txt",
+     "quote": "In every civil case, the plaintiff has the burden of proof to establish on a balance of probabilities the allegations contained in the Statement of Claim."
+    }
+   ],
+   "confirmedBy": [],
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-partnership-or-joint-venture-breakup",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "Partnership money or property was not accounted for",
+     "Money or work put in and kept by the other side"
+    ],
+    "need": [
+     "What the partners agreed",
+     "There was a partnership, and each partner's share"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "Partnership money or property was not accounted for",
+     "source": "docs/sources/corpus/partnerships-act.txt",
+     "quote": "Partners are bound to render true accounts and full information of all things affecting the partnership to any partner (s. 28); Every partner must account to the firm for any benefit derived by the partner without the consent of the other partners from any transaction concerning the partnership or from any use by the partner of the partnership property, name or business connection. (s. 29 (1))"
+    },
+    {
+     "item": "Money or work put in and kept by the other side",
+     "source": "docs/sources/decisions/kerr-v-baranow-2011-SCC-10.english.txt",
+     "quote": "Canadian law, however, does not limit unjust enrichment claims to these categories. It permits recovery whenever the plaintiff can establish three elements: an enrichment of or benefit to the defendant, a corresponding deprivation of the plaintiff, and the absence of a juristic reason for the enrichment (para. 32)"
+    }
+   ],
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-private-career-college-refund",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The refund the college's own policy provides",
+     "The contract was cancelled within two days of getting a copy"
+    ],
+    "need": [
+     "A written contract with a career college, and the fees paid",
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The refund the college's own policy provides",
+     "source": "docs/sources/corpus/ontario-career-colleges-act-2005.txt",
+     "quote": "The career college shall include its fee refund policy in every contract entered into by the career college and a student."
+    },
+    {
+     "item": "The contract was cancelled within two days of getting a copy",
+     "source": "docs/sources/corpus/ontario-career-colleges-act-2005.txt",
+     "quote": "may rescind the contract by delivering a written notice of rescission to the career college within two days after the person receives a copy of the contract ... the career college shall return any money received under the contract."
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-real-estate-agent-conduct",
+   "verdict": "changed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [
+     "The other side is a real estate brokerage or agent"
+    ],
+    "parts": [],
+    "other": [
+     "The commission charged was not what the Act allows or what was agreed",
+     "A deposit held in trust was not handled as the Act requires",
+     "False or misleading information or advertising"
+    ]
+   },
+   "changes": [
+    {
+     "item": "The commission charged was not what the Act allows or what was agreed",
+     "from": "ALT",
+     "to": "OTHER",
+     "why": "The saved Act sets this as a regulatory rule and gives no right of action (searched for 'right of action', 'action for damages', 'civil': none); s. 36 (3)'s 'not entitled to retain' reaches only one kind of commission, so in doubt it is not ALT.",
+     "source": "docs/sources/corpus/trust-in-real-estate-services-act.txt",
+     "quote": "All remuneration payable to a brokerage in respect of a trade in real estate shall be an agreed amount or percentage of the sale price or rental price (s. 36 (1)); nor is a registrant entitled to retain any remuneration computed upon any such basis (s. 36 (3))"
+    },
+    {
+     "item": "A deposit held in trust was not handled as the Act requires",
+     "from": "ALT",
+     "to": "OTHER",
+     "why": "s. 27 (1) is a duty to keep a trust account; the saved Act gives no right of action for breaching it, and a statutory breach is not by itself civil liability (Ryan para. 29).",
+     "source": "docs/sources/corpus/trust-in-real-estate-services-act.txt",
+     "quote": "Every brokerage shall, (a) maintain in Ontario an account designated as a trust account ... (b) deposit into the account all money that comes into the brokerage’s hands in trust for other persons in connection with the brokerage’s business (s. 27 (1))"
+    },
+    {
+     "item": "False or misleading information or advertising",
+     "from": "ALT",
+     "to": "OTHER",
+     "why": "ss. 34, 35, 37 are prohibitions whose stated remedy is a registrar's order (s. 38 (1)); no right of action in the saved Act.",
+     "source": "docs/sources/corpus/trust-in-real-estate-services-act.txt",
+     "quote": "No registrant shall make false, misleading or deceptive statements in any advertisement (s. 37); If the registrar believes on reasonable grounds that a registrant is making a false, misleading or deceptive statement ... the registrar may, (a) order the cessation of the use of such material (s. 38 (1))"
+    }
+   ],
+   "confirmedBy": [],
+   "note": "No ground is left that a saved source shows; the civil basis (contract, trust, misrepresentation) would need its own source."
+  },
+  {
+   "id": "sc-claim-real-estate-deposit-dispute",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "For a new condominium unit bought from the developer: the agreement was rescinded in time",
+     "If the buyer did not close: relief from forfeiture of the deposit"
+    ],
+    "need": [
+     "The agreement of purchase and sale and the deposit",
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "For a new condominium unit bought from the developer: the agreement was rescinded in time",
+     "source": "docs/sources/corpus/condominium-act-1998.txt",
+     "quote": "the declarant shall promptly refund, without penalty or charge, to the purchaser, all money received from the purchaser under the agreement and credited towards the purchase price"
+    },
+    {
+     "item": "If the buyer did not close: relief from forfeiture of the deposit",
+     "source": "docs/sources/decisions/jesan-real-estate-v-doyle-2020-ONCA-714.txt",
+     "quote": "the vendor is entitled to retain the deposit regardless of whether he or she suffers a loss, subject to the court's ability to grant relief from forfeiture"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-repairer-or-storer-holding-property",
+   "verdict": "confirmed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [
+     "The amount involved is within the Small Claims Court limit and is explained"
+    ],
+    "parts": [
+     "The business is holding the item and claiming a lien for repair or storage charges",
+     "The owner, or another person entitled to the item, disputes the lien in a way the Act lists"
+    ],
+    "other": [
+     "Limits the Act puts on when a lien arises and how much it covers",
+     "Paying the amount claimed into court so the item is released"
+    ]
+   },
+   "changes": [],
+   "confirmedBy": []
+  },
+  {
+   "id": "sc-claim-romance-or-investment-scam",
+   "verdict": "changed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [
+     "The money was not a gift"
+    ],
+    "need": [
+     "The amount claimed"
+    ],
+    "parts": [
+     "The person told a false story and knew it was false, or did not care",
+     "The story led to the payments, and money was lost"
+    ],
+    "other": []
+   },
+   "changes": [
+    {
+     "item": "The person told a false story and knew it was false, or did not care",
+     "from": "ALT",
+     "to": "PARTS",
+     "why": "It is elements (1) and (2) of the single four-element civil fraud test.",
+     "source": "docs/sources/decisions/hryniak-v-mauldin-2014-SCC-7.html.txt",
+     "quote": "the tort of civil fraud has four elements, which must be proven on a balance of probabilities: (1) a false representation by the defendant; (2) some level of knowledge of the falsehood of the representation on the part of the defendant (whether knowledge or recklessness); (3) the false representation caused the plaintiff to act; (4) the plaintiff’s actions resulted in a loss. (para. 87)"
+    },
+    {
+     "item": "The story led to the payments, and money was lost",
+     "from": "ALT",
+     "to": "PARTS",
+     "why": "It is elements (3) and (4) of the same civil fraud test; all four are needed.",
+     "source": "docs/sources/decisions/hryniak-v-mauldin-2014-SCC-7.html.txt",
+     "quote": "the tort of civil fraud has four elements, which must be proven on a balance of probabilities: (1) a false representation by the defendant; (2) some level of knowledge of the falsehood of the representation on the part of the defendant (whether knowledge or recklessness); (3) the false representation caused the plaintiff to act; (4) the plaintiff’s actions resulted in a loss. (para. 87)"
+    }
+   ],
+   "confirmedBy": [
+    {
+     "item": "The money was not a gift",
+     "source": "docs/sources/decisions/pecore-v-pecore-2007-SCC-17.english.txt",
+     "quote": "A resulting trust arises when title to property is in one party’s name, but that party, because he or she is a fiduciary or gave no value for the property, is under an obligation to return it to the original title owner (para. 20)"
+    }
+   ],
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-rooming-or-boarding-house",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The landlord did something listed in s. 29 (1)",
+     "Money was collected or kept against the Act"
+    ],
+    "need": [],
+    "parts": [],
+    "other": [
+     "Whether the room is a rental unit under the Act"
+    ]
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The landlord did something listed in s. 29 (1)",
+     "source": "docs/sources/corpus/residential-tenancies-act-2006.txt",
+     "quote": "A tenant or former tenant of a rental unit may apply to the Board for any of the following orders: 1. An order determining that the landlord has breached an obligation under subsection 20 (1) or section 161. (s. 29 (1))"
+    },
+    {
+     "item": "Money was collected or kept against the Act",
+     "source": "docs/sources/corpus/residential-tenancies-act-2006.txt",
+     "quote": "A tenant or former tenant of a rental unit may apply to the Board for an order that the landlord, superintendent or agent of the landlord pay to the tenant any money the person collected or retained in contravention of this Act or the Tenant Protection Act, 1997. (s. 135 (1))"
+    }
+   ],
+   "note": "Doubt was the s. 5 (i) exemption, which is already OTHER; the two grounds are separate Board applications.",
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-roommate-or-shared-house",
+   "verdict": "changed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [
+     "Money is owed, or personal property is being kept"
+    ],
+    "parts": [],
+    "other": [
+     "Who the living arrangement was with",
+     "Proving it on a balance of probabilities"
+    ]
+   },
+   "changes": [
+    {
+     "item": "Money is owed, or personal property is being kept",
+     "from": "PARTS",
+     "to": "NEED",
+     "why": "Its source is the court's monetary jurisdiction, not a legal test with parts; it is the amount owed (cosmetic: both classes mean needed).",
+     "source": "docs/sources/corpus/cja-courts-of-justice-act.txt",
+     "quote": "The Small Claims Court, (a) has jurisdiction in any action for the payment of money where the amount claimed does not exceed the prescribed amount exclusive of interest and costs"
+    }
+   ],
+   "confirmedBy": [],
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-scam-or-fraud-recovery",
+   "verdict": "changed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [
+     "The person received the money and kept it with no reason in law"
+    ],
+    "need": [
+     "The amount claimed"
+    ],
+    "parts": [
+     "The person told a lie and knew it was false, or did not care",
+     "The lie led to the payment, and money was lost"
+    ],
+    "other": []
+   },
+   "changes": [
+    {
+     "item": "The person told a lie and knew it was false, or did not care",
+     "from": "ALT",
+     "to": "PARTS",
+     "why": "It is elements (1) and (2) of the single four-element civil fraud test; it supports nothing without elements (3) and (4).",
+     "source": "docs/sources/decisions/hryniak-v-mauldin-2014-SCC-7.html.txt",
+     "quote": "the tort of civil fraud has four elements, which must be proven on a balance of probabilities: (1) a false representation by the defendant; (2) some level of knowledge of the falsehood of the representation on the part of the defendant (whether knowledge or recklessness); (3) the false representation caused the plaintiff to act; (4) the plaintiff’s actions resulted in a loss. (para. 87)"
+    },
+    {
+     "item": "The lie led to the payment, and money was lost",
+     "from": "ALT",
+     "to": "PARTS",
+     "why": "It is elements (3) and (4) of the same civil fraud test; all four are needed.",
+     "source": "docs/sources/decisions/hryniak-v-mauldin-2014-SCC-7.html.txt",
+     "quote": "the tort of civil fraud has four elements, which must be proven on a balance of probabilities: (1) a false representation by the defendant; (2) some level of knowledge of the falsehood of the representation on the part of the defendant (whether knowledge or recklessness); (3) the false representation caused the plaintiff to act; (4) the plaintiff’s actions resulted in a loss. (para. 87)"
+    }
+   ],
+   "confirmedBy": [
+    {
+     "item": "The person received the money and kept it with no reason in law",
+     "source": "docs/sources/decisions/kerr-v-baranow-2011-SCC-10.english.txt",
+     "quote": "Canadian law, however, does not limit unjust enrichment claims to these categories. It permits recovery whenever the plaintiff can establish three elements: an enrichment of or benefit to the defendant, a corresponding deprivation of the plaintiff, and the absence of a juristic reason for the enrichment (para. 32)"
+    }
+   ],
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-short-term-rental-guest-damage",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "What the booking terms say about damage",
+     "The guest did not take reasonable care"
+    ],
+    "need": [
+     "The stay caused the damage",
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "What the booking terms say about damage",
+     "source": "docs/sources/corpus/ontario-suing-someone-small-claims.txt",
+     "quote": "You can sue for claims for damages, such as: ... breach of contract"
+    },
+    {
+     "item": "The guest did not take reasonable care",
+     "source": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt",
+     "quote": "A successful action in negligence requires that the plaintiff demonstrate (1) that the defendant owed him a duty of care"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-sick-or-misrepresented-pet",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The pet did not match how it was described",
+     "The pet was not fit or of merchantable quality",
+     "A seller in business made a false or misleading representation"
+    ],
+    "need": [
+     "The amount claimed"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The pet did not match how it was described",
+     "source": "docs/sources/corpus/sale-of-goods-act.txt",
+     "quote": "Where there is a contract for the sale of goods by description, there is an implied condition that the goods will correspond with the description (s. 14); where the buyer elects, or is compelled, to treat a breach of a condition on the part of the seller as a breach of warranty, the buyer ... may, ... (b) maintain an action against the seller for damages for the breach of warranty. (s. 51 (1))"
+    },
+    {
+     "item": "The pet was not fit or of merchantable quality",
+     "source": "docs/sources/corpus/sale-of-goods-act.txt",
+     "quote": "there is no implied warranty or condition as to the quality or fitness for any particular purpose of goods supplied under a contract of sale, except as follows (s. 15); (b) maintain an action against the seller for damages for the breach of warranty. (s. 51 (1))"
+    },
+    {
+     "item": "A seller in business made a false or misleading representation",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "It is an unfair practice for a person to make a false, misleading or deceptive representation. (s. 14 (1)); Any agreement, whether written, oral or implied, entered into by a consumer after or while a person has engaged in an unfair practice may be rescinded by the consumer and the consumer is entitled to any remedy that is available in law, including damages. (s. 18 (1))"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-snow-plow-or-municipal-works-damage",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The municipality or its contractor did not take reasonable care",
+     "If the road's condition caused the damage: the duty to keep it in repair"
+    ],
+    "need": [
+     "That caused the damage",
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The municipality or its contractor did not take reasonable care",
+     "source": "docs/sources/decisions/nelson-city-v-marchi-2021-SCC-41.html.txt",
+     "quote": "Under Canadian tort law, there is no doubt that governments may sometimes be held liable for damage caused by their negligence in the same way as private defendants."
+    },
+    {
+     "item": "If the road's condition caused the damage: the duty to keep it in repair",
+     "source": "docs/sources/corpus/municipal-act-2001.txt",
+     "quote": "A municipality that defaults in complying with subsection (1) is, subject to the Negligence Act, liable for all damages any person sustains because of the default."
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-solar-or-energy-efficiency-contract",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The contract was cancelled in time",
+     "The contract was signed after a false or misleading claim"
+    ],
+    "need": [
+     "A consumer agreement for goods or services for the home",
+     "The money was not refunded"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The contract was cancelled in time",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "A consumer may, without any reason, cancel a direct agreement at any time from the date of entering into the agreement until 10 days after the consumer has received the written copy of the agreement. ... If a consumer has cancelled a consumer agreement and the supplier has not met the supplier's obligations under subsection (1), the consumer may commence an action."
+    },
+    {
+     "item": "The contract was signed after a false or misleading claim",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "It is an unfair practice for a person to make a false, misleading or deceptive representation. ... Any agreement, whether written, oral or implied, entered into by a consumer after or while a person has engaged in an unfair practice may be rescinded by the consumer and the consumer is entitled to any remedy that is available in law, including damages."
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-sports-league-or-camp-fees",
+   "verdict": "confirmed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [
+     "The amount claimed"
+    ],
+    "parts": [
+     "Fees were paid for a program that was agreed on",
+     "The program was cancelled or could not go ahead"
+    ],
+    "other": [
+     "Whether the Consumer Protection Act's personal development services rules apply"
+    ]
+   },
+   "changes": [],
+   "confirmedBy": [],
+   "note": "No ALT. The two PARTS items together are the Frustrated Contracts Act route (s. 3 (1): sums paid under a contract before discharge 'are recoverable from the party as money received for the use of the party by whom the sums were paid'). The CPA personal development services point applies only in some cases (OTHER).",
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-storage-company-dispute",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The storage was not of a reasonably acceptable quality",
+     "If the storage company sold the belongings"
+    ],
+    "need": [
+     "What the storage company agreed to provide",
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The storage was not of a reasonably acceptable quality",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "The supplier is deemed to warrant that the services supplied under a consumer agreement are of a reasonably acceptable quality."
+    },
+    {
+     "item": "If the storage company sold the belongings",
+     "source": "docs/sources/corpus/repair-and-storage-liens-act.txt",
+     "quote": "shall not exercise that right unless the lien claimant has given notice of intention to sell the article. ... A lien claimant who fails to comply with the requirements of this Part is liable to any person who suffers damages as a result and shall pay the person an amount equal to the greater of $200 or the actual damages."
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-student-residence",
+   "verdict": "changed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [
+     "Money is owed, within the Small Claims limit"
+    ],
+    "parts": [],
+    "other": [
+     "Whether the residence is covered by the Act",
+     "If the Act applies: the landlord's obligations"
+    ]
+   },
+   "changes": [
+    {
+     "item": "Money is owed, within the Small Claims limit",
+     "from": "PARTS",
+     "to": "NEED",
+     "why": "Its source is the court's monetary jurisdiction, not a legal test with parts; it is the amount owed (cosmetic: both classes mean needed).",
+     "source": "docs/sources/corpus/cja-courts-of-justice-act.txt",
+     "quote": "The Small Claims Court, (a) has jurisdiction in any action for the payment of money where the amount claimed does not exceed the prescribed amount exclusive of interest and costs"
+    }
+   ],
+   "confirmedBy": [],
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-subletter-not-paying",
+   "verdict": "changed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [
+     "The subtenant did not meet their obligations"
+    ],
+    "need": [],
+    "parts": [],
+    "other": [
+     "Whether the arrangement was a sublet",
+     "A roommate's share of costs, where it was not a sublet"
+    ]
+   },
+   "changes": [
+    {
+     "item": "A roommate's share of costs, where it was not a sublet",
+     "from": "ALT",
+     "to": "OTHER",
+     "why": "Its sources only take a co-occupying tenant out of the RTA's 'landlord' and give the court money jurisdiction; neither names a ground of liability, and it applies only where the arrangement was not a sublet.",
+     "source": "docs/sources/corpus/residential-tenancies-act-2006.txt; docs/sources/corpus/cja-courts-of-justice-act.txt",
+     "quote": "\"landlord\" includes, (a) the owner of a rental unit or any other person who permits occupancy of a rental unit, other than a tenant who occupies a rental unit in a residential complex and who permits another person to also occupy the unit or any part of the unit (RTA s. 2 (1)); The Small Claims Court, (a) has jurisdiction in any action for the payment of money where the amount claimed does not exceed the prescribed amount exclusive of interest and costs"
+    }
+   ],
+   "confirmedBy": [
+    {
+     "item": "The subtenant did not meet their obligations",
+     "source": "docs/sources/corpus/residential-tenancies-act-2006.txt",
+     "quote": "the subtenant is entitled to the benefits, and is liable to the tenant for the breaches, of the subtenant's obligations under the subletting agreement or this Act during the subtenancy. (s. 97 (4) (b))"
+    }
+   ],
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-subscription-cancellation",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "If signed up online: the disclosure and copy rules",
+     "If charged for something not requested, or after a material change"
+    ],
+    "need": [
+     "What the subscription agreement says about ending it",
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "If signed up online: the disclosure and copy rules",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "A consumer may cancel an internet agreement at any time from the date the agreement is entered into until seven days after the consumer receives a copy of the agreement if, ... If a consumer has cancelled a consumer agreement and the supplier has not met the supplier's obligations under subsection (1), the consumer may commence an action."
+    },
+    {
+     "item": "If charged for something not requested, or after a material change",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "the goods or services shall be deemed to be unsolicited from the time of the material change forward unless the supplier is able to establish that the consumer consented to the material change. ... The consumer who made the payment may commence an action to recover the payment in accordance with section 100."
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-tenant-against-former-landlord",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The landlord did something listed in s. 29 (1)",
+     "The landlord collected or kept money the Act does not allow",
+     "The landlord gave a notice to end the tenancy in bad faith"
+    ],
+    "need": [],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The landlord did something listed in s. 29 (1)",
+     "source": "docs/sources/corpus/residential-tenancies-act-2006.txt",
+     "quote": "A tenant or former tenant of a rental unit may apply to the Board for any of the following orders: 1. An order determining that the landlord has breached an obligation under subsection 20 (1) or section 161. (s. 29 (1))"
+    },
+    {
+     "item": "The landlord collected or kept money the Act does not allow",
+     "source": "docs/sources/corpus/residential-tenancies-act-2006.txt",
+     "quote": "A tenant or former tenant of a rental unit may apply to the Board for an order that the landlord, superintendent or agent of the landlord pay to the tenant any money the person collected or retained in contravention of this Act or the Tenant Protection Act, 1997. (s. 135 (1))"
+    },
+    {
+     "item": "The landlord gave a notice to end the tenancy in bad faith",
+     "source": "docs/sources/corpus/residential-tenancies-act-2006.txt",
+     "quote": "The Board may make an order described in subsection (3) if, on application by a former tenant of a rental unit, the Board determines that, (a) the landlord gave a notice of termination under section 48 in bad faith (s. 57 (1))"
+    }
+   ],
+   "note": "Each is a separate Board application (ss. 29 (1), 135 (1), 57 (1)); doubt resolved from the Act's text. Forum (Board vs Small Claims) is outside this check.",
+   "wasDoubtful": true
+  },
+  {
+   "id": "sc-claim-ticket-resale-or-cancelled-event",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "A resold ticket covered by the refund guarantee",
+     "Charged more than allowed, or the price was not disclosed"
+    ],
+    "need": [
+     "A ticket to an Ontario event, bought from a ticket business",
+     "A loss caused by breaking the Act"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "A resold ticket covered by the refund guarantee",
+     "source": "docs/sources/corpus/ticket-sales-act-2017.txt",
+     "quote": "Every person who makes a ticket available for sale on the secondary market or who facilitates the sale of a ticket on the secondary market shall provide one of the following guarantees or confirmations when the ticket is made available for sale: 1. A guarantee in writing issued by a secondary seller or operator of a secondary ticketing platform of a full refund for the ticket purchaser if, (s. 2 (1)); a ticket business or ticket purchaser who has suffered a loss as a result of a person’s contravention of a provision of this Act or the regulations may commence an action in a court against that person. (s. 11 (1))"
+    },
+    {
+     "item": "Charged more than allowed, or the price was not disclosed",
+     "source": "docs/sources/corpus/ticket-sales-act-2017.txt",
+     "quote": "No person shall make a ticket available for sale on the secondary market or facilitate the sale of a ticket on the secondary market for an amount that exceeds the total price paid when the ticket was purchased from the primary seller (s. 2 (3)); may commence an action in a court against that person. (s. 11 (1))"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-timeshare-or-vacation-club",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The agreement was cancelled within the time allowed",
+     "If the sales presentation was false or misleading"
+    ],
+    "need": [
+     "The agreement is a time share agreement",
+     "The money was not refunded after cancelling"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The agreement was cancelled within the time allowed",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "A consumer may, without any reason, cancel a time share agreement at any time from the date of entering into the agreement until 10 days after receiving the written copy of the agreement. ... If a consumer has cancelled a consumer agreement and the supplier has not met the supplier's obligations under subsection (1), the consumer may commence an action."
+    },
+    {
+     "item": "If the sales presentation was false or misleading",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "It is an unfair practice for a person to make a false, misleading or deceptive representation. ... Any agreement, whether written, oral or implied, entered into by a consumer after or while a person has engaged in an unfair practice may be rescinded by the consumer and the consumer is entitled to any remedy that is available in law, including damages."
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-travel-agent-or-tour-operator",
+   "verdict": "changed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [
+     "Money owed back was not repaid"
+    ],
+    "need": [
+     "The money was paid to a travel agent or travel wholesaler"
+    ],
+    "parts": [],
+    "other": [
+     "False or misleading information or advertising"
+    ]
+   },
+   "changes": [
+    {
+     "item": "False or misleading information or advertising",
+     "from": "ALT",
+     "to": "OTHER",
+     "why": "ss. 26-28 are prohibitions on registrants; the saved Act gives no right of action for them (searched 'right of action', 'action for', 'civil'), unlike s. 25 (1) which makes agents liable to repay.",
+     "source": "docs/sources/corpus/travel-industry-act-2002.txt",
+     "quote": "No registrant shall make false, misleading or deceptive statements in any advertisement, circular, pamphlet or material published by any means relating to the provision of travel services. (s. 28)"
+    }
+   ],
+   "confirmedBy": [
+    {
+     "item": "Money owed back was not repaid",
+     "source": "docs/sources/corpus/travel-industry-act-2002.txt",
+     "quote": "Where any person is entitled to the repayment of any money paid for or on account of a travel service, any travel agent and any travel wholesaler who received such money or any part thereof is liable jointly and severally with any other person liable therefore, for the repayment of such money to the extent of the amount received by him, her or it. (s. 25 (1))"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-unpaid-overtime-vacation-pay",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "Overtime pay owed was not paid",
+     "Vacation pay owed was not paid"
+    ],
+    "need": [],
+    "parts": [],
+    "other": [
+     "The amount owing falls within Small Claims Court's jurisdiction"
+    ]
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "Overtime pay owed was not paid",
+     "source": "docs/sources/corpus/esa-2000-ontario.txt",
+     "quote": "an employer shall pay an employee overtime pay of at least one and one-half times his or her regular rate for each hour of work in excess of 44 hours in each work week"
+    },
+    {
+     "item": "Vacation pay owed was not paid",
+     "source": "docs/sources/corpus/esa-2000-ontario.txt",
+     "quote": "An employer shall pay vacation pay to an employee who is entitled to vacation under section 33 or 34, equal to at least,"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-unpaid-severance",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The notice, termination pay or severance pay the Act requires was not given",
+     "Reasonable notice under the employment contract"
+    ],
+    "need": [
+     "The employer ended the employment",
+     "The amount owed"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The notice, termination pay or severance pay the Act requires was not given",
+     "source": "docs/sources/corpus/esa-2000-ontario.txt",
+     "quote": "No employer shall terminate the employment of an employee who has been continuously employed for three months or more unless the employer, (a) has given to the employee written notice of termination in accordance with section 57 or 58 and the notice has expired; or (b) has complied with section 61. (s. 54); Where an employee commences a civil proceeding against his or her employer under this Act, notice of the proceeding shall be served on the Director (s. 8 (2))"
+    },
+    {
+     "item": "Reasonable notice under the employment contract",
+     "source": "docs/sources/decisions/machtinger-v-hoj-industries-1992-1-SCR-986.html.txt",
+     "quote": "Employment contracts for an indefinite period require the employer, absent express contractual language to the contrary, to give reasonable notice of an intention to terminate the contract if the dismissal is without cause. ... Neither the minimum notice periods set out in the Employment Standards Act nor the terms of the two employment contracts operate to displace the common law presumption of reasonable notice."
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-unpaid-wages",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "Wages were earned and were not paid by the pay day",
+     "When the job ended, the final wages were not paid on time",
+     "Money was withheld or deducted from wages without the authority the Act requires"
+    ],
+    "need": [
+     "The person was an employee of the employer, doing work in Ontario"
+    ],
+    "parts": [],
+    "other": [
+     "The amount claimed falls within Small Claims Court's jurisdiction"
+    ]
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "Wages were earned and were not paid by the pay day",
+     "source": "docs/sources/corpus/esa-2000-ontario.txt",
+     "quote": "shall pay all wages earned during each pay period, other than accruing vacation pay, no later than the pay day for that period."
+    },
+    {
+     "item": "When the job ended, the final wages were not paid on time",
+     "source": "docs/sources/corpus/esa-2000-ontario.txt",
+     "quote": "If an employee's employment ends, the employer shall pay any wages to which the employee is entitled to the employee not later than the later of,"
+    },
+    {
+     "item": "Money was withheld or deducted from wages without the authority the Act requires",
+     "source": "docs/sources/corpus/esa-2000-ontario.txt",
+     "quote": "An employer shall not withhold wages payable to an employee, make a deduction from an employee's wages or cause the employee to return his or her wages to the employer unless authorized to do so under this section."
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-used-vehicle-private-sale",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The vehicle did not match how it was described",
+     "The seller had the right to sell, and the vehicle was free of undisclosed debts",
+     "A statement the seller made about the vehicle was untrue"
+    ],
+    "need": [
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The vehicle did not match how it was described",
+     "source": "docs/sources/corpus/sale-of-goods-act.txt",
+     "quote": "Where there is a contract for the sale of goods by description, there is an implied condition that the goods will correspond with the description"
+    },
+    {
+     "item": "The seller had the right to sell, and the vehicle was free of undisclosed debts",
+     "source": "docs/sources/corpus/sale-of-goods-act.txt",
+     "quote": "an implied condition on the part of the seller that in the case of a sale the seller has a right to sell the goods"
+    },
+    {
+     "item": "A statement the seller made about the vehicle was untrue",
+     "source": "docs/sources/decisions/queen-v-cognos-inc-1993-1-SCR-87.html.txt",
+     "quote": "The tort of negligent misrepresentation is an established principle of Canadian tort law. There are five general requirements for a successful claim"
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-warranty-refused",
+   "verdict": "confirmed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [
+     "What was bought, and what the warranty promised",
+     "The loss, and how the amount is calculated"
+    ],
+    "parts": [
+     "The goods were not of merchantable quality or fit for their purpose"
+    ],
+    "other": [
+     "For a consumer: the implied terms apply and cannot be signed away"
+    ]
+   },
+   "changes": [],
+   "confirmedBy": []
+  },
+  {
+   "id": "sc-claim-website-app-or-software-build",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "For a consumer: the work was not of reasonably acceptable quality",
+     "For a consumer: the work did not start, the agreement was cancelled, and no refund came"
+    ],
+    "need": [
+     "What was agreed, and what was paid",
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "For a consumer: the work was not of reasonably acceptable quality",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "The supplier is deemed to warrant that the services supplied under a consumer agreement are of a reasonably acceptable quality."
+    },
+    {
+     "item": "For a consumer: the work did not start, the agreement was cancelled, and no refund came",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "A consumer may cancel a future performance agreement at any time before delivery under the agreement or the commencement of performance under the agreement if the supplier, ... does not begin performance of his, her or its obligations within 30 days after the commencement date specified in the agreement ... If a consumer has cancelled a consumer agreement and the supplier has not met the supplier's obligations under subsection (1), the consumer may commence an action."
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-wedding-or-event-vendor-failure",
+   "verdict": "confirmed",
+   "getsLine": true,
+   "sorting": {
+    "alt": [
+     "The services were not of a reasonably acceptable quality",
+     "If the supplier never started, and the agreement was cancelled"
+    ],
+    "need": [
+     "What the supplier agreed to provide",
+     "The amount claimed and how it is calculated"
+    ],
+    "parts": [],
+    "other": []
+   },
+   "changes": [],
+   "confirmedBy": [
+    {
+     "item": "The services were not of a reasonably acceptable quality",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "The supplier is deemed to warrant that the services supplied under a consumer agreement are of a reasonably acceptable quality."
+    },
+    {
+     "item": "If the supplier never started, and the agreement was cancelled",
+     "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
+     "quote": "A consumer may cancel a future performance agreement at any time before delivery under the agreement or the commencement of performance under the agreement if the supplier, ... does not begin performance of his, her or its obligations within 30 days after the commencement date specified in the agreement ... If a consumer has cancelled a consumer agreement and the supplier has not met the supplier's obligations under subsection (1), the consumer may commence an action."
+    }
+   ]
+  },
+  {
+   "id": "sc-claim-wrongful-dismissal",
+   "verdict": "changed",
+   "getsLine": false,
+   "sorting": {
+    "alt": [],
+    "need": [
+     "Termination notice or termination pay was not given as required"
+    ],
+    "parts": [],
+    "other": [
+     "Length of continuous employment (the Employment Standards Act three-month threshold)",
+     "The amount owing falls within Small Claims Court's monetary jurisdiction"
+    ]
+   },
+   "changes": [
+    {
+     "item": "Length of continuous employment (the Employment Standards Act three-month threshold)",
+     "from": "PARTS",
+     "to": "OTHER",
+     "why": "The three-month threshold belongs only to the Act's s. 54 minimum; the common-law wrongful dismissal action is preserved by s. 8 (1) and rests on reasonable notice, so the threshold applies only in some cases.",
+     "source": "docs/sources/corpus/esa-2000-ontario.txt",
+     "quote": "Subject to section 97, no civil remedy of an employee against his or her employer is affected by this Act. ... No employer shall terminate the employment of an employee who has been continuously employed for three months or more unless the employer,"
+    },
+    {
+     "item": "Termination notice or termination pay was not given as required",
+     "from": "PARTS",
+     "to": "NEED",
+     "why": "Failure to give notice is needed on either route (the Act's minimum or the common-law action); with the threshold moved out there is no multi-part test left for it to be a part of.",
+     "source": "docs/sources/decisions/honda-canada-v-keays-2008-SCC-39.english.txt",
+     "quote": "An action for wrongful dismissal is based on an implied obligation in the employment contract to give reasonable notice of an intention to terminate the relationship in the absence of just cause. Thus, if an employer fails to provide reasonable notice of termination, the employee can bring an action for breach of the implied term"
+    }
+   ],
+   "confirmedBy": []
+  }
+ ]
+}

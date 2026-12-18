@@ -1157,7 +1157,7 @@
       "key": "sc-claim-marketplace-private-sale|plaintiffElement|description-and-title-mps",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "d68255370061f5829aa68430592c8ecf9d05190ed966c78c2b689c9dad3ed4a7",
+      "fingerprint": "7f0c588bce90bce97079ae2076e602e91ab2bcb99f647bd1fbbe4fc5122092d6",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/laws/docs/90s01_e.doc",
@@ -1178,6 +1178,21 @@
           "sourceUrl": "https://www.ontario.ca/laws/docs/90s01_e.doc",
           "pinpoint": "s. 15, para. 2",
           "quote": "Where goods are bought by description from a seller who deals in goods of that description (whether the seller is the manufacturer or not), there is an implied condition that the goods will be of merchantable quality, but if the buyer has examined the goods, there is no implied condition as regards defects that such examination ought to have revealed."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/90s01_e.doc",
+          "pinpoint": "s. 51(1)",
+          "quote": "Where there is a breach of warranty by the seller, or where the buyer elects, or is compelled, to treat a breach of a condition on the part of the seller as a breach of warranty, the buyer is not by reason only of such breach of warranty entitled to reject the goods, but may, (a) set up against the seller the breach of warranty in diminution or extinction of the price; or (b) maintain an action against the seller for damages for the breach of warranty."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/90s01_e.doc",
+          "pinpoint": "s. 51(2)",
+          "quote": "The measure of damages for breach of warranty is the estimated loss directly and naturally resulting in the ordinary course of events from the breach of warranty."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/90s01_e.doc",
+          "pinpoint": "s. 51(3)",
+          "quote": "In the case of breach of warranty of quality, such loss is, in the absence of evidence to the contrary, the difference between the value of the goods at the time of delivery to the buyer and the value they would have had if they had answered to the warranty."
         }
       ],
       "howRead": "Vendored corpus file docs/sources/corpus/sale-of-goods-act.txt"
@@ -1210,7 +1225,7 @@
       "key": "sc-claim-marketplace-private-sale|plaintiffElement|amount-mps",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "bf66d1180a0a03c65b782946fb198c312bf420c4bdc522b05d558942d4b36e5d",
+      "fingerprint": "7ae4cc9caad464f40bb5e192cf11603a0f056caa10b067a73ebe345f1f022c7b",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -1226,24 +1241,9 @@
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
           "pinpoint": "Making a claim -- Types of claims dealt with in Small Claims Court",
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
-        },
-        {
-          "sourceUrl": "https://www.ontario.ca/laws/docs/90s01_e.doc",
-          "pinpoint": "s. 51(1)",
-          "quote": "Where there is a breach of warranty by the seller, or where the buyer elects, or is compelled, to treat a breach of a condition on the part of the seller as a breach of warranty, the buyer is not by reason only of such breach of warranty entitled to reject the goods, but may, (a) set up against the seller the breach of warranty in diminution or extinction of the price; or (b) maintain an action against the seller for damages for the breach of warranty."
-        },
-        {
-          "sourceUrl": "https://www.ontario.ca/laws/docs/90s01_e.doc",
-          "pinpoint": "s. 51(2)",
-          "quote": "The measure of damages for breach of warranty is the estimated loss directly and naturally resulting in the ordinary course of events from the breach of warranty."
-        },
-        {
-          "sourceUrl": "https://www.ontario.ca/laws/docs/90s01_e.doc",
-          "pinpoint": "s. 51(3)",
-          "quote": "In the case of breach of warranty of quality, such loss is, in the absence of evidence to the contrary, the difference between the value of the goods at the time of delivery to the buyer and the value they would have had if they had answered to the warranty."
         }
       ],
-      "howRead": "Vendored corpus files docs/sources/corpus/guide-making-a-claim.txt, docs/sources/corpus/sale-of-goods-act.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
     },
     {
       "key": "sc-claim-marketplace-private-sale|defendantConsideration|goods-accepted-mps",
