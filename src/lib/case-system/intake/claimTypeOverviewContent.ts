@@ -57,6 +57,8 @@ import { evidenceKey, fitsStory, storyFitFor, storyFitWording } from "../results
 export type SourcedListItem = {
   text: string;
   sourceUrl?: string;
+  /** The plaintiffElements id a court point comes from, so the list can group separate grounds (F2; claimGrounds.ts). */
+  elementId?: string;
 };
 
 export type ClaimTypeOverviewContent = {
@@ -203,6 +205,7 @@ export function overviewContentOf(type: ClaimType, file: CaseFile | null = null)
   const courtPoints: SourcedListItem[] = claimType.plaintiffElements.filter((element) => element.plainExplanation).map((element) => ({
     text: say(element.plainExplanation),
     sourceUrl: element.sourceUrl,
+    elementId: element.id,
   }));
 
   const commonDefences = buildCommonDefences(claimType);

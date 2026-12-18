@@ -1,4 +1,6 @@
 import type { Side } from "@/src/lib/case-system/caseFile/side";
+import { groundsGroups } from "@/src/lib/case-system/intake/claimGrounds";
+import { GROUNDS_PART_OF } from "@/src/lib/case-system/copy/flowCopy";
 import { sideWordOf } from "@/src/lib/case-system/caseFile/side";
 import { lawBehindThis } from "@/src/lib/case-system/retrieval/lawBehind";
 import { SourceLink } from "@/app/_components/SourceLink";
@@ -123,11 +125,13 @@ function LongText({ text }: { text: string }) {
   );
 }
 
-function SourcedList({ items }: { items: SourcedListItem[] }) {
+/** `parts`: items that are part of the ground just above them, marked so (F2; owner, 18 Dec 2026). */
+function SourcedList({ items, parts = [] }: { items: SourcedListItem[]; parts?: SourcedListItem[] }) {
   return (
     <ul className="list-disc space-y-2 pl-5">
       {items.map((item) => (
-        <li key={item.text}>
+        <li key={item.text} className={parts.includes(item) ? "ml-4" : undefined}>
+          {parts.includes(item) ? <span className="block text-xs font-semibold text-[#2f7d67]">{GROUNDS_PART_OF}</span> : null}
           <LongText text={item.text} />
           {item.sourceUrl ? <> (<a className="font-semibold text-[#2f7d67] underline" href={publicSourceUrl(item.sourceUrl)} target="_blank" rel="noreferrer">{sourceLinkLabel(item.sourceUrl, item.text)}</a>)</> : null}
         </li>
@@ -498,7 +502,17 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
           removed on 2026-10-14 (CLAUDE.md s. 2a, one copy of procedure): the
           step panel shows the starting step, its form and deadlines from the
           stage map, so the same steps were on the page twice. */}
-      {courtPoints.length > 0 && <Card title="Points the court may need clarified"><SourcedList items={courtPoints} /></Card>}
+      {courtPoints.length > 0 && (
+        <Card title="Points the court may need clarified">
+          {/* Separate grounds together under their line, then the items needed whichever ground is used (F2; claimGrounds.ts). */}
+          {groundsGroups(claimTypeContent?.claimTypeId, courtPoints, (item) => item.elementId ?? "", responding).map((group) => (
+            <div key={group.kind} data-testid={`overview-elements-${group.kind}`} className="mt-2 first:mt-0">
+              {group.line ? <p className="mb-1 text-sm font-semibold text-[#16302b]">{group.line}</p> : null}
+              <SourcedList items={group.items} parts={group.parts} />
+            </div>
+          ))}
+        </Card>
+      )}
       {commonDefences.length > 0 && <Card title="Defences that commonly come up"><p className="mb-3 text-sm leading-6 text-[#4d675f]">General information about defences that commonly arise for this type of claim -- not a prediction about what the other side will argue in this case.</p><SourcedList items={commonDefences} /></Card>}
       {showDefaultProceedings && (
         <Card title="What rule 11 provides after a defendant is noted in default">

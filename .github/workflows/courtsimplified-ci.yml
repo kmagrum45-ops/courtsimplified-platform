@@ -914,6 +914,8 @@ jobs:
 
       - name: Legal terms explained beside the term, from the glossary's one place (F7)
         run: npm run test:terms-explained
+      - name: Separate grounds on a kind's list, only where the check cleared them (F2)
+        run: npm run test:claim-grounds
 
       - name: In-depth guides quote their sources and cite every paragraph
         run: npm run test:topic-guides

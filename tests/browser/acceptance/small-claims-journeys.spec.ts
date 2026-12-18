@@ -29,6 +29,7 @@ import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
 import { COURT_OFFICE_TO_FILE, FORMS_STEPS, TERM_GLOSSARY_LINK } from "../../../src/lib/case-system/copy/flowCopy";
 import { ACK_EVEN_IF_REFUSED, SEXUAL_MISCONDUCT_AND_ASSAULT_SENTENCES } from "../../../src/lib/case-system/stage-map/limitationSentences";
 import termExplanations from "../../../src/lib/content-library/glossary/termExplanations.generated.json";
+import { groundsGroups } from "../../../src/lib/case-system/intake/claimGrounds";
 import { JUDGMENT_AND_ENFORCEMENT, SOON_AHEAD } from "../../../src/lib/case-system/stage-map/stepsInOrder";
 import { formatForCourt, formatForPerson, todayInOntario } from "../../../src/lib/case-system/dates";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
@@ -109,6 +110,34 @@ async function termExplainedProblems(page: Page, within?: Locator): Promise<{ co
   await first.click().catch(() => {});
   if (await shown.isVisible().catch(() => false)) problems.push(`pressing "${anchor}" again left its explanation open`);
   return { count, problems };
+}
+
+/**
+ * (F2) Page 2's checklist groups, read off the page (data-kind, data-responding, each item's data-element), against what the one
+ * owner (claimGrounds.ts groundsGroups) gives for that kind, side and list. Null when page 2 has no checklist.
+ */
+async function groundsShown(page: Page): Promise<{ kind: string; grouped: boolean; problems: string[] } | null> {
+  const list = page.getByTestId("results-checklist").first();
+  if (!(await list.isVisible().catch(() => false))) return null;
+  const kind = (await list.getAttribute("data-kind").catch(() => null)) ?? "";
+  const responding = (await list.getAttribute("data-responding").catch(() => null)) === "yes";
+  const shown = await list.evaluate((root) =>
+    [...root.querySelectorAll('[data-testid^="results-elements-"]')].map((group) => ({
+      kind: (group.getAttribute("data-testid") ?? "").replace("results-elements-", ""),
+      line: group.querySelector('[data-testid="results-grounds-line"]')?.textContent?.trim() ?? null,
+      items: [...group.querySelectorAll('[data-testid="results-element"]')].map((item) => ({ id: item.getAttribute("data-element") ?? "", part: item.querySelector('[data-testid="results-part-of-ground"]') !== null })),
+    })),
+  ).catch(() => [] as { kind: string; line: string | null; items: { id: string; part: boolean }[] }[]);
+  const ids = shown.flatMap((group) => group.items.map((item) => item.id));
+  const expected = groundsGroups(kind || null, ids, (each) => each, responding).map((group) => ({
+    kind: group.kind,
+    line: group.line,
+    items: group.items.map((each) => ({ id: each, part: group.parts.includes(each) })),
+  }));
+  const problems: string[] = [];
+  if (JSON.stringify(shown) !== JSON.stringify(expected)) problems.push(`page 2 shows ${JSON.stringify(shown)}; claimGrounds.ts gives ${JSON.stringify(expected)}`);
+  if (responding && shown.some((group) => group.line)) problems.push("the person being sued is shown a grounds line");
+  return { kind, grouped: shown.some((group) => group.kind === "grounds"), problems };
 }
 
 async function addressOwnLineProblems(page: Page): Promise<string[]> {
@@ -814,6 +843,11 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     if (storyEventDayOf(id)) run.add(together.step, PAGE_TWO, "(C4) the story's dated events, confirmed by Yes, this is right", await confirmStoryEvents(run, page, storyEventDayOf(id)));
     const termsTwo = await termExplainedProblems(page);
     run.add(together.step, PAGE_TWO, `(F7) a legal term opens the glossary's own words beside it (${termsTwo.count} on the page)`, termsTwo.problems);
+    // (F2, owner 17 and 18 Dec 2026) "What you will need to show", grouped exactly as the one owner groups it for the page's
+    // kind and side (claimGrounds.ts): the grounds under their line, each part right after its ground, then "You need these
+    // whichever ground you use.", then "Other points that may come up"; the person being sued sees no line.
+    const grounds = await groundsShown(page);
+    if (grounds) run.add(together.step, PAGE_TWO, `(F2) the separate grounds, as the one owner groups them (kind ${grounds.kind || "none"}, ${grounds.grouped ? "grouped" : "one list"})`, grounds.problems);
   }
   const pageTwoFacts = v2 ? await practicalFacts(page) : { forms: [], fees: [] };
   // (fee) Page 2's fee lines, for the same-fee-on-every-page row after the Forms page (site owner, 15 Dec 2026).
