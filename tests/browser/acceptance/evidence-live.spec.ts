@@ -91,11 +91,14 @@ type Story = {
   ownClaimAgainst?: { name: string; phone: string; email: string };
   /** (owner, 16 Dec 2026) The one suing her, as the story names them: the Parties step's other side, never the someone else. */
   suedBy?: string;
+  /** (G1) The other party as page 1 holds it (sections.home.otherParty): the document suggestions name only the names a case
+   *  holds (documentSuggestions.ts), so the demand letter's "TEST Jordan Pell" is suggested only once the case holds him. */
+  otherParty?: string;
 };
 
 const STORIES: Story[] = [
   {
-    id: "T1", side: "suing", city: "Ottawa", step: "plaintiff:claim-drafted-not-filed",
+    id: "T1", side: "suing", city: "Ottawa", step: "plaintiff:claim-drafted-not-filed", otherParty: "TEST Jordan Pell",
     story: "I bought a used 2017 Honda Civic from a guy named TEST Jordan Pell on August 15 2026 for $9,800. His online ad and the bill of sale both said it was never in an accident and the transmission was fine. In early September the transmission died and I had it towed. The mechanic replaced the transmission for $4,350 on September 9. I want my $4,500.",
     docs: [
       { name: "TEST-A3-bill-of-sale.pdf", line: "TEST bill of sale, 2017 Honda Civic, $9,800, August 15, 2026, never in an accident.", type: "contract-agreement", label: "Bill of sale", date: "2026-08-15" },
@@ -158,7 +161,9 @@ for (const story of STORIES) {
         // (B2) Page 1's questions open once the person has pressed Continue on their story (HomeLocationGate.tsx, the saved
         // `home.continuedWith`): without it the claim-number question was never drawn (runs 49699806118, 49699810366).
         // Stand-in: written here as Continue writes it; the journeys run presses the real Continue.
-        ...(story.claimPaper ? { home: { continuedWith: story.story } } : {}),
+        // (G1) And the other party, as page 1's answer saves it (caseFile.ts reads home.otherParty). Stand-in: seeded, not typed;
+        // the journeys run types it on page 1 (batch live run 50321091758: unseeded, the case held no other party, so none was named).
+        ...(story.claimPaper || story.otherParty ? { home: { ...(story.claimPaper ? { continuedWith: story.story } : {}), ...(story.otherParty ? { otherParty: story.otherParty } : {}) } } : {}),
         // (B6) Her own claim was answered on page 1 on an earlier visit: page 1 keeps that list with the case (flow.pageOneAnswered below,
         // CaseQuestions.tsx), so the question shows again with its answer and Stoneline's boxes under it. Without it, an answered
         // question is not listed and the boxes never show (live runs 49726879182 and 49726882124). Stand-in: the earlier answer
@@ -563,6 +568,50 @@ for (const story of STORIES) {
           if (shown !== "$9,800") failed.push(`(G2) the invoice's details show the amount as "${shown}", not "$9,800"`);
           if (inBox !== "$9,800") failed.push(`(G2) the invoice's Edit box opens with "${inBox}", not "$9,800"`);
           await page.getByRole("button", { name: "Cancel", exact: true }).click().catch(() => {});
+        }
+      }
+
+      // (G1, round of 15 Dec 2026, first half: "suggest the type from the document's own title ... for several amounts, offer
+      // each to pick") A read demand letter is suggested as a Letter, names the other party, and offers its two amounts as
+      // choices; the one picked is saved by Confirm and shows as dollars. T1 only, after G2, so nothing read above changes.
+      if (story.id === "T1") {
+        const letter = { name: "demand-letter-g1.pdf", line: "Demand letter. To: TEST Jordan Pell. I paid $4,350 for the transmission and $150 for towing." };
+        await page.goto(`/cases/${caseId}/documents`);
+        await passNotice(page);
+        const upload = page.getByTestId("evidence-upload");
+        await upload.waitFor({ state: "visible", timeout: 90_000 });
+        await upload.locator('input[type="file"]').first().setInputFiles([{ name: letter.name, mimeType: "application/pdf", buffer: await pdfWith(letter.line) }]);
+        const uploaded = upload.locator("li", { hasText: letter.name });
+        await expect(uploaded).not.toContainText("uploading", { timeout: 120_000 }).catch(() => {});
+        const panel = page.locator('aside[aria-label^="Details for"]');
+        let offered = false;
+        for (let tries = 0; tries < 8 && !offered; tries++) {
+          await page.goto(`/cases/${caseId}/documents`);
+          await passNotice(page);
+          await page.locator("tr", { hasText: letter.name }).first().click({ timeout: 30_000 }).catch(() => {});
+          offered = await panel.getByTestId("suggested-type").waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false);
+          if (!offered) await page.waitForTimeout(10_000);
+        }
+        if (!offered) failed.push("(G1) the read demand letter's type was never suggested on the Documents tab");
+        else {
+          const typeShown = (await panel.getByTestId("suggested-type").innerText().catch(() => "")).trim();
+          const peopleShown = (await panel.getByTestId("suggested-people").innerText({ timeout: 5_000 }).catch(() => "")).trim();
+          const options = panel.getByTestId("suggested-amount-option");
+          const choices = (await options.allInnerTexts().catch(() => [] as string[])).map((text) => text.trim());
+          seen["(G1) Demand letter suggested"] = `type "${typeShown}"; people "${peopleShown || "none"}"; amounts to pick [${choices.join(", ")}]`;
+          if (!/Letter/.test(typeShown)) failed.push(`(G1) the demand letter is suggested as "${typeShown}", not a Letter`);
+          if (!/Jordan Pell/.test(peopleShown)) failed.push(`(G1) the demand letter's people do not include the other party (shows "${peopleShown}")`);
+          if (choices.length !== 2) failed.push(`(G1) the demand letter offers ${choices.length} amounts to pick, not its two`);
+          else {
+            await options.filter({ hasText: "$4,350" }).first().click();
+            await panel.getByTestId("document-confirm").click({ timeout: 10_000 }).catch(() => {});
+            const amountShown = panel.locator("dt", { hasText: /^amount$/i }).locator("xpath=following-sibling::dd[1]");
+            await expect(amountShown).toHaveText("$4,350", { timeout: 30_000 }).catch(() => {});
+            const shown = (await amountShown.innerText().catch(() => "")).trim();
+            seen["(G1) The picked amount after Confirm"] = `details "${shown}"`;
+            if (shown !== "$4,350") failed.push(`(G1) after picking $4,350 and Confirm, the details show "${shown}"`);
+          }
+          await page.screenshot({ path: `${outDir}/evidence-${story.id}-g1-letter.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
         }
       }
 
