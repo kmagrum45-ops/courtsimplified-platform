@@ -95,7 +95,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
   // One checklist item: its name, its words, its buttons, and the documents the person linked to it.
   // `partOfAbove`: an item that is part of the ground drawn just above it (F2; owner, 18 Dec 2026).
   const checklistItem = (line: ElementLine, testId: string, buttons: readonly (readonly [string, "have" | "dont" | "unsure"])[], partOfAbove = false) => (
-    <li key={line.key} data-testid={testId} data-key={line.key} className={partOfAbove ? "ml-4 border-l-2 border-[#d8e6df] pl-3 text-sm" : "text-sm"}>
+    <li key={line.key} data-testid={testId} data-key={line.key} data-element={line.elementId} className={partOfAbove ? "ml-4 border-l-2 border-[#d8e6df] pl-3 text-sm" : "text-sm"}>
       {partOfAbove ? <span data-testid="results-part-of-ground" className="block text-xs font-semibold text-[#2f7d67]">{GROUNDS_PART_OF}</span> : null}
       <span className="font-semibold text-[#16302b]">{line.name}</span>
       <span className="block text-[#24463d]">{line.text}</span>
@@ -142,7 +142,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
         </section>
       ) : null}
       {lines.length ? (
-        <section data-testid="results-checklist" className={box}>
+        <section data-testid="results-checklist" data-kind={results.claimTypeId ?? ""} data-responding={results.responding ? "yes" : "no"} className={box}>
           <h3 className="font-bold text-[#10231f]">{headings.checklist}</h3>
           {documents === null ? null : documents.length ? (
             <p data-testid="results-link-count" className="mt-1 text-sm text-[#24463d]">{RESULTS_ELEMENT_LINK_COUNT(linkedCount(lines, existing), lines.length)}</p>
