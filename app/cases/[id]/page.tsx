@@ -371,7 +371,8 @@ export default function CaseOverviewPage() {
             Nothing in your records needs sorting out right now.
           </p>
         )}
-        <CaseReviewPanel caseId={caseId} />
+        {/* The key dates the Timeline card below counts, named in what the check read (E8). */}
+        <CaseReviewPanel caseId={caseId} keyDates={keyDatesOf(record).length} />
       </section>
 
       <section aria-labelledby="sections-heading">

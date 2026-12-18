@@ -2,7 +2,7 @@
 
 ## The fact
 
-Three small fixes from the owner's round of 18 Dec 2026, group E:
+Four small fixes from the owner's round of 18 Dec 2026, group E:
 
 - **E6.** The Timeline writes every date in one form. Its counted deadlines showed "2026-12-22" and "2028-08-15"; they
   must read "Tuesday, December 22, 2026". The line "Nothing recorded yet says where the case is" goes when the step is
@@ -11,6 +11,8 @@ Three small fixes from the owner's round of 18 Dec 2026, group E:
   library text writes them as headings in capitals.
 - **E12.** Walkerton's postal code: both official pages write "N0G 2VO" (the letter O). The site shows "N0G 2V0", with a
   recorded correction beside the source text. The court-locations check allows only recorded corrections.
+- **E8.** "Check my case file" says what it read ("Checked: 5 documents, linked to 4 checklist items; 3 key dates."), not
+  only "Nothing to check right now".
 
 ## Every place
 
@@ -20,7 +22,7 @@ Three small fixes from the owner's round of 18 Dec 2026, group E:
 - `src/lib/content-library/courts/recordedCorrections.ts:18` `RECORDED_CORRECTIONS` (new): the page's text, the shown
   text, the pages and why.
 
-### Worked out (4)
+### Worked out (6)
 
 - `src/lib/content-library/courts/courtLocations.ts:42` `COURT_LOCATIONS`: address lines read through `corrected`. Every
   screen and form that names a courthouse address reads this export.
@@ -29,20 +31,31 @@ Three small fixes from the owner's round of 18 Dec 2026, group E:
 - `src/lib/content-library/glossary/termExplanations.ts:53` `phraseShown` (new): a term written in capitals shows in normal
   case, capitalised at a sentence start.
 - `app/cases/_components/CaseTimeline.tsx:337`: the no-position line shows only while no step is shown.
+- `src/lib/case-system/caseReview/caseReview.ts:91` `reviewCovered` (new): the documents and the checklist items they are
+  linked to, counted from the check's own case file. `src/lib/case-system/caseReview/runCaseReview.ts:28`: every answer
+  carries it (`covered`), returned by `app/api/case/review/route.ts:76`.
+- The key dates: `keyDatesOf` in `src/lib/case-system/caseRecord.ts`, the count the Overview's Timeline card already shows
+  (`app/cases/[id]/page.tsx:387`), passed to the panel at `app/cases/[id]/page.tsx:375`. Not worked out again in the check:
+  `test:case-file-guard` refuses a second `readCaseRecord` reader there.
 
-### Shown (3)
+### Shown (4)
 
 - Every explained term: `app/_components/TermsExplained.tsx:31` (the kind pages, page 2 and every TermsExplained screen).
 - The Timeline tab's counted deadlines: the organisation route's timeline view, drawn by the workspace.
 - The Timeline's "Your step" panel: `app/cases/_components/CaseTimeline.tsx`.
+- "Check my case file": `app/builder/_components/CaseReviewPanel.tsx:96` (what it read) and `:98` (nothing found), words from
+  `src/lib/case-system/copy/caseWords.ts:38` `reviewCoveredWords` and `:48` `REVIEW_NOTHING_FOUND`. Drawn on the Overview
+  (`app/cases/[id]/page.tsx:375`, with the key dates) and on the builder (`app/builder/page.tsx:2346`, which holds no record:
+  the line names no key dates there).
 
-**Count: 2 stored, 4 worked out, 3 shown.**
+**Count: 2 stored, 6 worked out, 4 shown.**
 
 ## Owner
 
 - Dates: `formatForPerson` in `src/lib/case-system/dates.ts`. The Timeline now calls it.
 - Term display: `phraseShown` in `termExplanations.ts`.
 - Corrections to official text: `recordedCorrections.ts`.
+- What the check read: `reviewCovered` (documents, links); key dates: `keyDatesOf`; the words: `reviewCoveredWords`.
 
 ## How searched
 
@@ -51,6 +64,9 @@ Three small fixes from the owner's round of 18 Dec 2026, group E:
 - `grep -rn "Nothing recorded yet says where the case is"`: one line, plus a comment.
 - `grep -n "displayDate"` in `timeline.ts`: three. Documents and events already used `formatForPerson`; the counted
   deadline did not.
+- `grep -rn "Nothing to check right now"`: one place, `CaseReviewPanel.tsx:88`, now the shared words. `grep -rn
+  "<CaseReviewPanel"`: two pages (the Overview and the builder). `grep -rn "keyDatesOf("`: the Overview's Timeline card and
+  `keyDateLines.ts`, the one count.
 - `grep -rn "SET-OFF\|COUNTERCLAIM"`: one library text (`claimTypes.ts:422`, unchanged: library wording is the owner's).
 
 ## Checks
@@ -58,6 +74,9 @@ Three small fixes from the owner's round of 18 Dec 2026, group E:
 - `test:court-locations`: a value off its page only through a recorded correction; every correction is on its pages;
   Walkerton shows "N0G 2V0".
 - `test:terms-explained`: E10, the capitals heading term in normal case; the button draws `phraseShown`.
+- `test:case-review`: E8, the counts (a checklist item linked twice counts once; none counts as none) and every runner answer
+  carries them. `test:case-words`: the words, singular and plural, none as none, no key dates where the page has none; the
+  panel draws the shared words. Live: the evidence spec's "(E8)" rows (the documents saved; the Timeline card's key dates).
 - `test:workspace-organisation`: a counted deadline is written by `formatForPerson`.
 
 ## Not fixed here

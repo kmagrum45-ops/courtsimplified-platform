@@ -289,6 +289,17 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
         if (story.covered.test(/“([^”]+)”/.exec(finding)?.[1] ?? "")) failed.push(`Check my case file asks for proof a saved document covers: ${finding.slice(0, 160)}`);
       }
       if (/“[^”]*\bin July\b[^”]*” -- if you can find the exact date/i.test(reviewText)) failed.push("Check my case file asks the exact date of \"in July\" with July 20, 2026 held");
+      // (E8, owner's round of 18 Dec 2026) It says what it read: "Checked: 5 documents, linked to 4 checklist items; 3 key dates."
+      // The documents counted are the ones this run saved; the key dates are the Overview's Timeline card's own count.
+      const coveredLine = flat(await review.getByTestId("case-review-covered").innerText({ timeout: 10_000 }).catch(() => ""));
+      seen["(E8) What the check read"] = coveredLine || "(no line)";
+      const coveredDocs = /^Checked: (\d+) documents?\b/.exec(coveredLine)?.[1];
+      if (!coveredLine) failed.push("(E8) Check my case file does not say what it read");
+      else if (Number(coveredDocs) !== story.docs.length) failed.push(`(E8) Check my case file says "${coveredLine}", not the ${story.docs.length} documents saved`);
+      const cardDates = /(\d+) key dates?\b/.exec(flat(await page.locator("body").innerText().catch(() => "")).replace(coveredLine, ""))?.[1];
+      const lineDates = /; (\d+) key dates?\.$/.exec(coveredLine)?.[1];
+      if (cardDates && lineDates !== cardDates) failed.push(`(E8) Check my case file counts ${lineDates ?? "no"} key dates; the Timeline card counts ${cardDates}`);
+      if (/Nothing to check right now/.test(reviewText)) failed.push("(E8) Check my case file still says \"Nothing to check right now\"");
 
       // The drafts.
       await page.goto(`/cases/${caseId}/drafts`);
