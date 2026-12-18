@@ -1,4 +1,5 @@
 import type { Side } from "@/src/lib/case-system/caseFile/side";
+import { groundsGroups } from "@/src/lib/case-system/intake/claimGrounds";
 import { sideWordOf } from "@/src/lib/case-system/caseFile/side";
 import { lawBehindThis } from "@/src/lib/case-system/retrieval/lawBehind";
 import { SourceLink } from "@/app/_components/SourceLink";
@@ -497,7 +498,17 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
           removed on 2026-10-14 (CLAUDE.md s. 2a, one copy of procedure): the
           step panel shows the starting step, its form and deadlines from the
           stage map, so the same steps were on the page twice. */}
-      {courtPoints.length > 0 && <Card title="Points the court may need clarified"><SourcedList items={courtPoints} /></Card>}
+      {courtPoints.length > 0 && (
+        <Card title="Points the court may need clarified">
+          {/* Separate grounds together under their line, then the items needed whichever ground is used (F2; claimGrounds.ts). */}
+          {groundsGroups(claimTypeContent?.claimTypeId, courtPoints, (item) => item.elementId ?? "", responding).map((group) => (
+            <div key={group.kind} data-testid={`overview-elements-${group.kind}`} className="mt-2 first:mt-0">
+              {group.line ? <p className="mb-1 text-sm font-semibold text-[#16302b]">{group.line}</p> : null}
+              <SourcedList items={group.items} />
+            </div>
+          ))}
+        </Card>
+      )}
       {commonDefences.length > 0 && <Card title="Defences that commonly come up"><p className="mb-3 text-sm leading-6 text-[#4d675f]">General information about defences that commonly arise for this type of claim -- not a prediction about what the other side will argue in this case.</p><SourcedList items={commonDefences} /></Card>}
       {showDefaultProceedings && (
         <Card title="What rule 11 provides after a defendant is noted in default">

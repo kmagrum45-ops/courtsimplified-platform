@@ -21,6 +21,7 @@ import OwnClaimCard from "../../_components/OwnClaimCard";
 import { ADD_ON_PAGE_ONE, LAW_FOR_YOU } from "../../../src/lib/case-system/copy/flowCopy";
 import { pageOneHref } from "../../../src/lib/case-system/flow/pageAddress";
 import { KIND_QUESTION } from "../../../src/lib/case-system/flow/storyAnswers";
+import { groundsGroups } from "../../../src/lib/case-system/intake/claimGrounds";
 import { recordCannotProvide, recordDepthAnswer, recordLinkedDocuments, recordUnsure, withElements, type ElementStateMap } from "../../../src/lib/case-system/intake/depth/elementStateMap";
 
 // One list of three on every checklist line: what the person will need to show and the points the person being sued may
@@ -148,7 +149,13 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
               <button type="button" data-testid="results-add-documents" onClick={() => onCaseSection("documents")} className="font-semibold underline">{RESULTS_ELEMENT_ADD_DOCUMENTS}</button>
             </p>
           )}
-          {results.elements.length ? <ul className="mt-2 space-y-3">{results.elements.map((line) => checklistItem(line, "results-element", CHECKLIST_BUTTONS))}</ul> : null}
+          {/* Separate grounds together under their line, then the items needed whichever ground is used (F2; claimGrounds.ts). */}
+          {groundsGroups(results.claimTypeId, results.elements, (line) => line.elementId, results.responding).map((group) => (
+            <div key={group.kind} data-testid={`results-elements-${group.kind}`}>
+              {group.line ? <p data-testid="results-grounds-line" className="mt-3 text-sm font-semibold text-[#16302b]">{group.line}</p> : null}
+              <ul className="mt-2 space-y-3">{group.items.map((line) => checklistItem(line, "results-element", CHECKLIST_BUTTONS))}</ul>
+            </div>
+          ))}
           {/* The points the person being sued may raise (A4): the kind's own words, each with three buttons and documents. */}
           {results.raise.length ? (
             <>

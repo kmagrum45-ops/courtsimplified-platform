@@ -10,6 +10,7 @@ import {
   remediesFor,
 } from "../../../src/lib/content-library/claimLibrary";
 import { assertApprovedUserContent } from "../../../src/lib/content-library/outputGuard";
+import { groundsGroups } from "../../../src/lib/case-system/intake/claimGrounds";
 import { courtFitClaimType, defenceFitsCourt } from "../../../src/lib/case-system/intake/courtFitSources";
 import { sourceFitsCourt } from "../../../src/lib/content-library/sourceCourt";
 import { publicSourceUrl } from "../../../src/lib/content-library/publicSourceUrl";
@@ -62,28 +63,34 @@ export default async function ClaimTypePage({ params }: { params: Promise<{ id: 
 
       <section className="mt-8">
         <h2 className="text-2xl font-bold text-[#10231f]">What someone bringing this kind of claim generally has to show</h2>
-        <ol className="mt-4 space-y-4">
-          {entry.plaintiffElements.map((element) => (
-            <li key={element.id} className="rounded-2xl border border-[#d8e6df] bg-white p-5">
-              <h3 className="font-bold text-[#10231f]">{ok(element.name, "element-name")}</h3>
-              {element.plainExplanation ? <p className="mt-2 text-sm leading-6 text-[#24463d]">{ok(element.plainExplanation, "element")}</p> : null}
-              <Source url={element.sourceUrl} />
-              {element.evidenceCategories.length > 0 ? (
-                <details className="mt-3 text-sm text-[#4d675f]">
-                  <summary className="cursor-pointer font-semibold text-[#1c473d]">Records that tend to matter</summary>
-                  <ul className="mt-2 space-y-2">
-                    {element.evidenceCategories.map((category) => (
-                      <li key={category.name}>
-                        <span className="font-semibold text-[#16302b]">{ok(category.name, "evidence")}</span>: {ok(category.why, "evidence")}
-                        <span className="block text-xs">For example: {category.examples.map((example) => ok(example, "evidence")).filter(Boolean).join("; ")}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              ) : null}
-            </li>
-          ))}
-        </ol>
+        {/* Separate grounds together under their line, then the items needed whichever ground is used (F2; claimGrounds.ts). */}
+        {groundsGroups(entry.id, entry.plaintiffElements, (element) => element.id, false).map((group, index, all) => (
+          <div key={group.kind} data-testid={`kind-elements-${group.kind}`}>
+            {group.line ? <p className="mt-4 text-sm font-semibold text-[#16302b]">{group.line}</p> : null}
+            <ol start={all.slice(0, index).reduce((count, before) => count + before.items.length, 0) + 1} className="mt-4 space-y-4">
+              {group.items.map((element) => (
+                <li key={element.id} className="rounded-2xl border border-[#d8e6df] bg-white p-5">
+                  <h3 className="font-bold text-[#10231f]">{ok(element.name, "element-name")}</h3>
+                  {element.plainExplanation ? <p className="mt-2 text-sm leading-6 text-[#24463d]">{ok(element.plainExplanation, "element")}</p> : null}
+                  <Source url={element.sourceUrl} />
+                  {element.evidenceCategories.length > 0 ? (
+                    <details className="mt-3 text-sm text-[#4d675f]">
+                      <summary className="cursor-pointer font-semibold text-[#1c473d]">Records that tend to matter</summary>
+                      <ul className="mt-2 space-y-2">
+                        {element.evidenceCategories.map((category) => (
+                          <li key={category.name}>
+                            <span className="font-semibold text-[#16302b]">{ok(category.name, "evidence")}</span>: {ok(category.why, "evidence")}
+                            <span className="block text-xs">For example: {category.examples.map((example) => ok(example, "evidence")).filter(Boolean).join("; ")}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
       </section>
 
       {entry.defendantConsiderations.length > 0 ? (

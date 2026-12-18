@@ -309,3 +309,16 @@ for word and the same point-of-view change for the rest (15 Dec 2026); none chan
 | 113 | Page 2, "What you may be able to raise", the person being sued (kind `sc-claim-roommate-or-shared-house`, point `roommate-set-off`) | name: “Money the other roommate says they are owed in return” → “Money you say you are owed in return” | https://www.ontario.ca/laws/docs/90c43_e.doc (unchanged) | ours, point of view only (the rule, decision and quotation unchanged) | approved as a point-of-view change by the owner, 15 Dec 2026 |
 | 114 | Page 2, "What you may be able to raise", the person being sued (kind `sc-claim-co-owner-dispute`, point `co-owner-set-off`) | name: “Money the other co-owner says they are owed in return” → “Money you say you are owed in return”<br>“When the other co-owner says they paid more of the mortgage, taxes or repairs at another time.” → “When you say you paid more of the mortgage, taxes or repairs at another time.” | https://www.ontario.ca/laws/docs/90c43_e.doc (unchanged) | ours, point of view only (the rule, decision and quotation unchanged) | approved as a point-of-view change by the owner, 15 Dec 2026 |
 | 115 | Page 2, "What you may be able to raise", the person being sued (kind `sc-claim-copyright-or-intellectual-property`, point `unaware-cop`) | name: “The other side says they did not know” → “That you did not know”<br>“and the other side says it did not know the use infringed copyright.” → “and you say you did not know the use infringed copyright.” | https://www.ontario.ca/laws/docs/980258_e.doc (unchanged) | ours, point of view only (the rule, decision and quotation unchanged) | approved as a point-of-view change by the owner, 15 Dec 2026 |
+
+## 18. Separate grounds on a kind's list (round of 15 Dec 2026, F2; approved by the owner, 17 Dec 2026)
+
+On the 56 kinds whose sorting a second agent checked against the sources each item cites (record:
+`docs/status/f2-grounds-check.json`; `src/lib/case-system/intake/claimGrounds.ts`), page 2's "What you will need to show",
+the kind library page and the case page's "Points the court may need clarified" show the separate grounds together under
+the first line, then the items needed whichever ground is used under the second. The person being sued sees the list as
+before. Numbered from 126: rows 116 to 120 are section 16 (F4, #868), 121 to 125 section 17 (F7, #869).
+
+| # | Where it shows | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 126 | Above a kind's separate grounds | "Each of these is a separate ground the law may give for this kind of claim; a claim can rest on one or more of them." | each item's own cited source (the check record) | ours | APPROVED (owner, 17 Dec) |
+| 127 | Above the items needed whichever ground is used | "You need these whichever ground you use." | as above | ours | APPROVED (owner, 17 Dec) |

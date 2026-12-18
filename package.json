@@ -160,6 +160,7 @@
     "test:form-explanations": "node --import tsx scripts/verification/verifyFormExplanations.ts",
     "forms:index": "node --import tsx scripts/forms/buildFormRuleIndex.ts",
     "test:glossary": "node --import tsx scripts/verification/verifyGlossary.ts",
+    "test:claim-grounds": "node --import tsx scripts/verification/verifyClaimGrounds.ts",
     "glossary:index": "node --import tsx scripts/glossary/buildGlossary.ts",
     "glossary:sources": "node --import tsx scripts/glossary/fillSources.ts",
     "glossary:check-batch": "node --import tsx scripts/glossary/checkBatch.ts",
