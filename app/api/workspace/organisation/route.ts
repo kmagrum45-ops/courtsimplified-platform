@@ -63,6 +63,7 @@ import { fileWasRead } from "@/src/lib/case-workspace/readStatus";
 import { claimNumberIn } from "@/src/lib/case-system/caseFile/claimNumber";
 import { documentLine, evidenceDocumentOfRow, evidenceRecordOf } from "@/src/lib/case-system/evidence/evidenceRecord";
 import { otherPartyOf } from "@/src/lib/case-system/caseFile/otherParty";
+import { ownPartyLines } from "@/src/lib/case-system/caseFile/storyLines";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { DOCUMENT_TYPES } from "@/src/lib/case-workspace/documentTypes";
 import { timelineStandingFor, todayInOntario } from "@/src/lib/content-library/nextStepPractical";
@@ -159,13 +160,20 @@ function suggestionFor(row: DocumentRow, text: string | null, names: readonly st
   return any ? suggestion : null;
 }
 
-/** The other party's names the case holds (otherParty.ts, the one reader), for matching in a document's text. */
+/**
+ * Both parties' names the case holds, for matching in a document's text: the other party's (otherParty.ts, the one reader)
+ * and the person's own (storyLines.ts ownPartyLines, the one builder of their lines). G1, round of 15 Dec 2026: "suggest
+ * BOTH parties named in it (the person's own name was never suggested)".
+ */
 async function caseNamesFor(req: NextRequest, user: Awaited<ReturnType<typeof getAuthenticatedUser>>, caseId: string): Promise<string[]> {
   if (!user) return [];
   try {
     // Only the parts of the record the parties are read from, never the whole record (the 57014 timeouts, below).
     const full = await getAuthenticatedOwnedCase(req, user, caseId, { masterKeys: ["intakeCheckpoint", "intakeData"] });
-    return full ? otherPartyOf(caseFileOfMaster(full.master_result, full.court_path)).names : [];
+    if (!full) return [];
+    const file = caseFileOfMaster(full.master_result, full.court_path);
+    const own = ownPartyLines(file).find((line) => line.fact === "you:name")?.value.trim();
+    return [...(own ? [own] : []), ...otherPartyOf(file).names];
   } catch {
     return [];
   }
