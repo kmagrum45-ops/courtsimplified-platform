@@ -2,7 +2,7 @@
 
 ## The fact
 
-Four small fixes from the owner's round of 18 Dec 2026, group E:
+Five small fixes from the owner's round of 18 Dec 2026, group E:
 
 - **E6.** The Timeline writes every date in one form. Its counted deadlines showed "2026-12-22" and "2028-08-15"; they
   must read "Tuesday, December 22, 2026". The line "Nothing recorded yet says where the case is" goes when the step is
@@ -13,12 +13,17 @@ Four small fixes from the owner's round of 18 Dec 2026, group E:
   recorded correction beside the source text. The court-locations check allows only recorded corrections.
 - **E8.** "Check my case file" says what it read ("Checked: 5 documents, linked to 4 checklist items; 3 key dates."), not
   only "Nothing to check right now".
+- **E11.** The reading note matches the measured time. It said "This usually takes 20 to 40 seconds, sometimes longer";
+  the last 20 readings in the live runs (T1 11, T2 9, 17 and 18 Dec) took 41.2 s at the fastest, 46.6 s at the median, 18 of
+  20 within 48.8 s, the slowest 87.4 s. It now says "This usually takes 40 to 50 seconds, sometimes up to a minute and a
+  half." (page 1's own 90-second limit).
 
 ## Every place
 
-### Stored (2)
+### Stored (3)
 
 - `src/lib/content-library/courts/courtLocations.json:5173` and `:5247`: "N0G 2VO", kept exactly as the page writes it.
+- `src/lib/case-system/copy/flowCopy.ts:379` `READING_PROGRESS.reading`: the reading note, the one copy.
 - `src/lib/content-library/courts/recordedCorrections.ts:18` `RECORDED_CORRECTIONS` (new): the page's text, the shown
   text, the pages and why.
 
@@ -38,17 +43,20 @@ Four small fixes from the owner's round of 18 Dec 2026, group E:
   (`app/cases/[id]/page.tsx:387`), passed to the panel at `app/cases/[id]/page.tsx:375`. Not worked out again in the check:
   `test:case-file-guard` refuses a second `readCaseRecord` reader there.
 
-### Shown (4)
+### Shown (6)
 
 - Every explained term: `app/_components/TermsExplained.tsx:31` (the kind pages, page 2 and every TermsExplained screen).
 - The Timeline tab's counted deadlines: the organisation route's timeline view, drawn by the workspace.
 - The Timeline's "Your step" panel: `app/cases/_components/CaseTimeline.tsx`.
+- The reading note on page 1 (`app/_components/HomeLocationGate.tsx:903`, the read-progress line) and in the step panel while
+  the story is read (`app/builder/_components/StageAnswerPanel.tsx:1927`). Its limit: `HomeLocationGate.tsx:58`
+  `READING_LIMIT_MS` (90 s, unchanged).
 - "Check my case file": `app/builder/_components/CaseReviewPanel.tsx:96` (what it read) and `:98` (nothing found), words from
   `src/lib/case-system/copy/caseWords.ts:38` `reviewCoveredWords` and `:48` `REVIEW_NOTHING_FOUND`. Drawn on the Overview
   (`app/cases/[id]/page.tsx:375`, with the key dates) and on the builder (`app/builder/page.tsx:2346`, which holds no record:
   the line names no key dates there).
 
-**Count: 2 stored, 6 worked out, 4 shown.**
+**Count: 3 stored, 6 worked out, 6 shown.**
 
 ## Owner
 
@@ -67,6 +75,8 @@ Four small fixes from the owner's round of 18 Dec 2026, group E:
 - `grep -rn "Nothing to check right now"`: one place, `CaseReviewPanel.tsx:88`, now the shared words. `grep -rn
   "<CaseReviewPanel"`: two pages (the Overview and the builder). `grep -rn "keyDatesOf("`: the Overview's Timeline card and
   `keyDateLines.ts`, the one count.
+- `grep -rn "20 to 40\|usually takes\|READING_PROGRESS"` over `app src scripts tests`: the one copy, its two screens and
+  three comments (all changed); no suite pinned the old words.
 - `grep -rn "SET-OFF\|COUNTERCLAIM"`: one library text (`claimTypes.ts:422`, unchanged: library wording is the owner's).
 
 ## Checks
@@ -74,6 +84,7 @@ Four small fixes from the owner's round of 18 Dec 2026, group E:
 - `test:court-locations`: a value off its page only through a recorded correction; every correction is on its pages;
   Walkerton shows "N0G 2V0".
 - `test:terms-explained`: E10, the capitals heading term in normal case; the button draws `phraseShown`.
+- `test:usual-wait-agrees`: E11, the note's longest time is page 1's own limit, and its usual range ends before it.
 - `test:case-review`: E8, the counts (a checklist item linked twice counts once; none counts as none) and every runner answer
   carries them. `test:case-words`: the words, singular and plural, none as none, no key dates where the page has none; the
   panel draws the shared words. Live: the evidence spec's "(E8)" rows (the documents saved; the Timeline card's key dates).

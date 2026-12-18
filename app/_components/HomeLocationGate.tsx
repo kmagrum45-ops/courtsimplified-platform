@@ -54,7 +54,7 @@ import { IMMEDIATE_DANGER_MESSAGE } from "../../src/lib/content-library/crisisMe
 import { loadNoticeStatus, noticeOutstandingNow, useNoticeOutstanding } from "./noticeStatus";
 import { notSwitchedOff } from "../../src/lib/case-system/policy/switches";
 
-/** The longest the person waits for the AI reading before the questions open from the story (item 2; usually 20 to 40 s, READING_PROGRESS). */
+/** The longest the person waits for the AI reading before the questions open from the story (item 2; usually 40 to 50 s, READING_PROGRESS; the note's "up to a minute and a half" is this limit). */
 const READING_LIMIT_MS = 90_000;
 
 const pathLabels: Record<BuilderDraftCourtPath, string> = {
