@@ -12,6 +12,7 @@ import { caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { stepOfficeOf } from "@/src/lib/case-system/caseFile/courtCity";
 import OwnClaimCard from "../../../_components/OwnClaimCard";
 import { casePracticalOf } from "../../_components/casePractical";
+import TermsExplained from "@/app/_components/TermsExplained";
 
 /**
  * Forms: first the forms the user's own next step names (so the Defence a
@@ -40,7 +41,7 @@ export default function CaseFormsSection() {
     const again = (form: (typeof forms)[number]) => { const key = `${form.court}-${form.number}`; const seen = ahead && listed.has(key); if (ahead) listed.add(key); return seen; };
     return (
       <li key={id} data-testid="forms-step" data-step={id} className="rounded-2xl border border-[#e3ede8] p-4">
-        <p className="font-semibold text-[#16302b]">{stepTitleOf(id)}</p>
+        <p className="font-semibold text-[#16302b]"><TermsExplained text={stepTitleOf(id)} court={courtPath} /></p>
         {/* Another step's forms: data-other-step, never data-fact, so the agreement check reads only the person's own step. */}
         {forms.length
           ? <ul className="mt-1 space-y-1 text-sm leading-6 text-[#16302b]">{forms.map((form) => again(form)
@@ -71,14 +72,14 @@ export default function CaseFormsSection() {
           {practical && (practical.forms.length > 0 || practical.afterNotice.length > 0) ? null : (
             <div data-testid="forms-step-now" className="rounded-2xl border-2 border-[#2f7d67] p-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-[#2f7d67]">{FORMS_STEPS.current}</p>
-              <p className="font-semibold text-[#16302b]">{currentTitle}</p>
+              <p className="font-semibold text-[#16302b]"><TermsExplained text={currentTitle} court={courtPath} /></p>
               <p className="mt-1 text-sm text-[#4d675f]">{FORMS_STEPS.noForm}</p>
             </div>
           )}
       {practical && (practical.forms.length > 0 || practical.afterNotice.length > 0) && courtPath ? (
         <section data-testid="forms-for-next-step" className="rounded-2xl border-2 border-[#2f7d67] p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-[#2f7d67]">{FORMS_STEPS.current}</p>
-          <h3 className="font-semibold text-[#16302b]">{currentTitle}</h3>
+          <h3 className="font-semibold text-[#16302b]"><TermsExplained text={currentTitle} court={courtPath} /></h3>
           <p className="mt-1 text-sm text-[#4f685f]">
             What your next step takes: the form, the fee, where to file it and how to serve it.{" "}
             <Link href={`/cases/${encodeURIComponent(caseRecord.id)}`} className="font-semibold text-[#2f7d67] underline">

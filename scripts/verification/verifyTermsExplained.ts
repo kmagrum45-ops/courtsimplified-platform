@@ -21,7 +21,7 @@ import { readFileSync } from "node:fs";
 import { termExplanationsJson, TERM_EXPLANATIONS_FILE } from "../content/buildTermExplanations";
 import { EXPLAINED_TERMS, termsIn, courtOfSource, type TermExplanation } from "../../src/lib/content-library/glossary/termExplanations";
 import { GLOSSARY } from "../../src/lib/content-library/glossary/glossary";
-import { ALL_STAGES } from "../../src/lib/case-system/stage-map/stageMap";
+import { ALL_STAGES, pathwayOf } from "../../src/lib/case-system/stage-map/stageMap";
 
 let failures = 0;
 function check(name: string, ok: boolean, detail?: string): void {
@@ -114,7 +114,24 @@ const POINTS: [string, RegExp][] = [
   ["app/forms/guide/FormGuideList.tsx", /<TermsExplained text=\{item\.summary\} court=\{court\} \/>/],
   ["app/forms/guide/FormGuideList.tsx", /<TermsExplained text=\{rule\.quote\} court=\{court\} quoted \/>/],
   ["app/forms/FormsWorkspace.tsx", /<TermsExplained text=\{explained\} court=\{form\.court_type\} \/>/],
+  // Phase 2: page 2's lines and the step titles.
+  ["app/builder/_flow/ResultsBlocks.tsx", /<TermsExplained text=\{line\.says\} court=\{RESULTS_COURT\} \/>/],
+  ["app/builder/_flow/ResultsBlocks.tsx", /<TermsExplained text=\{line\.name \|\| line\.text\} court=\{RESULTS_COURT\} \/>/],
+  ["app/builder/_components/StageAnswerPanel.tsx", /<TermsExplained\s+text=\{\(result\?\.outcome === "rendered" && result\.nextStep \? stepTitleFor/],
+  ["app/cases/[id]/forms/page.tsx", /<TermsExplained text=\{stepTitleOf\(id\)\} court=\{courtPath\} \/>/],
+  ["app/cases/[id]/forms/page.tsx", /<TermsExplained text=\{currentTitle\} court=\{courtPath\} \/>/],
+  ["app/cases/_components/CaseTimeline.tsx", /<TermsExplained text=\{stepTitle\} court=\{court\} \/>/],
+  ["app/cases/[id]/timeline/page.tsx", /court=\{courtPath\}/],
+  ["app/builder/_components/IntelligenceOverviewPanel.tsx", /label === "Current stage" \? <TermsExplained text=\{value\} court=\{analysis\.courtPath\} \/>/],
+  ["app/cases/_components/CaseFilePanel.tsx", /fact === "stage" && !printed \? <TermsExplained text=\{asLine\(shownValue\(fact, file, stageLine\)\)\} court=\{court\} \/>/],
 ];
+// Page 2 draws no line's text outside TermsExplained (phase 2).
+check("page 2 draws every line's text through TermsExplained", !/>\{line\.(?:text|says)\}</.test(read("app/builder/_flow/ResultsBlocks.tsx")) && !/\{line\.name \|\| line\.text\}</.test(read("app/builder/_flow/ResultsBlocks.tsx")));
+// Every step title holding a term is found (the titles change; the property: the check sees them).
+{
+  const titled = ALL_STAGES.filter((stage) => explained(stage.title, pathwayOf(stage)).length > 0);
+  check(`step titles holding a term are explained in their own court (${titled.length})`, titled.length > 0 && titled.every((stage) => joined(stage.title, pathwayOf(stage)) === stage.title));
+}
 for (const [file, pattern] of POINTS) check(`${file} draws ${pattern.source.match(/text=\\\{([^\\]+)/)?.[1] ?? "its text"} through TermsExplained`, pattern.test(read(file)));
 for (const file of ["app/_components/NextStepPractical.tsx", "app/builder/_components/StageAnswerPanel.tsx", "app/forms/guide/FormGuideList.tsx"]) {
   check(`${file} shows no rule quote outside TermsExplained`, !/(?<!You wrote: )(?:“|&ldquo;)\{[\w.]+\.quote\}/.test(read(file)));

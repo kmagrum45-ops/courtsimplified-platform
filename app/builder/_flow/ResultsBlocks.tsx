@@ -22,6 +22,9 @@ import { ADD_ON_PAGE_ONE, LAW_FOR_YOU } from "../../../src/lib/case-system/copy/
 import { pageOneHref } from "../../../src/lib/case-system/flow/pageAddress";
 import { KIND_QUESTION } from "../../../src/lib/case-system/flow/storyAnswers";
 import { recordCannotProvide, recordDepthAnswer, recordLinkedDocuments, recordUnsure, withElements, type ElementStateMap } from "../../../src/lib/case-system/intake/depth/elementStateMap";
+import TermsExplained from "@/app/_components/TermsExplained";
+// Page 2's lines are the Small Claims results (scResults builds Small Claims kinds only): its terms are explained in that court's words (F7).
+const RESULTS_COURT = "small-claims";
 
 // One list of three on every checklist line: what the person will need to show and the points the person being sued may
 // raise alike (round of 15 Dec 2026, A4 for the points; E10: "What you will need to show" gets RESULTS_ELEMENT_UNSURE too).
@@ -94,7 +97,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
   const checklistItem = (line: ElementLine, testId: string, buttons: readonly (readonly [string, "have" | "dont" | "unsure"])[]) => (
     <li key={line.key} data-testid={testId} data-key={line.key} className="text-sm">
       <span className="font-semibold text-[#16302b]">{line.name}</span>
-      <span className="block text-[#24463d]">{line.text}</span>
+      <span className="block text-[#24463d]"><TermsExplained text={line.text} court={RESULTS_COURT} /></span>
       <span className="mt-2 flex flex-wrap gap-2" role="group" aria-label={line.name}>
         {buttons.map(([words, value]) => (
           <button key={value} type="button" data-testid={`results-element-${value}`} aria-pressed={shownRecorded(line) === value} onClick={() => record_(line.elementId, value)}
@@ -122,7 +125,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
       {results.leading.map((line) => (
         <section key={line.key} data-testid="results-leading" data-key={line.key} className={box}>
           <h3 className="font-bold text-[#10231f]">{line.name}</h3>
-          <p className="mt-1 text-sm text-[#24463d]">{line.text}</p>
+          <p className="mt-1 text-sm text-[#24463d]"><TermsExplained text={line.text} court={RESULTS_COURT} /></p>
         </section>
       ))}
       {/* The own claim's card (one card, drawn the same on the case page and the Forms page: app/_components/OwnClaimCard.tsx). */}
@@ -132,7 +135,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
           <h3 className="font-bold text-[#10231f]">{headings.deadlines}</h3>
           <ul className="mt-2 space-y-2">
             {results.deadlines.map((line) => (
-              <li key={line.key} data-testid="results-deadline" data-key={line.key} className="text-sm text-[#16302b]">{line.name || line.text}</li>
+              <li key={line.key} data-testid="results-deadline" data-key={line.key} className="text-sm text-[#16302b]"><TermsExplained text={line.name || line.text} court={RESULTS_COURT} /></li>
             ))}
           </ul>
         </section>
@@ -169,7 +172,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
               {advice.kept.map((line) => (
                 <li key={line.id} data-testid="results-advice-line" data-id={line.id} className="text-sm">
                   <span className="font-semibold text-[#16302b]">{line.title}</span>
-                  <span className="block text-[#24463d]">{line.says}</span>
+                  <span className="block text-[#24463d]"><TermsExplained text={line.says} court={RESULTS_COURT} /></span>
                   <span className="block text-xs text-[#4d675f]">
                     {LAW_FOR_YOU.source}{" "}
                     <a href={line.url} target="_blank" rel="noreferrer" className="underline">{line.sourceName}, {line.pinpoint}</a>
@@ -193,7 +196,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
                 {results.considerations.map((line) => (
                   <li key={line.key} data-testid="results-consideration" data-key={line.key} className="text-sm">
                     <span className="font-semibold text-[#16302b]">{line.name}</span>
-                    <span className="block text-[#24463d]">{line.text}</span>
+                    <span className="block text-[#24463d]"><TermsExplained text={line.text} court={RESULTS_COURT} /></span>
                   </li>
                 ))}
               </ul>
@@ -203,7 +206,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
             <>
               <h4 className="mt-3 text-sm font-semibold text-[#16302b]">{headings.notes}</h4>
               <ul className="mt-1 space-y-2">
-                {results.notes.map((line) => <li key={line.key} data-testid="results-note" data-key={line.key} className="text-sm text-[#24463d]">{line.text}</li>)}
+                {results.notes.map((line) => <li key={line.key} data-testid="results-note" data-key={line.key} className="text-sm text-[#24463d]"><TermsExplained text={line.text} court={RESULTS_COURT} /></li>)}
               </ul>
             </>
           ) : null}

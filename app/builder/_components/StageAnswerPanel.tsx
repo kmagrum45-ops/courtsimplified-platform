@@ -1948,9 +1948,10 @@ export default function StageAnswerPanel({
           <span className="font-semibold">{stageId === suggested && stageId !== savedStep && stageId !== chosenHere && !fromOwnAnswers ? "Suggested step: " : "Your step: "}</span>
           {/* Fitted to the one notice the person's words keep (walkthrough run
               38500825561, SW), else the step's own question. */}
-          {(result?.outcome === "rendered" && result.nextStep ? stepTitleFor(result.nextStep, userWords, city) : null) ??
-            options.find((option) => option.id === stageId)?.label ??
-            ""}{" "}
+          <TermsExplained
+            text={(result?.outcome === "rendered" && result.nextStep ? stepTitleFor(result.nextStep, userWords, city) : null) ?? options.find((option) => option.id === stageId)?.label ?? ""}
+            court={courtPath}
+          />{" "}
           {stageId === suggested && stageId !== savedStep && stageId !== chosenHere && !fromOwnAnswers ? (
             <UseSuggestion
               offer={{ key: `step:${stageId}`, fact: "stage" }}
