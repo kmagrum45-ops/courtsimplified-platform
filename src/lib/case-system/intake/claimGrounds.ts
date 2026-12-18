@@ -3,8 +3,9 @@
  * separate grounds (any one may support the claim), the list shows the grounds together under
  * GROUNDS_LINE and the items needed whichever ground is used under GROUNDS_NEED_LINE; every other item follows, as before.
  *
- *   which kinds  ONLY the 56 kinds whose sorting a second agent checked against the sources each item cites (17 Dec
- *                2026); the doubtful and unconfirmed kinds are not listed and get no line until cleared (owner). A kind
+ *   which kinds  ONLY the kinds (56; 55 while door-to-door is held) whose sorting a second agent checked against the sources each item cites (17 Dec
+ *                2026); the doubtful and unconfirmed kinds are not listed and get no line until cleared (owner). Door-to-door
+ *                is held out (owner, 18 Dec 2026) until its split "made at the door" item is approved. A kind
  *                not listed here, or a list where fewer than two of its grounds show, is drawn exactly as before.
  *   the side     the lines speak to the person bringing the claim ("You need these whichever ground you use."), so the
  *                person being sued sees the list as before.
@@ -30,7 +31,6 @@ export const CLAIM_GROUNDS: Readonly<Record<string, { grounds: readonly string[]
   "sc-claim-damage-caused-by-a-dog": { grounds: ["attack-on-a-domestic-animal-dg","other-damage-by-a-dog-at-large-dg"], needed: ["amount-dg"] },
   "sc-claim-damage-to-a-parked-vehicle": { grounds: ["occupier-duty-pv","valet-or-business-care-pv"], needed: ["caused-the-damage-pv","amount-pv"] },
   "sc-claim-daycare-or-camp-fees": { grounds: ["written-agreement-dcf","never-started-or-refund-dcf"], needed: ["enrolment-agreement-dcf","amount-dcf"] },
-  "sc-claim-door-to-door-sale": { grounds: ["cancelled-in-time-d2d","prohibited-at-the-door-d2d"], needed: ["direct-agreement-d2d"], partOf: {"refund-after-cancelling-d2d": "cancelled-in-time-d2d"} },
   "sc-claim-driving-school": { grounds: ["lessons-quality-drv","lessons-not-started-drv","licence-misrepresented-drv"], needed: ["amount-drv"] },
   "sc-claim-elder-financial-abuse": { grounds: ["transfer-without-payment-elder","attorney-duties-elder","unjust-enrichment-elder"], needed: ["amount-elder"] },
   "sc-claim-food-poisoning": { grounds: ["duty-and-breach-scfood","sale-of-goods-scfood"], needed: ["illness-and-cause-scfood"] },
@@ -52,12 +52,12 @@ export const CLAIM_GROUNDS: Readonly<Record<string, { grounds: readonly string[]
   "sc-claim-landlord-against-former-tenant": { grounds: ["rent-lawfully-required-not-paid","undue-damage-wilful-or-negligent"], needed: [] },
   "sc-claim-livestock-or-animals-at-large": { grounds: ["animal-at-large-did-damage-la","outside-a-municipality-la"], needed: ["amount-la"] },
   "sc-claim-marketplace-private-sale": { grounds: ["description-and-title-mps","not-delivered-mps"], needed: ["contract-of-sale-mps","amount-mps"] },
-  "sc-claim-mobile-home-park": { grounds: ["park-landlord-responsibilities","park-charges-limited"], needed: [] },
+  "sc-claim-mobile-home-park": { grounds: ["park-landlord-responsibilities","park-charges-limited"], needed: ["rented-site-is-a-rental-unit"] },
   "sc-claim-moving-company-damage-or-loss": { grounds: ["service-quality-mcd","goods-held-for-more-money-mcd"], needed: ["agreement-for-the-move-mcd","amount-mcd"] },
   "sc-claim-partnership-or-joint-venture-breakup": { grounds: ["duties-partner","money-kept-partner"], needed: ["agreement-partner"], partOf: {"partnership-existed-partner": "duties-partner"} },
   "sc-claim-private-career-college-refund": { grounds: ["refund-policy-pcc","two-day-rescission-pcc"], needed: ["career-college-contract-pcc","amount-pcc"] },
   "sc-claim-real-estate-deposit-dispute": { grounds: ["condo-rescission-red","relief-from-forfeiture-red"], needed: ["agreement-and-deposit-red","amount-red"] },
-  "sc-claim-rooming-or-boarding-house": { grounds: ["rooming-house-landlord-obligations","rooming-house-money-collected"], needed: [] },
+  "sc-claim-rooming-or-boarding-house": { grounds: ["rooming-house-landlord-obligations","rooming-house-money-collected"], needed: ["room-is-a-rental-unit"] },
   "sc-claim-short-term-rental-guest-damage": { grounds: ["booking-terms-sr","guest-care-sr"], needed: ["guest-caused-damage-sr","amount-sr"] },
   "sc-claim-sick-or-misrepresented-pet": { grounds: ["matched-description-pet","quality-and-fitness-pet","false-representation-pet"], needed: ["amount-pet"] },
   "sc-claim-snow-plow-or-municipal-works-damage": { grounds: ["public-authority-care-mw","highway-repair-mw"], needed: ["caused-damage-mw","amount-mw"] },

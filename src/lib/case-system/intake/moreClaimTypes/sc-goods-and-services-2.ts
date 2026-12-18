@@ -1114,7 +1114,8 @@ export const TYPES_SC_GOODS_AND_SERVICES_2: ClaimType[] = [
           "as to the quality or fitness for any particular purpose of goods supplied under a contract " +
           "of sale, except as that section lists; the implied condition of merchantable quality in " +
           "para. 2 applies where goods are bought by description from a seller who deals in goods of " +
-          "that description.",
+          "that description. " +
+          SGA_DAMAGES,
         sourceUrl: SGA,
         verifiedAt: VERIFIED,
         consolidationPeriod: SGA_CONSOLIDATION,
@@ -1157,12 +1158,10 @@ export const TYPES_SC_GOODS_AND_SERVICES_2: ClaimType[] = [
         name: "The amount claimed and how it is calculated",
         plainExplanation:
           AMOUNT +
-          SGA_DAMAGES +
-          " This part of the checklist is about the price paid, what the item is actually worth or " +
+          "This part of the checklist is about the price paid, what the item is actually worth or " +
           "costs to fix, and the documents those figures come from.",
         sourceUrl: SC_GUIDE,
         verifiedAt: VERIFIED,
-        alsoCites: [{ sourceUrl: SGA, pinpoint: "Sale of Goods Act, s. 51(1)-(3)" }],
         evidenceCategories: [
           {
             name: "Value and repair costs",

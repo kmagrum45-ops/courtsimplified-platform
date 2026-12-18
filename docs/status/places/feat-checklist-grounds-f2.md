@@ -6,10 +6,23 @@ Which of a kind's items are separate grounds (any one may support the claim) and
 used, shown with two lines (site owner, 17 Dec 2026, F2 approved): above the grounds, "Each of these is a separate
 ground the law may give for this kind of claim; a claim can rest on one or more of them."; above the items always
 needed, "You need these whichever ground you use." ONLY on kinds whose sorting passed the second agent's check against
-their sources (56 kinds); the doubtful and unconfirmed kinds get no line. Small Claims and Civil kinds; Family kinds
+their sources (56 kinds; 55 while door-to-door is held, below); the doubtful and unconfirmed kinds get no line. Small Claims and Civil kinds; Family kinds
 have no sorting. Owner, 18 Dec 2026: an item that is part of one ground's test sits right after that ground, marked "Part
 of the ground above" (7 items, found by a second check of all 82 items that are not grounds); every other item shows last
 under "Other points that may come up"; the person being sued sees no lines.
+
+Owner, 18 Dec 2026 (second round): the rooming-house and mobile-home "rental unit" items move under "You need these"
+(they apply to both grounds); the door-to-door "The agreement was made at the door" is to be split (owner's correction, 18 Dec 2026): "a direct
+agreement" applies to both grounds and goes under "You need these", the $50 threshold (s. 41 (1); O. Reg. 17/05, s. 34)
+stays with the cancellation ground; the two parts are drafted for approval and nothing is shown until then, so the
+door-to-door kind is held out of the grouping (drawn as on main; `docs/status/f2-grounds-check.json` "heldByOwner"); on the used item bought
+privately, the amount item stays under "You need these" with the Small Claims guide's wording and its Sale of Goods Act
+s. 51 sentences move into the description-and-title ground. Each kept in the record (`docs/status/f2-parts-check.json`,
+"owner"). The s. 51 move changes two items' explanation text, stored once in
+`src/lib/case-system/intake/moreClaimTypes/sc-goods-and-services-2.ts` (amount-mps, description-and-title-mps) with its
+verification record (`docs/sources/catalogue-verification/sc-goods-and-services-2.json`, quotes moved, fingerprints
+restamped); every screen and AI fact list that shows an item's explanation reads it from there (the lists below, and the
+AI source pack `groundedCognition.ts`).
 
 ## Every place
 
