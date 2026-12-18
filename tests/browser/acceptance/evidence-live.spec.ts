@@ -94,11 +94,14 @@ type Story = {
   ownClaimAgainst?: { name: string; phone: string; email: string };
   /** (owner, 16 Dec 2026) The one suing her, as the story names them: the Parties step's other side, never the someone else. */
   suedBy?: string;
+  /** (G1) The other party as page 1 holds it (sections.home.otherParty): the document suggestions name only the names a case
+   *  holds (documentSuggestions.ts), so the demand letter's "TEST Jordan Pell" is suggested only once the case holds him. */
+  otherParty?: string;
 };
 
 const STORIES: Story[] = [
   {
-    id: "T1", side: "suing", city: "Ottawa", step: "plaintiff:claim-drafted-not-filed",
+    id: "T1", side: "suing", city: "Ottawa", step: "plaintiff:claim-drafted-not-filed", otherParty: "TEST Jordan Pell",
     story: "I bought a used 2017 Honda Civic from a guy named TEST Jordan Pell on August 15 2026 for $9,800. His online ad and the bill of sale both said it was never in an accident and the transmission was fine. In early September the transmission died and I had it towed. The mechanic replaced the transmission for $4,350 on September 9. I want my $4,500.",
     docs: [
       { name: "TEST-A3-bill-of-sale.pdf", line: "TEST bill of sale, 2017 Honda Civic, $9,800, August 15, 2026, never in an accident.", type: "contract-agreement", label: "Bill of sale", date: "2026-08-15" },
@@ -185,7 +188,9 @@ for (const story of STORIES) {
         // (B2) Page 1's questions open once the person has pressed Continue on their story (HomeLocationGate.tsx, the saved
         // `home.continuedWith`): without it the claim-number question was never drawn (runs 49699806118, 49699810366).
         // Stand-in: written here as Continue writes it; the journeys run presses the real Continue.
-        ...(story.claimPaper ? { home: { continuedWith: story.story } } : {}),
+        // (G1) And the other party, as page 1's answer saves it (caseFile.ts reads home.otherParty). Stand-in: seeded, not typed;
+        // the journeys run types it on page 1 (batch live run 50321091758: unseeded, the case held no other party, so none was named).
+        ...(story.claimPaper || story.otherParty ? { home: { ...(story.claimPaper ? { continuedWith: story.story } : {}), ...(story.otherParty ? { otherParty: story.otherParty } : {}) } } : {}),
         // (B6) Her own claim was answered on page 1 on an earlier visit: page 1 keeps that list with the case (flow.pageOneAnswered below,
         // CaseQuestions.tsx), so the question shows again with its answer and Stoneline's boxes under it. Without it, an answered
         // question is not listed and the boxes never show (live runs 49726879182 and 49726882124). Stand-in: the earlier answer
