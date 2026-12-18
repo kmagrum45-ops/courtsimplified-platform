@@ -76,6 +76,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextStepCard } from "../../app/builder/_components/StageAnswerPanel";
 import { LIMITATION_ADMISSION_RESTARTS_CLOCK } from "../../src/lib/case-system/stage-map/civilStages";
+import { limitationSentencesFor, NO_READER } from "../../src/lib/case-system/stage-map/limitationSentences";
+// The admission sentences as a person with no bankruptcy in their story reads them (F4: the route chooses them).
+const ADMISSION_AS_READ = limitationSentencesFor(LIMITATION_ADMISSION_RESTARTS_CLOCK.trim(), NO_READER);
 
 // Renderer contract; actual HTTP confirmation/ownership is checked by test:intake-guidance-gate.
 import { createStageAnswerPost } from "../../app/api/case/stage-answer/route";
@@ -170,7 +173,7 @@ async function main() {
     const body = await ask(stage.id, stage.pathway ?? "small-claims", { "case-date-act-or-omission": "2023-12-31" }, { municipality: "Toronto" });
     const props = body as unknown as Pick<Parameters<typeof NextStepCard>[0], "answer" | "summary"> & { nextStep: Parameters<typeof NextStepCard>[0]["summary"] };
     const summary = props.nextStep;
-    check(`${stage.id}: the route retains the admission qualifier`, Boolean(summary && [...summary.deadlines, ...summary.periods].some((item) => item.qualifier?.includes(LIMITATION_ADMISSION_RESTARTS_CLOCK.trim()))));
+    check(`${stage.id}: the route retains the admission qualifier`, Boolean(summary && [...summary.deadlines, ...summary.periods].some((item) => item.qualifier?.includes(ADMISSION_AS_READ))));
     if (!summary || !props.answer) continue;
     const markup = renderToStaticMarkup(createElement(NextStepCard, {
       summary, answer: props.answer, court: stage.pathway ?? "small-claims", stepId: stage.id,
@@ -178,7 +181,7 @@ async function main() {
     }));
     const alerts = markup.match(/<div[^>]*data-testid="next-step-passed-bar"[\s\S]*?<\/div>\s*<\/div>/g) ?? [];
     check(`${stage.id}: the passed warning itself renders the full qualifier and admission source`, alerts.some((alert) =>
-      alert.includes("next-step-passed-qualifier") && alert.includes(LIMITATION_ADMISSION_RESTARTS_CLOCK.trim()) && alert.includes("s. 13 (1)")));
+      alert.includes("next-step-passed-qualifier") && alert.includes(ADMISSION_AS_READ) && alert.includes("s. 13 (1)")));
   }
   // A served civil defendant: the counted date is on the card.
   const served = await ask("civil:defendant:served-defence-period-running", "civil", {

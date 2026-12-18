@@ -66,11 +66,9 @@ import type { RuleCitation } from "./citations";
 import * as C from "./citations";
 import {
   CIVIL_STAGES,
+  LIMITATION_ACKNOWLEDGMENT_RULES,
   LIMITATION_ADMISSION_RESTARTS_CLOCK,
-  S_LIM_13_1_ACKNOWLEDGMENT,
-  S_LIM_13_9_BEFORE_EXPIRY,
-  S_LIM_13_10_WRITING,
-  S_LIM_13_11_PART_PAYMENT,
+  SC_LIMITATION_LEAD,
 } from "./civilStages";
 import { FAMILY_STAGES } from "./familyStages";
 
@@ -389,7 +387,7 @@ const BEFORE_FILING: CaseStage[] = [
          * civilStages.ts's own basicLimitation(id, true).
          */
         qualifier:
-          "This applies unless the Limitations Act, 2002 provides otherwise. For example, a claim based on a sexual assault has no limitation period." +
+          SC_LIMITATION_LEAD +
           LIMITATION_ADMISSION_RESTARTS_CLOCK,
         countFrom: "the day the claim was discovered",
         countFromEvent: "claim-discovered",
@@ -401,10 +399,7 @@ const BEFORE_FILING: CaseStage[] = [
         exceptions: [
           C.S_LIMITATIONS_5_DISCOVERY,
           C.S_LIMITATIONS_16_NONE,
-          S_LIM_13_1_ACKNOWLEDGMENT,
-          S_LIM_13_9_BEFORE_EXPIRY,
-          S_LIM_13_10_WRITING,
-          S_LIM_13_11_PART_PAYMENT,
+          ...LIMITATION_ACKNOWLEDGMENT_RULES,
         ],
       },
     ],
@@ -483,7 +478,7 @@ const BEFORE_FILING: CaseStage[] = [
          * civilStages.ts's own basicLimitation(id, true).
          */
         qualifier:
-          "This applies unless the Limitations Act, 2002 provides otherwise. For example, a claim based on a sexual assault has no limitation period." +
+          SC_LIMITATION_LEAD +
           LIMITATION_ADMISSION_RESTARTS_CLOCK,
         countFrom: "the day the claim was discovered",
         countFromEvent: "claim-discovered",
@@ -495,10 +490,7 @@ const BEFORE_FILING: CaseStage[] = [
         exceptions: [
           C.S_LIMITATIONS_5_DISCOVERY,
           C.S_LIMITATIONS_16_NONE,
-          S_LIM_13_1_ACKNOWLEDGMENT,
-          S_LIM_13_9_BEFORE_EXPIRY,
-          S_LIM_13_10_WRITING,
-          S_LIM_13_11_PART_PAYMENT,
+          ...LIMITATION_ACKNOWLEDGMENT_RULES,
         ],
       },
     ],
@@ -558,7 +550,7 @@ const BEFORE_FILING: CaseStage[] = [
          * civilStages.ts's own basicLimitation(id, true).
          */
         qualifier:
-          "This applies unless the Limitations Act, 2002 provides otherwise. For example, a claim based on a sexual assault has no limitation period." +
+          SC_LIMITATION_LEAD +
           LIMITATION_ADMISSION_RESTARTS_CLOCK,
         countFrom: "the day the claim was discovered",
         countFromEvent: "claim-discovered",
@@ -570,10 +562,7 @@ const BEFORE_FILING: CaseStage[] = [
         exceptions: [
           C.S_LIMITATIONS_5_DISCOVERY,
           C.S_LIMITATIONS_16_NONE,
-          S_LIM_13_1_ACKNOWLEDGMENT,
-          S_LIM_13_9_BEFORE_EXPIRY,
-          S_LIM_13_10_WRITING,
-          S_LIM_13_11_PART_PAYMENT,
+          ...LIMITATION_ACKNOWLEDGMENT_RULES,
         ],
       },
     ],
@@ -653,7 +642,7 @@ const BEFORE_FILING: CaseStage[] = [
          * civilStages.ts's own basicLimitation(id, true).
          */
         qualifier:
-          "This applies unless the Limitations Act, 2002 provides otherwise. For example, a claim based on a sexual assault has no limitation period." +
+          SC_LIMITATION_LEAD +
           LIMITATION_ADMISSION_RESTARTS_CLOCK,
         countFrom: "the day the claim was discovered",
         countFromEvent: "claim-discovered",
@@ -665,10 +654,7 @@ const BEFORE_FILING: CaseStage[] = [
         exceptions: [
           C.S_LIMITATIONS_5_DISCOVERY,
           C.S_LIMITATIONS_16_NONE,
-          S_LIM_13_1_ACKNOWLEDGMENT,
-          S_LIM_13_9_BEFORE_EXPIRY,
-          S_LIM_13_10_WRITING,
-          S_LIM_13_11_PART_PAYMENT,
+          ...LIMITATION_ACKNOWLEDGMENT_RULES,
         ],
       },
     ],
@@ -753,7 +739,7 @@ const BEFORE_FILING: CaseStage[] = [
          * civilStages.ts's own basicLimitation(id, true).
          */
         qualifier:
-          "This applies unless the Limitations Act, 2002 provides otherwise. For example, a claim based on a sexual assault has no limitation period." +
+          SC_LIMITATION_LEAD +
           LIMITATION_ADMISSION_RESTARTS_CLOCK,
         countFrom: "the day the claim was discovered",
         countFromEvent: "claim-discovered",
@@ -765,10 +751,7 @@ const BEFORE_FILING: CaseStage[] = [
         exceptions: [
           C.S_LIMITATIONS_5_DISCOVERY,
           C.S_LIMITATIONS_16_NONE,
-          S_LIM_13_1_ACKNOWLEDGMENT,
-          S_LIM_13_9_BEFORE_EXPIRY,
-          S_LIM_13_10_WRITING,
-          S_LIM_13_11_PART_PAYMENT,
+          ...LIMITATION_ACKNOWLEDGMENT_RULES,
         ],
       },
     ],
@@ -922,7 +905,7 @@ const PLAINTIFF: CaseStage[] = [
          * civilStages.ts's own basicLimitation(id, true).
          */
         qualifier:
-          "This applies unless the Limitations Act, 2002 provides otherwise. For example, a claim based on a sexual assault has no limitation period." +
+          SC_LIMITATION_LEAD +
           LIMITATION_ADMISSION_RESTARTS_CLOCK,
         countFrom: "the day the claim was discovered",
         countFromEvent: "claim-discovered",
@@ -934,10 +917,7 @@ const PLAINTIFF: CaseStage[] = [
         exceptions: [
           C.S_LIMITATIONS_5_DISCOVERY,
           C.S_LIMITATIONS_16_NONE,
-          S_LIM_13_1_ACKNOWLEDGMENT,
-          S_LIM_13_9_BEFORE_EXPIRY,
-          S_LIM_13_10_WRITING,
-          S_LIM_13_11_PART_PAYMENT,
+          ...LIMITATION_ACKNOWLEDGMENT_RULES,
         ],
       },
     ],

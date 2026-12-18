@@ -121,29 +121,46 @@ export function narrowed(pinpoint: string, raw: string, quote: string): string {
   return `${prefix}${section} (${opener[2]})`;
 }
 
-/** "r. 10.01 (3)" and "r. 10.01 (1)-(3)" name the same rule for the list: keep the one the answer already cites. */
+/** The section a pinpoint is in: "s. 13 (8)" -> "s. 13". */
 const ruleOf = (pinpoint: string) => pinpoint.replace(/\s*\(.*$/, "").trim();
+
+/**
+ * Every provision a sentence relies on is listed (site owner, 17 Dec 2026, F4: "s. 13 (8) AND s. 13 (9), not one per
+ * section"). A provision is left out only when the answer already cites it: the same pinpoint, or a range of the same
+ * section that holds it ("r. 10.01 (1)-(3)" holds "r. 10.01 (3)").
+ */
+export function citedAlready(cited: readonly string[], pinpoint: string): boolean {
+  const sub = /\((\d+(?:\.\d+)?)\)$/.exec(pinpoint)?.[1];
+  return cited.some((held) => {
+    if (held === pinpoint) return true;
+    const range = /^(.*?)\s*\((\d+(?:\.\d+)?)\)-\((\d+(?:\.\d+)?)\)$/.exec(held);
+    return Boolean(range && sub && range[1].trim() === ruleOf(pinpoint) && Number(sub) >= Number(range[2]) && Number(sub) <= Number(range[3]));
+  });
+}
 
 export function buildVerdictSources(): VerdictSources {
   const published = JSON.parse(readFileSync(PUBLISHED, "utf8")) as { blocks: Block[] };
   const out: VerdictSources = {};
   for (const block of published.blocks) {
-    const cited = new Set(block.citations.map((citation) => `${citation.sourceId}|${ruleOf(citation.pinpoint)}`));
+    const cited = block.citations.map((citation) => `${citation.sourceId}|${citation.pinpoint.trim()}`);
     // A web page the answer already cites is listed once, whatever part of it.
     const citedPages = new Set(block.citations.filter((citation) => !/^[rs]\.\s/.test(citation.pinpoint)).map((citation) => citation.sourceId));
     const added: { sourceId: string; pinpoint: string }[] = [];
     for (const verdict of block.verification?.verdicts ?? []) {
       if (!verdict.supported || !verdict.quoteFound || !verdict.quote || !verdict.sourceId) continue;
-      const pinpoint = pinpointForQuote(verdict.sourceId, verdict.quote);
-      if (!pinpoint) continue;
-      const key = `${verdict.sourceId}|${ruleOf(pinpoint)}`;
-      if (cited.has(key)) continue;
-      if (!/^[rs]\.\s/.test(pinpoint)) {
-        if (citedPages.has(verdict.sourceId)) continue;
-        citedPages.add(verdict.sourceId);
+      // A quote of several provisions is written "piece | piece": each piece is placed on its own.
+      for (const piece of verdict.quote.split(" | ")) {
+        const pinpoint = pinpointForQuote(verdict.sourceId, piece);
+        if (!pinpoint) continue;
+        const sourceId = verdict.sourceId;
+        if (citedAlready(cited.filter((held) => held.startsWith(`${sourceId}|`)).map((held) => held.slice(sourceId.length + 1)), pinpoint)) continue;
+        if (!/^[rs]\.\s/.test(pinpoint)) {
+          if (citedPages.has(sourceId)) continue;
+          citedPages.add(sourceId);
+        }
+        cited.push(`${sourceId}|${pinpoint}`);
+        added.push({ sourceId, pinpoint });
       }
-      cited.add(key);
-      added.push({ sourceId: verdict.sourceId, pinpoint });
     }
     if (added.length) out[block.stageId] = added;
   }

@@ -37,6 +37,7 @@
 import type { CaseStage, StageDeadline } from "./stageMap";
 import type { RuleCitation } from "./citations";
 import * as C from "./citations";
+import { ACK_EVEN_IF_REFUSED, ACK_MADE_TO, SEXUAL_ASSAULT_EXAMPLES } from "./limitationSentences";
 
 const rcp = (pinpoint: string, quote: string): RuleCitation => ({
   sourceId: "rules-of-civil-procedure",
@@ -1338,6 +1339,15 @@ export const S_LIM_13_11_PART_PAYMENT = lim(
   "In the case of a claim for payment of a liquidated sum, part payment of the sum by the person against whom the claim is made or by the person's agent has the same effect as the acknowledgment referred to in subsection (10).",
 );
 
+/** The rule for "This counts even if they refuse, or do not promise, to pay." (site owner, 17 Dec 2026, F4). */
+export const S_LIM_13_8_NO_PROMISE = lim(
+  "s. 13 (8)",
+  "Subject to subsections (9) and (10), this section applies to an acknowledgment of liability in respect of a claim for payment of a liquidated sum even though the person making the acknowledgment refuses or does not promise to pay the sum or the balance of the sum still owing.",
+);
+
+/** The rules of the admission sentences (LIMITATION_ADMISSION_RESTARTS_CLOCK), once, for every deadline that shows them. */
+export const LIMITATION_ACKNOWLEDGMENT_RULES = [S_LIM_13_1_ACKNOWLEDGMENT, S_LIM_13_8_NO_PROMISE, S_LIM_13_9_BEFORE_EXPIRY, S_LIM_13_10_WRITING, S_LIM_13_11_PART_PAYMENT] as const;
+
 const S_LIM_5_3_DEMAND = lim(
   "s. 5 (3)",
   "For the purposes of subclause (1) (a) (i), the day on which injury, loss or damage occurs in relation to a demand obligation is the first day on which there is a failure to perform the obligation, once a demand for the performance is made.",
@@ -1990,10 +2000,8 @@ const RCP_24_02_DISABILITY = rcp(
  * cap. All three are said here, generally, with the full text in `exceptions`.
  */
 const LIMITATION_QUALIFIER =
-  "This applies unless the Limitations Act, 2002 says otherwise. For example, a claim based on a sexual assault has no time limit. A claim is discovered on the earlier of two days. The first is the day you knew four things: you had a loss, an act or omission caused it, whose act or omission it was, and that a court case was a proper way to fix it. The second is the day a reasonable person in your place ought to have known those things. You are presumed to have known them on the day of the act or omission, unless you prove otherwise. Separately, no case can start more than 15 years after the act or omission, except in some cases the Act lists. Some other Acts, listed in a schedule to the Limitations Act, set shorter times. For example, a case for libel in an Ontario newspaper or broadcast must start within three months after you learned of the libel.";
+  "This applies unless the Limitations Act, 2002 says otherwise. " + SEXUAL_ASSAULT_EXAMPLES[1] + " A claim is discovered on the earlier of two days. The first is the day you knew four things: you had a loss, an act or omission caused it, whose act or omission it was, and that a court case was a proper way to fix it. The second is the day a reasonable person in your place ought to have known those things. You are presumed to have known them on the day of the act or omission, unless you prove otherwise. Separately, no case can start more than 15 years after the act or omission, except in some cases the Act lists. Some other Acts, listed in a schedule to the Limitations Act, set shorter times. For example, a case for libel in an Ontario newspaper or broadcast must start within three months after you learned of the libel.";
 
-const LIMITATION_SUSPENSIONS =
-  " The two years do not run while the person with the claim is a minor and has no litigation guardian. They also do not run while a physical, mental or psychological condition keeps the person from starting a case, and they have no litigation guardian. A person is presumed able to start a case unless shown otherwise. If that condition ends with less than six months left, the time runs to six months after it ends. The 15 years also do not run while the other side wilfully hides from you that the loss happened, that an act or omission caused it, or that it was theirs. Nor do they run while the other side wilfully misleads you about whether a court case is a proper way to fix it. You must prove this. The two years and the 15 years also stop while the parties have agreed to have an independent third party resolve the claim or help resolve it. The other side may admit in writing, and sign, that they owe a fixed sum of money. The same goes for an admission that they must return personal property. It also goes for enforcing a charge on personal property, or relief from that. Then the act or omission is treated as happening on the day of that admission. This counts only if it was made before the time ran out. It must be made to you, your agent, or an official receiver or trustee under the Bankruptcy and Insolvency Act (Canada). For a fixed sum of money, a part payment by the other side or their agent works the same way as a written, signed admission. For a debt payable on demand and made on or after January 1, 2004, the loss happens on the first day it is not paid after a demand for payment.";
 
 /*
  * Exported (2026-10-17 live bug, Case 4): the admission-restarts-the-clock
@@ -2007,7 +2015,17 @@ const LIMITATION_SUSPENSIONS =
  * a 2025 text admitting an old debt -- can restart it.
  */
 export const LIMITATION_ADMISSION_RESTARTS_CLOCK =
-  " The other side may admit in writing, and sign, that they owe a fixed sum of money. The same goes for an admission that they must return personal property. It also goes for enforcing a charge on personal property, or relief from that. Then the act or omission is treated as happening on the day of that admission. This counts only if it was made before the time ran out. It must be made to you, your agent, or an official receiver or trustee under the Bankruptcy and Insolvency Act (Canada). For a fixed sum of money, a part payment by the other side or their agent works the same way as a written, signed admission.";
+  " The other side may admit in writing, and sign, that they owe a fixed sum of money. The same goes for an admission that they must return personal property. It also goes for enforcing a charge on personal property, or relief from that. Then the act or omission is treated as happening on the day of that admission. This counts only if it was made before the time ran out. " +
+  ACK_MADE_TO[0].full +
+  " For a fixed sum of money, a part payment by the other side or their agent works the same way as a written, signed admission. " +
+  ACK_EVEN_IF_REFUSED;
+
+/** The Small Claims steps' opening (s. 4; s. 16 (1) (h) example), once for the six steps that show it (stageMap.ts). */
+export const SC_LIMITATION_LEAD = "This applies unless the Limitations Act, 2002 provides otherwise. " + SEXUAL_ASSAULT_EXAMPLES[0];
+
+const LIMITATION_SUSPENSIONS =
+  " The two years do not run while the person with the claim is a minor and has no litigation guardian. They also do not run while a physical, mental or psychological condition keeps the person from starting a case, and they have no litigation guardian. A person is presumed able to start a case unless shown otherwise. If that condition ends with less than six months left, the time runs to six months after it ends. The 15 years also do not run while the other side wilfully hides from you that the loss happened, that an act or omission caused it, or that it was theirs. Nor do they run while the other side wilfully misleads you about whether a court case is a proper way to fix it. You must prove this. The two years and the 15 years also stop while the parties have agreed to have an independent third party resolve the claim or help resolve it." + LIMITATION_ADMISSION_RESTARTS_CLOCK + " For a debt payable on demand and made on or after January 1, 2004, the loss happens on the first day it is not paid after a demand for payment.";
+
 
 function basicLimitation(id: string, withSuspensions = false): StageDeadline {
   return {
@@ -2031,10 +2049,7 @@ function basicLimitation(id: string, withSuspensions = false): StageDeadline {
       S_LIM_SCHEDULE_LIBEL,
       C.S_LS_6_LIMITATION,
       C.S_LS_7_SCOPE,
-      S_LIM_13_1_ACKNOWLEDGMENT,
-      S_LIM_13_9_BEFORE_EXPIRY,
-      S_LIM_13_10_WRITING,
-      S_LIM_13_11_PART_PAYMENT,
+      ...LIMITATION_ACKNOWLEDGMENT_RULES,
       ...(withSuspensions
         ? [
             S_LIM_6_MINORS,
@@ -2882,10 +2897,7 @@ const BEFORE_FILING: CaseStage[] = [
       S_LIM_7_2_PRESUMED_CAPABLE,
       S_LIM_7_3_SIX_MONTHS,
       S_LIM_11_1_RESOLUTION,
-      S_LIM_13_1_ACKNOWLEDGMENT,
-      S_LIM_13_9_BEFORE_EXPIRY,
-      S_LIM_13_10_WRITING,
-      S_LIM_13_11_PART_PAYMENT,
+      ...LIMITATION_ACKNOWLEDGMENT_RULES,
       S_LIM_5_3_DEMAND,
       S_LIM_19_1_SCHEDULE,
       S_LIMITATIONS_15_ULTIMATE,
