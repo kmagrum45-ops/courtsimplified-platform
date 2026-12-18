@@ -1215,6 +1215,8 @@ jobs:
 
       - name: The acceptance script's rules catch what the person saw (the invented goal, duplicates, a stated fact asked)
         run: npm run test:acceptance-rules
+      - name: A live-run row that cannot run is a FAIL, never a skip (every row planned, no test.skip, owner 18 Dec)
+        run: npm run test:live-rows-never-skip
 
       - name: The acceptance rules on the results step of every Small Claims kind, both sides (no browser, no AI)
         run: npm run test:sc-results-every-kind
