@@ -40,6 +40,7 @@
  */
 
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { documentNameOf } from "../case-system/evidence/evidenceRecord";
 
 import { exhibitLabel } from "./exhibitNumbering";
 import { formatForCourt, todayInOntario, type DatePrecision } from "../case-system/dates";
@@ -54,6 +55,8 @@ export type ExhibitBookDocument = {
   /** The user's label. Never generated. */
   userLabel: string | null;
   originalName: string;
+  /** The person's description, for the name when there is no label (documentNameOf, A3). */
+  notes?: string | null;
   userType: string | null;
   userDate: string | null;
   userDatePrecision?: DatePrecision;
@@ -104,9 +107,9 @@ const MARGIN = 72;
 
 const MERGEABLE_IMAGES = new Set(["image/jpeg", "image/png"]);
 
+/** The one name of a document (evidenceRecord.ts documentNameOf; A3): the label, the description or the type, never the file name. */
 function describe(document: ExhibitBookDocument): string {
-  const label = document.userLabel?.trim();
-  return label && label.length > 0 ? label : document.originalName;
+  return documentNameOf({ label: document.userLabel, notes: document.notes, type: document.userType });
 }
 
 function reasonCannotPlace(mime: string): string | null {

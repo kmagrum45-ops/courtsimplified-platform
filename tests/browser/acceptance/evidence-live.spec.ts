@@ -723,6 +723,11 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
             const shown = (await amountShown.innerText().catch(() => "")).trim();
             seen["(G1) The picked amount after Confirm"] = `details "${shown}"`;
             if (shown !== "$4,350") failed.push(`(G1) after picking $4,350 and Confirm, the details show "${shown}"`);
+            // (D6, owner's round of 18 Dec 2026) "Confirm" disappears after confirming, a picked amount too (T1's A4 and A5).
+            await page.waitForTimeout(1_500);
+            const confirmsAfterPick = await panel.getByTestId("document-confirm").count();
+            seen["(D6) Confirm after a picked amount is saved"] = `${confirmsAfterPick} Confirm button(s) left`;
+            if (confirmsAfterPick > 0) failed.push(`(D6) after the picked amount was saved, Confirm still shows (${confirmsAfterPick})`);
           }
           await page.screenshot({ path: `${outDir}/evidence-${story.id}-g1-letter.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
         }
@@ -757,6 +762,8 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
           if (!saved) failed.push("(G5) the log entry with a document was not saved");
           else if (!onEntry.includes(attached.name)) failed.push(`(G5) the saved log entry does not name its document "${attached.name}" (shows "${onEntry}")`);
           if (saved && !onCaseFile.includes(attached.name)) failed.push(`(G5) the Case file's log entry does not name its document "${attached.name}" (shows "${onCaseFile}")`);
+          // (D5, owner's round of 18 Dec 2026) By exhibit and label ("Exhibit 3: Emails with Grace"), never the file name.
+          if (saved && (!/Exhibit \S+: \S/.test(onEntry) || /\.pdf\b/i.test(onEntry))) failed.push(`(D5) the log entry names its document "${onEntry}", not by exhibit and label`);
         }
       }
 
@@ -775,6 +782,13 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
         else {
           const numbers = await pick.locator("option").evaluateAll((options) => (options as HTMLOptionElement[]).map((option) => option.value));
           const current = await pick.inputValue();
+          // (D4, owner's round of 18 Dec 2026) The number offered is the document's place in date order among the case's dated
+          // documents (T2 got upload order), read from the database the page reads.
+          const { data: dated } = await admin.from("workspace_documents").select("original_name,user_date,uploaded_at").eq("case_id", caseId).is("deleted_at", null).not("user_date", "is", null);
+          const byDate = [...(dated ?? [])].sort((a, b) => String(a.user_date).localeCompare(String(b.user_date)) || String(a.uploaded_at).localeCompare(String(b.uploaded_at)));
+          const datePlace = String(byDate.findIndex((row) => row.original_name === target.name) + 1);
+          seen["(D4) Number offered in date order"] = `${target.name}: offered ${current}, its place by date ${datePlace} of ${byDate.length}`;
+          if (current !== datePlace) failed.push(`(D4) ${target.name}'s details offer Exhibit ${current}, not ${datePlace} (its place in date order)`);
           const chosen = numbers.find((value) => value !== current) ?? current;
           await pick.selectOption(chosen);
           const others = (await panel.getByTestId("exhibit-numbering-others").innerText({ timeout: 5_000 }).catch(() => "")).replace(/\s+/g, " ").trim();

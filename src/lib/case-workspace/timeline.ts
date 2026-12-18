@@ -128,8 +128,8 @@ export type TimelineDocumentInput = {
   userDatePrecision?: DatePrecision;
   /** The last day of a range (documentDate.ts): placed at its first day, worded with both. */
   userDateEnd?: string | null;
-  userLabel: string | null;
-  originalName: string;
+  /** Its one name (evidenceRecord.ts documentNameOf; A3): never its file name. */
+  name: string;
   userType: TimelineEventTypeId | null;
   exhibitNumber: number | null;
   exhibitSuffix: string | null;
@@ -225,7 +225,7 @@ export function buildTimeline(input: TimelineBuildInput): Timeline {
   // ---- documents ----
 
   for (const document of input.documents) {
-    const title = document.userLabel?.trim() || document.originalName;
+    const title = document.name;
     const date = dayOf(document.userDate);
 
     if (date === null) {
