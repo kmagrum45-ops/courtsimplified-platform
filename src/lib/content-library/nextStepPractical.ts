@@ -1023,8 +1023,16 @@ const PLACE_NAMES = Array.from(
 )
   .filter((name) => /^[A-Za-z][A-Za-z .'’-]+$/.test(name))
   .map((name) => name.replace(/[.]/g, "\\.").replace(/\s+/g, "\\s+"));
-export const MUNICIPAL_PARTY = new RegExp(
-  "\\b(?:city|town|township|municipal\\w*|county|region|village|sidewalk|road|street|highway|bridge|pothole|sewer|water main)\\b" +
+/*
+ * (Owner's round of 18 Dec 2026, B2.) Only words that make a municipality a PARTY the person serves: suing, or a claim
+ * against, a city, town or municipality or a named Ontario place, or the word "municipality". Public-way words
+ * ("street", "road", "city") no longer count on their own: they fit an address ("88 Barton Street East", T1) as well as
+ * a fall on a city sidewalk, and an address is not a party. The two "how to serve a city or town" lines carry it (SERVICE,
+ * `about`); with no words at all they do not show (the own-claim card passes none, and T2 saw the line there).
+ */
+export const MUNICIPAL_SERVED = new RegExp(
+  "\\bmunicipal(?:ity|ities|\\s+corporation)\\b" +
+    "|\\b(?:sue|sued|suing|against)\\s+(?:the\\s+)?(?:city|town|township|region|county|municipality|village)\\b" +
     `|\\b(?:sue|sued|suing|against)\\s+(?:the\\s+)?(?:(?:city|town|township|region|county|municipality)\\s+of\\s+)?(?:${PLACE_NAMES.join("|")})\\b`,
   "i",
 );
@@ -1064,7 +1072,7 @@ export const SERVICE: Record<PracticalCourt, ServiceLines> = {
           "r. 8.02 (b)",
           "on a municipal corporation, by leaving a copy of the document with the chair, mayor, warden or reeve of the municipality, with the clerk or deputy clerk of the municipality or with a lawyer for the municipality",
         ),
-        about: MUNICIPAL_PARTY,
+        about: MUNICIPAL_SERVED,
         servedIs: "company",
       },
       {
@@ -1185,7 +1193,7 @@ export const SERVICE: Record<PracticalCourt, ServiceLines> = {
           "r. 16.02 (1) (b)",
           "on a municipal corporation, by leaving a copy of the document with the chair, mayor, warden or reeve of the municipality, with the clerk or deputy clerk of the municipality or with a lawyer for the municipality",
         ),
-        about: MUNICIPAL_PARTY,
+        about: MUNICIPAL_SERVED,
         servedIs: "company",
       },
       {
@@ -1564,7 +1572,7 @@ export function claimAfterNotice(stepId: string, court: PracticalCourt, story = 
   // Only when every notice kept is to a municipality: words that fit no notice keep all of them.
   const municipal = notices.every((rule) => MUNICIPAL_NOTICE_SOURCES.has(rule.sourceId));
   const serving = municipal
-    ? SERVICE[court].originating.filter((line, index) => index === 0 || line.about === MUNICIPAL_PARTY)
+    ? SERVICE[court].originating.filter((line, index) => index === 0 || line.about === MUNICIPAL_SERVED)
     : [];
   return [...crownLine, after.start, ...fees.map((fee) => ({ say: `${fee.label}: $${fee.amount}.`, cite: fee.cite })), ...filingLines, ...serving];
 }
@@ -2975,7 +2983,7 @@ function linesAbout(lines: PlainLine[], story: string, municipalNotice = false, 
     if (line.servedIs === "under-disability") return false;
     return served.kinds.includes(line.servedIs);
   };
-  return lines.filter((line) => forServed(line) && (!prose.trim() || !line.about || (municipalNotice && line.about === MUNICIPAL_PARTY) || line.about.test(prose)));
+  return lines.filter((line) => forServed(line) && (!line.about || (municipalNotice && line.about === MUNICIPAL_SERVED) || (prose.trim() !== "" && line.about.test(prose))));
 }
 
 /** A notice step on the case that is a notice to a municipality (review 2026-10-13: then the municipal service line always shows). */

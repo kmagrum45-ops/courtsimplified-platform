@@ -6,10 +6,10 @@
  *  1. The list the call chooses from (results/storyFit.ts storyFitList) holds only evidence categories, their examples and
  *     the kind's considerations: never a core element (rule 1: the legal test, causation, the amount always show), never a
  *     consideration that is a deadline line, never a procedural note. Every consideration, and only those, is offered as a
- *     [topic], and the call is told a topic the story does not say does not fit, while an evidence item it is unsure of
- *     fits (round of 15 Dec 2026, F3). A topic is the other side's point for the person bringing the claim (left out
- *     unless the story says it) and the person's own point to raise when they are being sued (kept unless the story rules
- *     it out); the list carries the side and the call is told it.
+ *     [topic], and an evidence item the call is unsure of fits (round of 15 Dec 2026, F3). Every topic is answered with
+ *     the story's words that raise it, or "" (owner's round of 18 Dec 2026, B1 and B3), on both sides: a topic answered ""
+ *     is left out (T2's estimate), one answered with words or not answered shows (T1's "sold as is"). The list carries
+ *     the side and the call is told it.
  *  2. The answer is checked (checkedStoryFit): a number not in the list, a non-number or a duplicate is dropped; an answer
  *     with no number in the list is no fit (rule 3: the full list).
  *  3. Page 2's evidence list (scResults.ts evidenceForRecord): a category not chosen is gone, an example not chosen is gone,
@@ -83,12 +83,13 @@ check(storyFitList(fileOf("sc-claim-not-a-kind")) === null && storyFitList(null)
 const scLists = CLAIM_TYPES.filter((kind) => kind.courtArea === "small-claims").map((kind) => storyFitList(fileOf(kind.id))).filter((each) => each !== null);
 const misMarked = scLists.flatMap((each) => each!.items.filter((item) => item.key.startsWith("consideration:") !== item.line.startsWith("[topic] ")).map((item) => `${each!.kind}: ${item.key}`));
 check(scLists.length > 0 && scLists.some((each) => each!.items.some((item) => item.key.startsWith("consideration:"))) && misMarked.length === 0, `every consideration, and only a consideration, is offered as a [topic] (${scLists.length} kinds; ${misMarked.slice(0, 3).join("; ") || "none wrong"})`);
-// Which rule a topic gets depends on the person's side. Bringing the claim, a topic is a point the other side may raise:
-// left out unless the story says it (T1). Being sued, it is a point the person may raise themselves, which they choose:
-// kept unless the story rules it out (live runs 50080065246 and 50080088158: the strict rule alone left T2, Grace, with
-// no point to raise, against round A4).
-check(/When the person is bringing the claim[^\n]*does not mention does not fit[^\n]*not sure, the topic does not fit/.test(STORY_FIT_SYSTEM_PROMPT), "bringing the claim: a topic the story does not say is left out");
-check(/When the person is being sued[^\n]*fits unless the story plainly rules it out[^\n]*not sure, the topic fits/.test(STORY_FIT_SYSTEM_PROMPT), "being sued: the person's own point to raise is kept unless the story rules it out");
+// Topics (owner's round of 18 Dec 2026, B1 and B3): one rule for both sides. The call answers EVERY topic with the
+// story's words that raise it, or "". Before, a person being sued kept every topic the story did not rule out (T2 saw
+// "The contractor says more money is owed than the estimate" with no estimate in her story), and a topic the call missed
+// was gone (T1's "sold as is" lost "The seller says a private sale carries no promise about condition").
+check(/go through EVERY topic[^\n]*"topics"[^\n]*"quote"[^\n]*or "" when the story says nothing about it/.test(STORY_FIT_SYSTEM_PROMPT), "the call answers every topic with the story's words that raise it, or \"\"");
+check(/same whether the person is bringing the claim[^\n]*or being sued/.test(STORY_FIT_SYSTEM_PROMPT) && !/plainly rules it out/.test(STORY_FIT_SYSTEM_PROMPT), "one topic rule for both sides (no \"kept unless the story rules it out\")");
+check(/Do NOT put topic numbers in "fit"/.test(STORY_FIT_SYSTEM_PROMPT) && /"topics": \[\{"n": number, "quote": "\.\.\."\}\]/.test(STORY_FIT_SYSTEM_PROMPT), "the answer carries topics apart from the evidence numbers");
 check(/\[evidence\][^\n]*not sure, the item fits/.test(STORY_FIT_SYSTEM_PROMPT), "the call keeps an evidence item when unsure");
 const respondingFile = fileOf(DRONE, { side: { state: "answered", value: "responding", confirmed: true, source: { kind: "answer", question: "side" } } } as Partial<CaseFile>);
 const respondingList = storyFitList(respondingFile);
@@ -102,6 +103,14 @@ const fitOf = (numbers: unknown[]): StoryFit | null => checkedStoryFit({ fit: nu
 const checked = fitOf([1, 1, n + 1, 0, -2, "3", 2.5, 2]);
 check(JSON.stringify(checked?.chosen) === JSON.stringify([keyAt(1), keyAt(2)]), "numbers not in the list, non-numbers and duplicates are dropped");
 check(fitOf([]) === null && fitOf([n + 5]) === null && checkedStoryFit(null, list!, STORY) === null && checkedStoryFit("nonsense", list!, STORY) === null, "no number in the list: no fit (the full list shows)");
+// The topics' answers (B1, B3), on a synthetic list: the drone kind's list may hold no topic, so one is added.
+const topicList = { ...list!, items: [...list!.items, { key: considerationKey("synthetic-topic-a"), line: "[topic] A: a" }, { key: considerationKey("synthetic-topic-b"), line: "[topic] B: b" }, { key: considerationKey("synthetic-topic-c"), line: "[topic] C: c" }] };
+const tA = topicList.items.length - 2, tB = tA + 1, tC = tA + 2;
+const topicFit = checkedStoryFit({ fit: [1, tC], topics: [{ n: tA, quote: "" }, { n: tB, quote: "hit the ball" }], parts: [], partQuote: "" }, topicList, STORY);
+check(Boolean(topicFit) && !topicFit!.chosen.includes(considerationKey("synthetic-topic-a")), "a topic answered \"\" is left out (the story says nothing about it: B3)");
+check(Boolean(topicFit) && topicFit!.chosen.includes(considerationKey("synthetic-topic-b")) && topicFit!.chosen.includes(considerationKey("synthetic-topic-c")), "a topic answered with words, or not answered, shows (never filtered out: B1)");
+check(checkedStoryFit({ fit: [tB], topics: [{ n: tB, quote: "x" }], parts: [], partQuote: "" }, topicList, STORY) === null, "with topics answered but no evidence number in the list: no fit (the full list)");
+check(JSON.stringify(checkedStoryFit({ fit: [1, tA], parts: [], partQuote: "" }, topicList, STORY)?.chosen) === JSON.stringify([keyAt(1), considerationKey("synthetic-topic-a")]), "an answer with no topics list is read from \"fit\" as before");
 check(checked?.storyKey === storyKeyOf(STORY) && checked?.kind === DRONE && checked.offered.length === n, "the fit carries its story key, kind and every offered key");
 
 // A fit choosing everything except the given keys.

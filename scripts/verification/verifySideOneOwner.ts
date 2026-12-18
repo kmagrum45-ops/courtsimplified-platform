@@ -296,7 +296,7 @@ const DECLARED: Record<string, { count: number; why: string }> = {
   "src/lib/case-system/servedWords.ts": { count: 1, why: "reads what happened in the story: whether the story says the person was served (a date reader), not offered as a side" },
   "src/lib/case-system/situation/situation.ts": { count: 49, why: "reads the start answer's own values (.where === 'served' / 'going' / 'starting', and the legacy 'starting' token): the owner's own input and chain, not an own reading; and a step id /^(defendant|respondent):served-/ (row 52)" },
   "src/lib/case-system/understanding/understandCase.ts": { count: 2, why: "askedSide: whether a model question asks about the side (a wording screen), and the sentence told to the model from the person's own answer (situation.side, the owner's word). The model's own side word is read only through aiSideOf (side part 5, rows 62, 127)" },
-  "src/lib/content-library/nextStepPractical.ts": { count: 4, why: "a fee quote ('Papers left with the respondent'); a company-sued story phrase" },
+  "src/lib/content-library/nextStepPractical.ts": { count: 3, why: "a fee quote ('Papers left with the respondent'); a company-sued story phrase" },
   "src/lib/content-library/sideOwnSentences.ts": { count: 2, why: "content text: sentences that begin 'A defendant who...' are screened for side-specific wording; not a side reading" },
 };
 const added = Object.entries(found).filter(([file, sites]) => sites.length > (DECLARED[file]?.count ?? 0)).map(([file, sites]) => `${file} (${sites.length}${DECLARED[file] ? `, declared ${DECLARED[file].count}` : ""}): ${sites.slice(0, 3).join(" | ")}`);

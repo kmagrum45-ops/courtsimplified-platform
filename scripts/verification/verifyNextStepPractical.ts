@@ -720,11 +720,15 @@ console.log("\n8. Walkthrough fixes, 2026-10-13 (each a property, not today's li
   check("no service line calls a form 'blank' (the rule does not say so)", Object.values(SERVICE).every((lines) => [...lines.originating, ...lines.ordinary, ...lines.special, ...lines.summons, ...lines.garnishment].every((line) => !/\bblank\b/i.test(line.say))));
   check("every garnishment step says how to serve the garnishee, the debtor after it, and the wage limit (r. 20.08 (9))", garnishing.length > 0 && noGarnishee.length === 0, noGarnishee.map((stage) => stage.id).join(", "));
 
-  // F5: serving a city (r. 16.02 (1) (b)) for a claim against one; not for a neighbour; with no words, shown.
+  // F5: serving a city (r. 16.02 (1) (b)) for a claim against one; not for a neighbour. With no words, not shown (owner's
+  // round of 18 Dec 2026, B2: the own-claim card passes no words, and T2, who serves Grace, a person, saw it there).
   const pins = (words: string) => (practicalFor("civil:plaintiff:claim-drafted-not-issued", "civil", "Toronto", false, words)?.serving ?? []).map((line) => line.cite.pinpoint);
   check("a claim against the city shows how to serve a municipality", pins("i slipped on the sidewalk and want to sue the city").includes("r. 16.02 (1) (b)"));
   check("a claim against a neighbour does not", !pins("my neighbour's tree fell on my car").includes("r. 16.02 (1) (b)"));
-  check("with no words every service line shows", pins("").includes("r. 16.02 (1) (b)"));
+  check("with no words the municipal line does not show (B2)", !pins("").includes("r. 16.02 (1) (b)") && pins("").includes("r. 16.02 (1) (a)"));
+  // B2: an address is not a party. T1 sues a person who "lives at 88 Barton Street East in Hamilton".
+  const t1Address = "I sent him a demand letter on September 20 and he never paid. I live in Hamilton and he lives at 88 Barton Street East in Hamilton.";
+  check("a street in the other party's address does not show the municipal line (T1, B2)", !pins(t1Address).includes("r. 16.02 (1) (b)") && !(practicalFor("plaintiff:claim-drafted-not-filed", "small-claims", "Hamilton", false, t1Address, "", { served: { kinds: ["person", "company"], outsideOntario: false } })?.serving ?? []).some((line) => line.cite.pinpoint === "r. 8.02 (b)"));
   // Review 2026-10-13: a named municipality, and a municipal notice step on the case, keep it too; Small Claims has its own rule.
   check("suing a named municipality shows it ('I'm suing Brampton for flooding my basement')", pins("I'm suing Brampton for flooding my basement").includes("r. 16.02 (1) (b)"));
   check(
@@ -733,7 +737,7 @@ console.log("\n8. Walkthrough fixes, 2026-10-13 (each a property, not today's li
       !(practicalFor("plaintiff:claim-drafted-not-filed", "small-claims", "Ottawa", false, "it happened in march", "before-filing:notice-snow-ice-private")?.serving ?? []).some((line) => line.cite.pinpoint === "r. 8.02 (b)"),
   );
   const scPins = (words: string) => (practicalFor("plaintiff:claim-drafted-not-filed", "small-claims", "Brampton", false, words)?.serving ?? []).map((line) => line.cite.pinpoint);
-  check("Small Claims: serving a municipality is r. 8.02 (b), shown for a claim against one, not for a neighbour", scPins("i am suing the town for my flooded basement").includes("r. 8.02 (b)") && !scPins("my neighbour owes me money").includes("r. 8.02 (b)") && scPins("").includes("r. 8.02 (b)"));
+  check("Small Claims: serving a municipality is r. 8.02 (b), shown for a claim against one, not for a neighbour or with no words (B2)", scPins("i am suing the town for my flooded basement").includes("r. 8.02 (b)") && !scPins("my neighbour owes me money").includes("r. 8.02 (b)") && !scPins("").includes("r. 8.02 (b)"));
 
   // C1 (closed 2026-10-16): the notice step says what the notice must
   // contain and who gets it, from the section itself, plus (now that

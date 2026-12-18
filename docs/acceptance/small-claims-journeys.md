@@ -404,7 +404,7 @@ date, so its last day is August 15, 2028 (items 1.1 and 1.6); the other party's 
 { "id": "T1", "name": "Hamilton used car", "city": "Hamilton", "start": "nothing-filed",
   "story": "I bought a used 2017 Honda Civic from a guy named Jordan Pell on August 15 2026 for $9,800. His online ad and the bill of sale both said it was never in an accident and the transmission was fine, and when I texted him before buying he said \"nope never\". On September 5 the transmission died on the 403 and I had to get it towed, that was $150. Bayview Auto replaced the transmission for $4,350 on September 9 and the mechanic found an old frame repair from an accident. Jordan says sold as is and told me not to contact him again. I sent him a demand letter on September 20 asking for $4,500 by September 30 and he never paid. I want my $4,500. I live in Hamilton and he lives at 88 Barton Street East in Hamilton.",
   "stated": {"amount": "\\$?4,500", "otherParty": "Jordan Pell", "demand": "demand letter", "evidence": "bill of sale"},
-  "neverShown": ["You're being sued", "Defendant (you)"] }
+  "neverShown": ["You're being sued", "Defendant (you)", "To serve a city or town"] }
 ```
 
 ### Story T2: London patio, the person being sued, partway through (site owner's Chrome test, 10 Dec 2026)
@@ -423,7 +423,7 @@ Page 2's key is in docs/acceptance/answer-key.json.
 { "id": "T2", "name": "London patio, sued, partway through", "city": "London", "start": "served:small-claims-7A:2026-11-13:defendant:awaiting-settlement-conference",
   "story": "I run a small landscaping business, Ruiz Landscaping, it's just me. I was handed a plaintiff's claim in person on November 13 2026. Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September. I told her in writing not to skip the second gravel layer and she emailed me to confirm to skip it anyway. The gravel base and the concrete were done by my subcontractor Stoneline Concrete Ltd., who gave a two year warranty on their work. I filed my defence on December 2. Now I got a notice of settlement conference for February 9 2027 at 1:30. I think if anyone owes her it's Stoneline, not me. What do I do now?",
   "stated": {"otherParty": "Grace Whitfield", "servedDate": "November 13,? 2026", "defenceFiled": "filed my defence", "whenHappened": "in July"},
-  "neverShown": ["Preparing your Plaintiff's Claim"],
+  "neverShown": ["Preparing your Plaintiff's Claim", "To serve a city or town", "more money is owed than the estimate"],
   "claimedAgainst": "12,000" }
 ```
 
