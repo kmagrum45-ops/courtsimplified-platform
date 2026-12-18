@@ -269,6 +269,9 @@ jobs:
       - name: Two-year limit counted from an injury under the s. 5 (2) presumption
         run: npm run test:presumed-limitation
 
+      - name: The limitation text chosen for the person, one owner (F4; Limitations Act s. 13 (8), (9), s. 16 (1) (h))
+        run: npm run test:limitation-sentences
+
       - name: Written-notice step suggested before filing
         run: npm run test:notice-step
 

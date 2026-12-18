@@ -107,8 +107,12 @@ export const READ_FACTS = {
   // is under 18"), read from the story so "A child was flying or playing" (Parental Responsibility Act, 2000, s. 2) and the
   // other items gated on it can show. Nothing asked it before, and no page read the results step's questions.
   partyIsMinor: { type: "yes-no", means: "whether a party to the case (the person who did it, or the person hurt) is under 18: Yes when the story calls them a son, daughter, kid, child, boy, girl, teenager or minor, or gives an age under 18; No only when the story gives their age as 18 or over or calls them an adult" },
+  // A bankruptcy in the story (site owner, 17 Dec 2026, F4): the limitation text's full "made to whom" sentence, naming an
+  // official receiver or a trustee under the Bankruptcy and Insolvency Act (Canada) (Limitations Act, 2002, s. 13 (9)),
+  // shows only then (stage-map/limitationSentences.ts). Read here, never by a story pattern (site owner, 10 Dec 2026).
+  bankruptcy: { type: "yes-no", means: "whether the story mentions a bankruptcy, a consumer proposal, an insolvency, an official receiver or a trustee in bankruptcy, of anyone in the case: Yes only when the story's own words say so; No only when the story says there was none" },
   // (The facts are the registry's, plus the applicability facts the catalogue's conditions read: catalogueConditions.ts.)
-} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "partyIsMinor" | "rightCourtLocation" | "otherPartyStreet" | "otherPartyCity" | "ownClaimParty" | "whereHappened", { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
+} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "partyIsMinor" | "bankruptcy" | "rightCourtLocation" | "otherPartyStreet" | "otherPartyCity" | "ownClaimParty" | "whereHappened", { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
@@ -129,7 +133,7 @@ export function readingAnswersOf(record: { readStated?: Partial<Record<string, {
   // Through the one owner of what the story states (flow/storyStated.ts storyReadOf), never the reading's facts read here
   // directly (site owner, 8 Dec 2026, answer 1; test:one-decider source-read).
   const read = storyReadOf(record as CaseFile | null | undefined);
-  const fromStory = (fact: "publishedInNewspaperOrBroadcast" | "partyIsMinor") => {
+  const fromStory = (fact: "publishedInNewspaperOrBroadcast" | "partyIsMinor" | "bankruptcy") => {
     const said = read?.[fact]?.value;
     if (typeof said === "string" && !record?.readUnclear?.includes(fact)) out[fact] = /^yes$/i.test(said);
   };
@@ -143,6 +147,8 @@ export function readingAnswersOf(record: { readStated?: Partial<Record<string, {
   const confirmed = record?.answers?.[PARTY_IS_MINOR_ANSWER];
   if (typeof confirmed === "string" && /^(?:yes|no)$/i.test(confirmed.trim())) out.partyIsMinor = /^yes$/i.test(confirmed.trim());
   else fromStory("partyIsMinor");
+  // A bankruptcy in the story (F4): the checked reading's words only; nothing asks it.
+  fromStory("bankruptcy");
   return out;
 }
 
@@ -190,6 +196,10 @@ const agesIn = (quote: string): number[] =>
   [...quote.matchAll(/\b(\d{1,3})[\s-]*(?:years?|yrs?)[\s-]*old\b|\bage(?:d)?\s+(\d{1,3})\b/gi)].map((match) => Number(match[1] ?? match[2]));
 /** An adult named: "an adult", "a grown man". */
 const ADULT_WORD = /\b(?:adult|adults|grown (?:man|woman|men|women))\b/i;
+/** A bankruptcy named: "went bankrupt", "declared bankruptcy", "a consumer proposal", "insolvent", "the official receiver". */
+const BANKRUPTCY_WORD = /\b(?:bankrupt\w*|insolven\w*|consumer proposal|official receiver|trustee in bankruptcy|licensed insolvency trustee)\b/i;
+/** A bankruptcy denied: "he is not bankrupt", "never went bankrupt", "no bankruptcy". */
+const BANKRUPTCY_DENIED = /\b(?:not|never|no|isn't|wasn't|hasn't|didn't|hadn't)\b[^.]{0,30}\b(?:bankrupt\w*|insolven\w*)/i;
 
 /**
  * Whether the quote's own words show the answer, one check for each yes/no fact (owner, 2 Dec 2026). A fact with no check of
@@ -216,6 +226,12 @@ const YES_NO_SHOWN: Record<string, { yes: (quote: string) => boolean; no: (quote
   partyIsMinor: {
     yes: (quote) => { const ages = agesIn(quote); return ages.some((age) => age < 18) || (CHILD_WORD.test(quote) && !ages.some((age) => age >= 18) && !ADULT_WORD.test(quote)); },
     no: (quote) => { const ages = agesIn(quote); return !ages.some((age) => age < 18) && (ages.some((age) => age >= 18) || ADULT_WORD.test(quote)); },
+  },
+  // A bankruptcy (F4): the quote names one and does not deny it; "No" only when the quote says there was none ("he has never
+  // been bankrupt"). With nothing read the short sentence shows, as with a "No".
+  bankruptcy: {
+    yes: (quote) => BANKRUPTCY_WORD.test(quote) && !BANKRUPTCY_DENIED.test(quote),
+    no: (quote) => BANKRUPTCY_DENIED.test(quote),
   },
 };
 

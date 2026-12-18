@@ -141,6 +141,7 @@
     "eval:statement-check": "node --import tsx scripts/eval/statementCheck.ts",
     "test:case-reader": "node --import tsx scripts/verification/verifyCaseReader.ts",
     "test:presumed-limitation": "node --import tsx scripts/verification/verifyPresumedLimitation.ts",
+    "test:limitation-sentences": "node --import tsx scripts/verification/verifyLimitationSentences.ts",
     "test:narrative-prefill": "node --import tsx scripts/verification/verifyNarrativePrefill.ts",
     "test:ontario-beta-bundle": "node --import tsx scripts/verification/verifyOntarioBetaProcedureAuthorityBundle.ts",
     "test:overview-labels": "node --import tsx scripts/verification/verifyOverviewIssueAndDocumentLabels.ts",

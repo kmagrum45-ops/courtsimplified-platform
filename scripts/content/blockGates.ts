@@ -31,6 +31,7 @@ import {
 } from "../../src/lib/content-library/stageAnswers";
 import type { GenericAnswer } from "../../src/lib/content-library/genericAnswers";
 import { sentencesAboveTarget, type ReadingWarning } from "../../src/lib/content-library/readability";
+import { ACK_EVEN_IF_REFUSED } from "../../src/lib/case-system/stage-map/limitationSentences";
 
 /** Statuses a user may be shown. `needs-human` and `draft` are never published. */
 export const PUBLISHABLE = ["verified-draft", "no-source", "approved"] as const;
@@ -424,6 +425,8 @@ export function barExceptionProblems(text: string, stage: CaseStage): string[] {
       // and only when it is also present in this deadline's qualifier.
       const authoredParaphrases: Record<string, string> = {
         "s. 7 (3)": "If that condition ends with less than six months left, the time runs to six months after it ends.",
+        // F4 (site owner, 17 Dec 2026): s. 13 (8) in the owner-approved plain words, from their one owner.
+        "s. 13 (8)": ACK_EVEN_IF_REFUSED,
         "s. 15 (5)": "The 15 years also do not run while the other side wilfully hides from you that the loss happened, that an act or omission caused it, or that it was theirs. Nor do they run while the other side wilfully misleads you about whether a court case is a proper way to fix it. You must prove this.",
       };
       const authored = exception.sourceId === "limitations-act-2002"

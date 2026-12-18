@@ -9,6 +9,22 @@
       "pinpoint": "s. 5 (1)"
     },
     {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 15 (1)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 15 (2)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 16 (1)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 16 (4)"
+    },
+    {
       "sourceId": "ontario-suing-someone-small-claims",
       "pinpoint": "What you can sue for"
     },
@@ -21,28 +37,68 @@
       "pinpoint": "s. 23 (1.1)"
     },
     {
+      "sourceId": "occupiers-liability-act",
+      "pinpoint": "s. 6.1 (1)"
+    },
+    {
+      "sourceId": "occupiers-liability-act",
+      "pinpoint": "s. 6.1 (2)"
+    },
+    {
       "sourceId": "municipal-act-2001",
       "pinpoint": "s. 44 (10)"
+    },
+    {
+      "sourceId": "municipal-act-2001",
+      "pinpoint": "s. 44 (12)"
+    },
+    {
+      "sourceId": "municipal-act-2001",
+      "pinpoint": "s. 44 (11)"
+    },
+    {
+      "sourceId": "occupiers-liability-act",
+      "pinpoint": "s. 6.1 (6)"
+    },
+    {
+      "sourceId": "occupiers-liability-act",
+      "pinpoint": "s. 6.1 (5)"
     }
   ],
   "before-filing:notice-municipality": [
     {
+      "sourceId": "municipal-act-2001",
+      "pinpoint": "s. 44 (1)"
+    },
+    {
       "sourceId": "limitations-act-2002",
       "pinpoint": "s. 4"
     },
     {
       "sourceId": "limitations-act-2002",
       "pinpoint": "s. 5 (1)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 5 (2)"
     }
   ],
   "before-filing:notice-toronto": [
     {
+      "sourceId": "city-of-toronto-act-2006",
+      "pinpoint": "s. 42 (1)"
+    },
+    {
       "sourceId": "limitations-act-2002",
       "pinpoint": "s. 4"
     },
     {
       "sourceId": "limitations-act-2002",
       "pinpoint": "s. 5 (1)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 5 (2)"
     }
   ],
   "before-filing:notice-snow-ice-private": [
@@ -51,12 +107,40 @@
       "pinpoint": "s. 44 (9)"
     },
     {
+      "sourceId": "municipal-act-2001",
+      "pinpoint": "s. 44 (10)"
+    },
+    {
+      "sourceId": "municipal-act-2001",
+      "pinpoint": "s. 44 (11)"
+    },
+    {
+      "sourceId": "municipal-act-2001",
+      "pinpoint": "s. 44 (12)"
+    },
+    {
+      "sourceId": "occupiers-liability-act",
+      "pinpoint": "s. 6.1 (7)"
+    },
+    {
       "sourceId": "limitations-act-2002",
       "pinpoint": "s. 4"
     },
     {
+      "sourceId": "occupiers-liability-act",
+      "pinpoint": "s. 6.1 (3)"
+    },
+    {
+      "sourceId": "occupiers-liability-act",
+      "pinpoint": "s. 6.1 (4)"
+    },
+    {
       "sourceId": "limitations-act-2002",
       "pinpoint": "s. 5 (1)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 5 (2)"
     }
   ],
   "before-filing:notice-deadline-missed": [
@@ -77,25 +161,97 @@
       "pinpoint": "s. 4"
     },
     {
+      "sourceId": "city-of-toronto-act-2006",
+      "pinpoint": "s. 42 (7)"
+    },
+    {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 7.02 (1)"
     },
     {
       "sourceId": "limitations-act-2002",
       "pinpoint": "s. 5 (1)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 5 (2)"
     }
   ],
   "before-filing:limitation-period-may-have-passed": [
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 5 (2)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 5 (3)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 5 (4)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 13 (1)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 13 (10)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 13 (11)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 13 (8)"
+    },
     {
       "sourceId": "limitations-act-2002",
       "pinpoint": "s. 13 (9)"
     },
     {
       "sourceId": "limitations-act-2002",
-      "pinpoint": "s. 7 (2)"
+      "pinpoint": "s. 11 (1)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 11 (2)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 15 (1)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 15 (2)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 16 (1)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 16 (4)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 6"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 7 (1)-(4)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 15 (5)"
     }
   ],
   "before-filing:claim-exceeds-small-claims-limit": [
+    {
+      "sourceId": "oreg-626-00-monetary-jurisdiction",
+      "pinpoint": "s. 1 (1)-(2)"
+    },
     {
       "sourceId": "guide-making-a-claim",
       "pinpoint": "what happened that led to the lawsuit"
@@ -115,6 +271,10 @@
     {
       "sourceId": "limitations-act-2002",
       "pinpoint": "s. 5 (1)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 5 (2)"
     }
   ],
   "plaintiff:claim-drafted-not-filed": [
@@ -123,8 +283,20 @@
       "pinpoint": "s. 5 (1)"
     },
     {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 5 (2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 7.01 (2)"
+    },
+    {
       "sourceId": "guide-making-a-claim",
       "pinpoint": "What happens next with the plaintiff's claim"
+    },
+    {
+      "sourceId": "oreg-332-16-small-claims-fees",
+      "pinpoint": "s. 1 (1)-(2)"
     },
     {
       "sourceId": "ontario-fees-small-claims",
@@ -154,6 +326,18 @@
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 8.03 (7)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 8.03 (8)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 8.03 (4)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 9.01"
     }
   ],
@@ -176,6 +360,22 @@
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 8.03 (7)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 8.03 (3)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 8.03 (4)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 8.03 (8)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 15.01 (3)"
     }
   ],
@@ -187,6 +387,10 @@
     {
       "sourceId": "guide-making-a-claim",
       "pinpoint": "Proving the claim was served"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 3.02 (2)"
     },
     {
       "sourceId": "guide-motions-and-clerks-orders",
@@ -203,6 +407,14 @@
     {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 15.01 (2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 15.01 (3)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 15.01 (1)-(4)"
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
@@ -224,13 +436,37 @@
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 9.03 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 9.03 (3)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 9.03 (2)"
     }
   ],
   "plaintiff:defence-period-expired-no-defence": [
     {
       "sourceId": "guide-making-a-claim",
       "pinpoint": "How long the defendant has to file a defence"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 1.02 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 11.01 (2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 11.01 (3)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 11.03 (7)"
     }
   ],
   "plaintiff:defendant-noted-in-default": [
@@ -247,8 +483,36 @@
       "pinpoint": "Consequences of noting a defendant in default"
     },
     {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 11.03 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 11.03 (7)"
+    },
+    {
+      "sourceId": "ontario-fees-small-claims",
+      "pinpoint": "Filing of a defence\t $77"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 11.02 (2)"
+    },
+    {
       "sourceId": "ontario-file-small-claims-online",
       "pinpoint": "$108 for filing a claim"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 8.01 (5)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 8.01 (5.1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 11.03 (4)-(7)"
     }
   ],
   "plaintiff:assessment-of-damages-needed": [
@@ -257,8 +521,40 @@
       "pinpoint": "Non-liquidated claim"
     },
     {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 11.03 (7)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 11.03 (5)"
+    },
+    {
+      "sourceId": "oreg-332-16-small-claims-fees",
+      "pinpoint": "s. 1 (1)-(2)"
+    },
+    {
       "sourceId": "guide-motions-and-clerks-orders",
       "pinpoint": "Checklist: Motion in writing for assessment of damages"
+    },
+    {
+      "sourceId": "ontario-fees-small-claims",
+      "pinpoint": "Filing of a defence\t $77"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 8.01 (5)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 8.01 (5.1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 11.03 (4)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 11.03 (4)-(7)"
     }
   ],
   "plaintiff:default-judgment-signed": [
@@ -272,17 +568,57 @@
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 8.01 (10)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 8.01 (12)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 8.01 (11)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 8.01 (8)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 20.08 (6.1)"
+    },
+    {
+      "sourceId": "ontario-fees-small-claims",
+      "pinpoint": "Issuing a writ of delivery, a writ of seizure and sale or a notice of examination\t $68"
     }
   ],
   "plaintiff:defence-filed": [
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.01 (4)"
+    },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 13.03 (1)"
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 9.03 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 9.03 (3)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.03 (2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 9.03 (2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 9.03 (4)"
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
@@ -292,11 +628,19 @@
   "plaintiff:served-with-defendants-claim": [
     {
       "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 10.01 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 10.05 (1)"
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 10.04 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 9.03 (1)"
     },
     {
       "sourceId": "oreg-332-16-small-claims-fees",
@@ -313,6 +657,10 @@
     {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 11.04"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 10.04 (2)"
     }
   ],
   "plaintiff:awaiting-settlement-conference": [
@@ -322,7 +670,19 @@
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.03 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 13.08"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.02 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.02 (2)"
     },
     {
       "sourceId": "guide-getting-ready-for-court",
@@ -331,6 +691,14 @@
     {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 2 (2)-(5)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 2 (6)-(9)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.02 (7)"
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
@@ -343,8 +711,16 @@
       "pinpoint": "r. 13.08"
     },
     {
+      "sourceId": "ontario-fees-small-claims",
+      "pinpoint": "Filing of a defence\t $77"
+    },
+    {
       "sourceId": "guide-getting-ready-for-court",
       "pinpoint": "Settling the case after the settlement conference"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 16.01 (2)"
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
@@ -362,7 +738,39 @@
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 18.02 (3)"
+    },
+    {
+      "sourceId": "oreg-332-16-small-claims-fees",
+      "pinpoint": "s. 1 (1)-(2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 18.02 (5)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 18.03 (5.1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 18.02 (7)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 18.03 (5.2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 17.01 (2.1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 17.01 (4)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 17.01 (5)"
     }
   ],
   "plaintiff:judgment-in-my-favour-unpaid": [
@@ -372,10 +780,38 @@
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 20.06 (1.1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 20.07 (0.1)-(1.1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 20.08 (1)-(2.3)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 20.10 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 20.08 (4)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 20.06 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 20.08 (7)"
     }
   ],
   "plaintiff:action-dismissed-for-delay": [
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 11.1.01 (2)"
+    },
     {
       "sourceId": "guide-making-a-claim",
       "pinpoint": "a motion in writing for an assessment of damages has not been filed"
@@ -387,6 +823,22 @@
     {
       "sourceId": "ontario-fees-small-claims",
       "pinpoint": "Fees payable to the clerk"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 11.2.01 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 15.01 (2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 15.01 (3)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 15.01 (1)-(4)"
     }
   ],
   "defendant:served-defence-period-running": [
@@ -412,13 +864,29 @@
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 10.01 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 10.01 (2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 9.03 (3)"
     }
   ],
   "defendant:defence-period-expired-not-yet-noted": [
     {
       "sourceId": "guide-replying-to-a-claim",
       "pinpoint": "How much time you have to file a defence"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 15.01 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 3.02 (2)"
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
@@ -439,8 +907,28 @@
       "pinpoint": "What happens if you are noted in default"
     },
     {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 11.05 (3)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 15.01 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 8.10"
+    },
+    {
       "sourceId": "ontario-fees-small-claims",
       "pinpoint": "Fees payable to the clerk"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 15.01 (2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 15.01 (3)"
     }
   ],
   "defendant:default-judgment-against-me": [
@@ -461,11 +949,43 @@
       "pinpoint": "r. 20.02 (1)"
     },
     {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 15.01 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 8.10"
+    },
+    {
       "sourceId": "ontario-fees-small-claims",
       "pinpoint": "Fees payable to the clerk"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 15.01 (2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 15.01 (3)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 15.01 (6)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 11.2.01 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 11.2.01 (4)"
     }
   ],
   "defendant:defence-filed": [
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.01 (4)"
+    },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 13.03 (1)"
@@ -475,8 +995,32 @@
       "pinpoint": "r. 13.02 (2)"
     },
     {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.03 (2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.02 (7)"
+    },
+    {
       "sourceId": "guide-getting-ready-for-court",
       "pinpoint": "If you cannot attend on the date set for a settlement conference"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.02 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.02 (5)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.06 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.08"
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
@@ -484,6 +1028,14 @@
     }
   ],
   "defendant:considering-defendants-claim": [
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 10.01 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 10.04 (2)"
+    },
     {
       "sourceId": "cja-courts-of-justice-act",
       "pinpoint": "s. 111 (1)"
@@ -493,8 +1045,28 @@
       "pinpoint": "r. 9.01"
     },
     {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 10.01 (3)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 10.01 (4)"
+    },
+    {
       "sourceId": "oreg-332-16-small-claims-fees",
       "pinpoint": "s. 1 (1)-(2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 10.01 (6)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 10.02"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 8.01 (1)"
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
@@ -509,6 +1081,26 @@
     {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 13.01 (2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.03 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.02 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.02 (2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.03 (3)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.02 (7)"
     }
   ],
   "defendant:trial-date-set": [
@@ -518,30 +1110,150 @@
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 16.1.01 (1)-(5)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 17.02 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 18.02 (2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 18.02 (3)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 18.03 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 18.02 (4)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 18.02 (5)"
+    },
+    {
+      "sourceId": "oreg-332-16-small-claims-fees",
+      "pinpoint": "s. 1 (1)-(2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 17.01 (2.1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 17.01 (3)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 17.01 (4)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 17.01 (5)"
     }
   ],
   "defendant:judgment-against-me": [
     {
+      "sourceId": "guide-after-judgment",
+      "pinpoint": "After judgment"
+    },
+    {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 20.03"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 1.03 (1)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 63.01 (5)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 20.10 (1)-(2)"
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 20.11 (1)"
     },
     {
-      "sourceId": "guide-after-judgment",
-      "pinpoint": "Collecting money following a judgment in a Small Claims Court action"
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 17.04 (2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 20.10 (4.1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 20.10 (4.2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 20.10 (8)"
     }
   ],
   "both:missed-settlement-conference": [
     {
       "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.02 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.02 (3)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.02 (4)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 13.03 (2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.02 (7)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.05 (2)"
     }
   ],
   "both:missed-trial": [
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 17.01 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 17.01 (3)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 17.01 (2.1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 15.01 (1)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 15.01 (2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 15.01 (6)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 15.01 (3)"
+    },
     {
       "sourceId": "oreg-332-16-small-claims-fees",
       "pinpoint": "s. 1 (1)-(2)"
@@ -561,6 +1273,10 @@
       "pinpoint": "Small claims court: suing someone"
     },
     {
+      "sourceId": "cja-courts-of-justice-act",
+      "pinpoint": "s. 23 (1.1)"
+    },
+    {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 9.01"
     },
@@ -571,30 +1287,2106 @@
     {
       "sourceId": "oreg-332-16-small-claims-fees",
       "pinpoint": "s. 1 (1)-(2)"
+    },
+    {
+      "sourceId": "oreg-258-98-small-claims-rules",
+      "pinpoint": "r. 13.05 (2)"
+    },
+    {
+      "sourceId": "cja-courts-of-justice-act",
+      "pinpoint": "s. 110 (1)"
+    },
+    {
+      "sourceId": "cja-courts-of-justice-act",
+      "pinpoint": "s. 110 (2)"
+    }
+  ],
+  "before-filing:notice-vehicle-injury": [
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 5 (2)"
+    }
+  ],
+  "civil:defendant:served-defence-period-running": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 15.01 (1)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 19.02 (1)"
+    }
+  ],
+  "civil:plaintiff:claim-drafted-not-issued": [
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 16 (1)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 76.01 (1)"
+    },
+    {
+      "sourceId": "oreg-626-00-monetary-jurisdiction",
+      "pinpoint": "s. 1 (1)-(2)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 14.08 (1)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 14.08 (2)"
+    }
+  ],
+  "civil:before-filing:notice-required-before-suing": [
+    {
+      "sourceId": "crown-liability-and-proceedings-act-2019",
+      "pinpoint": "s. 8 (1)"
+    },
+    {
+      "sourceId": "municipal-act-2001",
+      "pinpoint": "s. 1 (1)"
+    }
+  ],
+  "civil:plaintiff:served-awaiting-defence": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 3.01 (1)"
+    }
+  ],
+  "civil:both:motion-scheduled": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 37.08 (1)-(2)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 37.12.1 (4)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 37.09 (2)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 37.09 (3)"
+    }
+  ],
+  "family:respondent:served-time-to-answer-running": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 10 (1)-(2.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 10 (3)-(5)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8 (3.1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 40 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 33 (6.1)-(7)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 33 (7)-(9)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (1)-(1.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (1.2)-(1.4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8.1 (1)-(2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8.1 (6)-(9)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 1 (8.1)-(8.4)"
+    }
+  ],
+  "family:before-filing:deciding-where-to-start": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 1 (1)-(2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 1 (2)-(3)"
+    },
+    {
+      "sourceId": "cja-courts-of-justice-act",
+      "pinpoint": "s. 21.8 (3)"
+    },
+    {
+      "sourceId": "divorce-act",
+      "pinpoint": "s. 2 (1)"
+    },
+    {
+      "sourceId": "divorce-act",
+      "pinpoint": "s. 3 (1)-(3)"
+    },
+    {
+      "sourceId": "family-law-act",
+      "pinpoint": "s. 4 (1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 5 (2)-(3)"
+    }
+  ],
+  "family:applicant:application-filed-not-served": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8 (3.1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 39 (6)-(8)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 41 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8 (5)-(6)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 6 (1)-(2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 6 (3)-(4.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 9 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8 (10)-(13)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 10 (1)-(2.1)"
+    }
+  ],
+  "family:both:case-conference-scheduled": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (3.3)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (4)-(6)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (4)-(5)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (12)-(13)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (13)-(14)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (14.1)-(14.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (2)-(3.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (3.3)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (4.3)-(5)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (5)-(5.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (15)-(18.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (7.2)-(8)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (19)-(22.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (10)-(11.2)"
+    }
+  ],
+  "family:both:financial-disclosure-missing": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (10)-(11)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (14.3)-(15)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (16)-(18)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (4)-(6)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (11.1)-(12.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (12.2)-(13)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 20 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 20 (4.1)-(6)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 6 (3)-(4.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 20 (7)-(9)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (3.3)-(4)"
+    }
+  ],
+  "civil:before-filing:deciding-whether-to-sue": [
+    {
+      "sourceId": "oreg-626-00-monetary-jurisdiction",
+      "pinpoint": "s. 1 (1)-(2)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 16 (1)"
+    }
+  ],
+  "civil:before-filing:limitation-period-may-have-passed": [
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 7 (1)-(4)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 13 (8)"
+    },
+    {
+      "sourceId": "limitations-act-2002",
+      "pinpoint": "s. 16 (1)"
+    }
+  ],
+  "civil:plaintiff:claim-issued-not-served": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 16.02 (2)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 17.05 (2)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 1.03 (1)"
+    }
+  ],
+  "civil:plaintiff:defence-period-expired-no-defence": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 1.03 (1)"
+    }
+  ],
+  "civil:plaintiff:defence-received": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 76.02 (5)"
+    }
+  ],
+  "civil:defendant:default-judgment-against-me": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 19.02 (1)"
+    }
+  ],
+  "civil:both:mandatory-mediation": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 24.1.04 (2)"
+    }
+  ],
+  "civil:both:trial-date-set": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 53.03 (2.1)-(3)"
+    }
+  ],
+  "family:applicant:served-waiting-for-answer": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 10 (1)-(2.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 3 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (1)-(1.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (3.3)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (5)-(5.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8.1 (1)-(2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8.1 (2)-(5)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8.1 (6)-(9)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 10 (3)-(5)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 1 (8.1)-(8.4)"
+    }
+  ],
+  "family:applicant:no-answer-filed": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 10 (3)-(5)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 1 (8.1)-(8.4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 2 (1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 3 (6)-(7)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 40 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 39 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 39 (6)-(8)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (1)-(2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 23 (20)-(22)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 36 (5)-(5.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 36 (6)-(7)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8.1 (6)-(9)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 36 (1)-(4)"
+    }
+  ],
+  "family:respondent:answer-time-missed": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 10 (1)-(2.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 10 (3)-(5)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 1 (8.1)-(8.4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 25 (11.1)-(14)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 3 (6)-(7)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 3 (4)-(5)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 6 (19)-(20)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (1)-(1.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (16)-(18)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (1)-(2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 40 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 39 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 39 (6)-(8)"
+    }
+  ],
+  "family:both:settlement-conference-scheduled": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (4)-(5)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (9)-(9.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (12)-(13)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (13)-(14)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (11.1)-(12.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (12.2)-(13)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (13.1)-(14)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (14)-(14.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (14.3)-(15)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (3)-(3.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (14.1)-(14.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (15)-(18.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 20.2 (1)-(2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 20.2 (4)-(6)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 20.2 (7)-(11)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 20.2 (12)-(14)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (7.2)-(8)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (19)-(22.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (22.2)-(25)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (10)-(11.2)"
+    }
+  ],
+  "family:both:bringing-a-motion": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (1)-(3.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (4)-(6)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (6)-(10)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (18)-(20)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (11)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (11)-(11.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (11.3)-(12)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (13)-(17)"
+    }
+  ],
+  "family:both:responding-to-a-motion": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (1)-(3.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (11.3)-(12)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (6)-(10)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (18)-(20)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (13)-(17)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (11)-(11.2)"
+    }
+  ],
+  "family:both:asking-to-change-final-order": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (1)-(3)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8 (2)-(3)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 25 (18)-(20)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (4)-(6)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (17)-(18)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (19)-(20)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (7)-(9)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8 (5)-(6)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 6 (3)-(4.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (9)-(11)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (12)-(14)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (4.1)-(4.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (1.2)-(1.4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (4.3)-(5)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (5)-(5.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (21)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (21.1)-(23)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (24)-(24.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (15)-(16)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (3)-(3.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (1)-(2)"
     }
   ],
   "family:both:served-with-motion-to-change": [
     {
       "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (7)-(9)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (9)-(11)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (1)-(3)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (21.1)-(23)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (24)-(24.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (4.1)-(4.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (1.2)-(1.4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (4.3)-(5)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (5)-(5.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (21)"
+    },
+    {
+      "sourceId": "family-law-rules",
       "pinpoint": "r. 8 (1)-(3)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8 (4)-(5)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (12)-(14)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 1 (8.1)-(8.4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (15)-(16)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (3)-(3.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (1)-(2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (19)-(20)"
+    }
+  ],
+  "family:both:trial-scheduled": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (10)-(11.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 23 (2)-(3.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (11.1)-(12.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (12.2)-(13)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (13.1)-(14)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (14)-(14.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 20 (13)-(14)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 6 (3)-(4.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 23 (4)-(4.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 23 (8)-(11.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 23 (20)-(22)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 20.2 (4)-(6)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 23 (5)-(7)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 23 (12)-(14)"
+    }
+  ],
+  "family:both:support-order-not-paid": [
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 5 (1)-(3)"
+    },
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 12 (1)-(2)"
+    },
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 6 (6)-(8)"
+    },
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 4 (1)-(3)"
+    },
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 16 (4)-(6)"
+    },
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 16 (7)-(7.3)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 26 (9)-(11)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 26 (12)-(14)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 2 (1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 26 (1)-(3)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 26 (4)-(7)"
+    },
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 6 (2)-(5)"
+    },
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 16 (1)-(3)"
+    }
+  ],
+  "civil:plaintiff:service-attempted-failed": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 1.03 (1)"
+    }
+  ],
+  "civil:plaintiff:ready-to-set-down": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 53.03 (2.1)-(3)"
+    }
+  ],
+  "civil:plaintiff:judgment-unpaid": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 60.07 (12.3)-(13)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 60.08 (3.1)-(4)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 60.08 (1)-(3)"
+    }
+  ],
+  "civil:defendant:defence-period-expired-not-noted": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 1.03 (1)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 3.02 (3)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 19.02 (1)"
+    }
+  ],
+  "civil:defendant:judgment-being-enforced": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 60.08 (4)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 60.08 (1)-(3)"
+    }
+  ],
+  "civil:both:offer-to-settle": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 49.14 (1)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 49.14 (4)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 49.14 (5)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 49.14 (7)"
+    }
+  ],
+  "family:before-filing:property-claim-time-limit": [
+    {
+      "sourceId": "family-law-act",
+      "pinpoint": "s. 5 (1)-(3)"
+    },
+    {
+      "sourceId": "family-law-act",
+      "pinpoint": "s. 1 (1)"
+    },
+    {
+      "sourceId": "family-law-act",
+      "pinpoint": "s. 7 (1)-(3)"
+    },
+    {
+      "sourceId": "family-law-act",
+      "pinpoint": "s. 4 (1)"
+    },
+    {
+      "sourceId": "divorce-act",
+      "pinpoint": "s. 12 (1)-(3)"
+    },
+    {
+      "sourceId": "family-law-act",
+      "pinpoint": "s. 2 (6)-(10)"
+    },
+    {
+      "sourceId": "family-law-act",
+      "pinpoint": "s. 6 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-act",
+      "pinpoint": "s. 6 (8)-(11)"
+    },
+    {
+      "sourceId": "family-law-act",
+      "pinpoint": "s. 9 (1)-(2)"
+    }
+  ],
+  "family:applicant:service-failed": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8 (10)-(13)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 6 (14.1)-(15)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 6 (15.1)-(18)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (6)-(10)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (13)-(17)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8.1 (1)-(2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8.1 (6)-(9)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 6 (19)-(20)"
+    }
+  ],
+  "family:applicant:answer-received": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 10 (3)-(5)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (1)-(2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (1)-(1.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (1.2)-(1.4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 40 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 39 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 39 (6)-(8)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 41 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (4)-(5)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8.1 (6)-(9)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (3)-(3.2)"
     }
   ],
   "family:respondent:answer-filed": [
     {
       "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (1)-(2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8 (1)-(3)"
+    },
+    {
+      "sourceId": "family-law-rules",
       "pinpoint": "r. 8 (4)-(5)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8 (6)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 40 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 39 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 39 (6)-(8)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 41 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (4)-(5)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8.1 (6)-(9)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (3)-(3.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (10)-(11)"
     }
   ],
   "family:both:served-with-automatic-order": [
     {
       "sourceId": "family-law-rules",
       "pinpoint": "r. 8 (1)-(3)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8 (4)-(5)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8 (6)"
+    }
+  ],
+  "family:both:trial-management-conference-scheduled": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (6)-(7)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (12)-(13)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (13)-(14)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (10)-(11.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (3)-(3.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (3.3)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (14.1)-(14.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (15)-(18.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (7.2)-(8)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (19)-(22.1)"
+    }
+  ],
+  "family:both:final-order-made": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 38 (4)-(5)"
+    },
+    {
+      "sourceId": "cja-courts-of-justice-act",
+      "pinpoint": "s. 6 (1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 38 (0.1)-(2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 38 (31)-(35)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 61.03.1 (16)-(18)"
+    },
+    {
+      "sourceId": "divorce-act",
+      "pinpoint": "s. 21 (1)-(5)"
+    },
+    {
+      "sourceId": "divorce-act",
+      "pinpoint": "s. 12 (1)-(3)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 25 (18)-(20)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (1)-(3)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (4)-(6)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (17)-(18)"
     }
   ],
   "family:both:appealing-temporary-order": [
     {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 38 (6)-(9)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 38 (4)-(5)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 38 (31)-(35)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 38 (0.1)-(2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 38 (2)-(3.1)"
+    },
+    {
       "sourceId": "rules-of-civil-procedure",
       "pinpoint": "r. 63.01 (1)"
+    }
+  ],
+  "family:applicant:uncontested-or-joint-divorce": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 36 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 36 (5)-(5.1)"
+    },
+    {
+      "sourceId": "divorce-act",
+      "pinpoint": "s. 3 (1)-(3)"
+    },
+    {
+      "sourceId": "divorce-act",
+      "pinpoint": "s. 8 (1)-(3)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 36 (6)-(7)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (1)-(2)"
+    },
+    {
+      "sourceId": "divorce-act",
+      "pinpoint": "s. 11 (1)"
+    },
+    {
+      "sourceId": "divorce-act",
+      "pinpoint": "s. 11 (2)-(4)"
+    },
+    {
+      "sourceId": "divorce-act",
+      "pinpoint": "s. 12 (1)-(3)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 36 (8)-(9)"
+    }
+  ],
+  "family:both:responding-to-summary-judgment": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 16 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (4)-(6)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 16 (4.1)-(6.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (11.3)-(12)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 16 (6.2)-(9)"
+    }
+  ],
+  "civil:plaintiff:struck-off-trial-list": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 24.01 (1)"
+    }
+  ],
+  "civil:plaintiff:wants-to-discontinue": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 23.01 (1)"
+    }
+  ],
+  "civil:defendant:served-with-third-party-claim": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 18.02 (3)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 29.06"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 19.02 (1)"
+    }
+  ],
+  "civil:defendant:action-discontinued-counterclaim-pending": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 23.03 (2)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 23.04 (2)"
+    }
+  ],
+  "civil:defendant:plaintiff-delaying": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 48.14 (1)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 24.04 (1)-(2)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 24.05 (1)-(2)"
+    }
+  ],
+  "civil:defendant:action-dismissed-counterclaim-pending": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 1.03 (1)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 24.05 (1)-(2)"
+    }
+  ],
+  "civil:both:lawyer-removed-from-record": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 15.04 (16)-(17)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 15.04 (13)-(15)"
+    }
+  ],
+  "civil:both:interlocutory-order-made": [
+    {
+      "sourceId": "cja-courts-of-justice-act",
+      "pinpoint": "s. 17"
+    },
+    {
+      "sourceId": "cja-courts-of-justice-act",
+      "pinpoint": "s. 19 (1)"
+    },
+    {
+      "sourceId": "cja-courts-of-justice-act",
+      "pinpoint": "s. 6 (1)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 62.02 (5)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 62.01 (1)"
+    }
+  ],
+  "civil:both:pretrial-scheduled": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 53.03 (2.1)-(3)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 50.05 (1)-(3)"
+    }
+  ],
+  "civil:both:judgment-given": [
+    {
+      "sourceId": "cja-courts-of-justice-act",
+      "pinpoint": "s. 6 (1)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 61.03 (1)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 61.03.1 (3)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 62.02 (3)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 61.03.1 (2)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 62.02 (8)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 61.03 (7)"
+    },
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 61.03.1 (16)-(18)"
+    }
+  ],
+  "civil:both:appeal-in-progress": [
+    {
+      "sourceId": "rules-of-civil-procedure",
+      "pinpoint": "r. 61.12 (6)"
+    }
+  ],
+  "family:both:missed-or-unconfirmed-conference": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (13)-(14)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (14.1)-(14.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 17 (15)-(18.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 1 (8.1)-(8.4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 1 (7.4)-(8)"
+    }
+  ],
+  "family:both:order-made-without-notice": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (11.3)-(12)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 25 (18)-(20)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (13)-(17)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (4)-(6)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (6)-(10)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (11)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (11)-(11.2)"
+    }
+  ],
+  "family:both:motion-to-change-response-time-missed": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (7)-(9)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (9)-(11)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (12)-(14)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 1 (8.1)-(8.4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 25 (11.1)-(14)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 40 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 39 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (15)-(16)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 3 (6)-(7)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 3 (4)-(5)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 6 (19)-(20)"
+    }
+  ],
+  "family:both:case-in-wrong-municipality": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 15 (4)-(6)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 5 (2)-(3)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 5 (4)-(6)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 5 (6)-(8)"
+    }
+  ],
+  "family:both:notice-of-approaching-dismissal": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 39 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 39 (12.1)-(14)"
+    }
+  ],
+  "family:both:served-with-notice-of-default-hearing": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 2 (1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 30 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 26 (9)-(11)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 6 (3)-(4.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8 (5)-(6)"
+    },
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 41 (4)-(6)"
+    },
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 41 (1)-(3)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 30 (5)-(8)"
+    },
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 41 (7)-(10)"
+    },
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 41 (10)-(11)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 30 (9)"
+    },
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 41 (15)-(19)"
+    }
+  ],
+  "family:both:served-with-contempt-motion": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 31 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 6 (3)-(4.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (18)-(20)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (4)-(6)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 31 (5)-(7)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 31 (8)-(11)"
+    }
+  ],
+  "family:both:document-disclosure-requested": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 19 (1)-(2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 19 (3)-(6)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 19 (6.1)-(8)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 19 (9)-(10)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 1 (7.4)-(8)"
+    }
+  ],
+  "family:both:offer-to-settle": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 18 (1)-(6)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 4 (0.1)-(1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 18 (7)-(10)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 18 (11)-(13)"
+    }
+  ],
+  "family:respondent:served-with-amended-application": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 11 (1)-(2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 11 (2.1)-(2.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 11 (3)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (1)-(1.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (1.2)-(1.4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 3 (6)-(7)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 3 (4)-(5)"
+    }
+  ],
+  "family:both:served-with-notice-of-appeal": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 38 (4)-(5)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 38 (6)-(9)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 38 (10)-(14)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 38 (15)-(17)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 38 (19)-(20)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 38 (20)-(21)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 38 (45)-(46)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 38 (18)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 38 (27)-(30)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 38 (23)-(26)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 38 (31)-(35)"
+    }
+  ],
+  "family:both:served-with-licence-suspension-notice": [
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 37 (1)-(3)"
+    },
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 35 (1)-(3)"
+    },
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 35 (4)-(6)"
+    },
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 35 (18)-(21)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (5)-(5.1)"
+    },
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 35 (6)-(9)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (4)-(6)"
+    },
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 35 (10)-(13)"
+    },
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 35 (14)-(17)"
+    },
+    {
+      "sourceId": "family-responsibility-support-arrears-enforcement-act",
+      "pinpoint": "s. 35 (22)-(24)"
+    }
+  ],
+  "family:both:served-with-notice-of-garnishment": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 26 (1)-(3)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 29 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 29 (6.2)-(8)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 29 (5)-(6.1)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 29 (9)-(12)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 29 (13)-(16)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 29 (17)-(19)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 29 (20)-(22)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 29 (25)-(27)"
+    }
+  ],
+  "family:both:notice-case-may-be-stayed-or-dismissed": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 1.4 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 1.4 (7)-(10)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 6 (5)-(9)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 1.4 (11)-(13)"
+    }
+  ],
+  "family:both:served-with-request-to-admit": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 22 (1)-(3)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 22 (4)-(5)"
+    }
+  ],
+  "family:both:childrens-lawyer-report": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 21"
+    },
+    {
+      "sourceId": "cja-courts-of-justice-act",
+      "pinpoint": "s. 112 (7)"
+    }
+  ],
+  "family:both:served-with-request-for-financial-statement": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 27 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (6)-(7)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (10)-(11)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 27 (5)-(8)"
+    }
+  ],
+  "family:both:binding-judicial-dispute-resolution": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 43 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 43 (5)-(7)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 43 (8)-(11)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 43 (12)-(13)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 43 (14)-(16)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 43 (17)-(19)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 43 (20)-(21)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 43 (21)-(23)"
+    }
+  ],
+  "family:both:questioning": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 20 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 6 (3)-(4.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 20 (4.1)-(6)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 20 (7)-(9)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (12.2)-(13)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 20 (10)-(12)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 20 (13)-(14)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 20 (18)-(19)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 20 (20)-(22)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 20 (23)-(25)"
+    }
+  ],
+  "family:both:withdrawing-a-claim": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 12 (1)-(3)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 14 (13)-(17)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 12 (4)-(6)"
+    }
+  ],
+  "family:applicant:amending-own-application": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 11 (1)-(2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 11 (3)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 35.1 (1)-(3)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 11 (2.1)-(2.2)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 8 (5)-(6)"
+    }
+  ],
+  "family:both:served-with-financial-examination-appointment": [
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 27 (9)-(11)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 27 (21)-(22)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 27 (15)-(17)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 27 (1)-(4)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 13 (6)-(7)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 27 (12)-(14)"
+    },
+    {
+      "sourceId": "family-law-rules",
+      "pinpoint": "r. 27 (18)-(20)"
     }
   ]
 }
