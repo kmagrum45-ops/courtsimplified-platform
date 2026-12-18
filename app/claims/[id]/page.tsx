@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SourceLink } from "@/app/_components/SourceLink";
+import TermsExplained from "@/app/_components/TermsExplained";
 import { notFound } from "next/navigation";
 
 import {
@@ -48,6 +49,9 @@ export default async function ClaimTypePage({ params }: { params: Promise<{ id: 
   const ok = (text: string, where: string) => assertApprovedUserContent(text, `ClaimTypePage:${entry.id}:${where}`);
   const defences = defencesFor(entry).filter((concept) => defenceFitsCourt(concept, entry.courtArea));
   const remedies = remediesFor(entry);
+  // A legal term in a line's text opens its glossary opening beside it, in this page's court (F7; owner, 17 Dec 2026).
+  // The bold names stay plain, as on page 2.
+  const court = entry.courtArea;
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
@@ -56,7 +60,7 @@ export default async function ClaimTypePage({ params }: { params: Promise<{ id: 
       </Link>
       <p className="mt-4 text-xs font-bold uppercase tracking-[0.16em] text-[#2f7d67]">{LIBRARY_COURT_LABELS[entry.courtArea]}</p>
       <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#10231f]">{entry.name}</h1>
-      <p className="mt-3 text-base leading-7 text-[#4d675f]">{ok(entry.broughtBy, "broughtBy")}</p>
+      <p className="mt-3 text-base leading-7 text-[#4d675f]"><TermsExplained text={ok(entry.broughtBy, "broughtBy")} court={court} /></p>
       <p className="mt-3 rounded-2xl border border-[#d8e6df] bg-[#f8fcfa] p-4 text-sm leading-6 text-[#4d675f]">
         This page explains, in general, what situations like this involve. It does not say whether a particular case
         has these elements or how it would turn out; a licensed lawyer or paralegal can.
@@ -73,7 +77,7 @@ export default async function ClaimTypePage({ params }: { params: Promise<{ id: 
                 <li key={element.id} className={`rounded-2xl border border-[#d8e6df] bg-white p-5${group.parts.includes(element) ? " ml-6" : ""}`}>
                   {group.parts.includes(element) ? <p className="text-xs font-semibold text-[#2f7d67]">{GROUNDS_PART_OF}</p> : null}
                   <h3 className="font-bold text-[#10231f]">{ok(element.name, "element-name")}</h3>
-                  {element.plainExplanation ? <p className="mt-2 text-sm leading-6 text-[#24463d]">{ok(element.plainExplanation, "element")}</p> : null}
+                  {element.plainExplanation ? <p className="mt-2 text-sm leading-6 text-[#24463d]"><TermsExplained text={ok(element.plainExplanation, "element")} court={court} /></p> : null}
                   <Source url={element.sourceUrl} />
                   {element.evidenceCategories.length > 0 ? (
                     <details className="mt-3 text-sm text-[#4d675f]">
@@ -81,7 +85,7 @@ export default async function ClaimTypePage({ params }: { params: Promise<{ id: 
                       <ul className="mt-2 space-y-2">
                         {element.evidenceCategories.map((category) => (
                           <li key={category.name}>
-                            <span className="font-semibold text-[#16302b]">{ok(category.name, "evidence")}</span>: {ok(category.why, "evidence")}
+                            <span className="font-semibold text-[#16302b]">{ok(category.name, "evidence")}</span>: <TermsExplained text={ok(category.why, "evidence")} court={court} />
                             <span className="block text-xs">For example: {category.examples.map((example) => ok(example, "evidence")).filter(Boolean).join("; ")}</span>
                           </li>
                         ))}
@@ -102,8 +106,8 @@ export default async function ClaimTypePage({ params }: { params: Promise<{ id: 
             {entry.defendantConsiderations.map((item) => (
               <li key={item.id} className="rounded-2xl border border-[#d8e6df] bg-white p-5 text-sm leading-6">
                 <h3 className="font-bold text-[#10231f]">{ok(item.name, "defendant")}</h3>
-                <p className="mt-1 text-[#24463d]">{ok(item.plainExplanation, "defendant")}</p>
-                <p className="mt-1 text-[#4d675f]">{ok(item.whenThisComesUp, "defendant")}</p>
+                <p className="mt-1 text-[#24463d]"><TermsExplained text={ok(item.plainExplanation, "defendant")} court={court} /></p>
+                <p className="mt-1 text-[#4d675f]"><TermsExplained text={ok(item.whenThisComesUp, "defendant")} court={court} /></p>
                 <Source url={item.sourceUrl} />
               </li>
             ))}
@@ -118,7 +122,7 @@ export default async function ClaimTypePage({ params }: { params: Promise<{ id: 
             {defences.map((concept) => (
               <li key={concept.id} className="rounded-2xl border border-[#d8e6df] bg-white p-5 text-sm leading-6">
                 <h3 className="font-bold text-[#10231f]">{ok(concept.name, "defence")}</h3>
-                <p className="mt-1 text-[#24463d]">{ok(concept.plainExplanation, "defence")}</p>
+                <p className="mt-1 text-[#24463d]"><TermsExplained text={ok(concept.plainExplanation, "defence")} court={court} /></p>
                 <Source url={concept.sourceUrl} />
               </li>
             ))}
@@ -133,7 +137,7 @@ export default async function ClaimTypePage({ params }: { params: Promise<{ id: 
             {remedies.map((remedy) => (
               <li key={remedy.id} className="rounded-2xl border border-[#d8e6df] bg-white p-5 text-sm leading-6">
                 <h3 className="font-bold text-[#10231f]">{remedy.title}</h3>
-                <p className="mt-1 text-[#24463d]">{ok(remedy.plainExplanation, "remedy")}</p>
+                <p className="mt-1 text-[#24463d]"><TermsExplained text={ok(remedy.plainExplanation, "remedy")} court={court} /></p>
                 <Source url={remedy.citations[0]?.officialUrl} />
               </li>
             ))}
@@ -147,7 +151,7 @@ export default async function ClaimTypePage({ params }: { params: Promise<{ id: 
           <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-[#24463d]">
             {entry.proceduralNotes.map((note, index) => (
               <li key={index}>
-                {ok(note.note, "note")} <Source url={note.sourceUrl} />
+                <TermsExplained text={ok(note.note, "note")} court={court} /> <Source url={note.sourceUrl} />
               </li>
             ))}
           </ul>
