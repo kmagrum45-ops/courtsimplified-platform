@@ -15,6 +15,7 @@
  * table row on the server, `evidenceDocumentOfRow`); a deleted document is not in that list, so it links nothing.
  */
 import type { CaseFile } from "../caseFile/caseFile";
+import { sentences } from "../sentences";
 import { slotText } from "../caseFile/caseFile";
 import { formatForCourt, MONTH_WORDS_EN, namesMonthWithoutYear, type DatePrecision } from "../dates";
 import { documentDateWords, type DayFormat } from "../../case-workspace/documentDate";
@@ -79,7 +80,8 @@ const text = (value: unknown): string => (typeof value === "string" ? value.trim
 
 /** The first sentence of the person's description, when it is short enough to name the document by; else "". */
 function describedAs(notes: unknown): string {
-  const first = (text(notes).split(/(?<=[.!?])\s+/)[0] ?? "").replace(/[.\s]+$/, "");
+  // The one sentence splitter (sentences.ts), never a second copy (shared behaviour guard).
+  const first = (sentences(text(notes))[0] ?? "").trim().replace(/[.\s]+$/, "");
   return first.length <= 120 ? first : "";
 }
 
