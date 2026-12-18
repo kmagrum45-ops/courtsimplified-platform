@@ -57,6 +57,11 @@ Only what fits the person's story is shown (owner's round of 18 Dec 2026, group 
 **Count: 1 stored, 5 worked out, 1 given to the AI, 5 shown (all through the owners). One owner each:
 `linesAbout` for the service lines, `checkedStoryFit` for the topics.**
 
+## Owner
+
+- The service lines: `linesAbout` in `src/lib/content-library/nextStepPractical.ts`, with `MUNICIPAL_SERVED`.
+- The topics: `checkedStoryFit` in `src/lib/case-system/results/storyFit.ts`.
+
 ## How searched
 
 - `grep -rn "MUNICIPAL_PARTY"` over `src app scripts tests`: only `nextStepPractical.ts`.
