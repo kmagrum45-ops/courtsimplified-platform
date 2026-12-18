@@ -29,7 +29,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import { createClient } from "@supabase/supabase-js";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { pageOneHref, pageTwoHref } from "../../../src/lib/case-system/flow/pageAddress";
@@ -161,7 +161,33 @@ async function saveDetails(page: Page, documentId: string, change: Record<string
   }, { documentId, change });
 }
 
-for (const story of STORIES) {
+/** (G4) Opens one document's own details on the Documents tab, as a person does: its row pressed, then its own panel
+ *  ("Details for <label>") waited for, pressed again if the first press came before the page was ready (batch live run
+ *  50321091758: the links row's press opened nothing, and the row read "no checklist items to link" off an empty side). */
+async function openDetails(page: Page, doc: { name: string; label: string }) {
+  const panel = page.locator(`aside[aria-label="Details for ${doc.label}"]`);
+  for (let tries = 0; tries < 3; tries++) {
+    await page.locator("tr", { hasText: doc.name }).first().click({ timeout: 30_000 }).catch(() => {});
+    if (await panel.waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false)) break;
+  }
+  return panel;
+}
+
+/** (G4) The exhibit number the details show: the first text in its box, before the control under it. A Playwright
+ *  locator cannot select a text node ("xpath=text()" read "" every time: batch live run 50321091758, while the screen
+ *  said "EXHIBIT NUMBER 2"), so it is read in the page. "" when the document is not numbered. */
+async function exhibitNumberShown(panel: Locator): Promise<string> {
+  return panel.getByTestId("document-exhibit-number").evaluate((box) => {
+    const first = box.childNodes[0];
+    return first && first.nodeType === Node.TEXT_NODE ? (first.textContent ?? "").trim() : "";
+  }, undefined, { timeout: 10_000 }).catch(() => "");
+}
+
+/** The stories this run chose (the workflow's `stories`, as STORIES; blank = all), as the journeys spec reads it. Without it a
+ *  run asked for T2 ran T1 too and paid for both (runs 50332200289 and 50332205018, 18 Dec 2026). */
+const ONLY = (process.env.STORIES ?? "").split(",").map((each) => each.trim()).filter(Boolean);
+
+for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.id))) {
   test(`evidence live: one record read by Check my case file, the drafts and the Case file (${story.id})`, async ({ page }, info) => {
     test.setTimeout(600_000);
     const outDir = info.outputPath("");
@@ -741,10 +767,8 @@ for (const story of STORIES) {
         const target = story.docs[0];
         await page.goto(`/cases/${caseId}/documents`);
         await passNotice(page);
-        const listRow = page.locator("tr", { hasText: target.name }).first();
-        await listRow.click({ timeout: 30_000 }).catch(() => {});
-        const panel = page.locator('aside[aria-label^="Details for"]');
-        const before = (await panel.getByTestId("document-exhibit-number").locator("xpath=text()").first().textContent({ timeout: 10_000 }).catch(() => null))?.trim() ?? "";
+        const panel = await openDetails(page, target);
+        const before = await exhibitNumberShown(panel);
         await panel.getByTestId("exhibit-numbering-suggest").click({ timeout: 30_000 }).catch(() => {});
         const pick = panel.getByTestId("exhibit-numbering-number");
         if (!(await pick.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false))) failed.push("(G4) the document's details offer no exhibit number to set");
@@ -759,7 +783,7 @@ for (const story of STORIES) {
           await panel.getByTestId("exhibit-numbering-confirm").click({ timeout: 30_000 }).catch(() => failed.push("(G4) could not confirm the number in the document's details"));
           await panel.getByTestId("exhibit-numbering-saved").waitFor({ state: "visible", timeout: 30_000 }).catch(() => {});
           await expect(panel.getByTestId("document-exhibit-number")).toContainText(chosen, { timeout: 30_000 }).catch(() => {});
-          const after = (await panel.getByTestId("document-exhibit-number").locator("xpath=text()").first().textContent().catch(() => null))?.trim() ?? "";
+          const after = await exhibitNumberShown(panel);
           const inList = (await page.locator("tr", { hasText: target.name }).first().locator("th").first().innerText().catch(() => "")).trim();
           seen["(G4) Exhibit number set in its details"] = `${target.name}: was "${before || "none"}", picked ${chosen} of ${numbers.length}; details "${after}", list "${inList}"; also changes: ${others || "none"}`;
           await page.screenshot({ path: `${outDir}/evidence-${story.id}-exhibit-in-details.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
@@ -771,15 +795,17 @@ for (const story of STORIES) {
 
       // (G4, second half: "evidence links can be set in each document's own details") The last document, in its own details,
       // is linked to a checklist item it is not yet linked to, with the panel's own ticks and Save; the details then say it
-      // shows that item. Last, so the link changes nothing read above.
-      {
+      // shows that item. Last, so the link changes nothing read above. Only a case with a checklist offers items to link: the
+      // checklist is the chosen kind's (DocumentLinks in CaseWorkspace.tsx shows nothing without one), and T1's case has no
+      // kind chosen, so there it is recorded, not required (batch live run 50321091758).
+      if (!story.kind) seen["(G4) Links set in its details"] = "no kind chosen on this case, so no checklist items to link";
+      else {
         const target = story.docs[story.docs.length - 1];
         await page.goto(`/cases/${caseId}/documents`);
         await passNotice(page);
-        await page.locator("tr", { hasText: target.name }).first().click({ timeout: 30_000 }).catch(() => {});
-        const panel = page.locator('aside[aria-label^="Details for"]');
+        const panel = await openDetails(page, target);
         const open = panel.getByTestId("document-links-open");
-        if (!(await open.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false))) failed.push("(G4 links) the document's details offer no checklist items to link");
+        if (!(await open.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false))) failed.push(`(G4 links) the details of "${target.label}" offer no checklist items to link${(await panel.isVisible().catch(() => false)) ? "" : " (its details did not open)"}`);
         else {
           await open.click();
           const options = panel.getByTestId("document-links-option");
