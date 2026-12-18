@@ -1,6 +1,6 @@
 {
  "checkedOn": "2026-12-18",
- "what": "F2, owner 18 Dec 2026: each item of the 56 cleared kinds that is not a ground, checked by a second agent against its source: ALL (needed whichever ground), PART_OF (part of one ground's test), OTHER.",
+ "what": "F2, owner 18 Dec 2026: each item of the 56 cleared kinds that is not a ground, checked by a second agent against its source: ALL (needed whichever ground), PART_OF (part of one ground's test), OTHER. Owner decisions of 18 Dec 2026 are kept on their items (\"owner\").",
  "items": [
   {
    "kind": "civil-claim-breach-of-contract",
@@ -174,7 +174,8 @@
    "call": "ALL",
    "file": "docs/sources/corpus/consumer-protection-act-2002.txt (s. 43 (1); s. 43.1 (1), line 1338)",
    "quote": "s. 43.1 (1): \"No supplier shall, while at a consumer's dwelling ... solicit the consumer to enter into a direct agreement for the supply of prescribed goods or services or enter into such an agreement\"",
-   "reason": "Both the cooling-off cancellation (s. 43) and the prohibited-at-the-door rule (s. 43.1) apply to a 'direct agreement'. Note: the $50 threshold in s. 41 (1) governs ss. 42 and 43 only, not s. 43.1."
+   "reason": "Both the cooling-off cancellation (s. 43) and the prohibited-at-the-door rule (s. 43.1) apply to a 'direct agreement'. Note: the $50 threshold in s. 41 (1) governs ss. 42 and 43 only, not s. 43.1.",
+   "owner": "owner, 18 Dec 2026 (correction): split it: \"a direct agreement\" applies to BOTH grounds (under \"You need these\"); the $50 threshold applies only to the cancellation ground and stays with it. Drafts await approval; the kind is held out of the grouping until then"
   },
   {
    "kind": "sc-claim-door-to-door-sale",
@@ -427,16 +428,18 @@
    "call": "ALL",
    "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
    "quote": "",
-   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money'). Note: the item's Sale of Goods Act s. 51 text (damages for breach of warranty) fits the description-and-title ground, not the not-delivered ground; the item itself is still ALL."
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money'). Note: the item's Sale of Goods Act s. 51 text (damages for breach of warranty) fits the description-and-title ground, not the not-delivered ground; the item itself is still ALL.",
+   "owner": "owner, 18 Dec 2026: stays under \"You need these\", explained with the Small Claims guide's sentence; the Sale of Goods Act s. 51 text moves into the description-and-title ground (description-and-title-mps)"
   },
   {
    "kind": "sc-claim-mobile-home-park",
    "item": "rented-site-is-a-rental-unit",
    "was": "other",
-   "call": "OTHER",
+   "call": "ALL",
    "file": "docs/sources/corpus/residential-tenancies-act-2006.txt (s. 2 (4), line 624; s. 152 (1), line 7139)",
    "quote": "s. 2 (4): \"A rented site for a mobile home or a land lease home is a rental unit for the purposes of this Act even if the mobile home or the land lease home on the site is owned by the tenant of the site.\"",
-   "reason": "A which-law-applies point (the Residential Tenancies Act applies). It is a threshold for BOTH grounds, since both are Residential Tenancies Act rights; under the rubric's definition it is OTHER, but if thresholds that cover every ground are meant to show as 'needed whichever ground', it is ALL. It is not part of one ground."
+   "reason": "A which-law-applies point (the Residential Tenancies Act applies). It is a threshold for BOTH grounds, since both are Residential Tenancies Act rights; under the rubric's definition it is OTHER, but if thresholds that cover every ground are meant to show as 'needed whichever ground', it is ALL. It is not part of one ground.",
+   "owner": "owner, 18 Dec 2026: \"the room/site is a rental unit under the Act\" moves under \"You need these\" (applies to both grounds)"
   },
   {
    "kind": "sc-claim-moving-company-damage-or-loss",
@@ -515,10 +518,11 @@
    "kind": "sc-claim-rooming-or-boarding-house",
    "item": "room-is-a-rental-unit",
    "was": "other",
-   "call": "OTHER",
+   "call": "ALL",
    "file": "docs/sources/corpus/residential-tenancies-act-2006.txt (s. 2 (1) 'rental unit' (b), line 544; s. 5 (i), line 715)",
    "quote": "s. 2 (1) \"rental unit\" includes \"(b) a room in a boarding house, rooming house or lodging house\"; s. 5 (i): \"... required to share a bathroom or kitchen facility with the owner\"",
-   "reason": "A which-law-applies point (whether the Residential Tenancies Act applies). Like the mobile-home item it is a threshold for both grounds, OTHER under the rubric, ALL if thresholds are to show as 'needed whichever ground'."
+   "reason": "A which-law-applies point (whether the Residential Tenancies Act applies). Like the mobile-home item it is a threshold for both grounds, OTHER under the rubric, ALL if thresholds are to show as 'needed whichever ground'.",
+   "owner": "owner, 18 Dec 2026: \"the room/site is a rental unit under the Act\" moves under \"You need these\" (applies to both grounds)"
   },
   {
    "kind": "sc-claim-short-term-rental-guest-damage",

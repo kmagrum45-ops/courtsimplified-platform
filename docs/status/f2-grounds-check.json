@@ -730,7 +730,7 @@
   {
    "id": "sc-claim-door-to-door-sale",
    "verdict": "confirmed",
-   "getsLine": true,
+   "getsLine": false,
    "sorting": {
     "alt": [
      "The agreement was cancelled within the time allowed",
@@ -755,7 +755,8 @@
      "source": "docs/sources/corpus/consumer-protection-act-2002.txt",
      "quote": "A direct agreement that the parties enter into in contravention of subsection (1) is void. ... the goods or services are deemed to be unsolicited and subsections 13 (1), (2), (3), (6), (7) and (8) apply to them. ... The consumer who made the payment may commence an action to recover the payment in accordance with section 100."
     }
-   ]
+   ],
+   "heldByOwner": "18 Dec 2026: \"The agreement was made at the door\" is to be split (the direct agreement under \"You need these\", the $50 threshold with the cancellation ground); drawn as before until the owner approves the two drafted parts"
   },
   {
    "id": "sc-claim-driving-school",

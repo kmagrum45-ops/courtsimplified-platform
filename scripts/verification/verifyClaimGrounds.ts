@@ -48,9 +48,10 @@ for (const kind of cleared) {
   const idOf = (name: string) => type.plaintiffElements.find((element) => element.name === name)?.id;
   const calls = partsRecord.items.filter((entry) => entry.kind === kind.id);
   const callOf = (id: string | undefined) => calls.find((entry) => entry.item === id)?.call;
-  const neededChecked = kind.sorting.need.map(idOf).filter((id) => callOf(id) === "ALL");
+  // Needed: every item the record calls ALL (the second check's call, or the owner's where the record keeps one; 18 Dec 2026).
+  const neededChecked = calls.filter((entry) => entry.call === "ALL").map((entry) => entry.item).sort();
   const partsChecked = Object.fromEntries(calls.filter((entry) => entry.call === "PART_OF").map((entry) => [entry.item, entry.ground]));
-  check(`${kind.id}: its grounds are the checked sorting, its needed items the ones the second check called ALL`, JSON.stringify(sorting.grounds) === JSON.stringify(kind.sorting.alt.map(idOf)) && JSON.stringify(sorting.needed) === JSON.stringify(neededChecked));
+  check(`${kind.id}: its grounds are the checked sorting, its needed items the ones the second check called ALL`, JSON.stringify(sorting.grounds) === JSON.stringify(kind.sorting.alt.map(idOf)) && JSON.stringify([...sorting.needed].sort()) === JSON.stringify(neededChecked));
   check(`${kind.id}: its parts of one ground are the ones the second check found`, JSON.stringify(sorting.partOf ?? {}) === JSON.stringify(partsChecked));
   check(`${kind.id}: every item that is not a ground was checked`, type.plaintiffElements.filter((element) => !sorting.grounds.includes(element.id)).every((element) => callOf(element.id) !== undefined));
   const ids = new Set(type.plaintiffElements.map((element) => element.id));
