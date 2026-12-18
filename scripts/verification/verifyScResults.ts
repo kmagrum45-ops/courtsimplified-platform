@@ -350,7 +350,8 @@ check("5 the closure was walked (more than the two files)", seen.size > 2, Strin
   // E10 (round of 15 Dec 2026): "What you will need to show" gets "I'm not sure" too. PROPERTY: every checklist line the
   // screen draws is given the one list of buttons, and that list holds all three of the shared words.
   check("13 the screen: one list of three buttons from the shared words (I have this, I don't have this, I'm not sure)", /const CHECKLIST_BUTTONS = \[\[RESULTS_ELEMENT_HAVE, "have"\], \[RESULTS_ELEMENT_DONT, "dont"\], \[RESULTS_ELEMENT_UNSURE, "unsure"\]\] as const;/.test(blocks) && !blocks.includes(RESULTS_ELEMENT_UNSURE));
-  const drawn = [...blocks.matchAll(/checklistItem\(line, "([^"]+)", (\w+)\)/g)].map((found) => `${found[1]}:${found[2]}`);
+  // A further argument (F2: the item is part of the ground above) may follow the buttons; the buttons are still the third.
+  const drawn = [...blocks.matchAll(/checklistItem\(line, "([^"]+)", (\w+)[,)]/g)].map((found) => `${found[1]}:${found[2]}`);
   check("13 every checklist line (what to show, and the points to raise) gets the three buttons, so T1 has \"I'm not sure\"", drawn.length >= 2 && drawn.includes("results-element:CHECKLIST_BUTTONS") && drawn.includes("results-raise:CHECKLIST_BUTTONS") && drawn.every((each) => each.endsWith(":CHECKLIST_BUTTONS")), JSON.stringify(drawn));
   const showLine = scResults(servedWith(T2_KIND, {})).elements[0];
   const showMap = showLine ? recordUnsure(withElements({}, [{ id: showLine.elementId, name: showLine.name }]), { elementId: showLine.elementId, questionId: "q" }) : {};
