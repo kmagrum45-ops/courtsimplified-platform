@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { termsIn, type TermExplanation } from "@/src/lib/content-library/glossary/termExplanations";
+import { phraseShown, termsIn, type TermExplanation } from "@/src/lib/content-library/glossary/termExplanations";
 import { TERM_GLOSSARY_LINK } from "@/src/lib/case-system/copy/flowCopy";
 
 /**
@@ -28,7 +28,7 @@ export default function TermsExplained({ text, court, quoted = false }: { text: 
         onClick={() => setOpen((now) => (now.includes(piece.anchor) ? now.filter((anchor) => anchor !== piece.anchor) : [...now, piece.anchor]))}
         className="cursor-help underline decoration-dotted underline-offset-2"
       >
-        {piece.phrase}
+        {phraseShown(piece.phrase, pieces.slice(0, index).map((each) => (typeof each === "string" ? each : each.phrase)).join(""))}
       </button>
     ),
   );

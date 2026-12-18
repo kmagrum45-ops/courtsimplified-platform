@@ -19,7 +19,7 @@
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { termExplanationsJson, TERM_EXPLANATIONS_FILE } from "../content/buildTermExplanations";
-import { EXPLAINED_TERMS, termsIn, courtOfSource, type TermExplanation } from "../../src/lib/content-library/glossary/termExplanations";
+import { EXPLAINED_TERMS, phraseShown, termsIn, courtOfSource, type TermExplanation } from "../../src/lib/content-library/glossary/termExplanations";
 import { GLOSSARY } from "../../src/lib/content-library/glossary/glossary";
 import { ALL_STAGES, pathwayOf } from "../../src/lib/case-system/stage-map/stageMap";
 import { LIBRARY_MATTER_TYPES, defencesFor, remediesFor } from "../../src/lib/content-library/claimLibrary";
@@ -98,6 +98,9 @@ for (const { text, court } of quotes) {
   if (joined(text, court) !== text) changed += 1;
   if (explained(text, court).length) withTerms += 1;
 }
+// (E10, owner's round of 18 Dec 2026) A term written in capitals as a heading shows in normal case; nothing else changes.
+check("E10: a capitals heading term shows in normal case, capitalised at a sentence start only", phraseShown("SET-OFF", "") === "Set-off" && phraseShown("COUNTERCLAIM", "the balance. ") === "Counterclaim" && phraseShown("COUNTERCLAIM", "a ") === "counterclaim" && phraseShown("set-off", "a ") === "set-off" && phraseShown("Form 9A", "") === "Form 9A");
+check("E10: the term button draws phraseShown", /\{phraseShown\(piece\.phrase, /.test(readFileSync("app/_components/TermsExplained.tsx", "utf8")));
 check(`${quotes.size} rule quotes and answer texts keep every letter when explained`, quotes.size > 100 && changed === 0, `${changed} changed`);
 check(`terms are found in the real texts (${withTerms})`, withTerms > 0);
 

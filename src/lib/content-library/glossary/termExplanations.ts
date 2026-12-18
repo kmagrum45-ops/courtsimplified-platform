@@ -45,6 +45,17 @@ function termsOf(court: string | null | undefined) {
   );
 }
 
+/**
+ * A term as a button shows it (owner's round of 18 Dec 2026, E10): a term the text writes in capitals as a heading
+ * ("SET-OFF:", "COUNTERCLAIM:") in normal case, capitalised only where a sentence starts; every other term exactly as
+ * written. Only the case changes, never a letter.
+ */
+export function phraseShown(phrase: string, before: string): string {
+  if (!/[A-Z]{2}/.test(phrase) || phrase !== phrase.toUpperCase()) return phrase;
+  const lower = phrase.toLowerCase();
+  return /(?:^|[.!?:]\s*)$/.test(before) ? lower.charAt(0).toUpperCase() + lower.slice(1) : lower;
+}
+
 /** The text cut into plain pieces and explained terms, in order; each term keeps the letters the text writes it with. */
 export function termsIn(text: string, court: string | null | undefined): (string | TermExplanation)[] {
   if (!text) return [];

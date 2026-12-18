@@ -18,6 +18,7 @@
  */
 import data from "./courtLocations.json";
 import ocj from "./ocjCourthouses.json";
+import { corrected } from "./recordedCorrections";
 
 export type LocationCourt = "small-claims" | "civil" | "family" | "divisional";
 
@@ -35,7 +36,12 @@ export type CourtLocation = {
 
 export const COURT_LOCATIONS_RETRIEVED_AT: string = data.retrievedAt;
 export const COURT_LOCATIONS_SOURCE: string = data.source;
-export const COURT_LOCATIONS = data.locations as CourtLocation[];
+// Shown with the recorded corrections applied (recordedCorrections.ts, E12); the JSON keeps each page's own words.
+export const COURT_LOCATIONS = (data.locations as CourtLocation[]).map((location) => ({
+  ...location,
+  address: location.address.map(corrected),
+  services: location.services.map((service) => ({ ...service, address: service.address.map(corrected) })),
+}));
 
 export const LOCATION_COURT_LABELS: Record<LocationCourt, string> = {
   "small-claims": "Small Claims Court",

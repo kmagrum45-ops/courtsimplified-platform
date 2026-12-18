@@ -1,0 +1,65 @@
+# Places list: fix/round18-e-small
+
+## The fact
+
+Three small fixes from the owner's round of 18 Dec 2026, group E:
+
+- **E6.** The Timeline writes every date in one form. Its counted deadlines showed "2026-12-22" and "2028-08-15"; they
+  must read "Tuesday, December 22, 2026". The line "Nothing recorded yet says where the case is" goes when the step is
+  shown.
+- **E10.** Explained legal terms keep their normal letter case. The kind pages showed "SET-OFF" and "COUNTERCLAIM": the
+  library text writes them as headings in capitals.
+- **E12.** Walkerton's postal code: both official pages write "N0G 2VO" (the letter O). The site shows "N0G 2V0", with a
+  recorded correction beside the source text. The court-locations check allows only recorded corrections.
+
+## Every place
+
+### Stored (2)
+
+- `src/lib/content-library/courts/courtLocations.json:5173` and `:5247`: "N0G 2VO", kept exactly as the page writes it.
+- `src/lib/content-library/courts/recordedCorrections.ts:18` `RECORDED_CORRECTIONS` (new): the page's text, the shown
+  text, the pages and why.
+
+### Worked out (4)
+
+- `src/lib/content-library/courts/courtLocations.ts:42` `COURT_LOCATIONS`: address lines read through `corrected`. Every
+  screen and form that names a courthouse address reads this export.
+- `src/lib/case-workspace/timeline.ts:301` `buildTimeline`: a counted deadline's `displayDate` is `formatForPerson(date)`.
+  It was the engine's ISO date.
+- `src/lib/content-library/glossary/termExplanations.ts:53` `phraseShown` (new): a term written in capitals shows in normal
+  case, capitalised at a sentence start.
+- `app/cases/_components/CaseTimeline.tsx:337`: the no-position line shows only while no step is shown.
+
+### Shown (3)
+
+- Every explained term: `app/_components/TermsExplained.tsx:31` (the kind pages, page 2 and every TermsExplained screen).
+- The Timeline tab's counted deadlines: the organisation route's timeline view, drawn by the workspace.
+- The Timeline's "Your step" panel: `app/cases/_components/CaseTimeline.tsx`.
+
+**Count: 2 stored, 4 worked out, 3 shown.**
+
+## Owner
+
+- Dates: `formatForPerson` in `src/lib/case-system/dates.ts`. The Timeline now calls it.
+- Term display: `phraseShown` in `termExplanations.ts`.
+- Corrections to official text: `recordedCorrections.ts`.
+
+## How searched
+
+- `grep -rn "N0G 2V"` over `src scripts docs/sources`: the two data files and the two saved pages. The ministry file is a
+  record read only by its check, never shown.
+- `grep -rn "Nothing recorded yet says where the case is"`: one line, plus a comment.
+- `grep -n "displayDate"` in `timeline.ts`: three. Documents and events already used `formatForPerson`; the counted
+  deadline did not.
+- `grep -rn "SET-OFF\|COUNTERCLAIM"`: one library text (`claimTypes.ts:422`, unchanged: library wording is the owner's).
+
+## Checks
+
+- `test:court-locations`: a value off its page only through a recorded correction; every correction is on its pages;
+  Walkerton shows "N0G 2V0".
+- `test:terms-explained`: E10, the capitals heading term in normal case; the button draws `phraseShown`.
+- `test:workspace-organisation`: a counted deadline is written by `formatForPerson`.
+
+## Not fixed here
+
+- The rest of group E (E1-E5, E7-E9, E11) is in later PRs.
