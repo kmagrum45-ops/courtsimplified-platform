@@ -62,8 +62,12 @@ async function main() {
     for (const href of [...page.matchAll(/href="([^"]+)"/g)].map((match) => match[1])) {
       if (!sourceFitsCourt(href, court)) wrongLinks.push(`${court} ${type.id} /claims page -> ${href.slice(0, 90)}`);
     }
-    for (const element of unfit) if (page.includes(element.plainExplanation)) wrongStatements.push(`${court} ${type.id} /claims page ${element.id}`);
-    for (const element of fit) if (!page.includes(element.plainExplanation)) lostFitting.push(`${type.id} /claims page ${element.id}`);
+    // The words as the person reads them: a legal term inside a sentence is its own button (F7, TermsExplained), so the
+    // sentence is read from the page's text, not its markup (both checks; read from markup, check 2 would pass on any
+    // sentence holding a term).
+    const shownText = page.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, "");
+    for (const element of unfit) if (shownText.includes(element.plainExplanation)) wrongStatements.push(`${court} ${type.id} /claims page ${element.id}`);
+    for (const element of fit) if (!shownText.includes(element.plainExplanation)) lostFitting.push(`${type.id} /claims page ${element.id}`);
   }
   void createElement;
   check("1. no link goes to a source written for another court", wrongLinks.length === 0, `${wrongLinks.length}: ${wrongLinks.slice(0, 6).join("; ")}`);

@@ -15,17 +15,17 @@ Stored, worked out and wording: unchanged from #869 (`src/lib/content-library/gl
 `app/_components/TermsExplained.tsx`, the one component).
 
 Shown, on the kind library page (`app/claims/[id]/page.tsx`), in the entry's court (`entry.courtArea`: small-claims, civil,
-family, the courts the terms are listed by). 8 places:
+family, the courts the terms are listed by; `app/claims/[id]/page.tsx:54`). 8 places:
 
-- `app/claims/[id]/page.tsx` "brought by" opening (`entry.broughtBy`): 7 terms across all pages.
-- `app/claims/[id]/page.tsx` each item's explanation (`element.plainExplanation`): 36.
-- `app/claims/[id]/page.tsx` "Records that tend to matter", each record's why (`category.why`): 3.
-- `app/claims/[id]/page.tsx` "For the person responding", each explanation (`item.plainExplanation`): 36.
-- `app/claims/[id]/page.tsx` "For the person responding", when it comes up (`item.whenThisComesUp`): 1.
-- `app/claims/[id]/page.tsx` "Defences that can come up", each explanation (`concept.plainExplanation`): 384.
-- `app/claims/[id]/page.tsx` "What the court can order", each explanation (`remedy.plainExplanation`): 0 today, wired so a
+- `app/claims/[id]/page.tsx:63` "brought by" opening (`entry.broughtBy`): 7 terms across all pages.
+- `app/claims/[id]/page.tsx:80` each item's explanation (`element.plainExplanation`): 36.
+- `app/claims/[id]/page.tsx:88` "Records that tend to matter", each record's why (`category.why`): 3.
+- `app/claims/[id]/page.tsx:109` "For the person responding", each explanation (`item.plainExplanation`): 36.
+- `app/claims/[id]/page.tsx:110` "For the person responding", when it comes up (`item.whenThisComesUp`): 1.
+- `app/claims/[id]/page.tsx:125` "Defences that can come up", each explanation (`concept.plainExplanation`): 384.
+- `app/claims/[id]/page.tsx:140` "What the court can order", each explanation (`remedy.plainExplanation`): 0 today, wired so a
   term added there is explained.
-- `app/claims/[id]/page.tsx` "Procedure notes", each note (`note.note`): 50.
+- `app/claims/[id]/page.tsx:154` "Procedure notes", each note (`note.note`): 50.
 
 In all: 517 terms on 158 of the 249 kind pages (counted with termsIn over every entry, its court-fit items, defences and
 remedies, 18 Dec 2026). Terms: default judgment 275, leave of the court 156, garnishment 28, set aside 23, noted in default
@@ -46,3 +46,6 @@ defence and remedy titles, 0); the evidence examples. A term inside a heading wo
   over all 249 entries, to count where the terms are.
 - The words the person sees: the eleven phrases (`EXPLAINED_TERMS`), counted as above, not by eye.
 - `scripts/verification/verifyTermsExplained.ts`, the wiring list: the kind page added there.
+- `grep -rn "ClaimTypePage" scripts`: `verifySourcesFitCourt.ts` renders the page and looked for each item's text in its
+  markup; a term's button sits inside the text now, so it reads the page's text (both its checks; from markup, its
+  "no statement on another court's source" check would pass on any sentence holding a term).
