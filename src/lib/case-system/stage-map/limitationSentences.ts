@@ -8,8 +8,12 @@
  *   made to whom "It must be made to you or your agent." (s. 13 (9)); the full sentence naming an official receiver or a
  *                trustee under the Bankruptcy and Insolvency Act (Canada) shows when the story mentions a bankruptcy (the
  *                checked AI reading: caseFile/limitationReader.ts).
- *   s. 13 (8)    "This counts even if they refuse, or do not promise, to pay.", after the fixed-sum part-payment sentence,
- *                in every copy of the admission text (not s. 13 (2): owner).
+ *   s. 13 (8)    "An admission of a fixed sum counts even if they refuse, or do not promise, to pay." (owner's words of 17 Dec
+ *                2026, standing on its own), after the fixed-sum part-payment sentence, in every copy of the admission text
+ *                (not s. 13 (2): owner).
+ *   no time limit The published answers' other sexual-assault sentences ("For example, there is no time limit for a claim
+ *                based on a sexual assault." and three more): for a kind other than the two assault kinds, "Some claims have
+ *                no time limit at all (Limitations Act, 2002, s. 16)." (owner, 17 Dec 2026: same rule, same owner).
  *
  * The step map and the published answers hold the full text once (these constants); limitationSentencesFor takes out what
  * does not apply to this person, and the stage-answer route is the one place it is applied (test:limitation-sentences).
@@ -17,12 +21,22 @@
  */
 
 /** s. 13 (8): an acknowledgment of a liquidated sum counts even though the person refuses or does not promise to pay. */
-export const ACK_EVEN_IF_REFUSED = "This counts even if they refuse, or do not promise, to pay.";
+export const ACK_EVEN_IF_REFUSED = "An admission of a fixed sum counts even if they refuse, or do not promise, to pay.";
 
 /** The example sentences, as each court's text words them (Small Claims; Civil). */
 export const SEXUAL_ASSAULT_EXAMPLES = [
   "For example, a claim based on a sexual assault has no limitation period.",
   "For example, a claim based on a sexual assault has no time limit.",
+] as const;
+
+/** The sentence shown, for a kind other than the assault kinds, in place of each other sexual-assault sentence (s. 16). */
+export const SOME_CLAIMS_NO_TIME_LIMIT = "Some claims have no time limit at all (Limitations Act, 2002, s. 16).";
+
+/** The published answers' other sentences naming a sexual assault (s. 16 (1) (h)), each replaced by SOME_CLAIMS_NO_TIME_LIMIT. */
+export const SEXUAL_ASSAULT_OTHER_SENTENCES = [
+  "For example, there is no time limit for a claim based on a sexual assault.",
+  "Some claims have no time limit at all, such as a claim based on a sexual assault.",
+  "This limit does not cover claims with no limitation period, such as a case to enforce a court order or one based on a sexual assault.",
 ] as const;
 
 /** Each "made to whom" sentence in full (s. 13 (9)), with the sentence shown when the story mentions no bankruptcy. */
@@ -55,6 +69,7 @@ export function limitationSentencesFor(text: string, reader: LimitationReader): 
   let out = text;
   if (!SEXUAL_ASSAULT_KINDS.has(reader.kindId ?? "")) {
     for (const example of SEXUAL_ASSAULT_EXAMPLES) out = out.split(` ${example}`).join("").split(`${example} `).join("").split(example).join("");
+    for (const sentence of SEXUAL_ASSAULT_OTHER_SENTENCES) out = out.split(sentence).join(SOME_CLAIMS_NO_TIME_LIMIT);
   }
   if (!reader.bankruptcy) {
     for (const { full, short } of ACK_MADE_TO) out = out.split(full).join(short);

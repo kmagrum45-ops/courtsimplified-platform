@@ -36,12 +36,20 @@ the next-step card's deadlines before they leave the server; `app/builder/_compo
 (its `file`) with the request and shows what comes back (the card's passed-deadline qualifier at :724, the answer at
 AnswerView). No other screen shows these sentences (`ownClaimStep.ts` shows the defendant's-claim deadline only).
 
-Found, not changed (not in the approved sentences; listed for the owner): four published sentences that name a sexual
-assault in other words: "For example, there is no time limit for a claim based on a sexual assault." (SC deciding
-whatsHappening, SC limitation whatHappensAfter, Civil notice whatHappensAfter), "Some claims have no time limit at all, such
-as a claim based on a sexual assault." (Civil deciding and limitation whatHappensAfter), "This limit does not cover claims
-with no limitation period, such as a case to enforce a court order or one based on a sexual assault." (Civil
-claim-drafted-not-issued whatsHappening).
+The four other sentences naming a sexual assault (owner, 17 Dec 2026: same rule, same owner), held in
+`limitationSentences.ts` SEXUAL_ASSAULT_OTHER_SENTENCES and shown, for every kind but the two assault kinds, as "Some claims
+have no time limit at all (Limitations Act, 2002, s. 16).": "For example, there is no time limit for a claim based on a sexual
+assault." (SC deciding whatsHappening, SC limitation whatHappensAfter, Civil notice whatHappensAfter), "Some claims have no
+time limit at all, such as a claim based on a sexual assault." (Civil deciding and limitation whatHappensAfter), "This limit
+does not cover claims with no limitation period, such as a case to enforce a court order or one based on a sexual assault."
+(Civil claim-drafted-not-issued whatsHappening).
+
+Sources (owner, 17 Dec 2026: every provision each sentence relies on): `scripts/content/buildVerdictSources.ts` places each
+piece of a verdict's quote and lists every provision not already cited, for every published answer
+(`src/lib/content-library/published/verdictSources.generated.json`: 130 provisions before, 791 now, 113 answers).
+
+Found, not changed (for the owner): after each of those six sentences the answers go on with s. 16 (1) (h.1) and (h.2)
+("There is also none for other sexual misconduct if, at the time, the person was a minor." and three more), for everyone.
 
 ## Owner
 

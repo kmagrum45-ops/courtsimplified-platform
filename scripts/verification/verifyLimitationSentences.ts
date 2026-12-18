@@ -30,6 +30,8 @@ import {
   ACK_MADE_TO,
   NO_READER,
   SEXUAL_ASSAULT_EXAMPLES,
+  SEXUAL_ASSAULT_OTHER_SENTENCES,
+  SOME_CLAIMS_NO_TIME_LIMIT,
   limitationReaderFrom,
   limitationSentencesFor,
 } from "../../src/lib/case-system/stage-map/limitationSentences";
@@ -69,19 +71,23 @@ check("1. a bankruptcy: the full sentence shows", bankrupt.includes(ACK_MADE_TO[
 check("1. both: the stored text, word for word", limitationSentencesFor(SC_TEXT, { kindId: ASSAULT, bankruptcy: true }) === SC_TEXT);
 for (const { full, short } of ACK_MADE_TO) check(`1. "${short}" replaces its full sentence`, limitationSentencesFor(`A. ${full} B.`, NO_READER) === `A. ${short} B.`);
 check("1. Civil's example (\"no time limit\") is left out too", limitationSentencesFor(`X otherwise. ${SEXUAL_ASSAULT_EXAMPLES[1]} A claim`, NO_READER) === "X otherwise. A claim");
+for (const sentence of SEXUAL_ASSAULT_OTHER_SENTENCES) {
+  check(`1. no assault kind: "${sentence.slice(0, 50)}..." becomes the s. 16 sentence`, limitationSentencesFor(`There are exceptions. ${sentence} More.`, NO_READER) === `There are exceptions. ${SOME_CLAIMS_NO_TIME_LIMIT} More.`);
+  check(`1. an assault kind keeps "${sentence.slice(0, 50)}..."`, limitationSentencesFor(sentence, { kindId: ASSAULT, bankruptcy: false }) === sentence);
+}
 const untouched = "Serve the claim within six months. For example, a claim for a debt is a claim for money.";
 check("1. text without these sentences is untouched", limitationSentencesFor(untouched, NO_READER) === untouched);
 check("1. a reader from the request: anything else is nothing known", JSON.stringify(limitationReaderFrom("x")) === JSON.stringify(NO_READER) && limitationReaderFrom({ kindId: ASSAULT, bankruptcy: "yes" }).bankruptcy === false && limitationReaderFrom({ kindId: ASSAULT, bankruptcy: true }).kindId === ASSAULT);
 
 // 2. Every copy is one the owner knows; 3. its rule is beside it.
 const FULLS = new Set<string>(ACK_MADE_TO.map((entry) => entry.full));
-const EXAMPLES = new Set<string>(SEXUAL_ASSAULT_EXAMPLES);
+const EXAMPLES = new Set<string>([...SEXUAL_ASSAULT_EXAMPLES, ...SEXUAL_ASSAULT_OTHER_SENTENCES]);
 const PART_PAYMENT = /^For a fixed sum (?:of money, a part payment|owed, the act or omission is treated as taking place on the day of a signed written admission or part payment)/;
 function knownCopies(where: string, text: string) {
   const said = sentences(text).map((sentence) => sentence.trim());
   said.forEach((sentence, index) => {
     if (/official receiver|bankruptcy trustee/i.test(sentence)) check(`2. ${where}: the "made to whom" sentence is one the owner knows`, FULLS.has(sentence), sentence);
-    if (/sexual assault has no/i.test(sentence)) check(`2. ${where}: the sexual-assault example is one the owner knows`, EXAMPLES.has(sentence), sentence);
+    if (/sexual assault/i.test(sentence)) check(`2. ${where}: every sentence naming a sexual assault is one the owner knows`, EXAMPLES.has(sentence), sentence);
     if (PART_PAYMENT.test(sentence)) check(`2. ${where}: the s. 13 (8) sentence follows the fixed-sum part-payment sentence`, said[index + 1] === ACK_EVEN_IF_REFUSED, said[index + 1] ?? "(nothing)");
   });
 }
@@ -133,10 +139,11 @@ const shownText = (body: Awaited<ReturnType<typeof ask>>) =>
   [...(body.answer?.sections ?? []).map((section) => section.text), ...[...(body.nextStep?.periods ?? []), ...(body.nextStep?.deadlines ?? [])].map((item) => item.qualifier ?? "")].join("\n");
 for (const [stageId, court] of [["before-filing:deciding-whether-to-sue", "small-claims"], ["civil:before-filing:limitation-period-may-have-passed", "civil"], ["before-filing:limitation-period-may-have-passed", "small-claims"]] as const) {
   const plain = shownText(await ask(stageId, court, undefined));
-  check(`4. ${stageId}, nothing known: no receiver, no example, anywhere on the page`, plain.length > 0 && !/official receiver|bankruptcy trustee/i.test(plain) && !/sexual assault has no/i.test(plain), plain.slice(0, 200));
+  check(`4. ${stageId}, nothing known: no receiver, no sexual assault, anywhere on the page`, plain.length > 0 && !/official receiver|bankruptcy trustee/i.test(plain) && !/sexual assault/i.test(plain), plain.slice(0, 200));
   check(`4. ${stageId}: the s. 13 (8) sentence is shown`, plain.includes(ACK_EVEN_IF_REFUSED));
   const both = shownText(await ask(stageId, court, { kindId: court === "civil" ? "civil-claim-assault-and-battery" : ASSAULT, bankruptcy: true }));
   check(`4. ${stageId}, an assault kind with a bankruptcy: the receiver shows`, /official receiver|bankruptcy trustee/i.test(both));
+  check(`4. ${stageId}, an assault kind: the sexual-assault sentences show`, /sexual assault/i.test(both));
   // A sentence shown beside its rule is the sentence as chosen, so the box beside it still finds it in the text.
   const answer = (await ask(stageId, court, undefined)).answer;
   const sectionsText = (answer?.sections ?? []).map((section) => section.text).join("\n");
@@ -144,6 +151,8 @@ for (const [stageId, court] of [["before-filing:deciding-whether-to-sue", "small
 }
 const panel = readFileSync(path.join(ROOT, "app", "builder", "_components", "StageAnswerPanel.tsx"), "utf8");
 check("4. the step page sends the person's reader with its request", /limitation: limitationReaderOf\(file\)/.test(panel));
+
+check("4. a page that had another sexual-assault sentence shows the s. 16 sentence instead", shownText(await ask("before-filing:limitation-period-may-have-passed", "small-claims", undefined)).includes(SOME_CLAIMS_NO_TIME_LIMIT));
 
 // 5. The reader.
 check("5. the reading reads a bankruptcy as yes/no", READ_FACTS.bankruptcy.type === "yes-no");
