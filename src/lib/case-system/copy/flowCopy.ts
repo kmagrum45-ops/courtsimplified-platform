@@ -198,9 +198,10 @@ export const UPCOMING_DEADLINES_HEADING = "Your deadlines, soonest first";
 export const OWN_CLAIM_CARD_HEADING = "Your own claim (a defendant's claim)";
 /** Beside a Questions page box the story answers (the own claim's amount and reasons): puts the story's words in the box. */
 export const USE_STORY_WORDS = "Use these words";
-/** Under page 1's claim-number question: the numbers read from the person's own court papers (B2, 15 Dec 2026), each with the
- *  document it came from and the words it was read from; offered with the one control (UseSuggestion) until they say Yes. */
-export const CLAIM_NUMBER_FROM_DOCUMENTS = { from: "From your documents, not yet confirmed:", says: "it says" } as const;
+/** Under page 1's claim-number question (B2, 15 Dec 2026) and its settlement conference question (G1b, 17 Dec 2026): what
+ *  the person's own court papers give, each with the document it came from and the words it was read from; offered with
+ *  the one control (UseSuggestion) until they say Yes (app/builder/_flow/CourtPaperSuggestions.tsx). */
+export const FROM_COURT_PAPERS = { from: "From your documents, not yet confirmed:", says: "it says" } as const;
 /**
  * The document a claim number was read from, when the person has given it no label and no type (owner, 16 Dec 2026, the
  * owner's words): its file name is shown HERE ONLY (the claim-number view, app/api/workspace/organisation/route.ts).
