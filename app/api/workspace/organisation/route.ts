@@ -61,6 +61,7 @@ import { SUGGESTION_SCAN_CHARS, suggestFromText, suggestionsWanted } from "@/src
 import { documentTypeById } from "@/src/lib/case-workspace/documentTypes";
 import { fileWasRead } from "@/src/lib/case-workspace/readStatus";
 import { claimNumberIn } from "@/src/lib/case-system/caseFile/claimNumber";
+import { conferenceDayIn } from "@/src/lib/case-system/caseFile/conferenceNotice";
 import { documentLine, evidenceDocumentOfRow, evidenceRecordOf } from "@/src/lib/case-system/evidence/evidenceRecord";
 import { otherPartyOf } from "@/src/lib/case-system/caseFile/otherParty";
 import { ownPartyLines } from "@/src/lib/case-system/caseFile/storyLines";
@@ -278,8 +279,12 @@ async function getOrganisation(req: NextRequest) {
      * papers, by type or by their own words, never from an insurance "claim number". Each is named as the person named it
      * (evidenceRecord.ts documentLine: "Exhibit 2: Plaintiff's Claim"); one with no label and no type by the owner's words
      * with its file name, the one place a file name is shown with a suggestion (owner, 16 Dec 2026). At most three.
+     *
+     * conference-date (G1b, owner 17 Dec 2026): the same reading, for page 1's settlement conference question: each day
+     * and time a court paper gives for a settlement conference (caseFile/conferenceNotice.ts conferenceDayIn), named the
+     * same way.
      */
-    if (view === "claim-number") {
+    if (view === "claim-number" || view === "conference-date") {
       const read = documents.filter((row) => fileWasRead(row.extraction_status));
       const texts = new Map<string, string>();
       if (read.length > 0) {
@@ -293,9 +298,10 @@ async function getOrganisation(req: NextRequest) {
       const unlabelled = new Set(read.filter((row) => !(row.user_label ?? "").trim() && !row.user_type).map((row) => row.id));
       const named = new Map(evidenceRecordOf(null, read.map(evidenceDocumentOfRow), formatForPerson).documents.map((doc) => [doc.id, unlabelled.has(doc.id) ? UNLABELLED_UPLOAD_NAME(read.find((row) => row.id === doc.id)?.original_name ?? "") : documentLine(doc)]));
       const seen = new Set<string>();
-      const suggestions: { value: string; words: string; document: string }[] = [];
+      const suggestions: { value: string; words: string; document: string; day?: string; time?: string | null }[] = [];
+      const readFrom = view === "conference-date" ? conferenceDayIn : claimNumberIn;
       for (const row of read) {
-        for (const found of claimNumberIn(texts.get(row.id)?.slice(0, SUGGESTION_SCAN_CHARS), row.user_type)) {
+        for (const found of readFrom(texts.get(row.id)?.slice(0, SUGGESTION_SCAN_CHARS), row.user_type)) {
           if (seen.has(found.value.toUpperCase()) || suggestions.length >= 3) continue;
           seen.add(found.value.toUpperCase());
           suggestions.push({ ...found, document: named.get(row.id) ?? "" });
