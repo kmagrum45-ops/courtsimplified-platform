@@ -311,6 +311,18 @@ class Run {
   }
 }
 
+/** The person's business or other name, typed in their own Parties box (E3). Recorded as given, so the (E3) row reads it. */
+async function typeOwnBusinessName(page: Page, run: Run, value: string) {
+  const you = page.locator("[data-testid=parties-party][data-party=you]").first();
+  const kind = you.locator("[data-testid=parties-kind-person]").first();
+  if (await kind.isVisible().catch(() => false)) { await kind.click(); await page.waitForTimeout(600); }
+  const box = page.locator('input[data-testid="parties-input-alsoKnownAs"][aria-label*="(you):"]').first();
+  const typed = await box.fill(value, { timeout: 15_000 }).then(() => box.press("Tab")).then(() => true, () => false);
+  await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+  if (typed) run.given.push({ what: "Your alsoKnownAs", value, where: "own" });
+  run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(E3) the business name typed on the Parties step", typed ? [] : ["the person's own \"Business name or other name you use\" box could not be typed"]);
+}
+
 /** The person's own boxes, filled with made-up values where a screen asks them (rule (k)); only a story that says so. */
 async function fillOwnDetails(page: Page, run: Run) {
   // The name boxes show only once "a person or a company?" is answered (Chrome on #580: story 8's own name was typed, the
@@ -502,6 +514,9 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   run.seen.readSeconds = Math.round((Date.now() - readStarted) / 1000);
   await run.screen("Page 1: questions", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
   if (journey.answers?.ownDetails) await fillOwnDetails(page, run);
+  // (E3, owner's round of 18 Dec 2026) T2's business name, typed on the Parties step as the owner did in Chrome ("Ruiz
+  // Landscaping"); the (E3) row reads it on page 2, the case page and the Case file. A box that cannot be typed is a failure.
+  if (journey.id === "T2") await typeOwnBusinessName(page, run, "TEST Ruiz Landscaping");
   if (route !== "stop-and-review") await acceptOtherParty(page, run);
   // A question is open while it has no "Saved" line; one answered stays shown with its answer (it never jumps away).
   const open = () => page.getByTestId("flow-question").evaluateAll((rows) => rows.filter((row) => !row.querySelector("[data-testid^=answer-saved-], [data-testid^=answer-unsure-]")).map((row) => ({ field: row.getAttribute("data-question-id") ?? "", text: (row as HTMLElement).innerText, facts: (row.getAttribute("data-facts") ?? "").split(",").filter(Boolean), control: row.querySelector("[data-testid=court-office-choice]") ? "court-office" : row.querySelector("select") ? "select" : row.querySelector("[data-testid^=own-claim-]") ? "own-claim" : row.querySelector("input[type=text]") ? "date" : "text" }))).catch(() => [] as { field: string; text: string; facts: string[]; control: string }[]);
