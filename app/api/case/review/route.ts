@@ -22,7 +22,7 @@ async function caseDocuments(userId: string, caseId: string): Promise<EvidenceDo
   // A service-role client bypasses RLS: the two .eq() clauses are what scope this read to the caller's own case.
   const { data, error } = await createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
     .from("workspace_documents")
-    .select("id,user_type,user_date,user_date_precision,user_date_end,user_label,exhibit_number,exhibit_suffix,amount")
+    .select("id,user_type,user_date,user_date_precision,user_date_end,user_label,exhibit_number,exhibit_suffix,amount,notes")
     .eq("user_id", userId)
     .eq("case_id", caseId)
     .is("deleted_at", null);

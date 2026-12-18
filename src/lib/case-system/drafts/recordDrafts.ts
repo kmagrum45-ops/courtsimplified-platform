@@ -20,7 +20,7 @@ import { addressLine } from "../forms/formContext";
 import { ADDRESS_DETAILS, NAME_DETAILS, partyDetailWaits, type FormContext } from "../forms/formMap";
 import { FORM_BOX_WHY } from "../copy/formBoxCopy";
 import { partyLabelsOf } from "../parties/partyLabels";
-import { documentLine, evidenceLines, evidenceRecordOf, type EvidenceDocumentIn } from "../evidence/evidenceRecord";
+import { documentLine, documentName, evidenceLines, evidenceRecordOf, type EvidenceDocumentIn } from "../evidence/evidenceRecord";
 import { factLabel } from "../copy/factLabels";
 import { OWN_CLAIM_PARTY_HEADING } from "../copy/flowCopy";
 import { storyNoteWithoutQuote } from "../flow/storyNotes";
@@ -271,7 +271,7 @@ export function yourStoryOfRecord(ctx: FormContext, given: DraftGiven): CaseDraf
 export function draftEntries(ctx: FormContext, given: DraftGiven): TimelineEntry[] {
   const documents = evidenceRecordOf(ctx.file, given.documents).documents
     .filter((doc) => doc.date)
-    .map((doc): TimelineEntry => ({ date: doc.date, when: null, shown: doc.dateWords, title: `${doc.exhibit ? `Exhibit ${doc.exhibit}: ` : ""}${doc.label}`, detail: null, source: "document" }));
+    .map((doc): TimelineEntry => ({ date: doc.date, when: null, shown: doc.dateWords, title: documentName(doc), detail: null, source: "document" }));
   // Each moment once (live run 49900388546 on #827: after "Yes, this is right", T2's Chronology listed "Settlement
   // conference scheduled" and the record's conference day on February 9, 2027, and "Patio built" and the record's July 2026):
   // - a date the record holds on a day an entry already has is not listed again;

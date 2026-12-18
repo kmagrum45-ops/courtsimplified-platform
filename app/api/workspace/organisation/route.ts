@@ -62,7 +62,7 @@ import { documentTypeById } from "@/src/lib/case-workspace/documentTypes";
 import { fileWasRead } from "@/src/lib/case-workspace/readStatus";
 import { claimNumberIn } from "@/src/lib/case-system/caseFile/claimNumber";
 import { conferenceDayIn } from "@/src/lib/case-system/caseFile/conferenceNotice";
-import { documentLine, evidenceDocumentOfRow, evidenceRecordOf } from "@/src/lib/case-system/evidence/evidenceRecord";
+import { documentLine, documentName, documentNameOf, evidenceDocumentOfRow, evidenceRecordOf } from "@/src/lib/case-system/evidence/evidenceRecord";
 import { otherPartyOf } from "@/src/lib/case-system/caseFile/otherParty";
 import { ownPartyLines } from "@/src/lib/case-system/caseFile/storyLines";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
@@ -480,8 +480,7 @@ async function getOrganisation(req: NextRequest) {
         userDate: row.user_date,
         userDatePrecision: row.user_date_precision ?? "day",
         userDateEnd: row.user_date_end ?? null,
-        userLabel: row.user_label,
-        originalName: row.original_name,
+        name: documentNameOf({ label: row.user_label, notes: row.notes, type: row.user_type }),
         userType: null,
         exhibitNumber: row.exhibit_number,
         exhibitSuffix: row.exhibit_suffix,
@@ -524,11 +523,12 @@ async function getOrganisation(req: NextRequest) {
       if (attachedIds.length) {
         const { data: attached } = await supabase
           .from("workspace_documents")
-          .select("id,user_label,original_name")
+          .select("id,user_label,user_type,notes,exhibit_number,exhibit_suffix")
           .eq("user_id", user.id)
           .eq("case_id", caseId)
           .in("id", attachedIds);
-        for (const document of attached ?? []) names.set(document.id, document.user_label?.trim() || document.original_name);
+        // By exhibit and name (round of 18 Dec 2026, D5: "Exhibit 3: Emails with Grace"), never the file name.
+        for (const document of evidenceRecordOf(null, (attached ?? []).map(evidenceDocumentOfRow)).documents) names.set(document.id, documentName(document));
       }
 
       const log = buildCommunicationLog(
@@ -558,7 +558,7 @@ async function getOrganisation(req: NextRequest) {
 
       const describe = (id: string) => {
         const row = byId.get(id);
-        return row?.user_label?.trim() || row?.original_name || "";
+        return row ? documentNameOf({ label: row.user_label, notes: row.notes, type: row.user_type }) : "";
       };
 
       const proposal = proposeNumbering(numberable);
