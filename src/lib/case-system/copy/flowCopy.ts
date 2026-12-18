@@ -451,3 +451,6 @@ export const PARTY_NEUTRAL = {
   addYours: "Add another party on your side",
   anotherOther: "Another party on the other side",
 } as const;
+
+/** The link under a legal term's plain explanation (F7, site owner, 17 Dec 2026: "with the glossary link"). */
+export const TERM_GLOSSARY_LINK = "More in the glossary";

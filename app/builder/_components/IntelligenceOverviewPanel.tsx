@@ -56,6 +56,7 @@ import { partyNames } from "../../../src/lib/case-system/parties/parties";
 import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
 import { hidesMarriedOnly, withoutMarriedOnlyLaw } from "../../../src/lib/case-system/family/marriedOnly";
 import { useFeatureOn } from "../../_components/useFeatureOn";
+import TermsExplained from "@/app/_components/TermsExplained";
 
 type Props = {
   analysis: AnalysisResult;
@@ -425,7 +426,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
               {/* The parties tagged as the other party (#679); side, step and dates through SNAPSHOT_FACT (#683); the two amounts own / against (#684). */}
               <dd data-fact={label === "Parties recorded" ? "otherParty" : label === "Amount" || label === AMOUNT_AGAINST_LABEL ? "amount" : SNAPSHOT_FACT[label]} data-claim={label === AMOUNT_AGAINST_LABEL ? "against" : label === "Amount" ? "own" : undefined} data-slot={label === "When it happened" ? "happened" : undefined}>
                 {/* Your name and theirs on one line: their names alone are marked (data-party-name), the element the cross-page check reads (owner, 15 Dec 2026). */}
-                {label === "Parties recorded" && other.names.length ? <>{named.you ? `${named.you}; ` : ""}<span data-fact="otherParty" data-party-name="">{other.names.join("; ")}</span></> : value}
+                {label === "Parties recorded" && other.names.length ? <>{named.you ? `${named.you}; ` : ""}<span data-fact="otherParty" data-party-name="">{other.names.join("; ")}</span></> : label === "Current stage" ? <TermsExplained text={value} court={analysis.courtPath} /> : value}
               </dd>
               {index === 0 && kind ? (
                 <>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import TermsExplained from "@/app/_components/TermsExplained";
 
 export type FormGuideItem = {
   id: string;
@@ -16,9 +17,12 @@ export type FormGuideItem = {
 export default function FormGuideList({
   items,
   officialFormsPage,
+  court,
 }: {
   items: FormGuideItem[];
   officialFormsPage: string;
+  /** The court whose forms these are: its own legal terms are explained (F7). */
+  court: string;
 }) {
   const [query, setQuery] = useState("");
 
@@ -55,14 +59,18 @@ export default function FormGuideList({
               <span className="text-sm font-extrabold uppercase tracking-[0.14em] text-[#2f7d67]">Form {item.number}</span>
               <h2 className="text-lg font-bold text-[#10231f]">{item.title}</h2>
             </div>
-            {item.summary ? <p className="mt-2 text-sm leading-6 text-[#24463d]">{item.summary}</p> : null}
+            {item.summary ? (
+              <p className="mt-2 text-sm leading-6 text-[#24463d]">
+                <TermsExplained text={item.summary} court={court} />
+              </p>
+            ) : null}
             {item.rules.length > 0 ? (
               <details className="mt-3 text-sm text-[#4d675f]">
                 <summary className="cursor-pointer font-semibold text-[#1c473d]">What the rules say</summary>
                 <ul className="mt-2 space-y-2">
                   {item.rules.map((rule) => (
                     <li key={`${item.id}-${rule.rule}`} className="rounded-xl bg-[#f8fcfa] p-3">
-                      <span className="font-semibold text-[#16302b]">{rule.rule}:</span> &ldquo;{rule.quote}&rdquo;
+                      <span className="font-semibold text-[#16302b]">{rule.rule}:</span> <TermsExplained text={rule.quote} court={court} quoted />
                     </li>
                   ))}
                 </ul>

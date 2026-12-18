@@ -1,0 +1,48 @@
+{
+  "explanations": {
+    "leave of the court": {
+      "text": "The court's permission to take a step that you are not otherwise allowed to take, such as filing a defence after being noted in default, or bringing more motions after being barred.",
+      "anchor": "leave-of-the-court"
+    },
+    "noted in default": {
+      "text": "What happens to a defendant who does not file a defence in time: the court office records them as being in default.",
+      "anchor": "noted-in-default"
+    },
+    "default judgment": {
+      "text": "A judgment against a defendant who was noted in default for not filing a defence in time, made without the defendant taking part.",
+      "anchor": "default-judgment"
+    },
+    "set aside": {
+      "text": "Cancelled by the court, as if it had not been made.",
+      "anchor": "set-aside"
+    },
+    "territorial division": {
+      "text": "Used in Small Claims Court for the area a court location serves, such as a county, district or regional municipality, or a listed city such as Ottawa, Toronto or Hamilton.",
+      "anchor": "territorial-division"
+    },
+    "disability": {
+      "text": "A person under disability is a minor; someone who is mentally incapable (under section 6 or 45 of the Substitute Decisions Act, 1992) about an issue in the case, whether or not they have a guardian; or an absentee (under the Absentees Act).",
+      "anchor": "disability"
+    },
+    "writ of seizure and sale": {
+      "text": "A court document that lets the enforcement office (sheriff or bailiff) seize and sell the debtor's property to pay a judgment.",
+      "anchor": "writ-of-seizure-and-sale"
+    },
+    "garnishment": {
+      "text": "A way to collect a judgment by taking money that someone else owes the debtor, most often wages from an employer or money in a bank account.",
+      "anchor": "garnishment"
+    },
+    "examination hearing": {
+      "text": "A hearing after a judgment is not paid, where the creditor questions the debtor about their income, property, debts, bank accounts, any property they have disposed of, and why they have not paid.",
+      "anchor": "examination-hearing"
+    },
+    "originating process": {
+      "text": "The document that starts a court case.",
+      "anchor": "originating-process"
+    },
+    "special party": {
+      "text": "A special party is a party, other than a child party, who is or appears to be mentally incapable (under the Substitute Decisions Act, 1992) about an issue in the case and who, as a result, requires legal representation.",
+      "anchor": "special-party"
+    }
+  }
+}

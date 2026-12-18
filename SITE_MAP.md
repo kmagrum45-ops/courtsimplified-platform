@@ -772,7 +772,12 @@ checked-answer engine or the published pipeline blocks.
   - Where it shows:
     - `claimTypes.ts` plain explanations: `app/claims/[id]/page.tsx:64`, `:91`, `:107`, `:122`.
     - Topic guides (`src/lib/content-library/guides/*.json`): `app/guides/[id]/page.tsx`.
-    - Glossary (`glossary/glossaryEntries.json`): `app/glossary/page.tsx`.
+    - Glossary (`glossary/glossaryEntries.json`): `app/glossary/page.tsx`. Its openings also show beside eleven legal
+      terms (F7, owner 17 Dec 2026): `glossary/termExplanations.ts` owns which phrase, in which court;
+      `termExplanations.generated.json` holds the opening sentences (built from the glossary, checked by
+      `test:terms-explained`); `app/_components/TermsExplained.tsx` draws them on rule quotes, the step card, the full
+      answer, the form descriptions, page 2's lines and every step title (next-step card, Forms tab, Timeline, overview, case
+      file; plain on printed pages) and the guides (`app/guides/[id]/page.tsx`), opening below the text, never inside a quote.
     - Form summaries: `forms/formSummaries.json`.
   - The `claimTypes.ts` header still says "DRAFT wording ... pending lawyer/paralegal review".
   - The output guard checks only that a string is a library item. Approval is not required unless
