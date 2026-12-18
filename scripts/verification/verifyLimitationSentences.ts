@@ -13,6 +13,8 @@
  *      verdict quotes it, and the quote is word for word in the saved Limitations Act (docs/sources/corpus);
  *   4. the one door: the stage-answer route gives the chosen text in the answer, its sentence rules and the card's
  *      deadlines, and the step page sends the person's reader (caseFile/limitationReader.ts);
+ *   (owner, 18 Dec 2026) the s. 16 (1) (h.1), (h.2) sentences ("There is also none for other sexual misconduct ..." and the
+ *      four after it) follow the example's rule: kept for the two assault kinds, left out for every other kind;
  *   5. the reader: the kind from the case file, and a bankruptcy only from the checked reading (a quote that names one).
  *
  * WHAT FAILURE THIS CATCHES: a new copy of the sentence in other words that the choice does not know (so a person with no
@@ -31,6 +33,7 @@ import {
   NO_READER,
   SEXUAL_ASSAULT_EXAMPLES,
   SEXUAL_ASSAULT_OTHER_SENTENCES,
+  SEXUAL_MISCONDUCT_AND_ASSAULT_SENTENCES,
   SOME_CLAIMS_NO_TIME_LIMIT,
   limitationReaderFrom,
   limitationSentencesFor,
@@ -75,6 +78,9 @@ for (const sentence of SEXUAL_ASSAULT_OTHER_SENTENCES) {
   check(`1. no assault kind: "${sentence.slice(0, 50)}..." becomes the s. 16 sentence`, limitationSentencesFor(`There are exceptions. ${sentence} More.`, NO_READER) === `There are exceptions. ${SOME_CLAIMS_NO_TIME_LIMIT} More.`);
   check(`1. an assault kind keeps "${sentence.slice(0, 50)}..."`, limitationSentencesFor(sentence, { kindId: ASSAULT, bankruptcy: false }) === sentence);
 }
+const BLOCK = SEXUAL_MISCONDUCT_AND_ASSAULT_SENTENCES.join(" ");
+check("1. no assault kind: the (h.1), (h.2) sentences are left out, the text closes up", limitationSentencesFor(`Exceptions. ${BLOCK} The two years.`, NO_READER) === "Exceptions. The two years.");
+check("1. an assault kind keeps the (h.1), (h.2) sentences", limitationSentencesFor(BLOCK, { kindId: ASSAULT, bankruptcy: false }) === BLOCK);
 const untouched = "Serve the claim within six months. For example, a claim for a debt is a claim for money.";
 check("1. text without these sentences is untouched", limitationSentencesFor(untouched, NO_READER) === untouched);
 check("1. a reader from the request: anything else is nothing known", JSON.stringify(limitationReaderFrom("x")) === JSON.stringify(NO_READER) && limitationReaderFrom({ kindId: ASSAULT, bankruptcy: "yes" }).bankruptcy === false && limitationReaderFrom({ kindId: ASSAULT, bankruptcy: true }).kindId === ASSAULT);
@@ -87,6 +93,7 @@ function knownCopies(where: string, text: string) {
   const said = sentences(text).map((sentence) => sentence.trim());
   said.forEach((sentence, index) => {
     if (/official receiver|bankruptcy trustee/i.test(sentence)) check(`2. ${where}: the "made to whom" sentence is one the owner knows`, FULLS.has(sentence), sentence);
+    if (/sexual misconduct|based on an assault|intimate relationship|position of trust|had charge of them/i.test(sentence)) check(`2. ${where}: every (h.1), (h.2) sentence is one the owner knows`, (SEXUAL_MISCONDUCT_AND_ASSAULT_SENTENCES as readonly string[]).includes(sentence), sentence);
     if (/sexual assault/i.test(sentence)) check(`2. ${where}: every sentence naming a sexual assault is one the owner knows`, EXAMPLES.has(sentence), sentence);
     if (PART_PAYMENT.test(sentence)) check(`2. ${where}: the s. 13 (8) sentence follows the fixed-sum part-payment sentence`, said[index + 1] === ACK_EVEN_IF_REFUSED, said[index + 1] ?? "(nothing)");
   });
@@ -118,6 +125,12 @@ for (const block of (lib as { blocks: Block[] }).blocks) {
     }
   }
 }
+let publishedBlocks = 0;
+for (const block of (lib as { blocks: Block[] }).blocks) for (const field of ["whatsHappening", "whatToDoNext", "yourDeadline", "whatHappensAfter"]) {
+  const text = block[field];
+  if (typeof text === "string") publishedBlocks += text.split(BLOCK).length - 1;
+}
+check("2. the six published copies of the (h.1), (h.2) sentences, each whole and in order", publishedBlocks === 6, String(publishedBlocks));
 check("2. the published answers hold the 12 \"made to whom\" sentences the owner approved changing", publishedFulls === 12, String(publishedFulls));
 
 async function main() {
@@ -140,14 +153,17 @@ const shownText = (body: Awaited<ReturnType<typeof ask>>) =>
 for (const [stageId, court] of [["before-filing:deciding-whether-to-sue", "small-claims"], ["civil:before-filing:limitation-period-may-have-passed", "civil"], ["before-filing:limitation-period-may-have-passed", "small-claims"]] as const) {
   const plain = shownText(await ask(stageId, court, undefined));
   check(`4. ${stageId}, nothing known: no receiver, no sexual assault, anywhere on the page`, plain.length > 0 && !/official receiver|bankruptcy trustee/i.test(plain) && !/sexual assault/i.test(plain), plain.slice(0, 200));
+  check(`4. ${stageId}, nothing known: no (h.1), (h.2) sentence anywhere on the page`, !SEXUAL_MISCONDUCT_AND_ASSAULT_SENTENCES.some((sentence) => plain.includes(sentence)));
   check(`4. ${stageId}: the s. 13 (8) sentence is shown`, plain.includes(ACK_EVEN_IF_REFUSED));
   const both = shownText(await ask(stageId, court, { kindId: court === "civil" ? "civil-claim-assault-and-battery" : ASSAULT, bankruptcy: true }));
   check(`4. ${stageId}, an assault kind with a bankruptcy: the receiver shows`, /official receiver|bankruptcy trustee/i.test(both));
   check(`4. ${stageId}, an assault kind: the sexual-assault sentences show`, /sexual assault/i.test(both));
+  check(`4. ${stageId}, an assault kind: the (h.1), (h.2) sentences show`, both.includes(BLOCK));
   // A sentence shown beside its rule is the sentence as chosen, so the box beside it still finds it in the text.
   const answer = (await ask(stageId, court, undefined)).answer;
   const sectionsText = (answer?.sections ?? []).map((section) => section.text).join("\n");
   check(`4. ${stageId}: every sentence beside its rule is in the text as shown`, (answer?.sentenceRules ?? []).every((entry) => sectionsText.includes(entry.sentence)));
+  check(`4. ${stageId}: a sentence left out takes its rule box with it (no empty box)`, (answer?.sentenceRules ?? []).every((entry) => entry.sentence.trim().length > 0));
 }
 const panel = readFileSync(path.join(ROOT, "app", "builder", "_components", "StageAnswerPanel.tsx"), "utf8");
 check("4. the step page sends the person's reader with its request", /limitation: limitationReaderOf\(file\)/.test(panel));

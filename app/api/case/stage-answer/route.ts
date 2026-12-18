@@ -59,7 +59,10 @@ function answerFor(answer: RenderedStageAnswer, reader: LimitationReader): Rende
   return {
     ...answer,
     sections: answer.sections.map((section) => ({ ...section, text: limitationSentencesFor(section.text, reader) })),
-    sentenceRules: answer.sentenceRules.map((entry) => ({ ...entry, sentence: limitationSentencesFor(entry.sentence, reader) })),
+    // A sentence left out for this person takes its rule box with it.
+    sentenceRules: answer.sentenceRules
+      .map((entry) => ({ ...entry, sentence: limitationSentencesFor(entry.sentence, reader) }))
+      .filter((entry) => entry.sentence.trim().length > 0),
   };
 }
 

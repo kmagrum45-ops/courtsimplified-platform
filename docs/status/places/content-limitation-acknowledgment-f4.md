@@ -48,8 +48,12 @@ Sources (owner, 17 Dec 2026: every provision each sentence relies on): `scripts/
 piece of a verdict's quote and lists every provision not already cited, for every published answer
 (`src/lib/content-library/published/verdictSources.generated.json`: 130 provisions before, 791 now, 113 answers).
 
-Found, not changed (for the owner): after each of those six sentences the answers go on with s. 16 (1) (h.1) and (h.2)
-("There is also none for other sexual misconduct if, at the time, the person was a minor." and three more), for everyone.
+The s. 16 (1) (h.1) and (h.2) sentences (owner, 18 Dec 2026: same rule as the example, same owner): "There is also none for
+other sexual misconduct if, at the time, the person was a minor." and the four sentences after it, held in
+`limitationSentences.ts` SEXUAL_MISCONDUCT_AND_ASSAULT_SENTENCES and left out for every kind but the two assault kinds. Six
+copies, each whole and in the same order, straight after the six sentences above (SC deciding whatsHappening, SC limitation
+whatHappensAfter, Civil claim-drafted-not-issued whatsHappening, Civil notice, deciding and limitation whatHappensAfter).
+`app/api/case/stage-answer/route.ts` now also drops a sentence rule whose sentence was left out, so no empty rule box shows.
 
 ## Owner
 

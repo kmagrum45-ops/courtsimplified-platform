@@ -14,6 +14,8 @@
  *   no time limit The published answers' other sexual-assault sentences ("For example, there is no time limit for a claim
  *                based on a sexual assault." and three more): for a kind other than the two assault kinds, "Some claims have
  *                no time limit at all (Limitations Act, 2002, s. 16)." (owner, 17 Dec 2026: same rule, same owner).
+ *   (h.1), (h.2) "There is also none for other sexual misconduct ..." and the four sentences after it: shown only for the two
+ *                assault kinds, left out for every other kind (owner, 18 Dec 2026: same rule as the example, same owner).
  *
  * The step map and the published answers hold the full text once (these constants); limitationSentencesFor takes out what
  * does not apply to this person, and the stage-answer route is the one place it is applied (test:limitation-sentences).
@@ -37,6 +39,19 @@ export const SEXUAL_ASSAULT_OTHER_SENTENCES = [
   "For example, there is no time limit for a claim based on a sexual assault.",
   "Some claims have no time limit at all, such as a claim based on a sexual assault.",
   "This limit does not cover claims with no limitation period, such as a case to enforce a court order or one based on a sexual assault.",
+] as const;
+
+/**
+ * The published answers' s. 16 (1) (h.1) and (h.2) sentences (other sexual misconduct; assault), shown only for the two
+ * assault kinds and left out for every other kind (owner, 18 Dec 2026: "same rule as the example ... Same owner"). Each of
+ * the six published copies holds all five, in this order, straight after the sexual-assault sentence.
+ */
+export const SEXUAL_MISCONDUCT_AND_ASSAULT_SENTENCES = [
+  "There is also none for other sexual misconduct if, at the time, the person was a minor.",
+  "The same applies if the other person had charge of them or was in a position of trust or authority over them.",
+  "It also applies if the person depended on the other person in some way.",
+  "There is no time limit for a claim based on an assault if, at the time, the person was a minor.",
+  "The same applies if the two had an intimate relationship, or the person depended on the other person in some way.",
 ] as const;
 
 /** Each "made to whom" sentence in full (s. 13 (9)), with the sentence shown when the story mentions no bankruptcy. */
@@ -68,7 +83,7 @@ export const NO_READER: LimitationReader = { kindId: null, bankruptcy: false };
 export function limitationSentencesFor(text: string, reader: LimitationReader): string {
   let out = text;
   if (!SEXUAL_ASSAULT_KINDS.has(reader.kindId ?? "")) {
-    for (const example of SEXUAL_ASSAULT_EXAMPLES) out = out.split(` ${example}`).join("").split(`${example} `).join("").split(example).join("");
+    for (const example of [...SEXUAL_ASSAULT_EXAMPLES, ...SEXUAL_MISCONDUCT_AND_ASSAULT_SENTENCES]) out = out.split(` ${example}`).join("").split(`${example} `).join("").split(example).join("");
     for (const sentence of SEXUAL_ASSAULT_OTHER_SENTENCES) out = out.split(sentence).join(SOME_CLAIMS_NO_TIME_LIMIT);
   }
   if (!reader.bankruptcy) {
