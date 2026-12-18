@@ -22,6 +22,8 @@ import { termExplanationsJson, TERM_EXPLANATIONS_FILE } from "../content/buildTe
 import { EXPLAINED_TERMS, termsIn, courtOfSource, type TermExplanation } from "../../src/lib/content-library/glossary/termExplanations";
 import { GLOSSARY } from "../../src/lib/content-library/glossary/glossary";
 import { ALL_STAGES, pathwayOf } from "../../src/lib/case-system/stage-map/stageMap";
+import { LIBRARY_MATTER_TYPES, defencesFor, remediesFor } from "../../src/lib/content-library/claimLibrary";
+import { courtFitClaimType, defenceFitsCourt } from "../../src/lib/case-system/intake/courtFitSources";
 
 let failures = 0;
 function check(name: string, ok: boolean, detail?: string): void {
@@ -103,6 +105,8 @@ check(`terms are found in the real texts (${withTerms})`, withTerms > 0);
 const read = (file: string) => readFileSync(file, "utf8");
 const component = read("app/_components/TermsExplained.tsx");
 check("the explanations come after the closing quote mark", component.indexOf('quoted ? "”" : null') > 0 && component.indexOf('quoted ? "”" : null') < component.indexOf("shown.map("));
+/** The kind library page's line texts (app/claims/[id]/page.tsx); its bold names stay plain, as on page 2. */
+const KIND_PAGE_TEXTS = ["entry.broughtBy", "element.plainExplanation", "category.why", "item.plainExplanation", "item.whenThisComesUp", "concept.plainExplanation", "remedy.plainExplanation", "note.note"];
 const POINTS: [string, RegExp][] = [
   ["app/_components/NextStepPractical.tsx", /<TermsExplained text=\{cite\.quote\} court=\{courtOfSource\(cite\.sourceId\)\} quoted \/>/],
   ["app/_components/NextStepPractical.tsx", /<TermsExplained text=\{line\.say\} court=\{court\} \/>/],
@@ -114,9 +118,11 @@ const POINTS: [string, RegExp][] = [
   ["app/forms/guide/FormGuideList.tsx", /<TermsExplained text=\{item\.summary\} court=\{court\} \/>/],
   ["app/forms/guide/FormGuideList.tsx", /<TermsExplained text=\{rule\.quote\} court=\{court\} quoted \/>/],
   ["app/forms/FormsWorkspace.tsx", /<TermsExplained text=\{explained\} court=\{form\.court_type\} \/>/],
-  // Phase 3: the guides (the kind library pages wait for F2, #870, which changes the same list).
+  // Phase 3: the guides, then the kind library pages (after F2, #870, which changed the same list), in the entry's court.
   ["app/guides/[id]/page.tsx", /<TermsExplained text=\{approved\(paragraph, "paragraph"\)\} court=\{termCourt\(section\.court\)\} \/>/],
   ["app/guides/[id]/page.tsx", /<TermsExplained text=\{approved\(guide\.intro, "intro"\)\}/],
+  ["app/claims/[id]/page.tsx", /const court = entry\.courtArea;/],
+  ...KIND_PAGE_TEXTS.map((text): [string, RegExp] => ["app/claims/[id]/page.tsx", new RegExp(`<TermsExplained text=\\{ok\\(${text.replace(/\./g, "\\.")}, "[a-zA-Z]+"\\)\\} court=\\{court\\} />`)]),
   // Phase 2: page 2's lines and the step titles.
   ["app/builder/_flow/ResultsBlocks.tsx", /<TermsExplained text=\{line\.says\} court=\{RESULTS_COURT\} \/>/],
   ["app/builder/_flow/ResultsBlocks.tsx", /<TermsExplained text=\{line\.name \|\| line\.text\} court=\{RESULTS_COURT\} \/>/],
@@ -130,6 +136,8 @@ const POINTS: [string, RegExp][] = [
 ];
 // Page 2 draws no line's text outside TermsExplained (phase 2).
 check("page 2 draws every line's text through TermsExplained", !/>\{line\.(?:text|says)\}</.test(read("app/builder/_flow/ResultsBlocks.tsx")) && !/\{line\.name \|\| line\.text\}</.test(read("app/builder/_flow/ResultsBlocks.tsx")));
+// The kind library page draws none of its line texts plainly (a new one would show its terms unexplained).
+check("the kind library page draws every line's text through TermsExplained", !new RegExp(`(?<!text=)\\{ok\\((?:${KIND_PAGE_TEXTS.map((text) => text.replace(/\./g, "\\.")).join("|")}),`).test(read("app/claims/[id]/page.tsx")));
 // Every guide paragraph keeps every letter, in its section's court.
 {
   const dir = "src/lib/content-library/guides";
@@ -137,6 +145,23 @@ check("page 2 draws every line's text through TermsExplained", !/>\{line\.(?:tex
   const paragraphs = guides.flatMap((guide) => guide.sections.flatMap((section) => section.paragraphs.map((text) => ({ text, court: section.court === "all" ? null : section.court }))));
   check(`${paragraphs.length} guide paragraphs keep every letter when explained`, paragraphs.length > 50 && paragraphs.every(({ text, court }) => joined(text, court) === text));
   check(`guide paragraphs with a term (${paragraphs.filter(({ text, court }) => explained(text, court).length).length})`, paragraphs.some(({ text, court }) => explained(text, court).length));
+}
+// Every kind library page's line texts keep every letter when explained, in the entry's court, and terms are found there.
+{
+  const texts = LIBRARY_MATTER_TYPES.flatMap((found) => {
+    const entry = courtFitClaimType(found);
+    const court = entry.courtArea;
+    return [
+      entry.broughtBy,
+      ...entry.plaintiffElements.flatMap((element) => [element.plainExplanation ?? "", ...element.evidenceCategories.map((category) => category.why)]),
+      ...entry.defendantConsiderations.flatMap((item) => [item.plainExplanation, item.whenThisComesUp]),
+      ...defencesFor(entry).filter((concept) => defenceFitsCourt(concept, court)).map((concept) => concept.plainExplanation),
+      ...remediesFor(entry).map((remedy) => remedy.plainExplanation),
+      ...entry.proceduralNotes.map((note) => note.note),
+    ].filter(Boolean).map((text) => ({ text, court }));
+  });
+  check(`${texts.length} kind library page texts keep every letter when explained`, texts.length > 1000 && texts.every(({ text, court }) => joined(text, court) === text));
+  check(`kind library page texts with a term (${texts.filter(({ text, court }) => explained(text, court).length).length})`, texts.some(({ text, court }) => explained(text, court).length));
 }
 // Every step title holding a term is found (the titles change; the property: the check sees them).
 {
