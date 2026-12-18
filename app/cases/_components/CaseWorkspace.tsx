@@ -49,7 +49,7 @@ import { DOCUMENT_TYPES } from "../../../src/lib/case-workspace/documentTypes";
 import { DOCUMENT_DATE_END_LABEL } from "../../../src/lib/case-workspace/documentDate";
 import { COMMUNICATION_ADD_WORDS, COMMUNICATION_LOG_NAME, COMMUNICATION_METHODS, MAX_COMMUNICATION_PARTY, MAX_COMMUNICATION_SUMMARY } from "../../../src/lib/case-workspace/communicationLog";
 import { todayInOntario, type DatePrecision, formatForPerson } from "../../../src/lib/case-system/dates";
-import { EXHIBIT_NUMBERING_WORDS, exhibitLabel, inCurrentNumberOrder, placeDocumentAt, renumberWarning } from "../../../src/lib/case-workspace/exhibitNumbering";
+import { EXHIBIT_NUMBERING_WORDS, exhibitLabel, placeDocumentAt, renumberWarning } from "../../../src/lib/case-workspace/exhibitNumbering";
 import { DETAIL_EDIT_WORDS, SUGGESTION_WORDS } from "../../../src/lib/case-workspace/documentSuggestions";
 import { amountNumber } from "../../../src/lib/case-system/format/dollarFigures";
 import { formatRecordedAmount } from "../../../src/lib/case-system/format/recordedAmount";
@@ -68,6 +68,7 @@ import { CaseHomeContext } from "./CaseHomeContext";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { linkedNow, scResults } from "@/src/lib/case-system/results/scResults";
 import { linksForDocument } from "@/src/lib/case-system/evidence/documentLinks";
+import { documentName, documentNameOf } from "@/src/lib/case-system/evidence/evidenceRecord";
 import { DOCUMENT_LINKS, RESULTS_ELEMENT_LINK_CANCEL, RESULTS_ELEMENT_LINK_SAVE } from "@/src/lib/case-system/copy/flowCopy";
 
 // ---------------------------------------------------------------------------
@@ -1145,8 +1146,9 @@ function DetailPanel({
             own; Edit lets them correct it first. Both go through the same PATCH, which is
             the only thing in this product that writes what a document is.
           */}
-          {/* Only while a suggestion is offered: once confirmed the route offers none, and Confirm is gone (G3). */}
-          {hasSuggestion(document.suggestion) || chosenAmount ? (
+          {/* Only while a suggestion is offered: once confirmed the route offers none, and Confirm is gone (G3). An amount the
+              person picked counts only until the document holds one (round of 18 Dec 2026, D6: T1's A4 and A5 kept Confirm). */}
+          {hasSuggestion(document.suggestion) || (chosenAmount && document.amount === null) ? (
           <button
             type="button"
             data-testid="document-confirm"
@@ -1446,7 +1448,7 @@ function CommunicationsView({
             <select data-testid="communication-document" value={documentId} onChange={(event) => setDocumentId(event.target.value)} className={field}>
               <option value="">{words.noDocument}</option>
               {documents.map((document) => (
-                <option key={document.id} value={document.id}>{document.label || document.originalName}</option>
+                <option key={document.id} value={document.id}>{documentName({ exhibit: document.exhibitNumber !== null ? exhibitLabel(document.exhibitNumber, document.exhibitSuffix) : null, label: documentNameOf(document) })}</option>
               ))}
             </select>
           </label>
@@ -1588,9 +1590,9 @@ function ExhibitNumbering({ caseId, onSaved, documentId }: {
     try {
       const { ok, payload } = await post({ mode: "renumber-from-one", preview: true });
       if (!ok) { setFailed(String(payload.error || words.failed)); return; }
-      // One document's move starts from the numbers in use, never from date order (inCurrentNumberOrder).
-      const proposed = (payload.proposed as NumberingRow[]) ?? [];
-      setRows(documentId ? inCurrentNumberOrder(proposed) : proposed);
+      // Always suggested in date order, for one document as for the whole list (round of 18 Dec 2026, D4: T2 got upload
+      // order when each document's number was set in its own details). A number in use that moves asks for the tick first.
+      setRows((payload.proposed as NumberingRow[]) ?? []);
       setNeedDates((payload.needDates as NumberingRow[]) ?? []);
     } catch { setFailed(words.failed); } finally { setBusy(false); }
   };

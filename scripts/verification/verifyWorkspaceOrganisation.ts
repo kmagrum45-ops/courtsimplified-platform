@@ -44,7 +44,6 @@ import {
   exhibitLabel,
   EXHIBIT_NUMBERING_WORDS,
   numberedWithoutDate,
-  inCurrentNumberOrder,
   placeDocumentAt,
   proposeInYourOrder,
   renumberWarning,
@@ -285,8 +284,7 @@ async function main() {
           id: "d1",
           userDate: "2026-03-02",
           userDatePrecision: "day",
-          userLabel: "Claim served",
-          originalName: "claim.pdf",
+          name: "Claim served",
           userType: null,
           exhibitNumber: 1,
           exhibitSuffix: null,
@@ -295,15 +293,14 @@ async function main() {
         {
           id: "d2",
           userDate: "2026-03-05",
-          userLabel: null,
-          originalName: "receipt.jpg",
+          name: "Invoice or receipt",
           userType: null,
           exhibitNumber: null,
           exhibitSuffix: null,
           // Read by OCR, not confirmed. Must be labelled as such.
           dateConfirmedByUser: false,
         },
-        { id: "d3", userDate: null, userLabel: "No date yet", originalName: "x.pdf", userType: null, exhibitNumber: null, exhibitSuffix: null, dateConfirmedByUser: false },
+        { id: "d3", userDate: null, name: "No date yet", userType: null, exhibitNumber: null, exhibitSuffix: null, dateConfirmedByUser: false },
       ],
       events: [
         { id: "e1", eventDate: "2026-03-04", title: "Phoned the other side", eventType: null },
@@ -620,19 +617,15 @@ async function main() {
     if (ids(placeDocumentAt(four, "a", 4)) !== "b,c,d,a") problems.push(`a to 4: ${ids(placeDocumentAt(four, "a", 4))}`);
     if (ids(placeDocumentAt(four, "b", 99)) !== "a,c,d,b" || ids(placeDocumentAt(four, "c", 0)) !== "c,a,b,d") problems.push("a number past either end is not the first or last place");
     if (ids(placeDocumentAt(four, "z", 1)) !== "a,b,c,d") problems.push("a document not in the order changes the order");
-    const shown = [
-      { documentId: "new", was: null },
-      { documentId: "two", was: "2" },
-      { documentId: "one", was: "1" },
-      { documentId: "oneA", was: "1A" },
-      { documentId: "ten", was: "10" },
-    ];
-    if (ids(inCurrentNumberOrder(shown)) !== "one,oneA,two,ten,new") problems.push(`the numbers in use, then the rest: ${ids(inCurrentNumberOrder(shown))}`);
 
     const root = path.resolve(__dirname, "../..");
     const screen = readSource(path.join(root, "app/cases/_components/CaseWorkspace.tsx"), "utf8");
     if (!screen.includes("<ExhibitNumbering key={document.id} caseId={caseId} documentId={document.id}")) problems.push("a document's details do not draw the numbering control for that document");
-    if (!screen.includes("setRows(documentId ? inCurrentNumberOrder(proposed) : proposed)")) problems.push("one document's move does not start from the numbers in use");
+    // (Round of 18 Dec 2026, D4) Always suggested in date order: one document's control shows the same date-order proposal
+    // as the Exhibit book's list (T2 got upload order when the rows started from the numbers in use).
+    if (!screen.includes("setRows((payload.proposed as NumberingRow[]) ?? []);") || /inCurrentNumberOrder|setRows\(documentId \?/.test(screen)) problems.push("one document's suggestion is not the date-order proposal");
+    // (D6) Confirm goes once the document holds what was offered: a picked amount counts only while no amount is saved.
+    if (!screen.includes("hasSuggestion(document.suggestion) || (chosenAmount && document.amount === null) ?")) problems.push("Confirm still shows after a picked amount is saved");
     if (!/const placeAt = \(number: number\) => \{\s*if \(!documentId\) return;\s*setAcknowledged\(false\);/.test(screen)) problems.push("a new number for one document keeps a tick given before it");
     if (!screen.includes('data-testid="exhibit-numbering-others"')) problems.push("the other documents a number changes are not named before the confirm");
     if (!screen.includes('data-testid="document-exhibit-number"') || !screen.includes("EXHIBIT_NUMBERING_WORDS.notNumbered")) problems.push("a document's details do not say its exhibit number, or that it has none");
@@ -640,7 +633,7 @@ async function main() {
     if (/\$\{document\.exhibitNumber\}\$\{document\.exhibitSuffix/.test(screen)) problems.push("a screen writes an exhibit number its own way, not by exhibitLabel");
     for (const word of [EXHIBIT_NUMBERING_WORDS.setOne, EXHIBIT_NUMBERING_WORDS.othersMove, EXHIBIT_NUMBERING_WORDS.oneNeedsDate, EXHIBIT_NUMBERING_WORDS.notNumbered]) if (screen.includes(word)) problems.push(`the screen keeps its own copy of "${word}"`);
 
-    if (problems.length === 0) pass("exhibit numbers: one document's number is set in its own details through the same control, its move keeps every other document's order");
+    if (problems.length === 0) pass("exhibit numbers: one document's number is set in its own details through the same control, suggested in date order (D4), Confirm gone once saved (D6)");
     else fail("one document's exhibit number in its details", problems.join("\n"));
   }
 

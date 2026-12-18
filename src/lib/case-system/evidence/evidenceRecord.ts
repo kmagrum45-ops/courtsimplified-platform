@@ -33,11 +33,13 @@ export type EvidenceDocumentIn = {
   exhibitNumber?: number | null;
   exhibitSuffix?: string | null;
   amount?: number | string | null;
+  /** The person's description of it (the details' "Description"), for its name when it has no label (A3). */
+  notes?: string | null;
 };
 
 /** The same document from its table row (workspace_documents), for a route that reads the table itself. */
-export function evidenceDocumentOfRow(row: { id: string; user_label?: string | null; user_type?: string | null; user_date?: string | null; user_date_precision?: string | null; user_date_end?: string | null; exhibit_number?: number | null; exhibit_suffix?: string | null; amount?: number | string | null }): EvidenceDocumentIn {
-  return { id: row.id, label: row.user_label, type: row.user_type, date: row.user_date, datePrecision: row.user_date_precision, dateRangeEnd: row.user_date_end, exhibitNumber: row.exhibit_number, exhibitSuffix: row.exhibit_suffix, amount: row.amount };
+export function evidenceDocumentOfRow(row: { id: string; user_label?: string | null; user_type?: string | null; user_date?: string | null; user_date_precision?: string | null; user_date_end?: string | null; exhibit_number?: number | null; exhibit_suffix?: string | null; amount?: number | string | null; notes?: string | null }): EvidenceDocumentIn {
+  return { id: row.id, label: row.user_label, type: row.user_type, date: row.user_date, datePrecision: row.user_date_precision, dateRangeEnd: row.user_date_end, exhibitNumber: row.exhibit_number, exhibitSuffix: row.exhibit_suffix, amount: row.amount, notes: row.notes ?? null };
 }
 
 export type EvidenceDocument = {
@@ -75,6 +77,27 @@ export type EvidenceRecord = {
 
 const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 
+/** The first sentence of the person's description, when it is short enough to name the document by; else "". */
+function describedAs(notes: unknown): string {
+  const first = (text(notes).split(/(?<=[.!?])\s+/)[0] ?? "").replace(/[.\s]+$/, "");
+  return first.length <= 120 ? first : "";
+}
+
+/**
+ * THE ONE NAME OF A DOCUMENT (owner's round of 18 Dec 2026, A3 and D5): the person's label; else the first sentence of
+ * their description ("Contract with Grace Whitfield"); else its type's name; never its file name. Every screen, draft,
+ * log entry and exhibit book that names a document calls this (or documentName, with its exhibit number).
+ */
+export function documentNameOf(doc: { label?: string | null; notes?: string | null; type?: string | null }): string {
+  const typeLabel = doc.type ? documentTypeById(doc.type)?.label ?? null : null;
+  return text(doc.label) || describedAs(doc.notes) || typeLabel || "A document (what it is not given yet)";
+}
+
+/** A document's name with its exhibit number, as every list writes it ("Exhibit 3: Emails with Grace"). */
+export function documentName(doc: Pick<EvidenceDocument, "exhibit" | "label">): string {
+  return `${doc.exhibit ? `Exhibit ${doc.exhibit}: ` : ""}${doc.label}`;
+}
+
 /** The checklist states the case holds (the one element map, caseFile.ts elementStates). */
 function itemsOf(file: CaseFile, existing: ReadonlySet<string>): EvidenceItem[] {
   return Object.entries(file.elementStates ?? {}).flatMap(([elementId, raw]): EvidenceItem[] => {
@@ -97,7 +120,7 @@ export function evidenceRecordOf(file: CaseFile | null | undefined, documents: r
     const amount = doc.amount === null || doc.amount === undefined || doc.amount === "" ? null : Number(doc.amount);
     return {
       id: doc.id,
-      label: text(doc.label) || typeLabel || "A document (what it is not given yet)",
+      label: documentNameOf(doc),
       typeLabel,
       dateWords: documentDateWords(doc.date ?? null, precision, doc.dateRangeEnd ?? null, format),
       date: doc.date ?? null,
@@ -124,7 +147,7 @@ export function hasRecordedEvidence(record: EvidenceRecord): boolean {
 /** One line per document ("Exhibit 1: Bill of sale (Contract or agreement), August 15, 2026; linked to: ..."). */
 export function documentLine(doc: EvidenceDocument): string {
   const kind = doc.typeLabel && doc.typeLabel !== doc.label ? ` (${doc.typeLabel})` : "";
-  return `${doc.exhibit ? `Exhibit ${doc.exhibit}: ` : ""}${doc.label}${kind}${doc.dateWords ? `, ${doc.dateWords}` : ""}${doc.linkedTo.length ? `; linked to: ${doc.linkedTo.join("; ")}` : ""}`;
+  return `${documentName(doc)}${kind}${doc.dateWords ? `, ${doc.dateWords}` : ""}${doc.linkedTo.length ? `; linked to: ${doc.linkedTo.join("; ")}` : ""}`;
 }
 
 /**

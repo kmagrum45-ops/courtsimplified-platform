@@ -91,7 +91,8 @@ check("6. an entry with a document names it, and has no 'no document' note", wit
 check("6. an entry with none has the note and no document line", withoutDocument.documentLine === null && withoutDocument.noDocumentNote !== null);
 check("6. every screen that shows an entry draws its document line", [/entry\.documentLine/.test(workspace), /entry\.documentLine/.test(timelineTab), /step\.entry\.documentLine/.test(caseFile)].every(Boolean));
 const route = read("app/api/workspace/organisation/route.ts");
-check("6. the route names each attached document from the person's own rows", /documentName: row\.document_id \? names\.get\(row\.document_id\)/.test(route) && /\.from\("workspace_documents"\)\s*\.select\("id,user_label,original_name"\)\s*\.eq\("user_id", user\.id\)/.test(route));
+// By exhibit and its one name ("Exhibit 3: Emails with Grace"; round of 18 Dec 2026, D5), from the person's own rows only.
+check("6. the route names each attached document from the person's own rows, by exhibit and its one name", /documentName: row\.document_id \? names\.get\(row\.document_id\)/.test(route) && /\.from\("workspace_documents"\)\s*\.select\("id,user_label,user_type,notes,exhibit_number,exhibit_suffix"\)\s*\.eq\("user_id", user\.id\)/.test(route) && /names\.set\(document\.id, documentName\(document\)\)/.test(route));
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\nAll communication log checks passed.");

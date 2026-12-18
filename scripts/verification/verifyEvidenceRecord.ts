@@ -18,13 +18,17 @@
  *      words, then each document's line from the record and each day the case holds, as context it may not quote (a quote
  *      from it is dropped); its instructions say not to ask for a document a listed one shows, nor a day the case holds.
  *
+ *   7. one name per document (owner's round of 18 Dec 2026, A3 and D5): documentNameOf gives the label, else the first
+ *      sentence of the description, else the type, never the file name; and no file in app/ or src/ names a document
+ *      "its label, else its file name" on its own (the Communication log, the Timeline, the exhibit book and its index did).
+ *
  * What failure it exists to catch: a feature saying the case has no evidence, or asking for a document or a date, beside the
  * documents and days the person already saved (owner's Chrome tests, T1 and T2, 15 Dec 2026).
  */
-import { readFileSync } from "node:fs";
+import fs, { readFileSync } from "node:fs";
 import path from "node:path";
 import type { CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
-import { documentCovers, evidenceLines, evidenceRecordOf, hasRecordedEvidence, roughDateHeld, type EvidenceDocumentIn } from "../../src/lib/case-system/evidence/evidenceRecord";
+import { documentName, documentNameOf, documentCovers, evidenceLines, evidenceRecordOf, hasRecordedEvidence, roughDateHeld, type EvidenceDocumentIn } from "../../src/lib/case-system/evidence/evidenceRecord";
 import { caseFileText, deterministicFindings, type ConfirmedCaseFile } from "../../src/lib/case-system/caseReview/caseReview";
 import { caseReviewRequest, validateCaseReviewOutput } from "../../src/lib/case-system/caseReview/caseReviewModel";
 import { claimDraftOfRecord, yourStoryOfRecord } from "../../src/lib/case-system/drafts/recordDrafts";
@@ -134,6 +138,23 @@ const STATES = {
   check("6. a quote taken from the context, not their words, is dropped", fromContext.length === 0, JSON.stringify(fromContext));
   const prompt = readFileSync(path.join(process.cwd(), "src/lib/case-system/caseReview/caseReviewModel.ts"), "utf8");
   check("6. the instructions say not to ask for a document a listed one shows, nor a day the case holds", /Not for an event that a document already in their case file shows/.test(prompt) && /Not when their case file already holds the exact day/.test(prompt) && /content: caseReviewRequest\(file, text\)/.test(prompt));
+}
+
+// 7. One name per document (A3, D5).
+{
+  check("7. the label names a document first", documentNameOf({ label: "Emails with Grace", notes: "Our emails. More.", type: "email" }) === "Emails with Grace");
+  check("7. with no label, the first sentence of its description (never the type alone)", documentNameOf({ label: " ", notes: "Contract with Grace Whitfield. Signed at her house.", type: "contract-agreement" }) === "Contract with Grace Whitfield");
+  check("7. with neither, its type's name", documentNameOf({ label: null, notes: null, type: "contract-agreement" }) === "Contract or agreement");
+  check("7. with an exhibit number: \"Exhibit 3: Emails with Grace\"", documentName({ exhibit: "3", label: "Emails with Grace" }) === "Exhibit 3: Emails with Grace");
+  const root = process.cwd();
+  const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? (entry.name === "node_modules" ? [] : walk(path.join(dir, entry.name))) : /\.(ts|tsx)$/.test(entry.name) ? [path.join(dir, entry.name)] : []));
+  // Declared: the Documents tab's own upload list and its details title, where the file name tells two uploads apart (the
+  // one place a file name is shown, owner 16 Dec 2026). A court decision is named by its case name first and is not a document.
+  const declared: Record<string, number> = { "app/cases/_components/CaseWorkspace.tsx": 3 };
+  const fallback = /(?:user_?[lL]abel|\.label)\b[^\n;]{0,40}\|\|\s*[^\n;]{0,30}(?:original_name|originalName)\b/;
+  const found = [...walk(path.join(root, "app")), ...walk(path.join(root, "src"))].map((file) => ({ file: path.relative(root, file).split(path.sep).join("/"), count: readFileSync(file, "utf8").split("\n").filter((line) => fallback.test(line) && !/decision\?\.caseName/.test(line)).length })).filter((entry) => entry.count > 0);
+  const copies = found.filter((entry) => entry.count > (declared[entry.file] ?? 0)).map((entry) => `${entry.file} (${entry.count}, declared ${declared[entry.file] ?? 0})`);
+  check("7. no file names a document by its label, else its file name, beyond the Documents tab's own list (declared)", copies.length === 0, copies.join(", "));
 }
 
 console.log(failed ? `\n${failed} check(s) failed.` : "\nThe case's evidence is one record, and every feature reads it: every check passed.");
