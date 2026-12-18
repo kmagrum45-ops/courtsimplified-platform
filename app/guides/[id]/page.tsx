@@ -8,6 +8,10 @@ import {
   topicGuide,
 } from "../../../src/lib/content-library/guides/topicGuides";
 import { assertApprovedUserContent } from "../../../src/lib/content-library/outputGuard";
+import TermsExplained from "@/app/_components/TermsExplained";
+
+/** A section's court explains that court's own terms; "all" and the intro, only the shared ones (F7, phase 3). */
+const termCourt = (court: string) => (court === "all" ? null : court);
 
 /** One in-depth guide. All text is library content, passed through the output guard. */
 
@@ -31,7 +35,9 @@ export default async function GuidePage({ params }: { params: Promise<{ id: stri
         All guides
       </Link>
       <h1 className="mt-3 text-3xl font-bold tracking-tight text-[#10231f] sm:text-4xl">{approved(guide.title, "title")}</h1>
-      <p className="mt-3 text-base leading-7 text-[#4d675f]">{approved(guide.intro, "intro")}</p>
+      <p className="mt-3 text-base leading-7 text-[#4d675f]">
+        <TermsExplained text={approved(guide.intro, "intro")} court={guide.courts.length === 1 ? termCourt(guide.courts[0]) : null} />
+      </p>
       <p className="mt-3 rounded-2xl border border-[#d8e6df] bg-[#f8fcfa] p-4 text-sm leading-6 text-[#4d675f]">
         This guide explains what the rules and statutes say in general. It does not say how they apply to a
         particular case; a licensed lawyer or paralegal can.
@@ -57,7 +63,7 @@ export default async function GuidePage({ params }: { params: Promise<{ id: stri
           <div className="mt-3 space-y-3">
             {section.paragraphs.map((paragraph, paragraphIndex) => (
               <p key={paragraphIndex} className="text-base leading-7 text-[#24463d]">
-                {approved(paragraph, "paragraph")}
+                <TermsExplained text={approved(paragraph, "paragraph")} court={termCourt(section.court)} />
               </p>
             ))}
           </div>
