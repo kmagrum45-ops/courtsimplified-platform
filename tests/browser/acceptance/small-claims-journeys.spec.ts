@@ -26,8 +26,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Locator, type Page, type Request, type TestInfo } from "@playwright/test";
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
-import { COURT_OFFICE_TO_FILE, FORMS_STEPS } from "../../../src/lib/case-system/copy/flowCopy";
+import { COURT_OFFICE_TO_FILE, FORMS_STEPS, TERM_GLOSSARY_LINK } from "../../../src/lib/case-system/copy/flowCopy";
 import { ACK_EVEN_IF_REFUSED, SEXUAL_MISCONDUCT_AND_ASSAULT_SENTENCES } from "../../../src/lib/case-system/stage-map/limitationSentences";
+import termExplanations from "../../../src/lib/content-library/glossary/termExplanations.generated.json";
 import { JUDGMENT_AND_ENFORCEMENT, SOON_AHEAD } from "../../../src/lib/case-system/stage-map/stepsInOrder";
 import { formatForCourt, formatForPerson, todayInOntario } from "../../../src/lib/case-system/dates";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
@@ -81,6 +82,35 @@ async function practicalFacts(page: Page, scope?: string): Promise<{ forms: stri
  * (data-fact otherParty), and wherever it shows it is on its own "Their address" line (other-party-address-line). T1's page 2
  * held "Jordan Pell", "Is this right?" and "88 Barton Street East, Hamilton" in one line, read as the name.
  */
+/**
+ * (F7, owner 17 Dec 2026) A legal term on the page, as a person meets it: pressed, its glossary entry's opening shows beside
+ * it, word for word (termExplanations.generated.json, from the glossary), with "More in the glossary" to the term's own entry;
+ * pressed again, it closes. Counts the terms shown; none on the page is said, not failed (a page may hold no term).
+ */
+async function termExplainedProblems(page: Page, within?: Locator): Promise<{ count: number; problems: string[] }> {
+  const buttons = (within ?? page.locator("body")).getByTestId("term-explained").filter({ visible: true });
+  const count = await buttons.count().catch(() => 0);
+  if (!count) return { count, problems: [] };
+  const first = buttons.first();
+  const anchor = (await first.getAttribute("data-term").catch(() => null)) ?? "";
+  const entry = Object.values((termExplanations as { explanations: Record<string, { text: string; anchor: string }> }).explanations).find((each) => each.anchor === anchor);
+  const problems: string[] = [];
+  if (!entry) problems.push(`the term "${anchor}" has no glossary explanation`);
+  await first.click().catch(() => problems.push(`the term "${anchor}" could not be pressed`));
+  const shown = page.locator(`[data-testid="term-explanation"][data-term="${anchor}"]`).first();
+  if (!(await shown.isVisible({ timeout: 5_000 }).catch(() => false))) problems.push(`pressing "${anchor}" showed no explanation`);
+  else {
+    const text = ((await shown.innerText().catch(() => "")) ?? "").replace(/\s+/g, " ").trim();
+    if (entry && !text.startsWith(entry.text)) problems.push(`"${anchor}" shows "${text.slice(0, 120)}", not the glossary's opening`);
+    const link = shown.getByRole("link", { name: TERM_GLOSSARY_LINK });
+    const href = (await link.getAttribute("href").catch(() => null)) ?? "";
+    if (href !== `/glossary#${anchor}`) problems.push(`"${TERM_GLOSSARY_LINK}" goes to "${href || "nowhere"}", not /glossary#${anchor}`);
+  }
+  await first.click().catch(() => {});
+  if (await shown.isVisible().catch(() => false)) problems.push(`pressing "${anchor}" again left its explanation open`);
+  return { count, problems };
+}
+
 async function addressOwnLineProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const words = (n: Element) => (n.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
@@ -782,6 +812,8 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     // reading kept, with Change and Remove; "Yes, this is right" and nothing else confirms them (site owner, 16 Dec 2026); the
     // Timeline and the Chronology show them (below).
     if (storyEventDayOf(id)) run.add(together.step, PAGE_TWO, "(C4) the story's dated events, confirmed by Yes, this is right", await confirmStoryEvents(run, page, storyEventDayOf(id)));
+    const termsTwo = await termExplainedProblems(page);
+    run.add(together.step, PAGE_TWO, `(F7) a legal term opens the glossary's own words beside it (${termsTwo.count} on the page)`, termsTwo.problems);
   }
   const pageTwoFacts = v2 ? await practicalFacts(page) : { forms: [], fees: [] };
   // (fee) Page 2's fee lines, for the same-fee-on-every-page row after the Forms page (site owner, 15 Dec 2026).
@@ -894,6 +926,14 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     const admission = /For a fixed sum/.test(said);
     if (admission && !said.includes(ACK_EVEN_IF_REFUSED)) problems.push(`the fixed-sum admission passage shows without "${ACK_EVEN_IF_REFUSED}"`);
     run.add(casePage.step, "Case page: the full answer for the step", `(F4) the limitation text chosen for this person (${admission ? "admission passage shown" : "no admission passage on this step"})`, problems);
+  }
+  // (F7) The full answer for the step, opened as a person opens it: its rule quotes explain their terms the same way.
+  const fullAnswer = page.getByTestId("stage-answer-full").first();
+  if (await fullAnswer.isVisible().catch(() => false)) {
+    await fullAnswer.locator("summary").click().catch(() => {});
+    const termsFull = await termExplainedProblems(page, fullAnswer);
+    run.add(casePage.step, "Case page: the full answer for the step", `(F7) a legal term opens the glossary's own words beside it (${termsFull.count} in the answer)`, termsFull.problems);
+    await fullAnswer.locator("summary").click().catch(() => {});
   }
   // The forms page, then Back, then a refresh (the owner's Chrome script, 6 Dec 2026): the agreement check reads each (agreement.ts).
   await page.goto(`/cases/${caseId}/forms`);
