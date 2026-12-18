@@ -17,7 +17,7 @@
  * Run: node --import tsx scripts/verification/verifyTermsExplained.ts
  * Rebuild after a glossary edit: npm run content:term-explanations
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { termExplanationsJson, TERM_EXPLANATIONS_FILE } from "../content/buildTermExplanations";
 import { EXPLAINED_TERMS, termsIn, courtOfSource, type TermExplanation } from "../../src/lib/content-library/glossary/termExplanations";
 import { GLOSSARY } from "../../src/lib/content-library/glossary/glossary";
@@ -114,6 +114,9 @@ const POINTS: [string, RegExp][] = [
   ["app/forms/guide/FormGuideList.tsx", /<TermsExplained text=\{item\.summary\} court=\{court\} \/>/],
   ["app/forms/guide/FormGuideList.tsx", /<TermsExplained text=\{rule\.quote\} court=\{court\} quoted \/>/],
   ["app/forms/FormsWorkspace.tsx", /<TermsExplained text=\{explained\} court=\{form\.court_type\} \/>/],
+  // Phase 3: the guides (the kind library pages wait for F2, #870, which changes the same list).
+  ["app/guides/[id]/page.tsx", /<TermsExplained text=\{approved\(paragraph, "paragraph"\)\} court=\{termCourt\(section\.court\)\} \/>/],
+  ["app/guides/[id]/page.tsx", /<TermsExplained text=\{approved\(guide\.intro, "intro"\)\}/],
   // Phase 2: page 2's lines and the step titles.
   ["app/builder/_flow/ResultsBlocks.tsx", /<TermsExplained text=\{line\.says\} court=\{RESULTS_COURT\} \/>/],
   ["app/builder/_flow/ResultsBlocks.tsx", /<TermsExplained text=\{line\.name \|\| line\.text\} court=\{RESULTS_COURT\} \/>/],
@@ -127,6 +130,14 @@ const POINTS: [string, RegExp][] = [
 ];
 // Page 2 draws no line's text outside TermsExplained (phase 2).
 check("page 2 draws every line's text through TermsExplained", !/>\{line\.(?:text|says)\}</.test(read("app/builder/_flow/ResultsBlocks.tsx")) && !/\{line\.name \|\| line\.text\}</.test(read("app/builder/_flow/ResultsBlocks.tsx")));
+// Every guide paragraph keeps every letter, in its section's court.
+{
+  const dir = "src/lib/content-library/guides";
+  const guides = readdirSync(dir).filter((file) => file.endsWith(".json")).map((file) => JSON.parse(readFileSync(`${dir}/${file}`, "utf8")) as { sections: { court: string; paragraphs: string[] }[] });
+  const paragraphs = guides.flatMap((guide) => guide.sections.flatMap((section) => section.paragraphs.map((text) => ({ text, court: section.court === "all" ? null : section.court }))));
+  check(`${paragraphs.length} guide paragraphs keep every letter when explained`, paragraphs.length > 50 && paragraphs.every(({ text, court }) => joined(text, court) === text));
+  check(`guide paragraphs with a term (${paragraphs.filter(({ text, court }) => explained(text, court).length).length})`, paragraphs.some(({ text, court }) => explained(text, court).length));
+}
 // Every step title holding a term is found (the titles change; the property: the check sees them).
 {
   const titled = ALL_STAGES.filter((stage) => explained(stage.title, pathwayOf(stage)).length > 0);

@@ -46,9 +46,13 @@ Phase 2 (same PR): page 2's lines and the step titles.
   the case file's "Where the case is" (`app/cases/_components/CaseFilePanel.tsx`; plain on its printed page).
 - Not explained: page 1's step choices (a term inside a choice would be a button inside a button).
 
-Not in this PR (owner's phase 3): the guides, the kind library pages.
+Phase 3, the guides (same PR): `app/guides/[id]/page.tsx` each paragraph in its section's court ("all": the shared terms only)
+and the intro.
 
-By line (31):
+Not in this PR: the kind library pages (`app/claims/[id]/page.tsx`): F2 (#870) changes the same list there, so they follow
+once #870 is merged.
+
+By line (33):
 
 - `src/lib/content-library/glossary/glossaryEntries.json:1329` disability, `:3275` special party, `:5883` set aside (stored).
 - `src/lib/content-library/glossary/termExplanations.ts:21` EXPLAINED_TERMS, `:49` termsIn, `:69` courtOfSource (worked out, the owner).
@@ -63,6 +67,7 @@ By line (31):
   `app/cases/[id]/forms/page.tsx:44` another step, `:75` and `:82` the current step; `app/cases/_components/CaseTimeline.tsx:315`
   "Your step" (court from `app/cases/[id]/timeline/page.tsx:104`); `app/builder/_components/IntelligenceOverviewPanel.tsx:429`
   "Current stage"; `app/cases/_components/CaseFilePanel.tsx:165` the suggested step, `:178` the chosen step.
+- Phase 3: `app/guides/[id]/page.tsx:39` the intro, `:66` each paragraph.
 
 ## Owner
 
