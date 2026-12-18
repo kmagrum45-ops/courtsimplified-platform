@@ -163,6 +163,7 @@
     "test:glossary": "node --import tsx scripts/verification/verifyGlossary.ts",
     "test:terms-explained": "node --import tsx scripts/verification/verifyTermsExplained.ts",
     "content:term-explanations": "node --import tsx scripts/content/buildTermExplanations.ts",
+    "test:claim-grounds": "node --import tsx scripts/verification/verifyClaimGrounds.ts",
     "glossary:index": "node --import tsx scripts/glossary/buildGlossary.ts",
     "glossary:sources": "node --import tsx scripts/glossary/fillSources.ts",
     "glossary:check-batch": "node --import tsx scripts/glossary/checkBatch.ts",

@@ -454,3 +454,6 @@ export const PARTY_NEUTRAL = {
 
 /** The link under a legal term's plain explanation (F7, site owner, 17 Dec 2026: "with the glossary link"). */
 export const TERM_GLOSSARY_LINK = "More in the glossary";
+/** Above a kind's separate grounds, and above the items needed whichever ground is used (F2; site owner, 17 Dec 2026, approved). */
+export const GROUNDS_LINE = "Each of these is a separate ground the law may give for this kind of claim; a claim can rest on one or more of them.";
+export const GROUNDS_NEED_LINE = "You need these whichever ground you use.";

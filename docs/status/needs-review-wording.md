@@ -343,3 +343,16 @@ opening, unchanged. Numbered from 121: rows 116 to 120 are section 16 (F4, #868)
 | 123 | Glossary "special party" and its explanation (Family only) | "A special party is a party, other than a child party, who is or appears to be mentally incapable (under the Substitute Decisions Act, 1992) about an issue in the case and who, as a result, requires legal representation." | FLR r. 2 (1) "special party" (quote now the full definition) | the rule's words | APPROVED (owner, 17 Dec) |
 | 124 | Glossary "special party", its later sentences (the glossary allows 80 words; the approved opening is 4 words longer) | "The court can authorize someone suitable to represent them or, if none is willing, the Public Guardian and Trustee, with its consent. An offer to settle made or accepted by a special party does not bind them until the court approves." (was "a suitable person", "if no appropriate person is willing", "is not binding on them") | FLR r. 4 (2), (3); r. 18 (12) | ours | APPROVED (owner, 18 Dec 2026) |
 | 125 | Under an opened term | "More in the glossary" (the link) | none (not law) | ours | APPROVED (owner, 18 Dec 2026) |
+
+## 18. Separate grounds on a kind's list (round of 15 Dec 2026, F2; approved by the owner, 17 Dec 2026)
+
+On the 56 kinds whose sorting a second agent checked against the sources each item cites (record:
+`docs/status/f2-grounds-check.json`; `src/lib/case-system/intake/claimGrounds.ts`), page 2's "What you will need to show",
+the kind library page and the case page's "Points the court may need clarified" show the separate grounds together under
+the first line, then the items needed whichever ground is used under the second. The person being sued sees the list as
+before. Numbered from 126: rows 116 to 120 are section 16 (F4, #868), 121 to 125 section 17 (F7, #869).
+
+| # | Where it shows | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 126 | Above a kind's separate grounds | "Each of these is a separate ground the law may give for this kind of claim; a claim can rest on one or more of them." | each item's own cited source (the check record) | ours | APPROVED (owner, 17 Dec) |
+| 127 | Above the items needed whichever ground is used | "You need these whichever ground you use." | as above | ours | APPROVED (owner, 17 Dec) |
