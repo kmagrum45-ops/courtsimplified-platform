@@ -820,9 +820,10 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     if (id === "B1") run.add(together.step, PAGE_TWO, "(3.5) the story fit is made", fitState === "fitted" ? [] : [`the page shows "${fitState || "no state"}", not a fitted list`]);
     // (B1, owner's round of 18 Dec 2026) A point the story's own words raise is never filtered out: T1's seller "says sold
     // as is", so the private-sale point stays. (B3) Nothing in T2's story is about an estimate, so the fit drops that point.
-    // The screen's text as the run captured it (document.body, the same text every page-2 row reads): batch live run
-    // 50389665505 read page.locator("main") and missed the point the captured screen shows.
-    const pageTwoText = together.text;
+    // The page's whole text, folded parts included: on a phone "The law for this kind of claim" is folded, so the screen's
+    // visible text has no point under it (T1 reruns 50391130007 desktop PASS, 50391134302 phone: the fold's text was absent).
+    // B3 is the stricter for it: the estimate point must not be on the page at all, folded or not.
+    const pageTwoText = await page.evaluate(() => document.body.textContent ?? "").catch(() => "");
     const kindShown = (await page.getByTestId("results-element").count()) > 0;
     if (id === "T1") run.add(together.step, PAGE_TWO, "(B1) the point T1's story raises (\"sold as is\") stays after the fit", !kindShown ? ["page 2 shows no kind's checklist, so the point cannot be read"] : /The seller says a private sale carries no promise about condition/.test(pageTwoText) ? [] : [`the private-sale point is not on page 2 (story fit: ${fitState || "no state"})`]);
     if (id === "T2") run.add(together.step, PAGE_TWO, "(B3) a point the story says nothing about (an estimate) is not shown", /more money is owed than the estimate/.test(pageTwoText) ? [`"The contractor says more money is owed than the estimate" is on page 2 (story fit: ${fitState || "no state"})`] : []);
