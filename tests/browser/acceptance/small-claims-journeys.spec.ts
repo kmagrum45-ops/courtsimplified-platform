@@ -27,6 +27,7 @@ import path from "node:path";
 import { expect, test, type Locator, type Page, type Request, type TestInfo } from "@playwright/test";
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
 import { COURT_OFFICE_TO_FILE, FORMS_STEPS } from "../../../src/lib/case-system/copy/flowCopy";
+import { ACK_EVEN_IF_REFUSED, SEXUAL_MISCONDUCT_AND_ASSAULT_SENTENCES } from "../../../src/lib/case-system/stage-map/limitationSentences";
 import { JUDGMENT_AND_ENFORCEMENT, SOON_AHEAD } from "../../../src/lib/case-system/stage-map/stepsInOrder";
 import { formatForCourt, formatForPerson, todayInOntario } from "../../../src/lib/case-system/dates";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
@@ -876,6 +877,23 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   for (const item of (partWording?.never ?? []).filter((each) => each.source === PART_WORDING_SOURCE)) {
     const found = new RegExp(item.pattern, "i").exec(casePage.text);
     run.add(casePage.step, "Case page", `(3.5) never shows ${item.label}`, found ? [`shown: "${casePage.text.slice(Math.max(0, found.index - 60), found.index + 60).replace(/\s+/g, " ")}"`] : []);
+  }
+  // (F4, owner 17 and 18 Dec 2026) The full answer for the step, as the person reads it on the case page: for a story that
+  // names no assault and no bankruptcy, no sexual-assault example, none of the s. 16 (1) (h.1), (h.2) sentences and no
+  // receiver or trustee; wherever the fixed-sum admission passage shows, the s. 13 (8) sentence follows it
+  // (stage-map/limitationSentences.ts, applied by the stage-answer route).
+  const limitationAnswer = page.getByTestId("stage-answer-full").first();
+  if (!/assault|bankrupt|insolven|consumer proposal/i.test(run.journey.story) && (await limitationAnswer.isVisible().catch(() => false))) {
+    const said = ((await limitationAnswer.textContent().catch(() => "")) ?? "").replace(/\s+/g, " ");
+    const problems: string[] = [];
+    const assault = /[^.]*sexual (?:assault|misconduct)[^.]*\./i.exec(said);
+    if (assault) problems.push(`shows "${assault[0].trim()}"`);
+    for (const sentence of SEXUAL_MISCONDUCT_AND_ASSAULT_SENTENCES) if (said.includes(sentence)) problems.push(`shows "${sentence}"`);
+    const receiver = /[^.]*(?:official receiver|bankruptcy trustee)[^.]*\./i.exec(said);
+    if (receiver) problems.push(`shows "${receiver[0].trim()}" though the story names no bankruptcy`);
+    const admission = /For a fixed sum/.test(said);
+    if (admission && !said.includes(ACK_EVEN_IF_REFUSED)) problems.push(`the fixed-sum admission passage shows without "${ACK_EVEN_IF_REFUSED}"`);
+    run.add(casePage.step, "Case page: the full answer for the step", `(F4) the limitation text chosen for this person (${admission ? "admission passage shown" : "no admission passage on this step"})`, problems);
   }
   // The forms page, then Back, then a refresh (the owner's Chrome script, 6 Dec 2026): the agreement check reads each (agreement.ts).
   await page.goto(`/cases/${caseId}/forms`);
