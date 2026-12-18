@@ -183,7 +183,11 @@ async function exhibitNumberShown(panel: Locator): Promise<string> {
   }, undefined, { timeout: 10_000 }).catch(() => "");
 }
 
-for (const story of STORIES) {
+/** The stories this run chose (the workflow's `stories`, as STORIES; blank = all), as the journeys spec reads it. Without it a
+ *  run asked for T2 ran T1 too and paid for both (runs 50332200289 and 50332205018, 18 Dec 2026). */
+const ONLY = (process.env.STORIES ?? "").split(",").map((each) => each.trim()).filter(Boolean);
+
+for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.id))) {
   test(`evidence live: one record read by Check my case file, the drafts and the Case file (${story.id})`, async ({ page }, info) => {
     test.setTimeout(600_000);
     const outDir = info.outputPath("");
