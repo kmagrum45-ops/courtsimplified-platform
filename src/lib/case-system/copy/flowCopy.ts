@@ -455,3 +455,6 @@ export const PARTY_NEUTRAL = {
 /** Above a kind's separate grounds, and above the items needed whichever ground is used (F2; site owner, 17 Dec 2026, approved). */
 export const GROUNDS_LINE = "Each of these is a separate ground the law may give for this kind of claim; a claim can rest on one or more of them.";
 export const GROUNDS_NEED_LINE = "You need these whichever ground you use.";
+/** Under a kind's grounds and needed items, the rest; and beside an item that is part of one ground's test (owner, 18 Dec 2026, approved). */
+export const GROUNDS_OTHER_HEADING = "Other points that may come up";
+export const GROUNDS_PART_OF = "Part of the ground above";

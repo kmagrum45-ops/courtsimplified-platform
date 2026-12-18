@@ -1,0 +1,751 @@
+{
+ "checkedOn": "2026-12-18",
+ "what": "F2, owner 18 Dec 2026: each item of the 56 cleared kinds that is not a ground, checked by a second agent against its source: ALL (needed whichever ground), PART_OF (part of one ground's test), OTHER.",
+ "items": [
+  {
+   "kind": "civil-claim-breach-of-contract",
+   "item": "agreement-and-terms-civcontract",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontariocourts.ca/.../steps-to-civil-case/ (not saved locally; item text only)",
+   "quote": "",
+   "reason": "Both grounds (honest performance, breach and loss) are contract claims; the contract and its terms underlie each."
+  },
+  {
+   "kind": "civil-claim-breach-of-contract",
+   "item": "contract-interpretation-civcontract",
+   "was": "other",
+   "call": "OTHER",
+   "file": "docs/sources/sattva-capital-corp-v-creston-moly-corp-2014-SCC-53.pdf",
+   "quote": "",
+   "reason": "Information on how a contract is read (Sattva paras. 47, 57-58); not an element of either ground. Tag 'other' is correct."
+  },
+  {
+   "kind": "civil-claim-claim-against-municipality",
+   "item": "particular-loss-civmuni",
+   "was": "other",
+   "call": "PART_OF",
+   "ground": "road-not-in-repair-civmuni",
+   "file": "docs/sources/corpus/municipal-act-2001.txt (s. 44 (15), lines 2301-2304)",
+   "quote": "A municipality is not liable for damages under this section unless the person claiming the damages has suffered a particular loss or damage beyond what is suffered by that person in common with all other persons affected by the lack of repair.",
+   "reason": "'This section' is s. 44 (the repair duty the road ground rests on); it does not limit the Nelson v. Marchi negligence ground. Main session's call confirmed."
+  },
+  {
+   "kind": "civil-claim-estate-dispute-will-challenge",
+   "item": "financial-interest-civwill",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/corpus/rules-of-civil-procedure.txt (r. 75.01, 75.03 (1), 74.15 (1)); docs/sources/corpus/trustee-act.txt (s. 37 (3))",
+   "quote": "r. 75.03 (1): \"any person who appears to have a financial interest in the estate may give notice of an objection\"; r. 74.15 (1): \"any person who appears to have a financial interest in an estate may move\"; Trustee Act s. 37 (3): \"or of any person interested in the estate of the deceased\"",
+   "reason": "Standing as a person with a financial interest is required both to challenge the will (r. 75.01/75.03) and to seek orders about the trustee (r. 74.15 (1); s. 37 (3) says 'interested in the estate')."
+  },
+  {
+   "kind": "sc-claim-against-a-municipality-other",
+   "item": "staff-tort-munother",
+   "was": "needed",
+   "call": "OTHER",
+   "file": "docs/sources/corpus/municipal-act-2001.txt (s. 448 (1)-(2), lines 21229-21240)",
+   "quote": "s. 448 (2): \"Subsection (1) does not relieve a municipality of liability to which it would otherwise be subject in respect of a tort committed by a member of council or an officer, employee or agent of the municipality\"",
+   "reason": "A who-answers / immunity point: s. 448 (1) bars suing the staff member for good-faith acts and s. 448 (2) only preserves liability the municipality 'would otherwise' have; it is not an element of either ground. The occupier ground (Occupiers' Liability Act s. 3 (1)) is the municipality's own duty as occupier and does not need a wrong by a staff member, so 'needed' overstates it."
+  },
+  {
+   "kind": "sc-claim-against-a-school-board",
+   "item": "harm-and-cause-scboard",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt; docs/sources/decisions/clements-v-clements-2012-SCC-32.english.txt",
+   "quote": "",
+   "reason": "Damage and causation (Mustapha para. 3; Clements para. 8) are required under both the supervision (negligence) and the occupier ground."
+  },
+  {
+   "kind": "sc-claim-against-police",
+   "item": "who-answers-police",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/corpus/community-safety-and-policing-act.txt (s. 47 (1), line 2496)",
+   "quote": "A police service board is liable for the acts or omissions of members of its police service committed in the course of their employment.",
+   "reason": "Applies to any tort of a member, so to both the negligence and the malicious prosecution ground."
+  },
+  {
+   "kind": "sc-claim-airline-delay-or-cancellation",
+   "item": "disruption-in-carrier-control-apd",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/corpus/air-passenger-protection-regulations.txt (ss. 10 (1), 11 (1), 12 (1), 14 (1), 17 (1), 18 (1))",
+   "quote": "s. 17 (1): \"If paragraph 11(3)(c), (4)(c) or (5)(c) or 12(2)(c), (3)(c) or (4)(c) applies\"; s. 18 (1): \"If paragraph 10(3)(b) or (c) applies\"",
+   "reason": "Which of ss. 10-12 applies (outside / within control) decides both the minimum compensation (s. 12 (2)(d)) and the rebooking, refund and care obligations (ss. 14, 17, 18), so it is needed for both grounds."
+  },
+  {
+   "kind": "sc-claim-airline-delay-or-cancellation",
+   "item": "request-and-response-apd",
+   "was": "other",
+   "call": "PART_OF",
+   "ground": "minimum-compensation-apd",
+   "file": "docs/sources/corpus/air-passenger-protection-regulations.txt (s. 19 (3)-(4), 20 (2), 21)",
+   "quote": "s. 19 (3): \"To receive the minimum compensation referred to in paragraph (1) or (2), a passenger must file a request for compensation with the carrier before the first anniversary of the day on which the flight delay or flight cancellation occurred.\"",
+   "reason": "Every provision the item cites (s. 19 (3)-(4) request and response, s. 20 (2) payment of denial-of-boarding compensation, s. 21 form of compensation) concerns the minimum compensation; none applies to the refund-and-care ground. Main session's call confirmed."
+  },
+  {
+   "kind": "sc-claim-bank-error-or-unauthorized-transaction",
+   "item": "account-and-transaction-bnk",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontariocourts.ca/.../steps-to-civil-case/ (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The account and the disputed transaction are the subject of every ground (lost card, statement error, forged cheque)."
+  },
+  {
+   "kind": "sc-claim-borrowed-item-not-returned",
+   "item": "amount-bi",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-cryptocurrency-or-exchange-loss",
+   "item": "agreement-terms-crypto",
+   "was": "needed",
+   "call": "PART_OF",
+   "ground": "promise-not-kept-crypto",
+   "file": "docs/sources/decisions/fidler-v-sun-life-assurance-co-2006-SCC-30.english.txt (para. 44); docs/sources/decisions/hryniak-v-mauldin-2014-SCC-7.html.txt (para. 87)",
+   "quote": "Fidler para. 44: \"The court should ask 'what did the contract promise?' and provide compensation for those promises.\" Hryniak: \"the tort of civil fraud has four elements ... (1) a false representation by the defendant; (2) some level of knowledge of the falsehood ...\"",
+   "reason": "The agreement's terms (read per Sattva) are what the contract ground turns on. The deception ground's four elements (Hryniak para. 87) do not include the agreement's terms, so 'needed whichever ground' is not accurate. The agreement may still be evidence of a false representation, but it is not part of that test."
+  },
+  {
+   "kind": "sc-claim-cryptocurrency-or-exchange-loss",
+   "item": "amount-crypto",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-damage-caused-by-a-dog",
+   "item": "amount-dg",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-damage-to-a-parked-vehicle",
+   "item": "caused-the-damage-pv",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/decisions/clements-v-clements-2012-SCC-32.english.txt",
+   "quote": "",
+   "reason": "Causation is needed under both the occupier and the valet/business negligence ground."
+  },
+  {
+   "kind": "sc-claim-damage-to-a-parked-vehicle",
+   "item": "amount-pv",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-daycare-or-camp-fees",
+   "item": "enrolment-agreement-dcf",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontariocourts.ca/.../steps-to-civil-case/ (not saved locally; item text only); docs/sources/corpus/child-care-and-early-years-act-2014.txt (s. 15)",
+   "quote": "",
+   "reason": "The enrolment agreement and payments underlie both grounds (advance-payment written agreement; never started / refund)."
+  },
+  {
+   "kind": "sc-claim-daycare-or-camp-fees",
+   "item": "amount-dcf",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-door-to-door-sale",
+   "item": "direct-agreement-d2d",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/corpus/consumer-protection-act-2002.txt (s. 43 (1); s. 43.1 (1), line 1338)",
+   "quote": "s. 43.1 (1): \"No supplier shall, while at a consumer's dwelling ... solicit the consumer to enter into a direct agreement for the supply of prescribed goods or services or enter into such an agreement\"",
+   "reason": "Both the cooling-off cancellation (s. 43) and the prohibited-at-the-door rule (s. 43.1) apply to a 'direct agreement'. Note: the $50 threshold in s. 41 (1) governs ss. 42 and 43 only, not s. 43.1."
+  },
+  {
+   "kind": "sc-claim-door-to-door-sale",
+   "item": "refund-after-cancelling-d2d",
+   "was": "needed",
+   "call": "PART_OF",
+   "ground": "cancelled-in-time-d2d",
+   "file": "docs/sources/corpus/consumer-protection-act-2002.txt (s. 96 (1), (6), line 2602; s. 43.1 (3), (5)-(7), lines 1355-1385)",
+   "quote": "s. 96 (1): \"If a consumer cancels a consumer agreement, the supplier shall ... refund to the consumer any payment made\"; s. 43.1 (3): \"A direct agreement that the parties enter into in contravention of subsection (1) is void.\"",
+   "reason": "The s. 96 refund duty and the s. 96 (6) action turn on the consumer having cancelled, which is the cancellation ground. Under the prohibited-at-the-door ground the agreement is void without any cancellation, and the Act's own remedies there are s. 43.1 (5) (goods deemed unsolicited) and (6)-(7) (third-party charges). So it is not needed whichever ground."
+  },
+  {
+   "kind": "sc-claim-driving-school",
+   "item": "amount-drv",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-elder-financial-abuse",
+   "item": "amount-elder",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-food-poisoning",
+   "item": "illness-and-cause-scfood",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt; docs/sources/decisions/clements-v-clements-2012-SCC-32.english.txt",
+   "quote": "",
+   "reason": "Illness and its cause are needed for both the negligence and the Sale of Goods Act ground (no damages without the illness caused by the food)."
+  },
+  {
+   "kind": "sc-claim-franchise-dispute",
+   "item": "agreement-terms-franchise",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/corpus/arthur-wishart-act-franchise.txt (s. 3 (1), line 196; s. 6 (1), line 393)",
+   "quote": "s. 3 (1): \"Every franchise agreement imposes on each party a duty of fair dealing\"; s. 6 (1): \"A franchisee may rescind the franchise agreement\"",
+   "reason": "Both grounds rest on a franchise agreement."
+  },
+  {
+   "kind": "sc-claim-franchise-dispute",
+   "item": "amount-franchise",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-furniture-or-appliance-delivery",
+   "item": "purchase-fad",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontariocourts.ca/.../steps-to-civil-case/ (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The purchase, price and delivery date underlie both the not-delivered and the damaged/defective ground."
+  },
+  {
+   "kind": "sc-claim-furniture-or-appliance-delivery",
+   "item": "amount-fad",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-gig-platform-payment",
+   "item": "platform-terms-gig",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/corpus/digital-platform-workers-rights-act.txt (s. 7)",
+   "quote": "",
+   "reason": "What the operator told the worker about pay (s. 7) bears on both the unpaid-pay (ss. 8, 10) and the minimum-pay (s. 9) ground."
+  },
+  {
+   "kind": "sc-claim-gig-platform-payment",
+   "item": "employee-status-gig",
+   "was": "other",
+   "call": "OTHER",
+   "file": "docs/sources/corpus/digital-platform-workers-rights-act.txt (s. 2, line 156); docs/sources/corpus/esa-2000-ontario.txt (s. 1 (1))",
+   "quote": "DPWRA s. 2: \"... workers, regardless of whether those workers are employees.\"",
+   "reason": "A separate Employment Standards Act route that is not one of the listed grounds; neither DPWRA ground depends on employee status. Tag 'other' is correct."
+  },
+  {
+   "kind": "sc-claim-group-prize-dispute",
+   "item": "share-of-prize-unpaid",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only); docs/sources/corpus/(O. Reg. 258/98 r. 7.01 (2))",
+   "quote": "",
+   "reason": "The size of the share and non-payment is the money claimed under either the agreement or the unjust enrichment ground."
+  },
+  {
+   "kind": "sc-claim-harassment-or-cyberbullying",
+   "item": "recognized-claim-har",
+   "was": "other",
+   "call": "OTHER",
+   "file": "docs/sources/decisions/merrifield-v-canada-2019-ONCA-205.txt",
+   "quote": "",
+   "reason": "Information: Merrifield says there is no recognized tort of harassment in Ontario, so the claim must fit one of the listed grounds. Not an element. Tag 'other' is correct."
+  },
+  {
+   "kind": "sc-claim-home-inspector-missed-defects",
+   "item": "inspection-agreement-hid",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontariocourts.ca/.../steps-to-civil-case/ (not saved locally; item text only); docs/sources/decisions/queen-v-cognos-inc-1993-1-SCR-87.html.txt",
+   "quote": "Cognos: \"(1) there must be a duty of care based on a 'special relationship' between the representor and the representee\"",
+   "reason": "The inspection agreement defines the service for the Consumer Protection Act quality ground and the relationship/scope for the negligent misrepresentation ground."
+  },
+  {
+   "kind": "sc-claim-home-inspector-missed-defects",
+   "item": "amount-hid",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-home-services-not-performed",
+   "item": "service-agreement-hsn",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontariocourts.ca/.../steps-to-civil-case/ (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The service agreement underlies both grounds (quality; never started)."
+  },
+  {
+   "kind": "sc-claim-home-services-not-performed",
+   "item": "amount-hsn",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-hosting-or-saas-billing",
+   "item": "subscription-hst",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/corpus/consumer-protection-act-2002.txt (ss. 1, 2 (1))",
+   "quote": "",
+   "reason": "Both grounds are Consumer Protection Act rights, which need a consumer agreement."
+  },
+  {
+   "kind": "sc-claim-hosting-or-saas-billing",
+   "item": "amount-hst",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-injury-at-a-gym-or-sport",
+   "item": "damage-and-cause-scgym",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt; docs/sources/decisions/clements-v-clements-2012-SCC-32.english.txt",
+   "quote": "",
+   "reason": "Injury and causation are needed under both the occupier and the personal negligence ground."
+  },
+  {
+   "kind": "sc-claim-injury-at-school-or-daycare",
+   "item": "damage-and-cause-scschool",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt; docs/sources/decisions/clements-v-clements-2012-SCC-32.english.txt",
+   "quote": "",
+   "reason": "Injury and causation are needed under both the supervision and the premises ground."
+  },
+  {
+   "kind": "sc-claim-injury-from-a-cosmetic-procedure",
+   "item": "damage-and-cause-sccos",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt; docs/sources/decisions/clements-v-clements-2012-SCC-32.english.txt",
+   "quote": "",
+   "reason": "Injury and causation are needed under both the negligence and the services-quality ground."
+  },
+  {
+   "kind": "sc-claim-injury-from-a-defective-product",
+   "item": "damage-and-cause-scprod",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt; docs/sources/decisions/clements-v-clements-2012-SCC-32.english.txt",
+   "quote": "",
+   "reason": "Injury and causation are needed under both the negligence and the Sale of Goods Act ground."
+  },
+  {
+   "kind": "sc-claim-injury-on-public-transit",
+   "item": "damage-and-cause-sctransit",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt; docs/sources/decisions/clements-v-clements-2012-SCC-32.english.txt",
+   "quote": "",
+   "reason": "Injury and causation are needed under both the occupier and the negligence ground."
+  },
+  {
+   "kind": "sc-claim-item-damaged-by-a-service",
+   "item": "item-left-for-service-dmg",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontariocourts.ca/.../steps-to-civil-case/ (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The item left with the business and its condition then underlie both the service-quality and the repairer-care ground."
+  },
+  {
+   "kind": "sc-claim-item-damaged-by-a-service",
+   "item": "amount-dmg",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-livestock-or-animals-at-large",
+   "item": "amount-la",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-marketplace-private-sale",
+   "item": "contract-of-sale-mps",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/corpus/sale-of-goods-act.txt (s. 2 (1))",
+   "quote": "",
+   "reason": "Both grounds (description/title; not delivered) are Sale of Goods Act rights that need a contract of sale."
+  },
+  {
+   "kind": "sc-claim-marketplace-private-sale",
+   "item": "amount-mps",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money'). Note: the item's Sale of Goods Act s. 51 text (damages for breach of warranty) fits the description-and-title ground, not the not-delivered ground; the item itself is still ALL."
+  },
+  {
+   "kind": "sc-claim-mobile-home-park",
+   "item": "rented-site-is-a-rental-unit",
+   "was": "other",
+   "call": "OTHER",
+   "file": "docs/sources/corpus/residential-tenancies-act-2006.txt (s. 2 (4), line 624; s. 152 (1), line 7139)",
+   "quote": "s. 2 (4): \"A rented site for a mobile home or a land lease home is a rental unit for the purposes of this Act even if the mobile home or the land lease home on the site is owned by the tenant of the site.\"",
+   "reason": "A which-law-applies point (the Residential Tenancies Act applies). It is a threshold for BOTH grounds, since both are Residential Tenancies Act rights; under the rubric's definition it is OTHER, but if thresholds that cover every ground are meant to show as 'needed whichever ground', it is ALL. It is not part of one ground."
+  },
+  {
+   "kind": "sc-claim-moving-company-damage-or-loss",
+   "item": "agreement-for-the-move-mcd",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontariocourts.ca/.../steps-to-civil-case/ (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The moving agreement underlies both grounds."
+  },
+  {
+   "kind": "sc-claim-moving-company-damage-or-loss",
+   "item": "amount-mcd",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-partnership-or-joint-venture-breakup",
+   "item": "agreement-partner",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/decisions/kerr-v-baranow-2011-SCC-10.english.txt (lines 1443-1446); docs/sources/corpus/partnerships-act.txt (s. 21 (1))",
+   "quote": "Kerr: \"The established categories that can constitute juristic reasons include a contract\"",
+   "reason": "What the partners agreed matters to the partnership duties ground (s. 21 (1) 'in accordance with the partnership agreement') and to the unjust enrichment ground (a contract is a juristic reason)."
+  },
+  {
+   "kind": "sc-claim-partnership-or-joint-venture-breakup",
+   "item": "partnership-existed-partner",
+   "was": "needed",
+   "call": "PART_OF",
+   "ground": "duties-partner",
+   "file": "docs/sources/corpus/partnerships-act.txt (s. 2, line 110; s. 28, line 508; s. 29 (1), line 513)",
+   "quote": "s. 28: \"Partners are bound to render true accounts and full information of all things affecting the partnership to any partner\"; s. 2: \"Partnership is the relation that subsists between persons carrying on a business in common with a view to profit\"",
+   "reason": "The duties ground rests on Partnerships Act duties owed by partners (ss. 21, 28-30), so a partnership must exist. The money-kept ground is unjust enrichment (Kerr para. 32: enrichment, corresponding deprivation, no juristic reason), which needs no partnership. So 'needed whichever ground' is not accurate (a joint venture that is not a partnership can still use the unjust enrichment ground)."
+  },
+  {
+   "kind": "sc-claim-private-career-college-refund",
+   "item": "career-college-contract-pcc",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/corpus/ontario-career-colleges-act-2005.txt (s. 28 (1), line 774; s. 29 (3), line 798; s. 36 (1), line 1127)",
+   "quote": "s. 36 (1): \"Any person who enters into a written contract with a career college ... may rescind the contract\"; s. 29 (3): \"include its fee refund policy in every contract\"",
+   "reason": "Both the refund-policy and the two-day rescission ground rest on a written contract with a career college."
+  },
+  {
+   "kind": "sc-claim-private-career-college-refund",
+   "item": "amount-pcc",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-real-estate-deposit-dispute",
+   "item": "agreement-and-deposit-red",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontariocourts.ca/.../steps-to-civil-case/ (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The agreement of purchase and sale and the deposit underlie both the condo rescission and the relief-from-forfeiture ground."
+  },
+  {
+   "kind": "sc-claim-real-estate-deposit-dispute",
+   "item": "amount-red",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-rooming-or-boarding-house",
+   "item": "room-is-a-rental-unit",
+   "was": "other",
+   "call": "OTHER",
+   "file": "docs/sources/corpus/residential-tenancies-act-2006.txt (s. 2 (1) 'rental unit' (b), line 544; s. 5 (i), line 715)",
+   "quote": "s. 2 (1) \"rental unit\" includes \"(b) a room in a boarding house, rooming house or lodging house\"; s. 5 (i): \"... required to share a bathroom or kitchen facility with the owner\"",
+   "reason": "A which-law-applies point (whether the Residential Tenancies Act applies). Like the mobile-home item it is a threshold for both grounds, OTHER under the rubric, ALL if thresholds are to show as 'needed whichever ground'."
+  },
+  {
+   "kind": "sc-claim-short-term-rental-guest-damage",
+   "item": "guest-caused-damage-sr",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/decisions/clements-v-clements-2012-SCC-32.english.txt",
+   "quote": "",
+   "reason": "That the stay caused the damage is needed under both the booking-terms and the guest-care ground."
+  },
+  {
+   "kind": "sc-claim-short-term-rental-guest-damage",
+   "item": "amount-sr",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-sick-or-misrepresented-pet",
+   "item": "amount-pet",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-snow-plow-or-municipal-works-damage",
+   "item": "caused-damage-mw",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/decisions/clements-v-clements-2012-SCC-32.english.txt; docs/sources/corpus/municipal-act-2001.txt (s. 44 (2))",
+   "quote": "s. 44 (2) (as quoted in the ground): \"liable for all damages any person sustains because of the default\"",
+   "reason": "Causation is needed under both the public-authority negligence and the s. 44 repair ground."
+  },
+  {
+   "kind": "sc-claim-snow-plow-or-municipal-works-damage",
+   "item": "amount-mw",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-solar-or-energy-efficiency-contract",
+   "item": "consumer-agreement-sol",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/corpus/consumer-protection-act-2002.txt (ss. 1, 2 (1), 2 (6), 20 (1))",
+   "quote": "",
+   "reason": "Both grounds need a consumer agreement (s. 43 cancels a direct agreement, which is a consumer agreement; s. 18 (1) applies to 'any agreement ... entered into by a consumer'). The direct-agreement definition in the item matters only to the cancellation ground."
+  },
+  {
+   "kind": "sc-claim-solar-or-energy-efficiency-contract",
+   "item": "refund-not-made-sol",
+   "was": "needed",
+   "call": "PART_OF",
+   "ground": "cancelled-direct-agreement-sol",
+   "file": "docs/sources/corpus/consumer-protection-act-2002.txt (s. 96 (1), (6), line 2602; s. 18 (1), (2), (8), (14), lines 749-845)",
+   "quote": "s. 96 (6): \"If a consumer has cancelled a consumer agreement and the supplier has not met the supplier's obligations under subsection (1), the consumer may commence an action.\"; s. 18 (8): \"If a consumer has delivered notice and has not received a satisfactory response within the prescribed period, the consumer may commence an action.\"",
+   "reason": "The item is the s. 96 refund-after-cancelling duty (O. Reg. 17/05 s. 79 (1) counts from the day the consumer gives notice 'that the consumer is cancelling the consumer agreement'), which follows the cancellation ground. The unfair-practice ground has its own remedy and action in s. 18 (rescission, or under s. 18 (2) recovery or damages where rescission is not possible), so a refund refused after cancelling is not needed for it."
+  },
+  {
+   "kind": "sc-claim-storage-company-dispute",
+   "item": "storage-agreement-scd",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontariocourts.ca/.../steps-to-civil-case/ (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The storage agreement underlies both grounds."
+  },
+  {
+   "kind": "sc-claim-storage-company-dispute",
+   "item": "amount-scd",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-subscription-cancellation",
+   "item": "subscription-terms-sub",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontariocourts.ca/.../steps-to-civil-case/ (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The subscription terms underlie both grounds."
+  },
+  {
+   "kind": "sc-claim-subscription-cancellation",
+   "item": "amount-sub",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-ticket-resale-or-cancelled-event",
+   "item": "ticket-and-seller-tix",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/corpus/ticket-sales-act-2017.txt (s. 1; s. 11 (1), line 465)",
+   "quote": "",
+   "reason": "Both grounds are Ticket Sales Act rules about tickets sold by a ticket business."
+  },
+  {
+   "kind": "sc-claim-ticket-resale-or-cancelled-event",
+   "item": "loss-from-contravention-tix",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/corpus/ticket-sales-act-2017.txt (s. 11 (1), line 465)",
+   "quote": "a ticket business or ticket purchaser who has suffered a loss as a result of a person's contravention of a provision of this Act or the regulations may commence an action",
+   "reason": "s. 11 (1) is the right of action for a contravention of any provision, so it covers both the s. 2 (1) guarantee ground and the s. 2 (3)/s. 6 price ground."
+  },
+  {
+   "kind": "sc-claim-timeshare-or-vacation-club",
+   "item": "time-share-agreement-tsv",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/corpus/consumer-protection-act-2002.txt (s. 2 (2)(f), line 349; s. 28 (1))",
+   "quote": "s. 2 (2)(f): \"consumer transactions for the purchase, sale or lease of real property, except transactions with respect to time share agreements as defined in section 20\"",
+   "reason": "s. 28 cancellation needs a time share agreement, and where the plan involves real property it is only as a time share agreement that the Act (including the s. 18 unfair-practice remedy) applies at all."
+  },
+  {
+   "kind": "sc-claim-timeshare-or-vacation-club",
+   "item": "refund-tsv",
+   "was": "needed",
+   "call": "PART_OF",
+   "ground": "cancelled-in-time-tsv",
+   "file": "docs/sources/corpus/consumer-protection-act-2002.txt (s. 96 (1), (6), line 2602; s. 18 (8), (14))",
+   "quote": "s. 96 (1): \"If a consumer cancels a consumer agreement, the supplier shall ... refund to the consumer any payment made under the agreement\"",
+   "reason": "Same as the solar item: the s. 96 refund follows cancellation under s. 28 (the cancelled-in-time ground). The sales-pitch ground uses s. 18, which has its own action (s. 18 (8)) and remedies (s. 18 (1)-(2)); it does not need a refund refused after cancelling."
+  },
+  {
+   "kind": "sc-claim-unpaid-overtime-vacation-pay",
+   "item": "amount-within-jurisdiction-wages",
+   "was": "other",
+   "call": "OTHER",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The $50,000 Small Claims Court limit. Tag 'other' is correct."
+  },
+  {
+   "kind": "sc-claim-unpaid-severance",
+   "item": "employment-ended-severance",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/corpus/esa-2000-ontario.txt (s. 56 (1))",
+   "quote": "",
+   "reason": "Termination of employment is needed for both the Employment Standards Act notice/severance ground and the common law reasonable notice ground."
+  },
+  {
+   "kind": "sc-claim-unpaid-severance",
+   "item": "amount-severance",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-unpaid-wages",
+   "item": "worker-is-employee-unpaidwages",
+   "was": "needed",
+   "call": "ALL",
+   "file": "docs/sources/corpus/esa-2000-ontario.txt (ss. 1 (1), 3 (1))",
+   "quote": "",
+   "reason": "All three grounds are Employment Standards Act rights that apply to an employee working in Ontario."
+  },
+  {
+   "kind": "sc-claim-unpaid-wages",
+   "item": "amount-within-jurisdiction-unpaidwages",
+   "was": "other",
+   "call": "OTHER",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only); O. Reg. 626/00 s. 1 (1); Courts of Justice Act s. 23 (1)",
+   "quote": "",
+   "reason": "The $50,000 Small Claims Court limit. Tag 'other' is correct."
+  },
+  {
+   "kind": "sc-claim-used-vehicle-private-sale",
+   "item": "amount-uvp",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-website-app-or-software-build",
+   "item": "build-agreement-web",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontariocourts.ca/.../steps-to-civil-case/ (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The agreement and payments underlie both consumer grounds."
+  },
+  {
+   "kind": "sc-claim-website-app-or-software-build",
+   "item": "amount-web",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-wedding-or-event-vendor-failure",
+   "item": "booking-agreement-wev",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontariocourts.ca/.../steps-to-civil-case/ (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The booking agreement underlies both grounds."
+  },
+  {
+   "kind": "sc-claim-wedding-or-event-vendor-failure",
+   "item": "amount-wev",
+   "was": "needed",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
+   "quote": "",
+   "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  }
+ ]
+}
