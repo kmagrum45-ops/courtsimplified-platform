@@ -44,10 +44,26 @@ import { deleteHarnessUser, refuseProduction } from "../harness/realTestSession"
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
   ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
 
-async function pdfWith(line: string): Promise<Buffer> {
+/** A one-page PDF holding the text, set within the page as a printed paper is: whole sentences on each line, and a sentence
+ *  wider than the page broken at its words. The site reads only the text on the page (extractText.ts, the PDF's text
+ *  layer), and a single long line ran off it: the conference notice was read as "... TEST-SC-26-0822. A settlem" and its
+ *  day was never there to offer (batch live runs 50327914430, 50327919742). */
+async function pdfWith(text: string): Promise<Buffer> {
   const doc = await PDFDocument.create();
   const page = doc.addPage([612, 792]);
-  page.drawText(line, { x: 72, y: 700, size: 12, font: await doc.embedFont(StandardFonts.Helvetica) });
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const fits = (words: string) => font.widthOfTextAtSize(words, 12) <= 612 - 144;
+  const lines: string[] = [];
+  for (const sentence of text.split(/(?<=\.) (?=[A-Z][a-z]|[A-Z] )/)) {
+    const last = lines.length ? `${lines[lines.length - 1]} ${sentence}` : "";
+    if (last && fits(last)) { lines[lines.length - 1] = last; continue; }
+    let line = "";
+    for (const word of sentence.split(" ")) {
+      if (line && !fits(`${line} ${word}`)) { lines.push(line); line = word; } else line = line ? `${line} ${word}` : word;
+    }
+    lines.push(line);
+  }
+  lines.forEach((line, index) => page.drawText(line, { x: 72, y: 700 - index * 16, size: 12, font }));
   return Buffer.from(await doc.save());
 }
 
