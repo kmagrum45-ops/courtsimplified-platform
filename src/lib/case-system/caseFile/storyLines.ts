@@ -21,7 +21,7 @@ import { factStatus } from "./factStatus";
 import { extraAnswerId, STATED_EXTRAS } from "../flow/storyStated";
 import { sameSentence } from "../flow/oncePerScreen";
 import { extraHeld, extraLabelOf, extraSourceOf, flowAnswerLines } from "./flowAnswers";
-import { OWN_DETAIL_LABELS, OWN_NAME_LABEL } from "../copy/flowCopy";
+import { ALSO_KNOWN_AS_LABEL, OWN_DETAIL_LABELS, OWN_NAME_LABEL } from "../copy/flowCopy";
 import { partyName } from "../parties/parties";
 
 export type StoryLine = { fact: "otherParty" | "marriedWhere" | "amountAgainst" | "amount" | "safety" | "injury" | "property" | "complaint" | "witness" | "lostPay" | "costs" | "evidence" | "lastPayment" | "acknowledged" | "otherSideSays"; label: string; value: string; quote: string };
@@ -139,8 +139,9 @@ export function heldExtraLines(file: CaseFile): HeldExtraLine[] {
 }
 
 /**
- * The person's own lines, as the Parties step holds them: their name first (a person's name, or a company's), then their
- * details (street, city, province, postal code, phone, email), each held one on its own line. The one place they are built:
+ * The person's own lines, as the Parties step holds them: their name first (a person's name, or a company's), their business
+ * or other name (E3), then their details (street, city, province, postal code, phone, email), each held one on its own line.
+ * The one place they are built:
  * the case page (heldExtraLines) and page 2 (CaseTogether.tsx; round of 15 Dec 2026, E5: "shows both parties' names and
  * addresses (the person's own were missing in T1)"). `nameAlways`: the name line even when none is held, with `value` ""
  * (page 2 names both parties, saying "Not known yet" for the person's own).
@@ -149,11 +150,15 @@ export function ownPartyLines(file: CaseFile, { nameAlways = false }: { nameAlwa
   const you = file.parties.list.find((party) => party.you);
   const ownName = you ? partyName(you) : "";
   const named: HeldExtraLine[] = ownName || nameAlways ? [{ fact: "you:name", label: OWN_NAME_LABEL, value: ownName }] : [];
+  // The business name or other name they use, right under their name (owner's round of 18 Dec 2026, E3: T2's "Ruiz
+  // Landscaping" was held on the Parties step and shown on no page). The Parties step's own label for it.
+  const business = you?.details.alsoKnownAs?.trim();
+  const alsoKnown: HeldExtraLine[] = business ? [{ fact: "you:alsoKnownAs", label: ALSO_KNOWN_AS_LABEL.you, value: business }] : [];
   const own = (Object.keys(OWN_DETAIL_LABELS) as (keyof typeof OWN_DETAIL_LABELS)[]).flatMap((detail): HeldExtraLine[] => {
     const value = you?.details[detail]?.trim();
     return value ? [{ fact: `you:${detail}`, label: OWN_DETAIL_LABELS[detail], value }] : [];
   });
-  return [...named, ...own];
+  return [...named, ...alsoKnown, ...own];
 }
 
 /**

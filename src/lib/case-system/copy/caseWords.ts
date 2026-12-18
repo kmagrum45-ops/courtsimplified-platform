@@ -31,6 +31,22 @@ export function timelineCountWords(counts: { keyDates: number; datedDocuments: n
   return datedDocuments !== null && steps !== null ? "Nothing recorded yet" : "What has happened so far, in order";
 }
 
+/**
+ * WHAT "CHECK MY CASE FILE" READ (owner's round of 18 Dec 2026, E8): "Checked: 5 documents, linked to 4 checklist items; 3 key
+ * dates." It said only "Nothing to check right now". Counts from caseReview.ts reviewCovered; never a score (CLAUDE.md s. 3).
+ */
+export function reviewCoveredWords(covered: { documents: number; linkedItems: number }, keyDates: number | null): string {
+  const { documents, linkedItems } = covered;
+  const documentWords = documents === 0 ? "no documents yet" : documents === 1 ? "1 document" : `${documents} documents`;
+  const linkedWords = documents === 0 ? "" : linkedItems === 0 ? ", not yet linked to a checklist item" : linkedItems === 1 ? ", linked to 1 checklist item" : `, linked to ${linkedItems} checklist items`;
+  // The key dates only where the page counts them (the case page's Timeline card count); the builder's panel has none.
+  const dateWords = keyDates === null ? "" : keyDates === 0 ? "; no key dates yet" : keyDates === 1 ? "; 1 key date" : `; ${keyDates} key dates`;
+  return `Checked: ${documentWords}${linkedWords}${dateWords}.`;
+}
+
+/** The check found nothing missing, unclear or mismatched (E8; it was "Nothing to check right now"). */
+export const REVIEW_NOTHING_FOUND = "Nothing missing, unclear or mismatched was found.";
+
 export function stageInWords(stage: string): string {
   return getStageLabel(stage as UniversalStage) || "Not confirmed yet";
 }

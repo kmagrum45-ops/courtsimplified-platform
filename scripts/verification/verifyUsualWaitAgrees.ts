@@ -50,5 +50,21 @@ const warners = sources.filter(({ file, text }) => file !== "app/_components/usu
 const unshared = warners.filter(({ text }) => !/usualWait/.test(text)).map(({ file }) => file);
 check(`3. every page saying "taking longer than usual" takes its time from usualWait.ts (${warners.length} files)`, warners.length > 0 && unshared.length === 0, unshared.join(", "));
 
+// 4. Page 1's reading note (owner's round of 18 Dec 2026, E11): its longest time ("up to a minute and a half") is page 1's own
+// limit (HomeLocationGate.tsx READING_LIMIT_MS), after which the questions open from the story, and its usual range ends
+// before that limit. A note promising less than the page waits, or more, says something the page does not do.
+{
+  const gate = sources.find(({ file }) => file === "app/_components/HomeLocationGate.tsx")?.text ?? "";
+  const limitMatch = /const READING_LIMIT_MS = ([\d_]+);/.exec(gate);
+  const limitS = limitMatch ? Number(limitMatch[1].replace(/_/g, "")) / 1000 : NaN;
+  const copy = sources.find(({ file }) => file === "src/lib/case-system/copy/flowCopy.ts")?.text ?? "";
+  const note = /reading: "(Reading your story\.[^"]*)"/.exec(copy)?.[1] ?? "";
+  const UP_TO: Record<string, number> = { "a minute": 60, "a minute and a half": 90, "two minutes": 120, "three minutes": 180 };
+  const upTo = /up to ([a-z ]+?)\.$/.exec(note)?.[1] ?? "";
+  const range = /usually takes (\d+) to (\d+) seconds/.exec(note);
+  check(`4. page 1's reading note says up to page 1's own limit (${upTo || "none"} = ${UP_TO[upTo] ?? "?"} s; the limit ${limitS} s)`, Number.isFinite(limitS) && UP_TO[upTo] === limitS, note);
+  check("4. the reading note's usual range ends before that limit", Boolean(range) && Number(range![2]) < limitS, note);
+}
+
 console.log(failures ? `\n${failures} check(s) failed.` : "\nNo page says a wait is longer than usual before the usual time it states.");
 process.exit(failures ? 1 : 0);

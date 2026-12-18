@@ -466,7 +466,7 @@ export function answersShownProblems(given: Given[], lines: FactLine[], review =
 }
 
 /** The person's own details story 8 types where a screen asks them (made up; rule (i) checks they are kept). */
-export const OWN_TEST_DETAILS: Record<string, string> = { firstName: "Testplaintiff", lastName: "Acceptance", street: "100 Test Street", city: "Ottawa", province: "ON", postalCode: "K1A 0A1", phone: "613-555-0100", email: "acceptance.plaintiff@example.test" };
+export const OWN_TEST_DETAILS: Record<string, string> = { firstName: "Testplaintiff", lastName: "Acceptance", alsoKnownAs: "Testplaintiff Acceptance Services", street: "100 Test Street", city: "Ottawa", province: "ON", postalCode: "K1A 0A1", phone: "613-555-0100", email: "acceptance.plaintiff@example.test" };
 
 /**
  * Rule (k), a second case in the same account: a new case never takes anything from another case (site owner, 10 Dec 2026,

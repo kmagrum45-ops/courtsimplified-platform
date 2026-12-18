@@ -130,7 +130,10 @@ const STORIES: Story[] = [
   },
   {
     id: "T2", side: "sued", city: "London", step: "defendant:served-defence-period-running",
-    story: "I'm being sued by TEST Grace Holt for $12,000 for a patio my company TEST Ruiz Landscaping built at her house in London. We finished the work in July and she paid the deposit by e-transfer. She says the patio cracked. The concrete came from TEST Stoneline Concrete Ltd. and their warranty letter says the mix was guaranteed. What do I do now?",
+    // Her own words disputing the work, from the owner's T2 story ("I told her in writing ..."): page 2 shows a point to raise only
+    // when the story's words raise it (round of 18 Dec 2026, B). Without them the fit kept the point on desktop and dropped it on
+    // phone (evidence runs 50395070175 and 50395096420), and the (A4) step had no point to open.
+    story: "I'm being sued by TEST Grace Holt for $12,000 for a patio my company TEST Ruiz Landscaping built at her house in London. We finished the work in July and she paid the deposit by e-transfer. She says the patio cracked. I told her in writing not to skip the second gravel layer and she emailed me to confirm to skip it anyway. The concrete came from TEST Stoneline Concrete Ltd. and their warranty letter says the mix was guaranteed. What do I do now?",
     docs: [
       { name: "TEST-C2-contract.pdf", line: "TEST contract, Ruiz Landscaping and Grace Holt, patio, $12,000, signed June 2, 2026.", type: "contract-agreement", label: "Patio contract", date: "2026-06-02" },
       { name: "TEST-C4-warranty-letter.pdf", line: "TEST warranty letter, Stoneline Concrete Ltd., July 20, 2026.", type: "letter-demand-letter", label: "Stoneline warranty letter", date: "2026-07-20" },
@@ -289,6 +292,17 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
         if (story.covered.test(/“([^”]+)”/.exec(finding)?.[1] ?? "")) failed.push(`Check my case file asks for proof a saved document covers: ${finding.slice(0, 160)}`);
       }
       if (/“[^”]*\bin July\b[^”]*” -- if you can find the exact date/i.test(reviewText)) failed.push("Check my case file asks the exact date of \"in July\" with July 20, 2026 held");
+      // (E8, owner's round of 18 Dec 2026) It says what it read: "Checked: 5 documents, linked to 4 checklist items; 3 key dates."
+      // The documents counted are the ones this run saved; the key dates are the Overview's Timeline card's own count.
+      const coveredLine = flat(await review.getByTestId("case-review-covered").innerText({ timeout: 10_000 }).catch(() => ""));
+      seen["(E8) What the check read"] = coveredLine || "(no line)";
+      const coveredDocs = /^Checked: (\d+) documents?\b/.exec(coveredLine)?.[1];
+      if (!coveredLine) failed.push("(E8) Check my case file does not say what it read");
+      else if (Number(coveredDocs) !== story.docs.length) failed.push(`(E8) Check my case file says "${coveredLine}", not the ${story.docs.length} documents saved`);
+      const cardDates = /(\d+) key dates?\b/.exec(flat(await page.locator("body").innerText().catch(() => "")).replace(coveredLine, ""))?.[1];
+      const lineDates = /; (\d+) key dates?\.$/.exec(coveredLine)?.[1];
+      if (cardDates && lineDates !== cardDates) failed.push(`(E8) Check my case file counts ${lineDates ?? "no"} key dates; the Timeline card counts ${cardDates}`);
+      if (/Nothing to check right now/.test(reviewText)) failed.push("(E8) Check my case file still says \"Nothing to check right now\"");
 
       // The drafts.
       await page.goto(`/cases/${caseId}/drafts`);
