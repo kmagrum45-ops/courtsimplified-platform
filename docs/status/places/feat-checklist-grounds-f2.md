@@ -7,13 +7,16 @@ used, shown with two lines (site owner, 17 Dec 2026, F2 approved): above the gro
 ground the law may give for this kind of claim; a claim can rest on one or more of them."; above the items always
 needed, "You need these whichever ground you use." ONLY on kinds whose sorting passed the second agent's check against
 their sources (56 kinds); the doubtful and unconfirmed kinds get no line. Small Claims and Civil kinds; Family kinds
-have no sorting.
+have no sorting. Owner, 18 Dec 2026: an item that is part of one ground's test sits right after that ground, marked "Part
+of the ground above" (7 items, found by a second check of all 82 items that are not grounds); every other item shows last
+under "Other points that may come up"; the person being sued sees no lines.
 
 ## Every place
 
 Stored (new, the one owner): `src/lib/case-system/intake/claimGrounds.ts`: CLAIM_GROUNDS, kind id to its ground
-element ids and its needed element ids, from the checked sorting (scratch record of the check: checked-a.json and
-checked-b.json, summarised in the PR); `groundsGroups(kindId, ids, responding)`, the one function every list calls.
+element ids, its needed element ids and its parts of one ground (partOf), from the two checks' records
+(`docs/status/f2-grounds-check.json`, `docs/status/f2-parts-check.json`); `groundsGroups(kindId, items, idOf, responding)`,
+the one function every list calls.
 
 Shown (every list of a kind's plaintiffElements a person sees):
 - Page 2, "What you will need to show": `app/builder/_flow/ResultsBlocks.tsx:151` (results.elements; Small Claims).
@@ -22,7 +25,7 @@ Shown (every list of a kind's plaintiffElements a person sees):
 - The case page and builder overview, "Points the court may need clarified":
   `app/builder/_components/IntelligenceOverviewPanel.tsx:500`, from
   `src/lib/case-system/intake/claimTypeOverviewContent.ts:203` (courtPoints; gains each item's element id).
-- The two lines' words: `src/lib/case-system/copy/flowCopy.ts` (GROUNDS_LINE, GROUNDS_NEED_LINE).
+- The words: `src/lib/case-system/copy/flowCopy.ts` (GROUNDS_LINE, GROUNDS_NEED_LINE, GROUNDS_OTHER_HEADING, GROUNDS_PART_OF).
 
 Not shown (unchanged, not a list a person reads as a checklist): the AI's fact lists (`app/api/small-claims/analyze/route.ts`,
 `src/lib/case-system/intelligence/courtSimplifiedBrain.ts`, `groundedCognition.ts`), `evidenceGapDetector.ts`,

@@ -356,3 +356,5 @@ before. Numbered from 126: rows 116 to 120 are section 16 (F4, #868), 121 to 125
 |---|---|---|---|---|---|
 | 126 | Above a kind's separate grounds | "Each of these is a separate ground the law may give for this kind of claim; a claim can rest on one or more of them." | each item's own cited source (the check record) | ours | APPROVED (owner, 17 Dec) |
 | 127 | Above the items needed whichever ground is used | "You need these whichever ground you use." | as above | ours | APPROVED (owner, 17 Dec) |
+| 128 | Last, above a cleared kind's other items | "Other points that may come up" | none (a heading) | ours | APPROVED (owner, 18 Dec) |
+| 129 | Beside an item that is part of the ground above it (7 items, `docs/status/f2-parts-check.json`) | "Part of the ground above" | each item's own source (the check record) | ours | owner's words (18 Dec) |

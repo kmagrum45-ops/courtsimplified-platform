@@ -11,6 +11,7 @@ import {
 } from "../../../src/lib/content-library/claimLibrary";
 import { assertApprovedUserContent } from "../../../src/lib/content-library/outputGuard";
 import { groundsGroups } from "../../../src/lib/case-system/intake/claimGrounds";
+import { GROUNDS_PART_OF } from "../../../src/lib/case-system/copy/flowCopy";
 import { courtFitClaimType, defenceFitsCourt } from "../../../src/lib/case-system/intake/courtFitSources";
 import { sourceFitsCourt } from "../../../src/lib/content-library/sourceCourt";
 import { publicSourceUrl } from "../../../src/lib/content-library/publicSourceUrl";
@@ -69,7 +70,8 @@ export default async function ClaimTypePage({ params }: { params: Promise<{ id: 
             {group.line ? <p className="mt-4 text-sm font-semibold text-[#16302b]">{group.line}</p> : null}
             <ol start={all.slice(0, index).reduce((count, before) => count + before.items.length, 0) + 1} className="mt-4 space-y-4">
               {group.items.map((element) => (
-                <li key={element.id} className="rounded-2xl border border-[#d8e6df] bg-white p-5">
+                <li key={element.id} className={`rounded-2xl border border-[#d8e6df] bg-white p-5${group.parts.includes(element) ? " ml-6" : ""}`}>
+                  {group.parts.includes(element) ? <p className="text-xs font-semibold text-[#2f7d67]">{GROUNDS_PART_OF}</p> : null}
                   <h3 className="font-bold text-[#10231f]">{ok(element.name, "element-name")}</h3>
                   {element.plainExplanation ? <p className="mt-2 text-sm leading-6 text-[#24463d]">{ok(element.plainExplanation, "element")}</p> : null}
                   <Source url={element.sourceUrl} />

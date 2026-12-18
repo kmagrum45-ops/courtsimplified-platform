@@ -22,6 +22,7 @@ import { ADD_ON_PAGE_ONE, LAW_FOR_YOU } from "../../../src/lib/case-system/copy/
 import { pageOneHref } from "../../../src/lib/case-system/flow/pageAddress";
 import { KIND_QUESTION } from "../../../src/lib/case-system/flow/storyAnswers";
 import { groundsGroups } from "../../../src/lib/case-system/intake/claimGrounds";
+import { GROUNDS_PART_OF } from "../../../src/lib/case-system/copy/flowCopy";
 import { recordCannotProvide, recordDepthAnswer, recordLinkedDocuments, recordUnsure, withElements, type ElementStateMap } from "../../../src/lib/case-system/intake/depth/elementStateMap";
 import TermsExplained from "@/app/_components/TermsExplained";
 // Page 2's lines are the Small Claims results (scResults builds Small Claims kinds only): its terms are explained in that court's words (F7).
@@ -95,8 +96,10 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
   const headings = results.responding ? { ...RESULTS_HEADINGS, ...RESULTS_HEADINGS_RESPONDING } : RESULTS_HEADINGS;
   const box = "rounded-2xl border border-[#d8e6df] bg-white p-4";
   // One checklist item: its name, its words, its buttons, and the documents the person linked to it.
-  const checklistItem = (line: ElementLine, testId: string, buttons: readonly (readonly [string, "have" | "dont" | "unsure"])[]) => (
-    <li key={line.key} data-testid={testId} data-key={line.key} className="text-sm">
+  // `partOfAbove`: an item that is part of the ground drawn just above it (F2; owner, 18 Dec 2026).
+  const checklistItem = (line: ElementLine, testId: string, buttons: readonly (readonly [string, "have" | "dont" | "unsure"])[], partOfAbove = false) => (
+    <li key={line.key} data-testid={testId} data-key={line.key} className={partOfAbove ? "ml-4 border-l-2 border-[#d8e6df] pl-3 text-sm" : "text-sm"}>
+      {partOfAbove ? <span data-testid="results-part-of-ground" className="block text-xs font-semibold text-[#2f7d67]">{GROUNDS_PART_OF}</span> : null}
       <span className="font-semibold text-[#16302b]">{line.name}</span>
       <span className="block text-[#24463d]"><TermsExplained text={line.text} court={RESULTS_COURT} /></span>
       <span className="mt-2 flex flex-wrap gap-2" role="group" aria-label={line.name}>
@@ -156,7 +159,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
           {groundsGroups(results.claimTypeId, results.elements, (line) => line.elementId, results.responding).map((group) => (
             <div key={group.kind} data-testid={`results-elements-${group.kind}`}>
               {group.line ? <p data-testid="results-grounds-line" className="mt-3 text-sm font-semibold text-[#16302b]">{group.line}</p> : null}
-              <ul className="mt-2 space-y-3">{group.items.map((line) => checklistItem(line, "results-element", CHECKLIST_BUTTONS))}</ul>
+              <ul className="mt-2 space-y-3">{group.items.map((line) => checklistItem(line, "results-element", CHECKLIST_BUTTONS, group.parts.includes(line)))}</ul>
             </div>
           ))}
           {/* The points the person being sued may raise (A4): the kind's own words, each with three buttons and documents. */}
