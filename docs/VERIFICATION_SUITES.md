@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-391 documented, 26 without a header.
+392 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -99,6 +99,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:clean-staging` | **THE STAGING CLEANUP DELETES ONLY LEFTOVER HARNESS ACCOUNTS, AND ONLY ON STAGING (2026-10-28).**<br>Checks, as properties (scripts/db/harnessAccounts.ts), against a fake admin client: - the production address is refused, whatever else is true, before anything is read; - any address that is not staging's is refused; - an account is deleted only when it is @ex |
 | `npm run test:cleared-unrecorded` | **AN ANSWER CLEARED IN A BOX STAYS REMOVED, EVEN WHEN THE CHANGE RECORD NEVER HELD IT (founder, 2 Nov;**<br>a failing test only: the fix belongs to G2(d), "every fact gets a record; an emptied box is always a removal"). |
 | `npm run test:communications-recorded` | **THE COMMUNICATION LOG ON THE TIMELINE, IN THE DRAFTS AND THE CASE FILE (round of 15 Dec 2026, C4 part 3; site owner's**<br>design, 15 Dec 2026: "What you have recorded", the Chronology, the Affidavit outline and the Case file read the events list "+ Communication log entries"). |
+| `npm run test:conference-notice-offer` | **THE SETTLEMENT CONFERENCE DAY AND TIME, OFFERED FROM THE PERSON'S OWN NOTICE (G1b; owner, 17 Dec 2026: "Offer the date**<br>AND time read from the person's Notice of Settlement Conference under page 1's settlement conference question, naming the document, with the same Yes / No / Not sure control and single save"; places list docs/status/places/feat-conference-date-offer-g1b.md). |
 | `npm run test:conference-stages` | **EVERY CONFERENCE STAGE, CARRIED EXACTLY (conference audit, 2026-10-26).**<br>Checks, as properties, for every conference step in all three areas (family case, settlement and trial management conference; civil mediation, case management and pre-trial; Small Claims settlement and trial management conference): - picked at the start, the s |
 | `npm run test:confirm-flushes` | **EVERY CONFIRM SAVES WHAT IS TYPED FIRST, THROUGH ONE PATH (founder's Chrome check of #541 at 354e36fb, 2 Nov,**<br>step 3: "5200" typed into an open "Change: Amount" box, "Confirm my initial information" pressed straight away; the case kept $4,500 and 5200 was lost everywhere). |
 | `npm run test:confirmation-rule` | **ONE RULE FOR WHAT CANCELS A CONFIRMATION, IN THE BROWSER AND ON THE SERVER (D1).**<br>Chrome re-test, 29 Oct, item D1: after "Stop initial questions and review" and Confirm, one more answer took the confirmation away in the browser, so "Continue to your next steps" showed the red "needs confirming" line and sent the person back to the review. T |

@@ -24,7 +24,8 @@ import { useFlowRecord } from "./useFlowRecord";
 import PartiesStep from "../../_components/PartiesStep";
 import { OwnClaimPartyBoxes } from "./OwnClaimPartyBoxes";
 import { CourtOfficeChoice } from "./CourtOfficeChoice";
-import { ClaimNumberSuggestions } from "./ClaimNumberSuggestions";
+import { CourtPaperSuggestions } from "./CourtPaperSuggestions";
+import { SETTLEMENT_CONFERENCE_QUESTION } from "../../../src/lib/case-system/caseFile/conferenceNotice";
 import { CLAIM_NUMBER_QUESTIONS } from "../../../src/lib/case-system/caseFile/claimNumber";
 import { COURT_OFFICE_QUESTION } from "../../../src/lib/case-system/caseFile/courtCity";
 import { ownClaimPartyFromStory } from "../../../src/lib/case-system/parties/ownClaimParty";
@@ -303,8 +304,10 @@ export function CaseQuestions() {
                   <button type="button" data-testid={`flow-use-offer-${field}`} onClick={() => type(field, item.offer!.value, true)} className="font-semibold text-[#2f7d67] underline">{USE_STORY_WORDS}</button>
                 </p>
               ) : null}
-              {/* The claim number read from the person's own court papers (B2): a suggestion until they use it. */}
-              {(CLAIM_NUMBER_QUESTIONS as readonly string[]).includes(field) ? <ClaimNumberSuggestions caseId={recovery?.getCaseId() ?? null} field={field} value={value} onUse={(number) => type(field, number, true)} /> : null}
+              {/* What the person's own court papers give: the claim number (B2) and the settlement conference day and time
+                  (G1b). Each a suggestion until they use it; Yes saves through this page's own save. */}
+              {(CLAIM_NUMBER_QUESTIONS as readonly string[]).includes(field) ? <CourtPaperSuggestions view="claim-number" caseId={recovery?.getCaseId() ?? null} field={field} value={value} onUse={(number) => type(field, number, true)} /> : null}
+              {field === SETTLEMENT_CONFERENCE_QUESTION ? <CourtPaperSuggestions view="conference-date" caseId={recovery?.getCaseId() ?? null} field={field} value={value} onUse={(words) => type(field, words, true)} /> : null}
               {field === KIND_QUESTION && kinds.length < smallClaimsKinds().length ? (
                 <button type="button" data-testid="flow-kinds-show-all" onClick={() => setShowAllKinds(true)} className="mt-2 mr-4 text-sm font-semibold text-[#2f7d67] underline">{KINDS_SHOW_ALL}</button>
               ) : null}

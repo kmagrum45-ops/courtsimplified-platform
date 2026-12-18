@@ -1139,6 +1139,8 @@ jobs:
         run: npm run test:document-links
       - name: Every API route that takes an id acts only on the signed-in person's own case (owner, 17 Dec)
         run: npm run test:route-ownership
+      - name: The settlement conference day and time from the person's own notice, offered under page 1's question (G1b)
+        run: npm run test:conference-notice-offer
       - name: Phone runs are real phones (a Pixel 7 for every spec; a phone run measured, none past 430 px)
         run: npm run test:phone-viewport
       - name: An outright story date not yet confirmed says "If <date> is right, your deadline is <deadline>" (one count)

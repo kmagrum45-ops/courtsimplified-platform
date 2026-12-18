@@ -34,6 +34,7 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { pageOneHref, pageTwoHref } from "../../../src/lib/case-system/flow/pageAddress";
 import { CLAIM_NUMBER_QUESTION } from "../../../src/lib/case-system/caseFile/claimNumber";
+import { SETTLEMENT_CONFERENCE_QUESTION } from "../../../src/lib/case-system/caseFile/conferenceNotice";
 import { OWN_CLAIM_PARTY_ID, ownClaimChoice } from "../../../src/lib/case-system/forms/maps/form10A";
 import { OWN_CLAIM_ANSWER } from "../../../src/lib/case-system/results/scResults";
 
@@ -79,6 +80,8 @@ type Story = {
   /** (B2) A court paper with the claim number, uploaded on its own after the evidence checks: page 1 offers its number, and the
    *  forms fill it once used. */
   claimPaper?: { name: string; line: string; number: string };
+  /** (G1b) A Notice of Settlement Conference she uploads: page 1's settlement conference question offers its day and time. */
+  conferenceNotice?: { name: string; line: string; day: string; value: string };
   /** The kind of claim the case holds (A4: page 2's points to raise and their document picker), when the story has one. */
   kind?: string;
   /** (B1) The court office as the person typed it on page 1 (the owner's Chrome test: T2 gave London); every form names it. */
@@ -123,6 +126,8 @@ const STORIES: Story[] = [
     ownClaimAgainst: { name: "TEST Stoneline Concrete Ltd.", phone: "519-555-0177", email: "claims@stoneline.example" },
     suedBy: "Grace Holt",
     disagree: "The patio cracked because of the concrete mix from TEST Stoneline Concrete Ltd., not because of how we built it.",
+    // A new notice moving her conference (a day and time her story does not give), so the offer is not already answered.
+    conferenceNotice: { name: "TEST-C8-notice-of-settlement-conference.pdf", line: "Notice of Settlement Conference. London Small Claims Court. Claim No. TEST-SC-26-0822. A settlement conference will be held on Tuesday, March 2, 2027, at 10:00 a.m. Received by the defendant on December 15, 2026.", day: "2027-03-02", value: "March 2, 2027 at 10:00 a.m." },
     claimPaper: { name: "TEST-C1-plaintiffs-claim.pdf", line: "ONTARIO Superior Court of Justice. Plaintiff's Claim, Form 7A. Claim No. TEST-SC-26-0822. London Small Claims Court.", number: "TEST-SC-26-0822" },
   },
 ];
@@ -312,6 +317,50 @@ for (const story of STORIES) {
           const linked = flat(await page.getByTestId("results-raise").first().getByTestId("results-element-linked").innerText({ timeout: 90_000 }).catch(() => ""));
           seen["Linked after a reload"] = linked;
           if (!story.docs.some((doc) => linked.includes(doc.label))) failed.push(`after a reload the point shows no linked document by its label ("${linked}")`);
+        }
+      }
+
+      // (G1b) The settlement conference day and time from her own notice (owner, 17 Dec 2026): uploaded on the Documents tab as
+      // a person does; page 1's settlement conference question offers "March 2, 2027 at 10:00 a.m.", naming the document, with
+      // the one control; "Yes" puts it in the box and saves it through the page's own save; the received date is never offered.
+      if (story.conferenceNotice) {
+        const notice = story.conferenceNotice;
+        await page.goto(`/cases/${caseId}/documents`);
+        await passNotice(page);
+        const upload = page.getByTestId("evidence-upload");
+        await upload.waitFor({ state: "visible", timeout: 90_000 });
+        await upload.locator('input[type="file"]').first().setInputFiles([{ name: notice.name, mimeType: "application/pdf", buffer: await pdfWith(notice.line) }]);
+        const row = upload.locator("li", { hasText: notice.name });
+        await expect(row).toBeVisible({ timeout: 120_000 }).catch(() => {});
+        await expect(row).not.toContainText("uploading", { timeout: 120_000 }).catch(() => {});
+        await page.goto(pageOneHref({ caseId, flowId: null }, SETTLEMENT_CONFERENCE_QUESTION));
+        await passNotice(page);
+        const offer = page.locator(`[data-testid="flow-conference-date-suggestion"][data-day="${notice.day}"]`).first();
+        let offered = await offer.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false);
+        if (!offered) { await page.reload(); await passNotice(page); offered = await offer.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false); }
+        seen["Conference day offered on page 1"] = offered ? flat(await offer.innerText().catch(() => "")) : "none";
+        await page.screenshot({ path: `${outDir}/evidence-${story.id}-conference-date.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+        if (!offered) failed.push(`page 1 does not offer the conference day ${notice.value} from the uploaded notice`);
+        else {
+          if (!seen["Conference day offered on page 1"].includes(notice.value)) failed.push(`the conference offer does not say "${notice.value}"`);
+          if (!seen["Conference day offered on page 1"].includes(notice.name)) failed.push(`the conference offer does not name the unlabelled notice (${notice.name})`);
+          if (await page.locator('[data-testid="flow-conference-date-suggestion"][data-day="2026-12-15"]').count()) failed.push("page 1 offers the day the notice was received as the conference");
+          await offer.getByTestId("flow-conference-date-use").click();
+          await expect(page.getByTestId(`flow-answer-${SETTLEMENT_CONFERENCE_QUESTION}`)).toHaveValue(notice.value, { timeout: 30_000 }).catch(() => failed.push("\"Yes\" did not put the conference day and time in the box"));
+          await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+          let savedAnswers: Record<string, unknown> = {};
+          for (let tries = 0; tries < 20 && savedAnswers[SETTLEMENT_CONFERENCE_QUESTION] !== notice.value; tries++) {
+            const { data } = await admin.from("cases").select("master_result").eq("id", caseId).single();
+            savedAnswers = ((data?.master_result as { intakeCheckpoint?: { sections?: { builder?: { initialAnswers?: Record<string, unknown> } } } } | null)?.intakeCheckpoint?.sections?.builder?.initialAnswers) ?? {};
+            if (savedAnswers[SETTLEMENT_CONFERENCE_QUESTION] !== notice.value) await page.waitForTimeout(1_000);
+          }
+          seen["Conference day saved"] = String(savedAnswers[SETTLEMENT_CONFERENCE_QUESTION] ?? "not saved");
+          if (savedAnswers[SETTLEMENT_CONFERENCE_QUESTION] !== notice.value) failed.push(`"Yes" did not save the conference day and time (${seen["Conference day saved"]})`);
+          // Saved, it is not offered again.
+          await page.reload();
+          await passNotice(page);
+          await page.getByTestId(`flow-answer-${SETTLEMENT_CONFERENCE_QUESTION}`).waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
+          if (await offer.isVisible().catch(() => false)) failed.push("the conference offer is made again after it was saved");
         }
       }
 
