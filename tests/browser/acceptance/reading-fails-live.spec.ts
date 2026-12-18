@@ -39,6 +39,7 @@ import { READING_FALLBACK } from "../../../src/lib/case-system/copy/flowCopy";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser } from "../harness/realTestSession";
 import { DOC, journeysOf } from "./rules";
+import { cannotRun } from "./rowLedger";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
   ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
@@ -240,7 +241,7 @@ test("the reading live: a story date with two readings is offered both ways, nev
         const afterYes = (await offered.count().catch(() => 0)) > 0 ? [] : ["\"Yes, this is right\" chose a reading"];
         await shot(page, outDir, "two-readings", 2, "Page 2 after \"Yes, this is right\"", afterYes, rows);
         failed.push(...afterYes);
-      }
+      } else failed.push(cannotRun("page 2 shows no \"Yes, this is right\", so whether it chooses a reading cannot be checked"));
       // The person chooses April 3, 2026: it is theirs, the other reading is gone, after a reload too.
       await offered.locator('[data-day="2026-04-03"]').click();
       await page.waitForTimeout(3_000);
@@ -256,6 +257,9 @@ test("the reading live: a story date with two readings is offered both ways, nev
       ];
       await shot(page, outDir, "two-readings", 3, "Page 2 after choosing April 3, 2026, and a reload", chosen, rows);
       failed.push(...chosen);
+    } else {
+      // The reading not holding the date leaves nothing to choose between: a FAIL saying so, never a pass (owner, 18 Dec 2026).
+      failed.push(cannotRun("the reading did not hold the story's date with its two readings, so offering both and choosing one cannot be checked"));
     }
   } finally {
     fs.writeFileSync(path.join(outDir, "reading-two-readings.md"), rows.join("\n") + "\n");

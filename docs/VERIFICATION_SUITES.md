@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-395 documented, 26 without a header.
+396 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -200,6 +200,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:legal-changes-20261121` | **THE APPROVED LEGAL WORDING CHANGES OF 2026-11-21 (THE LEGAL REVIEW, 125 CHANGES) ARE ON THE SITE, WORD FOR WORD, IN**<br>THE STAGES NAMED, EACH WITH ITS QUOTE FROM THE SAVED OFFICIAL TEXT. |
 | `npm run test:limitation-sentences` | **F4 (SITE OWNER, 17 DEC 2026): THE LIMITATION TEXT'S SEXUAL-ASSAULT EXAMPLE, "MADE TO WHOM" AND s. 13 (8), CHOSEN FOR THE**<br>PERSON IN ONE PLACE. |
 | `npm run test:limitation-start` | **"WHEN IT HAPPENED" IS NEVER LATER THAN THE ACT THE CLAIM IS BASED ON (site owner, 16 Dec 2026; caseFile/limitationStart.ts).**<br>The general two-year limit is counted from "When it happened" (Limitations Act, 2002, s. 5 (2): "the day the act or omission on which the claim is based took place"). On main run 49915045826 T1's reading gave the breakdown, September 5, 2026, instead of the sa |
+| `npm run test:live-rows-never-skip` | **A LIVE-RUN ROW THAT CANNOT RUN IS A FAIL, NEVER A SKIP (site owner, round of 18 Dec 2026), checked without a browser.**<br>What it checks: 1. No live spec (tests/browser/acceptance/*-live.spec.ts and small-claims-journeys.spec.ts) skips a test: no test.skip, test.fixme or describe.skip. A story that cannot run fails, saying why. 2. The journeys spec: every row it adds (run.add, ru |
 | `npm run test:live-run-lock` | **ONE LIVE RUN AT A TIME, MECHANICALLY (owner, 6 Dec 2026): scripts/browser/liveRun.sh takes a lock and refuses to start while another**<br>run holds it; it clears a lock whose holder is gone; it releases the lock when it exits. |
 | `npm run test:live-stories` | **Eight live stories through the Small Claims general intake: the questions**<br>asked, the claim type matched, and a scan of what was shown for assertions about what the user said. |
 | `npm run test:loan-stories-kind` | **A STORY WHERE THE PERSON LENT MONEY IS A LOAN, WHATEVER THE MONEY WAS FOR (Chrome check of #547 at 0e0f7e9, G1: "In**<br>March 2026 I lent my friend Alex Testwood $4,500 for a car repair" was suggested as "Work or a service you paid for (e.g. a contractor)"). |

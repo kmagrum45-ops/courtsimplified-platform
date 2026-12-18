@@ -106,6 +106,30 @@ Six small fixes from the owner's round of 18 Dec 2026, group E:
   panel draws the shared words. Live: the evidence spec's "(E8)" rows (the documents saved; the Timeline card's key dates).
 - `test:workspace-organisation`: a counted deadline is written by `formatForPerson`.
 
+- `test:live-rows-never-skip` (owner, 18 Dec 2026: "a live-run row that cannot run is a FAIL, never a skip"): no live spec
+  skips a test; every row the journeys spec adds is on its plan (`tests/browser/acceptance/journeyRows.ts`) and every
+  check the evidence spec makes is on its own (`tests/browser/acceptance/evidenceChecks.ts`); each spec's end-of-story
+  check (`tests/browser/acceptance/rowLedger.ts`) fails a planned row that applies and never ran; the "does not apply"
+  lists say to which stories and why. Test files only: no site file changes for it.
+
+## Merged from #873 and #874
+
+This branch merges `fix/round18-b-fit` (#873) and `fix/round18-d-exhibits` (#874), so the live specs' row plans hold their
+rows too (the B1/B3 page 2 rows, the D4/D5/D6 evidence rows). Their site files are listed in their own places lists
+(`docs/status/places/fix-round18-b-fit.md`, `docs/status/places/fix-round18-d-exhibits.md`); they leave this PR's diff once
+those two merge, which is the merge order (#873, #874, then this one):
+
+- app/api/workspace/exhibit-book/route.ts
+- app/api/workspace/organisation/route.ts
+- app/cases/_components/CaseWorkspace.tsx
+- src/lib/case-system/drafts/recordDrafts.ts
+- src/lib/case-system/evidence/evidenceRecord.ts
+- src/lib/case-system/results/storyFit.ts
+- src/lib/case-system/results/storyFitModel.ts
+- src/lib/case-workspace/exhibitBook.ts
+- src/lib/case-workspace/exhibitNumbering.ts
+- src/lib/content-library/nextStepPractical.ts
+
 ## Not fixed here
 
 - The rest of group E (E1-E5, E7-E9, E11) is in later PRs.

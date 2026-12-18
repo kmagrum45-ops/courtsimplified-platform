@@ -4,6 +4,7 @@
  * script (small-claims-journeys.spec.ts) and checked without a browser by test:acceptance-rules.
  */
 import fs from "node:fs";
+import { cannotRun } from "./rowLedger";
 import path from "node:path";
 import { FORM_MAPS } from "../../../src/lib/case-system/forms/maps";
 import { STEP_PRACTICAL } from "../../../src/lib/content-library/nextStepPractical";
@@ -367,7 +368,10 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
     row("(sued) never spoken to as the one suing", suedSpokenToAsSuing(journey, (saved.ownClaimForms ?? []).reduce((text, card) => text.replace(card, "\n"), saved.text))),
   ];
   // Item 1 (4 Dec 2026): the save band takes no room when it shows nothing (an empty strip stood above page 2).
-  if (saved.emptyBandPx !== undefined) rows.push(row("(band) no empty strip", saved.emptyBandPx > 1 ? [`the save band shows nothing but is ${saved.emptyBandPx}px tall`] : []));
+  // A screen whose words could not be read would pass every rule above on nothing (owner, 18 Dec 2026: a row that cannot run is
+  // a FAIL, never a pass): (read) says so, and (band), measured with the words, fails with it.
+  rows.push(row("(read) the screen's words were read", saved.text.trim() ? [] : [cannotRun("the page's words could not be read, so this screen's rules read nothing")]));
+  rows.push(row("(band) no empty strip", saved.emptyBandPx === undefined ? [cannotRun("the page could not be measured")] : saved.emptyBandPx > 1 ? [`the save band shows nothing but is ${saved.emptyBandPx}px tall`] : []));
   // A Yes / No / I'm not sure card is a question too, wherever it shows (cardsOn: a script defect in the baseline read
   // the chat's cards as an empty list, so I1a and I1b were never checked).
   // A card is judged by its label (what it asks), not the value it offers ("Return of my $12,500 deposit" asks the outcome).
