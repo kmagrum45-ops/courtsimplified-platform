@@ -27,7 +27,8 @@ import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
 
 import { NextResponse } from "next/server";
 
-import { renderStageAnswerOrRefuse, renderStageRulesOnly } from "../../../../src/lib/content-library/stageAnswerView";
+import { renderStageAnswerOrRefuse, renderStageRulesOnly, type RenderedStageAnswer } from "../../../../src/lib/content-library/stageAnswerView";
+import { limitationReaderFrom, limitationSentencesFor, type LimitationReader } from "../../../../src/lib/case-system/stage-map/limitationSentences";
 import { findStage, isSpecialStage } from "../../../../src/lib/case-system/stage-map/stageMap";
 import { caseDatesFrom, markStoryDates } from "../../../../src/lib/case-system/deadlines/deadlineEvents";
 import { computedDeadlinesFor } from "../../../../src/lib/content-library/computedDeadline";
@@ -46,7 +47,21 @@ type Body = {
   dateAnswers?: unknown;
   /** The dateAnswers ids read from the person's story, not given by them (B6). */
   datesFromStory?: unknown;
+  /** The person's kind and whether their story names a bankruptcy (caseFile/limitationReader.ts; F4). */
+  limitation?: unknown;
 };
+
+/**
+ * THE ONE PLACE THE LIMITATION TEXT IS CHOSEN FOR THE PERSON (site owner, 17 Dec 2026, F4): every section, every sentence
+ * beside its rule and every deadline of the card, before any of it leaves the server (stage-map/limitationSentences.ts).
+ */
+function answerFor(answer: RenderedStageAnswer, reader: LimitationReader): RenderedStageAnswer {
+  return {
+    ...answer,
+    sections: answer.sections.map((section) => ({ ...section, text: limitationSentencesFor(section.text, reader) })),
+    sentenceRules: answer.sentenceRules.map((entry) => ({ ...entry, sentence: limitationSentencesFor(entry.sentence, reader) })),
+  };
+}
 
 async function postGuidance(request: Request) {
   let body: Body;
@@ -92,13 +107,14 @@ async function postGuidance(request: Request) {
   const dates = markStoryDates(caseDatesFrom(answers), answers, fromStory);
 
   const outcome = renderStageAnswerOrRefuse(stageId, facts, dates, scope);
+  const reader = limitationReaderFrom(body.limitation);
 
   if (outcome.kind === "rendered") {
     return NextResponse.json({
       outcome: "rendered",
-      answer: outcome.answer,
+      answer: answerFor(outcome.answer, reader),
       dateQuestions: dateQuestionsForStep(stageId),
-      nextStep: nextStepSummary(stageId, dates),
+      nextStep: nextStepSummary(stageId, dates, reader),
     });
   }
 
@@ -108,7 +124,7 @@ async function postGuidance(request: Request) {
     return NextResponse.json({
       outcome: "needs-a-fact",
       question: outcome.refusal.question,
-      answer: general?.kind === "rendered" ? general.answer : null,
+      answer: general?.kind === "rendered" ? answerFor(general.answer, reader) : null,
     });
   }
 
@@ -123,9 +139,9 @@ async function postGuidance(request: Request) {
     if (rulesOnly) {
       return NextResponse.json({
         outcome: "rendered",
-        answer: rulesOnly,
+        answer: answerFor(rulesOnly, reader),
         dateQuestions: dateQuestionsForStep(stageId),
-        nextStep: nextStepSummary(stageId, dates),
+        nextStep: nextStepSummary(stageId, dates, reader),
       });
     }
   }
@@ -147,7 +163,7 @@ async function postGuidance(request: Request) {
  * statement come from the stage map and the reviewed deadline templates,
  * the same sources the full answer below the card uses.
  */
-function nextStepSummary(stageId: string, dates: ReturnType<typeof caseDatesFrom>) {
+function nextStepSummary(stageId: string, dates: ReturnType<typeof caseDatesFrom>, reader: LimitationReader) {
   const stage = findStage(stageId);
   if (!stage) return null;
   const counted = computedDeadlinesFor(stage.deadlines, dates, "nextStepCard");
@@ -163,7 +179,7 @@ function nextStepSummary(stageId: string, dates: ReturnType<typeof caseDatesFrom
     id: deadline.id,
     rule: deadline.rule,
     consequence: deadline.consequence,
-    qualifier: deadline.qualifier,
+    qualifier: deadline.qualifier === undefined ? undefined : limitationSentencesFor(deadline.qualifier, reader),
     qualifierRules: deadline.exceptions,
     notABar: deadline.consequence === "bars-the-claim" ? notABarExceptions(deadline.exceptions) : [],
     statutory: deadline.regime === "legislation-act",

@@ -18,6 +18,7 @@ import { dayWithTime } from "../../../src/lib/case-system/caseRecord";
 import { courtCityOf, rightCourtCityOf, WRONG_PLACE_STEP } from "../../../src/lib/case-system/caseFile/courtCity";
 import { servedPartiesOf, type ServedParties } from "../../../src/lib/case-system/caseFile/otherParty";
 import { factsOfQuestion } from "../../../src/lib/case-system/caseFile/factsOfQuestion";
+import { limitationReaderOf } from "../../../src/lib/case-system/caseFile/limitationReader";
 import { parseRecordedAmount } from "../../../src/lib/case-system/format/recordedAmount";
 import { isRealIsoDate, yearChoicesAround } from "../../../src/lib/case-system/dates";
 import { sentences as splitSentences } from "../../../src/lib/case-system/sentences";
@@ -1826,7 +1827,8 @@ export default function StageAnswerPanel({
       const response = await fetch("/api/case/stage-answer", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}) },
-        body: JSON.stringify({ caseId, stageId: id, courtPath, confirmedFacts: facts, dateAnswers: answers }),
+        // The limitation text is chosen for this person by the route (F4): their kind and whether their story names a bankruptcy.
+        body: JSON.stringify({ caseId, stageId: id, courtPath, confirmedFacts: facts, limitation: limitationReaderOf(file), dateAnswers: answers }),
       });
       if (!response.ok) throw new Error(String(response.status));
       const answer = (await response.json()) as Response;

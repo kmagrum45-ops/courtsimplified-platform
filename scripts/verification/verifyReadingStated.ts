@@ -308,6 +308,12 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     { fact: "partyIsMinor", value: "Yes", quote: "He kicked a ball through my window.", kept: false },
     { fact: "partyIsMinor", value: "No", quote: "He is 45 years old and kicked a ball through my window.", kept: true },
     { fact: "partyIsMinor", value: "No", quote: "the neighbour's son kicked his soccer ball through my front window", kept: false },
+    // A bankruptcy (F4, site owner 17 Dec 2026): named and not denied; "No" only when the quote denies one.
+    { fact: "bankruptcy", value: "Yes", quote: "He declared bankruptcy in March and stopped paying.", kept: true },
+    { fact: "bankruptcy", value: "Yes", quote: "He closed the business and stopped paying me.", kept: false },
+    { fact: "bankruptcy", value: "Yes", quote: "He told me he has never been bankrupt.", kept: false },
+    { fact: "bankruptcy", value: "No", quote: "He told me he has never been bankrupt.", kept: true },
+    { fact: "bankruptcy", value: "No", quote: "He declared bankruptcy in March and stopped paying.", kept: false },
   ];
   for (const item of CASES) {
     const result = why(item.quote, { fact: item.fact, value: item.value, quote: item.quote });
