@@ -158,7 +158,21 @@ const inStory = (story: string, quote: string) => Boolean(quote.trim()) && norm(
 export function checkedStoryFit(raw: unknown, list: StoryFitList, story: string): StoryFit | null {
   const answer = object(raw);
   const numbers = Array.isArray(answer.fit) ? answer.fit : [];
-  const chosen = [...new Set(numbers.filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= list.items.length).map((n) => list.items[n - 1].key))];
+  const inList = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= list.items.length;
+  const isTopic = (key: string) => key.startsWith("consideration:");
+  // Topics (owner's round of 18 Dec 2026, B1 and B3): the call answers each one with the story's words that raise it, or
+  // "". A topic is left out only when its answer is "" (the story says nothing about it: T2's estimate); one the answer
+  // skips, or answers with words, shows (a point the story's own words raise is never filtered out: T1's "sold as is").
+  // An answer with no "topics" list is read as before, from "fit".
+  const topicAnswers = Array.isArray(answer.topics) ? answer.topics.map(object) : null;
+  const silent = new Set(
+    (topicAnswers ?? []).filter((entry) => inList(entry.n) && typeof entry.quote === "string" && !entry.quote.trim()).map((entry) => list.items[(entry.n as number) - 1].key),
+  );
+  const fromFit = [...new Set(numbers.filter(inList).map((n) => list.items[n - 1].key))].filter((key) => !topicAnswers || !isTopic(key));
+  // No evidence number in the list when the kind has evidence items: no fit, the full list (rule 3), whatever the topics say.
+  if (topicAnswers && !fromFit.length && list.items.some((item) => !isTopic(item.key))) return null;
+  const topicsKept = topicAnswers ? list.items.map((item) => item.key).filter((key) => isTopic(key) && !silent.has(key)) : [];
+  const chosen = [...new Set([...fromFit, ...topicsKept])];
   if (!chosen.length) return null;
   const partNumbers = Array.isArray(answer.parts) ? answer.parts.filter((n): n is number => Number.isInteger(n)) : [];
   const quote = typeof answer.partQuote === "string" ? answer.partQuote.trim() : "";
