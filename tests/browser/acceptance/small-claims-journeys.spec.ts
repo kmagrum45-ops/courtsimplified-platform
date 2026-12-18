@@ -1155,6 +1155,14 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   await page.locator(`[data-testid="dashboard-case"][href*="${caseId}"]`).first().waitFor({ timeout: 30_000 }).catch(() => {});
   deadlinePages.push(await deadlineMarksOf(page, "Dashboard", `[data-testid="dashboard-case"][href*="${caseId}"]`));
   run.add(caseFile.step, "Case file page", "(D) one deadline on every page", deadlineProblems(deadlinePages));
+  // (E3, owner's round of 18 Dec 2026) The business name typed on the Parties step is on page 2, the case page and the Case file
+  // (T2's "Ruiz Landscaping" was held and shown on none of them). Only where the run typed it.
+  const business = run.given.find((g) => g.where === "own" && g.what === "Your alsoKnownAs")?.value;
+  if (business) {
+    const flat = (text: string) => text.replace(/\s+/g, " ");
+    const missingOn = ([[PAGE_TWO, together.text], ["Case page", casePage.text], ["Case file page", caseFile.text]] as const).filter(([, text]) => !flat(text).includes(business)).map(([where]) => where);
+    run.add(caseFile.step, "Case file page", "(E3) the business name is on page 2, the case page and the Case file", missingOn.map((where) => `"${business}" is not on ${where}`));
+  }
   await draftsOpen(page, run, caseId);
   await page.goto(overviewUrl);
   if (await visible(page, v2 ? "sc-results" : "completed-case-overview", 120_000)) {
