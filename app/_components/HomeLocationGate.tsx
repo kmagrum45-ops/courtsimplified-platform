@@ -900,8 +900,10 @@ function HomeLocationGateContent() {
           )}
 
           {/* One Continue on the screen (full review of 3 Dec 2026, I): while "Before you start" is shown, its own Continue is
-              the way on (the notice, once accepted, carries on by itself), so this one is not drawn beside it. */}
-          {noticeShown || (questionsOpen && continuedWith === facts.trim()) ? null : <button type="button" data-testid="read-story" onClick={continueToIntake} disabled={!isOntarioReady || checking} className="mt-6 rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">{checking ? (twoPages ? READING_PROGRESS.button : "Reading your story and checking the law (this can take a minute or two)…") : twoPages ? (questionsOpen ? "Read my story again" : "Continue") : understood ? "Check again" : `Continue to ${pathLabels[path]} intake`}</button>}
+              the way on (the notice, once accepted, carries on by itself), so this one is not drawn beside it. Nor while
+              Small Claims page 1 shows the reading of the story in the box, whose "Continue with Small Claims" is the way on
+              (round of 18 Dec 2026, E1: T1 saw it and "Continue" together); editing the story brings this one back. */}
+          {noticeShown || (questionsOpen && continuedWith === facts.trim()) || (twoPages && understood && !questionsOpen) ? null : <button type="button" data-testid="read-story" onClick={continueToIntake} disabled={!isOntarioReady || checking} className="mt-6 rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">{checking ? (twoPages ? READING_PROGRESS.button : "Reading your story and checking the law (this can take a minute or two)…") : twoPages ? (questionsOpen ? "Read my story again" : "Continue") : understood ? "Check again" : `Continue to ${pathLabels[path]} intake`}</button>}
           {checking && twoPages ? <p data-testid="read-progress" data-phase={readingPhase} role="status" aria-live="polite" className="mt-2 text-sm text-[#24463d]">{READING_PROGRESS[readingPhase]}</p> : null}
           {/* A button that cannot be pressed says why (item 12: a blank city gave no message). */}
           {questionsOpen && readingFallback ? <p data-testid="reading-fallback" data-why={readingFallback} role="status" className="mt-4 rounded-xl border border-[#d9e6df] bg-[#f4f9f6] p-3 text-sm text-[#24463d]">{READING_FALLBACK[readingFallback]}</p> : null}

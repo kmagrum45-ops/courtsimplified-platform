@@ -603,12 +603,23 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   await run.waited(expect(card.or(page.getByTestId("case-questions")).first()).toBeVisible({ timeout: 180_000 }), "neither the \"Here is what we understood\" card nor page 1's questions showed after the story was read");
   if (await card.isVisible().catch(() => false)) {
     await run.screen("Page 1: Here is what we understood");
+    // E1 (round of 18 Dec 2026: "one Continue button (T1 saw 'Continue with Small Claims' and 'Continue' together)"): while
+    // the card shows, its Continue is the only way on; the story form's own button is not drawn beside it.
+    const formButton = await page.getByTestId("read-story").count();
+    const cardWays = await card.getByTestId("case-understanding-continue-suggested").or(card.getByTestId("case-understanding-continue-chosen")).count();
+    run.add(`T${journey.id}-p1`, "Page 1: Here is what we understood", "(E1) one Continue: the card's, not the story form's beside it", [
+      ...(formButton ? ["the story form's \"Continue\" is drawn beside the card's"] : []),
+      ...(cardWays ? [] : ["the card shows no way on"]),
+    ]);
     // E8: the card waits for its Continue. Before the fix it was drawn and the questions opened about a second later.
     await page.waitForTimeout(3_000);
     const stayed = await card.isVisible().catch(() => false);
     run.add(`T${journey.id}-p1`, "Page 1: Here is what we understood", "(e8) the card stays until Continue", stayed ? [] : ["the card closed by itself within 3 seconds, before Continue was pressed"]);
     await press(run, page.getByTestId("case-understanding-continue-chosen").or(page.getByTestId("case-understanding-continue-suggested")).first());
-  } else run.cannot(`T${journey.id}-p1`, "Page 1: Here is what we understood", "(e8) the card stays until Continue", "the \"Here is what we understood\" card never showed");
+  } else {
+    run.cannot(`T${journey.id}-p1`, "Page 1: Here is what we understood", "(e8) the card stays until Continue", "the \"Here is what we understood\" card never showed");
+    run.cannot(`T${journey.id}-p1`, "Page 1: Here is what we understood", "(E1) one Continue: the card's, not the story form's beside it", "the \"Here is what we understood\" card never showed");
+  }
   if (!(await visible(page, "case-questions", 120_000))) {
     run.add(`T${journey.id}-p1`, "Page 1", "reached", ["page 1's questions never showed under the story"]);
     return Date.now();

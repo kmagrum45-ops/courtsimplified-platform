@@ -253,6 +253,10 @@ check("(e) \"Unfinished intake\" is a placeholder, never the title shown", isGen
 // (f) The full review of 3 Dec 2026, section I (the Small Claims pages read by eye on desktop and phone).
 const home = read("app/_components/HomeLocationGate.tsx");
 check("(f) one Continue: the home page's own Continue is not drawn while \"Before you start\" (with its Continue) is", /const noticeShown = noticeAsked && noticeWaits !== false;/.test(home) && /\{noticeShown \? <div className="mt-5" data-testid="home-notice">/.test(home) && /\{noticeShown \|\| \([^\n]*\) \? null : <button type="button" data-testid="read-story"/.test(home));
+// Round of 18 Dec 2026, E1: "one Continue button (T1 saw 'Continue with Small Claims' and 'Continue' together)". The reading
+// card's Continue is the way on while it shows on Small Claims page 1; the form's own is drawn again once the story changes
+// (understood is the reading of the story in the box only, readIsCurrent).
+check("(f) one Continue: the story form's Continue is not drawn beside the Small Claims reading card's", /const understood = readIsCurrent \? storedUnderstood : null;/.test(home) && /\{noticeShown \|\|[^\n]*\|\| \(twoPages && understood && !questionsOpen\) \? null : <button type="button" data-testid="read-story"/.test(home) && /\{understood && !questionsOpen && \(/.test(home));
 // Every pair of fixed questions, and each alone: the line never reads "?;", "?." or "..", and asks for one answer or each.
 const bankTexts = QUESTION_BANK.filter((question) => question.courtArea === "small-claims").map((question) => question.text);
 const waitLines = [...bankTexts.map((text) => [text]), ...bankTexts.slice(0, 40).flatMap((a, i) => bankTexts.slice(i + 1, i + 6).map((b) => [a, b])), ["Where you are with this"]].map((items) => SHOW_MY_CASE_WAITS(items));
