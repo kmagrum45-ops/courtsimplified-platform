@@ -48,8 +48,7 @@ const defendant = (ctx: FormContext) => ctx.defendants[0];
 
 const claimNumber = claimNumberBox();
 // The court office from its one owner (caseFile/courtCity.ts courtOfficeOf); blank, with this reason, while the record holds none.
-const COURT_NOT_HELD = "The court office is not held in the case record yet: copy it from the Plaintiff's Claim.";
-const courtNameBox = courtOfficeNameBox(COURT_NOT_HELD);
+const courtNameBox = courtOfficeNameBox(FORM_BOX_WHY.courtOfficeNotHeld);
 const RESPONSE = "what the person says to the claim: dispute it, admit all of it, or admit part (and how much), each by the person's own choice";
 const TERMS = "the terms of payment the person proposes (amount, per week or month, first payment date), if they admit any of the claim";
 const termsBox = blank(FORM_BOX_WHY.termsByHand, TERMS);
@@ -103,7 +102,7 @@ export const FORM_9A: FormMapDefinition = {
     // ---- Page 1: the court and the parties
     "Claim Number page 1": claimNumber,
     "Small Claims Court": courtNameBox,
-    ...courtOfficeDetailBoxes("Small Claims Court Address", "Small Claims Court Phone number", COURT_NOT_HELD),
+    ...courtOfficeDetailBoxes("Small Claims Court Address", "Small Claims Court Phone number", FORM_BOX_WHY.courtOfficeNotHeld),
     "Additional plaintiff(s) listed on attached Form 1A": { kind: "fill", fact: "parties: more than one plaintiff", read: (ctx) => ctx.plaintiffs.length > 1, missing: { what: "", addAt: "parties" } },
     "Under 18 years of age - plaintiff": blank(FORM_BOX_WHY.underEighteenByHand),
     ...partyBoxes({

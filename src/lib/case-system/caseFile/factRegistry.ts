@@ -54,7 +54,7 @@ export type FactContext = {
 export type FactHome = "case-file slot" | "parties record" | "start answers" | "intake answer" | "step dates" | "uploaded documents";
 export type FactEntry = { fact: CaseFact | string; home: FactHome; fromStory: string | null; applies?: { who: string; when: (context: FactContext) => boolean; why: string } };
 
-const papersExist = (context: FactContext) => !context.nothingFiled || context.side === "responding";
+export const papersExist = (context: FactContext) => !context.nothingFiled || context.side === "responding";
 const respondingOnly = (context: FactContext) => context.side === "responding";
 /** The person bringing a Small Claims case, before anything is filed: asked where they WILL file, and shown it as that (round
  *  of 10 Dec 2026, Part 4.6; site owner, 13 Dec 2026). The one rule page 1's wording and the answer's line both read. */

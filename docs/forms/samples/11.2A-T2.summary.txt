@@ -15,7 +15,7 @@ Filled:
 
 Blank, by reason:
 - Missing: the claim number on the claim (added at: story) (4): "Claim Number, page 1", "Claim Number, page 2", "Claim Number, page 3", "Claim Number, page 4"
-- The court office is not held in the case record yet. Fill it in by hand. (3): "Name of Small Claims Court", "Small Claims Court Address", "Small Claims Court Phone number"
+- Choose the court office the claim is filed at on “What we still need to know” and it fills in here. (3): "Name of Small Claims Court", "Small Claims Court Address", "Small Claims Court Phone number"
 - Not given: the plaintiff's second name (1): "Second name - Plaintiff"
 - Missing: the plaintiff's street address (added at: parties) (1): "Address (street number, apt., unit) - Plaintiff"
 - Missing: the plaintiff's city or town (added at: parties) (1): "City/Town - Plaintiff"

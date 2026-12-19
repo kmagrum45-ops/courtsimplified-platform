@@ -17,7 +17,7 @@ Filled:
 
 Blank, by reason:
 - Missing: the claim number on the claim (added at: story) (3): "Claim Number page 1", "Claim Number, page 2", "Claim Number, page 3"
-- The court office is not held in the case record yet: copy it from the Plaintiff's Claim. (3): "Small Claims Court", "Small Claims Court Address", "Small Claims Court Phone number"
+- Choose the court office the claim is filed at on “What we still need to know” and it fills in here. (3): "Small Claims Court", "Small Claims Court Address", "Small Claims Court Phone number"
 - If this party is under 18, tick this box by hand. (2): "Under 18 years of age - plaintiff", "Under 18 years of age - defendant"
 - Not given: the plaintiff's second name (1): "Second name of the plaintiff"
 - Missing: the plaintiff's street address (added at: parties) (1): "Plaintiff's Address (street number, apartment, unit)"
