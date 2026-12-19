@@ -26,7 +26,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Locator, type Page, type Request, type TestInfo } from "@playwright/test";
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
-import { COURT_OFFICE_TO_FILE, FORMS_STEPS, TERM_GLOSSARY_LINK } from "../../../src/lib/case-system/copy/flowCopy";
+import { CASE_FILE_DETAIL_LABELS, COURT_OFFICE_TO_FILE, FORMS_STEPS, TERM_GLOSSARY_LINK } from "../../../src/lib/case-system/copy/flowCopy";
+import { smallClaimsOfficeOf } from "../../../src/lib/case-system/caseFile/courtCity";
 import { ACK_EVEN_IF_REFUSED, SEXUAL_MISCONDUCT_AND_ASSAULT_SENTENCES } from "../../../src/lib/case-system/stage-map/limitationSentences";
 import termExplanations from "../../../src/lib/content-library/glossary/termExplanations.generated.json";
 import { groundsGroups } from "../../../src/lib/case-system/intake/claimGrounds";
@@ -1241,8 +1242,17 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   if (logProblems) {
     run.add(caseFile.step, "Communication log", "(C4) a Communication log entry is added through the log's Add", logProblems);
     const fileRows = await page.getByTestId("case-file-communication").allInnerTexts().catch(() => [] as string[]);
-    run.add(caseFile.step, "Case file page", "(C4) the Communication log entry is in the Case file", fileRows.some((row) => row.includes(LOG_ENTRY.summary) && row.includes(formatForPerson(LOG_ENTRY.day))) ? [] : [`"Steps you recorded" has no log entry on ${formatForPerson(LOG_ENTRY.day)} (${fileRows.join(" | ") || "none"})`]);
+    run.add(caseFile.step, "Case file page", "(C4) the Communication log entry is in the Case file", fileRows.some((row) => row.includes(LOG_ENTRY.summary) && row.includes(formatForPerson(LOG_ENTRY.day))) ? [] : [`The Communication log section has no log entry on ${formatForPerson(LOG_ENTRY.day)} (${fileRows.join(" | ") || "none"})`]);
   }
+  // (E7) The court office the person chose is on the Case file with its address from the courts' own list (round of 18 Dec
+  // 2026, E7: "Case file: court office address").
+  const officeCity = v2 ? run.given.find((g) => g.where === "choice" && smallClaimsOfficeOf(g.value))?.value : undefined;
+  const office = officeCity ? smallClaimsOfficeOf(officeCity) : null;
+  if (office) {
+    const address = office.address.join(", ");
+    const onFile = caseFile.text.replace(/\s+/g, " ");
+    run.add(caseFile.step, "Case file page", "(E7) the chosen court office's address is on the Case file", onFile.includes(CASE_FILE_DETAIL_LABELS.officeAddress) && onFile.includes(address.replace(/\s+/g, " ")) ? [] : [`the Case file does not show "${CASE_FILE_DETAIL_LABELS.officeAddress}" with "${address}" for the office in ${office.city}`]);
+  } else if (v2) run.cannot(caseFile.step, "Case file page", "(E7) the chosen court office's address is on the Case file", "no court office was chosen on page 1, so its address cannot be read");
   // (D) The Timeline's Deadlines and the dashboard's card for this case, then one deadline on every page (round of 10 Dec
   // 2026, 1.1: T1's Timeline said "No deadlines can be worked out yet" under a header giving August 15, 2028).
   await page.goto(`/cases/${caseId}/timeline`);

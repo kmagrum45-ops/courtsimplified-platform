@@ -108,6 +108,15 @@ export function courtCityOf(file: OfficeFile | null | undefined): string {
 }
 
 /**
+ * The Small Claims office the case holds, with its address and phone from the courts' own location list; null while no saved
+ * office is named. The one place: the forms' court office boxes (forms/mapHelpers.ts) and the case file's "Court office
+ * address" line (storyLines.ts heldExtraLines; owner's round of 18 Dec 2026, E7).
+ */
+export function heldSmallClaimsOffice(file: OfficeFile | null | undefined): SmallClaimsOffice | null {
+  return smallClaimsOfficeOf(courtCityOf(file));
+}
+
+/**
  * The office the next-step card shows for a step: on the filed-in-the-wrong-place step, where the claim belongs when the
  * reading stated it (`belongs`); otherwise, and on that step when no belongs-in city was stated, where it was filed. So the
  * card never says "not recorded" while the case page names the recorded office.

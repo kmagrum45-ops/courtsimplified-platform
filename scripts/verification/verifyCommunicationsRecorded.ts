@@ -10,7 +10,7 @@
  *   2. communicationWhen: a screen's words, the day with its weekday, and the time when there is one.
  *   3. The Chronology lists a log entry on its day in the court's words, with its time and no weekday (C2).
  *   4. The wiring, read from the source: the drafts page adds communicationTimeline to the timeline it hands the drafts;
- *      the Timeline's "What you have recorded" and the Case file's "Steps you recorded" fetch the log and show each entry by
+ *      the Timeline's "What you have recorded" and the Case file's Communication log section fetch the log and show each entry by
  *      communicationWhen and its headline; the log's name is one constant (COMMUNICATION_LOG_NAME), never a copy.
  *   5. recordedSteps, the one order of events and log entries: by the day each happened, newest first, undated last, ties
  *      in the order given (the events route returns rows newest SAVED first; #829 listed T1's September 21 entry below
@@ -77,7 +77,9 @@ const LOGGED = buildCommunicationLog([{ id: "sept21", occurredOn: "2026-09-21", 
 const order = recordedSteps(EVENTS, eventDayOf, LOGGED).map((step) => (step.kind === "event" ? step.event.id : step.entry.id));
 check("5. events and log entries in one list, newest day first, undated last", JSON.stringify(order) === JSON.stringify(["dec01", "sept21", "sept20", "aug15", "undated"]), JSON.stringify(order));
 check("5. an event's day is its normalized date or month", eventDayOf({ occurred_at_normalized: "2026-09" }) === "2026-09" && eventDayOf({ occurred_at_normalized: "September" }) === null);
-check("5. both screens list events and log entries through recordedSteps", [timelineTab, caseFile].every((code) => /recordedSteps\(events( \?\? \[\])?, eventDayOf, communications\)/.test(code)) && ![timelineTab, caseFile].some((code) => /communications\.map\(/.test(code)));
+// The Case file prints the log as its own section, in the log's own name (round of 18 Dec 2026, E7: "a Communication log
+// section"): its events and its log entries each go through recordedSteps, so both keep the one order.
+check("5. both screens list events and log entries through recordedSteps", /recordedSteps\(events( \?\? \[\])?, eventDayOf, communications\)/.test(timelineTab) && /recordedSteps\(events, eventDayOf, \[\]\)/.test(caseFile) && /recordedSteps\(\[\], eventDayOf, communications\)/.test(caseFile) && ![timelineTab, caseFile].some((code) => /communications\.map\(/.test(code)));
 
 // 6. The attached document shows on the saved entry (round of 15 Dec 2026, G5: "the attached document shows on the saved
 // entry"). One line, written once (toEntry), on every screen that shows an entry.

@@ -496,7 +496,8 @@
     "test:box-labels": "node --import tsx scripts/verification/verifyBoxLabels.ts",
     "test:limitation-start": "node --import tsx scripts/verification/verifyLimitationStart.ts",
     "eval:when-happened": "node --import tsx scripts/eval/whenHappenedStability.ts",
-    "test:change-lands": "node --import tsx scripts/verification/verifyChangeLands.ts"
+    "test:change-lands": "node --import tsx scripts/verification/verifyChangeLands.ts",
+    "test:case-file-details": "node --import tsx scripts/verification/verifyCaseFileDetails.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",

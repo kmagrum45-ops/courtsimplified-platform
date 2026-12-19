@@ -33,7 +33,7 @@ import type { DecisionDetails } from "@/src/lib/case-workspace/courtDecision";
 
 import { readCaseDrafts } from "@/src/lib/case-system/drafts/caseDrafts";
 import { COURT_LABELS, authHeaders, caseTitle, useCaseHome } from "../../_components/CaseHomeContext";
-import { communicationWhen, eventDayOf, recordedSteps, type CommunicationEntry } from "@/src/lib/case-workspace/communicationLog";
+import { communicationWhen, eventDayOf, recordedSteps, type CommunicationEntry, COMMUNICATION_LOG_NAME } from "@/src/lib/case-workspace/communicationLog";
 import { evidenceRecordOf, type EvidenceDocumentIn } from "@/src/lib/case-system/evidence/evidenceRecord";
 
 type EventRow = {
@@ -228,20 +228,32 @@ export default function CaseFileSection() {
         </FileSection>
 
         <FileSection title="Steps you recorded">
-          {events?.length || communications.length ? (
+          {events?.length ? (
             <ul className="space-y-2">
-              {/* Events and log entries in one list, by the day each happened (communicationLog.ts recordedSteps). */}
-              {recordedSteps(events ?? [], eventDayOf, communications).map((step) => step.kind === "event" ? (
+              {/* The events, by the day each happened (communicationLog.ts recordedSteps); the log's entries have their own section
+                  below (owner's round of 18 Dec 2026, E7: "a Communication log section"). */}
+              {recordedSteps(events, eventDayOf, []).flatMap((step) => step.kind === "event" ? [(
                 <li key={step.event.id}>
                   <strong>{whenText(step.event)}</strong>: {step.event.title}
                   {step.event.description ? ` — ${step.event.description}` : ""}
                 </li>
-              ) : (
+              )] : [])}
+            </ul>
+          ) : (
+            <p>Nothing recorded yet.</p>
+          )}
+        </FileSection>
+
+        <FileSection title={COMMUNICATION_LOG_NAME}>
+          {communications.length ? (
+            <ul className="space-y-2" data-testid="case-file-communication-log">
+              {/* Each entry by its day, with its document by exhibit and label (D5), through the same owner as the Timeline. */}
+              {recordedSteps([], eventDayOf, communications).flatMap((step) => step.kind === "event" ? [] : [(
                 <li key={step.entry.id} data-testid="case-file-communication">
                   <strong>{communicationWhen(step.entry)}</strong>: {step.entry.headline} — {step.entry.summary}
                   {step.entry.documentLine ? <span data-testid="communication-entry-document"> ({step.entry.documentLine})</span> : null}
                 </li>
-              ))}
+              )])}
             </ul>
           ) : (
             <p>Nothing recorded yet.</p>

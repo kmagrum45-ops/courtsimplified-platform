@@ -120,6 +120,19 @@ export const STORY_DATE_RIGHT_LINK = "Your case, together";
 /** The person's own details on "What we have so far" (caseFile/storyLines.ts heldExtraLines). */
 /** The person's own name on "What we have so far" (heldExtraLines; 30 Nov 2026, sizing cause 4). */
 export const OWN_NAME_LABEL = "Your name";
+/**
+ * The case file's lines for the parties' details and the court office's address (owner's round of 18 Dec 2026, E7: "court
+ * office address, every party's phone and email, ... Stoneline's details"). Plain labels; no law.
+ */
+export const CASE_FILE_DETAIL_LABELS = {
+  officeAddress: "Court office address",
+  otherPartyPhone: "Their phone number",
+  otherPartyEmail: "Their email address",
+  ownClaimPartyAddress: (name: string) => `Address of ${name}`,
+  ownClaimPartyPhone: (name: string) => `Phone number of ${name}`,
+  ownClaimPartyEmail: (name: string) => `Email address of ${name}`,
+} as const;
+
 export const OWN_DETAIL_LABELS = { street: "Your street address", city: "Your city or town", province: "Your province", postalCode: "Your postal code", phone: "Your phone number", email: "Your email address" } as const;
 /** A filled form's empty boxes that only some people fill (FilledForm.tsx). */
 /** A filled form, or the Forms tab's "Missing information" for the step's forms, with no box missing (FilledForm.tsx, FormBlanks.tsx). */

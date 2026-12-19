@@ -21,7 +21,11 @@ import { factStatus } from "./factStatus";
 import { extraAnswerId, STATED_EXTRAS } from "../flow/storyStated";
 import { sameSentence } from "../flow/oncePerScreen";
 import { extraHeld, extraLabelOf, extraSourceOf, flowAnswerLines } from "./flowAnswers";
-import { ALSO_KNOWN_AS_LABEL, OWN_DETAIL_LABELS, OWN_NAME_LABEL } from "../copy/flowCopy";
+import { ALSO_KNOWN_AS_LABEL, CASE_FILE_DETAIL_LABELS, OWN_DETAIL_LABELS, OWN_NAME_LABEL } from "../copy/flowCopy";
+import { COURT_OFFICE_QUESTION, heldSmallClaimsOffice } from "./courtCity";
+import { otherPartyOf } from "./otherParty";
+import { heldOwnClaimPartyDetails, heldOwnClaimPartyName, ownClaimAgainstOf } from "../parties/ownClaimParty";
+import { addressLine } from "../forms/formContext";
 import { partyName } from "../parties/parties";
 
 export type StoryLine = { fact: "otherParty" | "marriedWhere" | "amountAgainst" | "amount" | "safety" | "injury" | "property" | "complaint" | "witness" | "lostPay" | "costs" | "evidence" | "lastPayment" | "acknowledged" | "otherSideSays"; label: string; value: string; quote: string };
@@ -135,7 +139,43 @@ export function heldExtraLines(file: CaseFile): HeldExtraLine[] {
   // The Questions page's answers with no slot of their own, from the one reader the review uses too (flowAnswers.ts;
   // site owner, 29 Nov 2026, finding A: typed there and shown nowhere).
   const answers = flowAnswerLines(file).map((line): HeldExtraLine => ({ fact: line.fact, label: line.label, value: line.words, ...(file.storyPendingAnswers?.[line.fact] ? { pending: file.storyPendingAnswers[line.fact] } : {}) }));
-  return [...extras, ...ownPartyLines(file), ...answers];
+  // Under the court office, its address; under whom the own claim is against, that party's details (E7).
+  const withDetails = answers.flatMap((line) => [line, ...(line.fact === COURT_OFFICE_QUESTION ? officeAddressLines(file) : line.fact === "sc-own-claim-against" ? ownClaimPartyLines(file) : [])]);
+  return [...extras, ...ownPartyLines(file), ...otherPartyContactLines(file), ...withDetails];
+}
+
+/** The court office's address, from the courts' own list, once a saved office is named (heldSmallClaimsOffice). */
+function officeAddressLines(file: CaseFile): HeldExtraLine[] {
+  const office = heldSmallClaimsOffice(file);
+  const address = office?.address.join(", ").trim();
+  return address ? [{ fact: "court-office:address", label: CASE_FILE_DETAIL_LABELS.officeAddress, value: address }] : [];
+}
+
+/** The other party's phone and email, each held one on its own line, when the case holds one other party (their address is its own line already). */
+function otherPartyContactLines(file: CaseFile): HeldExtraLine[] {
+  const other = otherPartyOf(file);
+  if (!other.held || other.list.length !== 1) return [];
+  const { phone, email } = other.list[0].details;
+  return [
+    ...(phone?.trim() ? [{ fact: "otherParty:phone", label: CASE_FILE_DETAIL_LABELS.otherPartyPhone, value: phone.trim() }] : []),
+    ...(email?.trim() ? [{ fact: "otherParty:email", label: CASE_FILE_DETAIL_LABELS.otherPartyEmail, value: email.trim() }] : []),
+  ];
+}
+
+/** The someone else the person's own claim is against: their address, phone and email as saved, each on its own line (Stoneline, T2). */
+function ownClaimPartyLines(file: CaseFile): HeldExtraLine[] {
+  const against = ownClaimAgainstOf(file);
+  if (!against || against.against === "other-party") return [];
+  // The someone else by the name saved for them (with "both", the other side's own details are their own lines above).
+  const who = heldOwnClaimPartyName(file);
+  if (!who) return [];
+  const held = heldOwnClaimPartyDetails(file);
+  const address = addressLine({ details: held });
+  return [
+    ...(address ? [{ fact: "ownClaimParty:address", label: CASE_FILE_DETAIL_LABELS.ownClaimPartyAddress(who), value: address }] : []),
+    ...(held.phone ? [{ fact: "ownClaimParty:phone", label: CASE_FILE_DETAIL_LABELS.ownClaimPartyPhone(who), value: held.phone }] : []),
+    ...(held.email ? [{ fact: "ownClaimParty:email", label: CASE_FILE_DETAIL_LABELS.ownClaimPartyEmail(who), value: held.email }] : []),
+  ];
 }
 
 /**

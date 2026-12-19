@@ -54,6 +54,17 @@ export function heldOwnClaimPartyName(file: CaseFile): string | null {
   return one("companyName") || one("fullName") || [one("firstName"), one("lastName")].filter(Boolean).join(" ") || null;
 }
 /**
+ * The someone else's address, phone and email as saved on page 1 (the answers under OWN_CLAIM_PARTY_ID, typed in
+ * OwnClaimPartyBoxes.tsx), each "" when not saved: the case file lists them (owner's round of 18 Dec 2026, E7: "Stoneline's
+ * details"), as Form 10A fills them (form10A.ts ownClaimPartyOf).
+ */
+export function heldOwnClaimPartyDetails(file: CaseFile): { street: string; city: string; province: string; postalCode: string; phone: string; email: string } {
+  const answers = file.answers ?? {};
+  const one = (detail: string) => (answers[`${OWN_CLAIM_PARTY_ID}${detail}`] ?? "").trim();
+  return { street: one("street"), city: one("city"), province: one("province"), postalCode: one("postalCode"), phone: one("phone"), email: one("email") };
+}
+
+/**
  * WHOM THE PERSON'S OWN CLAIM IS AGAINST, NAMED (owner's round of 15 Dec 2026, E7): the one reader every screen names the
  * party from ("A claim of your own against TEST Stoneline Concrete Ltd.", "Who your own claim is against: ...", "If ...
  * disputes your own claim"), and the parties the claim is served on, whose kind picks the service lines (r. 10.02: "served
