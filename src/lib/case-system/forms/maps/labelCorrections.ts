@@ -97,6 +97,54 @@ const FAMILY_13A_TABLE_COLUMNS: readonly string[] = [
   "Excluded Property - Date of Document (yyyy/mm/dd)", "Excluded Property - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
 ];
 
+/**
+ * Family 35.1's tables (the children, earlier cases, people in the home, caregivers, places lived, societies): the PDF's
+ * own name for each column, without its line number, and how many lines it prints. Shown without the PDF's trailing
+ * " - child", which only carries the line number. Line 2 of "My relationship to the child" is named with "Children in this
+ * case - " twice in the PDF; it is shown once.
+ */
+const FAMILY_35_1_TABLE_COLUMNS: readonly (readonly [string, number])[] = [
+  ["Children in this case - Name(s) of all people child lives with now (include address if child does not live with you) - child", 5],
+  ["Children in this case - full legal name - child", 5],
+  ["Children in this case - Birthdate (d, m, y) - child", 5],
+  ["Children in this case - Age - child", 5],
+  ["Children in this case - Full legal name(s) of parent(s) - child", 5],
+  ["Children in this case - My relationship to the child (specify if parent, grandparent, family friend, etc.) - child", 5],
+  ["Not listed in paragraph 2 - Name(s) of person(s) with whom child lives now (if child is under 18 years old) - child", 3],
+  ["Not listed in paragraph 2 - Full Legal Name - child", 3],
+  ["Not listed in paragraph 2 - Birthdate (d, m, y) - child", 3],
+  ["Not listed in paragraph 2 - My relationship to the child (specify if parent, step-parent, grandparent, etc.) - child", 3],
+  ["Family court case(s) - Names of parties in the case", 3],
+  ["Family court case(s) - Name(s) of child(ren)", 3],
+  ["Family court case(s) - Court orders made (include dates)", 3],
+  ["Family court case(s) - Court location", 3],
+  ["Civil protection proceedings - Names of people involved in the case", 3],
+  ["Civil protection proceedings - Civil protection orders made (include dates)", 3],
+  ["Civil protection proceedings - Court location", 3],
+  ["Found guilty - Charge", 3],
+  ["Found guilty - Approximate date of finding of guilt", 3],
+  ["Found guilty - Sentence received", 3],
+  ["Charged with criminal offence(s) - Date of next court appearance", 3],
+  ["Charged with criminal offence(s) - Terms of release while waiting for trial", 3],
+  ["Charged with criminal offence(s) - Charge", 3],
+  ["Name(s) of Caregiver(s) or children’s aid society)", 5],
+  ["Period(s) of Time with Caregiver(s) (d,m,y to d,m,y)", 5],
+  ["Child's Name", 5],
+  ["Has a child of this person ever been in the care of a children’s aid society? (if yes, give details)", 4],
+  ["Full legal name and other names this person has used", 4],
+  ["Has this person been found guilty of a criminal offence (for which he/she has not received a pardon) or is he/she currently facing criminal charges? (if yes, give details)", 4],
+  ["Birthdate (d, m, y)", 4],
+  ["Relationship to you", 4],
+  ["Name of child", 4],
+  ["Type of Case", 5],
+  ["Details of Case", 5],
+  ["Child(ren)’s name(s)", 5],
+  ["Approximate dates (month/year to month/year)", 7],
+  ["City, town or municipality where you lived (if outside of Ontario, give name of province, state or country)", 7],
+  ["Name of children’s aid society", 6],
+];
+const FAMILY_35_1_DOUBLED = "Children in this case - Children in this case - My relationship to the child (specify if parent, grandparent, family friend, etc.) - child 2";
+
 export const LABEL_CORRECTIONS: Readonly<Record<string, Readonly<Record<string, LabelCorrection>>>> = {
   "small-claims/7A": {
     "Start date for accruing prejudgement interest": { pdf: "Start date for accruing prejudgement interest", shown: "Start date for accruing prejudgment interest" },
@@ -227,6 +275,10 @@ export const LABEL_CORRECTIONS: Readonly<Record<string, Readonly<Record<string, 
     ...lines(6, (n) => `form1[0].page1[0].body[0].Table1[0].Row1[${n - 1}].Cell1[0]`, "Fact number", (n) => `Fact number ${n - 1}1`),
     ...lines(6, (n) => `form1[0].page2[0].body[0].Table1[0].Row1[${n - 1}].Cell1[0]`, "Document number", (n) => `Document number ${n - 1}1`),
   },
+  "family/35.1": Object.assign({}, ...FAMILY_35_1_TABLE_COLUMNS.map(([column, count]) => {
+    const box = (n: number) => (`${column} ${n}` === FAMILY_35_1_DOUBLED.replace("Children in this case - Children in this case - ", "Children in this case - ") ? FAMILY_35_1_DOUBLED : `${column} ${n}`);
+    return lines(count, box, column.replace(/ - child$/, ""));
+  })),
   "family/36": {
     // Six lines for the children of the marriage.
     ...lines(6, (n) => `Full legal name of child ${n}`, "Full legal name of child"),

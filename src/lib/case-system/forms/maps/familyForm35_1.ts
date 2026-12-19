@@ -21,10 +21,17 @@
  */
 import type { FormContext, FormMapDefinition } from "../formMap";
 import { blank, each } from "../mapHelpers";
+import { withSections } from "./boxSections";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { municipalityAndProvince } from "../familyPartyBoxes";
 import { familyPartyBlock } from "./familyPartyBlock";
 import { ownNameBox, partyBlank, you } from "./signerBoxes";
+
+/** The two Initials boxes, told apart by the instruction each prints (pages 6 and 8). */
+const SECTIONS: Readonly<Record<string, string>> = {
+  Initials: "Initial here to show you have read paragraphs 13 to 15 and you understand them",
+  "Initials 2": "20. I understand that if any report from a children’s aid society indicates that the children’s aid society has records related to me",
+};
 
 const COURT_OFFICE = "the Family court office the case is filed at (its name and address, as on the application)";
 const FILE_NUMBER = "the court file number on the application";
@@ -310,7 +317,7 @@ export const FAMILY_FORM_35_1: FormMapDefinition = {
     sha256: "3da08764cabd935940f6568aa2503a7b2fdb9018b8378c55a53d8cd8c7c3a441",
     fetched: "2026-12-11",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     ...each(FILE_NUMBERS, fileNumber),
     ...each(["Name of court", "Court address"], court),
 
@@ -330,5 +337,5 @@ export const FAMILY_FORM_35_1: FormMapDefinition = {
     // ---- The swearing or affirming (parts A and B), completed when it is sworn
     ...each(SWEARING_BOXES, blank(FORM_BOX_WHY.writtenOnTheDay)),
     ...each(SIGNATURE_BOXES, blank(FORM_BOX_WHY.signedByHand)),
-  },
+  }),
 };
