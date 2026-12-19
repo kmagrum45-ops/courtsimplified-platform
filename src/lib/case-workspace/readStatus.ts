@@ -64,12 +64,38 @@ export function extractStep(
 /** True only when the site has read the file's text. */
 export const fileWasRead = (status: ReadStatus) => status === "done" || status === "needs-details";
 
-/** The card's line about the file. */
-export function readNote(status: ReadStatus): string {
-  if (fileWasRead(status)) return "The site read the text of this file. It stays with your case. No AI analysis has run on it.";
-  if (status === "skipped") return "Saved. This file has no text the site can read.";
-  if (status === "failed") return "Saved. The site could not read this file.";
-  return "Saved. The site has not read this file yet.";
+/**
+ * WHERE THE SITE IS WITH READING ONE DOCUMENT (site owner, 18 Dec 2026: "page 1 must never sit silent while a document is
+ * being read or after it fails"). The one place this is decided, from the stored status; every page that offers values
+ * from documents reads it (the organisation route's court-paper offers, the Documents tab), and the live runs record it.
+ * - "waiting": saved, and no read has started (pending, or a photo or scan waiting for the reader in the browser);
+ * - "reading": a read has started and not finished (running);
+ * - "read": the text was read (done, needs-details);
+ * - "could-not-read": the read failed, or the file has no text the site or the browser could read (failed, skipped).
+ */
+export type ReadingState = "waiting" | "reading" | "read" | "could-not-read";
+export function readingStateOf(status: ReadStatus, notice: string | null | undefined): ReadingState {
+  if (fileWasRead(status)) return "read";
+  if (status === "running") return "reading";
+  if (status === "failed") return "could-not-read";
+  if (status === "skipped") return waitsForBrowserReading(status, notice) ? "waiting" : "could-not-read";
+  return "waiting";
+}
+/** A document the page is still waiting on: not read yet, and not given up on. */
+export const stillReading = (state: ReadingState): boolean => state === "waiting" || state === "reading";
+/**
+ * How often a page asks again while a document is being read, and for how long: the offer appears without a reload. The
+ * server takes over a read that stopped after five minutes (extract route STALE_AFTER_MS); a page asks for three.
+ */
+export const READING_POLL = { everyMs: 3_000, forMs: 180_000 } as const;
+
+/**
+ * The details panel's line about a file the site has read; null for any other file. A file still waited on or read, or one
+ * that could not be read, is said by the one shared note instead (app/_components/DocumentReadingNote.tsx, the owner's
+ * words of 18 Dec 2026), so no page words those states twice.
+ */
+export function readNote(status: ReadStatus): string | null {
+  return fileWasRead(status) ? "The site read the text of this file. It stays with your case. No AI analysis has run on it." : null;
 }
 
 /** The short status chip. */

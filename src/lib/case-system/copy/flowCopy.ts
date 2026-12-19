@@ -203,6 +203,15 @@ export const USE_STORY_WORDS = "Use these words";
  *  the one control (UseSuggestion) until they say Yes (app/builder/_flow/CourtPaperSuggestions.tsx). */
 export const FROM_COURT_PAPERS = { from: "From your documents, not yet confirmed:", says: "it says" } as const;
 /**
+ * Under a question a document can answer, while the person's uploaded document is being read, and once it could not be read
+ * or gave nothing for the question (site owner's own words, 18 Dec 2026). Drawn by the one component,
+ * app/_components/DocumentReadingNote.tsx, on every page that offers values from documents.
+ */
+export const DOCUMENT_READING = {
+  reading: "Still reading your uploaded document. You can type the answer yourself if you have it.",
+  couldNotRead: "We couldn't read this from your document. Please type it in.",
+} as const;
+/**
  * The document a claim number was read from, when the person has given it no label and no type (owner, 16 Dec 2026, the
  * owner's words): its file name is shown HERE ONLY (the claim-number view, app/api/workspace/organisation/route.ts).
  */

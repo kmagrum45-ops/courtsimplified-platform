@@ -24,6 +24,7 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import sharp from "sharp";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser, refuseProduction } from "../harness/realTestSession";
+import { waitedFor } from "./rowLedger";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
   ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
@@ -95,8 +96,8 @@ test("counts live: the Overview's Timeline and Documents cards count what their 
     await card.locator('input[type="file"]').first().setInputFiles(files);
     for (const file of FILES) {
       const row = card.locator("li", { hasText: file.name });
-      await row.waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
-      await expect(row).not.toContainText("uploading", { timeout: 120_000 }).catch(() => {});
+      await waitedFor(failed, row.waitFor({ state: "visible", timeout: 60_000 }), `${file.name} never showed in the upload list`);
+      await waitedFor(failed, expect(row).not.toContainText("uploading", { timeout: 120_000 }), `${file.name} never finished uploading`);
       seen[`upload ${file.name}`] = flat(await row.innerText().catch(() => "not shown"));
     }
     // The tab after a reload: the documents it lists.
@@ -127,7 +128,7 @@ test("counts live: the Overview's Timeline and Documents cards count what their 
     await page.goto(`/cases/${caseId}/timeline`);
     await passNotice(page);
     const keyDates = page.getByTestId("timeline-key-dates");
-    await keyDates.waitFor({ state: "visible", timeout: 90_000 }).catch(() => {});
+    await waitedFor(failed, keyDates.waitFor({ state: "visible", timeout: 90_000 }), `the Timeline never showed its key dates`);
     await page.waitForTimeout(8_000);
     seen["Timeline key dates"] = String(await keyDates.locator("li").count().catch(() => 0));
     seen["Timeline tab"] = flat(await page.locator("body").innerText().catch(() => "")).slice(0, 600);
@@ -138,7 +139,7 @@ test("counts live: the Overview's Timeline and Documents cards count what their 
     await passNotice(page);
     const timelineCard = page.locator(`a[href="/cases/${caseId}/timeline"]`).filter({ hasText: "Timeline" }).last();
     const documentsCard = page.locator(`a[href="/cases/${caseId}/documents"]`).filter({ hasText: "Documents" }).last();
-    await documentsCard.waitFor({ state: "visible", timeout: 90_000 }).catch(() => {});
+    await waitedFor(failed, documentsCard.waitFor({ state: "visible", timeout: 90_000 }), `the Overview never showed its Documents card`);
     await page.waitForTimeout(8_000);
     seen["Overview Timeline card"] = flat(await timelineCard.innerText().catch(() => "not shown"));
     seen["Overview Documents card"] = flat(await documentsCard.innerText().catch(() => "not shown"));
