@@ -6,7 +6,7 @@
  * What it checks (no build, no browser, no model):
  *   1. who is asked: the person bringing a Small Claims case before filing is asked "Which Small Claims court office will
  *      you file your claim at?" (the same answer id the office's one owner reads, courtCity.ts courtOfficeOf); the person
- *      responding and a case already filed keep the old wording; Civil is not asked;
+ *      responding and a case already filed keep the bank's wording (and, since C3, the same list); Civil is not asked;
  *   2. the official list: 59 Small Claims offices, each with a city, a name and an address, one per city; a city with no
  *      office of its own gets none (never a guessed one);
  *   3. the suggestions (courtOfficeSuggestions): T1 gives Hamilton for both bases, once; B1 (the neighbour's son) gives
@@ -20,6 +20,8 @@
  *      quote is the corpus's own words.
  *   7. the official list folds behind "Choose a different office" when an office is suggested or chosen, and is open with
  *      neither (round of 15 Dec 2026, H2), read on the rendered choice.
+ *   8. the person sued, or a case already started, gets the same list in the bank's own words (round of 18 Dec 2026, C3),
+ *      in filed mode: no suggestion of where to start a claim, no notes, no plain line, no r. 6.01 (1).
  *
  * What failure it catches: the person's home city taken for the court office, a guessed office for a city without one, an
  * office suggested without its basis, a second store of the office, a form box filled before the person chose, or the
@@ -172,6 +174,15 @@ const read$ = (facts: Record<string, string>) => ({ readStated: Object.fromEntri
   check("nothing suggested or chosen: the list is open, with no fold", !noneHtml.includes('data-testid="court-office-different"') && noneHtml.includes('data-testid="court-office-list"'));
   const chosenHtml = render(sc({ ...read$({ whereHappened: "Kingston", otherPartyCity: "Ottawa" }) }), "Kingston");
   check("an office chosen: it shows, the list and the other suggestion fold, closed, and the chosen one is not offered again", chosenHtml.includes('data-office="Kingston"') && inFold(chosenHtml, "court-office-list") && inFold(chosenHtml, "court-office-choose") && closed(chosenHtml) && !/data-testid="court-office-choose" data-office="Kingston"/.test(chosenHtml));
+  // 8. The person sued, or a case already started (round of 18 Dec 2026, C3: "The person being sued gets the same court
+  // office chooser"): the same list, never a suggestion of where to start a claim, its notes, plain line or r. 6.01 (1).
+  const filedHtml = renderToStaticMarkup(createElement(CourtOfficeChoice, { field: COURT_OFFICE_QUESTION, record: fileOf("small-claims", "responding", true, { ...read$({ whereHappened: "Hamilton", otherPartyCity: "Hamilton" }) }), value: "", onChoose: () => {}, filed: true }));
+  check("8. filed mode: the official list, open, marked filed", filedHtml.includes('data-mode="filed"') && filedHtml.includes('data-testid="court-office-list"') && !filedHtml.includes('data-testid="court-office-different"'));
+  check("8. filed mode: no filing suggestion, note, plain line or r. 6.01 (1)", !/court-office-(choose|suggestions|no-office|plain-line|rule)"/.test(filedHtml), filedHtml.slice(0, 300));
+  const filedChosen = renderToStaticMarkup(createElement(CourtOfficeChoice, { field: COURT_OFFICE_QUESTION, record: fileOf("small-claims", "responding", true, {}), value: "Kingston", onChoose: () => {}, filed: true }));
+  check("8. filed mode: the office chosen shows as \"You chose\", the list folded", filedChosen.includes(COURT_OFFICE_TO_FILE.chosen) && filedChosen.includes('data-office="Kingston"') && inFold(filedChosen, "court-office-list"));
+  const page1 = read("app/builder/_flow/CaseQuestions.tsx");
+  check("8. page 1 draws the chooser for every court office question, filed mode unless the person is choosing where to file", /const officeChooser = field === COURT_OFFICE_QUESTION;/.test(page1) && /filed=\{!toFile\}/.test(page1));
 }
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nAll court-office-to-file checks passed");

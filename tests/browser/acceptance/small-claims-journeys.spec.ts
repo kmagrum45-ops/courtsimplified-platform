@@ -634,6 +634,19 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
           // The person being sued is asked once whether they have their own claim (28 Nov 2026): yes, unless OWN_CLAIM=no.
           await press(run, page.getByTestId(process.env.OWN_CLAIM === "no" ? "own-claim-no" : "own-claim-yes"));
           give(field, process.env.OWN_CLAIM === "no" ? "No" : "Yes");
+        } else if (control === "court-office" && (await page.locator("[data-testid=court-office-choice][data-mode=filed]").count()) > 0) {
+          // (C3, round of 18 Dec 2026: "The person being sued gets the same court office chooser") Where a case already
+          // started is: the official list, searched by the person's city, its first office chosen as a person picks it.
+          const search = page.getByTestId("court-office-search").first();
+          await search.fill(journey.city).catch(() => {});
+          let option = page.getByTestId("court-office-option").first();
+          if (!(await option.isVisible().catch(() => false))) { await search.fill("").catch(() => {}); option = page.getByTestId("court-office-option").first(); }
+          const city = (await option.getAttribute("data-office").catch(() => null)) ?? "";
+          const shown = await option.isVisible().catch(() => false);
+          if (shown) { await press(run, option); run.given.push({ what: first.slice(0, 80), value: city, where: "choice", facts }); give(field, city); }
+          const chosen = shown ? await page.getByTestId(`flow-answer-chosen-${field}`).first().waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false) : false;
+          run.add(`T${journey.id}-q${round}`, "Page 1: questions", "(C3) the person sued chooses the court office from the official list", !shown ? ["the official list showed no office to choose"] : chosen ? [] : [`"${city}" was pressed but "You chose" never showed it`]);
+          if (!shown) await unsureButton();
         } else if (control === "court-office") {
           // Where the person bringing the case will file (round of 10 Dec 2026, Part 4.6): the first office suggested, as a person
           // picks it, kept with the city it saved; none suggested, "I'm not sure". The suggestions are on the page-1 screen above.
