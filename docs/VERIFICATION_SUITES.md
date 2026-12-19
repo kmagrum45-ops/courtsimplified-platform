@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-398 documented, 26 without a header.
+399 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -178,6 +178,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:guided-stage-by-role` | **Guided intake must not hand a user the OTHER side's next steps.**<br>mapGuidedIntakeToSmallClaimsInput() picks the case stage, and the stage picks a next-step block (src/lib/content-library/nextSteps.ts) that is written for one side. Until 2026-09-27 the stage was inferred from filed documents alone, and the case-review batch c |
 | `npm run test:harness-coverage` | **Which values of a branch-selecting harness parameter have actually been run.**<br>COSTS NOTHING. Reads the spec and harness sources off disk. No browser, no network. |
 | `npm run test:held-back-cases` | **The ten held-back finish-line cases stay held back**<br>(tests/browser/walkthrough/heldBackPersonas.ts; master plan decision log, 2026-10-08). |
+| `npm run test:held-detail-change` | **"CHANGE" BESIDE A HELD PARTY DETAIL OPENS ITS BOX WITH THE CURSOR IN IT (site owner, round of 18 Dec 2026, E1: "Province**<br>'Change' opens a box"), read from the source; the live row "(E1) Change on your province opens its box with the cursor in it" (small-claims-journeys.spec.ts) checks it on screen for T1 and T2. |
 | `npm run test:help-at-limits` | **Where the site says it cannot do something, it points to a person who can**<br>(master plan finish line: "a case the site cannot fully handle says so and points to help"). |
 | `npm run test:historical-law` | **test:historical-law -- the "law as it read on a past date" shelf**<br>(scripts/retrieval/historicalSources.ts, 2026-10-09). |
 | `npm run test:home-answers-held` | **AN ANSWER GIVEN TO THE HOME PAGE'S QUESTIONS IS NEVER ASKED AGAIN (Chrome check of #550, 5b, 5c, 5d; site owner,**<br>14 Nov 2026: "a fact already given or marked 'I'm not sure' is never asked again, and every page reads the record"). |

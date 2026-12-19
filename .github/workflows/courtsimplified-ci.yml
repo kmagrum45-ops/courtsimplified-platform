@@ -1225,6 +1225,8 @@ jobs:
 
       - name: A Change or Add it link to page 1 lands on the box it names (owner 18 Dec, E2)
         run: npm run test:change-lands
+      - name: Change beside a held party detail opens its box with the cursor in it (E1)
+        run: npm run test:held-detail-change
 
       - name: The acceptance rules on the results step of every Small Claims kind, both sides (no browser, no AI)
         run: npm run test:sc-results-every-kind
