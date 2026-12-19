@@ -94,6 +94,8 @@ const RULES: Partial<Record<CaseFact, { who: string; when: (context: FactContext
   // Whether a defence is filed: the new Small Claims flow asks it (the review's Confirm needs it once papers exist; 26 Nov 2026).
   defenceFiled: { who: "once something is filed, or the person is responding", when: papersExist, why: NO_PAPERS_YET },
   responseFacts: { who: "the person responding", when: respondingOnly, why: "a defence response is written by the person responding to someone else's claim" },
+  // What the person being sued wants to happen with the claim: theirs, in Small Claims, as `wants` is the other side's (A5).
+  outcome: { who: "the person responding in Small Claims", when: (context) => context.court === "small-claims" && context.side === "responding", why: "in Small Claims the person responding says what they want to happen with the claim against them, as the person bringing it says what they want" },
   defendantsClaim: { who: "the person responding", when: respondingOnly, why: "a claim of the defendant's own is the responding side's" },
   wants: { who: "anyone except the person responding in Small Claims", when: (context) => !(context.court === "small-claims" && context.side === "responding"), why: "in Small Claims the person responding says what they want in the defence's own question (what outcome they want, and any claim of their own), not as the claim's order" },
   // The claim's amount is not asked of the person being sued (site owner, 30 Nov 2026, decision 2): it is the claim's,

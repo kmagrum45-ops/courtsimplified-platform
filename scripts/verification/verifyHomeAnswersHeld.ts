@@ -13,8 +13,8 @@
  *
  * What it asserts, with no browser, model or database:
  *   1. the home page drops a question about what has happened in the case once the start screen holds the answer;
- *   2. an answer to the home page's question about a claim of the person's own is the person's outcome: neither the
- *      chat's outcome question nor its counterclaim question is asked or offered again;
+ *   2. an answer to the home page's question about a claim of the person's own holds that claim (its question is not
+ *      asked or offered again) and never what they want, which is still asked (A5, round of 18 Dec 2026);
  *   3. an answer to the home page's safety question is held as safety: the Family chat's "anything urgent" question
  *      no longer asks about a safety worry (it still asks the rest);
  *   4. an answer to the home page's question about who the other side is, in the words the model uses for it
@@ -66,11 +66,14 @@ async function main() {
     ["Do you believe the contractor owes you money?", "No. I am not seeking money from the contractor."],
     ["Are you planning to bring a counterclaim?", "No."],
   ] as const) {
-    await check(`2. "${question}": the outcome is held; neither the outcome nor the counterclaim question is asked again`, () => {
+    await check(`2. "${question}": a claim of their own is held, its question is not asked again, and what they want still is`, () => {
       const file = caseFileOf(checkpoint("small-claims", { ...SERVED, ...home(question, answer) }));
       // Whether they claim money back: the yes/no fact defendantsClaim, asked with the outcome (decision 1, 18 Nov 2026).
       assert.equal(factOfAskedText(question, { responding: true }), "defendantsClaim", "the word reader does not know this question");
-      for (const id of ["sc-defendant-outcome", "sc-defendant-counterclaim"]) assert.ok(!["ask", "offer"].includes(questionStatus(file, id)), `${id} may still be asked: ${questionStatus(file, id)}`);
+      assert.ok(!["ask", "offer"].includes(questionStatus(file, "sc-defendant-counterclaim")), `sc-defendant-counterclaim may still be asked: ${questionStatus(file, "sc-defendant-counterclaim")}`);
+      // What they want is its own question (A5, round of 18 Dec 2026): an answer about a claim of their own never fills it.
+      assert.notEqual(file.outcome.state, "answered", `what they want was filled from "${answer}"`);
+      assert.equal(questionStatus(file, "sc-defendant-outcome"), "ask", "what they want is not asked");
     });
   }
 
