@@ -51,3 +51,13 @@ list. No new copy of the office or the list.
 - `test:court-office-to-file` extended: the chooser shows for the person sued, in filed mode, without the filing lines.
 - Journeys spec: on a filed-mode chooser, the run searches the story's city and chooses it from the list; an (C3) row
   on page 1 for T2.
+
+## Also in this PR: E1, a chosen office alone
+
+Round of 18 Dec 2026, E1: "after choosing an office, no 'I'm not sure Saved'". Same control.
+- `app/builder/_flow/CaseQuestions.tsx`: no "I'm not sure" button or "Saved" under a court office question once the
+  answer held names an office in the official list.
+- `app/builder/_flow/CourtOfficeChoice.tsx`: the "You chose" line carries `answer-saved-<question>`, the saved mark
+  every other answer carries on its "Saved" (read by the live specs to tell an answered question from an open one).
+- Searched: `grep -rn "answer-saved-" tests scripts` (8 specs read the mark; all keep working since the mark stays).
+- Checks: `test:court-office-to-file` check 9; an (E1) live row for T1 (to file) and T2 (filed).

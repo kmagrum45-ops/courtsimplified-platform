@@ -91,7 +91,9 @@ export function CourtOfficeChoice({ field, record, value, onChoose, filed = fals
   return (
     <div data-testid="court-office-choice" data-mode={filed ? "filed" : "to-file"} className="mt-2 space-y-3">
       {chosen ? (
-        <p className="text-sm">
+        // "You chose" is the saved answer: it carries the saved mark page 1's other answers carry on their "Saved" (E1: no
+        // "I'm not sure" or "Saved" under a chosen office).
+        <p data-testid={`answer-saved-${field}`} className="text-sm">
           <span className="block text-xs text-[#4d675f]">{COURT_OFFICE_TO_FILE.chosen}</span>
           <span data-testid={`flow-answer-chosen-${field}`} data-office={chosen.city}><OfficeLines office={chosen} /></span>
         </p>

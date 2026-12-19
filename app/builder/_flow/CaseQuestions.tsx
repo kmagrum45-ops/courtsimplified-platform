@@ -27,7 +27,7 @@ import { CourtOfficeChoice } from "./CourtOfficeChoice";
 import { CourtPaperSuggestions } from "./CourtPaperSuggestions";
 import { SETTLEMENT_CONFERENCE_QUESTION } from "../../../src/lib/case-system/caseFile/conferenceNotice";
 import { CLAIM_NUMBER_QUESTIONS } from "../../../src/lib/case-system/caseFile/claimNumber";
-import { COURT_OFFICE_QUESTION } from "../../../src/lib/case-system/caseFile/courtCity";
+import { COURT_OFFICE_QUESTION, smallClaimsOfficeOf } from "../../../src/lib/case-system/caseFile/courtCity";
 import { ownClaimPartyFromStory } from "../../../src/lib/case-system/parties/ownClaimParty";
 import { OWN_CLAIM_AGAINST_OTHER } from "../../../src/lib/case-system/caseFile/factRegistry";
 import { confirmedNow, failureWords, useIntakeReviewView } from "../../_components/IntakeRecovery";
@@ -361,7 +361,9 @@ export function CaseQuestions() {
               {field === KIND_QUESTION && kinds.length < smallClaimsKinds().length ? (
                 <button type="button" data-testid="flow-kinds-show-all" onClick={() => setShowAllKinds(true)} className="mt-2 mr-4 text-sm font-semibold text-[#2f7d67] underline">{KINDS_SHOW_ALL}</button>
               ) : null}
-              {unsureButton} {status}
+              {/* An office chosen shows as "You chose" with its name and address: no "I'm not sure" or "Saved" under it (round of
+                  18 Dec 2026, E1: "after choosing an office, no I'm not sure Saved"). */}
+              {officeChooser && held !== undefined && smallClaimsOfficeOf(String(held)) ? null : <>{unsureButton} {status}</>}
               {/* The someone else the own claim is against (Part 3.7): its name and address fill Form 10A. */}
               {field === OWN_CLAIM_AGAINST_QUESTION && OWN_CLAIM_AGAINST_OTHER.test(value) ? <OwnClaimPartyBoxes valueOf={(id) => drafts[id] ?? answers[id] ?? ""} type={type} box={box} fromStory={ownClaimFromStory} /> : null}
             </li>

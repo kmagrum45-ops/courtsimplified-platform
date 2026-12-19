@@ -183,6 +183,10 @@ const read$ = (facts: Record<string, string>) => ({ readStated: Object.fromEntri
   check("8. filed mode: the office chosen shows as \"You chose\", the list folded", filedChosen.includes(COURT_OFFICE_TO_FILE.chosen) && filedChosen.includes('data-office="Kingston"') && inFold(filedChosen, "court-office-list"));
   const page1 = read("app/builder/_flow/CaseQuestions.tsx");
   check("8. page 1 draws the chooser for every court office question, filed mode unless the person is choosing where to file", /const officeChooser = field === COURT_OFFICE_QUESTION;/.test(page1) && /filed=\{!toFile\}/.test(page1));
+  // 9. A chosen office (round of 18 Dec 2026, E1: "after choosing an office, no 'I'm not sure Saved'"): "You chose" is the
+  // saved answer and carries the saved mark; page 1 draws no "I'm not sure" or "Saved" under it.
+  check("9. \"You chose\" carries the saved mark, in both modes", chosenHtml.includes(`data-testid="answer-saved-${COURT_OFFICE_QUESTION}"`) && filedChosen.includes(`data-testid="answer-saved-${COURT_OFFICE_QUESTION}"`));
+  check("9. page 1 draws no \"I'm not sure\" or \"Saved\" under a chosen office", /officeChooser && held !== undefined && smallClaimsOfficeOf\(String\(held\)\) \? null : <>\{unsureButton\} \{status\}<\/>/.test(page1));
 }
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nAll court-office-to-file checks passed");

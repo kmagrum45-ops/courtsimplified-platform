@@ -393,6 +393,15 @@ async function typeOwnBusinessName(page: Page, run: Run, value: string) {
   run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(E3) the business name typed on the Parties step", typed ? [] : ["the person's own \"Business name or other name you use\" box could not be typed"]);
 }
 
+/** (E1, round of 18 Dec 2026: "after choosing an office, no 'I'm not sure Saved'") A chosen office shows as "You chose" alone. */
+async function officeChosenAlone(page: Page, run: Run, step: string, field: string) {
+  const row = page.locator(`[data-testid=flow-question][data-question-id="${field}"]`).first();
+  const came = await run.waited(row.getByTestId(`flow-answer-chosen-${field}`).first().waitFor({ state: "visible", timeout: 15_000 }), "the chosen office never showed as \"You chose\"");
+  const unsure = await row.getByTestId(`flow-unsure-${field}`).count().catch(() => -1);
+  const saved = await row.getByText(/^Saved$/).count().catch(() => -1);
+  run.add(step, "Page 1: questions", "(E1) a chosen court office shows no \"I'm not sure\" or \"Saved\"", !came ? [cannotRun("the chosen office never showed")] : [...(unsure ? [`"I'm not sure" shows under the chosen office (${unsure})`] : []), ...(saved ? [`"Saved" shows under the chosen office (${saved})`] : [])]);
+}
+
 /** The person's own boxes, filled with made-up values where a screen asks them (rule (k)); only a story that says so. */
 async function fillOwnDetails(page: Page, run: Run) {
   // The name boxes show only once "a person or a company?" is answered (Chrome on #580: story 8's own name was typed, the
@@ -643,7 +652,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
           if (!(await option.isVisible().catch(() => false))) { await search.fill("").catch(() => {}); option = page.getByTestId("court-office-option").first(); }
           const city = (await option.getAttribute("data-office").catch(() => null)) ?? "";
           const shown = await option.isVisible().catch(() => false);
-          if (shown) { await press(run, option); run.given.push({ what: first.slice(0, 80), value: city, where: "choice", facts }); give(field, city); }
+          if (shown) { await press(run, option); run.given.push({ what: first.slice(0, 80), value: city, where: "choice", facts }); give(field, city); await officeChosenAlone(page, run, `T${journey.id}-q${round}`, field); }
           const chosen = shown ? await page.getByTestId(`flow-answer-chosen-${field}`).first().waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false) : false;
           run.add(`T${journey.id}-q${round}`, "Page 1: questions", "(C3) the person sued chooses the court office from the official list", !shown ? ["the official list showed no office to choose"] : chosen ? [] : [`"${city}" was pressed but "You chose" never showed it`]);
           if (!shown) await unsureButton();
@@ -667,6 +676,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
             await press(run, suggested);
             run.given.push({ what: first.slice(0, 80), value: city, where: "choice", facts });
             give(field, city);
+            await officeChosenAlone(page, run, `T${journey.id}-q${round}`, field);
           } else {
             run.cannot(`T${journey.id}-q${round}`, "Page 1: questions", `(H2) the office list folds under "${COURT_OFFICE_TO_FILE.different}" when an office is suggested`, "the court office question suggested no office, so the fold over the official list cannot be checked");
             await unsureButton();
