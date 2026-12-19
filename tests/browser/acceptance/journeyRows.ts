@@ -72,6 +72,7 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: PAGE_TWO, rule: "(3.5) the story fit is made", doesNotApply: onlyFor(["B1"], "B1 is the story the owner chose to prove a fitted list on") },
   { screen: PAGE_TWO, rule: "(3.5) a failed story fit shows the full list", doesNotApply: { to: "every route but stop-and-review", why: "only that route forces the story fit to fail", when: (story) => story.facts?.flow !== "v2" || !STOP_ROUTE(story) } },
   { screen: PAGE_TWO, rule: "(B1) the point T1's story raises", doesNotApply: onlyFor(["T1"], "the owner's round of 18 Dec names T1's \"sold as is\"") },
+  { screen: PAGE_TWO, rule: "(E9) the amount paid names the item: \"Amount paid for the car\"", doesNotApply: onlyFor(["T1"], "T1 is the used car bought privately, the kind with the owner's word for its item") },
   { screen: PAGE_TWO, rule: "(B3) a point the story says nothing about", doesNotApply: onlyFor(["T2"], "the owner's round of 18 Dec names T2's estimate point") },
   { screen: PAGE_TWO, rule: "(i) kept", doesNotApply: TWO_PAGES },
   { screen: PAGE_TWO, rule: "(i) every answer on its line", doesNotApply: TWO_PAGES },

@@ -965,6 +965,14 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     const kindShown = (await page.getByTestId("results-element").count()) > 0;
     if (id === "T1") run.add(together.step, PAGE_TWO, "(B1) the point T1's story raises (\"sold as is\") stays after the fit", !kindShown ? ["page 2 shows no kind's checklist, so the point cannot be read"] : /The seller says a private sale carries no promise about condition/.test(pageTwoText) ? [] : [`the private-sale point is not on page 2 (story fit: ${fitState || "no state"})`]);
     if (id === "T2") run.add(together.step, PAGE_TWO, "(B3) a point the story says nothing about (an estimate) is not shown", /more money is owed than the estimate/.test(pageTwoText) ? [`"The contractor says more money is owed than the estimate" is on page 2 (story fit: ${fitState || "no state"})`] : []);
+    // (E9, round of 18 Dec 2026: "'Amount paid' → 'Amount paid for the car' (the kind's own word for the item)") T1's kind is
+    // the used car bought privately: the amount paid's line names the car.
+    if (id === "T1") {
+      // Page 2 shows its labels in capitals (innerText gives "AMOUNT PAID FOR THE CAR", live run 50498903502), so the
+      // label is compared without case.
+      const paid = together.text.split("\n").map((line) => line.replace(/\s+/g, " ").trim()).find((line) => /^(?:Amount paid|Paid by|Paid to)\b/i.test(line));
+      run.add(together.step, PAGE_TWO, "(E9) the amount paid names the item: \"Amount paid for the car\"", !paid ? [cannotRun("page 2 shows no amount paid line")] : paid.toLowerCase().startsWith("amount paid for the car") || /^Paid (?:by|to)\b/i.test(paid) ? [] : [`the line reads "${paid.slice(0, 80)}"`]);
+    }
     // The forced failure (the stop-and-review play: its story-fit call fails, above): the full list, never an empty one.
     // Only a case with a kind has a library list (its core elements show); with no kind there is nothing to fit, nothing is
     // asked and no evidence list shows, which is right (live run 49350887038: story 8 by stop-and-review, "Kind of claim: Not

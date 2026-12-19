@@ -223,3 +223,10 @@ Morgan Ellis for $3,000 for carpentry work I finished on March 3, 2026 and was n
 twice. The note-maker (src/lib/case-system/flow/storyNotes.ts) cannot take back a quote already shown, and cutting the
 second quote would change the person's sentence. A fix belongs in the reading (one whole sentence per quote); not part of
 B0, for the owner to decide.
+
+## Notices and warnings: parked until the owner writes them (site owner, 19 Dec 2026)
+
+- Notices and warnings (licensee notice, AI-written label, library review gate): owner writes the wording near the end.
+
+The site's current notices stay exactly as they are until then. Not built: test:no-licensee-review-notice,
+test:library-all-reviewed, the AI-written label, and any change to the sign-up switch for this.

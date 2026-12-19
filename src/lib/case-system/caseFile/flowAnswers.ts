@@ -12,7 +12,7 @@
 import { SLOT_FACTS, type CaseFile } from "./caseFile";
 import { FLOW_QUESTIONS } from "./missingFacts";
 import { claimNumberOf } from "./claimNumber";
-import { AMOUNT_PAID_BY, AMOUNT_PAID_BY_YOU, AMOUNT_PAID_TO_YOU, COURT_OFFICE_TO_FILE, FLOW_ANSWER_LABELS, NOT_KNOWN_YET, UNDERSTOOD_EXTRA_LABELS } from "../copy/flowCopy";
+import { AMOUNT_PAID_BY, AMOUNT_PAID_BY_YOU, AMOUNT_PAID_FOR, AMOUNT_PAID_TO_YOU, KIND_ITEM_WORDS, COURT_OFFICE_TO_FILE, FLOW_ANSWER_LABELS, NOT_KNOWN_YET, UNDERSTOOD_EXTRA_LABELS } from "../copy/flowCopy";
 import { STATED_EXTRAS, extraAnswerId, storyReadOf } from "../flow/storyStated";
 import { sentences } from "../sentences";
 import { amountNumber, dollarFiguresIn } from "../format/dollarFigures";
@@ -155,6 +155,7 @@ export function payerOf(quote: string): Payer | null {
  * sentence beside it: the other side paid the person, "Paid to you" (story b0); the person paid, "Paid by you" (story 26);
  * a third party paid, "Paid by your insurer" (the payer the sentence names; never the person's own payment); the
  * direction not clear from the sentence, "Amount paid". With no sentence shown (the person changed the figure), "Amount paid".
+ * "Amount paid" names the kind's item where the kind has a word for it: "Amount paid for the car" (round of 18 Dec 2026, E9).
  */
 export function amountPaidLabel(record: CaseFile): string {
   const source = extraSourceOf(record, "amountPaid");
@@ -178,7 +179,9 @@ export function amountPaidLabel(record: CaseFile): string {
     // The other side by name: "Bob paid me $500" is paid to the person; with no "me", whom it paid is not clear.
     if (payer.toYou) return AMOUNT_PAID_TO_YOU;
   }
-  return UNDERSTOOD_EXTRA_LABELS.amountPaid;
+  const kind = record.claimKind?.value;
+  const item = typeof kind === "string" ? KIND_ITEM_WORDS[kind] : undefined;
+  return item ? AMOUNT_PAID_FOR(item) : UNDERSTOOD_EXTRA_LABELS.amountPaid;
 }
 
 /** A stated extra's label on every screen (the one place: page 2, the case page and the Forms page). */

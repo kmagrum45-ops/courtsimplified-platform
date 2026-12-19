@@ -498,7 +498,8 @@
     "eval:when-happened": "node --import tsx scripts/eval/whenHappenedStability.ts",
     "test:change-lands": "node --import tsx scripts/verification/verifyChangeLands.ts",
     "test:case-file-details": "node --import tsx scripts/verification/verifyCaseFileDetails.ts",
-    "test:held-detail-change": "node --import tsx scripts/verification/verifyHeldDetailChange.ts"
+    "test:held-detail-change": "node --import tsx scripts/verification/verifyHeldDetailChange.ts",
+    "test:amount-paid-item": "node --import tsx scripts/verification/verifyAmountPaidItem.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",
