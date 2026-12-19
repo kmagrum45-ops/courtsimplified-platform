@@ -9,6 +9,7 @@ import type { AdditionalParty, BoxEntry, FormContext, FormMapDefinition } from "
 import type { Party } from "../../parties/parties";
 import { partyBoxes } from "../partyBoxes";
 import { claimNumberBox } from "../mapHelpers";
+import { withSections } from "./boxSections";
 
 export const ENTRIES_PER_1A = 3;
 
@@ -31,7 +32,7 @@ function entry(index: number, names: { rep: { street: string; postal: string; em
   const n = index + 1;
   const at = (ctx: FormContext) => ctx.additional?.[index];
   const whoOf = `the party in entry ${n}`;
-  return {
+  const boxes: Record<string, BoxEntry> = {
     [`Plaintiff ${n}`]: { kind: "fill", fact: `additional[${index}].side`, read: (ctx) => (at(ctx) ? at(ctx)!.side === "plaintiff" : false), missing: { what: "", addAt: "parties" } },
     [`Defendant ${n}`]: { kind: "fill", fact: `additional[${index}].side`, read: (ctx) => (at(ctx) ? at(ctx)!.side === "defendant" : false), missing: { what: "", addAt: "parties" } },
     [`Plaintiff number ${n}`]: { kind: "fill", fact: `additional[${index}].number`, read: (ctx) => (at(ctx)?.side === "plaintiff" ? String(at(ctx)!.number) : ""), missing: { what: "", addAt: "parties" }, optional: true },
@@ -47,6 +48,9 @@ function entry(index: number, names: { rep: { street: string; postal: string; em
       return [box, { ...value, read: (ctx: FormContext) => (at(ctx) ? read(ctx) : ""), blankWhen: (ctx: FormContext) => (at(ctx) ? value.blankWhen?.(ctx) ?? null : "No party in this entry.") }];
     })),
   };
+  // The three blocks are printed alike under the form's title, so each box's section is the title and its block's place
+  // (site owner, 16 Dec 2026: "(line 1 of 3)"; maps/boxSections.ts).
+  return withSections(Object.fromEntries(Object.keys(boxes).map((box) => [box, `Additional Parties (line ${n} of ${ENTRIES_PER_1A})`])), boxes);
 }
 
 export const FORM_1A: FormMapDefinition = {

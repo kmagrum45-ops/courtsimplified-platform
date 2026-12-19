@@ -16,13 +16,16 @@
  *   7. Negative control: two boxes sharing a label are told apart by their section, else by their facts' words.
  *   8. The corrections list (maps/labelCorrections.ts; owner, 18 Dec 2026, C1): each entry names a box of its form, keeps
  *      the words the PDF gives today beside the shown words (a replaced PDF fails until the entry is checked), and
- *      changes them. The owner's three 10A examples are spelled right.
+ *      changes them. The owner's three 10A examples are spelled right. A position in a shown correction is written the
+ *      owner's way (16 Dec 2026), "(line 2 of 5)" or "(tick box)": #885 shipped "(row 2 of 5)" on Family 15B/15C/23C.
  *   9. Spelling, over every shown label of every mapped form: each word is printed somewhere on the official forms, or is
  *      on CORRECT_WORDS. Negative control: the owner's typos are caught. Failure it exists to catch: "Province - Paintiff",
  *      "Ontraio", "plantiff" (18 boxes on 15A) and "Form 351" for Form 35.1 shown to people for weeks.
  *  10. Vague labels (C1): a label ending in a bare index ("Amount 1") is shown with its section, the index left out
  *      where the section alone tells the box apart. Those still waiting are counted per form (WAITING_FOR_HEADINGS), a
- *      count that only falls. The owner's 9A and 10A examples read their printed headings.
+ *      count that only falls. The owner's 9A and 10A examples read their printed headings. A vague label alone on its
+ *      form shows its section too (Small Claims 1A spells its three "Representative's Address" boxes three ways), and an
+ *      index may end in one letter ("City, town, etc 3a" on 8A).
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -41,7 +44,7 @@ import { boxLabelsFromPdfs } from "../forms/boxLabelsFromPdfs";
  */
 const CORRECT_WORDS: readonly string[] = [
   "accrual", "accruing", "affirmation", "apartment", "branch", "clear", "client", "conferring", "contributed", "creation", "disagreeing", "dollars", "down",
-  "drop", "earned", "earnings", "initials", "menu", "percent", "residency", "row", "save", "subtracting", "supervise", "tick", "types",
+  "drop", "earned", "earnings", "initials", "menu", "percent", "residency", "save", "subtracting", "supervise", "tick", "types",
 ];
 
 /**
@@ -52,9 +55,11 @@ const WAITING_FOR_HEADINGS: Readonly<Record<string, number>> = {
   "family/10": 14, "family/13": 180, "family/13.1": 48, "family/13A": 580, "family/14A": 1, "family/15": 35, "family/17A": 32,
   "family/17C": 56, "family/17E": 108, "family/17F": 3, "family/22A": 12, "family/23": 2, "family/35.1": 156, "family/36": 12,
   "family/8": 50, "family/8A": 18,
-  "small-claims/11.2A": 38, "small-claims/11B": 14, "small-claims/13A": 28, "small-claims/15A": 4, "small-claims/15B": 19,
-  "small-claims/1A": 66, "small-claims/1B": 3, "small-claims/20M": 30, "small-claims/20P": 30, "small-claims/8A": 35,
+  "small-claims/11.2A": 38, "small-claims/15A": 4, "small-claims/15B": 19, "small-claims/20M": 30, "small-claims/20P": 30,
 };
+
+/** A position written any way but the owner's (16 Dec 2026): "(row 2 of 5)", "(1 of 3)", a bare "tick box". As test:form-maps check 8 reads sections. */
+const OTHER_POSITION = /\((?!line )[a-z ]*\d+ of \d+\)|(^|[^(])tick box|tick box(?!\))/i;
 
 /** A label's words for the spelling check: camel case split, possessive "'s" and words of one or two letters ("yy") left out. */
 const spellingWords = (text: string): string[] =>
@@ -158,9 +163,12 @@ async function check(name: string, run: () => void | Promise<void>) {
         if (!map || !(box in map.boxes)) { problems.push(`${formId}: no box ${box}`); continue; }
         if (pdfWordsForBox(formId, box) !== pdf) problems.push(`${formId}: ${box}: the PDF gives "${pdfWordsForBox(formId, box)}", the list records "${pdf}"`);
         if (shown === pdf) problems.push(`${formId}: ${box}: the correction changes nothing`);
+        if (OTHER_POSITION.test(shown)) problems.push(`${formId}: ${box}: a position not written "(line 1 of 3)" or "(tick box)": ${shown}`);
       }
     }
     assert.deepEqual(problems, []);
+    for (const old of ["Age (row 1 of 5)", "Year (1 of 3)", "Sex - tick box"]) assert.ok(OTHER_POSITION.test(old), `not caught: ${old}`);
+    for (const owners of ["Age (line 1 of 5)", "Sex (tick box)"]) assert.ok(!OTHER_POSITION.test(owners), `caught: ${owners}`);
     // The owner's examples (round of 18 Dec 2026, C1).
     const tenA = mapOf("small-claims/10A");
     assert.equal(boxLabel(tenA, "Province - Paintiff"), "Province - Plaintiff");
@@ -203,8 +211,12 @@ async function check(name: string, run: () => void | Promise<void>) {
     assert.equal(boxLabel(nineA, "Amount 3"), "Amount - Admit part of the claim and propose the following terms of payment");
     assert.equal(boxLabel(nineA, "Year of payment (yy) 1"), "Year of payment (yy) - Admit the full claim and propose the following terms of payment");
     assert.equal(boxLabel(mapOf("small-claims/10A"), "year (yy) 2"), "year (yy) - Issued on");
-    for (const words of ["Amount 1", "week/month 2", "year (yy) 2", "Defendant 2", "Document Number 3"]) assert.ok(endsInIndex(words), `not seen as vague: ${words}`);
-    for (const words of ["Claim Number, page 2", "Line 12", "paragraph 11", "Age (row 1 of 5)", "Claim number"]) assert.ok(!endsInIndex(words), `seen as vague: ${words}`);
+    for (const words of ["Amount 1", "week/month 2", "year (yy) 2", "Defendant 2", "Document Number 3", "City, town, etc 3a"]) assert.ok(endsInIndex(words), `not seen as vague: ${words}`);
+    for (const words of ["Claim Number, page 2", "Line 12", "paragraph 11", "Age (line 1 of 5)", "Claim number", "Additional plaintiff(s) listed on attached Form 1A"]) assert.ok(!endsInIndex(words), `seen as vague: ${words}`);
+    // A vague label alone on its form shows its section; one the form prints alike is shown with its place.
+    assert.equal(boxLabel(mapOf("small-claims/1A"), "Representative's Address, (street number, apartment, unit) 1"), "Representative's Address, (street number, apartment, unit) - Additional Parties (line 1 of 3)");
+    assert.equal(boxLabel(mapOf("small-claims/13A"), "Name of Witness 4"), "Name of Witness (line 4 of 5)");
+    assert.equal(boxLabel(mapOf("small-claims/8A"), "Deponent’s name 3"), "Deponent’s name - Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are not in same city or town");
   });
 
   if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

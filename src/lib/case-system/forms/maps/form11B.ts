@@ -22,6 +22,7 @@ import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { partyBoxes } from "../partyBoxes";
 import { onlyDebtorNameBoxes } from "./enforcementBoxes";
+import { withSections } from "./boxSections";
 
 const WHICH_DEFAULT = "which applies: the defendant was noted in default, or the defendant defaulted in a payment (and the document it was under, with its date)";
 const AGAINST = "which defendants were noted in default (the judgment is given against them)";
@@ -45,7 +46,8 @@ export const FORM_11B: FormMapDefinition = {
     sha256: "9ba0126cfc651df9ba5dddc2d0d6edcdc03c83947c1d44218f5f32ef7cb1d1a6",
     fetched: "2026-12-10",
   },
-  boxes: {
+  // The two interest rates, each by the words printed beside it (site owner, 18 Dec 2026, C1; maps/boxSections.ts).
+  boxes: withSections({ "percentage 1": "PRE-JUDGMENT INTEREST", "percentage 2": "This judgment bears post-judgment interest at" }, {
     // ---- Page 1: the court and the parties
     ...each(["Claim Number, page 1", "Claim Number, page 2"], claimNumber),
     "Name of Small Claims Court": courtOfficeNameBox(FORM_BOX_WHY.courtOfficeNotHeld),
@@ -83,5 +85,5 @@ export const FORM_11B: FormMapDefinition = {
 
     // ---- Page 2: signed by the clerk
     ...each(["Date (day and month) of clerk signature", "Year (yy) of clerk signature", "Signature of clerk"], blank(FORM_BOX_WHY.forTheCourtOffice)),
-  },
+  }),
 };

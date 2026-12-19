@@ -13,6 +13,7 @@
 import { partyName, type Party } from "../../parties/parties";
 import type { FormMapDefinition } from "../formMap";
 import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { withSections } from "./boxSections";
 
 const DEPONENT = "who served the papers (the person swearing this affidavit): their full name and the municipality and province they live in";
 const SERVICE = "the service itself: whom the papers were served on, on what day, at what address or email, and which papers";
@@ -28,6 +29,26 @@ const sworn = blank("Filled in when the affidavit is sworn or affirmed before a 
 const signed = blank("Signed by hand, before the commissioner.");
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
 
+const IN_PERSON = "Complete if affidavit is being sworn or affirmed in person";
+const SAME_PLACE = "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are in same city or town";
+const NOT_SAME_PLACE = "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are not in same city or town";
+
+/**
+ * Each box's section, where the PDF tells boxes apart only by a number in their names (site owner, 18 Dec 2026, C1: "give
+ * vague ones their section"; maps/boxSections.ts): the words printed by the box on its page of the official PDF.
+ * test:form-maps checks they are printed there. The five director lines are told apart in maps/labelCorrections.ts.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "Name 1": "On a corporation, municipality, board, commission, partnership, or sole proprietorship",
+  "Name 2": "By leaving a copy with the minor",
+  "Deponent's name 1": SAME_PLACE,
+  "Deponent’s name 3": NOT_SAME_PLACE,
+  ...Object.fromEntries(["city, town, etc 1", "name of the city, town, etc 1", "County, Regional Municipality, etc 1", "Name of the County, Regional Municipality, etc 1", "Date of Affirmation 1", "Signature of Commissioner (or as may be) 1", "Signature of Deponent 1"].map((box) => [box, IN_PERSON])),
+  ...Object.fromEntries(["City, town, etc 2", "Name of the city, town, etc 2", "County, Regional Municipality, etc 2", "Name of the County, Regional Municipality, etc 2", "Date of Affirmation 2", "Signature of Commissioner (or as may be) 2", "Signature of Deponent 2"].map((box) => [box, SAME_PLACE])),
+  ...Object.fromEntries(["City, town, etc 3", "Name of the city, town, etc 3", "County, Regional, Municipality, etc 3", "Name of the County, Regional Municipality, etc 3", "Date of Affirmation 3", "Signature of Commissioner (or as may be) 3", "Signature of Deponent 3"].map((box) => [box, NOT_SAME_PLACE])),
+  ...Object.fromEntries(["City, town, etc 3a", "Name of the city, town, etc 3a", "County, Regional Municipality, etc 3a", "Name of the County, Regional Municipality, etc 3a"].map((box) => [box, `${NOT_SAME_PLACE} — before me at the`])),
+};
+
 export const FORM_8A: FormMapDefinition = {
   id: "small-claims/8A",
   court: "small-claims",
@@ -39,7 +60,7 @@ export const FORM_8A: FormMapDefinition = {
     sha256: "303bfa9e9f9ddb0d9c09d766c24a683dcf6be767fd85c32cbe5857fde0874738",
     fetched: "2026-11-15",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     // ---- Page 1: the court and the parties (filled from the record)
     "Small Claims Court": courtOfficeNameBox(COURT_NOT_HELD),
     ...courtOfficeDetailBoxes("Small Claims Court address", "Small Claims Court phone number", COURT_NOT_HELD),
@@ -84,5 +105,5 @@ export const FORM_8A: FormMapDefinition = {
       "City, town, etc 3a", "Name of the city, town, etc 3a", "County, Regional Municipality, etc 3a", "Name of the County, Regional Municipality, etc 3a", "Date of Affirmation 3",
     ], sworn),
     ...each(["Signature of Commissioner (or as may be) 1", "Signature of Deponent 1", "Signature of Commissioner (or as may be) 2", "Signature of Deponent 2", "Signature of Commissioner (or as may be) 3", "Signature of Deponent 3"], signed),
-  },
+  }),
 };
