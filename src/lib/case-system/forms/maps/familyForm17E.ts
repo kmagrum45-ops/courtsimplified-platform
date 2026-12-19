@@ -22,6 +22,7 @@ import { blank, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { familyPartyBlock } from "./familyPartyBlock";
 import { ownNameBox, partyBlank } from "./signerBoxes";
+import { withSections } from "./boxSections";
 
 const COURT_OFFICE = "the Family court office the case is filed at (its name and address, as on the application)";
 const FILE_NUMBER = "the court file number on the application";
@@ -38,6 +39,82 @@ const court = blank(FORM_BOX_WHY.courtOfficeFromApplication, COURT_OFFICE);
 const applicants = (ctx: FormContext) => ctx.plaintiffs;
 const respondents = (ctx: FormContext) => ctx.defendants;
 
+/**
+ * Each box's section, where the PDF tells boxes apart only by a number in their names (site owner, 18 Dec 2026, C1: "give
+ * vague ones their section"; maps/boxSections.ts): the words printed by the box on its page of the official PDF.
+ * test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "No 1": "Are any of the parties First Nations, Inuit, or Métis?",
+  "access": "1. What are the issues in this case that HAVE been settled or about which an order has been made — Child protection cases",
+  "finding in need of protection": "1. What are the issues in this case that HAVE been settled or about which an order has been made — Child protection cases",
+  "placing the child(ren) with 1": "1. What are the issues in this case that HAVE been settled or about which an order has been made — Child protection cases",
+  "Name of person to supervise child(ren) 1": "1. What are the issues in this case that HAVE been settled or about which an order has been made — Child protection cases",
+  "number of months to be under supervision 1": "1. What are the issues in this case that HAVE been settled or about which an order has been made — Child protection cases",
+  "interim society care for": "1. What are the issues in this case that HAVE been settled or about which an order has been made — Child protection cases",
+  "number of months in interm society care 1": "1. What are the issues in this case that HAVE been settled or about which an order has been made — Child protection cases",
+  "extended society care 1": "1. What are the issues in this case that HAVE been settled or about which an order has been made — Child protection cases",
+  "other": "1. What are the issues in this case that HAVE been settled or about which an order has been made — Child protection cases",
+  "Other (Specify) 1": "1. What are the issues in this case that HAVE been settled or about which an order has been made — Child protection cases",
+  "child support": "1. What are the issues in this case that HAVE been settled or about which an order has been made — All other cases",
+  "decision-making responsibility": "1. What are the issues in this case that HAVE been settled or about which an order has been made — All other cases",
+  "entitlement": "1. What are the issues in this case that HAVE been settled or about which an order has been made — All other cases",
+  "parenting time": "1. What are the issues in this case that HAVE been settled or about which an order has been made — All other cases",
+  "payor's income": "1. What are the issues in this case that HAVE been settled or about which an order has been made — All other cases",
+  "contact": "1. What are the issues in this case that HAVE been settled or about which an order has been made — All other cases",
+  "retroactive child support": "1. What are the issues in this case that HAVE been settled or about which an order has been made — All other cases",
+  "spousal support": "1. What are the issues in this case that HAVE been settled or about which an order has been made — All other cases",
+  "special or extraordinary expenses": "1. What are the issues in this case that HAVE been settled or about which an order has been made — All other cases",
+  "restraining order": "1. What are the issues in this case that HAVE been settled or about which an order has been made — All other cases",
+  "Other 2": "1. What are the issues in this case that HAVE been settled or about which an order has been made — All other cases",
+  "other (Specify) 2": "1. What are the issues in this case that HAVE been settled or about which an order has been made — All other cases",
+  "Yes": "3. Are any of the issues in this case urgent?",
+  "No 2": "3. Are any of the issues in this case urgent?",
+  "Access 2": "4. What are the issues in this case that have NOT yet been settled — Child protection cases",
+  "finding in need of protection 2": "4. What are the issues in this case that have NOT yet been settled — Child protection cases",
+  "placing the child(ren) with 2": "4. What are the issues in this case that have NOT yet been settled — Child protection cases",
+  "Name of person to supervise child(ren) 2": "4. What are the issues in this case that have NOT yet been settled — Child protection cases",
+  "number of months to be under supervision 2": "4. What are the issues in this case that have NOT yet been settled — Child protection cases",
+  "interim society care for 2": "4. What are the issues in this case that have NOT yet been settled — Child protection cases",
+  "number of months in interm society care 2": "4. What are the issues in this case that have NOT yet been settled — Child protection cases",
+  "extended society care 2": "4. What are the issues in this case that have NOT yet been settled — Child protection cases",
+  "Other 3": "4. What are the issues in this case that have NOT yet been settled — Child protection cases",
+  "Other (Specify) 3": "4. What are the issues in this case that have NOT yet been settled — Child protection cases",
+  "child support 2": "4. What are the issues in this case that have NOT yet been settled — All other cases",
+  "decision-making responsibility 2": "4. What are the issues in this case that have NOT yet been settled — All other cases",
+  "entitlement 2": "4. What are the issues in this case that have NOT yet been settled — All other cases",
+  "parenting time 2": "4. What are the issues in this case that have NOT yet been settled — All other cases",
+  "payor's income 2": "4. What are the issues in this case that have NOT yet been settled — All other cases",
+  "contact 2": "4. What are the issues in this case that have NOT yet been settled — All other cases",
+  "retroactive child support 2": "4. What are the issues in this case that have NOT yet been settled — All other cases",
+  "spousal support 2": "4. What are the issues in this case that have NOT yet been settled — All other cases",
+  "special or extraordinary expenses 2": "4. What are the issues in this case that have NOT yet been settled — All other cases",
+  "restraining order 2": "4. What are the issues in this case that have NOT yet been settled — All other cases",
+  "Other 4": "4. What are the issues in this case that have NOT yet been settled — All other cases",
+  "Other (Specify) 4": "4. What are the issues in this case that have NOT yet been settled — All other cases",
+  "No (Explain why not) 1": "8. Have the parties signed a statement of agreed facts?",
+  "Yes 1": "9. If automatic orders were issued under rule 8.0.1, have the parties complied with all the orders?",
+  "No (Explain what has not been done) 1": "9. If automatic orders were issued under rule 8.0.1, have the parties complied with all the orders?",
+  "Yes 2": "10. Have the parties finished the disclosing of documents and the questioning of witnesses?",
+  "No (Explain what has not been done) 2": "10. Have the parties finished the disclosing of documents and the questioning of witnesses?",
+  "No 3": "11. Are there any expert reports that you intend to rely on at trial?",
+  "Yes 3": "11. Are there any expert reports that you intend to rely on at trial?",
+  "No 4": "12. Have all of the reports you intend to rely on been provided to all of the parties and the Children’s Lawyer (if involved)?",
+  "Yes 4": "12. Have all of the reports you intend to rely on been provided to all of the parties and the Children’s Lawyer (if involved)?",
+  "No 5": "14. Are there any orders or directions for trial that have not been carried out?",
+  "Yes (Explain) 1": "14. Are there any orders or directions for trial that have not been carried out?",
+  "No (Explain why not)": "15. Have the parties produced a joint document brief?",
+  "Yes  (Attach a copy) 2": "15. Have the parties produced a joint document brief?",
+  "Yes 5": "16. Has an order been made for affidavit evidence at trial?",
+  "No (Explain) 1": "16. Has an order been made for affidavit evidence at trial?",
+  "No 6": "17. Are there any preliminary or procedural matters that need to be dealt with before or at the start of the trial?",
+  "Yes (Explain) 2": "17. Are there any preliminary or procedural matters that need to be dealt with before or at the start of the trial?",
+  "Yes 6": "18. Have all parties been served?",
+  "No (Explain) 2": "18. Have all parties been served?",
+  "Yes 7": "19. Have you served a request to admit?",
+  "No (Explain) 3": "19. Have you served a request to admit?",
+};
+
 export const FAMILY_FORM_17E: FormMapDefinition = {
   id: "family/17E",
   court: "family",
@@ -49,7 +126,7 @@ export const FAMILY_FORM_17E: FormMapDefinition = {
     sha256: "b3a46106271329124ce13aabd326a633c68f975a52ce9e38e44e41f8c3549af9",
     fetched: "2026-12-12",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     // ---- The parties (filled from the record): one box for each side, one for its lawyer
     ...familyPartyBlock({
       party: "Applicant(s) - Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)",
@@ -243,5 +320,5 @@ export const FAMILY_FORM_17E: FormMapDefinition = {
       "No (Explain) 3",
       "Explain why a request to admit has not been served",
     ], blank(FORM_BOX_WHY.fillByHand, ANSWERS)),
-  },
+  }),
 };

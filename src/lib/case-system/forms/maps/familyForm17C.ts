@@ -25,6 +25,7 @@ import { blank, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { familyPartyBlock } from "./familyPartyBlock";
 import { marriedTick, ownNameBox, partyBlank } from "./signerBoxes";
+import { withSections } from "./boxSections";
 
 const COURT_OFFICE = "the Family court office the case is filed at (its name and address, as on the application)";
 const FILE_NUMBER = "the court file number on the application";
@@ -44,6 +45,54 @@ const court = blank(FORM_BOX_WHY.courtOfficeFromApplication, COURT_OFFICE);
 const applicants = (ctx: FormContext) => ctx.plaintiffs;
 const respondents = (ctx: FormContext) => ctx.defendants;
 
+/**
+ * Each box's section, where the PDF tells boxes apart only by a number in their names (site owner, 18 Dec 2026, C1: "give
+ * vague ones their section"; maps/boxSections.ts): the words printed by the box on its page of the official PDF.
+ * test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "decision-making responsibility": "What are the issues in this case that HAVE been settled",
+  "spousal support": "What are the issues in this case that HAVE been settled",
+  "possession of home": "What are the issues in this case that HAVE been settled",
+  "parenting time": "What are the issues in this case that HAVE been settled",
+  "child support": "What are the issues in this case that HAVE been settled",
+  "ownership of property": "What are the issues in this case that HAVE been settled",
+  "contact": "What are the issues in this case that HAVE been settled",
+  "restraining order": "What are the issues in this case that HAVE been settled",
+  "equalization of net family property": "What are the issues in this case that HAVE been settled",
+  "decision-making responsibility 2": "6. What are the issues in this case that have NOT yet been settled",
+  "spousal support 2": "6. What are the issues in this case that have NOT yet been settled",
+  "possession of home 2": "6. What are the issues in this case that have NOT yet been settled",
+  "parenting time 2": "6. What are the issues in this case that have NOT yet been settled",
+  "child support 2": "6. What are the issues in this case that have NOT yet been settled",
+  "ownership of property 2": "6. What are the issues in this case that have NOT yet been settled",
+  "contact 2": "6. What are the issues in this case that have NOT yet been settled",
+  "restraining order 2": "6. What are the issues in this case that have NOT yet been settled",
+  "No 1": "9. Do you want the court to make a temporary or final order about any of these issues at the settlement conference?",
+  "Yes 1": "9. Do you want the court to make a temporary or final order about any of these issues at the settlement conference?",
+  "No 2": "10. Have any of these issues that have been settled been turned into a court order or a written agreement?",
+  "Yes 2": "10. Have any of these issues that have been settled been turned into a court order or a written agreement?",
+  "No 3": "11. Are any of the issues in this case urgent?",
+  "Yes 3": "11. Are any of the issues in this case urgent?",
+  "No 4": "12. If there is a parenting assessment in this case, is it finished?",
+  "Yes 4": "12. If there is a parenting assessment in this case, is it finished?",
+  "No 5": "13. Are there issues that require expert evidence or a report?",
+  "No 6": "14. Have all of the reports you intend to rely on been provided to all of the parties and the Children’s Lawyer (if involved)?",
+  "Yes 6": "14. Have all of the reports you intend to rely on been provided to all of the parties and the Children’s Lawyer (if involved)?",
+  "No 7": "15. If the Children’s Lawyer is involved in this case, has the Children’s Lawyer told the parties what its position is on the issues involving the children?",
+  "Yes 7": "15. If the Children’s Lawyer is involved in this case, has the Children’s Lawyer told the parties what its position is on the issues involving the children?",
+  "No 8": "16. If automatic orders were issued under rule 8.0.1, have the parties complied with all the orders?",
+  "Yes 8": "16. If automatic orders were issued under rule 8.0.1, have the parties complied with all the orders?",
+  "Explain what has not been done 1": "16. If automatic orders were issued under rule 8.0.1, have the parties complied with all the orders?",
+  "No 9": "17. Have the parties finished the disclosing of documents and the questioning of witnesses?",
+  "Yes 9": "17. Have the parties finished the disclosing of documents and the questioning of witnesses?",
+  "Explain what has not been done 2": "17. Have the parties finished the disclosing of documents and the questioning of witnesses?",
+  "No 10": "18. Are there any further procedural orders needed in this case?",
+  "Yes 10": "18. Are there any further procedural orders needed in this case?",
+  "Number of days 1": "19. I estimate that the trial time needed for my part of this trial is",
+  "Number of days 2": "the other side’s part of this trial is",
+};
+
 export const FAMILY_FORM_17C: FormMapDefinition = {
   id: "family/17C",
   court: "family",
@@ -55,7 +104,7 @@ export const FAMILY_FORM_17C: FormMapDefinition = {
     sha256: "052215059690f7754130c516b7add8571ed67ff4d8f1f67869cd62cd3138efa1",
     fetched: "2026-12-12",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     // ---- The parties (filled from the record): one box for each side, one for its lawyer
     ...familyPartyBlock({
       party: "Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any) - Applicant(s)",
@@ -217,5 +266,5 @@ export const FAMILY_FORM_17C: FormMapDefinition = {
       "Number of days 1",
       "Number of days 2",
     ], blank(FORM_BOX_WHY.fillByHand, ANSWERS)),
-  },
+  }),
 };
