@@ -52,7 +52,7 @@ const CORRECT_WORDS: readonly string[] = [
  * sections from the PDF headings (owner, 18 Dec 2026, C1; check 10). A count only falls: lower it when a form gains sections.
  */
 const WAITING_FOR_HEADINGS: Readonly<Record<string, number>> = {
-  "family/13": 180, "family/13A": 580, "family/35.1": 156,
+  "family/13": 180, "family/35.1": 156,
 };
 
 /** A position written any way but the owner's (16 Dec 2026): "(row 2 of 5)", "(1 of 3)", a bare "tick box". As test:form-maps check 8 reads sections. */
