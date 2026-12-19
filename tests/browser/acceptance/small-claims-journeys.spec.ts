@@ -402,6 +402,28 @@ async function officeChosenAlone(page: Page, run: Run, step: string, field: stri
   run.add(step, "Page 1: questions", "(E1) a chosen court office shows no \"I'm not sure\" or \"Saved\"", !came ? [cannotRun("the chosen office never showed")] : [...(unsure ? [`"I'm not sure" shows under the chosen office (${unsure})`] : []), ...(saved ? [`"Saved" shows under the chosen office (${saved})`] : [])]);
 }
 
+/**
+ * (E1, round of 18 Dec 2026: "Province 'Change' opens a box") The person's own province, held from the home page, shows as a
+ * kept line; its Change opens the box, typeable, with the cursor in it. Left unchanged, nothing is saved.
+ */
+async function provinceChangeOpens(page: Page, run: Run) {
+  const you = page.locator("[data-testid=parties-party][data-party=you]").first();
+  const change = you.locator("[data-testid=parties-detail-held][data-detail=province] [data-testid=parties-detail-change]").first();
+  if (!(await change.isVisible().catch(() => false))) {
+    run.cannot(`T${run.journey.id}-p1`, "Page 1: questions", "(E1) Change on your province opens its box with the cursor in it", "the person's own province showed no kept line with Change");
+    return;
+  }
+  await press(run, change);
+  const box = you.locator('input[data-testid="parties-input-province"]').first();
+  const came = await run.waited(box.waitFor({ state: "visible", timeout: 15_000 }), "the province box never opened after Change");
+  await page.waitForTimeout(800);
+  const still = came && (await box.isVisible().catch(() => false));
+  const focused = still && (await box.evaluate((node) => node === document.activeElement).catch(() => false));
+  const value = still ? await box.inputValue().catch(() => "") : "";
+  run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(E1) Change on your province opens its box with the cursor in it", !came ? [cannotRun("the province box never opened")] : [...(still ? [] : ["the province box opened and folded straight back"]), ...(still && !focused ? ["the cursor is not in the province box"] : []), ...(still && !value.trim() ? ["the province box opened empty, not with the province held"] : [])]);
+  if (still) { await box.press("Tab").catch(() => {}); await page.waitForTimeout(600); }
+}
+
 /** The person's own boxes, filled with made-up values where a screen asks them (rule (k)); only a story that says so. */
 async function fillOwnDetails(page: Page, run: Run) {
   // The name boxes show only once "a person or a company?" is answered (Chrome on #580: story 8's own name was typed, the
@@ -598,6 +620,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   // (E3, owner's round of 18 Dec 2026) T2's business name, typed on the Parties step as the owner did in Chrome ("Ruiz
   // Landscaping"); the (E3) row reads it on page 2, the case page and the Case file. A box that cannot be typed is a failure.
   if (journey.id === "T2") await typeOwnBusinessName(page, run, "TEST Ruiz Landscaping");
+  if (journey.id === "T1" || journey.id === "T2") await provinceChangeOpens(page, run);
   if (route !== "stop-and-review") await acceptOtherParty(page, run);
   // A question is open while it has no "Saved" line; one answered stays shown with its answer (it never jumps away).
   const open = () => page.getByTestId("flow-question").evaluateAll((rows) => rows.filter((row) => !row.querySelector("[data-testid^=answer-saved-], [data-testid^=answer-unsure-]")).map((row) => ({ field: row.getAttribute("data-question-id") ?? "", text: (row as HTMLElement).innerText, facts: (row.getAttribute("data-facts") ?? "").split(",").filter(Boolean), control: row.querySelector("[data-testid=court-office-choice]") ? "court-office" : row.querySelector("select") ? "select" : row.querySelector("[data-testid^=own-claim-]") ? "own-claim" : row.querySelector("input[type=text]") ? "date" : "text" }))).catch(() => [] as { field: string; text: string; facts: string[]; control: string }[]);

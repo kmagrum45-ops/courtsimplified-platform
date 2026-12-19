@@ -221,6 +221,12 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
             setDrafts((current) => ({ ...current, [key]: party.details[detail] ?? "" }));
             setInEntry(party.id);
             setTypedHere((current) => ({ ...current, [key]: true }));
+            // The cursor goes into the box it opens (round of 18 Dec 2026, E1: "Province 'Change' opens a box"). The button
+            // pressed is taken away as the box is drawn; with no focus left in the entry, leftEntry folded it straight back.
+            window.requestAnimationFrame(() => {
+              const entry = Array.from(step.current?.querySelectorAll<HTMLElement>("[data-party-id]") ?? []).find((element) => element.dataset.partyId === party.id);
+              entry?.querySelector<HTMLInputElement>(`input[data-testid="parties-input-${detail}"]`)?.focus();
+            });
           }}>Change</button>
         </p>
       );
