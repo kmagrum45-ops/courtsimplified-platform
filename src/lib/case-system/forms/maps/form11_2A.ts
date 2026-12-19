@@ -19,6 +19,7 @@
  */
 import type { FormContext, FormMapDefinition } from "../formMap";
 import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { withSections } from "./boxSections";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { ownNameBox, partyBlank } from "./signerBoxes";
 import { partyBoxes } from "../partyBoxes";
@@ -37,6 +38,33 @@ const claimNumber = claimNumberBox();
 const plaintiff = (ctx: FormContext) => ctx.plaintiffs[0];
 const defendant = (ctx: FormContext) => ctx.defendants[0];
 
+/**
+ * Each box's section, where the PDF tells boxes apart only by a number in their names (site owner, 18 Dec 2026, C1: "give
+ * vague ones their section"; maps/boxSections.ts): the words printed by the box on its page of the official PDF.
+ * test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "Name of party": "THIS REQUEST IS FILED BY",
+  "Name of defendant(s)": "set aside the noting in default of",
+  "Name of defendant(s) 2": "set aside Default Judgment against",
+  "Name of debtor(s)": "withdraw the Writ of Seizure and Sale of Land issued against",
+  "Name of debtor(s) 2": "withdraw the Writ of Seizure and Sale of Personal Property issued against",
+  "Name of debtor(s) 3": "terminate the Notice of Garnishment or Notice of Renewal of Garnishment issued against",
+  "Name of party(ies)": "costs to be paid to",
+  "Name of party(ies) 2": "costs to be paid by",
+  "Plaintiffs Claim": "dismiss the",
+  "Name of party 2": "add",
+  "Plaintiffs Claim 2": "add",
+  "Defendants Claim 2": "add",
+  "Name of party 3": "delete",
+  "Plaintiffs Claim 3": "delete",
+  "Defendants Claim 3": "delete",
+  "Name of party 4": "substitute",
+  "Name of party 5": "substitute — with",
+  "Plaintiffs Claim 4": "substitute",
+  "Defendants Claim 4": "substitute",
+};
+
 export const FORM_11_2A: FormMapDefinition = {
   id: "small-claims/11.2A",
   court: "small-claims",
@@ -48,7 +76,7 @@ export const FORM_11_2A: FormMapDefinition = {
     sha256: "366e730cea5ce8cc2dbfb6996dd609cb83a2f5cb6ec99be25d794dc18c11972f",
     fetched: "2026-12-11",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     // ---- Page 1: the court and the parties
     ...each(["Claim Number, page 1", "Claim Number, page 2", "Claim Number, page 3", "Claim Number, page 4"], claimNumber),
     "Name of Small Claims Court": courtOfficeNameBox(FORM_BOX_WHY.courtOfficeNotHeld),
@@ -110,5 +138,5 @@ export const FORM_11_2A: FormMapDefinition = {
       "order to go as asked (clerk of the court will complete this section)", "order refused because", "Order refused because (clerk of the court will complete this section)",
       "Date (day and month) of clerk's signature", "year (yy) of clerk's signature", "Signature of clerk",
     ], blank(FORM_BOX_WHY.forTheCourtOffice)),
-  },
+  }),
 };

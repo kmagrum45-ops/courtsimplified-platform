@@ -55,7 +55,6 @@ const WAITING_FOR_HEADINGS: Readonly<Record<string, number>> = {
   "family/10": 14, "family/13": 180, "family/13.1": 48, "family/13A": 580, "family/14A": 1, "family/15": 35, "family/17A": 32,
   "family/17C": 56, "family/17E": 108, "family/17F": 3, "family/22A": 12, "family/23": 2, "family/35.1": 156, "family/36": 12,
   "family/8": 50, "family/8A": 18,
-  "small-claims/11.2A": 38, "small-claims/15A": 4, "small-claims/15B": 19, "small-claims/20M": 30, "small-claims/20P": 30,
 };
 
 /** A position written any way but the owner's (16 Dec 2026): "(row 2 of 5)", "(1 of 3)", a bare "tick box". As test:form-maps check 8 reads sections. */

@@ -17,6 +17,7 @@
 import { partyName, type Party } from "../../parties/parties";
 import type { FormMapDefinition } from "../formMap";
 import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { juratSections, withSections } from "./boxSections";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 
 const DEPONENT = "who swears or affirms the affidavit (the plaintiff/creditor or their representative): their full name and the municipality and province they live in";
@@ -26,6 +27,40 @@ const SUMS = "the sums owing: the debt, the pre-judgment interest (the sum, rate
 
 const claimNumber = claimNumberBox();
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
+
+/**
+ * Each box's section, where the PDF tells boxes apart only by a number in their names (site owner, 18 Dec 2026, C1: "give
+ * vague ones their section"; maps/boxSections.ts): the words printed by the box on its page of the official PDF.
+ * test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "Date (day and month) - failed payment": "proposed terms of payment in the Defence (Form 9A)",
+  "Year (yy) - failed payment": "proposed terms of payment in the Defence (Form 9A)",
+  "Date (day and month) - failed payment 2": "terms of payment order",
+  "Year (yy) - failed payment 2": "terms of payment order",
+  "Date (day and month) - failed payment 3": "order for periodic payment",
+  "Year (yy) - failed payment 3": "order for periodic payment",
+  "sum (0.00)": "PRE-JUDGMENT INTEREST",
+  "sum (0.00) 2": "POST-JUDGMENT INTEREST",
+  "percentage": "PRE-JUDGMENT INTEREST",
+  "percentage 2": "POST-JUDGMENT INTEREST",
+  "Start Date (day and month)": "PRE-JUDGMENT INTEREST",
+  "Start Date (day and month) 2": "POST-JUDGMENT INTEREST",
+  "Year (yy) - Start date": "PRE-JUDGMENT INTEREST",
+  "Year (yy) - Start date 2": "POST-JUDGMENT INTEREST",
+  "End date (day and month)": "PRE-JUDGMENT INTEREST",
+  "End date (day and month) 2": "POST-JUDGMENT INTEREST",
+  "Year (yy) - End date": "PRE-JUDGMENT INTEREST",
+  "Year (yy) - End date 2": "POST-JUDGMENT INTEREST",
+  "number of days": "PRE-JUDGMENT INTEREST",
+  "number of days 2": "POST-JUDGMENT INTEREST",
+  ...juratSections({
+    inPerson: ["City, town, etc", "Name of city, town, etc", "County, Regional Municipality, etc", "Name of County, Regional Municipality, etc", "Date Sworn/Affirmed", "Signature of Commissioner (or as may be)", "Signature of Deponent"],
+    sameTown: ["Deponent’s name", "City, town, etc 2", "Name of city, town, etc 2", "County, Regional Municipality, etc 2", "Name of County, Regional Municipality, etc 2", "Date Sworn/Affirmed 2", "Signature of Commissioner (or as may be) 2", "Signature of Deponent 2"],
+    notSameTown: ["Deponent’s name 2", "City, town, etc 3", "Name of city, town, etc 3", "County, Regional Municipality, etc 3", "Name of County, Regional Municipality, etc 3", "Date Sworn/Affirmed 3", "Signature of Commissioner (or as may be) 3", "Signature of Deponent 3"],
+    beforeMe: ["City, town, etc 4", "Name of city, town, etc 4", "County, Regional Municipality, etc 4", "Name of County, Regional Municipality, etc 4"],
+  }),
+};
 
 export const FORM_20M: FormMapDefinition = {
   id: "small-claims/20M",
@@ -38,7 +73,7 @@ export const FORM_20M: FormMapDefinition = {
     sha256: "3ea5ab828aac6053499ee66c9a78cb67762b392e4670149a9539f4ec67aea1b1",
     fetched: "2026-12-11",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     // ---- Page 1: the court and the parties
     ...each(["Claim Number, page 1", "Claim Number, page 2", "Claim Number, page 3"], claimNumber),
     "Name of Small Claims Court": courtOfficeNameBox(FORM_BOX_WHY.courtOfficeNotHeld),
@@ -82,5 +117,5 @@ export const FORM_20M: FormMapDefinition = {
       "Signature of Commissioner (or as may be) 2", "Signature of Deponent 2",
       "Signature of Commissioner (or as may be) 3", "Signature of Deponent 3",
     ], blank(FORM_BOX_WHY.signedByHand)),
-  },
+  }),
 };
