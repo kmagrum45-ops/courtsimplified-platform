@@ -371,6 +371,17 @@ const PAGE_8: readonly string[] = [
 const SECTIONS: Readonly<Record<string, string>> = {
   "Date sworn/affirmed": "Form 13: Financial Statement (Support Claims)",
   "Date Sworn/Affirmed": "Sworn/Affirmed before me at",
+  // Schedule A: each line's printed income source.
+  "Annual Amount (0.00) 1": "Net partnership income",
+  "Annual Amount (0.00) 2": "Net rental income",
+  "Annual Amount (0.00) 3": "Total amount of dividends received from taxable Canadian corporations",
+  "Annual Amount (0.00) 4": "Total capital gains less capital losses",
+  "Annual Amount (0.00) 5": "Registered retirement savings plan withdrawals",
+  "Annual Amount (0.00) 6": "Income from a Registered Retirement Income Fund or Annuity",
+  "Annual Amount (0.00) 7": "Any other income",
+  // Schedule A, paragraphs 6 and 7.
+  "Time period (e.g. week, month, year)": "6. My spouse/partner earns",
+  "Time period (e.g. week, month, year) 2": "7. My spouse/partner or other adult residing in the home contributes about",
 };
 
 export const FAMILY_FORM_13: FormMapDefinition = {

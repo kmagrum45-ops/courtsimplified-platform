@@ -145,6 +145,44 @@ const FAMILY_35_1_TABLE_COLUMNS: readonly (readonly [string, number])[] = [
 ];
 const FAMILY_35_1_DOUBLED = "Children in this case - Children in this case - My relationship to the child (specify if parent, grandparent, family friend, etc.) - child 2";
 
+/** Family 13, Part 2: the expense category each "Subtotal" box closes, in the PDF's box order (pages 3 and 4). */
+const FAMILY_13_SUBTOTALS: readonly string[] = [
+  "Automatic Deductions", "Housing", "Transportation", "Health", "Utilities", "Household Expenses", "Childcare Costs", "Personal", "Other expenses",
+];
+
+/**
+ * Family 13, Parts 3 (assets) and 4 (debts): each kind prints three lines, and the PDF numbers the value, amount and
+ * payment boxes straight through all the kinds ("Value or Amount (0.00) 1" to "18"). Each is shown with its kind, by the
+ * words the PDF prints or names it by, and its line. The PDF names the value boxes of Interest in Business, Money Owed to
+ * You and Other Assets "Cash Surrender Value"; the column they sit in prints "Value or Amount", which is shown.
+ */
+function throughKinds(count: number, box: (n: number) => string, shown: string, kinds: readonly string[]): Record<string, LabelCorrection> {
+  return Object.fromEntries(kinds.flatMap((kind, k) =>
+    Array.from({ length: count }, (_, i) => [box(k * count + i + 1), { pdf: box(k * count + i + 1), shown: `${shown} - ${kind} (line ${i + 1} of ${count})` }])));
+}
+const FAMILY_13_DEBTS = ["Mortgages, Lines of Credits, Loans", "Outstanding Credit Card Balances", "Unpaid Support Amounts", "Other Debts"];
+const FAMILY_13_ASSET_AND_DEBT_LINES: Record<string, LabelCorrection> = {
+  ...throughKinds(3, (n) => `Value or Amount (0.00) ${n}`, "Value or Amount (0.00)", ["Real Estate", "Cars, Boats, Vehicles", "Other Possessions of Value", "Investments", "Bank Accounts", "Savings Plans"]),
+  ...throughKinds(3, (n) => `Cash Surrender Value (0.00) ${n}`, "Cash Surrender Value (0.00)", ["Life Insurance"]),
+  ...throughKinds(3, (n) => `Cash Surrender Value (0.00) ${n + 3}`, "Value or Amount (0.00)", ["Interest in Business", "Money Owed to You", "Other Assets"]),
+  ...throughKinds(3, (n) => `Account Number ${n}`, "Account Number", ["Bank Accounts", "Savings Plans"]),
+  ...lines(3, (n) => `Address and Nature of Ownership ${n}`, "Address and Nature of Ownership - Real Estate"),
+  ...lines(3, (n) => `Year and Make - Cars, Boats, Vehicles ${n}`, "Year and Make - Cars, Boats, Vehicles"),
+  ...lines(3, (n) => `Address - Other Possessions ${n}`, "Address - Other Possessions"),
+  ...lines(3, (n) => `Investments: Type – Issuer – Due Date – Number of Shares ${n}`, "Investments: Type – Issuer – Due Date – Number of Shares"),
+  ...lines(3, (n) => `Name and Address of Institution - Bank Accounts ${n}`, "Name and Address of Institution - Bank Accounts"),
+  ...lines(3, (n) => `Type and Issuer - Savings Plans ${n}`, "Type and Issuer - Savings Plans"),
+  ...lines(3, (n) => `Life Insurance: Type – Beneficiary – Face Amount ${n}`, "Life Insurance: Type – Beneficiary – Face Amount"),
+  ...lines(3, (n) => `Name and Address of Business ${n}`, "Name and Address of Business"),
+  ...lines(3, (n) => `Name and Address of Debtors ${n}`, "Name and Address of Debtors"),
+  ...lines(3, (n) => `Other Assets ${n}`, "Other Assets"),
+  ...Object.assign({}, ...FAMILY_13_DEBTS.map((debt) => lines(3, (n) => `Creditor (name and address) - ${debt} ${n}`, `Creditor (name and address) - ${debt}`))),
+  ...throughKinds(3, (n) => `Full amount now owing (0.00) ${n}`, "Full amount now owing (0.00)", FAMILY_13_DEBTS),
+  ...throughKinds(3, (n) => `Monthly Payments (0.00) ${n}`, "Monthly Payments (0.00)", FAMILY_13_DEBTS),
+  ...throughKinds(3, (n) => `Yes ${n}`, "Are Payments Being Made? Yes", FAMILY_13_DEBTS),
+  ...throughKinds(3, (n) => `No ${n}`, "Are Payments Being Made? No", FAMILY_13_DEBTS),
+};
+
 export const LABEL_CORRECTIONS: Readonly<Record<string, Readonly<Record<string, LabelCorrection>>>> = {
   "small-claims/7A": {
     "Start date for accruing prejudgement interest": { pdf: "Start date for accruing prejudgement interest", shown: "Start date for accruing prejudgment interest" },
@@ -248,6 +286,22 @@ export const LABEL_CORRECTIONS: Readonly<Record<string, Readonly<Record<string, 
   },
   "family/13": {
     "List doucments provided": { pdf: "List doucments provided", shown: "List documents provided" },
+    // 14. Other Benefits: a table of four lines.
+    ...lines(4, (n) => `Item ${n}`, "Other Benefits - Item"),
+    ...lines(4, (n) => `Details ${n}`, "Other Benefits - Details"),
+    ...lines(4, (n) => (n === 4 ? "Yearly Market Value 4" : `Yearly Market Value ${n} [0.00]`), "Other Benefits - Yearly Market Value"),
+    // Part 2: each expense category's subtotal, named in the PDF only by its number.
+    ...Object.fromEntries(FAMILY_13_SUBTOTALS.map((category, index) => {
+      const box = index === 7 ? "Subtotal 8" : `Subtotal ${index + 1} [0.00]`;
+      return [box, { pdf: box, shown: `Subtotal - ${category}` }];
+    })),
+    // Parts 3 and 4: each kind of asset or debt prints three lines.
+    ...FAMILY_13_ASSET_AND_DEBT_LINES,
+    // Schedule B: a table of ten lines.
+    ...lines(10, (n) => `Child’s Name ${n}`, "Child’s Name"),
+    ...lines(10, (n) => `Expense ${n}`, "Expense"),
+    ...lines(10, (n) => `Amount (0.00)/year ${n}`, "Amount (0.00)/year"),
+    ...lines(10, (n) => `Available Tax Credits or Deductions (0.00) ${n}`, "Available Tax Credits or Deductions (0.00)"),
   },
   "family/13.1": {
     // Two tables printed row by row: non-cash benefits (4 lines) and special or extraordinary expenses (10 lines).
