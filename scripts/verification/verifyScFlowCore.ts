@@ -518,6 +518,11 @@ check("14 the case page draws them", /heldExtraLines\(file\)/.test(readFileSync(
   const page = readFileSync(path.join(ROOT, "app/_components/PartiesStep.tsx"), "utf8");
   check("15 the Parties step reads no other case", !/\.from\(\s*["']cases["']\s*\)/.test(page) && !/ownDetailsOfCases|withOwnCarried/.test(page));
   check("15 the Parties step offers the account's email with Yes / No and the account note", /accountEmailToOffer\(/.test(page) && /FROM_YOUR_ACCOUNT/.test(page) && /parties-account-yes/.test(page) && /parties-account-no/.test(page));
+  // Round of 18 Dec 2026, E1: "name boxes before the account-email question". The name boxes are drawn once the kind is
+  // known, so the offer waits for the kind, and the email box stays hidden while the offer waits (no box that flips).
+  check("15 the account's email is offered only once the person's kind is chosen, after their name boxes", /\{party\.you && party\.kind && emailOffer && own\.length === 0 \? \(/.test(page)
+    && page.indexOf("party.you && party.kind && emailOffer") > page.indexOf('party.kind === "person" ? (["firstName", "lastName"]')
+    && /if \(status === "ask" && party\.you && detail === "email" && emailOffer\) return null;/.test(page));
 }
 
 // 16. The Forms step's evidence list by the catalogue's conditions.

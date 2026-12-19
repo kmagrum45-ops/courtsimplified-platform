@@ -329,7 +329,9 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
             {/* Another name the party uses, for every party once its kind is known (B5: "Ruiz Landscaping" had nowhere to go). */}
             {party.kind ? box(party, "alsoKnownAs", true) : null}
             {(["street", "city", "province", "postalCode"] as PartyDetail[]).map((detail) => box(party, detail))}
-            {party.you && emailOffer && own.length === 0 ? (
+            {/* Once the kind is chosen, so the name boxes above come first (round of 18 Dec 2026, E1: "name boxes before the
+                account-email question"); the email box stays hidden while the offer waits (box, above). */}
+            {party.you && party.kind && emailOffer && own.length === 0 ? (
               <UseSuggestion key={ACCOUNT_OFFER_KEY} offer={{ key: ACCOUNT_OFFER_KEY, fact: null, recordedBy: "screen" }} testId="parties-account-yes" noTestId="parties-account-no" yesNoOnly what={`${LABELS.email}: ${emailOffer}`} note={FROM_YOUR_ACCOUNT}
                 onUse={() => give(party.id, "email", emailOffer)} onNo={() => save((current) => ({ ...current, declined: [...new Set([...current.declined, ACCOUNT_OFFER_KEY])] }))} />
             ) : null}

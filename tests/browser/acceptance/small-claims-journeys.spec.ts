@@ -424,6 +424,28 @@ async function provinceChangeOpens(page: Page, run: Run) {
   if (still) { await box.press("Tab").catch(() => {}); await page.waitForTimeout(600); }
 }
 
+/**
+ * (E1, round of 18 Dec 2026: "name boxes before the account-email question") In the person's own entry, the account's
+ * email is never offered above or without a place for their name: when the offer shows, a name box (or the name held)
+ * shows before it. Read before the script answers "a person or a company?", where T1 showed the offer and no name box.
+ */
+async function nameBeforeAccountEmail(page: Page, run: Run) {
+  const you = page.locator("[data-testid=parties-party][data-party=you]").first();
+  if (!(await you.isVisible().catch(() => false))) {
+    run.cannot(`T${run.journey.id}-p1`, "Page 1: questions", "(E1) your name boxes come before the account-email question", "page 1 showed no entry of the person's own");
+    return;
+  }
+  const order = await you.evaluate((entry) => {
+    const offer = entry.querySelector("[data-testid=parties-account-yes]");
+    const name = entry.querySelector('input[data-testid="parties-input-firstName"], input[data-testid="parties-input-lastName"], input[data-testid="parties-input-companyName"], input[data-testid="parties-input-fullName"], [data-testid=parties-detail-held][data-detail=firstName], [data-testid=parties-detail-held][data-detail=lastName], [data-testid=parties-detail-held][data-detail=companyName]');
+    return { offer: Boolean(offer), name: Boolean(name), nameFirst: Boolean(offer && name && (name.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING)) };
+  }).catch(() => null);
+  run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(E1) your name boxes come before the account-email question", !order ? [cannotRun("the person's own entry could not be read")]
+    : !order.offer ? []
+    : !order.name ? ["the account's email is offered while the entry shows no name box"]
+    : order.nameFirst ? [] : ["the account's email is offered above the name boxes"]);
+}
+
 /** The person's own boxes, filled with made-up values where a screen asks them (rule (k)); only a story that says so. */
 async function fillOwnDetails(page: Page, run: Run) {
   // The name boxes show only once "a person or a company?" is answered (Chrome on #580: story 8's own name was typed, the
@@ -627,6 +649,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   run.add(`T${journey.id}-p1`, "Page 1", "reached", []);
   run.seen.readSeconds = Math.round((Date.now() - readStarted) / 1000);
   await run.screen("Page 1: questions", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
+  if (journey.id === "T1" || journey.id === "T2") await nameBeforeAccountEmail(page, run);
   if (journey.answers?.ownDetails) await fillOwnDetails(page, run);
   // (E3, owner's round of 18 Dec 2026) T2's business name, typed on the Parties step as the owner did in Chrome ("Ruiz
   // Landscaping"); the (E3) row reads it on page 2, the case page and the Case file. A box that cannot be typed is a failure.
