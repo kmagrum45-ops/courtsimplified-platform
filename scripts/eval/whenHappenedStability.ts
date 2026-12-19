@@ -55,7 +55,7 @@ function journeys(): Journey[] {
   }).filter((entry): entry is Journey => typeof entry?.id === "string" && typeof entry?.story === "string");
 }
 
-type Run = { run: number; shown: string | null; iso: string | null; precision: string | null; raw: string | null; rejected: string | null; start: string | null; startFrom: string | null; events: string[]; error?: string };
+type Run = { run: number; shown: string | null; iso: string | null; precision: string | null; raw: string | null; rejected: string | null; start: string | null; startFrom: string | null; events: string[]; given?: string[]; error?: string };
 
 const ID = "11111111-1111-4111-8111-111111111111";
 
@@ -97,6 +97,8 @@ async function readOnce(journey: Journey, run: number): Promise<Run> {
       start: held ? lastDayOf(held.iso, held.precision) : null,
       startFrom: heldValue ? `${heldValue} | "${slot?.source?.kind === "story" ? slot.source.quote : ""}"` : null,
       events: events.map((event) => `${event.date}${event.claimBasis ? " [basis]" : ""} ${event.label} | "${event.quote}"`),
+      // What the reading itself returned, before page 2's checks keep or drop each one (to tell "never given" from "dropped").
+      given: (Array.isArray(result.understanding.events) ? result.understanding.events : []).map((event) => { const e = (event ?? {}) as Record<string, unknown>; return `${String(e.date)} ${String(e.label)} | "${String(e.quote)}"`; }),
     };
   } catch (error) {
     return { run, shown: null, iso: null, precision: null, raw: null, rejected: null, start: null, startFrom: null, events: [], error: (error as Error).message.slice(0, 200) };
@@ -144,7 +146,8 @@ async function main() {
     const eventLines = (expected?.eventDays ?? []).map((day) => {
       const given = list.filter((one) => one.events.some((event) => event.startsWith(day))).length;
       if (given < list.length) failed++;
-      return `- An event on ${day} (every run must give it): ${given} of ${list.length} runs${given < list.length ? " -- LEFT OUT" : ""}`;
+      const missing = list.filter((one) => !one.events.some((event) => event.startsWith(day))).map((one) => { const raw = (one.given ?? []).filter((event) => event.startsWith(day)); return `run ${one.run}: ${raw.length ? `given but dropped by the checks: ${raw.join(" / ")}` : "never given"}`; });
+      return `- An event on ${day} (every run must give it): ${given} of ${list.length} runs${given < list.length ? ` -- LEFT OUT (${missing.join("; ")})` : ""}`;
     });
     lines.push(`## ${journey.id} (the claim is based on ${expected?.day ?? "?"})`, "", `- The reading's own "When it happened": ${[...counts].map(([iso, count]) => `${iso} x${count}`).join(", ")} (later than ${expected?.latest} or none: ${readLater.length})`, `- HELD (what the deadline counts from): ${[...heldCounts].map(([value, count]) => `${value} x${count}`).join(", ")}`, `- Runs HOLDING a day later than ${expected?.latest}, or none: ${later.length}`, ...eventLines, "", "| Run | Reading's own (kept) | Read | Held (last day it can mean) | Rejected | Model's value and quote |", "|---|---|---|---|---|---|");
     for (const one of list) lines.push(`| ${one.run} | ${one.shown ?? "none"} | ${one.iso ?? "-"} | ${one.start ?? "-"}${one.startFrom ? ` (${one.startFrom.replace(/\|/g, "/")})` : ""} | ${one.rejected ?? ""} | ${(one.raw ?? one.error ?? "").replace(/\|/g, "/")} |`);

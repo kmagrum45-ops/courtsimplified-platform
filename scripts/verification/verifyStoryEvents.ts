@@ -161,6 +161,10 @@ check("7. the reading asks for a day given to do something by (a payment deadlin
 // T1's deadline was an event in 3 of the first 5 live runs after #894: one sentence gives the letter and the deadline, and the
 // reading folded them into one. The instruction says a sentence can give two events and that such a day is never left out.
 check("7. the reading is told one sentence can give two events, and never to leave out or fold in such a day", /One sentence can give two events/.test(eventsLine) && /Never leave such a day out/.test(eventsLine) && /never fold it into/.test(eventsLine));
+// The first fix asked for "the words that write that day": a quote of "by September 30" shares no word with a label like
+// "Demand letter deadline passed" and checkedEvents drops it (3 of 10 in CI 50552242614). The quote is the whole sentence.
+check("7. the deadline's quote is its whole sentence, so its label shares the sentence's words", /its "quote" is the whole sentence that gives that day/.test(eventsLine) && !/the words that write that day/.test(eventsLine));
+check("7. a deadline quoted by its day alone is dropped (why the whole sentence is asked for)", checkedEvents([{ date: "2026-09-30", label: "Demand letter deadline passed without payment", quote: "by September 30" }], T1).length === 0 && checkedEvents([{ date: "2026-09-30", label: "Demand letter deadline passed without payment", quote: "I sent him a demand letter on September 20 asking for $4,500 by September 30 and he never paid" }], T1).length === 1);
 const deadline = checkedEvents([{ date: "2026-09-30", label: "Deadline in the demand letter passed, not paid", quote: "asking for $4,500 by September 30 and he never paid" }], T1);
 check("7. T1's September 30 payment deadline, returned with the story's words, is kept", deadline.length === 1 && deadline[0].date === "2026-09-30", JSON.stringify(deadline));
 const page = read("app/builder/page.tsx");
