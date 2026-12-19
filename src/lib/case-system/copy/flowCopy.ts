@@ -246,7 +246,7 @@ export const OWN_CLAIM_PARTY_HEADING = "The person or company your own claim is 
 
 /**
  * A date the record holds, said in the first person in the affidavit outline when the story gave no sentence for it and
- * its label speaks to the person (copy/factLabels.ts: "Day you got the papers"). A2, owner's round of 18 Dec 2026: "first
+ * its label in copy/factLabels.ts speaks to the person (the served date's label). A2, owner's round of 18 Dec 2026: "first
  * person throughout". Only the facts whose label is in the second person: the others' labels are kept.
  */
 export const AFFIDAVIT_SAYS = { servedDate: "I got the papers." } as const;
