@@ -10,7 +10,7 @@
  */
 import { useEffect } from "react";
 import { openCaseFromAddress } from "../../../src/lib/case-system/openCase";
-import { pageOneHref, pageTwoHref } from "../../../src/lib/case-system/flow/pageAddress";
+import { changeQuestionOf, pageOneHref, pageTwoHref } from "../../../src/lib/case-system/flow/pageAddress";
 import { OPENING_YOUR_CASE } from "../../../src/lib/case-system/copy/flowCopy";
 
 export function SmallClaimsFlow() {
@@ -19,7 +19,9 @@ export function SmallClaimsFlow() {
     const open = openCaseFromAddress(address.searchParams);
     const at = { caseId: open.caseId ?? null, flowId: open.intake ?? null };
     const step = address.searchParams.get("step");
-    window.location.replace(step === "review" || step === "forms" ? pageTwoHref(at) : pageOneHref(at));
+    // The case page's "Change" for a party (?change=otherParty) lands on that party's box, never the top of page 1 (owner, round
+    // of 18 Dec 2026, E2).
+    window.location.replace(step === "review" || step === "forms" ? pageTwoHref(at) : pageOneHref(at, changeQuestionOf(address.searchParams.get("change"))));
   }, []);
   return <div data-testid="sc-flow-moving" role="status" className="mx-auto max-w-3xl px-6 py-6 text-sm text-[#4d675f]">{OPENING_YOUR_CASE}</div>;
 }

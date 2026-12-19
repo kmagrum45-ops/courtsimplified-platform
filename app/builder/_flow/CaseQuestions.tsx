@@ -76,6 +76,9 @@ function choiceQuestion(field: string): boolean {
   return field === KIND_QUESTION || bank?.answerType === "yes-no" || (bank?.answerType === "choice" && Boolean(bank.choices?.length));
 }
 
+/** How long page 1 waits for the box an address names to be drawn before it goes to the questions' heading instead. */
+const LAND_WAIT_MS = 5_000;
+
 export function CaseQuestions() {
   const { record, recovery } = useFlowRecord();
   const view = useIntakeReviewView();
@@ -89,9 +92,30 @@ export function CaseQuestions() {
   // When the questions open under the story, the page goes to them and their heading takes the focus (site owner, 26 Nov
   // 2026, change 6: a person on a phone or with a screen reader starts where the next thing begins, never below it).
   const headingRef = useRef<HTMLHeadingElement>(null);
+  // An address naming one box (#q-<question>: page 2's "Change" and "Add it", the case page's "Change" for a party) lands on
+  // that box once it is drawn, never the heading above it (owner, round of 18 Dec 2026, E2: T1's "Change" on "Their address"
+  // jumped to the top of page 1). The browser's own jump comes before the boxes are drawn, and the heading took it over.
   useEffect(() => {
-    headingRef.current?.scrollIntoView({ block: "start" });
-    headingRef.current?.focus({ preventScroll: true });
+    const toHeading = () => {
+      headingRef.current?.scrollIntoView({ block: "start" });
+      headingRef.current?.focus({ preventScroll: true });
+    };
+    const anchor = window.location.hash.slice(1);
+    if (!anchor) { toHeading(); return; }
+    const startedAt = Date.now();
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const land = () => {
+      const box = document.getElementById(anchor);
+      if (box) {
+        box.scrollIntoView({ block: "start" });
+        box.querySelector<HTMLElement>("input, textarea, select")?.focus({ preventScroll: true });
+        return;
+      }
+      if (Date.now() - startedAt < LAND_WAIT_MS) timer = setTimeout(land, 100);
+      else toHeading();
+    };
+    land();
+    return () => { if (timer) clearTimeout(timer); };
   }, []);
 
   // What the story states, held once read (never asked below) and marked as the story's until the person confirms it on

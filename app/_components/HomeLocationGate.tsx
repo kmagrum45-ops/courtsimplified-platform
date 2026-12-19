@@ -53,6 +53,7 @@ import SafetyCheckUnavailable from "../builder/_components/SafetyCheckUnavailabl
 import { IMMEDIATE_DANGER_MESSAGE } from "../../src/lib/content-library/crisisMessages";
 import { loadNoticeStatus, noticeOutstandingNow, useNoticeOutstanding } from "./noticeStatus";
 import { notSwitchedOff } from "../../src/lib/case-system/policy/switches";
+import { questionAnchor } from "@/src/lib/case-system/flow/pageAddress";
 
 /** The longest the person waits for the AI reading before the questions open from the story (item 2; usually 40 to 50 s, READING_PROGRESS; the note's "up to a minute and a half" is this limit). */
 const READING_LIMIT_MS = 90_000;
@@ -652,7 +653,8 @@ function HomeLocationGateContent() {
             <label className="block"><span className="font-semibold text-[#16302b]">{PROVINCE_LABEL}</span><span id="home-province-hint" className="block text-xs text-[#4d675f]">{PROVINCE_HINT}</span><select aria-label={PROVINCE_LABEL} aria-describedby="home-province-hint" value={province} onChange={() => {}} className="mt-2 w-full rounded-2xl border border-[#d8e6df] bg-[#f3f8f5] px-4 py-3 text-[#16302b]"><option value="Ontario">{PROVINCE_ONLY}</option></select></label>
             <label className="block"><span className="font-semibold text-[#16302b]">City or municipality</span><span id="home-city-hint" className="block text-xs text-[#4d675f]">{CITY_HINT}</span><input ref={cityRef} aria-label="City or municipality" aria-describedby="home-city-hint" value={city} onChange={(event) => { requestRef.current.cancel(); setChecking(false); setCity(event.target.value); }} className="mt-2 w-full rounded-2xl border border-[#d8e6df] px-4 py-3" placeholder="City or municipality" /></label>
           </div>
-          <label className="mt-5 block"><span className="font-semibold text-[#16302b]">{STORY_LABEL}</span><StoryGuidance id="home-story-guidance" length={facts.length} /><textarea aria-label={STORY_LABEL} aria-describedby="home-story-guidance" value={facts} onChange={(event) => { requestRef.current.cancel(); setChecking(false); setFacts(event.target.value); setSuggestion(null); }} className="mt-2 min-h-32 w-full rounded-2xl border border-[#d8e6df] px-4 py-3" /></label>
+          {/* #q-story: the box page 2's "Add it" opens for a fact the story gives (pageAddress.ts questionOfFormFact). */}
+          <label id={questionAnchor("story")} className="mt-5 block"><span className="font-semibold text-[#16302b]">{STORY_LABEL}</span><StoryGuidance id="home-story-guidance" length={facts.length} /><textarea aria-label={STORY_LABEL} aria-describedby="home-story-guidance" value={facts} onChange={(event) => { requestRef.current.cancel(); setChecking(false); setFacts(event.target.value); setSuggestion(null); }} className="mt-2 min-h-32 w-full rounded-2xl border border-[#d8e6df] px-4 py-3" /></label>
 
           {safetyHalt ? <SafetyHalt testId="home-safety-halt" message={safetyHalt} /> : null}
           {/* The check could not run twice: the 911 line and the support lines, prominently, before anything else; the next

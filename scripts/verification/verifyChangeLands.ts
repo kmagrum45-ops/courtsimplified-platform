@@ -1,0 +1,81 @@
+/**
+ * A "CHANGE" OR "ADD IT" LINK TO PAGE 1 LANDS ON THE BOX IT NAMES (site owner, round of 18 Dec 2026, E2: "'Change' on
+ * 'Their address' opens in place (T1 jumped to the top of page 1)"), checked without a browser.
+ *
+ * What it checks:
+ *   1. pageAddress.ts: the case page's ?change= for a party names a page-1 box (changeQuestionOf: otherParty → the other
+ *      party's own entry, parties → the Parties step; any other fact → none), and the other party's address ends in its
+ *      anchor (#q-other-party).
+ *   2. Every box a link can name is drawn: the Parties step (#q-parties), each question (#q-<question>), the story
+ *      (#q-story, which "Add it" named with no box to land on), and the first other party's entry (#q-other-party).
+ *   3. Every link to page 1 is built by pageOneHref, with no question or with one these boxes answer
+ *      (questionOfFormFact, changeQuestionOf, or a question id constant such as KIND_QUESTION): none writes its own
+ *      "#q-" address.
+ *   4. Page 2's Change beside the other party's name and beside "Their address" lands on the other party's entry.
+ *   5. The redirect from the builder to page 1 (SmallClaimsFlow.tsx) keeps the ?change= box.
+ *   6. Page 1 goes to the box the address names, waiting for it to be drawn, and to its questions' heading only when the
+ *      address names none or the box never comes.
+ * What failure it exists to catch: a Change that opens page 1 at the top or at the questions' heading, because the
+ * browser's own jump came before the boxes were drawn and the heading took over, or because the redirect dropped
+ * ?change= (T1, the owner's Chrome test of 18 Dec 2026).
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { OTHER_PARTY_QUESTION, changeQuestionOf, pageOneHref, questionAnchor } from "../../src/lib/case-system/flow/pageAddress";
+
+let failures = 0;
+const check = (name: string, ok: boolean, detail = "") => {
+  console.log(`${ok ? "PASS" : "FAIL"} ${name}${!ok && detail ? `\n     ${detail}` : ""}`);
+  if (!ok) failures += 1;
+};
+const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8");
+
+// 1. The addresses.
+check("1. ?change=otherParty names the other party's entry", changeQuestionOf("otherParty") === OTHER_PARTY_QUESTION);
+check("1. ?change=parties names the Parties step", changeQuestionOf("parties") === "parties");
+check("1. any other ?change= names no box (page 1 opens as it does)", changeQuestionOf("amount") === undefined && changeQuestionOf(null) === undefined && changeQuestionOf(undefined) === undefined);
+check("1. the other party's address ends in its anchor", pageOneHref({ caseId: "c", flowId: null }, OTHER_PARTY_QUESTION).endsWith(`#${questionAnchor(OTHER_PARTY_QUESTION)}`));
+
+// 2. The boxes.
+const questions = read("app/builder/_flow/CaseQuestions.tsx");
+const home = read("app/_components/HomeLocationGate.tsx");
+const parties = read("app/_components/PartiesStep.tsx");
+check("2. the Parties step is drawn as #q-parties", /id="q-parties"/.test(questions) && questionAnchor("parties") === "q-parties");
+check("2. each question is drawn with its anchor", (questions.match(/id=\{questionAnchor\(field\)\}/g) ?? []).length >= 2);
+check("2. the story box is drawn as #q-story", /id=\{questionAnchor\("story"\)\}/.test(home));
+check("2. the first other party's entry is drawn as #q-other-party", /questionAnchor\(OTHER_PARTY_QUESTION\)/.test(parties) && /findIndex\(\(other\) => !other\.you\)/.test(parties));
+
+// 3. Every link to page 1.
+const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+  const full = path.join(dir, entry.name);
+  return entry.isDirectory() ? (entry.name === "node_modules" || entry.name.startsWith(".") ? [] : walk(full)) : /\.tsx?$/.test(entry.name) ? [full] : [];
+});
+const files = [...walk("app"), ...walk(path.join("src", "lib"))];
+const ownAnchors: string[] = [];
+const badQuestions: string[] = [];
+for (const file of files) {
+  const source = fs.readFileSync(file, "utf8");
+  if (/["'`]\/\?path=small-claims[^"'`]*#q-/.test(source) || /href=["'`]#q-/.test(source)) ownAnchors.push(file);
+  for (const call of source.matchAll(/pageOneHref\(at(?:,\s*([^)]*\)?))?\)/g)) {
+    const question = (call[1] ?? "").trim();
+    if (question && !/^questionOfFormFact\(/.test(question) && !/^[A-Z_]+_QUESTION$/.test(question) && !/^changeQuestionOf\(/.test(question)) badQuestions.push(`${file}: ${call[0]}`);
+  }
+}
+check("3. no link writes its own #q- address", ownAnchors.length === 0, ownAnchors.join(" | "));
+check("3. every page-1 link names no box, or one questionOfFormFact, changeQuestionOf or a question id constant (KIND_QUESTION, OTHER_PARTY_QUESTION) gives", badQuestions.length === 0, badQuestions.join(" | "));
+
+// 4. Page 2's Change for the other party.
+const together = read("app/builder/_flow/CaseTogether.tsx");
+check("4. page 2's Change beside the other party's name lands on their entry", /data-testid="flow-review-change-otherParty" href=\{otherPartyHref\}/.test(together));
+check("4. page 2's Change beside \"Their address\" lands on their entry", /href: otherPartyHref, testId: "flow-review-change-their-address"/.test(together) && /const otherPartyHref = pageOneHref\(at, OTHER_PARTY_QUESTION\)/.test(together));
+
+// 5. The redirect.
+const flow = read("app/builder/_flow/SmallClaimsFlow.tsx");
+check("5. the builder's redirect to page 1 keeps the ?change= box", /pageOneHref\(at, changeQuestionOf\(address\.searchParams\.get\("change"\)\)\)/.test(flow));
+
+// 6. Where page 1 goes on opening.
+check("6. page 1 reads the address's box and waits for it to be drawn", /window\.location\.hash/.test(questions) && /document\.getElementById\(anchor\)/.test(questions) && /LAND_WAIT_MS/.test(questions));
+check("6. page 1 goes to its heading only with no box named, or once the box never came", /if \(!anchor\) \{ toHeading\(\); return; \}/.test(questions) && /else toHeading\(\);/.test(questions));
+
+if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
+console.log("\nEvery Change and Add it link to page 1 lands on the box it names.");

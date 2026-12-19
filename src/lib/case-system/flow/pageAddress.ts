@@ -14,6 +14,23 @@ const which = ({ caseId, flowId }: CaseAddress): string => (caseId ? `caseId=${e
 /** The anchor of one question on page 1 (its element's id). */
 export const questionAnchor = (questionId: string): string => `q-${questionId.replace(/[^A-Za-z0-9_-]/g, "-")}`;
 
+/**
+ * The other party's own entry in page 1's Parties step (PartiesStep.tsx), where their name and address are changed: the
+ * place "Change" beside their name or "Their address" opens (owner, round of 18 Dec 2026, E2: T1's Change jumped to the
+ * top of page 1).
+ */
+export const OTHER_PARTY_QUESTION = "other-party";
+
+/**
+ * The page-1 box the case page's `?change=<fact>` names, for a party (CaseFilePanel.tsx): the other party's entry, or the
+ * Parties step. Any other fact has no box of its own here, and page 1 opens as it does.
+ */
+export function changeQuestionOf(change: string | null | undefined): string | undefined {
+  if (change === "otherParty") return OTHER_PARTY_QUESTION;
+  if (change === "parties") return "parties";
+  return undefined;
+}
+
 /** Page 1 of this case; with a question id, that question. */
 export function pageOneHref(at: CaseAddress, questionId?: string): string {
   const id = which(at);

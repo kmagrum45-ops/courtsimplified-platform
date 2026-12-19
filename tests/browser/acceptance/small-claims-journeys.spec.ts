@@ -38,7 +38,7 @@ import { autoAnswerSituation, HOME_NOTICE_BY_SPEC, startAnswersOf } from "../har
 import { recordInitialUnknowns, tickIfAsked } from "../harness/intakeReview";
 import { chooseOffers } from "../harness/offers";
 import { factsAskedTwice, factsOfAsk, recordAsks } from "../harness/askOnce";
-import { JOURNEY_ROWS, PAGE_TWO } from "./journeyRows";
+import { CHANGE_ADDRESS, JOURNEY_ROWS, PAGE_TWO } from "./journeyRows";
 import { cannotRun, doesNotApplyTo, isRow, rowsNeverRun, unplannedRows, type StoryOf } from "./rowLedger";
 import { deadlineProblems, type DeadlineMarks, answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, keyFor, kindShownAs, NOT_SURE, offeredValue, carriedFromCaseProblems, OWN_TEST_DETAILS, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
 import { feeLinesProblems } from "./agreement";
@@ -1295,6 +1295,23 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     const why = "the next-step page did not come back after the reload";
     run.cannot(`T${id}-reload`, "Next step after a reload", "(i) kept", why);
     run.cannot(`T${id}-reload`, "Next step after a reload", "(h) checklist kept after a reload", why);
+  }
+  // (E2, owner's round of 18 Dec 2026: "'Change' on 'Their address' opens in place (T1 jumped to the top of page 1)") Change on
+  // page 2's "Their address" lands on the other party's own entry on page 1, on screen. Last, as it leaves page 2.
+  if (v2) {
+    await page.goto(overviewUrl);
+    const change = page.getByTestId("flow-review-change-their-address").first();
+    if (!(await change.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false))) {
+      run.cannot(`T${id}-e2`, "Page 1 after Change on Their address", "(E2) Change on \"Their address\" lands on the other party's entry", "page 2 shows no held \"Their address\" with Change, so it cannot be pressed");
+    } else {
+      await press(run, change);
+      const entry = page.locator("#q-other-party");
+      const came = await run.waited(entry.waitFor({ state: "visible", timeout: 90_000 }), "page 1 never showed the other party's entry after Change on \"Their address\"");
+      await page.waitForTimeout(2_000);
+      const box = came ? await entry.evaluate((node) => { const r = node.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), height: window.innerHeight, scrolled: Math.round(window.scrollY) }; }).catch(() => null) : null;
+      const landed = await run.screen(CHANGE_ADDRESS);
+      run.add(landed.step, "Page 1 after Change on Their address", "(E2) Change on \"Their address\" lands on the other party's entry", !box ? [cannotRun("the other party's entry could not be measured")] : box.top < box.height && box.bottom > 0 ? [] : [`the other party's entry is off screen (its top at ${box.top} px of ${box.height}; page scrolled ${box.scrolled} px)`]);
+    }
   }
 }
 
