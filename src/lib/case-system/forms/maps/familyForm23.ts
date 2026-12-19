@@ -24,6 +24,7 @@ import { blank, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { familyPartyBlock } from "./familyPartyBlock";
 import { ownNameAddressPhoneBox } from "./signerBoxes";
+import { withSections } from "./boxSections";
 
 const COURT_OFFICE = "the Family court office the case is filed at (its name and address, as on the application)";
 const FILE_NUMBER = "the court file number on the application";
@@ -38,6 +39,16 @@ const court = blank(FORM_BOX_WHY.courtOfficeFromApplication, COURT_OFFICE);
 const applicants = (ctx: FormContext) => ctx.plaintiffs;
 const respondents = (ctx: FormContext) => ctx.defendants;
 
+/**
+ * Each box's section, where the PDF tells boxes apart only by a number in their names (site owner, 18 Dec 2026, C1: "give
+ * vague ones their section"; maps/boxSections.ts): the words printed by the box on its page of the official PDF.
+ * test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "Address:  street & number, municipality, postal code 1": "TO: (full legal name of witness)",
+  "Address:  street & number, municipality, postal code 2": "YOU MUST: (1) come to",
+};
+
 export const FAMILY_FORM_23: FormMapDefinition = {
   id: "family/23",
   court: "family",
@@ -49,7 +60,7 @@ export const FAMILY_FORM_23: FormMapDefinition = {
     sha256: "84857a2a41654fd92a4028cfa7c4746119e9010ecdc216d233ba3087eb81181f",
     fetched: "2026-12-12",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     ...each(["Court File Number, page 1", "Court File Number, page 2"], fileNumber),
     ...each(["Name of court", "Court office address"], court),
 
@@ -83,5 +94,5 @@ export const FAMILY_FORM_23: FormMapDefinition = {
     "Give the date of every document that the witness must bring and give enough of a description to identify each document or thing that the witness must bring": blank(FORM_BOX_WHY.fillByHand, DOCUMENTS),
     "Name, address, telephone number, and email address (if any) of the person to contact for more information about this summons": ownNameAddressPhoneBox,
     "Name, address, telephone number, and email address (if any) of the lawyer or party acting in person who will be attending the hearing": ownNameAddressPhoneBox,
-  },
+  }),
 };

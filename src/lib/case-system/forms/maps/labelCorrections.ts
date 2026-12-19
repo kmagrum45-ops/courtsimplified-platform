@@ -130,6 +130,13 @@ export const LABEL_CORRECTIONS: Readonly<Record<string, Readonly<Record<string, 
     "List doucments provided": { pdf: "List doucments provided", shown: "List documents provided" },
   },
   "family/13.1": {
+    // Two tables printed row by row: non-cash benefits (4 lines) and special or extraordinary expenses (10 lines).
+    ...lines(4, (n) => `Other non-cash benefits - Details ${n}`, "Other non-cash benefits - Details"),
+    ...lines(4, (n) => `Other non-cash benefits - Yearly Market Value ${n}`, "Other non-cash benefits - Yearly Market Value"),
+    ...lines(10, (n) => `Child's Name ${n}`, "Child's Name"),
+    ...lines(10, (n) => `Expense ${n}`, "Expense"),
+    ...lines(10, (n) => `amount per year ${n}`, "amount per year"),
+    ...lines(10, (n) => `Available Tax Credits or Deductions ${n}`, "Available Tax Credits or Deductions"),
     "I am an Indian within the meaning of the Indian Act Canada and I have chosen not to file income tax returnsfor the past three years. I am attaching the following proof of income for the last three years": { pdf: "I am an Indian within the meaning of the Indian Act Canada and I have chosen not to file income tax returnsfor the past three years. I am attaching the following proof of income for the last three years", shown: "I am an Indian within the meaning of the Indian Act Canada and I have chosen not to file income tax returns for the past three years. I am attaching the following proof of income for the last three years" },
   },
   "family/8A": {
@@ -160,6 +167,14 @@ export const LABEL_CORRECTIONS: Readonly<Record<string, Readonly<Record<string, 
     "Name of Justice (case managment judge)": { pdf: "Name of Justice (case managment judge)", shown: "Name of Justice (case management judge)" },
   },
   "family/15": {
+    // The three-year income table, and the seven terms to change (a. to g.), printed line by line.
+    ...lines(3, (n) => `Year ${n}`, "Year"),
+    ...lines(3, (n) => `Requesting party’s income (0.00) ${n}`, "Requesting party’s income (0.00)"),
+    ...lines(3, (n) => `Requesting party’s income source ${n}`, "Requesting party’s income source"),
+    ...lines(3, (n) => `Responding party’s income (0.00) ${n}`, "Responding party’s income (0.00)"),
+    ...lines(3, (n) => `Responding party’s income source ${n}`, "Responding party’s income source"),
+    ...lines(7, (n) => `Current term ${n}`, "Current term"),
+    ...lines(7, (n) => `Requested change ${n}`, "Requested change"),
     "Responndent(s) Lawyer - name": { pdf: "Responndent(s) Lawyer - name", shown: "Respondent(s) Lawyer - name" },
     "Responndent(s) Lawyer - address": { pdf: "Responndent(s) Lawyer - address", shown: "Respondent(s) Lawyer - address" },
     "Responndent(s) Lawyer - phone & fax": { pdf: "Responndent(s) Lawyer - phone & fax", shown: "Respondent(s) Lawyer - phone & fax" },

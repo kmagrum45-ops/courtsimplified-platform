@@ -25,6 +25,7 @@ import { blank, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { familyPartyBlock } from "./familyPartyBlock";
 import { marriedTick, ownNameBox, partyBlank } from "./signerBoxes";
+import { withSections } from "./boxSections";
 
 const COURT_OFFICE = "the Family court office the case is filed at (its name and address, as on the application)";
 const FILE_NUMBER = "the court file number on the application";
@@ -43,6 +44,60 @@ const court = blank(FORM_BOX_WHY.courtOfficeFromApplication, COURT_OFFICE);
 const applicants = (ctx: FormContext) => ctx.plaintiffs;
 const respondents = (ctx: FormContext) => ctx.defendants;
 
+/**
+ * Each box's section, where the PDF tells boxes apart only by a number in their names (site owner, 18 Dec 2026, C1: "give
+ * vague ones their section"; maps/boxSections.ts): the words printed by the box on its page of the official PDF.
+ * test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "decision-making responsibility": "What are the issues in this case that HAVE been settled",
+  "spousal support": "What are the issues in this case that HAVE been settled",
+  "possession of home": "What are the issues in this case that HAVE been settled",
+  "parenting time": "What are the issues in this case that HAVE been settled",
+  "child support": "What are the issues in this case that HAVE been settled",
+  "ownership of property": "What are the issues in this case that HAVE been settled",
+  "restraining order": "What are the issues in this case that HAVE been settled",
+  "equalization of net family property": "What are the issues in this case that HAVE been settled",
+  "other (Specify)": "What are the issues in this case that HAVE been settled",
+  "contact": "What are the issues in this case that HAVE been settled",
+  "decision-making responsibility 2": "6. What are the issues in this case that have NOT yet been settled",
+  "spousal support 2": "6. What are the issues in this case that have NOT yet been settled",
+  "possession of home 2": "6. What are the issues in this case that have NOT yet been settled",
+  "parenting time 2": "6. What are the issues in this case that have NOT yet been settled",
+  "child support 2": "6. What are the issues in this case that have NOT yet been settled",
+  "ownership of property 2": "6. What are the issues in this case that have NOT yet been settled",
+  "restraining order 2": "6. What are the issues in this case that have NOT yet been settled",
+  "equalization of net family property 2": "6. What are the issues in this case that have NOT yet been settled",
+  "other (Specify) 2": "6. What are the issues in this case that have NOT yet been settled",
+  "contact_2": "6. What are the issues in this case that have NOT yet been settled",
+  "No": "8. Have you explored any ways to settle the issues that are still in dispute in this case?",
+  "Yes (Give details)": "8. Have you explored any ways to settle the issues that are still in dispute in this case?",
+  "Give details": "8. Have you explored any ways to settle the issues that are still in dispute in this case?",
+  "No 2": "9. Have any of the issues that have been settled been turned into a court order or a written agreement?",
+  "Yes": "9. Have any of the issues that have been settled been turned into a court order or a written agreement?",
+  "No 3": "10. Have the parents attended a family law or parenting education session?",
+  "Explain 2": "10. Have the parents attended a family law or parenting education session?",
+  "Yes (Give details) 2": "10. Have the parents attended a family law or parenting education session?",
+  "Give details 2": "10. Have the parents attended a family law or parenting education session?",
+  "No 4": "13. Do you want the court to make a temporary or final order at the case conference about any of these issues?",
+  "Yes (Give details) 3": "13. Do you want the court to make a temporary or final order at the case conference about any of these issues?",
+  "Give details 3": "13. Do you want the court to make a temporary or final order at the case conference about any of these issues?",
+  "No 5": "16. (a) Is a parenting assessment needed?",
+  "No 6": "(b) Does a child or a parent under 18 years of age need legal representation from the Office of the Children’s Lawyer?",
+  "Yes 2": "17. If automatic orders were issued under rule 8.0.1, have the parties complied with all the orders?",
+  "No 7": "18. Does any party need an order for the disclosure of documents, the questioning of witnesses, a property valuation or any other matter in this case?",
+  "Yes (Give details) 4": "18. Does any party need an order for the disclosure of documents, the questioning of witnesses, a property valuation or any other matter in this case?",
+  "Give details 4": "18. Does any party need an order for the disclosure of documents, the questioning of witnesses, a property valuation or any other matter in this case?",
+  "No 8": "19. Are any other procedural orders needed?",
+  "Yes (Give details) 5": "19. Are any other procedural orders needed?",
+  "Give details 5": "19. Are any other procedural orders needed?",
+  "Yes 3": "20. Have all the persons who should be parties in this case been added as parties?",
+  "No 9": "21. Are there issues that may require expert evidence or a report?",
+  "No 10": "22. Are there any other issues that should be reviewed at the case conference?",
+  "Yes (Give details) 6": "22. Are there any other issues that should be reviewed at the case conference?",
+  "Give details 6": "22. Are there any other issues that should be reviewed at the case conference?",
+};
+
 export const FAMILY_FORM_17A: FormMapDefinition = {
   id: "family/17A",
   court: "family",
@@ -54,7 +109,7 @@ export const FAMILY_FORM_17A: FormMapDefinition = {
     sha256: "ba6ffecd7067d033c15417b8363e400849ee43d8a0b822f16b6a8c1ba5efa9de",
     fetched: "2026-12-12",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     // ---- The parties (filled from the record): one box for each side, one for its lawyer
     ...familyPartyBlock({
       party: "Applicant(s) — Full legal name & address for service — street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)",
@@ -217,5 +272,5 @@ export const FAMILY_FORM_17A: FormMapDefinition = {
       "Provide details: type of expert evidence; whether the parties will be retaining a joint expert; who the expert will be; who will be paying the expert; how long it will take to obtain a report, etc",
       "Give details 6",
     ], blank(FORM_BOX_WHY.fillByHand, ANSWERS)),
-  },
+  }),
 };

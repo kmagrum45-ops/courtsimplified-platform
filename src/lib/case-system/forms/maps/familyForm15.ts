@@ -31,6 +31,7 @@ import { blank, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { familySideBoxes, municipalityAndProvince } from "../familyPartyBoxes";
 import { otherSideNamesBox, ownNameBox, partyBlank, you } from "./signerBoxes";
+import { withSections } from "./boxSections";
 
 const COURT_OFFICE = "the Family court office the case is filed at (its name and address, as on the order or the application)";
 const FILE_NUMBER = "the court file number of the case";
@@ -230,6 +231,20 @@ const CHECKLIST: readonly string[] = [
   "A Financial Statement Form 13 if you or the other party is asking to change any child support or spousal support",
 ];
 
+/**
+ * Each box's section, where the PDF tells boxes apart only by a number in their names (site owner, 18 Dec 2026, C1: "give
+ * vague ones their section"; maps/boxSections.ts): the words printed by the box on its page of the official PDF.
+ * test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "Yes 1": "12. Are you and the responding party following the current order/agreement?",
+  "No 1": "12. Are you and the responding party following the current order/agreement?",
+  "Yes 2": "14. Is support owed under the current order/agreement?",
+  "No 2": "14. Is support owed under the current order/agreement?",
+  "Yes 3": "b. Did the responding party do anything to make it difficult for you to know if support should change?",
+  "No 3": "b. Did the responding party do anything to make it difficult for you to know if support should change?",
+};
+
 export const FAMILY_FORM_15: FormMapDefinition = {
   id: "family/15",
   court: "family",
@@ -241,7 +256,7 @@ export const FAMILY_FORM_15: FormMapDefinition = {
     sha256: "f9f987e040e2b5e0330a3a346044d7ff5d48c8af051c488a84eb49937908cf0d",
     fetched: "2026-12-12",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     // ---- The parties (filled from the record): a box for each detail of each side, and of its lawyer
     ...familySideBoxes({
       name: "Applicant(s) - full legal name", address: "Applicant(s) - address", phone: "Applicant(s) - phone & fax", email: "Applicant(s) - email",
@@ -300,5 +315,5 @@ export const FAMILY_FORM_15: FormMapDefinition = {
     ...each(SWEARING_BOXES, blank(FORM_BOX_WHY.writtenOnTheDay)),
     ...each(SWEARING_SIGNATURES, blank(FORM_BOX_WHY.signedByHand)),
     ...each(CHECKLIST, checklist),
-  },
+  }),
 };

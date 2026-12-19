@@ -22,6 +22,7 @@ import { blank, each } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { familyPartyBlock } from "./familyPartyBlock";
 import { ownNameBox, sideTick, signerBlank } from "./signerBoxes";
+import { withSections } from "./boxSections";
 
 const COURT_OFFICE = "the Family court office the case is filed at (its name and address, as on the application)";
 const FILE_NUMBER = "the court file number on the application";
@@ -37,6 +38,17 @@ const court = blank(FORM_BOX_WHY.courtOfficeFromApplication, COURT_OFFICE);
 const applicants = (ctx: FormContext) => ctx.plaintiffs;
 const respondents = (ctx: FormContext) => ctx.defendants;
 
+/**
+ * Each box's section, where the PDF tells boxes apart only by a number in their names (site owner, 18 Dec 2026, C1: "give
+ * vague ones their section"; maps/boxSections.ts): the words printed by the box on its page of the official PDF.
+ * test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "Date 1": "3. The scheduled date and time for this",
+  "Date 2": "being adjourned on consent to",
+  "Date 3": "going ahead for a contested adjournment to",
+};
+
 export const FAMILY_FORM_17F: FormMapDefinition = {
   id: "family/17F",
   court: "family",
@@ -48,7 +60,7 @@ export const FAMILY_FORM_17F: FormMapDefinition = {
     sha256: "6f587da9f53aaaa54f1a2de8d9e2e6373bdf6407f774681d086999da00d019a7",
     fetched: "2026-12-12",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     ...each(["Court File Number, page 1", "Court File Number, page 2"], fileNumber),
     ...each(["Name of court", "Court office address"], court),
 
@@ -97,5 +109,5 @@ export const FAMILY_FORM_17F: FormMapDefinition = {
     // ---- Who signs
     "Date of signature": blank(FORM_BOX_WHY.writtenOnTheDay),
     "Lawyer’s or party’s signature": blank(FORM_BOX_WHY.signedByHand),
-  },
+  }),
 };
