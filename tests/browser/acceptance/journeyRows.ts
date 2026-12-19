@@ -49,6 +49,7 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: "any screen", anyScreen: true, rule: "(phone) nothing cut off", doesNotApply: { to: "desktop runs", why: "the phone rule is read at phone size only", when: (story) => !story.facts?.phone } },
   { screen: "Page 1: questions", rule: "(E3) the business name typed on the Parties step", doesNotApply: onlyFor(["T2"], "the owner typed a business name in T2's Chrome test only") },
   { screen: "Page 1: questions", rule: "(E1) your name boxes come before the account-email question", doesNotApply: onlyFor(["T1", "T2"], "the owner's E1 finding is on T1, read before the script answers \"a person or a company?\"; T2 is read the same way") },
+  { screen: "Page 1: questions", rule: "(E1) the defendant's kind shows as \"A person (from your story)\" with Change", doesNotApply: onlyFor(["T1"], "the owner's finding is T1's Defendant 1, Jordan Pell, a person named in the story") },
   { screen: "Page 1: questions", rule: "(E1) Change on your province opens its box with the cursor in it", doesNotApply: onlyFor(["T1", "T2"], "the owner's E1 finding is on T1 and T2, whose province is held from the home page") },
   { screen: "A press on the page", rule: "(press) every press goes through" },
   { screen: "A wait on the page", rule: "(wait) every wait ends in what it waited for" },

@@ -163,7 +163,9 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   // A detail typed here is the person's own: saved, no longer read from the start (heldElsewhere).
   const give = (id: string, detail: PartyDetail, value: string) => update(id, (party) => ({ ...party, details: { ...party.details, [detail]: value.trim() }, unsure: party.unsure.filter((item) => item !== detail), heldElsewhere: party.heldElsewhere?.filter((item) => item !== detail) }));
   const unsure = (id: string, detail: PartyDetail) => update(id, (party) => ({ ...party, unsure: [...new Set([...party.unsure, detail])] }));
-  const setKind = (id: string, kind: PartyKind) => update(id, (party) => ({ ...party, kind }));
+  // The person's own choice clears where the kind came from; the story's (the reading's kind filled in) keeps it, so the
+  // kind shows as "From your story" with Change (round of 18 Dec 2026, E1).
+  const setKind = (id: string, kind: PartyKind, fromStory = false) => update(id, (party) => ({ ...party, kind, kindFrom: fromStory ? "story" : undefined }));
   // The account's email, offered once to the person's own entry (round 0.2), Yes or No only: Yes saves it as typed here, No
   // is kept in `declined` so it is never offered again. Never beside a suggestion from the story ("never mixed with story
   // values"): it waits until the person's own entry has none left (the PR #723 review).
@@ -196,9 +198,12 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
     // Small Claims only (everywhere review of #715: it also ran in Civil, which comes with item F).
     if (court !== "small-claims" || !kindRead || !firstOther || firstOther.kind || familyCourt || kindFilled.current) return;
     kindFilled.current = true;
-    setKind(firstOther.id, kindRead.kind);
+    setKind(firstOther.id, kindRead.kind, true);
   };
-  const personOrCompanyFromStory = (party: Party) => Boolean(kindRead && firstOther && party.id === firstOther.id && party.kind === kindRead.kind && !kindAgain[party.id]);
+  const kindReadFor = (party: Party) => Boolean(kindRead && firstOther && party.id === firstOther.id && party.kind === kindRead.kind);
+  // The kind from the story: the reading's, or one a story offer brought with its Yes (Party.kindFrom; round of 18 Dec 2026, E1:
+  // T1's "Jordan Pell" set a person and the entry showed no kind and no Change).
+  const personOrCompanyFromStory = (party: Party) => Boolean(party.kind && (kindReadFor(party) || party.kindFrom === "story") && !kindAgain[party.id]);
 
   const box = (party: Party, detail: PartyDetail, optional = false) => {
     const key = `${party.id}:${detail}`;
@@ -314,7 +319,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
             {personOrCompanyFromStory(party) ? (
               <p className="flex flex-wrap gap-2 text-sm" data-testid="parties-kind-from-story">
                 <span className="font-semibold">{party.kind === "company" ? PARTY_KIND_WORDS.company : PARTY_KIND_WORDS.person}</span>
-                <span className="text-[#4f685f]">{storyInView ? FROM_YOUR_STORY.replace(/:$/, "") : notes.says(kindRead!.quote) ?? FROM_YOUR_STORY.replace(/:$/, "")}</span>
+                <span className="text-[#4f685f]">{storyInView || !kindReadFor(party) ? FROM_YOUR_STORY.replace(/:$/, "") : notes.says(kindRead!.quote) ?? FROM_YOUR_STORY.replace(/:$/, "")}</span>
                 <button type="button" data-testid="parties-kind-change" className="text-[#2f7d67] underline" onClick={() => setKindAgain((current) => ({ ...current, [party.id]: true }))}>Change</button>
               </p>
             ) : null}

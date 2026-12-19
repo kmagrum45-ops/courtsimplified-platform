@@ -36,6 +36,9 @@ export type Party = {
   you?: true;
   side: PartySide;
   kind?: PartyKind;
+  /** The kind came from the story (a story offer's Yes, or the reading's kind filled in), not chosen by the person: shown
+   *  as "A person" / "A company or business" with "From your story" and Change (round of 18 Dec 2026, E1). */
+  kindFrom?: "story";
   details: Partial<Record<PartyDetail, string>>;
   /** Details the person said "I'm not sure" about: never asked again. */
   unsure: PartyDetail[];
@@ -80,6 +83,7 @@ export function readParties(raw: unknown): PartiesRecord | null {
     if (party.side !== "yours" && party.side !== "other") return null;
     if (party.kind !== undefined && party.kind !== "person" && party.kind !== "company") return null;
     if (party.you !== undefined && party.you !== true) return null;
+    if (party.kindFrom !== undefined && party.kindFrom !== "story") return null;
     const details: Partial<Record<PartyDetail, string>> = {};
     for (const [key, value] of Object.entries(object(party.details))) {
       if (!isDetail(key) || typeof value !== "string" || value.length > MAX_DETAIL) return null;
@@ -87,7 +91,7 @@ export function readParties(raw: unknown): PartiesRecord | null {
     }
     const unsure = party.unsure === undefined ? [] : party.unsure;
     if (!Array.isArray(unsure) || !unsure.every(isDetail)) return null;
-    list.push({ id: party.id, ...(party.you === true ? { you: true as const } : {}), side: party.side, ...(party.kind ? { kind: party.kind as PartyKind } : {}), details, unsure: [...new Set(unsure as PartyDetail[])] });
+    list.push({ id: party.id, ...(party.you === true ? { you: true as const } : {}), side: party.side, ...(party.kind ? { kind: party.kind as PartyKind } : {}), ...(party.kind && party.kindFrom === "story" ? { kindFrom: "story" as const } : {}), details, unsure: [...new Set(unsure as PartyDetail[])] });
   }
   if (list.filter((party) => party.you).length > 1) return null;
   return { version: 1, list, declined: declined as string[] };
@@ -576,11 +580,13 @@ export function storyPartyOffers(story: string, record: PartiesRecord, named?: {
 /** Yes: the detail into the party it is for, or, a party not held yet, a new other party with it (the blank one reused). */
 export function withOfferAccepted(record: PartiesRecord, offer: PartyOffer, newId: () => string): PartiesRecord {
   const held = partyOfOffer(record, offer);
-  if (held) return { ...record, list: record.list.map((party) => (party.id === held.id ? { ...party, ...(offer.kind && !party.kind ? { kind: offer.kind } : {}), details: { ...party.details, [offer.detail]: offer.value } } : party)) };
+  // A kind the offer brings is from the story only when the offer is the story's (not the start's city or an answer).
+  const fromStory = !offer.from || offer.from === "story";
+  if (held) return { ...record, list: record.list.map((party) => (party.id === held.id ? { ...party, ...(offer.kind && !party.kind ? { kind: offer.kind, ...(fromStory ? { kindFrom: "story" as const } : {}) } : {}), details: { ...party.details, [offer.detail]: offer.value } } : party)) };
   const blankOther = record.list.find((party) => party.side === "other" && !partyName(party) && !Object.keys(party.details).length);
   // The kind already held on the blank party (person or company from the story, PartiesStep) is kept when the offer
   // carries none (everywhere review of #715, 9 Dec 2026: accepting the name offer lost it).
-  const added: Party = { id: blankOther?.id ?? newId(), side: "other", ...(offer.kind ? { kind: offer.kind } : blankOther?.kind ? { kind: blankOther.kind } : {}), details: { [offer.detail]: offer.value }, unsure: [] };
+  const added: Party = { id: blankOther?.id ?? newId(), side: "other", ...(offer.kind ? { kind: offer.kind, ...(fromStory ? { kindFrom: "story" as const } : {}) } : blankOther?.kind ? { kind: blankOther.kind, ...(blankOther.kindFrom ? { kindFrom: blankOther.kindFrom } : {}) } : {}), details: { [offer.detail]: offer.value }, unsure: [] };
   if (offer.detail !== "fullName" && offer.detail !== "companyName" && offer.detail !== "firstName" && offer.partyName) added.details[offer.kind === "company" ? "companyName" : "fullName"] = offer.partyName;
   return { ...record, list: blankOther ? record.list.map((party) => (party.id === blankOther.id ? added : party)) : [...record.list, added] };
 }
