@@ -11,7 +11,7 @@ Filled:
 - "form1[0].page1[0].body[0].#subform[2].pag2[0].#subform[1].con[0]": "TEST Dana Ruiz"
 
 Blank, by reason:
-- The claim number is not held in the case record yet. Fill it in by hand. (1): "form1[0].page1[0].body[0].sub[0].ClimeNumber[0].claimNumber[0]"
+- Missing: the claim number on the claim (added at: story) (1): "form1[0].page1[0].body[0].sub[0].ClimeNumber[0].claimNumber[0]"
 - The court office is not held in the case record yet. Fill it in by hand. (3): "form1[0].page1[0].body[0].sub[0].Address[0].smallClaims[0]", "form1[0].page1[0].body[0].sub[0].Address[0].address[0].address1[0]", "form1[0].page1[0].body[0].sub[0].Address[0].phoneNumber[0]"
 - Fill in by hand if it applies. (2): "form1[0].page1[0].body[0].#subform[2].#subform[3].motion1[0]", "form1[0].page1[0].body[0].#subform[2].#subform[3].nameOfsmallclaims[0]"
 - Fill in by hand. (3): "form1[0].page1[0].body[0].#subform[2].#subform[4].requestingParty[0]", "form1[0].page1[0].body[0].#subform[2].#subform[4].date[0].TextField1[0]", "form1[0].page1[0].body[0].#subform[2].#subform[4].date[0].year[0]"
