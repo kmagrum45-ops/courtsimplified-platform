@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-399 documented, 26 without a header.
+401 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -32,6 +32,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:amount-notes` | **The amount the user recorded is set against the court's money limits at**<br>the step where they start their claim -- correctly on each side of each limit, conditionally, and with its provisions. |
 | `npm run test:amount-one-owner` | **THE AMOUNT HOLDS TWO LABELLED VALUES, ONE OWNER (site owner's memory job, round 20, 7 Dec 2026; places list**<br>docs/status/places/fix-amount-one-owner.md). |
 | `npm run test:amount-one-reader` | **DOLLAR FIGURES HAVE ONE READER, AND NO NEW COPY OF IT (site owner's memory job, round 20, 7 Dec 2026; places list**<br>docs/status/places/fix-amount-one-reader.md). |
+| `npm run test:amount-paid-item` | **THE AMOUNT PAID NAMES THE KIND'S ITEM (site owner, round of 18 Dec 2026, E9: "'Amount paid' → 'Amount paid for the car'**<br>(the kind's own word for the item)"), checked without a browser on made-up case files. |
 | `npm run test:analysis-input-from-record` | **EVERY ROUTE BUILDS ITS ANALYSIS INPUT FROM THE RECORD PLUS THE FORM'S STATE, THE RECORD WINS (site owner, 14 Nov 2026,**<br>item 5 of the decisions on the batch report; batch report item D: the Small Claims form, Family and Civil built the analysis input from their own copies, and the hand-off, page.tsx handleComplete, merged nothing from the record). |
 | `npm run test:analysis-safety` | **No analysis runs without a safety-check result for the story, on every**<br>analyze route, and a failed check is recorded as failed -- never clear. |
 | `npm run test:analysis-time-budget` | **The next-step analysis finishes inside the time the page and the server allow.**<br>What it checks: research's limit plus the main reasoning call's limit (plus a margin for the rest) fit inside how long the page waits (ANALYSIS_TIMEOUT_MS), and the page stops waiting before every area's analysis route reaches its maxDuration; and the reasonin |

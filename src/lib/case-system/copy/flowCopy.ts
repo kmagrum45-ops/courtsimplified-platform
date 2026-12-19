@@ -57,6 +57,13 @@ export const FLOW_CONTINUE = "Continue";
 export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it", completionDate: "When the work was to be finished", responseFacts: "The facts you disagree with", claimAgainst: "The claim against you", contractPrice: "Contract price", amountPaid: "Amount paid", defenceFiledDate: "Day the defence was filed" } as const;
 /** The amount paid by who paid, read from its sentence (site owner, 9 Dec 2026, item 2 and the decision after it). A third
  *  party: "Paid by your insurer: $1,000"; a third party's payment is never the person's. */
+/**
+ * A kind's own word for its item, by kind id (round of 18 Dec 2026, E9: "'Amount paid' → 'Amount paid for the car' (the
+ * kind's own word for the item)"). Only the owner's own example; a kind with no word keeps "Amount paid".
+ */
+export const KIND_ITEM_WORDS: Readonly<Record<string, string>> = { "sc-claim-used-vehicle-private-sale": "the car" };
+/** The amount paid's plain label with the kind's item (flowAnswers.ts amountPaidLabel). */
+export const AMOUNT_PAID_FOR = (item: string) => `Amount paid for ${item}`;
 export const AMOUNT_PAID_BY = (who: string) => `Paid by ${who}`;
 /** The other side paid the person (story b0), and the person paid (story 26): site owner's decision of 9 Dec 2026, #715. */
 export const AMOUNT_PAID_TO_YOU = "Paid to you";

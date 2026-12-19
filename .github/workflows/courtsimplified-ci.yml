@@ -1227,6 +1227,8 @@ jobs:
         run: npm run test:change-lands
       - name: Change beside a held party detail opens its box with the cursor in it (E1)
         run: npm run test:held-detail-change
+      - name: The amount paid names the kind's item (E9)
+        run: npm run test:amount-paid-item
 
       - name: The acceptance rules on the results step of every Small Claims kind, both sides (no browser, no AI)
         run: npm run test:sc-results-every-kind
