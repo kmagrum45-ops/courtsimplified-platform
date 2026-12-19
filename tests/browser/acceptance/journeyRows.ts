@@ -112,7 +112,7 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: "Timeline", rule: "(C4) the Communication log entry is on the Timeline", doesNotApply: { to: "every story but T1", why: "T1 is the story that adds a log entry", when: (story) => story.facts?.flow !== "v2" || !story.facts?.addsLog } },
   { screen: "Timeline", rule: "(C4) \"What you have recorded\" is in date order", doesNotApply: { to: "every story but T1", why: "T1 is the story that adds a log entry", when: (story) => story.facts?.flow !== "v2" || !story.facts?.addsLog } },
   { screen: "Case file page", rule: "(D) one deadline on every page" },
-  { screen: "Case file page", rule: "(E7) the chosen court office's address is on the Case file", doesNotApply: onlyFor(["T1"], "T1 chooses where to file on page 1 (H2); the person sued chooses where the claim was filed once C3 lands, and T2 joins then") },
+  { screen: "Case file page", rule: "(E7) the chosen court office's address is on the Case file", doesNotApply: onlyFor(["T1", "T2"], "T1 chooses where to file on page 1 (H2) and T2 chooses where its claim was filed (C3); other stories may hold the office from the story") },
   { screen: "Case file page", rule: "(E3) the business name is on page 2, the case page and the Case file", doesNotApply: { to: "every story but T2 and the stories marked to type the person's own details", why: "no other story types a business name", when: (story) => story.id !== "T2" && !story.facts?.ownDetails } },
   { screen: "Next step after a reload", rule: "(i) kept" },
   { screen: "Next step after a reload", rule: "(h) checklist kept after a reload", doesNotApply: TWO_PAGES },
