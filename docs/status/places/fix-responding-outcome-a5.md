@@ -27,7 +27,8 @@ Asked:
 - `src/lib/case-system/caseFile/factRegistry.ts:98` `outcome` applies to the person responding in Small Claims only, so the
   person bringing the case is never asked it beside `wants`.
 - `src/lib/case-system/intake/questionBank.ts:489` sc-defendant-outcome's words: "What do you want to happen with the claim
-  against you? For example: the claim dismissed, to pay less, or time to pay." (the owner's examples). It asked about a
+  against you? For example: the claim dismissed, to pay only part of it, or time to pay (terms of payment)." (approved by
+  the owner on 19 Dec 2026, word for word). It asked about a
   claim of their own as well before; that is sc-defendant-counterclaim's.
 - `src/lib/case-system/caseFile/factsOfQuestion.ts:71` to `:75`: sc-defendant-outcome holds `outcome` only;
   sc-defendant-counterclaim holds `defendantsClaim` only.

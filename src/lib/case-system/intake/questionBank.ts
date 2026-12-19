@@ -484,9 +484,9 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     id: "sc-defendant-outcome",
     courtArea: "small-claims",
     appliesWhen: { field: "role", op: "equals", value: "responding" },
-    // What the person being sued wants to happen (site owner's round of 18 Dec 2026, A5: asked once on page 1, with the
-    // owner's own examples). A claim of their own is asked by its own question (sc-defendant-counterclaim), never here.
-    text: "What do you want to happen with the claim against you? For example: the claim dismissed, to pay less, or time to pay.",
+    // What the person being sued wants to happen (site owner's round of 18 Dec 2026, A5: asked once on page 1; the words
+    // approved by the owner on 19 Dec 2026). A claim of their own is asked by its own question (sc-defendant-counterclaim), never here.
+    text: "What do you want to happen with the claim against you? For example: the claim dismissed, to pay only part of it, or time to pay (terms of payment).",
     answerType: "short-text",
     capturesField: "defendantOutcomeText",
     allowUnknown: true,
