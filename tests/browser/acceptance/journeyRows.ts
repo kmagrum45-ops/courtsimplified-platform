@@ -6,6 +6,8 @@ import type { PlannedRow, StoryOf } from "./rowLedger";
 
 /** Page 2's screen name, as the spec records it. */
 export const PAGE_TWO = "Next step: Your case, together";
+/** Page 1, reached from page 2's Change beside "Their address" (E2). */
+export const CHANGE_ADDRESS = "Page 1 after Change on Their address";
 
 /**
  * EVERY ROW THE JOURNEYS SPEC ADDS, AND THE ONLY ONES LEFT OUT BY DESIGN (site owner, round of 18 Dec 2026: "a live-run row that cannot
@@ -63,6 +65,7 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: "Next step", rule: "reached" },
   { screen: "Next step", rule: "(m) quick" },
   { screen: PAGE_TWO, rule: "(3.5) the story fit settles", doesNotApply: TWO_PAGES },
+  { screen: CHANGE_ADDRESS, rule: "(E2) Change on \"Their address\" lands on the other party's entry", doesNotApply: TWO_PAGES },
   { screen: PAGE_TWO, rule: "(3.5) the story fit is made", doesNotApply: onlyFor(["B1"], "B1 is the story the owner chose to prove a fitted list on") },
   { screen: PAGE_TWO, rule: "(3.5) a failed story fit shows the full list", doesNotApply: { to: "every route but stop-and-review", why: "only that route forces the story fit to fail", when: (story) => story.facts?.flow !== "v2" || !STOP_ROUTE(story) } },
   { screen: PAGE_TWO, rule: "(B1) the point T1's story raises", doesNotApply: onlyFor(["T1"], "the owner's round of 18 Dec names T1's \"sold as is\"") },

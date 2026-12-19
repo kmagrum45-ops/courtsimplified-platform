@@ -76,6 +76,15 @@ function choiceQuestion(field: string): boolean {
   return field === KIND_QUESTION || bank?.answerType === "yes-no" || (bank?.answerType === "choice" && Boolean(bank.choices?.length));
 }
 
+/** How long page 1 waits for the box an address names to be drawn before it goes to the questions' heading instead. */
+const LAND_WAIT_MS = 5_000;
+/**
+ * How long the box stays in view after it is reached, while what is drawn above it settles. Branch runs 50448531629 and
+ * 50448533552: the box was reached, then the page grew above it and it ended 1,600 px below the screen. The person's own
+ * scroll, touch, click or key ends it at once.
+ */
+const SETTLE_MS = 8_000;
+
 export function CaseQuestions() {
   const { record, recovery } = useFlowRecord();
   const view = useIntakeReviewView();
@@ -89,9 +98,46 @@ export function CaseQuestions() {
   // When the questions open under the story, the page goes to them and their heading takes the focus (site owner, 26 Nov
   // 2026, change 6: a person on a phone or with a screen reader starts where the next thing begins, never below it).
   const headingRef = useRef<HTMLHeadingElement>(null);
+  // An address naming one box (#q-<question>: page 2's "Change" and "Add it", the case page's "Change" for a party) lands on
+  // that box once it is drawn, never the heading above it (owner, round of 18 Dec 2026, E2: T1's "Change" on "Their address"
+  // jumped to the top of page 1). The browser's own jump comes before the boxes are drawn, and the heading took it over.
   useEffect(() => {
-    headingRef.current?.scrollIntoView({ block: "start" });
-    headingRef.current?.focus({ preventScroll: true });
+    const toHeading = () => {
+      headingRef.current?.scrollIntoView({ block: "start" });
+      headingRef.current?.focus({ preventScroll: true });
+    };
+    const anchor = window.location.hash.slice(1);
+    if (!anchor) { toHeading(); return; }
+    const startedAt = Date.now();
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    // The person moving the page themselves ends the keeping in view.
+    let theirs = false;
+    const intents = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    const mine = () => { theirs = true; };
+    intents.forEach((name) => window.addEventListener(name, mine, { passive: true, once: true }));
+    const keep = (until: number) => {
+      if (theirs) return;
+      // Looked up again each time: the box can be drawn anew as the page fills in.
+      const box = document.getElementById(anchor);
+      if (box && Math.abs(box.getBoundingClientRect().top) > 48) box.scrollIntoView({ block: "start" });
+      if (Date.now() < until) timer = setTimeout(() => keep(until), 150);
+    };
+    const land = () => {
+      const box = document.getElementById(anchor);
+      if (box) {
+        box.scrollIntoView({ block: "start" });
+        box.querySelector<HTMLElement>("input, textarea, select")?.focus({ preventScroll: true });
+        timer = setTimeout(() => keep(Date.now() + SETTLE_MS), 150);
+        return;
+      }
+      if (Date.now() - startedAt < LAND_WAIT_MS) timer = setTimeout(land, 100);
+      else toHeading();
+    };
+    land();
+    return () => {
+      if (timer) clearTimeout(timer);
+      intents.forEach((name) => window.removeEventListener(name, mine));
+    };
   }, []);
 
   // What the story states, held once read (never asked below) and marked as the story's until the person confirms it on

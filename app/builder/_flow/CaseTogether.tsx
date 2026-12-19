@@ -44,7 +44,7 @@ import { storyFitOf } from "../../../src/lib/case-system/results/storyFit";
 import { reviewLines, type ReviewLine } from "../../../src/lib/case-system/flow/reviewLines";
 import { togetherBySentence } from "../../../src/lib/case-system/flow/oncePerScreen";
 import { extraAnswerId, type STATED_EXTRAS } from "../../../src/lib/case-system/flow/storyStated";
-import { pageOneHref, questionOfFormFact } from "../../../src/lib/case-system/flow/pageAddress";
+import { pageOneHref, questionOfFormFact, OTHER_PARTY_QUESTION } from "../../../src/lib/case-system/flow/pageAddress";
 import {
   BACK_TO_PAGE_ONE, EVIDENCE_GENERAL, FORM_SUMMARY, EVIDENCE_HEADING, LABELS_TOGETHER, NOT_KNOWN_YET, REVIEW_CHANGE, REVIEW_CHANGE_SAVE,
   STORY_CONFIRM_ASK, STORY_CONFIRM_YES, STORY_CONFIRMED, STORY_EVENTS_COPY, TOGETHER_HEADINGS, TOGETHER_INTRO, TOGETHER_NOT_CONFIRMED, TWO_READINGS_CHOOSE,
@@ -190,6 +190,8 @@ export function WhatWeHave({ courtPath }: { courtPath?: string } = {}) {
           // own line under the name (owner, 15 Dec 2026: one fact per line; OtherPartyAddressLine, the case page's line too).
           const addressQuote = addressSuggested.length ? notes.quote(addressSuggested[0].quote) : "";
           const partiesHref = pageOneHref(at, questionOfFormFact("parties", "otherParty"));
+          // The other party's name and address are changed in their own entry: Change lands there (owner, round of 18 Dec, E2).
+          const otherPartyHref = pageOneHref(at, OTHER_PARTY_QUESTION);
           return (
             <>
               {/* The person's own name and address first, as the Parties step holds them (round of 15 Dec 2026, E5: "shows both
@@ -205,9 +207,9 @@ export function WhatWeHave({ courtPath }: { courtPath?: string } = {}) {
                 <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{other.label}</dt>
                 {/* The name alone is marked (data-party-name): the element the cross-page check reads (owner, 15 Dec 2026). */}
                 <dd className="text-[#16302b]">{other.held ? <span data-fact="otherParty" data-party-name="">{other.words}</span> : suggested ? <OtherPartySuggestion offer={suggested} /> : other.described || NOT_KNOWN_YET}</dd>
-                <a data-testid="flow-review-change-otherParty" href={partiesHref} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</a>
+                <a data-testid="flow-review-change-otherParty" href={otherPartyHref} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</a>
               </div>
-              <OtherPartyAddressLine file={record} address={addressSuggested} quote={addressQuote} layout="review" change={{ href: partiesHref, testId: "flow-review-change-their-address" }} />
+              <OtherPartyAddressLine file={record} address={addressSuggested} quote={addressQuote} layout="review" change={{ href: otherPartyHref, testId: "flow-review-change-their-address" }} />
             </>
           );
         })() : null}

@@ -41,6 +41,7 @@ import { FROM_YOUR_ACCOUNT, OFFER_CHOICES } from "../../src/lib/case-system/copy
 import { factStatus } from "../../src/lib/case-system/caseFile/factStatus";
 import { boxView } from "../../src/lib/case-system/caseFile/boxView";
 import { storyPartyOffersOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
+import { OTHER_PARTY_QUESTION, questionAnchor } from "@/src/lib/case-system/flow/pageAddress";
 
 const LABELS: Record<PartyDetail, string> = PARTY_DETAIL_LABELS;
 /**
@@ -273,7 +274,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
       <h2 className="text-lg font-semibold text-[#16302b]">{heading}</h2>
       <p className="text-sm text-[#4d675f]">Each person or company is its own entry. Your details are kept in your case and written into the forms when you download them.</p>
       {sideNow ? null : <SideNeeded href={startQuestionHref(thisCase, court)} />}
-      {record.list.map((party) => {
+      {record.list.map((party, at) => {
         const asked = detailsToAsk(party);
         const own = offersFor(party);
         const number = record.list.filter((other) => other.side === party.side).indexOf(party) + 1;
@@ -281,7 +282,11 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
         const groupOpen = (group: OptionalGroup) => optionalOf(party, group).some((detail) => detailStatus(party, detail) === "known") || Boolean(showOptional[`${party.id}:${group}`]);
         const groups = (Object.keys(OPTIONAL_GROUPS) as OptionalGroup[]).filter((group) => optionalOf(party, group).length > 0);
         return (
-          <article key={party.id} data-testid="parties-party" data-party={party.you ? "you" : party.side} data-party-id={party.id} className="space-y-2 rounded-lg border border-[#e3ece7] p-3"
+          <article key={party.id} data-testid="parties-party" data-party={party.you ? "you" : party.side} data-party-id={party.id}
+            // The first other party's entry is the box "Change" beside their name or "Their address" opens (pageAddress.ts
+            // OTHER_PARTY_QUESTION; owner, round of 18 Dec 2026, E2).
+            id={!party.you && record.list.findIndex((other) => !other.you) === at ? questionAnchor(OTHER_PARTY_QUESTION) : undefined}
+            className="space-y-2 rounded-lg border border-[#e3ece7] p-3"
             // Entering another entry folds the one left: that redraw waits for the press too (afterPointer). Pressing Yes on the
             // other side's name moved the focus here at the press, the person's own entry folded at once, and the button
             // moved 244 px up under the pointer before its release, so the click never reached it (phone live run of #644,
