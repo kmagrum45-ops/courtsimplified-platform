@@ -75,6 +75,8 @@ check("5. the builder's redirect to page 1 keeps the ?change= box", /pageOneHref
 
 // 6. Where page 1 goes on opening.
 check("6. page 1 reads the address's box and waits for it to be drawn", /window\.location\.hash/.test(questions) && /document\.getElementById\(anchor\)/.test(questions) && /LAND_WAIT_MS/.test(questions));
+// Branch runs 50448531629 and 50448533552: the box was reached once, then the page grew above it and it ended off screen.
+check("6. page 1 keeps the box in view while the page settles, and the person's own scroll, touch, click or key ends that", /SETTLE_MS/.test(questions) && /const keep = /.test(questions) && /"wheel", "touchstart", "pointerdown", "keydown"/.test(questions) && /if \(theirs\) return;/.test(questions));
 check("6. page 1 goes to its heading only with no box named, or once the box never came", /if \(!anchor\) \{ toHeading\(\); return; \}/.test(questions) && /else toHeading\(\);/.test(questions));
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
