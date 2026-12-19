@@ -143,8 +143,23 @@ export function communicationWhen(entry: Pick<CommunicationEntry, "displayDate" 
  * file list it: its day, its time in the court's words, its headline ("Sent to Ms Tremblay by email") and the person's own
  * words, in the log's order (date, then time).
  */
-export function communicationTimeline(entries: readonly Pick<CommunicationEntry, "occurredOn" | "occurredAtTime" | "headline" | "summary">[]): TimelineEntry[] {
-  return entries.map((entry) => ({ date: entry.occurredOn, when: null, time: communicationTime(entry.occurredAtTime), title: entry.headline, detail: entry.summary, source: "timeline" as const }));
+export function communicationTimeline(entries: readonly (Pick<CommunicationEntry, "occurredOn" | "occurredAtTime" | "headline" | "summary"> & Partial<Pick<CommunicationEntry, "direction" | "method" | "otherParty">>)[]): TimelineEntry[] {
+  return entries.map((entry) => ({ date: entry.occurredOn, when: null, time: communicationTime(entry.occurredAtTime), title: entry.headline, detail: entry.summary, source: "timeline" as const, said: entry.direction && entry.method ? firstPersonLine({ direction: entry.direction, method: entry.method, otherParty: entry.otherParty ?? null, summary: entry.summary }) : null }));
+}
+
+/**
+ * A log entry in the person's own voice, for the affidavit outline (A2, owner's round of 18 Dec 2026: "first person
+ * throughout"; T2's "Received from TEST Grace Whitfield by email Grace emailed…" ran the headline into the summary): the
+ * headline's facts restated ("I received this from TEST Grace Whitfield by email"), then the person's own words after a
+ * colon. Assembled from the same fields as the headline (toEntry), so it says nothing the entry does not.
+ */
+export function firstPersonLine(entry: Pick<CommunicationRow, "direction" | "method" | "otherParty" | "summary">): string {
+  const party = entry.otherParty?.trim();
+  const sent = entry.direction === "sent";
+  const who = party ? ` ${sent ? "to" : "from"} ${party}` : "";
+  const line = `I ${sent ? "sent" : "received"} this${who} by ${methodLabel(entry.method).toLowerCase()}`;
+  const words = entry.summary?.trim();
+  return words ? `${line}: ${words}` : `${line}.`;
 }
 
 /** One row of a list of what the person recorded: a case event, a Communication log entry, or both when they are the same

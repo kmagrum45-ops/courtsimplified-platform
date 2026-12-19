@@ -185,7 +185,21 @@ export type TimelineEntry = {
   title: string;
   detail: string | null;
   source: "timeline" | "document";
+  /**
+   * What happened in the person's own words, in the first person, for the affidavit outline (A2, owner's round of 18 Dec
+   * 2026: "first person throughout"): a story event's sentence as the story wrote it, a log entry as "I received this from
+   * …", a date the story gave as its sentence. Absent: the outline uses the title and detail (affidavitStatement).
+   */
+  said?: string | null;
 };
+
+/** One statement of the affidavit outline: the person's own first-person words, else the title and detail, never run together. */
+export function affidavitStatement(entry: Pick<TimelineEntry, "title" | "detail" | "said">): string {
+  const said = entry.said?.replace(/\s+/g, " ").trim();
+  if (said) return /[.!?"”]$/.test(said) ? said : `${said}.`;
+  const detail = entry.detail?.trim();
+  return detail ? `${entry.title.trim()}: ${detail}` : entry.title.trim();
+}
 
 function formatEntryDate(entry: TimelineEntry): string {
   if (entry.shown) return entry.time ? `${entry.shown} at ${entry.time}` : entry.shown;
@@ -228,9 +242,7 @@ export function chronologyDraft(entries: TimelineEntry[], now: Date): CaseDraft 
  */
 export function affidavitOutlineDraft(entries: TimelineEntry[], now: Date): CaseDraft {
   const ordered = orderTimeline(entries);
-  const statements = ordered.map((entry, index) =>
-    `${index + 1}. ${formatEntryDate(entry)}: ${entry.title}${entry.detail ? ` ${entry.detail}` : ""}`,
-  );
+  const statements = ordered.map((entry, index) => `${index + 1}. ${formatEntryDate(entry)}: ${affidavitStatement(entry)}`);
   return draftShell(
     "Affidavit outline",
     "affidavit-outline",

@@ -22,7 +22,7 @@ import { FORM_BOX_WHY } from "../copy/formBoxCopy";
 import { partyLabelsOf } from "../parties/partyLabels";
 import { documentLine, documentName, evidenceLines, evidenceRecordOf, type EvidenceDocumentIn } from "../evidence/evidenceRecord";
 import { factLabel } from "../copy/factLabels";
-import { OWN_CLAIM_PARTY_HEADING } from "../copy/flowCopy";
+import { AFFIDAVIT_SAYS, OWN_CLAIM_PARTY_HEADING } from "../copy/flowCopy";
 import { storyNoteWithoutQuote } from "../flow/storyNotes";
 import { againstOf, ownClaimPartyOf } from "../forms/maps/form10A";
 import { otherPartyOf } from "../caseFile/otherParty";
@@ -137,7 +137,10 @@ export function recordDates(ctx: FormContext): TimelineEntry[] {
     // (round of 15 Dec 2026, A2).
     const quote = slot.source?.kind === "story" ? slot.source.quote.trim() : "";
     // A court day keeps the time written beside it (caseFile.ts slotTime; round of 10 Dec 2026, Part 1.2).
-    return [{ date: day, when, time: day ? slotTime(slot) : null, title: factLabel(fact, ctx.file), detail: quote ? `“${quote}”` : null, source: "timeline" as const }];
+    // The affidavit's first-person statement (A2, round of 18 Dec 2026): the story's own sentence, else the fact's own
+    // first-person words where its label speaks to the person ("Day you got the papers").
+    const said = quote || AFFIDAVIT_SAYS[fact as keyof typeof AFFIDAVIT_SAYS] || null;
+    return [{ date: day, when, time: day ? slotTime(slot) : null, title: factLabel(fact, ctx.file), detail: quote ? `“${quote}”` : null, source: "timeline" as const, said }];
   });
 }
 
@@ -322,19 +325,32 @@ export function draftEntries(ctx: FormContext, given: DraftGiven): TimelineEntry
 }
 
 /**
- * The affidavit outline: who the person is (from the parties), what happened (one statement per timeline entry, else their
- * own words), and the documents they refer to, each by its label, date and exhibit number (the one evidence record; A2).
+ * The entries the affidavit outline states: the Chronology's (draftEntries), less a date the record holds with no words of
+ * its own (no sentence of the story, no first-person words: a fact's label alone states nothing that happened). With
+ * none left, the outline says what happened in the person's own words (their reasons), as before.
+ */
+export function affidavitEntries(ctx: FormContext, given: DraftGiven): TimelineEntry[] {
+  const wordless = new Set(recordDates(ctx).filter((entry) => !entry.said && !entry.detail).map((entry) => entry.title));
+  return draftEntries(ctx, given).filter((entry) => entry.said || entry.detail || entry.source === "document" || !wordless.has(entry.title));
+}
+
+/**
+ * The affidavit outline: who the person is (from the parties), what happened (one statement per entry the Chronology lists,
+ * draftEntries: the confirmed events, the dated documents, the record's dates and the log, each in the first person where
+ * the person's own words are held: caseDrafts.ts affidavitStatement; A2, owner's round of 18 Dec 2026; else their own
+ * words), and the documents they refer to, each by its label, date and exhibit number (the one evidence record).
  */
 export function affidavitOutlineOfRecord(ctx: FormContext, given: DraftGiven): CaseDraft {
   const you = [...ctx.yours, ...ctx.others].find((party) => party.you);
-  const outline = affidavitOutlineDraft(given.timeline, given.now);
+  const entries = affidavitEntries(ctx, given);
+  const outline = affidavitOutlineDraft(entries, given.now);
   const about = you ? [partyName(you), addressLine(you)].filter(Boolean).join("\n") : "";
   const documents = evidenceRecordOf(ctx.file, given.documents).documents.map(documentLine).join("\n");
   return {
     ...outline,
     sections: outline.sections.map((part) => {
       if (part.heading === "About you") return { ...part, text: about };
-      if (part.heading === "What happened" && !given.timeline.length) return { ...part, text: reasonsText(ctx) || part.text };
+      if (part.heading === "What happened" && !entries.length) return { ...part, text: reasonsText(ctx) || part.text };
       if (part.heading === "Documents you refer to") return { ...part, text: documents };
       return part;
     }),

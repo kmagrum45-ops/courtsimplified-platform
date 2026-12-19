@@ -243,6 +243,13 @@ export const OWN_CLAIM_QUESTION = "Do you want to make a claim of your own in th
 /** Above the boxes for the someone else the own claim is against (Part 3.7, site owner 11 Dec 2026): they fill Form 10A's
  *  "Defendant by Defendant's Claim" boxes. None is required: a box left empty says to fill it in by hand. */
 export const OWN_CLAIM_PARTY_HEADING = "The person or company your own claim is against";
+
+/**
+ * A date the record holds, said in the first person in the affidavit outline when the story gave no sentence for it and
+ * its label speaks to the person (copy/factLabels.ts: "Day you got the papers"). A2, owner's round of 18 Dec 2026: "first
+ * person throughout". Only the facts whose label is in the second person: the others' labels are kept.
+ */
+export const AFFIDAVIT_SAYS = { servedDate: "I got the papers." } as const;
 /** The name the story gives for that party, offered with its kind, so Yes confirms both ("Stoneline Concrete Ltd. (a company or business)"). */
 export const OWN_CLAIM_PARTY_OFFER = (name: string, kind: string) => `${name} (${kind.charAt(0).toLowerCase()}${kind.slice(1)})`;
 export const OWN_CLAIM_PARTY_HINT = "These go in the \"Defendant by Defendant's Claim\" part of Form 10A. Leave out anything you don't know.";
