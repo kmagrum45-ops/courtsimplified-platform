@@ -65,6 +65,7 @@ import { conferenceDayIn } from "@/src/lib/case-system/caseFile/conferenceNotice
 import { documentLine, documentName, documentNameOf, evidenceDocumentOfRow, evidenceRecordOf } from "@/src/lib/case-system/evidence/evidenceRecord";
 import { otherPartyOf } from "@/src/lib/case-system/caseFile/otherParty";
 import { ownPartyLines } from "@/src/lib/case-system/caseFile/storyLines";
+import { heldOwnClaimPartyName } from "@/src/lib/case-system/parties/ownClaimParty";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { DOCUMENT_TYPES } from "@/src/lib/case-workspace/documentTypes";
 import { timelineStandingFor, todayInOntario } from "@/src/lib/content-library/nextStepPractical";
@@ -156,8 +157,11 @@ function suggestionFor(row: DocumentRow, text: string | null, names: readonly st
     amount: row.amount !== null ? null : found.amount,
     amountsSeen: row.amount !== null ? [] : found.amountsSeen,
     description: row.notes ? null : found.description,
+    // Kept in the description on Confirm (documentSuggestions.ts suggestedNotes), so offered only while there is none (D2).
+    time: row.notes ? null : found.time,
+    proofOfService: row.notes ? null : found.proofOfService,
   };
-  const any = suggestion.type || suggestion.date || suggestion.people.length || suggestion.amount || suggestion.amountsSeen.length > 1 || suggestion.description;
+  const any = suggestion.type || suggestion.date || suggestion.people.length || suggestion.amount || suggestion.amountsSeen.length > 1 || suggestion.description || suggestion.time || suggestion.proofOfService;
   return any ? suggestion : null;
 }
 
@@ -173,8 +177,11 @@ async function caseNamesFor(req: NextRequest, user: Awaited<ReturnType<typeof ge
     const full = await getAuthenticatedOwnedCase(req, user, caseId, { masterKeys: ["intakeCheckpoint", "intakeData"] });
     if (!full) return [];
     const file = caseFileOfMaster(full.master_result, full.court_path);
-    const own = ownPartyLines(file).find((line) => line.fact === "you:name")?.value.trim();
-    return [...(own ? [own] : []), ...otherPartyOf(file).names];
+    // The person's name and business name (C4 "TEST Ruiz Landscaping"), the other side's, and the party of the person's
+    // own claim (C4 and C6 "TEST Stoneline Concrete Ltd."): D2, round of 18 Dec 2026.
+    const lines = ownPartyLines(file);
+    const own = ["you:name", "you:alsoKnownAs"].map((fact) => lines.find((line) => line.fact === fact)?.value.trim() ?? "");
+    return [...own, ...otherPartyOf(file).names, heldOwnClaimPartyName(file) ?? ""].filter(Boolean);
   } catch {
     return [];
   }

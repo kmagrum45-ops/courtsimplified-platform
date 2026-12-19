@@ -32,7 +32,7 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { SUGGESTION_SCAN_CHARS, suggestFromText as suggestWith, suggestionsWanted } from "../../src/lib/case-workspace/documentSuggestions";
+import { SUGGESTION_SCAN_CHARS, SUGGESTION_WORDS, suggestFromText as suggestWith, suggestedNotes, suggestionsWanted } from "../../src/lib/case-workspace/documentSuggestions";
 import { findDates } from "../../src/lib/case-system/dates";
 import { amountNumber } from "../../src/lib/case-system/format/dollarFigures";
 import { formatRecordedAmount } from "../../src/lib/case-system/format/recordedAmount";
@@ -167,12 +167,39 @@ check(emails?.type?.id === "email-or-text-message" && emails.date?.start === "20
 // Both parties: the route passes the person's own name with the other party's.
 const both = suggestFromText("Demand letter\nTo: Jordan Pell. From: Alex Moreau.", { names: ["Alex Moreau", "Jordan Pell"] });
 check(both?.people.join("|") === "Alex Moreau|Jordan Pell", "both parties named in a document are suggested, the person's own name too", JSON.stringify(both?.people));
-check(/ownPartyLines\(file\)\.find\(\(line\) => line\.fact === "you:name"\)/.test(route) && /return \[\.\.\.\(own \? \[own\] : \[\]\), \.\.\.otherPartyOf\(file\)\.names\]/.test(route), "the Documents route matches the person's own name (ownPartyLines) and the other party's (otherPartyOf)");
+check(/const lines = ownPartyLines\(file\);/.test(route) && /\["you:name", "you:alsoKnownAs"\]\.map\(\(fact\) => lines\.find\(\(line\) => line\.fact === fact\)/.test(route) && /return \[\.\.\.own, \.\.\.otherPartyOf\(file\)\.names, /.test(route),"the Documents route matches the person's own name (ownPartyLines) and the other party's (otherPartyOf)");
 // Several amounts: each a choice the person picks; Confirm saves the picked one through the one reader of amounts.
 const fourAmounts = suggestFromText("Invoice 2026-0911\nReplace transmission: $3,849.56. HST: $500.44. Total: $4,350.00.\nTow: $150.00, paid.");
 check(fourAmounts?.amount === null && fourAmounts.amountsSeen.length === 4, "several amounts: none chosen by the reader, all four offered (A4)", JSON.stringify(fourAmounts?.amountsSeen));
 check(/suggestion\.amountsSeen\.map\(\(words\) => \(\s*<button[\s\S]*?data-testid="suggested-amount-option"[\s\S]*?aria-pressed=\{chosenAmount === words\}/.test(panel), "the panel offers each amount as a choice, showing which is picked");
 check(/!suggested\?\.amount && chosenAmount && amountNumber\(chosenAmount\) !== null \? \{ amount: amountNumber\(chosenAmount\) \}/.test(panel), "Confirm saves the picked amount, read by the one reader of amounts, only where none is set");
+
+// 11. D2, owner's round of 18 Dec 2026: "both parties' names whenever the text names them (C3, C4, C6 missed them); a type
+// from the text (C3 → Email, C5 → Photo); the time in a notice (C7 1:30 p.m.); "proof of service" when the text says so
+// (C6)". The texts are the owner's files as the site's PDF reader gives them (extractText.ts: a page's lines joined with
+// spaces, the test banner first), shortened. The names are those a T2 case holds (route caseNamesFor).
+const BANNER = "TEST DOCUMENT - FICTIONAL PEOPLE AND EVENTS - FOR TESTING COURTSIMPLIFIED ONLY - NOT A REAL COURT FILING ";
+const T2_NAMES = ["TEST Dana Ruiz", "TEST Ruiz Landscaping", "TEST Grace Whitfield", "TEST Stoneline Concrete Ltd."];
+const c3 = suggestFromText(`${BANNER}Emails between Grace Whitfield and Dana Ruiz June 20, 2026 - Grace: Please skip the second gravel layer. June 21, 2026 - Grace: Confirmed, skip it.`, { names: T2_NAMES });
+check(c3?.type?.id === "email-or-text-message", "C3: emails named in a title after the banner, on one joined line, are emails", JSON.stringify(c3?.type));
+check(c3?.people.join("|") === "TEST Dana Ruiz|TEST Grace Whitfield", "C3: a held person's name is found by its given and family name (\"Grace Whitfield\" for \"TEST Grace Whitfield\")", JSON.stringify(c3?.people));
+const c4 = suggestFromText(`${BANNER}TEST Stoneline Concrete Ltd. - Invoice 7731 July 8, 2026. Customer: TEST Ruiz Landscaping. Site: 17 Oakridge Crescent, London.`, { names: T2_NAMES });
+check(c4?.people.join("|") === "TEST Ruiz Landscaping|TEST Stoneline Concrete Ltd.", "C4: the business name and the party of the person's own claim are suggested", JSON.stringify(c4?.people));
+const c5 = suggestFromText(`${BANNER}Photos taken by Dana Ruiz on October 2, 2026 (described) Photo 1: a crack running across the patio.`, { names: T2_NAMES });
+check(c5?.type?.id === "photo-or-video" && c5.people.join("|") === "TEST Dana Ruiz", "C5: photos named as such are photos, and the person's name is found", JSON.stringify({ type: c5?.type, people: c5?.people }));
+check(suggestFromText("Invoice 88. Repairs to the fence; photos of the damage attached.")?.type?.id === "invoice-receipt", "an invoice that mentions photos of the damage is still an invoice");
+const c6 = suggestFromText(`${BANNER}Defence filed by Dana Ruiz London Small Claims Court. Claim No. TEST-SC-26-0822. Filed December 2, 2026, with proof of service. The base and pour were done by TEST Stoneline Concrete Ltd.`, { names: T2_NAMES });
+check(c6?.people.join("|") === "TEST Dana Ruiz|TEST Stoneline Concrete Ltd." && c6.proofOfService === "with proof of service", "C6: the person's name, Stoneline and \"with proof of service\" are suggested", JSON.stringify({ people: c6?.people, proof: c6?.proofOfService }));
+const c7 = suggestFromText(`${BANNER}Notice of Settlement Conference London Small Claims Court. Claim No. TEST-SC-26-0822. A settlement conference will be held on Tuesday, February 9, 2027, at 1:30 p.m. Received by the defendant on December 8, 2026.`, { names: T2_NAMES });
+check(c7?.date?.start === "2027-02-09" && c7.time === "1:30 p.m." && c7.proofOfService === null, "C7: the notice's time beside its day is suggested (the one time reader)", JSON.stringify({ date: c7?.date, time: c7?.time }));
+check(suggestFromText("Emails between Ana Bell and Bo Chan\nJune 20, 2026 at 9:15 a.m. Hi.\nJune 21, 2026 at 4:00 p.m. Hello.")?.time === null, "a range of days suggests no one time");
+// A company's name is matched whole only: "Concrete Ltd." alone is not Stoneline.
+check(suggestFromText("Quote from Acme Concrete Ltd.", { names: ["TEST Stoneline Concrete Ltd."] })?.people.length === 0, "a company's last two words never stand for the company");
+// The description Confirm saves carries the time and proof of service, in the panel's own words (one composer).
+check(suggestedNotes({ description: null, time: "1:30 p.m.", proofOfService: null }) === `${SUGGESTION_WORDS.time}: 1:30 p.m.` && suggestedNotes({ description: "Defence filed by Dana Ruiz", time: null, proofOfService: "with proof of service" }) === `Defence filed by Dana Ruiz; ${SUGGESTION_WORDS.proofOfService}: ${SUGGESTION_WORDS.proofOfServiceSaid}` && suggestedNotes({ description: null, time: null, proofOfService: null }) === null, "suggestedNotes joins the description, the time and proof of service");
+check(/setDraftNotes\(document\?\.notes \?\? suggestedNotes\(suggested\)/.test(panel) && /!document\.notes && suggestedNotes\(suggested\) \? \{ notes: suggestedNotes\(suggested\) \}/.test(panel) && !/suggested\?\.description/.test(panel), "the Edit form and Confirm both take the description from suggestedNotes (no second composer)");
+check(/data-testid="suggested-time"/.test(panel) && /data-testid="suggested-proof-of-service"/.test(panel), "the panel shows the time and proof of service as suggestions");
+check(/"you:alsoKnownAs"/.test(route) && /heldOwnClaimPartyName\(file\)/.test(route) && /time: row\.notes \? null : found\.time/.test(route), "the route passes the business name and the own claim's party, and the time only while there is no description");
 
 console.log(failures ? `\n${failures} failed` : "\nAll passed");
 if (failures) process.exitCode = 1;

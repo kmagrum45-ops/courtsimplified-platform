@@ -14,8 +14,12 @@
  *   - date (from the dates the caller read with findDates): the first whole date the text gives that has one reading (a date that could be read two ways is asked, never
  *     chosen: the list's own prompt). A message thread with several days suggests the range from its first day to its
  *     last (T1's texts, August 10 to September 10); any other document suggests one day.
- *   - people: only the names the case holds, both parties' (the caller passes the person's own name and the other
- *     party's: G1), where the text has them as whole words ("Lee" is not in "Fleet"). A name the case does not hold is never suggested: this reader cannot tell a person from a street.
+ *   - people: only the names the case holds, both parties' (the caller passes the person's own name and business name,
+ *     the other party's, and the party of the person's own claim: G1, D2), where the text has them as whole words ("Lee"
+ *     is not in "Fleet"); a person's name of three or more words also by its last two ("Grace Whitfield" for "TEST Grace
+ *     Whitfield": D2). A name the case does not hold is never suggested: this reader cannot tell a person from a street.
+ *   - time: the time written beside the suggested day (dates.ts timeBesideDay), C7's "1:30 p.m."; proof of service: the
+ *     text's own words saying it comes with one (C6). Both go into the description Confirm saves (suggestedNotes).
  *   - amount: only where the text gives exactly one dollar amount, read by the one reader of dollar figures
  *     (format/dollarFigures.ts; "$4,500.00" and "$4500.00" are one amount); several are each offered for the person to
  *     pick (the panel), never chosen here.
@@ -32,7 +36,7 @@
  * They never say whether it helps your case.").
  */
 import { claimNumberIn } from "../case-system/caseFile/claimNumber";
-import type { ParsedDate } from "../case-system/dates";
+import { timeBesideDay, type ParsedDate } from "../case-system/dates";
 import { dollarFiguresIn } from "../case-system/format/dollarFigures";
 import type { DocumentTypeId } from "./documentTypes";
 
@@ -70,6 +74,10 @@ export type DocumentSuggestion = {
   /** Every dollar amount the text gives, as written (shown when there is more than one). */
   amountsSeen: string[];
   description: string | null;
+  /** The time written beside the suggested day (dates.ts timeBesideDay, the one time reader): C7 "1:30 p.m." (D2). */
+  time: string | null;
+  /** The words saying the document comes with proof of service (C6 "with proof of service"), or null (D2). */
+  proofOfService: string | null;
 };
 
 /** Where to look for a document naming itself: its opening, where a title or a form's name is. */
@@ -87,8 +95,9 @@ const SELF_NAMES: readonly { id: DocumentTypeId; pattern: RegExp }[] = [
   // pattern over "plaintiff" or "defendant" is a side reading test:side-one-owner forbids (CI on #780, 13 Dec 2026).
   { id: "court-form", pattern: /\b(?:statement of claim|statement of defence|form \d{1,2}[a-z](?:\.\d)?)\b|^[ \t]*defence[ \t]*$/im },
   // Messages named as such in the title ("Emails between Grace Whitfield and Dana Ruiz": G1, C3), so their dates read as
-  // a range like any other thread.
-  { id: "email-or-text-message", pattern: /^[^\S\n]*(?:e-?mails?|text messages?|messages)\b(?=[^\n]{0,80}\b(?:between|with|from|to)\b)/im },
+  // a range like any other thread. Read anywhere in the opening, not only at a line start: the PDF reader joins a page's
+  // lines with spaces (extractText.ts), so C3's title followed the test banner on one line (D2, round of 18 Dec 2026).
+  { id: "email-or-text-message", pattern: /\b(?:e-?mails?|text messages?)\s+(?:between|with|from)\b|^[^\S\n]*messages\b(?=[^\n]{0,80}\b(?:between|with|from|to)\b)/im },
   { id: "bill-of-sale", pattern: /\bbill of sale\b/i },
   { id: "letter-demand-letter", pattern: /\bdemand letter\b|^[^\S\n]*(?:letter\b|dear\s)/im },
   { id: "invoice-receipt", pattern: /\b(?:invoice|receipt)\b/i },
@@ -97,6 +106,9 @@ const SELF_NAMES: readonly { id: DocumentTypeId; pattern: RegExp }[] = [
   { id: "bank-or-transfer-record", pattern: /\b(?:e-transfer|interac|bank statement|account statement)\b/i },
   { id: "insurance-document", pattern: /\b(?:insurance policy|policy number|claim number)\b/i },
   { id: "contract-agreement", pattern: /\b(?:agreement|contract)\b/i },
+  // Photos named as such ("Photos taken by Dana Ruiz on October 2, 2026", "Photo 1:": D2, C5). Last, so an invoice or a
+  // letter that mentions "photos of" the damage is still an invoice or a letter.
+  { id: "photo-or-video", pattern: /\b(?:photo(?:graph)?s?|pictures?|videos?)\s+(?:taken|of|showing|from)\b|\bphoto\s+1\s*:/i },
 ];
 
 /** A message thread: several messages each with its own time or sender, the shape of a text or email export. */
@@ -138,15 +150,33 @@ function writesName(text: string, name: string): boolean {
   return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "iu").test(text);
 }
 
+/** A company's legal ending: its last two words are not a person's given and family name ("Concrete Ltd."). */
+const LEGAL_ENDING = /\b(?:ltd|limited|inc|incorporated|corp|corporation|co|llp|lp|llc)\.?$/i;
+
+/**
+ * The ways a held name can be written in a document: whole, and, for a person's name of three or more words, its last two
+ * (a given and a family name): "TEST Grace Whitfield" held, "Emails between Grace Whitfield and Dana Ruiz" written (D2,
+ * round of 18 Dec 2026, C3 and C6). A company's name is matched whole only.
+ */
+function writtenFormsOf(name: string): string[] {
+  const words = name.split(" ");
+  if (words.length < 3 || LEGAL_ENDING.test(name)) return [name];
+  const lastTwo = words.slice(-2);
+  return lastTwo.every((word) => /\p{L}{2,}/u.test(word)) ? [name, lastTwo.join(" ")] : [name];
+}
+
 function peopleIn(text: string, names: readonly string[]): string[] {
   const found: string[] = [];
   for (const name of names) {
-    const clean = name.trim();
+    const clean = name.trim().replace(/\s+/g, " ");
     if (clean.length < 3) continue;
-    if (writesName(text, clean) && !found.some((held) => held.toLowerCase() === clean.toLowerCase())) found.push(clean);
+    if (writtenFormsOf(clean).some((form) => writesName(text, form)) && !found.some((held) => held.toLowerCase() === clean.toLowerCase())) found.push(clean);
   }
   return found;
 }
+
+/** The text saying it comes with proof of service ("Filed December 2, 2026, with proof of service.": D2, C6). */
+const PROOF_OF_SERVICE = /\b(?:with|and|including|attached)\s+(?:an?\s+|the\s+)?(?:proof|affidavit|certificate)\s+of\s+service\b/i;
 
 /** Every dollar amount the text gives, by value, once each, as first written (the one reader, dollarFigures.ts). */
 function amountsIn(text: string): { text: string; value: number }[] {
@@ -173,14 +203,33 @@ export function suggestFromText(text: string | null | undefined, known: { names:
   const named = typeOf(body);
   const type = named ?? (threadWords ? { id: "email-or-text-message" as const, words: threadWords.trim() } : null);
   const amounts = amountsIn(body);
+  const date = dateOf(known.dates ?? [], type?.id === "email-or-text-message" || thread);
   return {
     type,
-    date: dateOf(known.dates ?? [], type?.id === "email-or-text-message" || thread),
+    date,
     people: peopleIn(body, known.names),
     amount: amounts.length === 1 ? { value: amounts[0].value, words: amounts[0].text } : null,
     amountsSeen: amounts.map((amount) => amount.text),
     description: descriptionOf(body, named?.words ?? null),
+    // A thread's range has no one time; a single day can (C7 "on Tuesday, February 9, 2027, at 1:30 p.m.").
+    time: date && !date.end ? timeBesideDay(body, date.start) : null,
+    proofOfService: PROOF_OF_SERVICE.exec(body)?.[0] ?? null,
   };
+}
+
+/**
+ * The description Confirm saves where the document has none (and the Edit form starts from): the line where the document
+ * names itself, then the time and proof of service the suggestion shows, each in SUGGESTION_WORDS (D2, round of 18 Dec
+ * 2026). The documents table has no time column, so a time is kept in the description the person sees and can edit.
+ */
+export function suggestedNotes(suggestion: Pick<DocumentSuggestion, "description" | "time" | "proofOfService"> | null | undefined): string | null {
+  if (!suggestion) return null;
+  const parts = [
+    suggestion.description,
+    suggestion.time ? `${SUGGESTION_WORDS.time}: ${suggestion.time}` : null,
+    suggestion.proofOfService ? `${SUGGESTION_WORDS.proofOfService}: ${SUGGESTION_WORDS.proofOfServiceSaid}` : null,
+  ].filter((part): part is string => Boolean(part));
+  return parts.length ? parts.join("; ") : null;
 }
 
 /** The panel's words for the suggestions (CaseWorkspace.tsx), kept here with the reader they describe. */
@@ -194,6 +243,9 @@ export const SUGGESTION_WORDS = {
   amountsSeen: "Amounts in it (choose the one that is the document's amount, if any)",
   amountChosen: "Chosen",
   description: "Description",
+  time: "Time",
+  proofOfService: "Proof of service",
+  proofOfServiceSaid: "the document says it comes with proof of service",
   confirmHint: "Confirm saves these with the details already set. Edit changes any of them first.",
 } as const;
 
