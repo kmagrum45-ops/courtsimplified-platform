@@ -38,6 +38,10 @@
  *  17. the Drafts page offers exactly stepDraftsOf and rebuilds both kinds from the case;
  *  18. "What you want" in "Your story" reads the fact that applies (the person being sued in Small Claims: their outcome),
  *      and says "Not given yet" when nothing is held, never an empty part (live run 49634758826: T2 empty).
+ * Round of 18 Dec 2026, A4 (docs/status/places/fix-drafts-office-claim-number-a4.md):
+ *  19. the Defendant's Claim draft gives the claim number (claimNumber.ts claimNumberOf) and the full details page 1 saved
+ *      for the party of the person's own claim; the Plaintiff's Claim draft gives the court office (courtCity.ts), with the
+ *      address and phone the courts' own list gives; none held, the form boxes' own words.
  *
  * WHAT FAILURE THIS CATCHES: a draft built from its own copy of the answers instead of the case record; drafts that name
  * documents by file name ("Exhibit 1: A2-online-ad.pdf"), count one number and show another (T1: 6 and 5), leave "What you
@@ -55,6 +59,9 @@ import { documentLine, evidenceRecordOf, type EvidenceDocumentIn } from "../../s
 import { OWN_CLAIM_PARTY_ID, ownClaimChoice } from "../../src/lib/case-system/forms/maps/form10A";
 import { FACT_LABEL } from "../../src/lib/case-system/copy/factLabels";
 import { OWN_CLAIM_PARTY_HEADING } from "../../src/lib/case-system/copy/flowCopy";
+import { FORM_BOX_WHY } from "../../src/lib/case-system/copy/formBoxCopy";
+import { CLAIM_NUMBER_QUESTION, claimNumberOf } from "../../src/lib/case-system/caseFile/claimNumber";
+import { COURT_OFFICE_QUESTION, courtOfficeOf, heldSmallClaimsOffice } from "../../src/lib/case-system/caseFile/courtCity";
 import type { FormContext } from "../../src/lib/case-system/forms/formMap";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import type { PartiesRecord } from "../../src/lib/case-system/parties/parties";
@@ -292,6 +299,24 @@ check("18. 'What you want' reads the fact that applies: the person being sued in
   assert.equal(wants({ ...pending, held: { ...pending.file, outcome: slot("The claim dismissed", { confirmed: false, storyPending: { quote: "if anyone owes her it's Stoneline, not me" } }) } as FormContext["file"] }), "The claim dismissed (from your story, not yet confirmed)");
   assert.equal(wants(beingSued()), "Not given yet: what you want to happen.", "an empty part (live run 49634758826, T2)");
   assert.equal(wants(ctxWith({ court: slot("small-claims"), side: slot("bringing"), wants: slot("$4,500") })), "$4,500", "the person suing: wants, as before");
+});
+
+check("19. A4 (owner's round of 18 Dec 2026): the 10A draft gives the claim number and the own claim's party's full details; the 7A draft its court office", () => {
+  const stoneline = { "sc-own-claim-against": ownClaimChoice("someone-else"), [`${OWN_CLAIM_PARTY_ID}kind`]: "company", [`${OWN_CLAIM_PARTY_ID}companyName`]: "TEST Stoneline Concrete Ltd.", [`${OWN_CLAIM_PARTY_ID}street`]: "12 Quarry Road", [`${OWN_CLAIM_PARTY_ID}city`]: "London", [`${OWN_CLAIM_PARTY_ID}province`]: "ON", [`${OWN_CLAIM_PARTY_ID}postalCode`]: "N6A 1A1", [`${OWN_CLAIM_PARTY_ID}phone`]: "519-555-0177", [`${OWN_CLAIM_PARTY_ID}email`]: "claims@stoneline.example" };
+  const numbered = beingSued({ defendantsClaim: slot("Yes"), answers: { ...stoneline, [CLAIM_NUMBER_QUESTION]: "SC-26-0822" } });
+  const full = ownClaimDraftOfRecord(numbered, withDocs);
+  const parties = part(full, /Parties/);
+  assert.ok(parties.includes(`${OWN_CLAIM_PARTY_HEADING}: TEST Stoneline Concrete Ltd.`) && /Address: 12 Quarry Road/.test(parties) && parties.includes("Phone: 519-555-0177") && parties.includes("Email: claims@stoneline.example"), parties);
+  assert.ok(claimNumberOf(numbered.file).words.length > 0 && part(full, /Claim number/) === claimNumberOf(numbered.file).words, `the claim number from its one owner: ${part(full, /Claim number/)}`);
+  const noNumber = ownClaimDraftOfRecord(beingSued({ defendantsClaim: slot("Yes"), answers: stoneline }), withDocs);
+  assert.equal(part(noNumber, /Claim number/), FORM_BOX_WHY.claimNumberNotHeld, "no number held: the form boxes' own words");
+  const bringing = (answers: Record<string, string>) => ({ ...ctxWith({ area: "small-claims", side: slot("bringing"), answers }), sideKnown: true });
+  const withOffice = bringing({ [COURT_OFFICE_QUESTION]: "Hamilton" });
+  const office = heldSmallClaimsOffice(withOffice.file);
+  const officePart = part(claimDraftOfRecord(withOffice, withDocs), /Court office/);
+  assert.ok(courtOfficeOf(withOffice.file).words.length > 0 && officePart.startsWith(courtOfficeOf(withOffice.file).words), officePart);
+  assert.ok(office !== null && officePart.includes(office.address.join(", ")) && (!office.phone || officePart.includes(office.phone)), `the office's address and phone from the courts' own list: ${officePart}`);
+  assert.equal(part(claimDraftOfRecord(bringing({}), withDocs), /Court office/), FORM_BOX_WHY.courtOfficeNotChosen, "no office chosen: the form boxes' own words");
 });
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
