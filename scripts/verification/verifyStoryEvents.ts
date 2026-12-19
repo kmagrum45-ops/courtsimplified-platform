@@ -153,6 +153,13 @@ check("6. the drafts read the saved events oldest first (the route lists the new
 const read = (path: string) => readFileSync(path, "utf8");
 const prompt = read("src/lib/case-system/understanding/understandCase.ts");
 check("7. the reading asks for dated events with their story words", /"events": \[\{"date": string, "label": string, "quote": string[,}]/.test(prompt) && /^events: /m.test(prompt));
+// Round of 18 Dec 2026, E5: "include the demand's payment deadline (T1 Sep 30: 'Deadline in the demand letter passed, not
+// paid')". The reading is asked for a day given to do something by as its own event, and the check keeps one: T1's
+// "by September 30", with the year its story writes, on the story's own words.
+const eventsLine = prompt.split("\n").find((line) => line.startsWith("events: ")) ?? "";
+check("7. the reading asks for a day given to do something by (a payment deadline) as its own event", /A day someone was given to do something by/.test(eventsLine) && /is its own event on that day/.test(eventsLine));
+const deadline = checkedEvents([{ date: "2026-09-30", label: "Deadline in the demand letter passed, not paid", quote: "asking for $4,500 by September 30 and he never paid" }], T1);
+check("7. T1's September 30 payment deadline, returned with the story's words, is kept", deadline.length === 1 && deadline[0].date === "2026-09-30", JSON.stringify(deadline));
 const page = read("app/builder/page.tsx");
 const together = read("app/builder/_flow/CaseTogether.tsx");
 const surface = read("app/builder/_flow/StoryEvents.tsx");

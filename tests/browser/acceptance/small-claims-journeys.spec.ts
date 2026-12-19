@@ -1059,6 +1059,12 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     // (C4) What happened, in order (site owner's design, 15 Dec 2026): page 2 lists the story's dated events the checked
     // reading kept, with Change and Remove; "Yes, this is right" and nothing else confirms them (site owner, 16 Dec 2026); the
     // Timeline and the Chronology show them (below).
+    // (E5, round of 18 Dec 2026: "include the demand's payment deadline (T1 Sep 30: 'Deadline in the demand letter passed, not
+    // paid')") Read from the screen as drawn, before "Yes, this is right".
+    if (id === "T1") {
+      const deadlineDay = formatForPerson("2026-09-30");
+      run.add(together.step, PAGE_TWO, "(E5) the demand's payment deadline is one of the story's events", together.text.split("\n").some((line) => line.trim().startsWith(`${deadlineDay}:`)) ? [] : [`"What happened, in order" lists nothing on ${deadlineDay}`]);
+    }
     if (storyEventDayOf(id)) run.add(together.step, PAGE_TWO, "(C4) the story's dated events, confirmed by Yes, this is right", await confirmStoryEvents(run, page, storyEventDayOf(id)));
     const termsTwo = await termExplainedProblems(page);
     run.add(together.step, PAGE_TWO, `(F7) a legal term opens the glossary's own words beside it (${termsTwo.count} on the page)`, termsTwo.problems);

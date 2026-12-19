@@ -80,6 +80,7 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: PAGE_TWO, rule: "(i) kept", doesNotApply: TWO_PAGES },
   { screen: PAGE_TWO, rule: "(i) every answer on its line", doesNotApply: TWO_PAGES },
   { screen: PAGE_TWO, rule: "(one fact per line) the other party's address on its own line", doesNotApply: TWO_PAGES },
+  { screen: PAGE_TWO, rule: "(E5) the demand's payment deadline is one of the story's events", doesNotApply: onlyFor(["T1"], "T1's story sets the demand's deadline (\"asking for $4,500 by September 30\")") },
   { screen: PAGE_TWO, rule: "(C4) the story's dated events", doesNotApply: { to: "every story but T1 and T2", why: "only T1 and T2 have a story event day in the answer key (storyEventDayOf)", when: (story) => story.facts?.flow !== "v2" || !story.facts?.eventDay } },
   { screen: PAGE_TWO, rule: "(F7) a legal term opens the glossary's own words beside it", doesNotApply: TWO_PAGES },
   { screen: PAGE_TWO, rule: "(F2) the separate grounds", doesNotApply: TWO_PAGES },
