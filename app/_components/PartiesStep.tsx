@@ -33,7 +33,7 @@ import SideNeeded, { startQuestionHref } from "./SideNeeded";
 import { locationOf } from "../../src/lib/case-system/intakeStory";
 import {
   accountEmailToOffer, ACCOUNT_OFFER_KEY, detailStatus, detailsToAsk, partyName, partyOfOffer, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation,
-  withOfferAccepted, withOfferDeclined, withOfferUnsure,
+  nameBoxesOfOffer, withOfferAccepted, withOfferDeclined, withOfferUnsure,
   type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer,
   isCompanyName,
 } from "../../src/lib/case-system/parties/parties";
@@ -118,6 +118,9 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   // leaves the entry, after the pointer is released (afterPointer), so a button below never moves under a click.
   const [inEntry, setInEntry] = useState<string | null>(null);
   const [typedHere, setTypedHere] = useState<Record<string, true>>({});
+  // A suggested name the person said No to, put in its boxes to correct (declineOffer): by box key, the words declined, so
+  // leaving a box unchanged saves nothing (CLAUDE.md s. 4) and keeps the words there.
+  const [declinedNames, setDeclinedNames] = useState<Record<string, string>>({});
   const step = useRef<HTMLElement | null>(null);
   // The focus left this party's entry (read once it has moved: after the click, or after Tab): its typed boxes fold into
   // their kept lines. Focus dropped to nothing (an element taken away) counts as left.
@@ -178,7 +181,27 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   const offers = storyPartyOffersOf(file, view?.checkpoint.sections as Record<string, unknown> | undefined, Boolean(recovery?.ownerId), court, record);
   // The three choices' changes are parties.ts's (one owner with the other party's suggestion on the other pages).
   const acceptOffer = (offer: PartyOffer) => save((current) => withOfferAccepted(current, offer, newId));
-  const declineOffer = (offer: PartyOffer) => save((current) => withOfferDeclined(current, offer));
+  // No on a suggested name opens it filled for editing (round of 18 Dec 2026, E1: "T2's Stoneline name vanished"): its boxes
+  // hold the suggestion as drafts, never saved unless changed, with the cursor in the first. A kind the offer brought, the
+  // party holding none, is kept as the story's (shown "From your story" with Change), so the name boxes are drawn.
+  const declineOffer = (offer: PartyOffer) => {
+    const target = partyOfOffer(record, offer) ?? record.list.find((party) => party.side === "other" && !partyName(party) && offer.party === "other:1");
+    const boxes = target ? nameBoxesOfOffer(offer) : {};
+    const keys = Object.keys(boxes);
+    save((current) => {
+      const declined = withOfferDeclined(current, offer);
+      if (!target || !keys.length || !offer.kind) return declined;
+      return { ...declined, list: declined.list.map((party) => (party.id === target.id && !party.kind ? { ...party, kind: offer.kind, kindFrom: "story" as const } : party)) };
+    });
+    if (!target || !keys.length) return;
+    const filled = Object.fromEntries(Object.entries(boxes).map(([detail, value]) => [`${target.id}:${detail}`, value as string]));
+    setDrafts((current) => ({ ...current, ...filled }));
+    setDeclinedNames((current) => ({ ...current, ...filled }));
+    window.requestAnimationFrame(() => {
+      const entry = Array.from(step.current?.querySelectorAll<HTMLElement>("[data-party-id]") ?? []).find((element) => element.dataset.partyId === target.id);
+      entry?.querySelector<HTMLInputElement>(`input[data-testid="parties-input-${keys[0]}"]`)?.focus();
+    });
+  };
   const unsureOffer = (offer: PartyOffer) => save((current) => withOfferUnsure(current, offer));
   const offersFor = (party: Party) => offers.filter((offer) => partyOfOffer(record, offer)?.id === party.id || (!partyOfOffer(record, offer) && party.side === "other" && !partyName(party) && offer.party === "other:1"));
   const unheldOffers = offers.filter((offer) => offer.party !== "you" && !partyOfOffer(record, offer) && offer.party !== "other:1");
@@ -255,6 +278,8 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
               const draft = drafts[key];
               if (draft === undefined) return;
               const typed = draft.trim();
+              // The suggestion declined, left as it was: nothing saved, the words kept in the box to correct.
+              if (declinedNames[key] !== undefined && typed === declinedNames[key].trim()) return;
               const held = typing ? (party.details[detail] ?? "").trim() : "";
               // Typed: saved. Emptied while it still shows the saved words: taken away AND kept as not asked again (boxView,
               // "removed": the same box with "Not sure yet (not asked again)", and it stays removed; site owner 24 Nov 2026

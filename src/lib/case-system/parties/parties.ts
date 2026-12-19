@@ -594,6 +594,23 @@ export function withOfferAccepted(record: PartiesRecord, offer: PartyOffer, newI
 export function withOfferDeclined(record: PartiesRecord, offer: PartyOffer): PartiesRecord {
   return { ...record, declined: [...new Set([...record.declined, offer.key])] };
 }
+/**
+ * The boxes a declined name offer opens filled with, for the person to correct (round of 18 Dec 2026, E1: "'No, that's not
+ * right' on a suggested name opens it filled for editing (T2's Stoneline name vanished)"): a company's name in its box; a
+ * person's whole name split as withNameParts splits it (the last word the last name, one word the first name); a first or
+ * last name in its own box. Nothing for any other detail. Never saved by this: the step keeps them as drafts. Pure.
+ */
+export function nameBoxesOfOffer(offer: PartyOffer): Partial<Record<PartyDetail, string>> {
+  const value = clean(offer.value);
+  if (!value) return {};
+  if (offer.detail === "companyName" || (offer.detail === "fullName" && (offer.kind === "company" || isCompanyName(value)))) return { companyName: value };
+  if (offer.detail === "fullName") {
+    const parts = value.split(" ");
+    return parts.length < 2 ? { firstName: value } : { firstName: parts.slice(0, -1).join(" "), lastName: parts[parts.length - 1] };
+  }
+  if (offer.detail === "firstName" || offer.detail === "lastName") return { [offer.detail]: value };
+  return {};
+}
 /** I'm not sure: the detail is never asked again for a party held; for a party not held yet, the offer is set aside. */
 export function withOfferUnsure(record: PartiesRecord, offer: PartyOffer): PartiesRecord {
   const held = partyOfOffer(record, offer);
