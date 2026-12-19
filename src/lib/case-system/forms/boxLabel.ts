@@ -39,9 +39,10 @@ export function formWordsForBox(formId: string, box: string): string {
  * not a number the form prints with its word ("page 2", "Line 12", "Form 1A", "paragraph 11"). Such a label is vague (owner,
  * 18 Dec 2026, C1: "give vague ones their section") until its box's section is shown with it.
  */
-const INDEX_AT_END = /\s+\d+$/;
+// An index may end in one letter: Small Claims 8A names its fourth jurat line "City, town, etc 3a".
+const INDEX_AT_END = /\s+\d+[a-z]?$/;
 // "number" and "No" are not here: "Document Number 3" on Family 13A is a table's third row, not a number the form prints.
-const NUMBER_THE_FORM_PRINTS = /\b(?:page|pages|line|lines|row|paragraph|schedule|part|form|item|tab|exhibit|section|question|clause|step|rule|of)\s+\d+$/i;
+const NUMBER_THE_FORM_PRINTS = /\b(?:page|pages|line|lines|row|paragraph|schedule|part|form|item|tab|exhibit|section|question|clause|step|rule|of)\s+\d+[a-z]?$/i;
 export const endsInIndex = (words: string): boolean => INDEX_AT_END.test(words) && !NUMBER_THE_FORM_PRINTS.test(words);
 const withoutIndex = (words: string): string => (endsInIndex(words) ? words.replace(INDEX_AT_END, "") : words);
 
@@ -58,8 +59,11 @@ export const FACT_WORDS: Readonly<Record<string, string>> = {
   'you: city, province ("I live in")': "where you live",
 };
 
-/** Two labels are the same to a person whatever their capitals ("Signature Date" and "Signature date" on Form 15A). */
-export const sameLabelWords = (words: string): string => words.toLowerCase();
+/**
+ * Two labels are the same to a person whatever their capitals ("Signature Date" and "Signature date" on Form 15A), their
+ * apostrophes ("Deponent's name 1" and "Deponent’s name 3" on Small Claims 8A) and their spaces.
+ */
+export const sameLabelWords = (words: string): string => words.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();
 
 /** What tells this box apart from another with the same label: its printed heading, else its fact's words. */
 function apartBy(entry: BoxEntry | undefined, factsDiffer: boolean): string | null {
@@ -87,7 +91,9 @@ function labelsOf(map: FormMapDefinition): ReadonlyMap<string, string> {
     const words = formWordsForBox(map.id, box);
     const group = groups.get(sameLabelWords(withoutIndex(words))) ?? [];
     const facts = new Set(group.map((other) => { const entry = map.boxes[other]; return entry.kind === "fill" ? entry.fact : `blank:${other}`; }));
-    const apart = group.length < 2 ? null : apartBy(map.boxes[box], facts.size > 1);
+    // A label ending in a bare index is vague even alone ("Representative's Address, (street number, apartment, unit) 1" on
+    // Small Claims 1A, whose two other blocks spell it differently): its section is shown too.
+    const apart = group.length < 2 && !endsInIndex(words) ? null : apartBy(map.boxes[box], facts.size > 1);
     told.set(box, apart ? { full: `${words} - ${apart}`, short: endsInIndex(words) ? `${withoutIndex(words)} - ${apart}` : null } : { full: words, short: null });
   }
   // The index is left out only where the section alone tells the box apart: no other box on the form reads the same.

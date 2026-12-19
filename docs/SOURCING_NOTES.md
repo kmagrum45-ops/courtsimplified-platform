@@ -2352,6 +2352,12 @@ each glyph's width), now `scripts/verification/pdfDrawnText.ts`, the judge in `v
   text was right in every case, so it serves as the word list: test:box-labels check 9 uses it, plus a short list of
   correct words the forms never print. The fixes are in `forms/maps/labelCorrections.ts`, the PDF's words kept beside
   each. The box names themselves never change: the filler writes by them.
+  A box's number is not always a bare digit, and repeated blocks are not always named alike. Small Claims 8A names its
+  fourth jurat line "City, town, etc 3a". 1A spells its three "Representative's Address" boxes three different ways
+  ("Address, (street number, apartment, unit) 1", "Address (street number, apartment number, unit) 2", "…, unit) 3").
+  8A mixes a straight and a curly apostrophe in "Deponent's name 1" and "Deponent’s name 3". So a check that groups
+  boxes by name, index set aside, must allow a letter after the number, set apostrophes and spaces aside, and treat a
+  numbered box alone in its group as vague too (forms/boxLabel.ts, 19 Dec 2026).
 - **Civil starting forms have no boxes to fill.** The official Civil 14A (`rcp-14a-e.pdf`, 523,796 bytes) and 18A
   (`rcp-18a-e.pdf`, 512,875 bytes), downloaded 2026-11-26, are protected and have one box each and no text box; the
   library's inventory says the same of 18B and 27C ("acroform_fake_fields_only", 0 boxes). Filling a Civil form needs

@@ -13,17 +13,23 @@
  * PDFs' own typos ("Paintiff", "Ontraio", "Additonal", "plantiff", "Seperated", "Witnesss"), lost apostrophes ("Childs",
  * "Applicants signature"), lost dots and slashes ("Form 351" for Form 35.1, "isare", "orderagreement"), and table rows
  * named "<column>Row<n>". Family 8A's two choice lists are named "Dropdown41"/"Dropdown42"; Family 15B's last "claim"
- * box under paragraph 5 carries the description "undefined".
+ * box under paragraph 5 carries the description "undefined". Identical lines the PDF numbers only in its box names ("Name
+ * of Witness 4", "First name - Defendant 2") are shown with their place, "(line 4 of 5)" (Lane B, 19 Dec 2026).
  */
 export type LabelCorrection = { readonly pdf: string; readonly shown: string };
 
 /**
- * The boxes of one table column the PDF names "<column>Row1", "<column>Row2", …: each shown by the column's printed
- * heading and its row, "(row 2 of 5)" (the owner's plain position, 16 Dec 2026).
+ * Boxes the form prints identically, one per line or block, that the PDF tells apart only by a number in their names
+ * ("Name of Witness 4"): each shown by its words and its place, "(line 4 of 5)" (the owner's plain position, 16 Dec 2026:
+ * "Where the form prints nothing that tells two boxes apart, add a plain position to the site's label"). `box` gives the
+ * PDF's name for line n.
  */
-function tableRows(column: string, shown: string, count: number): Record<string, LabelCorrection> {
-  return Object.fromEntries(Array.from({ length: count }, (_, index) => [`${column}Row${index + 1}`, { pdf: `${column}Row${index + 1}`, shown: `${shown} (row ${index + 1} of ${count})` }]));
+function lines(count: number, box: (n: number) => string, shown: string): Record<string, LabelCorrection> {
+  return Object.fromEntries(Array.from({ length: count }, (_, index) => [box(index + 1), { pdf: box(index + 1), shown: `${shown} (line ${index + 1} of ${count})` }]));
 }
+
+/** The boxes of one table column the PDF names "<column>Row1", "<column>Row2", …: each shown by the column's printed heading and its line. */
+const tableRows = (column: string, shown: string, count: number): Record<string, LabelCorrection> => lines(count, (n) => `${column}Row${n}`, shown);
 
 export const LABEL_CORRECTIONS: Readonly<Record<string, Readonly<Record<string, LabelCorrection>>>> = {
   "small-claims/7A": {
@@ -34,6 +40,31 @@ export const LABEL_CORRECTIONS: Readonly<Record<string, Readonly<Record<string, 
     "Province - Paintiff": { pdf: "Province - Paintiff", shown: "Province - Plaintiff" },
     "Plaintiff's Representative's Law Society Of Ontraio Number": { pdf: "Plaintiff's Representative's Law Society Of Ontraio Number", shown: "Plaintiff's Representative's Law Society of Ontario Number" },
     "Additonal pages are attached because more room was needed": { pdf: "Additonal pages are attached because more room was needed", shown: "Additional pages are attached because more room was needed" },
+  },
+  "small-claims/1B": {
+    ...lines(2, (n) => (n === 1 ? "I request permission for" : "I request permission for 2"), "I request permission for"),
+    ...lines(2, (n) => `Name of person ${n}`, "Name of person"),
+  },
+  "small-claims/8A": {
+    ...lines(5, (n) => (n === 5 ? "Name of  director 5" : `Name of director ${n}`), "Name of director"),
+    ...lines(5, (n) => `Director's address ${n}`, "Director's address"),
+    "County, Regional, Municipality, etc 3": { pdf: "County, Regional, Municipality, etc 3", shown: "County, Regional Municipality, etc 3" },
+  },
+  "small-claims/11B": {
+    ...lines(3, (n) => (n === 1 ? "Last name or name of company - Defendant 1" : `Last name, or name of company - Defendant ${n}`), "Last name, or name of company - Defendant"),
+    ...lines(3, (n) => `First name - Defendant ${n}`, "First name - Defendant"),
+    ...lines(3, (n) => `Second name - Defendant ${n}`, "Second name - Defendant"),
+    ...lines(3, (n) => `Also known as - Defendant ${n}`, "Also known as - Defendant"),
+  },
+  "small-claims/13A": {
+    ...lines(5, (n) => `Name of Witness ${n}`, "Name of Witness"),
+    ...lines(5, (n) => `Address - Witness ${n}`, "Address - Witness"),
+    ...lines(5, (n) => `Phone Number - Witness ${n}`, "Phone Number - Witness"),
+    ...lines(5, (n) => `Email Address - Witness ${n}`, "Email Address - Witness"),
+    ...lines(2, (n) => `Name of Person ${n}`, "Name of Person"),
+    ...lines(2, (n) => `Address - Person ${n}`, "Address - Person"),
+    ...lines(2, (n) => `Phone Number - Person ${n}`, "Phone Number - Person"),
+    ...lines(2, (n) => `Email Address - Person ${n}`, "Email Address - Person"),
   },
   "small-claims/15A": {
     "Last name, or name of company for plantiff": { pdf: "Last name, or name of company for plantiff", shown: "Last name, or name of company for plaintiff" },
