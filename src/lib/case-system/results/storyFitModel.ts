@@ -27,15 +27,13 @@ Return the numbers of the items that FIT the story.
 
 Kinds of evidence and their examples (items marked [evidence] or [example ...]): an item fits unless the story plainly shows it is about something else: a different thing (a drone when the story is about a baseball) or a different place (a roof when a car window was hit). When you are not sure, the item fits. An example fits only if its evidence item fits.
 
-Topics (items marked [topic]) are different: each one comes up only in some cases, and says when. THE PERSON line says which rule applies.
+Topics (items marked [topic]) are different: each one comes up only in some cases, and says when. Do NOT put topic numbers in "fit". Instead, go through EVERY topic, one by one, and return it in "topics" with "quote": words copied exactly, character for character, from the story, at most 30 words, that raise that topic, or "" when the story says nothing about it.
 
-When the person is bringing the claim, a topic is a point the other side may raise. It fits only when the story itself says that situation: it happened, or someone in the story says or claims it (a topic about a seller who sells vehicles regularly fits when the story says the seller had several cars for sale; a topic about a child fits when the story says a child did it). A topic the story does not mention does not fit, and neither does one the story rules out. When you are not sure, the topic does not fit.
-
-When the person is being sued, a topic is a point they may raise themselves, and they choose which apply. It fits unless the story plainly rules it out. When you are not sure, the topic fits.
+The story raises a topic when it says that situation, or says something that comes to the same thing in other words: it happened, or someone in the story says or claims it (a seller who "said sold as is" raises a topic about a private sale carrying no promise about condition; a seller who had several cars for sale raises a topic about a seller who sells vehicles regularly; a child who did it raises a topic about a child). This is the same whether the person is bringing the claim (a topic is a point the other side may raise) or being sued (a topic is a point they may raise themselves). A topic whose subject the story never mentions gets "" (a topic about an estimate, when the story says nothing about an estimate).
 
 If the kind's name has numbered PARTS, also return the part number or numbers the story names, and "partQuote": words copied exactly, character for character, from the story, at most 30 words, that name it. If the story names no part, return an empty list and an empty quote.
 
-Return JSON only: {"fit": [numbers], "parts": [numbers], "partQuote": "..."}`;
+Return JSON only: {"fit": [numbers], "topics": [{"n": number, "quote": "..."}], "parts": [numbers], "partQuote": "..."}`;
 
 /** The message: the story, the kind, the person's side (F3), the numbered items and the parts, nothing else. */
 export function storyFitUserPrompt(list: StoryFitList, story: string): string {
