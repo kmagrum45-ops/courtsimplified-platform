@@ -20,8 +20,7 @@ Filled:
 
 Blank, by reason:
 - For the court office. (6): "Claim Number page 1", "Claim Number page 2", "Claim Number page 3", "Day and month issued", "Year issued (yy)", "Signature of clerk"
-- Which Small Claims Court office the claim is filed at is not chosen in the case yet. (1): "Small Claims Court"
-- Filled with the office once it is chosen. (2): "Small Claims Court Address", "Small Claims Court Phone number"
+- Choose the court office you will file at on “What we still need to know” and it fills in here. (3): "Small Claims Court", "Small Claims Court Address", "Small Claims Court Phone number"
 - If this party is under 18, tick this box by hand. (2): "Plaintiff under 18 years of age", "Defendant under 18 years of age"
 - Not given: the plaintiff's second name (1): "Second name of the Plaintiff"
 - Missing: the plaintiff's street address (added at: parties) (1): "Plaintiff's address (street number, apartment, unit number)"

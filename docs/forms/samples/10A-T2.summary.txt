@@ -1,4 +1,4 @@
-small-claims/10A filled from story T2. T2 reaches it: the person sued, who says the subcontractor, not they, owes the plaintiff. defendant:considering-defendants-claim lists Form 10A (r. 10.01 (2)). Their own claim is against "Another person", TEST Stoneline Concrete Ltd. (site owner, 11 Dec 2026).
+small-claims/10A filled from story T2. T2 reaches it: the person sued, who says the subcontractor, not they, owes the plaintiff. defendant:considering-defendants-claim lists Form 10A (r. 10.01 (2)). Their own claim is against "Someone else (for example a subcontractor)", TEST Stoneline Concrete Ltd. (site owner, 11 Dec 2026).
 
 Boxes: 60; filled 6; blank or missing 54.
 
@@ -11,7 +11,7 @@ Filled:
 - "Last name, or name of company - Defendant": "TEST Stoneline Concrete Ltd."
 
 Blank, by reason:
-- The claim number is not held in the case record yet. Fill it in by hand. (3): "Claim Number, page 1", "Claim number, page 2", "Claim number, page 3"
+- Missing: the claim number on the claim (added at: story) (3): "Claim Number, page 1", "Claim number, page 2", "Claim number, page 3"
 - The court office is not held in the case record yet. Fill it in by hand. (3): "Name of Small Claims Court", "Address of Small Claims Court", "Phone number of Small Claims Court"
 - Whether anyone else on your side makes this claim with you is not held in the case record yet. If they do, tick the box by hand and attach Form 1A. (1): "Additional plaintiff(s) listed on attached Form 1A"
 - If this party is under 18, tick this box by hand. (2): "Plaintiff under 18 years of age", "Defendant under 18 years of age"
