@@ -248,6 +248,17 @@ class Run {
   add(step: string, screen: string, rule: string, problems: string[]) {
     this.rows.push({ step, screen, rule, pass: problems.length === 0, seen: problems.join("; ").slice(0, 600) || "ok" });
   }
+  /**
+   * A wait for what the run needs next (owner, 18 Dec 2026: "every wait that ends in a silent .catch or a timeout with no row
+   * becomes a row that FAILS with a plain reason"): true when it came; when it did not, a FAIL row saying what never came,
+   * and the run goes on to show what that leaves.
+   */
+  async waited(wait: Promise<unknown>, why: string): Promise<boolean> {
+    return wait.then(() => true, () => {
+      this.add(`T${this.journey.id}-wait`, "A wait on the page", "(wait) every wait ends in what it waited for", [cannotRun(why)]);
+      return false;
+    });
+  }
   /** A row whose precondition was not met: still added, as a FAIL, with why in plain words (owner, 18 Dec 2026; rowLedger.ts). */
   cannot(step: string, screen: string, rule: string, why: string) {
     // A row the plan says does not apply to this story by design adds nothing (JOURNEY_ROWS doesNotApply, the one list).
@@ -268,6 +279,7 @@ class Run {
   finishRows(route: Route, secondInGroup: boolean) {
     const story = storyOfRun(this.journey, route, secondInGroup);
     const presses = this.seen.pressSeconds?.length ?? 0;
+    if (!this.rows.some((row) => row.rule.startsWith("(wait)"))) this.add(`T${this.journey.id}-wait`, "A wait on the page", "(wait) every wait ends in what it waited for", []);
     if (!this.rows.some((row) => row.rule.startsWith("(press)"))) this.add(`T${this.journey.id}-press`, "A press on the page", "(press) every press goes through", presses ? [] : [cannotRun("the run pressed nothing")]);
     const last = `the run's last screen was ${this.marks.at(-1)?.screen ?? "none"}${this.stoppedBecause ? ` (${this.stoppedBecause})` : ""}`;
     // A row the plan does not list could go missing unseen: one row, a FAIL naming each until it is planned.
@@ -556,7 +568,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   // Every reading shows its card and it stays until Continue (round of 15 Dec 2026, E8): the story's person continues with
   // Small Claims, the court they chose.
   const card = page.getByTestId("case-understanding");
-  await expect(card.or(page.getByTestId("case-questions")).first()).toBeVisible({ timeout: 180_000 }).catch(() => {});
+  await run.waited(expect(card.or(page.getByTestId("case-questions")).first()).toBeVisible({ timeout: 180_000 }), "neither the \"Here is what we understood\" card nor page 1's questions showed after the story was read");
   if (await card.isVisible().catch(() => false)) {
     await run.screen("Page 1: Here is what we understood");
     // E8: the card waits for its Continue. Before the fix it was drawn and the questions opened about a second later.
@@ -801,7 +813,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     const suggestion = page.getByTestId("claim-type-suggestion");
     const question = page.locator("[data-testid=guided-message][data-from=assistant]").last();
     const finished = page.getByText("That's everything needed for now");
-    await expect(finished.or(proposals).or(suggestion).or(question).first()).toBeVisible({ timeout: 120_000 }).catch(() => {});
+    await run.waited(expect(finished.or(proposals).or(suggestion).or(question).first()).toBeVisible({ timeout: 120_000 }), "the chat showed no next message, question or suggestion");
     await page.waitForTimeout(800);
     const phase = (await page.getByTestId("intake-review").getAttribute("data-phase").catch(() => null)) ?? "";
     if (/^(?:reviewing|user-confirmed)$/.test(phase) || (await finished.isVisible().catch(() => false))) break;
@@ -833,13 +845,13 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     await box.fill(typeOutcome ? outcome! : NOT_SURE);
     if (typeOutcome && !run.given.some((g) => g.where === "typed")) run.given.push({ what: "Outcome", value: outcome!, where: "typed" });
     await press(run, box.locator("xpath=..").getByRole("button", { name: "Send", exact: true }));
-    await expect.poll(() => page.locator("[data-testid=guided-message]").count(), { timeout: 120_000 }).toBeGreaterThan(before + 1).catch(() => {});
+    await run.waited(expect.poll(() => page.locator("[data-testid=guided-message]").count(), { timeout: 120_000 }).toBeGreaterThan(before + 1), "the chat's reply never came");
   }
   // 4. The review: (i) every value said Yes to is in its summary.
   const panel = page.getByTestId("intake-review");
   if (await visible(page, "intake-review", 60_000)) {
     if ((await panel.getAttribute("data-phase")) === "collecting") await press(run, page.getByTestId("intake-start-review").filter({ visible: true }).first());
-    await expect(panel).toHaveAttribute("data-phase", /reviewing|user-confirmed/, { timeout: 60_000 }).catch(() => {});
+    await run.waited(expect(panel).toHaveAttribute("data-phase", /reviewing|user-confirmed/, { timeout: 60_000 }), "the review never opened: it stayed on collecting answers");
     const asks = await panel.locator("[data-testid=intake-initial-question]").allInnerTexts().catch(() => []);
     const review = await run.screen("Review", asks);
     run.add(review.step, "Review", "(i) kept", keptProblems(run.given.filter((g) => g.where === "chat-yes" || g.where === "typed"), review.text));
@@ -859,7 +871,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     await recordInitialUnknowns(page).catch(() => {});
     await tickIfAsked(page).catch(() => {});
     await press(run, page.getByTestId("intake-confirm"));
-    await expect(panel).toHaveAttribute("data-phase", "user-confirmed", { timeout: 90_000 }).catch(() => {});
+    await run.waited(expect(panel).toHaveAttribute("data-phase", "user-confirmed", { timeout: 90_000 }), "Confirm never confirmed the review");
     await run.screen("Confirmed");
   }
   }
@@ -879,7 +891,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   if (v2) {
     // A case going whose person was not sure where it is: page 2 reads the story to place it, and says so; the person waits
     // for the step, and so does the run (cause A, 3 Dec 2026).
-    await page.getByTestId("stage-reading-story").waitFor({ state: "hidden", timeout: 90_000 }).catch(() => {});
+    await run.waited(page.getByTestId("stage-reading-story").waitFor({ state: "hidden", timeout: 90_000 }), "page 2 was still reading the story after 90 seconds");
     const count = page.getByRole("button", { name: "Count my deadline" }).first();
     if (await count.isVisible().catch(() => false)) {
       await press(run, count);
@@ -890,7 +902,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // The story fit (site owner, 14 Dec 2026, round 3.5): page 2 asks once which library items fit the story; the person sees
   // the full list until it answers, and so the run reads page 2 once it has settled (data-story-fit: reading, fitted, full).
   const storyFit = async () => (await page.getByTestId("together-forms").first().getAttribute("data-story-fit").catch(() => null)) ?? "";
-  if (v2) await expect.poll(storyFit, { timeout: 60_000, intervals: [1_000] }).not.toBe("reading").catch(() => {});
+  if (v2) await run.waited(expect.poll(storyFit, { timeout: 60_000, intervals: [1_000] }).not.toBe("reading"), "page 2's story fit was still reading after 60 seconds");
   const together = await run.screen(v2 ? PAGE_TWO : "Next step", v2 ? await page.getByTestId("flow-review-line").allInnerTexts().catch(() => []) : []);
   if (v2 && (await page.getByTestId("together-forms").count()) > 0) {
     const fitState = await storyFit();
@@ -1022,7 +1034,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     return;
   }
   await page.goto(`/cases/${caseId}`);
-  await page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }).catch(() => {});
+  await run.waited(page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }), "the case page never showed");
   const casePage = await run.screen("Case page");
   const casePageFees = await feeLinesOn(page);
   const casePageOwnFees = await ownStepFeesOn(page);
@@ -1078,7 +1090,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   await page.goto(`/cases/${caseId}/forms`);
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
   // The forms tab fills in after the case loads: wait for its own words, as a person does, before it is read.
-  await page.getByText(/Forms for your next step|Answer these and we will show the official forms|official forms/i).first().waitFor({ state: "visible", timeout: 30_000 }).catch(() => {});
+  await run.waited(page.getByText(/Forms for your next step|Answer these and we will show the official forms|official forms/i).first().waitFor({ state: "visible", timeout: 30_000 }), "the Forms page never showed its forms");
   await page.waitForTimeout(1_500);
   const formsPage = await run.screen("Forms page", [], true);
   deadlinePages.push(await deadlineMarksOf(page, "Forms page"));
@@ -1086,18 +1098,18 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // "Filing a defendant's claim: $108" was on page 2 only; agreement.ts feeLinesProblems).
   run.add(formsPage.step, "Forms page", "(fee) page 2's fees, the same on the case page and the Forms page", feeLinesProblems(pageTwoFees, { "the case page": casePageFees, "the Forms page": await feeLinesOn(page) }));
   await page.goBack().catch(() => {});
-  await page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }).catch(() => {});
+  await run.waited(page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }), "the case page never came back after Back");
   await run.screen("After Back", [], true);
   // 8. Reload: (i) still there after a page reload, on the case page and on the next-step page's checklist.
   await page.reload();
-  await page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }).catch(() => {});
+  await run.waited(page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }), "the case page never came back after the reload");
   const reloaded = await run.screen("Case page after a reload");
   run.add(reloaded.step, "Case page after a reload", "(i) kept", keptProblems(words, reloaded.text));
   run.add(reloaded.step, "Case page after a reload", "(i) every answer on its line", answersShownProblems(run.given, reloaded.lines, false));
   // 8b. The Forms tab: the same forms and fees as page 2 (rule (F)), and the same again after a reload.
   if (v2) {
     await page.goto(`/cases/${caseId}/forms`);
-    await page.getByTestId("forms-for-next-step").first().waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
+    await run.waited(page.getByTestId("forms-for-next-step").first().waitFor({ state: "visible", timeout: 60_000 }), "the Forms tab never showed the forms for the next step");
     const formsTab = await run.screen("Forms tab check");
     const onTab = await practicalFacts(page, "forms-for-next-step");
     run.add(formsTab.step, "Forms tab check", "(F) the step's forms and fee, as on page 2", formsPageProblems(pageTwoFacts, onTab));
@@ -1120,7 +1132,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     const savedBefore = (formsTab.text.match(/Saved to your case/g) ?? []).length;
     const unansweredBefore = (formsTab.text.match(/Select an answer/g) ?? []).length;
     await page.reload();
-    await page.getByTestId("forms-for-next-step").first().waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
+    await run.waited(page.getByTestId("forms-for-next-step").first().waitFor({ state: "visible", timeout: 60_000 }), "the Forms tab never showed the forms for the next step after the reload");
     const formsReloaded = await run.screen("Forms tab check after a reload");
     run.add(formsReloaded.step, "Forms tab check after a reload", "(F) the step's forms and fee, as on page 2", formsPageProblems(pageTwoFacts, await practicalFacts(page, "forms-for-next-step")));
     // (G) An answer saved on the Forms tab ("Saved to your case") is still answered after a reload (Chrome, 5 Nov: it came back as "Select an answer").
@@ -1237,12 +1249,12 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // (C4) The story's events confirmed on page 2 are in "What you have recorded" (T1: September 5).
   if (v2 && storyEventDayOf(id)) {
     const shown = formatForPerson(storyEventDayOf(id));
-    await page.getByTestId("recorded-event").filter({ hasText: shown }).first().waitFor({ timeout: 30_000 }).catch(() => {});
+    await run.waited(page.getByTestId("recorded-event").filter({ hasText: shown }).first().waitFor({ timeout: 30_000 }), "the Timeline never showed the story's event");
     const recorded = await page.getByTestId("recorded-event").allInnerTexts().catch(() => [] as string[]);
     run.add(caseFile.step, "Timeline", "(C4) the story's events are on the Timeline", recorded.some((row) => row.includes(shown)) ? [] : [`"What you have recorded" has nothing on ${shown} (${recorded.map((row) => row.replace(/\s+/g, " ").slice(0, 80)).join(" | ") || "empty"})`]);
   }
   if (logProblems) {
-    await page.getByTestId("recorded-communication").first().waitFor({ timeout: 30_000 }).catch(() => {});
+    await run.waited(page.getByTestId("recorded-communication").first().waitFor({ timeout: 30_000 }), "the Timeline never showed the Communication log entry");
     const logged = await page.getByTestId("recorded-communication").allInnerTexts().catch(() => [] as string[]);
     run.add(caseFile.step, "Timeline", "(C4) the Communication log entry is on the Timeline", logged.some((row) => row.includes(LOG_ENTRY.summary) && row.includes(formatForPerson(LOG_ENTRY.day))) ? [] : [`"What you have recorded" has no log entry on ${formatForPerson(LOG_ENTRY.day)} (${logged.join(" | ") || "none"})`]);
     // One list in date order, newest first (communicationLog.ts recordedSteps): #829 listed the log entry after every event.
@@ -1253,11 +1265,11 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   }
   await page.getByRole("button", { name: "Deadlines", exact: true }).click({ timeout: 30_000 }).catch(() => {});
   // Its answer, whichever it is: counted deadlines, the "If … is right" line, or the empty line (shown only once loaded).
-  await page.locator('[data-testid="timeline-deadline"], [data-testid="timeline-no-deadlines"], [data-testid="if-right-deadline"]').first().waitFor({ timeout: 30_000 }).catch(() => {});
+  await run.waited(page.locator('[data-testid="timeline-deadline"], [data-testid="timeline-no-deadlines"], [data-testid="if-right-deadline"]').first().waitFor({ timeout: 30_000 }), "the Timeline's Deadlines never showed a deadline, the \"If ... is right\" line or the empty line");
   await run.screen("Timeline deadlines", [], true);
   deadlinePages.push(await deadlineMarksOf(page, "Timeline deadlines"));
   await page.goto("/dashboard");
-  await page.locator(`[data-testid="dashboard-case"][href*="${caseId}"]`).first().waitFor({ timeout: 30_000 }).catch(() => {});
+  await run.waited(page.locator(`[data-testid="dashboard-case"][href*="${caseId}"]`).first().waitFor({ timeout: 30_000 }), "the dashboard never showed this case's card");
   deadlinePages.push(await deadlineMarksOf(page, "Dashboard", `[data-testid="dashboard-case"][href*="${caseId}"]`));
   run.add(caseFile.step, "Case file page", "(D) one deadline on every page", deadlineProblems(deadlinePages));
   // (E3, owner's round of 18 Dec 2026) The business name typed on the Parties step is on page 2, the case page and the Case file
@@ -1316,7 +1328,7 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
   }
   // Chronology and the affidavit outline wait for the case's timeline (disabled until it loads): every kind is waited for,
   // and one still not pressable is a failure, never skipped (the first live run of #723 passed with two kinds unpressed).
-  await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-testid="draft-start"]')).every((button) => !(button as HTMLButtonElement).disabled), undefined, { timeout: 30_000 }).catch(() => {});
+  await run.waited(page.waitForFunction(() => Array.from(document.querySelectorAll('[data-testid="draft-start"]')).every((button) => !(button as HTMLButtonElement).disabled), undefined, { timeout: 30_000 }), "a draft's start button stayed disabled");
   const titles = (await page.getByTestId("draft-start").evaluateAll((buttons) => buttons.map((b) => ({ title: (b.querySelector("p")?.textContent ?? "").trim(), words: (b.textContent ?? "").trim(), disabled: (b as HTMLButtonElement).disabled })))).filter((b) => b.title);
   // (A2) What each draft is made of (round of 15 Dec 2026): read from the editor's own boxes (inputs and textareas, which
   // innerText leaves out).

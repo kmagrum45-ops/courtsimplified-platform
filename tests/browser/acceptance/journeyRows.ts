@@ -47,6 +47,7 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: "any screen", anyScreen: true, rule: "(phone) nothing cut off", doesNotApply: { to: "desktop runs", why: "the phone rule is read at phone size only", when: (story) => !story.facts?.phone } },
   { screen: "Page 1: questions", rule: "(E3) the business name typed on the Parties step", doesNotApply: onlyFor(["T2"], "the owner typed a business name in T2's Chrome test only") },
   { screen: "A press on the page", rule: "(press) every press goes through" },
+  { screen: "A wait on the page", rule: "(wait) every wait ends in what it waited for" },
   { screen: "Page 1: questions", rule: "(y1) other party offered", doesNotApply: { to: "stories whose answer key names no other party, and the stop-and-review route", why: "there is no name to offer, or the route answers only what Show me my case waits for", when: (story) => !story.facts?.otherParty || STOP_ROUTE(story) } },
   { screen: "Page 1: questions", rule: "(y1) other party accepted", doesNotApply: { to: "stories whose answer key names no other party, and the stop-and-review route", why: "there is no name to accept", when: (story) => !story.facts?.otherParty || STOP_ROUTE(story) } },
   { screen: "Page 1: Here is what we understood", rule: "(e8) the card stays until Continue", doesNotApply: TWO_PAGES },

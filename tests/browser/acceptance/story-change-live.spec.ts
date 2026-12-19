@@ -25,6 +25,7 @@ import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser } from "../harness/realTestSession";
 import { DOC, journeysOf } from "./rules";
+import { waitedFor } from "./rowLedger";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
   ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
@@ -83,7 +84,7 @@ test("the story changes after the first reading, live", async ({ page }, info) =
     await story.fill(STORY.story + ADDED);
     await page.getByTestId("read-story").click();
     await page.waitForTimeout(2_000);
-    await page.getByTestId("read-story").waitFor({ state: "detached", timeout: 180_000 }).catch(() => {});
+    await waitedFor(failed, page.getByTestId("read-story").waitFor({ state: "detached", timeout: 180_000 }), `the changed story was still being read after 3 minutes`);
     await page.waitForLoadState("networkidle", { timeout: 60_000 }).catch(() => {});
     const check = async (when: string) => {
       const now = await rows(page);
@@ -99,7 +100,7 @@ test("the story changes after the first reading, live", async ({ page }, info) =
     failed.push(...afterRead);
     await page.reload();
     await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
-    await page.getByTestId("flow-question").first().waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
+    await waitedFor(failed, page.getByTestId("flow-question").first().waitFor({ state: "visible", timeout: 60_000 }), `page 1's questions never came back after the reload`);
     const keptStory = await story.inputValue().catch(() => "");
     const afterReload = [...(await check("after a reload")), ...(keptStory.includes(ADDED.trim()) ? [] : ["the changed story was not kept"])];
     await shot(page, outDir, 3, "Page 1 after a reload", afterReload, lines);

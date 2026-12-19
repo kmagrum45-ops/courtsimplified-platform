@@ -41,7 +41,10 @@ import { OWN_CLAIM_ANSWER } from "../../../src/lib/case-system/results/scResults
 const OWN_CLAIM_AGAINST = "sc-own-claim-against";
 import { deleteHarnessUser, refuseProduction } from "../harness/realTestSession";
 import { EVIDENCE_CHECKS, evidenceStoryOf } from "./evidenceChecks";
-import { CheckLedger, cannotRun } from "./rowLedger";
+import { CheckLedger, cannotRun, waitedFor } from "./rowLedger";
+import { serverDocuments, serverRecordTable, whichOfThree, type ServerDocument, type ServerMoment } from "./serverRecord";
+import { DOCUMENT_READING } from "../../../src/lib/case-system/copy/flowCopy";
+import { READING_POLL } from "../../../src/lib/case-workspace/readStatus";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
   ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
@@ -202,12 +205,16 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
     const seen: Record<string, string> = {};
     // Every named check marks itself where it is read; one that applies and never ran fails at the end (evidenceChecks.ts).
     const checks = new CheckLedger(EVIDENCE_CHECKS, evidenceStoryOf(story as unknown as { id: string } & Record<string, unknown>));
+    // The server's side of every document uploaded, at named moments (serverRecord.ts), written beside the story's row.
+    const serverLog: ServerMoment[] = [];
+    // A wait for what the run needs next: when it does not come, a failure saying in plain words what never came (owner,
+    // 18 Dec 2026: "every wait that ends in a silent .catch or a timeout with no row becomes a row that FAILS with a plain reason").
+    const waited = (wait: Promise<unknown>, why: string): Promise<boolean> => waitedFor(failed, wait, why);
     try {
       const url = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
       refuseProduction(url);
       const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY as string, { auth: { persistSession: false, autoRefreshToken: false } });
       const caseId = crypto.randomUUID();
-      const revision = crypto.randomUUID();
       const sued = story.side === "sued";
       const sections = {
         situation: { record: sued ? { where: "served", court: "small-claims" } : { where: "starting", court: "small-claims", filed: "nothing" } },
@@ -225,11 +232,17 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
         ...(story.kind || story.courtOffice || story.disagree || story.ownClaimAgainst ? { builder: { initialAnswers: { ...(story.kind ? { "sc-orient-dispute-category": story.kind } : {}), ...(story.courtOffice ? { "sc-court-office": story.courtOffice } : {}), ...(story.disagree ? { "sc-defendant-response-facts": story.disagree } : {}), ...(story.ownClaimAgainst ? { [OWN_CLAIM_ANSWER]: "Yes", [OWN_CLAIM_AGAINST]: ownClaimChoice("someone-else"), [`${OWN_CLAIM_PARTY_ID}kind`]: "company", [`${OWN_CLAIM_PARTY_ID}companyName`]: story.ownClaimAgainst.name } : {}) } } } : {}),
         flow: { elementStates: { [story.element.id]: { elementId: story.element.id, elementName: story.element.name, state: "not-yet" } }, ...(story.ownClaimAgainst ? { pageOneAnswered: [OWN_CLAIM_AGAINST] } : {}) },
       };
-      const { error } = await admin.from("cases").insert({
-        id: caseId, user_id: userId, court_path: "small-claims", title: `Evidence live ${story.id}`, status: "active", current_stage: sued ? "responding" : "starting-case",
+      const recordServer = async (moment: string, onCase: string, expected: readonly string[] = []): Promise<ServerDocument[]> => {
+        const documents = await serverDocuments(admin, onCase, expected).catch((problem: Error) => [{ name: `(could not read the server: ${problem.message})`, uploaded: false, uploadedAt: null, readState: "-", status: null, startedAt: null, attempts: null, notice: null, textChars: null, readAt: null, method: null, offered: { claimNumber: [], conferenceDay: [] } }]);
+        serverLog.push({ moment, at: new Date().toISOString(), documents });
+        return documents;
+      };
+      // The story's case, and the cases the reading-state checks seed, the same way (only the id and title differ).
+      const seedCase = (id: string, title: string) => { const revision = crypto.randomUUID(); return admin.from("cases").insert({
+        id, user_id: userId, court_path: "small-claims", title, status: "active", current_stage: sued ? "responding" : "starting-case",
         master_result: {
           courtPath: "small-claims", province: "Ontario",
-          intakeCheckpoint: { version: 1, courtPath: "small-claims", flowId: caseId, revision, sections },
+          intakeCheckpoint: { version: 1, courtPath: "small-claims", flowId: id, revision, sections },
           workflowStatus: { intakeCompleted: true, intakeReview: { version: 1, reviewedRevision: revision, confirmedRevision: revision } },
           // (B8) The step chosen on the step page (readCasePosition), as the owner's Chrome cases had one. Stand-in: seeded, not clicked.
           position: { stepId: story.step, dateAnswers: {}, service: {} },
@@ -237,7 +250,8 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
           // caseGuidanceReady). Seeded, it made the case look like a Civil one with saved guidance, so an answer added on page 1
           // after Confirm locked the Forms tab ("Your next steps were made before your latest answer"; run 49701810748).
         },
-      });
+      }); };
+      const { error } = await seedCase(caseId, `Evidence live ${story.id}`);
       if (error) throw new Error(`could not seed the case: ${error.message}`);
 
       // Upload through the Documents tab's own card.
@@ -248,9 +262,10 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
       await card.locator('input[type="file"]').first().setInputFiles(await Promise.all(story.docs.map(async (doc) => ({ name: doc.name, mimeType: "application/pdf", buffer: await pdfWith(doc.line) }))));
       for (const doc of story.docs) {
         const row = card.locator("li", { hasText: doc.name });
-        await row.waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
-        await expect(row).not.toContainText("uploading", { timeout: 120_000 }).catch(() => {});
+        await waited(row.waitFor({ state: "visible", timeout: 60_000 }), `${doc.name} never showed in the upload list`);
+        await waited(expect(row).not.toContainText("uploading", { timeout: 120_000 }), `${doc.name} never finished uploading`);
       }
+      await recordServer("after the Documents tab upload", caseId, story.docs.map((doc) => doc.name));
       // Each document's details, through the documents route the Edit form saves through.
       const { data: rows } = await admin.from("workspace_documents").select("id,original_name").eq("case_id", caseId).is("deleted_at", null);
       const idOf = (name: string) => rows?.find((row) => row.original_name === name)?.id ?? "";
@@ -269,7 +284,7 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
         const acknowledge = page.getByTestId("exhibit-numbering-acknowledge");
         if (await acknowledge.waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false)) await acknowledge.check().catch(() => acknowledge.click());
         await page.getByTestId("exhibit-numbering-confirm").click({ timeout: 30_000 }).catch(() => failed.push("could not confirm the exhibit numbering"));
-        await page.getByTestId("exhibit-numbering-saved").waitFor({ state: "visible", timeout: 30_000 }).catch(() => {});
+        await waited(page.getByTestId("exhibit-numbering-saved").waitFor({ state: "visible", timeout: 30_000 }), `the exhibit numbering was never shown as saved`);
       } else failed.push("no exhibit numbering control on the Documents tab");
       // The first document linked to a checklist item (stand-in: the element map, as page 2's link control writes it).
       const first = idOf(story.docs[0].name);
@@ -286,7 +301,7 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
       await page.goto(`/cases/${caseId}`);
       await passNotice(page);
       const review = page.getByTestId("case-review");
-      await review.waitFor({ state: "visible", timeout: 90_000 }).catch(() => {});
+      await waited(review.waitFor({ state: "visible", timeout: 90_000 }), `the Overview never showed "Check my case file"`);
       await review.getByRole("button", { name: /Check my case file/ }).click({ timeout: 30_000 }).catch(() => failed.push("no Check my case file button"));
       await expect(review.getByRole("button", { name: /Check again/ })).toBeVisible({ timeout: 180_000 }).catch(() => failed.push("the check did not finish"));
       const reviewText = flat(await review.innerText().catch(() => ""));
@@ -319,11 +334,11 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
       await page.goto(`/cases/${caseId}/drafts`);
       await passNotice(page);
       const start = page.getByTestId("draft-start").filter({ hasText: story.draft }).first();
-      await start.waitFor({ state: "visible", timeout: 90_000 }).catch(() => {});
+      await waited(start.waitFor({ state: "visible", timeout: 90_000 }), `the Drafts page never showed the "${story.draft}" draft`);
       await page.waitForTimeout(5_000);
       await start.click({ timeout: 30_000 }).catch(() => failed.push(`no "${story.draft}" draft to start`));
       const editor = page.getByTestId("draft-editor");
-      await editor.waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
+      await waited(editor.waitFor({ state: "visible", timeout: 60_000 }), `the "${story.draft}" draft never opened`);
       const draftText = await editor.evaluate((node) => [...node.querySelectorAll("textarea, input")].map((field) => (field as HTMLTextAreaElement).value).join("\n") + "\n" + (node as HTMLElement).innerText).catch(() => "");
       seen["Draft"] = flat(draftText).slice(0, 900);
       await page.screenshot({ path: `${outDir}/evidence-${story.id}-draft.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
@@ -338,12 +353,12 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
         await page.goto(`/cases/${caseId}/drafts`);
         await passNotice(page);
         const button = page.getByTestId("draft-start").filter({ hasText: kind }).first();
-        await button.waitFor({ state: "visible", timeout: 90_000 }).catch(() => {});
-        await expect(button).toBeEnabled({ timeout: 60_000 }).catch(() => {});
+        await waited(button.waitFor({ state: "visible", timeout: 90_000 }), `the Drafts page never showed the "${kind}" draft`);
+        await waited(expect(button).toBeEnabled({ timeout: 60_000 }), `the "${kind}" draft's button stayed disabled`);
         const said = Number((await button.innerText().catch(() => "")).match(/(\d+) items?\b/)?.[1] ?? NaN);
         await button.click({ timeout: 30_000 }).catch(() => failed.push(`no "${kind}" draft to start`));
         const opened = page.getByTestId("draft-editor");
-        await opened.waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
+        await waited(opened.waitFor({ state: "visible", timeout: 60_000 }), `the "${kind}" draft never opened`);
         const parts = await opened.evaluate((node) => Array.from(node.querySelectorAll("ol > li")).map((item) => `${(item.querySelector('input[aria-label^="Heading for part"]') as HTMLInputElement | null)?.value ?? ""}\n${(item.querySelector("textarea") as HTMLTextAreaElement | null)?.value ?? ""}`)).catch(() => [] as string[]);
         const text = parts.join("\n");
         seen[kind] = flat(text).slice(0, 700);
@@ -359,7 +374,7 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
       await page.goto(`/cases/${caseId}/case-file`);
       await passNotice(page);
       const rowsShown = page.getByTestId("case-file-document");
-      await rowsShown.first().waitFor({ state: "visible", timeout: 90_000 }).catch(() => {});
+      await waited(rowsShown.first().waitFor({ state: "visible", timeout: 90_000 }), `the Case file never listed a document`);
       const caseFileRows = await rowsShown.allInnerTexts().catch(() => [] as string[]);
       seen["Case file documents"] = caseFileRows.map(flat).join(" / ");
       await page.screenshot({ path: `${outDir}/evidence-${story.id}-case-file.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
@@ -382,7 +397,7 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
           seen["Point to raise"] = flat(await point.locator("span.font-semibold").first().innerText().catch(() => ""));
           await point.getByTestId("results-element-link").click({ timeout: 60_000 }).catch(() => failed.push("the point has no \"Which documents show this?\" control"));
           const options = point.getByTestId("results-element-link-option");
-          await options.first().waitFor({ state: "visible", timeout: 30_000 }).catch(() => {});
+          await waited(options.first().waitFor({ state: "visible", timeout: 30_000 }), `the point's "Which documents show this?" list never opened`);
           const names = (await point.locator("label").allInnerTexts().catch((): string[] => [])).map(flat).filter(Boolean);
           seen["Document picker"] = names.join(" / ");
           await page.screenshot({ path: `${outDir}/evidence-${story.id}-picker.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
@@ -433,13 +448,28 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
         await upload.waitFor({ state: "visible", timeout: 90_000 });
         await upload.locator('input[type="file"]').first().setInputFiles([{ name: notice.name, mimeType: "application/pdf", buffer: await pdfWith(notice.line) }]);
         const row = upload.locator("li", { hasText: notice.name });
-        await expect(row).toBeVisible({ timeout: 120_000 }).catch(() => {});
-        await expect(row).not.toContainText("uploading", { timeout: 120_000 }).catch(() => {});
+        await waited(expect(row).toBeVisible({ timeout: 120_000 }), `the conference notice never showed in the upload list`);
+        await waited(expect(row).not.toContainText("uploading", { timeout: 120_000 }), `the conference notice never finished uploading`);
+        await recordServer("after the conference notice upload", conferenceCaseId, [notice.name]);
         await page.goto(pageOneHref({ caseId: conferenceCaseId, flowId: null }, SETTLEMENT_CONFERENCE_QUESTION));
         await passNotice(page);
         const offer = page.locator(`[data-testid="flow-conference-date-suggestion"][data-day="${notice.day}"]`).first();
-        let offered = await offer.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false);
-        if (!offered) { await page.reload(); await passNotice(page); offered = await offer.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false); }
+        // While the document is read, page 1 says so under the question; the offer then appears without a reload (owner, 18 Dec
+        // 2026). The note is caught when the page opens before the reading finishes; the seeded checks below see every state.
+        const readingNote = page.getByTestId("flow-conference-date-reading");
+        const noteAtStart = await readingNote.waitFor({ state: "visible", timeout: 5_000 }).then(async () => `${await readingNote.getAttribute("data-state").catch(() => "")}: "${flat(await readingNote.innerText().catch(() => ""))}"`, () => "no note (the reading had finished, or the page said nothing)");
+        seen["Page 1 while the notice is read"] = noteAtStart;
+        let offered = await offer.waitFor({ state: "visible", timeout: READING_POLL.forMs }).then(() => true, () => false);
+        if (offered) await recordServer("page 1 offered the conference day", conferenceCaseId, [notice.name]);
+        else {
+          const record = await recordServer("page 1 had not offered the conference day", conferenceCaseId, [notice.name]);
+          const said = await readingNote.isVisible().catch(() => false) ? `"${flat(await readingNote.innerText().catch(() => ""))}"` : "nothing";
+          failed.push(`page 1 did not offer ${notice.value} without a reload, and said ${said} under the question: ${whichOfThree(record.find((doc) => doc.name === notice.name), false, "conferenceDay")}`);
+          // Opened again only so the checks after it still run; the failure above stands.
+          await page.reload(); await passNotice(page);
+          offered = await offer.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false);
+          seen["Offered after a reload (the notice)"] = offered ? "yes" : "no";
+        }
         seen["Conference day offered on page 1"] = offered ? flat(await offer.innerText().catch(() => "")) : "none";
         await page.screenshot({ path: `${outDir}/evidence-${story.id}-conference-date.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
         if (!offered) failed.push(`page 1 does not offer the conference day ${notice.value} from the uploaded notice`);
@@ -463,9 +493,84 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
           // Saved, it is not offered again.
           await page.reload();
           await passNotice(page);
-          await page.getByTestId(`flow-answer-${SETTLEMENT_CONFERENCE_QUESTION}`).waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
+          await waited(page.getByTestId(`flow-answer-${SETTLEMENT_CONFERENCE_QUESTION}`).waitFor({ state: "visible", timeout: 60_000 }), `page 1's conference question never came back after the reload`);
           if (await offer.isVisible().catch(() => false)) failed.push("the conference offer is made again after it was saved");
         }
+      }
+
+      // (reading) No page is silent while a document is read or after the reading fails (owner, 18 Dec 2026: "While reading,
+      // under the question: 'Still reading your uploaded document. You can type the answer yourself if you have it.' If the
+      // reading fails or finds nothing for that question: 'We couldn't read this from your document. Please type it in.' When
+      // the read finishes, the offer appears without a reload."). Two cases of her own, seeded as hers is, each holding her claim
+      // as a document being read ("running", started now: the extract route leaves such a reading alone for five minutes). On
+      // the first the reading then finishes with her claim's text; on the second it fails. Stand-in: the reading's states are
+      // written as the extract route writes them; the notes, the asking again and the offer are the pages' own, each page opened
+      // once and never reloaded.
+      if (story.claimPaper) {
+        const paper = story.claimPaper;
+        const note = page.getByTestId("flow-claim-number-reading");
+        const panel = page.locator('aside[aria-label^="Details for"]');
+        const details = panel.getByTestId("document-reading-note");
+        const says = async (where: Locator) => `${await where.getAttribute("data-state").catch(() => "")}: "${flat(await where.innerText().catch(() => ""))}"`;
+        const seedReading = async (title: string) => {
+          const id = crypto.randomUUID();
+          const documentId = crypto.randomUUID();
+          const { error: caseError } = await seedCase(id, title);
+          if (caseError) throw new Error(`could not seed the reading case: ${caseError.message}`);
+          const { error: documentError } = await admin.from("workspace_documents").insert({
+            id: documentId, case_id: id, user_id: userId, storage_path: `${userId}/${id}/${documentId}.pdf`, original_name: paper.name, mime: "application/pdf",
+            size_bytes: paper.line.length, sha256: crypto.createHash("sha256").update(documentId).digest("hex"),
+            extraction_status: "running", extraction_started_at: new Date().toISOString(), extraction_attempts: 1,
+          });
+          if (documentError) throw new Error(`could not seed the document being read: ${documentError.message}`);
+          return { id, documentId };
+        };
+        const openDetails = async (onCase: string) => {
+          await page.goto(`/cases/${onCase}/documents`);
+          await passNotice(page);
+          await waitedFor(failed, page.locator("tr", { hasText: paper.name }).first().click({ timeout: 60_000 }), `the Documents tab never listed ${paper.name}`);
+        };
+
+        // 1. Being read, then read: the Documents tab and page 1 say it is still being read, then page 1 offers the number.
+        const reads = await seedReading(`Evidence live ${story.id} reading`);
+        await recordServer("seeded: her claim being read (case 1)", reads.id, [paper.name]);
+        await openDetails(reads.id);
+        const tabReading = await waitedFor(failed, expect(details).toHaveText(DOCUMENT_READING.reading, { timeout: 60_000 }), `the Documents tab's details never said "${DOCUMENT_READING.reading}" while her claim was being read`);
+        seen["(reading) Documents tab while being read"] = tabReading ? await says(details) : `nothing (${await says(details)})`;
+        checks.mark("(reading) the Documents tab says it is still reading while a document is read");
+        await page.goto(pageOneHref({ caseId: reads.id, flowId: null }, CLAIM_NUMBER_QUESTION));
+        await passNotice(page);
+        const pageOneReading = await waitedFor(failed, expect(note).toHaveText(DOCUMENT_READING.reading, { timeout: 90_000 }), `page 1 never said "${DOCUMENT_READING.reading}" under the claim-number question while her claim was being read`);
+        seen["(reading) Page 1 while being read"] = pageOneReading ? await says(note) : "nothing";
+        await page.screenshot({ path: `${outDir}/evidence-${story.id}-still-reading.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+        checks.mark("(reading) page 1 says it is still reading while a document is read");
+        const { error: textError } = await admin.from("workspace_document_text").upsert({ document_id: reads.documentId, user_id: userId, extracted_text: paper.line, char_count: paper.line.length, extracted_at: new Date().toISOString(), extraction_method: "pdftotext" });
+        const { error: doneError } = await admin.from("workspace_documents").update({ extraction_status: "done" }).eq("id", reads.documentId);
+        if (textError || doneError) failed.push(cannotRun(`the seeded reading could not be finished: ${(textError ?? doneError)?.message}`));
+        await recordServer("seeded: her claim read (case 1)", reads.id, [paper.name]);
+        const offerAfter = page.locator(`[data-testid="flow-claim-number-suggestion"][data-number="${paper.number}"]`).first();
+        const offeredAfter = await waitedFor(failed, offerAfter.waitFor({ state: "visible", timeout: 60_000 }), `page 1 did not offer ${paper.number} when the reading finished (no reload)`);
+        seen["(reading) Offer when the reading finished, no reload"] = offeredAfter ? flat(await offerAfter.innerText().catch(() => "")) : "none";
+        if (offeredAfter && (await note.isVisible().catch(() => false))) failed.push(`(reading) page 1 still shows ${await says(note)} beside the offer`);
+        await page.screenshot({ path: `${outDir}/evidence-${story.id}-read-offer.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+        checks.mark("(reading) the offer appears when the reading finishes, without a reload");
+
+        // 2. Being read, then failed: page 1 says it could not read and asks her to type it, then the Documents tab says so too.
+        const fails = await seedReading(`Evidence live ${story.id} reading fails`);
+        await page.goto(pageOneHref({ caseId: fails.id, flowId: null }, CLAIM_NUMBER_QUESTION));
+        await passNotice(page);
+        await waitedFor(failed, expect(note).toHaveText(DOCUMENT_READING.reading, { timeout: 90_000 }), `page 1 never said "${DOCUMENT_READING.reading}" on the second case, before the reading failed`);
+        const { error: failError } = await admin.from("workspace_documents").update({ extraction_status: "failed", extraction_notice: "Seeded by the live run: the reading failed." }).eq("id", fails.documentId);
+        if (failError) failed.push(cannotRun(`the seeded reading could not be failed: ${failError.message}`));
+        await recordServer("seeded: her claim's reading failed (case 2)", fails.id, [paper.name]);
+        const pageOneFailed = await waitedFor(failed, expect(note).toHaveText(DOCUMENT_READING.couldNotRead, { timeout: 60_000 }), `page 1 never said "${DOCUMENT_READING.couldNotRead}" after the reading failed (no reload)`);
+        seen["(reading) Page 1 after the reading failed, no reload"] = pageOneFailed ? await says(note) : `nothing (${await says(note)})`;
+        await page.screenshot({ path: `${outDir}/evidence-${story.id}-could-not-read.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+        checks.mark("(reading) page 1 says it could not read when the reading fails, without a reload");
+        await openDetails(fails.id);
+        const tabFailed = await waitedFor(failed, expect(details).toHaveText(DOCUMENT_READING.couldNotRead, { timeout: 60_000 }), `the Documents tab's details never said "${DOCUMENT_READING.couldNotRead}" for the failed reading`);
+        seen["(reading) Documents tab after the reading failed"] = tabFailed ? await says(details) : `nothing (${await says(details)})`;
+        checks.mark("(reading) the Documents tab says it could not read a failed document");
       }
 
       // (B2) The claim number (round of 15 Dec 2026: T2's papers showed TEST-SC-26-0822 and no form could fill it). Her claim
@@ -479,13 +584,28 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
         await upload.waitFor({ state: "visible", timeout: 90_000 });
         await upload.locator('input[type="file"]').first().setInputFiles([{ name: paper.name, mimeType: "application/pdf", buffer: await pdfWith(paper.line) }]);
         const row = upload.locator("li", { hasText: paper.name });
-        await expect(row).toBeVisible({ timeout: 120_000 }).catch(() => {});
-        await expect(row).not.toContainText("uploading", { timeout: 120_000 }).catch(() => {});
+        await waited(expect(row).toBeVisible({ timeout: 120_000 }), `the uploaded claim never showed in the upload list`);
+        await waited(expect(row).not.toContainText("uploading", { timeout: 120_000 }), `the uploaded claim never finished uploading`);
+        await recordServer("after her claim's upload", caseId, [paper.name]);
         await page.goto(pageOneHref({ caseId, flowId: null }, CLAIM_NUMBER_QUESTION));
         await passNotice(page);
         const offer = page.locator(`[data-testid="flow-claim-number-suggestion"][data-number="${paper.number}"]`).first();
-        let offered = await offer.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false);
-        if (!offered) { await page.reload(); await passNotice(page); offered = await offer.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false); }
+        // While the document is read, page 1 says so under the question; the offer then appears without a reload (owner, 18 Dec
+        // 2026). The note is caught when the page opens before the reading finishes; the seeded checks below see every state.
+        const readingNote = page.getByTestId("flow-claim-number-reading");
+        const noteAtStart = await readingNote.waitFor({ state: "visible", timeout: 5_000 }).then(async () => `${await readingNote.getAttribute("data-state").catch(() => "")}: "${flat(await readingNote.innerText().catch(() => ""))}"`, () => "no note (the reading had finished, or the page said nothing)");
+        seen["Page 1 while her claim is read"] = noteAtStart;
+        let offered = await offer.waitFor({ state: "visible", timeout: READING_POLL.forMs }).then(() => true, () => false);
+        if (offered) await recordServer("page 1 offered the claim number", caseId, [paper.name]);
+        else {
+          const record = await recordServer("page 1 had not offered the claim number", caseId, [paper.name]);
+          const said = await readingNote.isVisible().catch(() => false) ? `"${flat(await readingNote.innerText().catch(() => ""))}"` : "nothing";
+          failed.push(`page 1 did not offer ${paper.number} without a reload, and said ${said} under the question: ${whichOfThree(record.find((doc) => doc.name === paper.name), false, "claimNumber")}`);
+          // Opened again only so the checks after it still run; the failure above stands.
+          await page.reload(); await passNotice(page);
+          offered = await offer.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false);
+          seen["Offered after a reload (her claim)"] = offered ? "yes" : "no";
+        }
         seen["Claim number offered on page 1"] = offered ? flat(await offer.innerText().catch(() => "")) : "none";
         await page.screenshot({ path: `${outDir}/evidence-${story.id}-claim-number.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
         if (!offered) failed.push(`page 1 does not offer the claim number ${paper.number} from the uploaded claim`);
@@ -515,7 +635,7 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
             // (owner, 16 Dec 2026) The other side offered is the one suing her (Grace Holt), never the someone else of her own
             // claim: page 1 offered "TEST Stoneline Concrete Ltd." as Plaintiff 1.
             if (story.suedBy && story.ownClaimAgainst) {
-              await page.locator("[data-testid=parties-party]").first().waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
+              await waited(page.locator("[data-testid=parties-party]").first().waitFor({ state: "visible", timeout: 60_000 }), `page 1 never showed the parties`);
               const others = flat((await page.locator('[data-testid=parties-party]:not([data-party=you]), [data-testid=parties-story-others]').allInnerTexts().catch(() => [] as string[])).join(" | "));
               seen["Parties step, the other side"] = others || "nothing shown";
               const someoneElse = story.ownClaimAgainst.name.replace(/^TEST\s+/, "").split(/\s+/)[0];
@@ -688,8 +808,9 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
         await upload.waitFor({ state: "visible", timeout: 90_000 });
         await upload.locator('input[type="file"]').first().setInputFiles([{ name: invoice.name, mimeType: "application/pdf", buffer: await pdfWith(invoice.line) }]);
         const uploaded = upload.locator("li", { hasText: invoice.name });
-        await expect(uploaded).toBeVisible({ timeout: 120_000 }).catch(() => {});
-        await expect(uploaded).not.toContainText("uploading", { timeout: 120_000 }).catch(() => {});
+        await waited(expect(uploaded).toBeVisible({ timeout: 120_000 }), `the invoice never showed in the upload list`);
+        await waited(expect(uploaded).not.toContainText("uploading", { timeout: 120_000 }), `the invoice never finished uploading`);
+        await recordServer("after the invoice upload", caseId, [invoice.name]);
         // The suggestion is offered once the document is read: the tab is opened again until it is.
         const panel = page.locator('aside[aria-label^="Details for"]');
         let offered = false;
@@ -701,14 +822,16 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
           if (!offered) await page.waitForTimeout(10_000);
         }
         if (!offered) {
-          failed.push("(G2) the read invoice's amount was never suggested on the Documents tab");
+          const record = await recordServer("the invoice's amount was never suggested", caseId, [invoice.name]);
+          const doc = record.find((each) => each.name === invoice.name);
+          failed.push(`(G2) the read invoice's amount was never suggested on the Documents tab (server: upload ${doc?.uploaded ? "finished" : "NOT finished"}, read state ${doc?.readState ?? "-"}${doc?.notice ? `, ${doc.notice}` : ""})`);
           checks.cannot(failed, "(G3) after Confirm, no Confirm left and the details stay on screen", "the invoice's amount was never suggested, so there was nothing to confirm");
         } else {
           checks.mark("(G2) the read invoice's amount, \"$9,800\" everywhere");
           checks.mark("(G3) after Confirm, no Confirm left and the details stay on screen");
           await panel.getByRole("button", { name: "Confirm", exact: true }).click();
           const amountShown = panel.locator("dt", { hasText: /^amount$/i }).locator("xpath=following-sibling::dd[1]");
-          await expect(amountShown).not.toHaveText(/None recorded/, { timeout: 30_000 }).catch(() => {});
+          await waited(expect(amountShown).not.toHaveText(/None recorded/, { timeout: 30_000 }), `after Confirm, the invoice's amount still read "None recorded"`);
           // (G3, round of 15 Dec 2026: "After saving, 'Confirm' disappears and the page stays where it was (it jumped to
           // the footer)") Once the amount is confirmed and the list reloaded, no Confirm is left for it, and the details the
           // person acted in are still on screen.
@@ -747,7 +870,8 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
         await upload.waitFor({ state: "visible", timeout: 90_000 });
         await upload.locator('input[type="file"]').first().setInputFiles([{ name: letter.name, mimeType: "application/pdf", buffer: await pdfWith(letter.line) }]);
         const uploaded = upload.locator("li", { hasText: letter.name });
-        await expect(uploaded).not.toContainText("uploading", { timeout: 120_000 }).catch(() => {});
+        await waited(expect(uploaded).not.toContainText("uploading", { timeout: 120_000 }), `the demand letter never finished uploading`);
+        await recordServer("after the demand letter upload", caseId, [letter.name]);
         const panel = page.locator('aside[aria-label^="Details for"]');
         let offered = false;
         for (let tries = 0; tries < 8 && !offered; tries++) {
@@ -758,7 +882,9 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
           if (!offered) await page.waitForTimeout(10_000);
         }
         if (!offered) {
-          failed.push("(G1) the read demand letter's type was never suggested on the Documents tab");
+          const record = await recordServer("the demand letter's type was never suggested", caseId, [letter.name]);
+          const doc = record.find((each) => each.name === letter.name);
+          failed.push(`(G1) the read demand letter's type was never suggested on the Documents tab (server: upload ${doc?.uploaded ? "finished" : "NOT finished"}, read state ${doc?.readState ?? "-"}${doc?.notice ? `, ${doc.notice}` : ""})`);
           checks.cannot(failed, "(G1) the picked amount is saved", "the demand letter was never read, so there was no amount to pick");
           checks.cannot(failed, "(D6) Confirm is hidden once the picked amount is saved", "the demand letter was never read, so there was no amount to pick");
         } else {
@@ -781,7 +907,7 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
             await options.filter({ hasText: "$4,350" }).first().click();
             await panel.getByTestId("document-confirm").click({ timeout: 10_000 }).catch(() => {});
             const amountShown = panel.locator("dt", { hasText: /^amount$/i }).locator("xpath=following-sibling::dd[1]");
-            await expect(amountShown).toHaveText("$4,350", { timeout: 30_000 }).catch(() => {});
+            await waited(expect(amountShown).toHaveText("$4,350", { timeout: 30_000 }), `after Confirm, the amount never read "$4,350"`);
             const shown = (await amountShown.innerText().catch(() => "")).trim();
             seen["(G1) The picked amount after Confirm"] = `details "${shown}"`;
             if (shown !== "$4,350") failed.push(`(G1) after picking $4,350 and Confirm, the details show "${shown}"`);
@@ -875,8 +1001,8 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
           const acknowledge = panel.getByTestId("exhibit-numbering-acknowledge");
           if (await acknowledge.isVisible().catch(() => false)) await acknowledge.check().catch(() => acknowledge.click());
           await panel.getByTestId("exhibit-numbering-confirm").click({ timeout: 30_000 }).catch(() => failed.push("(G4) could not confirm the number in the document's details"));
-          await panel.getByTestId("exhibit-numbering-saved").waitFor({ state: "visible", timeout: 30_000 }).catch(() => {});
-          await expect(panel.getByTestId("document-exhibit-number")).toContainText(chosen, { timeout: 30_000 }).catch(() => {});
+          await waited(panel.getByTestId("exhibit-numbering-saved").waitFor({ state: "visible", timeout: 30_000 }), `(G4) the number in the document's details was never shown as saved`);
+          await waited(expect(panel.getByTestId("document-exhibit-number")).toContainText(chosen, { timeout: 30_000 }), `(G4) the document's details never showed the chosen number`);
           const after = await exhibitNumberShown(panel);
           const inList = (await page.locator("tr", { hasText: target.name }).first().locator("th").first().innerText().catch(() => "")).trim();
           seen["(G4) Exhibit number set in its details"] = `${target.name}: was "${before || "none"}", picked ${chosen} of ${numbers.length}; details "${after}", list "${inList}"; also changes: ${others || "none"}`;
@@ -916,7 +1042,7 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
           if (!picked) failed.push("(G4 links) every checklist item was already linked to this document");
           else {
             await panel.getByTestId("document-links-save").click({ timeout: 30_000 }).catch(() => failed.push("(G4 links) could not press Save"));
-            await expect(panel.getByTestId("document-links-shown")).toContainText(picked, { timeout: 30_000 }).catch(() => {});
+            await waited(expect(panel.getByTestId("document-links-shown")).toContainText(picked, { timeout: 30_000 }), `(G4 links) the document's details never showed the linked item`);
             const shown = (await panel.getByTestId("document-links-shown").innerText().catch(() => "")).replace(/\s+/g, " ").trim();
             const said = (await panel.getByTestId("document-links-failed").innerText({ timeout: 1_000 }).catch(() => "")).trim();
             seen["(G4) Links set in its details"] = `${target.name}: picked "${picked}" of ${count}; details "${shown}"${said ? `; said "${said}"` : ""}`;
@@ -930,6 +1056,11 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
       const { doesNotApply } = checks.finish(failed, `the last thing recorded was "${where}"`);
       seen["Does not apply to this story"] = doesNotApply.map((row) => `${row.row.trim()} (${row.why})`).join(" / ") || "none";
     } finally {
+      if (serverLog.length) {
+        fs.writeFileSync(`${outDir}/server-documents-${story.id}.md`, `# The server's side of every document uploaded, story ${story.id}\n\n${serverRecordTable(serverLog)}`);
+        fs.writeFileSync(`${outDir}/server-documents-${story.id}.json`, JSON.stringify(serverLog, null, 2));
+        seen["Server record"] = `server-documents-${story.id}.md (${serverLog.length} moments)`;
+      }
       const row = Object.entries(seen).map(([key, value]) => `${key}: ${value}`).join("; ").replace(/\|/g, "/");
       fs.writeFileSync(`${outDir}/evidence-${story.id}.md`, `| small-claims, ${story.id} (${story.side}), ${story.docs.length} PDFs uploaded on the Documents tab | Check my case file, ${story.draft} draft, Case file [review](evidence-${story.id}-review.jpg) [draft](evidence-${story.id}-draft.jpg) [case file](evidence-${story.id}-case-file.jpg) | ${row.slice(0, 3500)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);
       await deleteHarnessUser(userId).catch(() => {});

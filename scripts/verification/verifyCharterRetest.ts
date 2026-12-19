@@ -41,7 +41,7 @@ import { loadCorpusIndex, readPassage, sourcePassages } from "../../src/lib/case
 import { provisionOf } from "../../src/lib/case-system/retrieval/explainProvision";
 import { isStatuteWording, withoutStatuteEchoes } from "../../src/lib/case-system/retrieval/statuteEcho";
 import { answeredInStory } from "../../src/lib/case-system/guided-assistant/answeredInStory";
-import { readChip, readNote } from "../../src/lib/case-workspace/readStatus";
+import { readChip, readNote, readingStateOf, stillReading } from "../../src/lib/case-workspace/readStatus";
 import { lawBehindThis } from "../../src/lib/case-system/retrieval/lawBehind";
 import { chatReplies } from "./chatRouteHarness";
 
@@ -212,8 +212,10 @@ async function main() {
   check("the chat's own labels are plain words", !/Ask Case Partner|helps organize litigation information/.test(chat));
 
   // ---- 7. Document cards ----
-  check("a file not read says so", readNote("pending") === "Saved. The site has not read this file yet." && readNote(undefined) === "Saved. The site has not read this file yet.");
-  check("only a read file says it was read", readNote("done").startsWith("The site read the text of this file") && !/on this device/.test(readNote("done")) && !readNote("failed").startsWith("Read") && !readNote("skipped").startsWith("Read"));
+  // A file not read says so: it is still being read (the shared note's "Still reading ...", owner 18 Dec 2026) or could not be
+  // read ("We couldn't read this ..."), never that it was read.
+  check("a file not read says so", stillReading(readingStateOf("pending", null)) && stillReading(readingStateOf(undefined, null)) && readingStateOf("failed", null) === "could-not-read" && readNote("pending") === null && readNote(undefined) === null);
+  check("only a read file says it was read", (readNote("done") ?? "").startsWith("The site read the text of this file") && !/on this device/.test(readNote("done") ?? "") && readNote("failed") === null && readNote("skipped") === null);
   check("the chip never says waiting for a read that is not coming", readChip("pending") === "Not read yet");
   const appFiles: string[] = [];
   const walk = (dir: string) => { for (const entry of fs.readdirSync(dir, { withFileTypes: true })) { const full = path.join(dir, entry.name); if (entry.isDirectory()) walk(full); else if (/\.tsx?$/.test(entry.name)) appFiles.push(full); } };

@@ -39,7 +39,8 @@
  * control reachable and labelled. AODA review is Slice 4; the cheap part is done now.
  */
 
-import { readChip, readNote, waitsForBrowserReading } from "@/src/lib/case-workspace/readStatus";
+import { READING_POLL, readChip, readNote, readingStateOf, stillReading, waitsForBrowserReading } from "@/src/lib/case-workspace/readStatus";
+import { DocumentReadingNote } from "@/app/_components/DocumentReadingNote";
 import { notReadYet, readUpload, storedFileOf } from "@/src/lib/case-workspace/readUpload";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
@@ -328,6 +329,17 @@ export default function CaseWorkspace({
       await load("documents");
     })();
   }, [dated, dateNeeded, caseId, load]);
+  // While a document is being read (here, by the upload card, or in another tab), the list asks again, so what was read and
+  // its suggestions appear without a reload (owner, 18 Dec 2026; readStatus.ts READING_POLL).
+  const readingSince = useRef<number | null>(null);
+  useEffect(() => {
+    const anyReading = [...dated, ...dateNeeded].some((document) => stillReading(readingStateOf(document.extractionStatus, document.extractionNotice)));
+    if (!anyReading) { readingSince.current = null; return; }
+    readingSince.current ??= Date.now();
+    if (Date.now() - readingSince.current > READING_POLL.forMs) return;
+    const timer = setTimeout(() => void load("documents"), READING_POLL.everyMs);
+    return () => clearTimeout(timer);
+  }, [dated, dateNeeded, load]);
   const selected = useMemo(
     () => allDocuments.find((document) => document.id === selectedId) ?? null,
     [allDocuments, selectedId],
@@ -952,9 +964,18 @@ function DetailPanel({
         no AI ran would misstate how much to trust it. And it says the file was read only when
         it was (readStatus.ts): nothing reads an upload yet, so most say it is not read.
       */}
-      <p data-testid="document-read-note" className="mt-2 text-xs text-[#6b8078]">
-        {readNote(document.extractionStatus)}
-      </p>
+      {/* While the file is waited on or read, and once it could not be read, the shared note (owner, 18 Dec 2026); once read,
+          the read note. */}
+      {(() => {
+        const state = readingStateOf(document.extractionStatus, document.extractionNotice);
+        return state === "read" ? (
+          <p data-testid="document-read-note" className="mt-2 text-xs text-[#6b8078]">
+            {readNote(document.extractionStatus)}
+          </p>
+        ) : (
+          <DocumentReadingNote state={stillReading(state) ? "reading" : "could-not-read"} />
+        );
+      })()}
 
       <dl className="mt-4 space-y-3 text-sm">
         <div>

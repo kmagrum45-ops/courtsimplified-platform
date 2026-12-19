@@ -39,7 +39,7 @@ import { READING_FALLBACK } from "../../../src/lib/case-system/copy/flowCopy";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser } from "../harness/realTestSession";
 import { DOC, journeysOf } from "./rules";
-import { cannotRun } from "./rowLedger";
+import { cannotRun, waitedFor } from "./rowLedger";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
   ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
@@ -133,7 +133,7 @@ test("the reading fails live: story 15's date in numbers is read, never asked", 
       await notice.getByTestId("acknowledgement-checkbox").check();
       await notice.getByTestId("acknowledgement-continue").click();
     }
-    await page.getByTestId("reading-fallback").waitFor({ state: "visible", timeout: 150_000 }).catch(() => {});
+    await waitedFor(failed, page.getByTestId("reading-fallback").waitFor({ state: "visible", timeout: 150_000 }), `the reading never showed the rules backup's note ("reading-fallback")`);
     // Page 1: questions are shown, and none asks when it happened (page 1 holds the story's date without showing it).
     for (const [n, name] of [[1, "Page 1, story 15, the reading failed"], [2, "Page 1, story 15, after a reload"]] as const) {
       if (n === 2) { await page.reload(); await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {}); }
@@ -160,7 +160,7 @@ test("the reading fails live: story 15's date in numbers is read, never asked", 
     // "Not known yet"; the same after a reload.
     for (const [n, name] of [[3, "Page 2, story 15, the step card"], [4, "Page 2, story 15, after a reload"]] as const) {
       if (n === 4) { await page.reload(); await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {}); }
-      await page.getByTestId("stage-answer-panel").waitFor({ state: "visible", timeout: 90_000 }).catch(() => {});
+      await waitedFor(failed, page.getByTestId("stage-answer-panel").waitFor({ state: "visible", timeout: 90_000 }), `page 2's step card never showed`);
       await page.waitForTimeout(3_000);
       // Held either way: confirmed ("known") or, as here, offered and waiting (the story day is not yet confirmed, so it
       // shows on the "stage-answer-date-pending" line with its "If ... is right" deadline). The 11 Dec run 48847934680
@@ -214,7 +214,7 @@ test("the reading live: a story date with two readings is offered both ways, nev
       await notice.getByTestId("acknowledgement-checkbox").check();
       await notice.getByTestId("acknowledgement-continue").click();
     }
-    await page.getByTestId("flow-question").first().waitFor({ state: "visible", timeout: 180_000 }).catch(() => {});
+    await waitedFor(failed, page.getByTestId("flow-question").first().waitFor({ state: "visible", timeout: 180_000 }), `page 1's questions never showed after the story was read`);
     for (let round = 0; round < 30; round += 1) {
       if (!(await page.getByTestId("show-my-case-confirm").isDisabled().catch(() => false))) break;
       const id = await page.locator("[data-testid=flow-question]:not(:has([data-testid^=answer-saved-])):not(:has([data-testid^=answer-unsure-]))").first().getAttribute("data-question-id").catch(() => null);
@@ -224,7 +224,7 @@ test("the reading live: a story date with two readings is offered both ways, nev
     }
     await page.getByTestId("show-my-case-confirm").click({ timeout: 60_000 });
     await expect(page.getByTestId("together-heading")).toBeVisible({ timeout: 180_000 });
-    await page.getByTestId("stage-answer-panel").waitFor({ state: "visible", timeout: 90_000 }).catch(() => {});
+    await waitedFor(failed, page.getByTestId("stage-answer-panel").waitFor({ state: "visible", timeout: 90_000 }), `page 2's step card never showed`);
     await page.waitForTimeout(3_000);
     const offered = page.getByTestId("flow-review-two-readings");
     const held = (await offered.count().catch(() => 0)) > 0;

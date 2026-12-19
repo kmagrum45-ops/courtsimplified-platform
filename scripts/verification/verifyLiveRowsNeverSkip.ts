@@ -18,6 +18,11 @@
  *   6. The "does not apply" list is by design, never by precondition: every entry says to which stories and why, and a
  *      plan entry with no doesNotApply applies to every story. The owner's examples hold: the business name rows (E3)
  *      apply to T2 and not to T1; (k) applies only to the second story of a two-story run.
+ *   7. No wait in any file of the live specs' folder ends in silence (owner, 18 Dec 2026: "find every wait in every live spec
+ *      that ends in a silent .catch or a timeout with no row ... a silent catch on a wait fails CI"): rowLedger.ts
+ *      silentWaits finds none. Each wait goes through waitedFor (or the journeys Run.waited), which fails with what never came
+ *      in plain words. The scanner itself, on made-up lines: it finds a silent wait written on one line or several, and
+ *      leaves a catch on a click or a screenshot, and the networkidle settle pause (SETTLE_WAITS, with why), alone.
  * What failure it exists to catch: a live row that is quietly left out, or passed, because what it needed was not there
  * (the E3 row of 18 Dec 2026 never ran in runs 50398284464 and 50398310573, and both runs reported success).
  */
@@ -25,7 +30,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { EVIDENCE_CHECKS, evidenceStoryOf } from "../../tests/browser/acceptance/evidenceChecks";
 import { JOURNEY_ROWS, PAGE_TWO } from "../../tests/browser/acceptance/journeyRows";
-import { CheckLedger, cannotRun, doesNotApplyTo, isRow, rowsNeverRun, unplannedRows, type PlannedRow, type StoryOf } from "../../tests/browser/acceptance/rowLedger";
+import { CheckLedger, cannotRun, doesNotApplyTo, isRow, rowsNeverRun, silentWaits, unplannedRows, waitedFor, type PlannedRow, type StoryOf } from "../../tests/browser/acceptance/rowLedger";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -168,5 +173,32 @@ const t2 = evidenceStoryOf({ id: "T2", kind: "k", claimPaper: {}, businessName: 
 check("6e. the evidence checks T2's fields name all apply to T2, and T1's own (G1, G2, D6) only to T1",
   doesNotApplyTo(EVIDENCE_CHECKS, t2).every((row) => /\((?:G1|G2|G3|D6)\)/.test(row.row)) && !doesNotApplyTo(EVIDENCE_CHECKS, t1).some((row) => /\((?:G1|G2|G3|D6)\)/.test(row.row)), JSON.stringify(doesNotApplyTo(EVIDENCE_CHECKS, t2).map((row) => row.row)));
 
-if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
-console.log("\nEvery live row runs or fails; only rows listed as not applying by design are left out.");
+// 7. No silent waits.
+for (const file of fs.readdirSync(DIR).filter((name) => name.endsWith(".ts"))) {
+  const found = silentWaits(read(file));
+  check(`7a. ${file}: no wait ends in a silent catch`, found.length === 0, found.map((each) => `${each.line}: ${each.text}`).join(" | "));
+}
+const madeUp = [
+  "await row.waitFor({ state: \"visible\", timeout: 60_000 }).catch(() => {});",
+  "await expect(row)\n  .not.toContainText(\"uploading\", { timeout: 120_000 })\n  .catch(() => undefined);",
+  "await expect.poll(() => count(), { timeout: 5 }).toBeGreaterThan(1).catch(() => null);",
+  "await page.waitForURL(/\\/login/).then(() => true, () => {});",
+].join("\n");
+const left = [
+  "await page.screenshot({ path: \"a.jpg\" }).catch(() => {});",
+  "await page.getByTestId(\"x\").click({ timeout: 5 }).catch(() => {});",
+  "await page.waitForLoadState(\"networkidle\", { timeout: 30_000 }).catch(() => {});",
+  "if (await notice.waitFor({ timeout: 10 }).then(() => true, () => false)) await notice.click();",
+].join("\n");
+check("7b. the scanner finds a silent wait on one line or several, a poll, and an empty second handler", silentWaits(madeUp).length === 4, JSON.stringify(silentWaits(madeUp)));
+check("7c. the scanner leaves a click, a screenshot, the networkidle settle pause and a wait whose result is used alone", silentWaits(left).length === 0, JSON.stringify(silentWaits(left)));
+void (async () => {
+  const into: string[] = [];
+  const cameOk = await waitedFor(into, Promise.resolve(), "x");
+  const cameNot = await waitedFor(into, Promise.reject(new Error("Timeout 120000ms exceeded")), "the uploaded claim never finished uploading");
+  check("7d. waitedFor: a wait that came passes; one that did not fails with what never came, in plain words",
+    cameOk && !cameNot && into.length === 1 && into[0] === cannotRun("the uploaded claim never finished uploading"), JSON.stringify(into));
+
+  if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
+  console.log("\nEvery live row runs or fails; only rows listed as not applying by design are left out.");
+})();

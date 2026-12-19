@@ -42,7 +42,7 @@ import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser } from "../harness/realTestSession";
 import { autoAnswerSituation, startAnswersOf } from "../harness/situation";
 import { DOC, journeysOf, STOP_AND_REVIEW, type Journey } from "./rules";
-import { cannotRun } from "./rowLedger";
+import { cannotRun, waitedFor } from "./rowLedger";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
   ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
@@ -125,10 +125,10 @@ async function startStory(page: Page, journey: Journey, fromHome: boolean): Prom
 }
 
 /** Every open question answered: a choice gets "Yes" or its first option, a date box a date, a text box its own words. */
-async function answerAll(page: Page) {
+async function answerAll(page: Page, failed: string[]) {
   const settle = async () => { await page.waitForTimeout(1_200); await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {}); };
   // The questions draw a moment after their heading (a script defect on the first run, 3 Dec 2026: none were answered).
-  await page.getByTestId("flow-question").first().waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
+  await waitedFor(failed, page.getByTestId("flow-question").first().waitFor({ state: "visible", timeout: 60_000 }), `page 1's questions never showed`);
   await settle();
   for (let round = 0; round < 4; round += 1) {
     const open = await page.locator("[data-testid=flow-question]:not(:has([data-testid^=answer-saved-])):not(:has([data-testid^=answer-unsure-]))").evaluateAll((rows) => rows.map((row) => ({
@@ -160,8 +160,8 @@ async function answerAll(page: Page) {
 }
 
 /** The "stop and review" route: "I'm not sure" on each open question only until "Show me my case" can be pressed. */
-async function answerOnlyNeeded(page: Page) {
-  await page.getByTestId("flow-question").first().waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
+async function answerOnlyNeeded(page: Page, failed: string[]) {
+  await waitedFor(failed, page.getByTestId("flow-question").first().waitFor({ state: "visible", timeout: 60_000 }), `page 1's questions never showed`);
   for (let round = 0; round < 30; round += 1) {
     if (!(await page.getByTestId("show-my-case-confirm").isDisabled().catch(() => false))) break;
     const id = await page.locator("[data-testid=flow-question]:not(:has([data-testid^=answer-saved-])):not(:has([data-testid^=answer-unsure-]))").first().getAttribute("data-question-id").catch(() => null);
@@ -249,7 +249,7 @@ for (const chain of CHAINS) {
         }
         // Story 8b is the owner's "stop and review" route (rules.ts STOP_AND_REVIEW): only what "Show me my case" waits for,
         // each "I'm not sure"; every other story answers every question.
-        if (STOP_AND_REVIEW.includes(story.id)) await answerOnlyNeeded(page); else await answerAll(page);
+        if (STOP_AND_REVIEW.includes(story.id)) await answerOnlyNeeded(page, failed); else await answerAll(page, failed);
         const answered = await readPageOne(page);
         await row(`Story ${story.id}: page 1 answered (${answered.answers.filter((a) => a.status !== "open").length} answers)`, [...(await neverProblems()), ...(await ownPageOne())]);
         await toPageTwo(page);
@@ -257,7 +257,7 @@ for (const chain of CHAINS) {
 
         // A1: Back once, to this story's page 1.
         await page.goBack();
-        await expect(page.getByTestId("case-questions").or(page.getByText(BANNER)).first()).toBeVisible({ timeout: 120_000 }).catch(() => {});
+        await waitedFor(failed, expect(page.getByTestId("case-questions").or(page.getByText(BANNER)).first()).toBeVisible({ timeout: 120_000 }), `Back never showed story ${story.id}'s page 1`);
         await page.waitForTimeout(2_000);
         await row(`Story ${story.id}: Back (page 1)`, [...(await neverProblems()), ...(await ownPageOne(answered.answers)), ...(await onPageOne())]);
 
@@ -267,20 +267,20 @@ for (const chain of CHAINS) {
         await row(`Story ${story.id}: Back again`, [...(await neverProblems()), ...(await ownPageOne(answered.answers))]);
         await page.goForward();
         await page.waitForTimeout(3_000);
-        await expect(page.getByTestId("case-questions")).toBeVisible({ timeout: 60_000 }).catch(() => {});
+        await waitedFor(failed, expect(page.getByTestId("case-questions")).toBeVisible({ timeout: 60_000 }), `Forward never showed story ${story.id}'s page 1`);
         await row(`Story ${story.id}: Forward (page 1)`, [...(await neverProblems()), ...(await ownPageOne(answered.answers)), ...(await onPageOne())]);
         await page.goForward();
-        await expect(page.getByTestId("together-heading")).toBeVisible({ timeout: 120_000 }).catch(() => {});
+        await waitedFor(failed, expect(page.getByTestId("together-heading")).toBeVisible({ timeout: 120_000 }), `the second Forward never showed story ${story.id}'s page 2`);
         await page.waitForTimeout(2_000);
         await row(`Story ${story.id}: Forward again (page 2)`, [...(await neverProblems()), ...(!(await page.getByTestId("together-heading").isVisible().catch(() => false)) ? ["page 2 did not show"] : [])]);
 
         // A2: Back to page 1, then refresh it.
         await page.goBack();
-        await expect(page.getByTestId("case-questions")).toBeVisible({ timeout: 120_000 }).catch(() => {});
+        await waitedFor(failed, expect(page.getByTestId("case-questions")).toBeVisible({ timeout: 120_000 }), `Back never showed story ${story.id}'s page 1 before the refresh`);
         await page.waitForTimeout(2_000);
         const before = await readPageOne(page);
         await page.reload();
-        await expect(page.getByTestId("case-questions")).toBeVisible({ timeout: 120_000 }).catch(() => {});
+        await waitedFor(failed, expect(page.getByTestId("case-questions")).toBeVisible({ timeout: 120_000 }), `story ${story.id}'s page 1 never came back after the refresh`);
         await page.waitForTimeout(3_000);
         const after = await readPageOne(page);
         await row(`Story ${story.id}: page 1 refreshed (${before.answers.filter((a) => a.status !== "open").length} answers before)`, [...(await neverProblems()), ...(await ownPageOne(answered.answers)), ...answersKept(before.answers, after.answers), ...(await onPageOne())]);

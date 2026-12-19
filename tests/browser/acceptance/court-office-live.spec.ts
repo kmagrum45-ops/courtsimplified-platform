@@ -25,7 +25,7 @@ import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser } from "../harness/realTestSession";
 import { autoAnswerSituation, startAnswersOf } from "../harness/situation";
 import { DOC, journeysOf } from "./rules";
-import { cannotRun } from "./rowLedger";
+import { cannotRun, waitedFor } from "./rowLedger";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
   ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
@@ -37,9 +37,9 @@ const CITY = "Ottawa";
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
 const NOT_RECORDED = /not recorded here yet|not held in the case record/i;
 
-async function answerAll(page: Page) {
+async function answerAll(page: Page, failed: string[]) {
   const settle = async () => { await page.waitForTimeout(1_200); await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {}); };
-  await page.getByTestId("flow-question").first().waitFor({ state: "visible", timeout: 60_000 }).catch(() => {});
+  await waitedFor(failed, page.getByTestId("flow-question").first().waitFor({ state: "visible", timeout: 60_000 }), `page 1's questions never showed`);
   await settle();
   for (let round = 0; round < 4; round += 1) {
     const open = await page.locator("[data-testid=flow-question]:not(:has([data-testid^=answer-saved-])):not(:has([data-testid^=answer-unsure-]))").evaluateAll((rows) => rows.map((row) => ({
@@ -119,7 +119,7 @@ test("court office live: story 5 with the office answered, the same words on pag
     await expect(card.or(page.getByTestId("case-questions")).first()).toBeVisible({ timeout: 180_000 });
     if (await card.isVisible().catch(() => false)) await page.getByTestId("case-understanding-continue-chosen").or(page.getByTestId("case-understanding-continue-suggested")).first().click({ timeout: 10_000 }).catch(() => {});
     await expect(page.getByTestId("case-questions")).toBeVisible({ timeout: 120_000 });
-    await answerAll(page);
+    await answerAll(page, failed);
     const asked = await page.locator(`[data-question-id="${OFFICE_QUESTION}"]`).count();
     const show = page.getByTestId("show-my-case-confirm");
     await expect(show).toBeEnabled({ timeout: 60_000 });
@@ -151,7 +151,7 @@ test("court office live: story 5 with the office answered, the same words on pag
       await page.goto(`/cases/${caseId}`);
       const tick = page.getByTestId("acknowledgement-checkbox");
       if (await tick.waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false)) { await tick.check(); await page.getByTestId("acknowledgement-continue").click(); }
-      await page.locator(`[data-fact="${OFFICE_QUESTION}"]`).first().waitFor({ state: "visible", timeout: 90_000 }).catch(() => {});
+      await waitedFor(failed, page.locator(`[data-fact="${OFFICE_QUESTION}"]`).first().waitFor({ state: "visible", timeout: 90_000 }), `the case page never showed the court office line`);
       await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
       {
         const line = await officeLine(page);
@@ -165,7 +165,7 @@ test("court office live: story 5 with the office answered, the same words on pag
       await page.goto(`/cases/${caseId}/forms`);
       // A confirmed case opens behind its review gate ("Your information is confirmed", layout.tsx case-show-next-step), which
       // shows "What we have so far": the line is what the person sees there; the Forms tab's own card only when it is shown.
-      await page.getByTestId("forms-for-next-step").or(page.getByTestId("case-show-next-step")).first().waitFor({ state: "visible", timeout: 90_000 }).catch(() => {});
+      await waitedFor(failed, page.getByTestId("forms-for-next-step").or(page.getByTestId("case-show-next-step")).first().waitFor({ state: "visible", timeout: 90_000 }), `the Forms tab never showed the forms for the next step, or the confirmed case's card`);
       await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
       {
         const gated = await page.getByTestId("case-show-next-step").isVisible().catch(() => false);

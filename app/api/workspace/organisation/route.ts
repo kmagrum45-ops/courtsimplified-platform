@@ -59,7 +59,7 @@ import { findDates, type DatePrecision, formatForPerson } from "@/src/lib/case-s
 import { documentDateWords } from "@/src/lib/case-workspace/documentDate";
 import { SUGGESTION_SCAN_CHARS, suggestFromText, suggestionsWanted } from "@/src/lib/case-workspace/documentSuggestions";
 import { documentTypeById } from "@/src/lib/case-workspace/documentTypes";
-import { fileWasRead } from "@/src/lib/case-workspace/readStatus";
+import { fileWasRead, readingStateOf, stillReading } from "@/src/lib/case-workspace/readStatus";
 import { claimNumberIn } from "@/src/lib/case-system/caseFile/claimNumber";
 import { conferenceDayIn } from "@/src/lib/case-system/caseFile/conferenceNotice";
 import { documentLine, documentName, documentNameOf, evidenceDocumentOfRow, evidenceRecordOf } from "@/src/lib/case-system/evidence/evidenceRecord";
@@ -307,7 +307,15 @@ async function getOrganisation(req: NextRequest) {
           suggestions.push({ ...found, document: named.get(row.id) ?? "" });
         }
       }
-      return NextResponse.json({ suggestions });
+      // Where the site is with reading the case's documents (owner, 18 Dec 2026: page 1 never sits silent while a document is
+      // read or after it fails): the ids still waiting or being read, so the page asks for their read (readUpload.ts) and asks
+      // again until they finish; and whether one could not be read. One decision, readStatus.ts readingStateOf.
+      const states = documents.map((row) => ({ id: row.id, state: readingStateOf(row.extraction_status, row.extraction_notice) }));
+      return NextResponse.json({
+        suggestions,
+        reading: states.filter((each) => stillReading(each.state)).map((each) => each.id),
+        couldNotRead: states.some((each) => each.state === "could-not-read"),
+      });
     }
 
     // ---- documents: the table, with its "Date needed" group ----

@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-396 documented, 26 without a header.
+397 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -126,6 +126,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:docs-only-skip` | **A change to documentation only skips the heavy browser jobs, and the required check never skips (6 Dec 2026).**<br>What it checks (a GUARD of CI structure, not a pass of the site): 1. the classifier (scripts/ci/docsOnly.mjs) calls plain documentation docs-only and calls everything else, including the live stories in docs/acceptance/, the library, scripts, workflows, tests, |
 | `npm run test:document-link` | **OPEN, SAVE AND DELETE AN UPLOADED FILE (Charter re-test 2026-10-26).**<br>Checks, as properties, through the route itself (app/api/workspace/documents/link) with the database and storage stood in: - a link is made only for the signed-in owner's own file that is not being deleted: no sign-in, a bad id, someone else's file and a file  |
 | `npm run test:document-links` | **A DOCUMENT'S LINKS TO CHECKLIST ITEMS, SET IN ITS OWN DETAILS (round of 15 Dec 2026, G4: "Exhibit number and evidence**<br>links can be set in each document's own details (today only under Exhibit book and on the results page)"). |
+| `npm run test:document-reading` | **A PAGE THAT OFFERS VALUES FROM A DOCUMENT NEVER SITS SILENT WHILE IT IS READ, OR AFTER IT FAILS (site owner, 18 Dec 2026).**<br>What it checks: 1. readStatus.ts readingStateOf, the one decision: every stored status is waiting, reading, read or could not read (pending and none: waiting; running: reading; done and needs-details: read; failed: could not read; skipped: waiting when the bro |
 | `npm run test:document-suggestions` | **A READ DOCUMENT'S SUGGESTIONS ARE ITS OWN WORDS, OFFERED TO CONFIRM (round of 10 Dec 2026, Part 2.2: "On reading: type,**<br>date or date range, people, amounts and description become suggestions to confirm"). |
 | `npm run test:drafts-from-record` | **THE FOUR DRAFTS READ THE PARTIES AND FACTS FROM THE CASE RECORD (site owner, 14 Nov 2026, rules 7 and 8; Chrome forms**<br>test on #550, rows 5 and 11 to 13: the Plaintiff's Claim draft said "Plaintiff name not entered" and "Defendant name not entered" and listed the site's questions as numbered facts; "Your story" held the site's questions; the affidavit outline and the chronolog |
 | `npm run test:elided-quote` | **Does a quote that skips material with "..." get found wherever it really is,**<br>and only there? |

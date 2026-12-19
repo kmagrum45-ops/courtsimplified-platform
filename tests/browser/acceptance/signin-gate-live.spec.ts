@@ -59,12 +59,13 @@ test("every page: public ones open, every other one goes to sign-in", async ({ p
     const expectPublic = isPublicPage(target);
     const response = await page.goto(target, { waitUntil: "domcontentloaded" }).catch(() => null);
     const status = response?.status() ?? 0;
-    if (!expectPublic) await page.waitForURL(/\/login/, { timeout: 20_000 }).catch(() => undefined);
-    else await page.waitForTimeout(1500);
+    // A page that should go to sign-in and never does fails its row with that reason in plain words (owner, 18 Dec 2026).
+    const reachedSignIn = expectPublic || (await page.waitForURL(/\/login/, { timeout: 20_000 }).then(() => true, () => false));
+    if (expectPublic) await page.waitForTimeout(1500);
     const landed = new URL(page.url());
     const where = landed.pathname + landed.search;
     const ok = expectPublic ? landed.pathname === new URL(target, "http://x").pathname && (status < 400 || target.includes(ID)) : landed.pathname === "/login";
-    rows.push(`| page | ${target} | ${where} (${status}) | ${ok ? "PASS" : "FAIL"} | should be ${expectPublic ? "public" : "sign-in"} |`);
+    rows.push(`| page | ${target} | ${where} (${status}) | ${ok ? "PASS" : "FAIL"} | ${reachedSignIn ? `should be ${expectPublic ? "public" : "sign-in"}` : "never went to the sign-in page within 20 seconds"} |`);
     if (!ok) failures.push(`page ${target}`);
   }
   fs.mkdirSync(test.info().outputDir, { recursive: true });
