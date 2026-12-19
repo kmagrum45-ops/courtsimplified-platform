@@ -12,7 +12,7 @@ Lane B builds only the form maps and their explanations (owner's brief, 10 Dec 2
   35.1 (#753, 12 Dec); Family Forms 6, 13A and 15 (#754, 12 Dec); Family Forms 14, 15B and 15C after Lane A's filler fix
   #755 (#757, 12 Dec); Family Forms 17, 17A, 17C, 17E and 17F (#759, 12 Dec); Family Forms 13B, 22A, 23 and 23C
   (#761, 12 Dec; 13C has no official PDF); Family Forms 29E, 30B and 36 (#764, 12 Dec; 38, 43B and 43C have no
-  official PDF); the Civil Word-file report (`docs/status/civil-word-report.md`, report only, 12 Dec); box sections where a form gives two boxes the same label, 346 boxes on 20 maps (#832, 16 Dec).
+  official PDF); the Civil Word-file report (`docs/status/civil-word-report.md`, report only, 12 Dec); box sections where a form gives two boxes the same label, 346 boxes on 20 maps (#832, 16 Dec); the form samples rebuilt on current main, 68 files, after Lane A's B2/#795/office-note changes made them stale; the sample PDFs differ by a few trailing bytes build to build, so only summaries and PNGs are compared (#878, 19 Dec).
 - **Family:** every Family form a step names that has an official PDF is now mapped. Not mapped, because the official
   list gives only a Word file: 13C, 38, 43B, 43C (they would follow the Civil Word-file plan if the owner approves it).
 - **Waiting for the owner:** s. 18 wording (8A, 10A, 12); the revised 14C details (s. 19); s. 20 wording (6, 13A, 15,
