@@ -35,7 +35,7 @@ import { otherPartyOf, otherPartyAiLabel, OTHER_PARTY_AI_LABEL, OTHER_PARTY_LABE
 import { otherPartyForAi, CARRIES as AI_CARRIES } from "../../src/lib/case-system/caseFile/aiContext/otherParty";
 import { otherPartyOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { factOfAskedText } from "../../src/lib/case-system/caseFile/factsOfQuestion";
-import { withOfferAccepted, withOfferDeclined, withOfferUnsure, type Party } from "../../src/lib/case-system/parties/parties";
+import { readParties, withOfferAccepted, withOfferDeclined, withOfferUnsure, type Party } from "../../src/lib/case-system/parties/parties";
 import { namedOtherParty, otherPartySuggestionOf, partiesRecordOf, storyPartyOffersOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
 import { offeredOtherParty } from "../../src/lib/case-system/caseFile/storyOffers";
 import { otherSideIn } from "../../src/lib/case-system/caseFile/storyFacts";
@@ -194,6 +194,17 @@ check("a question about the person's own side is not", factOfAskedText("Are you 
   const accepted = offer ? withOfferAccepted(partiesRecordOf(plain, undefined), offer, () => "p-test") : null;
   const afterYes = fileOf(accepted);
   check("6. Yes is the Parties step's change: the name is held and no longer suggested", otherPartyOf(afterYes).words === "Jordan Testfield" && otherPartySuggestionOf(afterYes, sections(accepted), false) === null, otherPartyOf(afterYes).words);
+  // Round of 18 Dec 2026, E1: "the defendant shows 'A person (from your story)' with Change". The kind a story offer brings
+  // with its Yes is kept as the story's (Party.kindFrom), so the Parties step shows it with Change; one the person typed
+  // elsewhere is not the story's; the record keeps it through a save and a read.
+  const acceptedOther = accepted?.list.find((party) => party.side === "other");
+  check("6. the kind a story name brings with its Yes is the story's (kindFrom)", Boolean(offer?.kind) && acceptedOther?.kind === offer?.kind && acceptedOther?.kindFrom === "story", JSON.stringify(acceptedOther));
+  const fromAnswer = offer ? withOfferAccepted(partiesRecordOf(plain, undefined), { ...offer, from: "answer" }, () => "p-test").list.find((party) => party.side === "other") : undefined;
+  check("6. a kind from an answer typed elsewhere is not the story's", Boolean(fromAnswer?.kind) && fromAnswer?.kindFrom === undefined, JSON.stringify(fromAnswer));
+  const reread = readParties(JSON.parse(JSON.stringify(accepted)));
+  check("6. the record keeps the kind's source through a save and a read, and refuses any other source", reread?.list.find((party) => party.side === "other")?.kindFrom === "story" && readParties({ ...accepted, list: accepted!.list.map((party) => ({ ...party, kindFrom: "guess" })) }) === null);
+  const step = fs.readFileSync(path.join(process.cwd(), "app/_components/PartiesStep.tsx"), "utf8");
+  check("6. the Parties step shows a kind from the story with Change, and the person's own choice clears its source", /party\.kindFrom === "story"/.test(step) && /data-testid="parties-kind-from-story"/.test(step) && /kindFrom: fromStory \? "story" : undefined/.test(step) && /setKind\(firstOther\.id, kindRead\.kind, true\)/.test(step) && !/setKind\(party\.id, "(?:person|company)", true\)/.test(step));
   const declined = offer ? withOfferDeclined(partiesRecordOf(plain, undefined), offer) : null;
   check("6. No: never suggested again, and nothing is held", otherPartySuggestionOf(fileOf(declined), sections(declined), false) === null && !otherPartyOf(fileOf(declined)).held);
   const unsure = offer ? withOfferUnsure(partiesRecordOf(plain, undefined), offer) : null;

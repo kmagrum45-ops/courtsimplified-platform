@@ -26,7 +26,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Locator, type Page, type Request, type TestInfo } from "@playwright/test";
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
-import { CASE_FILE_DETAIL_LABELS, COURT_OFFICE_TO_FILE, FORMS_STEPS, TERM_GLOSSARY_LINK } from "../../../src/lib/case-system/copy/flowCopy";
+import { CASE_FILE_DETAIL_LABELS, COURT_OFFICE_TO_FILE, FORMS_STEPS, PARTY_KIND_WORDS, TERM_GLOSSARY_LINK } from "../../../src/lib/case-system/copy/flowCopy";
 import { smallClaimsOfficeOf } from "../../../src/lib/case-system/caseFile/courtCity";
 import { ACK_EVEN_IF_REFUSED, SEXUAL_MISCONDUCT_AND_ASSAULT_SENTENCES } from "../../../src/lib/case-system/stage-map/limitationSentences";
 import termExplanations from "../../../src/lib/content-library/glossary/termExplanations.generated.json";
@@ -541,6 +541,26 @@ async function press(run: Run, target: Locator): Promise<boolean> {
   return !failed;
 }
 
+/**
+ * (E1, round of 18 Dec 2026: "the defendant shows 'A person (from your story)' with Change") After Yes on T1's "Jordan Pell",
+ * Defendant 1's kind, which the story's name brought, shows as "A person" with "From your story" and Change.
+ */
+async function storyKindShown(page: Page, run: Run) {
+  const other = page.locator("[data-testid=parties-party]:not([data-party=you])").first();
+  const line = other.locator("[data-testid=parties-kind-from-story]").first();
+  if (!(await other.isVisible().catch(() => false))) {
+    run.cannot(`T${run.journey.id}-p1`, "Page 1: questions", "(E1) the defendant's kind shows as \"A person (from your story)\" with Change", "page 1 showed no other party");
+    return;
+  }
+  const shown = (await line.innerText().catch(() => "")).replace(/\s+/g, " ").trim();
+  const change = await line.locator("[data-testid=parties-kind-change]").count().catch(() => 0);
+  run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(E1) the defendant's kind shows as \"A person (from your story)\" with Change", !shown ? ["Defendant 1 shows no kind line"] : [
+    ...(shown.startsWith(PARTY_KIND_WORDS.person) ? [] : [`the kind line reads "${shown.slice(0, 80)}"`]),
+    ...(/from your story/i.test(shown) ? [] : ["the kind line does not say it is from the story"]),
+    ...(change ? [] : ["the kind line has no Change"]),
+  ]);
+}
+
 async function acceptOtherParty(page: Page, run: Run) {
   const pattern = run.journey.stated.otherParty;
   if (!pattern) return;
@@ -656,6 +676,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   if (journey.id === "T2") await typeOwnBusinessName(page, run, "TEST Ruiz Landscaping");
   if (journey.id === "T1" || journey.id === "T2") await provinceChangeOpens(page, run);
   if (route !== "stop-and-review") await acceptOtherParty(page, run);
+  if (journey.id === "T1") await storyKindShown(page, run);
   // A question is open while it has no "Saved" line; one answered stays shown with its answer (it never jumps away).
   const open = () => page.getByTestId("flow-question").evaluateAll((rows) => rows.filter((row) => !row.querySelector("[data-testid^=answer-saved-], [data-testid^=answer-unsure-]")).map((row) => ({ field: row.getAttribute("data-question-id") ?? "", text: (row as HTMLElement).innerText, facts: (row.getAttribute("data-facts") ?? "").split(",").filter(Boolean), control: row.querySelector("[data-testid=court-office-choice]") ? "court-office" : row.querySelector("select") ? "select" : row.querySelector("[data-testid^=own-claim-]") ? "own-claim" : row.querySelector("input[type=text]") ? "date" : "text" }))).catch(() => [] as { field: string; text: string; facts: string[]; control: string }[]);
   const settle = async () => { await page.waitForTimeout(1_500); await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {}); };
