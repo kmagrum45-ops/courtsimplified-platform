@@ -45,6 +45,8 @@ Links:
 Boxes:
 - `CaseQuestions.tsx:234` `#q-parties` (the Parties step), `:246` and `:282` `#q-<question>` (each question).
 - **New:** `app/_components/PartiesStep.tsx:284`, the first other party's entry, carries `#q-other-party`.
+- **New:** `app/_components/HomeLocationGate.tsx:655`, the story box, carries `#q-story`. Page 2's "Add it" named this
+  anchor for a fact the story gives (`questionOfFormFact`), but no element on page 1 had that id.
 
 ## Owner
 
