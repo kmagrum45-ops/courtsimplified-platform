@@ -19,6 +19,7 @@ import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox } fro
 import { isUnsureAnswer } from "../../caseFile/unsureAnswer";
 import { FORM_BOX_WHY, RESPONSE_MISSING, responseInYourWords } from "../../copy/formBoxCopy";
 import { partyBoxes } from "../partyBoxes";
+import { withSections } from "./boxSections";
 import { splitToBoxes } from "../textFit";
 import { extraAnswerOf } from "../../flow/storyStated";
 
@@ -87,6 +88,19 @@ const disputeBox: BoxEntry = { kind: "fill", fact: RESPONSE_FACT, read: (ctx) =>
 /** An admit box: unticked when the person accepts none of the claim (ticked by hand otherwise). */
 const admitBox: BoxEntry = { kind: "fill", fact: RESPONSE_FACT, read: (ctx) => (responseOf(ctx).said === "none" ? false : null), missing: { what: RESPONSE_MISSING, addAt: "story" }, blankWhen: responseBlank(false) };
 
+/**
+ * Each payment box's section (owner, round of 18 Dec 2026, C1: "give vague ones their section"): the line printed by it on
+ * page 2 of the official PDF, so "Amount 1" reads "Amount - Admit the full claim and propose the following terms of
+ * payment" (forms/boxLabel.ts). test:form-maps checks the words are printed on the box's page.
+ */
+const FULL_TERMS = "Admit the full claim and propose the following terms of payment";
+const PART_TERMS = "Admit part of the claim and propose the following terms of payment";
+const SECTIONS: Readonly<Record<string, string>> = {
+  "Amount 1": FULL_TERMS, "week/month 1": FULL_TERMS, "Day and month of payment 1": FULL_TERMS, "Year of payment (yy) 1": FULL_TERMS,
+  "Amount 2": "Admit part of the claim in the amount of",
+  "Amount 3": PART_TERMS, "week/month 2": PART_TERMS, "Day and month of payment 2": PART_TERMS, "Year of payment (yy) 2": PART_TERMS,
+};
+
 export const FORM_9A: FormMapDefinition = {
   id: "small-claims/9A",
   court: "small-claims",
@@ -98,7 +112,7 @@ export const FORM_9A: FormMapDefinition = {
     sha256: "32fa5e1e13a2de947c944fb45bb69a282591615efb71ee80a7bf8afff986ece6",
     fetched: "2026-11-15",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     // ---- Page 1: the court and the parties
     "Claim Number page 1": claimNumber,
     "Small Claims Court": courtNameBox,
@@ -156,6 +170,6 @@ export const FORM_9A: FormMapDefinition = {
     "Day and month of signature": signedBox,
     "Year of signature (yy)": signedBox,
     "Signature of defendant or representative": blank(FORM_BOX_WHY.signedByHand),
-  },
+  }),
   attachments: reasonsAttached,
 };

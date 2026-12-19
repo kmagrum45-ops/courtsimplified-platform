@@ -1,0 +1,169 @@
+/**
+ * The labels a person sees for boxes whose court PDF misspells them, runs words together, or names them by a code (site
+ * owner, round of 18 Dec 2026, C1: "fix spelling in our label table with a corrections list (keep the PDF text recorded
+ * beside it)"). Each entry is keyed by the PDF's own box name, which never changes (the filler writes by it), and keeps the
+ * words the PDF gives (`pdf`: the box's name, or its description for a box named by a field path) beside the words shown
+ * (`shown`). Labels show only on the site, never on the printed form.
+ *
+ * forms/boxLabel.ts formWordsForBox reads this list; test:box-labels fails when an entry's `pdf` is no longer what the PDF
+ * gives (a replaced PDF), when an entry changes nothing, and when any shown label has a word that is neither printed on
+ * the official forms nor on its short list of correct words.
+ *
+ * Found by comparing every shown label's words with the words printed on the 57 mapped PDFs (Lane B, 19 Dec 2026): the
+ * PDFs' own typos ("Paintiff", "Ontraio", "Additonal", "plantiff", "Seperated", "Witnesss"), lost apostrophes ("Childs",
+ * "Applicants signature"), lost dots and slashes ("Form 351" for Form 35.1, "isare", "orderagreement"), and table rows
+ * named "<column>Row<n>". Family 8A's two choice lists are named "Dropdown41"/"Dropdown42"; Family 15B's last "claim"
+ * box under paragraph 5 carries the description "undefined".
+ */
+export type LabelCorrection = { readonly pdf: string; readonly shown: string };
+
+/**
+ * The boxes of one table column the PDF names "<column>Row1", "<column>Row2", …: each shown by the column's printed
+ * heading and its row, "(row 2 of 5)" (the owner's plain position, 16 Dec 2026).
+ */
+function tableRows(column: string, shown: string, count: number): Record<string, LabelCorrection> {
+  return Object.fromEntries(Array.from({ length: count }, (_, index) => [`${column}Row${index + 1}`, { pdf: `${column}Row${index + 1}`, shown: `${shown} (row ${index + 1} of ${count})` }]));
+}
+
+export const LABEL_CORRECTIONS: Readonly<Record<string, Readonly<Record<string, LabelCorrection>>>> = {
+  "small-claims/7A": {
+    "Start date for accruing prejudgement interest": { pdf: "Start date for accruing prejudgement interest", shown: "Start date for accruing prejudgment interest" },
+    "Paintiff's representative's postal code": { pdf: "Paintiff's representative's postal code", shown: "Plaintiff's representative's postal code" },
+  },
+  "small-claims/10A": {
+    "Province - Paintiff": { pdf: "Province - Paintiff", shown: "Province - Plaintiff" },
+    "Plaintiff's Representative's Law Society Of Ontraio Number": { pdf: "Plaintiff's Representative's Law Society Of Ontraio Number", shown: "Plaintiff's Representative's Law Society of Ontario Number" },
+    "Additonal pages are attached because more room was needed": { pdf: "Additonal pages are attached because more room was needed", shown: "Additional pages are attached because more room was needed" },
+  },
+  "small-claims/15A": {
+    "Last name, or name of company for plantiff": { pdf: "Last name, or name of company for plantiff", shown: "Last name, or name of company for plaintiff" },
+    "First name for plantiff": { pdf: "First name for plantiff", shown: "First name for plaintiff" },
+    "Second name for plantiff": { pdf: "Second name for plantiff", shown: "Second name for plaintiff" },
+    "Plantiff's Address (street number, apartment., unit)": { pdf: "Plantiff's Address (street number, apartment., unit)", shown: "Plaintiff's Address (street number, apartment, unit)" },
+    "City/Town for plantiff": { pdf: "City/Town for plantiff", shown: "City/Town for plaintiff" },
+    "Province for plantiff": { pdf: "Province for plantiff", shown: "Province for plaintiff" },
+    "Plantiff's postal code": { pdf: "Plantiff's postal code", shown: "Plaintiff's postal code" },
+    "Plantiff's phone number": { pdf: "Plantiff's phone number", shown: "Plaintiff's phone number" },
+    "Plantiff's email address": { pdf: "Plantiff's email address", shown: "Plaintiff's email address" },
+    "Plantiff's representative's name": { pdf: "Plantiff's representative's name", shown: "Plaintiff's representative's name" },
+    "Plantiff's representative's Law Society of Ontario number": { pdf: "Plantiff's representative's Law Society of Ontario number", shown: "Plaintiff's representative's Law Society of Ontario number" },
+    "Plantiff's representative's address (street number, apartment., unit)": { pdf: "Plantiff's representative's address (street number, apartment., unit)", shown: "Plaintiff's representative's address (street number, apartment, unit)" },
+    "City/Town for plantiff's representative": { pdf: "City/Town for plantiff's representative", shown: "City/Town for plaintiff's representative" },
+    "Province for plantiff's representative": { pdf: "Province for plantiff's representative", shown: "Province for plaintiff's representative" },
+    "Plantiff's representative's phone number": { pdf: "Plantiff's representative's phone number", shown: "Plaintiff's representative's phone number" },
+    "Plantiff's representative's postal code": { pdf: "Plantiff's representative's postal code", shown: "Plaintiff's representative's postal code" },
+    "Plantiff's representative's email address": { pdf: "Plantiff's representative's email address", shown: "Plaintiff's representative's email address" },
+    "Plantiff also known as": { pdf: "Plantiff also known as", shown: "Plaintiff also known as" },
+    "Defendant's address (street number, apartment., unit)": { pdf: "Defendant's address (street number, apartment., unit)", shown: "Defendant's address (street number, apartment, unit)" },
+    "Defendant's representative's address (street number, apartment., unit)": { pdf: "Defendant's representative's address (street number, apartment., unit)", shown: "Defendant's representative's address (street number, apartment, unit)" },
+    "set aside default judgement and noting in default": { pdf: "set aside default judgement and noting in default", shown: "set aside default judgment and noting in default" },
+    "Addtional pages are attached because more room wwas needed": { pdf: "Addtional pages are attached because more room wwas needed", shown: "Additional pages are attached because more room was needed" },
+  },
+  "small-claims/11A": {
+    "Small Claim's Court's Address": { pdf: "Small Claim's Court's Address", shown: "Small Claims Court's Address" },
+    "Small Claim's Court's Phone number": { pdf: "Small Claim's Court's Phone number", shown: "Small Claims Court's Phone number" },
+  },
+  "small-claims/1C": {
+    "Small Claim's Court's Address": { pdf: "Small Claim's Court's Address", shown: "Small Claims Court's Address" },
+    "Small Claim's Court's Phone Number": { pdf: "Small Claim's Court's Phone Number", shown: "Small Claims Court's Phone Number" },
+  },
+  "small-claims/11.2A": {
+    "amend a Plaintiffs Claim issued on": { pdf: "amend a Plaintiffs Claim issued on", shown: "amend a Plaintiff's Claim issued on" },
+    "Plaintiffs Claim": { pdf: "Plaintiffs Claim", shown: "Plaintiff's Claim" },
+    "Plaintiffs Claim 2": { pdf: "Plaintiffs Claim 2", shown: "Plaintiff's Claim 2" },
+    "Plaintiffs Claim 3": { pdf: "Plaintiffs Claim 3", shown: "Plaintiff's Claim 3" },
+    "Plaintiffs Claim 4": { pdf: "Plaintiffs Claim 4", shown: "Plaintiff's Claim 4" },
+  },
+  "small-claims/20C": {
+    "Year (yy) of accural": { pdf: "Year (yy) of accural", shown: "Year (yy) of accrual" },
+  },
+  "small-claims/20H": {
+    "Date (day and month) - judgement obtained": { pdf: "Date (day and month) - judgement obtained", shown: "Date (day and month) - judgment obtained" },
+    "Year (yy) - judgement obtained": { pdf: "Year (yy) - judgement obtained", shown: "Year (yy) - judgment obtained" },
+  },
+  "small-claims/20L": {
+    "Signature of plaintiffcreditor or representative": { pdf: "Signature of plaintiffcreditor or representative", shown: "Signature of plaintiff/creditor or representative" },
+  },
+  "family/8": {
+    "Date - seperation": { pdf: "Date - seperation", shown: "Date - separation" },
+    "Applicants signature": { pdf: "Applicants signature", shown: "Applicant's signature" },
+  },
+  "family/13": {
+    "List doucments provided": { pdf: "List doucments provided", shown: "List documents provided" },
+  },
+  "family/13.1": {
+    "I am an Indian within the meaning of the Indian Act Canada and I have chosen not to file income tax returnsfor the past three years. I am attaching the following proof of income for the last three years": { pdf: "I am an Indian within the meaning of the Indian Act Canada and I have chosen not to file income tax returnsfor the past three years. I am attaching the following proof of income for the last three years", shown: "I am an Indian within the meaning of the Indian Act Canada and I have chosen not to file income tax returns for the past three years. I am attaching the following proof of income for the last three years" },
+  },
+  "family/8A": {
+    "Dropdown41": { pdf: "Dropdown41", shown: "I/We (certify that I am/we are aware of these duties)" },
+    "Dropdown42": { pdf: "Dropdown42", shown: "I am/We are (aware of these duties under the Divorce Act)" },
+  },
+  "family/12": {
+    "Signature of party making withdrawal or of partys lawyer": { pdf: "Signature of party making withdrawal or of partys lawyer", shown: "Signature of party making withdrawal or of party's lawyer" },
+  },
+  "family/14C": {
+    "Name of Justice (case managment judge)": { pdf: "Name of Justice (case managment judge)", shown: "Name of Justice (case management judge)" },
+  },
+  "family/15": {
+    "Responndent(s) Lawyer - name": { pdf: "Responndent(s) Lawyer - name", shown: "Respondent(s) Lawyer - name" },
+    "Responndent(s) Lawyer - address": { pdf: "Responndent(s) Lawyer - address", shown: "Respondent(s) Lawyer - address" },
+    "Responndent(s) Lawyer - phone & fax": { pdf: "Responndent(s) Lawyer - phone & fax", shown: "Respondent(s) Lawyer - phone & fax" },
+    "Responndent(s) Lawyer - email": { pdf: "Responndent(s) Lawyer - email", shown: "Respondent(s) Lawyer - email" },
+    "the orderagreement recalculated by the online Child Support Service": { pdf: "the orderagreement recalculated by the online Child Support Service", shown: "the order/agreement recalculated by the online Child Support Service" },
+    "Your circumstances and the childs circumstances that support this request": { pdf: "Your circumstances and the childs circumstances that support this request", shown: "Your circumstances and the child's circumstances that support this request" },
+    "If you are asking to change your parenting or contact arrangement a completed Affidavit decisionmaking": { pdf: "If you are asking to change your parenting or contact arrangement a completed Affidavit decisionmaking", shown: "If you are asking to change your parenting or contact arrangement a completed Affidavit decision-making" },
+    "A Confirmation of Assignment form You can find this form at the court office or online at wwwformsssbgovonca If your": { pdf: "A Confirmation of Assignment form You can find this form at the court office or online at wwwformsssbgovonca If your", shown: "A Confirmation of Assignment form You can find this form at the court office or online at www.forms.ssb.gov.on.ca If your" },
+    "Get someone other than you who is at least 18 years old to serve a copy of all your completed courtissued": { pdf: "Get someone other than you who is at least 18 years old to serve a copy of all your completed courtissued", shown: "Get someone other than you who is at least 18 years old to serve a copy of all your completed court-issued" },
+    "An Affidavit decisionmaking responsibility parenting time contact Form 351 if you or the other party is": { pdf: "An Affidavit decisionmaking responsibility parenting time contact Form 351 if you or the other party is", shown: "An Affidavit decision-making responsibility parenting time contact Form 35.1 if you or the other party is" },
+  },
+  "family/14": {
+    "Applicant's full legal name & address for servce \u00ad\u00ad\u2011 street & number, municipality, postal code, telephone & fax numers and e-mail address (if any)": { pdf: "Applicant's full legal name & address for servce \u00ad\u00ad\u2011 street & number, municipality, postal code, telephone & fax numers and e-mail address (if any)", shown: "Applicant's full legal name & address for service - street & number, municipality, postal code, telephone & fax numbers and e-mail address (if any)" },
+    "A copy of the affidavits in support of this motion isare served with this notice": { pdf: "A copy of the affidavits in support of this motion isare served with this notice", shown: "A copy of the affidavits in support of this motion is/are served with this notice" },
+  },
+  "family/15B": {
+    "claim 10_1": { pdf: "undefined", shown: "claim 10" },
+    "briefly explain why you do not think that the current orderagreement should be changed": { pdf: "briefly explain why you do not think that the current orderagreement should be changed", shown: "briefly explain why you do not think that the current order/agreement should be changed" },
+    "I also disagree with the following facts in the requesting partys Motion to Change Form Form 15 briefly": { pdf: "I also disagree with the following facts in the requesting partys Motion to Change Form Form 15 briefly", shown: "I also disagree with the following facts in the requesting party's Motion to Change (Form 15) briefly" },
+    "decisionmaking responsibility": { pdf: "decisionmaking responsibility", shown: "decision-making responsibility" },
+    "Briefly give the facts that show why the court should change the order/agreement, including how your situation has changed since the orderagreement was made": { pdf: "Briefly give the facts that show why the court should change the order/agreement, including how your situation has changed since the orderagreement was made", shown: "Briefly give the facts that show why the court should change the order/agreement, including how your situation has changed since the order/agreement was made" },
+    ...tableRows("Year", "Year", 3),
+    ...tableRows("Requesting party's income", "Requesting party's income", 3),
+    ...tableRows("Responding party's income", "Responding party's income", 3),
+  },
+  "family/15C": {
+    "Applicants signature": { pdf: "Applicants signature", shown: "Applicant's signature" },
+    "Respondents signature": { pdf: "Respondents signature", shown: "Respondent's signature" },
+    "Witnesss signature": { pdf: "Witnesss signature", shown: "Witness's signature" },
+    "We have attached the existing final order or support agreement and ask the court to make an order that changesthat order or agreement as set out below": { pdf: "We have attached the existing final order or support agreement and ask the court to make an order that changesthat order or agreement as set out below", shown: "We have attached the existing final order or support agreement and ask the court to make an order that changes that order or agreement as set out below" },
+    "Based on the payors annual income of": { pdf: "Based on the payors annual income of", shown: "Based on the payor's annual income of" },
+    "Complete only if the parties are agreeing to special or extraordinary expenses The recipients total annual income is": { pdf: "Complete only if the parties are agreeing to special or extraordinary expenses The recipients total annual income is", shown: "Complete only if the parties are agreeing to special or extraordinary expenses The recipient's total annual income is" },
+    ...tableRows("Childs full legal name", "Child's full legal name", 4),
+    ...tableRows("Birthdate d m y", "Birthdate (d, m, y)", 4),
+    ...tableRows("Age", "Age", 4),
+    ...tableRows("Sex", "Sex", 4),
+    ...tableRows("Childs name", "Child's name", 5),
+    ...tableRows("Type of expense", "Type of expense", 5),
+    ...tableRows("Total amount of expense", "Total amount of expense", 5),
+    ...tableRows("Payor's share", "Payor's share", 5),
+  },
+  "family/17C": {
+    "Date - Seperated on": { pdf: "Date - Seperated on", shown: "Date - Separated on" },
+  },
+  "family/17E": {
+    "number of months in interm society care 1": { pdf: "number of months in interm society care 1", shown: "number of months in interim society care 1" },
+    "number of months in interm society care 2": { pdf: "number of months in interm society care 2", shown: "number of months in interim society care 2" },
+    "Explain why the joint document brief has not bee produced": { pdf: "Explain why the joint document brief has not bee produced", shown: "Explain why the joint document brief has not been produced" },
+  },
+  "family/23C": {
+    "List any other special days such as religious festivals Christmas Day birthdays Mothers Day Fathers": { pdf: "List any other special days such as religious festivals Christmas Day birthdays Mothers Day Fathers", shown: "List any other special days such as religious festivals Christmas Day birthdays Mother's Day, Father's" },
+    "employment income at employers name and address": { pdf: "employment income at employers name and address", shown: "employment income at employer's name and address" },
+    "selfemployment as name or nature of respondents business": { pdf: "selfemployment as name or nature of respondents business", shown: "self-employment as name or nature of respondent's business" },
+    ...tableRows("Full Legal Name", "Full legal name", 5),
+    ...tableRows("Age", "Age", 5),
+    ...tableRows("Birthdate d m y", "Birthdate (d, m, y)", 5),
+    ...tableRows("Resident in municipality  province", "Resident in (municipality & province)", 5),
+    ...tableRows("Now living with name of person and relationship to child", "Now living with (name of person and relationship to child)", 5),
+    ...tableRows("Name", "Name", 5),
+    ...tableRows("Birthdate dmy", "Birthdate (d, m, y)", 5),
+  },
+};

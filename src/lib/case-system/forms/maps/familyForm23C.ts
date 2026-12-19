@@ -65,6 +65,12 @@ const SECTIONS: Readonly<Record<string, string>> = {
   "any additional terms": "15. c) (tick box)",
   "any additional terms_2": "15. c)",
   "Date": "Sworn/Affirmed before me at",
+  // Two tables print the same "Birthdate (d, m, y)" column (maps/labelCorrections.ts, C1): the children, and the people a
+  // restraining order protects.
+  ...Object.fromEntries([1, 2, 3, 4, 5].flatMap((row) => [
+    [`Birthdate d m yRow${row}`, "2. child(ren) from our relationship, namely"],
+    [`Birthdate dmyRow${row}`, "15. a) contacting or communicating directly or indirectly with the following people"],
+  ])),
 };
 
 export const FAMILY_FORM_23C: FormMapDefinition = {

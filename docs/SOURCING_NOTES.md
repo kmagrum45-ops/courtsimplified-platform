@@ -2343,6 +2343,15 @@ each glyph's width), now `scripts/verification/pdfDrawnText.ts`, the judge in `v
   Small Claims Court" each appear twice on page 1 under one name (one value fills both); the PDF's own box names
   misspell "Province - Paintiff" and "Law Society Of Ontraio Number"; the party boxes are named "- Plaintiff" and
   "- Defendant" while the form prints "Plaintiff by Defendant's Claim" and "Defendant by Defendant's Claim".
+- **The court PDFs' box names and descriptions are not proofread (Lane B, 19 Dec 2026; owner's round of 18 Dec, C1).**
+  Comparing every shown label's words (5,065 boxes on the 57 mapped PDFs) with the words printed on the same PDFs'
+  pages found 80 boxes on 16 forms with typos or mangled words. Examples: 15A names 18 boxes "plantiff"; 7A has
+  "Paintiff's representative's postal code"; Family 15 gives "Form 351" for Form 35.1 and "wwwformsssbgovonca" (the
+  dots and brackets were stripped from the field names); Family 15B describes one box as "undefined"; Family 8A's two
+  choice lists are "Dropdown41"/"Dropdown42"; three Family tables name their boxes "<column>Row<n>". The printed page
+  text was right in every case, so it serves as the word list: test:box-labels check 9 uses it, plus a short list of
+  correct words the forms never print. The fixes are in `forms/maps/labelCorrections.ts`, the PDF's words kept beside
+  each. The box names themselves never change: the filler writes by them.
 - **Civil starting forms have no boxes to fill.** The official Civil 14A (`rcp-14a-e.pdf`, 523,796 bytes) and 18A
   (`rcp-18a-e.pdf`, 512,875 bytes), downloaded 2026-11-26, are protected and have one box each and no text box; the
   library's inventory says the same of 18B and 27C ("acroform_fake_fields_only", 0 boxes). Filling a Civil form needs
