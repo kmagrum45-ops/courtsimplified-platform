@@ -1300,9 +1300,13 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // page 2's "Their address" lands on the other party's own entry on page 1, on screen. Last, as it leaves page 2.
   if (v2) {
     await page.goto(overviewUrl);
+    // "Change" shows once the address is held: an address offered from the story ("— Is this right?", T1 and T2) is first
+    // accepted with "Yes", as a person does before changing it (branch run 50447635928: offered, never held, no Change).
+    const offered = page.getByTestId("other-party-address-suggestion-yes").first();
+    if (await offered.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false)) await press(run, offered);
     const change = page.getByTestId("flow-review-change-their-address").first();
     if (!(await change.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false))) {
-      run.cannot(`T${id}-e2`, "Page 1 after Change on Their address", "(E2) Change on \"Their address\" lands on the other party's entry", "page 2 shows no held \"Their address\" with Change, so it cannot be pressed");
+      run.cannot(`T${id}-e2`, "Page 1 after Change on Their address", "(E2) Change on \"Their address\" lands on the other party's entry", "page 2 shows no held \"Their address\" with Change, even after its offer was accepted, so it cannot be pressed");
     } else {
       await press(run, change);
       const entry = page.locator("#q-other-party");
