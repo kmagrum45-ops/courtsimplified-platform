@@ -17,6 +17,11 @@ export const FORM_BOX_WHY = {
   courtOfficeNotHeld: "The court office is not held in the case record yet. Fill it in by hand.",
   /** Form 7A before the person chose where to file (round of 10 Dec 2026, Part 4.6): the question is on “What we still need to know”. */
   courtOfficeNotChosen: `Choose the court office you will file at on “${QUESTIONS_PAGE_HEADING}” and it fills in here.`,
+  /**
+   * A claim exists and the person has not chosen its office yet (owner, 19 Dec 2026, after C3: the person sued chooses it on
+   * page 1): the court office question is on “What we still need to know” (forms/mapHelpers.ts decides when).
+   */
+  courtOfficeChooseFiled: `Choose the court office the claim is filed at on “${QUESTIONS_PAGE_HEADING}” and it fills in here.`,
   courtDetailsFromClaim: "Copy the court office's address and phone number from the claim.",
   /** The office's location page lists no phone for Small Claims (round of 10 Dec 2026, Part 4.6: 47 Sheppard, Toronto). */
   courtPhoneNotListed: "The court's location page lists no Small Claims phone number for this office. Write it in by hand if you have one.",

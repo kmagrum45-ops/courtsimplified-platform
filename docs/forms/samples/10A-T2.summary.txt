@@ -12,7 +12,7 @@ Filled:
 
 Blank, by reason:
 - Missing: the claim number on the claim (added at: story) (3): "Claim Number, page 1", "Claim number, page 2", "Claim number, page 3"
-- The court office is not held in the case record yet. Fill it in by hand. (3): "Name of Small Claims Court", "Address of Small Claims Court", "Phone number of Small Claims Court"
+- Choose the court office the claim is filed at on “What we still need to know” and it fills in here. (3): "Name of Small Claims Court", "Address of Small Claims Court", "Phone number of Small Claims Court"
 - Whether anyone else on your side makes this claim with you is not held in the case record yet. If they do, tick the box by hand and attach Form 1A. (1): "Additional plaintiff(s) listed on attached Form 1A"
 - If this party is under 18, tick this box by hand. (2): "Plaintiff under 18 years of age", "Defendant under 18 years of age"
 - Not given: the defendant's second name (1): "Second name - Plaintiff"

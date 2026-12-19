@@ -20,6 +20,8 @@
  *      quote is the corpus's own words.
  *   7. the official list folds behind "Choose a different office" when an office is suggested or chosen, and is open with
  *      neither (round of 15 Dec 2026, H2), read on the rendered choice.
+ *  10. a claim exists and no office is held: the court boxes say where to choose it (only when page 1 asks it and papers
+ *      exist; 7A before filing keeps "you will file at"; "not sure" keeps "Fill it in by hand"); Form 9A has no copy.
  *   8. the person sued, or a case already started, gets the same list in the bank's own words (round of 18 Dec 2026, C3),
  *      in filed mode: no suggestion of where to start a claim, no notes, no plain line, no r. 6.01 (1).
  *
@@ -39,6 +41,7 @@ import { checkedStated } from "../../src/lib/case-system/caseFile/readingStated"
 import type { CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { COURT_OFFICE_TO_FILE } from "../../src/lib/case-system/copy/flowCopy";
 import { FORM_BOX_WHY } from "../../src/lib/case-system/copy/formBoxCopy";
+import { QUESTIONS_PAGE_HEADING } from "../../src/lib/case-system/copy/askCopy";
 import { R_6_01_WHERE_TO_START } from "../../src/lib/case-system/stage-map/citations";
 import { fillForm } from "../../src/lib/case-system/forms/formMap";
 import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
@@ -138,6 +141,24 @@ const read$ = (facts: Record<string, string>) => ({ readStated: Object.fromEntri
   const sheppard = withOffice("Toronto");
   const noPhone = box(sheppard, "7A", "Small Claims Court Phone number");
   check("an office whose page lists no phone leaves the phone box blank, saying so (47 Sheppard)", noPhone?.state === "blank" && noPhone.why === FORM_BOX_WHY.courtPhoneNotListed, JSON.stringify(noPhone));
+  // 10. A claim exists and no office is held (owner, 19 Dec 2026, after C3: the court-box line). The person sued's boxes say
+  // where to choose it, as page 1 asks them; 7A before filing keeps "you will file at"; "not sure" and a person page 1 does
+  // not ask where a claim is filed keep "Fill it in by hand".
+  const sued = caseFileOfMaster({ courtPath: "small-claims", intakeCheckpoint: { version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: "Synthetic story." }, "small-claims": { input: { yourRole: "defendant" } } } } as unknown as Checkpoint }, "small-claims");
+  const suedBlank = box(sued, "9A", "Small Claims Court Address");
+  check("10. the person sued with no office: the court boxes say where to choose it, in the page's own heading", suedBlank?.state === "blank" && suedBlank.why === FORM_BOX_WHY.courtOfficeChooseFiled && FORM_BOX_WHY.courtOfficeChooseFiled.includes(QUESTIONS_PAGE_HEADING), JSON.stringify(suedBlank));
+  const suedName = box(sued, "10A", "Name of Small Claims Court");
+  check("10. the same on every map that gives the general reason (Form 10A's name box)", suedName?.state === "blank" && suedName.why === FORM_BOX_WHY.courtOfficeChooseFiled, JSON.stringify(suedName));
+  const suedUnsure = box({ ...sued, unknownQuestions: [...(sued.unknownQuestions ?? []), COURT_OFFICE_QUESTION] } as CaseFile, "9A", "Small Claims Court Address");
+  check("10. the person sued who said \"not sure\": \"Fill it in by hand\"", suedUnsure?.state === "blank" && suedUnsure.why === FORM_BOX_WHY.courtOfficeNotHeld, JSON.stringify(suedUnsure));
+  const before7A = box(none, "7A", "Small Claims Court Address");
+  check("10. before filing, Form 7A keeps \"you will file at\"", before7A?.state === "blank" && before7A.why === FORM_BOX_WHY.courtOfficeNotChosen, JSON.stringify(before7A));
+  // Nothing filed yet (the record's "filed" answer is no), on a form the person bringing the case files (Form 11A).
+  const notFiled = { ...none, filed: { state: "answered", value: false, confirmed: true } } as unknown as CaseFile;
+  const map11A = filledFormFor("small-claims", "11A", true);
+  const beforeFiling = map11A ? fillForm(map11A, formContextOfFile(notFiled, [])).find((result) => result.box === "Small Claims Court") : undefined;
+  check("10. a claim not yet filed, on a form with the general reason: \"Fill it in by hand\"", beforeFiling?.state === "blank" && beforeFiling.why === FORM_BOX_WHY.courtOfficeNotHeld, JSON.stringify(beforeFiling));
+  check("10. Form 9A has no copy of its own of the reason", !/COURT_NOT_HELD|copy it from the Plaintiff's Claim/.test(read("src/lib/case-system/forms/maps/form9A.ts")));
   const helpers = read("src/lib/case-system/forms/mapHelpers.ts");
   const maps = read("src/lib/case-system/forms/maps/index.ts");
   check("no map keeps the old copy-from-the-claim detail box", !/courtOfficeDetailBox\(/.test(helpers) && !/courtOfficeDetailBox\b/.test(maps));

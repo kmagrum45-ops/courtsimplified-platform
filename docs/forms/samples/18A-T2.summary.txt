@@ -9,7 +9,7 @@ Filled:
 
 Blank, by reason:
 - Missing: the claim number on the claim (added at: story) (2): "Claim Number, page 1", "Claim Number, page 2"
-- The court office is not held in the case record yet. Fill it in by hand. (3): "Name of Small Claims Court", "Small Claims Court Address", "Small Claims Court Phone number"
+- Choose the court office the claim is filed at on “What we still need to know” and it fills in here. (3): "Name of Small Claims Court", "Small Claims Court Address", "Small Claims Court Phone number"
 - Fill in by hand. (7): "Name of witness", "Date (day and month)", "Year (yy)", "Time", "by videoconference", "in person", "Videoconference details or address of court location, as applicable"
 - Fill in by hand if it applies. (2): "Identify and describe particular documents and other things required", "Identify and describe particular documents and other things required (continued)"
 - For the court office. (3): "Date (day and month) - Signature of clerk", "Year (yy) - Signature of clerk", "Signature of clerk"
