@@ -158,6 +158,9 @@ check("7. the reading asks for dated events with their story words", /"events": 
 // "by September 30", with the year its story writes, on the story's own words.
 const eventsLine = prompt.split("\n").find((line) => line.startsWith("events: ")) ?? "";
 check("7. the reading asks for a day given to do something by (a payment deadline) as its own event", /A day someone was given to do something by/.test(eventsLine) && /is its own event on that day/.test(eventsLine));
+// T1's deadline was an event in 3 of the first 5 live runs after #894: one sentence gives the letter and the deadline, and the
+// reading folded them into one. The instruction says a sentence can give two events and that such a day is never left out.
+check("7. the reading is told one sentence can give two events, and never to leave out or fold in such a day", /One sentence can give two events/.test(eventsLine) && /Never leave such a day out/.test(eventsLine) && /never fold it into/.test(eventsLine));
 const deadline = checkedEvents([{ date: "2026-09-30", label: "Deadline in the demand letter passed, not paid", quote: "asking for $4,500 by September 30 and he never paid" }], T1);
 check("7. T1's September 30 payment deadline, returned with the story's words, is kept", deadline.length === 1 && deadline[0].date === "2026-09-30", JSON.stringify(deadline));
 const page = read("app/builder/page.tsx");
