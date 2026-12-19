@@ -1062,6 +1062,9 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
         seen["Server record"] = `server-documents-${story.id}.md (${serverLog.length} moments)`;
       }
       const row = Object.entries(seen).map(([key, value]) => `${key}: ${value}`).join("; ").replace(/\|/g, "/");
+      // Every value seen, whole: the row below keeps its first 3,500 characters only, and the later checks' values (the reading
+      // states among them) were cut from it in branch run 50440689212.
+      fs.writeFileSync(`${outDir}/evidence-${story.id}-seen.md`, `# Everything the evidence run saw, story ${story.id}\n\n${Object.entries(seen).map(([key, value]) => `- **${key}**: ${value}`).join("\n")}\n`);
       fs.writeFileSync(`${outDir}/evidence-${story.id}.md`, `| small-claims, ${story.id} (${story.side}), ${story.docs.length} PDFs uploaded on the Documents tab | Check my case file, ${story.draft} draft, Case file [review](evidence-${story.id}-review.jpg) [draft](evidence-${story.id}-draft.jpg) [case file](evidence-${story.id}-case-file.jpg) | ${row.slice(0, 3500)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);
       await deleteHarnessUser(userId).catch(() => {});
     }
