@@ -968,8 +968,10 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     // (E9, round of 18 Dec 2026: "'Amount paid' → 'Amount paid for the car' (the kind's own word for the item)") T1's kind is
     // the used car bought privately: the amount paid's line names the car.
     if (id === "T1") {
-      const paid = together.text.split("\n").map((line) => line.replace(/\s+/g, " ").trim()).find((line) => /^(?:Amount paid|Paid by|Paid to)\b/.test(line));
-      run.add(together.step, PAGE_TWO, "(E9) the amount paid names the item: \"Amount paid for the car\"", !paid ? [cannotRun("page 2 shows no amount paid line")] : paid.startsWith("Amount paid for the car") || /^Paid (?:by|to)\b/.test(paid) ? [] : [`the line reads "${paid.slice(0, 80)}"`]);
+      // Page 2 shows its labels in capitals (innerText gives "AMOUNT PAID FOR THE CAR", live run 50498903502), so the
+      // label is compared without case.
+      const paid = together.text.split("\n").map((line) => line.replace(/\s+/g, " ").trim()).find((line) => /^(?:Amount paid|Paid by|Paid to)\b/i.test(line));
+      run.add(together.step, PAGE_TWO, "(E9) the amount paid names the item: \"Amount paid for the car\"", !paid ? [cannotRun("page 2 shows no amount paid line")] : paid.toLowerCase().startsWith("amount paid for the car") || /^Paid (?:by|to)\b/i.test(paid) ? [] : [`the line reads "${paid.slice(0, 80)}"`]);
     }
     // The forced failure (the stop-and-review play: its story-fit call fails, above): the full list, never an empty one.
     // Only a case with a kind has a library list (its core elements show); with no kind there is nothing to fit, nothing is

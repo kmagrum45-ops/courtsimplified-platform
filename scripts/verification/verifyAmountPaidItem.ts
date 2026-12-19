@@ -50,7 +50,7 @@ check("3. read only by amountPaidLabel (flowAnswers.ts), defined only in flowCop
 
 const spec = fs.readFileSync("tests/browser/acceptance/small-claims-journeys.spec.ts", "utf8");
 const rows = fs.readFileSync("tests/browser/acceptance/journeyRows.ts", "utf8");
-check("4. the (E9) live row reads the amount paid's label and is planned for T1", /\(E9\) the amount paid names the item: \\"Amount paid for the car\\"/.test(spec) && /startsWith\("Amount paid for the car"\)/.test(spec) && /rule: "\(E9\) the amount paid names the item: \\"Amount paid for the car\\"", doesNotApply: onlyFor\(\["T1"\]/.test(rows));
+check("4. the (E9) live row reads the amount paid's label and is planned for T1", /\(E9\) the amount paid names the item: \\"Amount paid for the car\\"/.test(spec) && /startsWith\("amount paid for the car"\)/i.test(spec) && /rule: "\(E9\) the amount paid names the item: \\"Amount paid for the car\\"", doesNotApply: onlyFor\(\["T1"\]/.test(rows));
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nThe amount paid names the kind's item where the kind has a word for it.");
