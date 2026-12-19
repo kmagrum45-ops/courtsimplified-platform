@@ -63,6 +63,11 @@ const SECTIONS: Readonly<Record<string, string>> = {
   "Signature of Deponent_2": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are in same city or town",
   "Signature of Commissioner (or as may be)_3": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are not in same city or town",
   "Signature of Deponent_3": "Complete if affidavit is being sworn/affirmed by videoconference and deponent and commissioner are not in same city or town",
+  // The "other" order, in Part A (a motion heard) and in Part B (a motion in writing) (owner, 18 Dec 2026, C1).
+  "other 1": "A. THIS COURT WILL HEAR A MOTION",
+  "Other details 1": "A. THIS COURT WILL HEAR A MOTION",
+  "other 2": "B. This motion in writing is made by",
+  "Other details 2": "B. This motion in writing is made by",
 };
 
 export const FORM_15A: FormMapDefinition = {

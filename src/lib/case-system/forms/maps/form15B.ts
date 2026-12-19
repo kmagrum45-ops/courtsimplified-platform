@@ -14,6 +14,7 @@
 import { partyName, type Party } from "../../parties/parties";
 import type { FormMapDefinition } from "../formMap";
 import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { juratSections, withSections } from "./boxSections";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 
 const DEPONENT = "who swears or affirms the affidavit: their full name and the municipality and province they live in";
@@ -22,6 +23,18 @@ const FACTS = "the facts the person swears or affirms, in numbered paragraphs, i
 
 const claimNumber = claimNumberBox();
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
+
+/**
+ * Each box's section, where the PDF tells boxes apart only by a number in their names (site owner, 18 Dec 2026, C1: "give
+ * vague ones their section"; maps/boxSections.ts): the words printed by the box on its page of the official PDF.
+ * test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = juratSections({
+  inPerson: ["city, town, etc", "Name of city, town, etc", "County, Regional Municipality, etc", "Name of County, Regional Municipality, etc", "Date", "Signature of Commissioner (or as may be)", "Signature of Deponent"],
+  sameTown: ["deponent’s name", "city, town, etc 2", "Name of city, town, etc 2", "County, Regional Municipality, etc 2", "Name of County, Regional Municipality, etc 2", "Date 2", "Signature of Commissioner (or as may be) 2", "Signature of Deponent 2"],
+  notSameTown: ["Deponent’s name 2", "City, town, etc 3", "Name of city, town, etc 3", "County, Regional Municipality, etc 3", "Name of County, Regional Municipality, etc 3", "Date 3", "Signature of Commissioner (or as may be) 3", "Signature of Deponent 3"],
+  beforeMe: ["city, town, etc 4", "Name of city, town, etc 4", "County, Regional Municipality, etc 4", "Name of County, Regional Municipality, etc 4"],
+});
 
 export const FORM_15B: FormMapDefinition = {
   id: "small-claims/15B",
@@ -34,7 +47,7 @@ export const FORM_15B: FormMapDefinition = {
     sha256: "76326bbc3a9732bb1900cfc604f0e1b0a5604960732c408819badecfe9436c68",
     fetched: "2026-12-10",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     // ---- Page 1: the court and the parties (filled from the record)
     ...each(["Claim Number, page 1", "Claim Number, page 2", "Claim Number, page 3"], claimNumber),
     "Name of Small Claims Court": courtOfficeNameBox(FORM_BOX_WHY.courtOfficeNotHeld),
@@ -59,5 +72,5 @@ export const FORM_15B: FormMapDefinition = {
       "Signature of Commissioner (or as may be)", "Signature of Deponent", "Signature of Commissioner (or as may be) 2", "Signature of Deponent 2",
       "Signature of Commissioner (or as may be) 3", "Signature of Deponent 3",
     ], blank(FORM_BOX_WHY.signedByHand)),
-  },
+  }),
 };

@@ -104,6 +104,13 @@ export const LABEL_CORRECTIONS: Readonly<Record<string, Readonly<Record<string, 
     "Plaintiffs Claim 2": { pdf: "Plaintiffs Claim 2", shown: "Plaintiff's Claim 2" },
     "Plaintiffs Claim 3": { pdf: "Plaintiffs Claim 3", shown: "Plaintiff's Claim 3" },
     "Plaintiffs Claim 4": { pdf: "Plaintiffs Claim 4", shown: "Plaintiff's Claim 4" },
+    // Page 4: four signing blocks printed alike.
+    ...lines(4, (n) => `Signature of party consenting ${n}`, "Signature of party consenting"),
+    ...lines(4, (n) => `Name of party consenting ${n}`, "Name of party consenting"),
+    ...lines(4, (n) => `Signature of witness ${n}`, "Signature of witness"),
+    ...lines(4, (n) => `Name of witness ${n}`, "Name of witness"),
+    ...lines(4, (n) => `Date (day and month) of signature ${n}`, "Date (day and month) of signature"),
+    ...lines(4, (n) => `year of signature (yy) ${n}`, "year of signature (yy)"),
   },
   "small-claims/20C": {
     "Year (yy) of accural": { pdf: "Year (yy) of accural", shown: "Year (yy) of accrual" },

@@ -17,6 +17,7 @@
 import { partyName, type Party } from "../../parties/parties";
 import type { FormMapDefinition } from "../formMap";
 import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
+import { juratSections, withSections } from "./boxSections";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 
 const DEPONENT = "who swears or affirms the affidavit (the plaintiff/creditor or their representative): their full name and the municipality and province they live in";
@@ -30,6 +31,41 @@ const SUMS = "the sums owing: the debt, the pre-judgment interest (the sum, rate
 const claimNumber = claimNumberBox();
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
 
+/**
+ * Each box's section, where the PDF tells boxes apart only by a number in their names (site owner, 18 Dec 2026, C1: "give
+ * vague ones their section"; maps/boxSections.ts): the words printed by the box on its page of the official PDF.
+ * test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "Name of court location": "Writ of Seizure and Sale of Personal Property (Form 20C) directed to the bailiff of",
+  "Name of court location 2": "Writ of Delivery (Form 20B)",
+  "Date (day and month) - action against": "An order for the delivery of the following personal property",
+  "Year (yy) - action against": "An order for the delivery of the following personal property",
+  "Date (day and month) - action against 2": "A judgment was made in this action against",
+  "Year (yy) - action against 2": "A judgment was made in this action against",
+  "Name of court where judgment was made 2": "A judgment was made in this action against",
+  "Sum (0.00)": "PRE-JUDGMENT INTEREST",
+  "Sum (0.00) 2": "POST-JUDGMENT INTEREST",
+  "Percentage": "PRE-JUDGMENT INTEREST",
+  "percentage 2": "POST-JUDGMENT INTEREST",
+  "Start date (day and month)": "PRE-JUDGMENT INTEREST",
+  "Start date (day and month) 2": "POST-JUDGMENT INTEREST",
+  "Year (yy) - Start date": "PRE-JUDGMENT INTEREST",
+  "Year (yy) - Start date 2": "POST-JUDGMENT INTEREST",
+  "End date (day and month)": "PRE-JUDGMENT INTEREST",
+  "End date (day and month) 2": "POST-JUDGMENT INTEREST",
+  "Year (yy) - end date": "PRE-JUDGMENT INTEREST",
+  "Year (yy) - end date 2": "POST-JUDGMENT INTEREST",
+  "number of days": "PRE-JUDGMENT INTEREST",
+  "Number of days 2": "POST-JUDGMENT INTEREST",
+  ...juratSections({
+    inPerson: ["City, town, etc", "Name of City, town, etc", "County, Regional Municipality, etc", "Name of County, Regional Municipality, etc", "Date Sworn/Affirmed", "Signature of Commissioner (or as may be)", "Signature of Deponent"],
+    sameTown: ["Deponent’s name", "City, town, etc 2", "Name of City, town, etc 2", "County, Regional Municipality etc 2", "Name of County, Regional Municipality, etc 2", "Date Sworn/Affirmed 2", "Signature of Commissioner (or as may be) 2", "Signature of Deponent 2"],
+    notSameTown: ["Deponent’s name 2", "City, town, etc 3", "Name of City, town, etc 3", "County, Regional Municipality etc 3", "Name of County, Regional Municipality, etc 3", "Date Sworn/Affirmed 3", "Signature of Commissioner (or as may be) 3", "Signature of Deponent 3"],
+    beforeMe: ["City, town, etc 4", "Name of City, town, etc 4", "County, Regional Municipality etc 4", "Name of County, Regional Municipality, etc 4"],
+  }),
+};
+
 export const FORM_20P: FormMapDefinition = {
   id: "small-claims/20P",
   court: "small-claims",
@@ -41,7 +77,7 @@ export const FORM_20P: FormMapDefinition = {
     sha256: "e92356598c6fb0b43a0314d2c685f43af996d94adf62b7abc2d8791dbcd78b8d",
     fetched: "2026-12-11",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     // ---- Page 1: the court and the parties
     ...each(["Claim Number, page 1", "Claim Number, page 2", "Claim Number, page 3", "Claim Number, page 4"], claimNumber),
     "Name of Small Claims Court": courtOfficeNameBox(FORM_BOX_WHY.courtOfficeNotHeld),
@@ -88,5 +124,5 @@ export const FORM_20P: FormMapDefinition = {
       "Signature of Commissioner (or as may be) 2", "Signature of Deponent 2",
       "Signature of Commissioner (or as may be) 3", "Signature of Deponent 3",
     ], blank(FORM_BOX_WHY.signedByHand)),
-  },
+  }),
 };
