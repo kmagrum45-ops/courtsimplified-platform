@@ -1,5 +1,6 @@
 import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
 import { sideWordsOf } from "@/src/lib/case-system/parties/parties";
+import { documentNameOf } from "@/src/lib/case-system/evidence/evidenceRecord";
 import { otherPartyOf } from "@/src/lib/case-system/caseFile/otherParty";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { claimNumberOf } from "@/src/lib/case-system/caseFile/claimNumber";
@@ -75,13 +76,14 @@ type Row = {
   user_date_precision: DatePrecision | null;
   user_date_end?: string | null;
   user_label: string | null;
+  notes?: string | null;
   exhibit_number: number | null;
   exhibit_suffix: string | null;
 };
 
 const COLUMNS =
   "id,original_name,mime,size_bytes,storage_path,uploaded_at," +
-  "user_type,user_date,user_date_precision,user_date_end,user_label,exhibit_number,exhibit_suffix";
+  "user_type,user_date,user_date_precision,user_date_end,user_label,exhibit_number,exhibit_suffix,notes";
 
 function getSupabaseAdmin() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -185,6 +187,7 @@ async function getGuidance(req: NextRequest) {
       exhibitSuffix: row.exhibit_suffix,
       userLabel: row.user_label,
       originalName: row.original_name,
+      notes: row.notes ?? null,
       userType: row.user_type,
       userDate: row.user_date,
       userDatePrecision: row.user_date_precision ?? "day",
@@ -297,7 +300,8 @@ async function postGuidance(req: NextRequest) {
 
     const mode = body.mode === "renumber-from-one" ? "renumber-from-one" : body.mode === "your-order" ? "your-order" : "add-new";
     const rowsById = new Map(((data ?? []) as unknown as Row[]).map((row) => [row.id, row]));
-    const nameOf = (id: string) => rowsById.get(id)?.user_label || rowsById.get(id)?.original_name || "";
+    // The one name of a document (evidenceRecord.ts documentNameOf; A3): never its file name.
+    const nameOf = (id: string) => { const row = rowsById.get(id); return row ? documentNameOf({ label: row.user_label, notes: row.notes, type: row.user_type }) : ""; };
 
     // Numbering from 1 beside a document that keeps its number but lost its date would print two of one number.
     if (mode !== "add-new") {

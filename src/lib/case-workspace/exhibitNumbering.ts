@@ -458,17 +458,3 @@ export function placeDocumentAt<T extends { documentId: string }>(rows: readonly
   return [...others.slice(0, at), rows[from], ...others.slice(at)];
 }
 
-/**
- * The proposal's rows in the order of the numbers in use (G4), where one document's move starts from: the numbered ones
- * first, by number then letter ("3" before "3A" before "4"); the dated documents with none after, in the order given
- * (date order). One document's move then changes no other number it does not have to.
- */
-export function inCurrentNumberOrder<T extends { was: string | null }>(rows: readonly T[]): T[] {
-  const keyOf = (was: string): [number, string] => {
-    const match = /^(\d+)(.*)$/.exec(was.trim());
-    return match ? [Number(match[1]), match[2]] : [Number.POSITIVE_INFINITY, was];
-  };
-  const numbered = rows.flatMap((row, index) => (row.was === null ? [] : [{ row, index, key: keyOf(row.was) }]));
-  numbered.sort((a, b) => a.key[0] - b.key[0] || a.key[1].localeCompare(b.key[1]) || a.index - b.index);
-  return [...numbered.map((entry) => entry.row), ...rows.filter((row) => row.was === null)];
-}

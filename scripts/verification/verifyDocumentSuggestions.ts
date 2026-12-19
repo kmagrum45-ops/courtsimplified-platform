@@ -136,7 +136,8 @@ check(/\.then\(\(failed\) => \(failed \? setDraftError\(failed\) : setEditing\(f
 
 // 9. After a save (G3, round of 15 Dec 2026: "After saving, 'Confirm' disappears and the page stays where it was (it jumped
 // to the footer, also after a log save)").
-check(/\{hasSuggestion\(document\.suggestion\) \|\| chosenAmount \? \(\s*<button\s+type="button"\s+data-testid="document-confirm"/.test(panel), "Confirm is drawn only while a suggestion is offered or an amount is picked (gone once confirmed)");
+// (D6, round of 18 Dec 2026) A picked amount keeps Confirm only until the document holds an amount (T1's A4 and A5).
+check(/\{hasSuggestion\(document\.suggestion\) \|\| \(chosenAmount && document\.amount === null\) \? \(\s*<button\s+type="button"\s+data-testid="document-confirm"/.test(panel), "Confirm is drawn only while a suggestion is offered or a picked amount is not saved yet (gone once confirmed)");
 const reloads = [...panel.matchAll(/\bload\("(documents|communications|exhibit-book)"(, [A-Za-z_]+)?\)/g)].map((match) => ({ view: match[1], block: match[2]?.slice(2) ?? null }));
 const afterSave = reloads.filter((reload) => reload.view !== "documents" || reload.block);
 check(/await load\("documents", keep\)/.test(panel) && /onAdded=\{\(\) => void load\("communications", COMMUNICATION_LOG_BLOCK\)\}/.test(panel) && /onNumbered=\{\(\) => void load\("exhibit-book", EXHIBIT_BOOK_BLOCK\)\}/.test(panel) && /onConfirmDate=\{\(id, iso\) => void save\(id, \{[^}]*\}, documentRowBlock\(id\)\)\}/.test(panel), `every save that reloads a list names its block (${afterSave.length} reloads after a save)`);

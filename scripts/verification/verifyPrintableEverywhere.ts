@@ -128,16 +128,16 @@ async function check(name: string, run: () => void | Promise<void>) {
   });
 
   // The exhibit book has no court branch (exhibitBook.ts); it is built once per court so a future branch is covered.
-  const bookDocument = (n: number, userLabel: string | null, originalName: string): ExhibitBookDocument => ({ id: `d${n}`, exhibitNumber: n, exhibitSuffix: null, userLabel, originalName, userType: null, userDate: "2026-03-14", mime: "application/msword" });
+  const bookDocument = (n: number, userLabel: string | null, originalName: string, notes: string | null = null): ExhibitBookDocument => ({ id: `d${n}`, exhibitNumber: n, exhibitSuffix: null, userLabel, originalName, notes, userType: null, userDate: "2026-03-14", mime: "application/msword" });
   for (const court of ["Small Claims", "Civil", "Family"]) {
     await check(`7. exhibit book (${court}): French names and titles print and read back; a narrow no-break space prints as a space`, async () => {
       const book = await buildExhibitBook(
         { title: `Gagné c. Saint-Jérôme (${court})`, courtFileNumber: "SC-26-0001", courtName: null, plaintiff: "François-Xavier Gagné", defendant: "Élève Inc." },
-        [bookDocument(1, "Facture de l’œuvre, 1 200 €", "facture.docx"), bookDocument(2, null, "reçu-Jérôme.docx")],
+        [bookDocument(1, "Facture de l’œuvre, 1 200 €", "facture.docx"), bookDocument(2, null, "reçu-Jérôme.docx", "Reçu de Jérôme")],
         { preparedOn: "2026-11-16" },
       );
       const text = await pdfText(book.bytes);
-      for (const expected of ["François-Xavier Gagné", "Élève Inc.", `Gagné c. Saint-Jérôme (${court})`, "Facture de l’œuvre, 1 200 €", "reçu-Jérôme.docx"]) {
+      for (const expected of ["François-Xavier Gagné", "Élève Inc.", `Gagné c. Saint-Jérôme (${court})`, "Facture de l’œuvre, 1 200 €", "Reçu de Jérôme"]) {
         assert.ok(text.includes(expected), `not printed: ${expected}`);
       }
     });
