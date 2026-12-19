@@ -56,3 +56,21 @@ export function answerHolds(answer: string, offer: Pick<ConferenceDayFound, "day
   if (!said) return false;
   return offer.time === null || timeBesideDay(answer, offer.day) === offer.time;
 }
+
+/**
+ * A MORE PRECISE VALUE FOR THE CONFERENCE THE CASE HOLDS (owner's round of 18 Dec 2026, D3: "C7 "1:30 p.m." vs the story's
+ * "1:30""): of what the person's notices give, the one for the day the case already holds that adds to its time: no time
+ * held, or a time held without its half of the day ("1:30", kept as written: dates.ts clockOf) that the notice gives with it
+ * ("1:30 p.m."). A different day or a different time is not more precise, and is not offered here (page 1 offers every
+ * notice's day under its question). Null when nothing adds to what is held.
+ */
+export function morePreciseOffer<T extends Pick<ConferenceDayFound, "day" | "time">>(held: string, found: readonly T[]): T | null {
+  for (const offer of found) {
+    if (!offer.time || answerHolds(held, offer)) continue;
+    const sameDay = findDates(held).some((mention) => mention.precision === "day" && mention.iso === offer.day);
+    if (!sameDay) continue;
+    const heldTime = timeBesideDay(held, offer.day);
+    if (heldTime === null || offer.time.startsWith(`${heldTime} `)) return offer;
+  }
+  return null;
+}
