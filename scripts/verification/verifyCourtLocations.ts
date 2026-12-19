@@ -10,6 +10,8 @@
  *     value copied from the wrong location);
  *   - a location with no address, or a court listed with no contact;
  *   - a location whose saved page text is missing;
+ *   - a shown value that differs from its page other than by a recorded correction (recordedCorrections.ts, E12: the
+ *     Walkerton postal code "N0G 2VO" on both official pages, shown "N0G 2V0"), or a recorded correction no page needs;
  *   - a URL that is not the court's own ontariocourts.ca location page;
  *   - an Ontario Court of Justice city or email that is not on the court's
  *     courthouse email page as saved, or a courthouse with no email.
@@ -20,6 +22,10 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { COURT_LOCATIONS, OCJ_COURTHOUSES } from "../../src/lib/content-library/courts/courtLocations";
+import { RECORDED_CORRECTIONS } from "../../src/lib/content-library/courts/recordedCorrections";
+
+/** The value as its page writes it: each recorded correction undone. */
+const asOnPage = (value: string) => RECORDED_CORRECTIONS.reduce((text, row) => text.split(row.shown).join(row.source), value);
 
 let failures = 0;
 function check(name: string, ok: boolean, detail?: string): void {
@@ -49,7 +55,7 @@ for (const location of COURT_LOCATIONS) {
     ]),
   ].filter((value): value is string => Boolean(value));
   for (const value of values) {
-    if (!page.includes(norm(value))) {
+    if (!page.includes(norm(value)) && !page.includes(norm(asOnPage(value)))) {
       problems += 1;
       console.log(`      ${location.slug}: not on its page — "${value}"`);
     }
@@ -80,5 +86,11 @@ check("at least one location per court type", ["small-claims", "civil", "family"
   COURT_LOCATIONS.some((location) => location.services.some((service) => service.court === court))));
 
 console.log("");
+// E12: every recorded correction is written on each page it names (so it is needed), and its shown text is what the site
+// shows for that place (the loader applies it).
+const unneeded = RECORDED_CORRECTIONS.flatMap((row) => row.pages.filter((page) => !existsSync(page) || !norm(readFileSync(page, "utf8")).includes(norm(row.source))).map((page) => `"${row.source}" is not on ${page}`));
+check("every recorded correction is on each official page it names", unneeded.length === 0, unneeded.join("; "));
+const walkerton = COURT_LOCATIONS.find((location) => location.slug === "walkerton");
+check("the Walkerton courthouse shows its postal code as N0G 2V0, never N0G 2VO", Boolean(walkerton) && walkerton!.address.some((line) => line.includes("N0G 2V0")) && !JSON.stringify(walkerton).includes("N0G 2VO"));
 console.log(failures === 0 ? "All checks passed." : `${failures} check(s) FAILED.`);
 process.exitCode = failures === 0 ? 0 : 1;

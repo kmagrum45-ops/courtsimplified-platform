@@ -40,6 +40,8 @@ import { OWN_CLAIM_ANSWER } from "../../../src/lib/case-system/results/scResults
 
 const OWN_CLAIM_AGAINST = "sc-own-claim-against";
 import { deleteHarnessUser, refuseProduction } from "../harness/realTestSession";
+import { EVIDENCE_CHECKS, evidenceStoryOf } from "./evidenceChecks";
+import { CheckLedger, cannotRun } from "./rowLedger";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
   ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
@@ -130,7 +132,10 @@ const STORIES: Story[] = [
   },
   {
     id: "T2", side: "sued", city: "London", step: "defendant:served-defence-period-running",
-    story: "I'm being sued by TEST Grace Holt for $12,000 for a patio my company TEST Ruiz Landscaping built at her house in London. We finished the work in July and she paid the deposit by e-transfer. She says the patio cracked. The concrete came from TEST Stoneline Concrete Ltd. and their warranty letter says the mix was guaranteed. What do I do now?",
+    // Her own words disputing the work, from the owner's T2 story ("I told her in writing ..."): page 2 shows a point to raise only
+    // when the story's words raise it (round of 18 Dec 2026, B). Without them the fit kept the point on desktop and dropped it on
+    // phone (evidence runs 50395070175 and 50395096420), and the (A4) step had no point to open.
+    story: "I'm being sued by TEST Grace Holt for $12,000 for a patio my company TEST Ruiz Landscaping built at her house in London. We finished the work in July and she paid the deposit by e-transfer. She says the patio cracked. I told her in writing not to skip the second gravel layer and she emailed me to confirm to skip it anyway. The concrete came from TEST Stoneline Concrete Ltd. and their warranty letter says the mix was guaranteed. What do I do now?",
     docs: [
       { name: "TEST-C2-contract.pdf", line: "TEST contract, Ruiz Landscaping and Grace Holt, patio, $12,000, signed June 2, 2026.", type: "contract-agreement", label: "Patio contract", date: "2026-06-02" },
       { name: "TEST-C4-warranty-letter.pdf", line: "TEST warranty letter, Stoneline Concrete Ltd., July 20, 2026.", type: "letter-demand-letter", label: "Stoneline warranty letter", date: "2026-07-20" },
@@ -195,6 +200,8 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
     const userId = await authenticateRealTestUser(page, { realCases: true });
     const failed: string[] = [];
     const seen: Record<string, string> = {};
+    // Every named check marks itself where it is read; one that applies and never ran fails at the end (evidenceChecks.ts).
+    const checks = new CheckLedger(EVIDENCE_CHECKS, evidenceStoryOf(story as unknown as { id: string } & Record<string, unknown>));
     try {
       const url = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
       refuseProduction(url);
@@ -272,6 +279,7 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
       await admin.from("cases").update({ master_result: master }).eq("id", caseId);
       const { data: numbered } = await admin.from("workspace_documents").select("original_name,exhibit_number,exhibit_suffix").eq("case_id", caseId).is("deleted_at", null);
       seen["Exhibits"] = (numbered ?? []).map((row) => `${row.original_name}: ${row.exhibit_number ?? "none"}${row.exhibit_suffix ?? ""}`).join(", ");
+      checks.mark("(exhibits) every document is numbered");
       if ((numbered ?? []).some((row) => row.exhibit_number === null)) failed.push(`not every document was numbered: ${seen["Exhibits"]}`);
 
       // "Check my case file", on the Overview.
@@ -284,11 +292,28 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
       const reviewText = flat(await review.innerText().catch(() => ""));
       seen["Check my case file"] = reviewText.slice(0, 900);
       await page.screenshot({ path: `${outDir}/evidence-${story.id}-review.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+      checks.mark("(review) Check my case file reads the saved documents");
       if (/No evidence is recorded/i.test(reviewText)) failed.push("Check my case file says \"No evidence is recorded\" beside the saved documents");
       for (const finding of reviewText.split(/(?=You mentioned)/).filter((part) => /^You mentioned/.test(part))) {
         if (story.covered.test(/“([^”]+)”/.exec(finding)?.[1] ?? "")) failed.push(`Check my case file asks for proof a saved document covers: ${finding.slice(0, 160)}`);
       }
       if (/“[^”]*\bin July\b[^”]*” -- if you can find the exact date/i.test(reviewText)) failed.push("Check my case file asks the exact date of \"in July\" with July 20, 2026 held");
+      // (E8, owner's round of 18 Dec 2026) It says what it read: "Checked: 5 documents, linked to 4 checklist items; 3 key dates."
+      // The documents counted are the ones this run saved; the key dates are the Overview's Timeline card's own count.
+      const coveredLine = flat(await review.getByTestId("case-review-covered").innerText({ timeout: 10_000 }).catch(() => ""));
+      seen["(E8) What the check read"] = coveredLine || "(no line)";
+      const coveredDocs = /^Checked: (\d+) documents?\b/.exec(coveredLine)?.[1];
+      checks.mark("(E8) Check my case file says what it read");
+      if (!coveredLine) failed.push("(E8) Check my case file does not say what it read");
+      else if (Number(coveredDocs) !== story.docs.length) failed.push(`(E8) Check my case file says "${coveredLine}", not the ${story.docs.length} documents saved`);
+      const cardDates = /(\d+) key dates?\b/.exec(flat(await page.locator("body").innerText().catch(() => "")).replace(coveredLine, ""))?.[1];
+      const lineDates = /; (\d+) key dates?\.$/.exec(coveredLine)?.[1];
+      // The card names no count when there is none (copy/caseWords.ts timelineCountWords), and the line then says "no key dates
+      // yet": both read as 0, and a line that says neither cannot be compared, which is a failure, never a pass (owner, 18 Dec 2026).
+      const lineCount = lineDates ?? (/; no key dates yet\.$/.test(coveredLine) ? "0" : null);
+      if (coveredLine && lineCount === null) failed.push(`(E8) ${cannotRun(`the line "${coveredLine}" says nothing about key dates, so it cannot be compared with the Timeline card`)}`);
+      else if (coveredLine && lineCount !== (cardDates ?? "0")) failed.push(`(E8) Check my case file counts ${lineCount} key dates; the Timeline card counts ${cardDates ?? "none"}`);
+      if (/Nothing to check right now/.test(reviewText)) failed.push("(E8) Check my case file still says \"Nothing to check right now\"");
 
       // The drafts.
       await page.goto(`/cases/${caseId}/drafts`);
@@ -303,6 +328,7 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
       seen["Draft"] = flat(draftText).slice(0, 900);
       await page.screenshot({ path: `${outDir}/evidence-${story.id}-draft.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
       for (const doc of story.docs) if (!new RegExp(`Exhibit \\d+[A-Z]?: ${doc.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(draftText)) failed.push(`the draft does not list "Exhibit N: ${doc.label}"`);
+      checks.mark("(drafts) the draft is made from the record");
       if (/\.pdf/i.test(draftText)) failed.push("the draft names a file");
       if (/Nothing listed yet/.test(draftText)) failed.push("the draft says \"Nothing listed yet\"");
 
@@ -324,7 +350,9 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
         await page.screenshot({ path: `${outDir}/evidence-${story.id}-${kind.toLowerCase().replace(/\s+/g, "-")}.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
         for (const doc of story.docs) if (!new RegExp(`Exhibit \\d+[A-Z]?: ${doc.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(text)) failed.push(`the ${kind} does not list "Exhibit N: ${doc.label}"`);
         if (/\.pdf/i.test(text)) failed.push(`the ${kind} names a file`);
-        if (kind === "Chronology" && Number.isFinite(said) && said !== parts.length) failed.push(`the Chronology's button said ${said}, the draft shows ${parts.length}`);
+        checks.mark("(drafts) the Chronology and the affidavit outline are made from the record");
+        if (kind === "Chronology" && !Number.isFinite(said)) failed.push(`the Chronology: ${cannotRun("its button shows no count of items, so the count cannot be compared with the draft")}`);
+        else if (kind === "Chronology" && said !== parts.length) failed.push(`the Chronology's button said ${said}, the draft shows ${parts.length}`);
       }
 
       // The Case file page.
@@ -335,6 +363,7 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
       const caseFileRows = await rowsShown.allInnerTexts().catch(() => [] as string[]);
       seen["Case file documents"] = caseFileRows.map(flat).join(" / ");
       await page.screenshot({ path: `${outDir}/evidence-${story.id}-case-file.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
+      checks.mark("(case file) the Case file lists every document by its label");
       if (caseFileRows.length !== story.docs.length) failed.push(`the Case file lists ${caseFileRows.length} of ${story.docs.length} documents`);
       if (caseFileRows.some((row) => /\.pdf/i.test(row))) failed.push("the Case file names a file");
       if (!caseFileRows.some((row) => row.includes(story.docs[0].label) && row.includes(story.element.name))) failed.push(`the Case file does not show "${story.docs[0].label}" linked to "${story.element.name}"`);
@@ -345,8 +374,11 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
         await page.goto(pageTwoHref({ caseId, flowId: null }));
         await passNotice(page);
         const point = page.getByTestId("results-raise").first();
-        if (!(await point.waitFor({ state: "visible", timeout: 120_000 }).then(() => true, () => false))) failed.push("page 2 shows no point to raise");
-        else {
+        if (!(await point.waitFor({ state: "visible", timeout: 120_000 }).then(() => true, () => false))) {
+          checks.cannot(failed, "(A4) a point to raise, its picker naming each document by exhibit and label", "page 2 shows no point to raise");
+          checks.cannot(failed, "(A4) the linked document is kept after a reload", "page 2 shows no point to raise, so nothing was linked");
+        } else {
+          checks.mark("(A4) a point to raise, its picker naming each document by exhibit and label");
           seen["Point to raise"] = flat(await point.locator("span.font-semibold").first().innerText().catch(() => ""));
           await point.getByTestId("results-element-link").click({ timeout: 60_000 }).catch(() => failed.push("the point has no \"Which documents show this?\" control"));
           const options = point.getByTestId("results-element-link-option");
@@ -363,6 +395,7 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
           await passNotice(page);
           const linked = flat(await page.getByTestId("results-raise").first().getByTestId("results-element-linked").innerText({ timeout: 90_000 }).catch(() => ""));
           seen["Linked after a reload"] = linked;
+          checks.mark("(A4) the linked document is kept after a reload");
           if (!story.docs.some((doc) => linked.includes(doc.label))) failed.push(`after a reload the point shows no linked document by its label ("${linked}")`);
         }
       }
@@ -411,6 +444,7 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
         await page.screenshot({ path: `${outDir}/evidence-${story.id}-conference-date.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
         if (!offered) failed.push(`page 1 does not offer the conference day ${notice.value} from the uploaded notice`);
         else {
+          checks.mark("(G1b) page 1 offers the conference day from her notice");
           if (!seen["Conference day offered on page 1"].includes(notice.value)) failed.push(`the conference offer does not say "${notice.value}"`);
           if (!seen["Conference day offered on page 1"].includes(notice.name)) failed.push(`the conference offer does not name the unlabelled notice (${notice.name})`);
           if (await page.locator('[data-testid="flow-conference-date-suggestion"][data-day="2026-12-15"]').count()) failed.push("page 1 offers the day the notice was received as the conference");
@@ -424,6 +458,7 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
             if (savedAnswers[SETTLEMENT_CONFERENCE_QUESTION] !== notice.value) await page.waitForTimeout(1_000);
           }
           seen["Conference day saved"] = String(savedAnswers[SETTLEMENT_CONFERENCE_QUESTION] ?? "not saved");
+          checks.mark("(G1b) Yes saves the conference day");
           if (savedAnswers[SETTLEMENT_CONFERENCE_QUESTION] !== notice.value) failed.push(`"Yes" did not save the conference day and time (${seen["Conference day saved"]})`);
           // Saved, it is not offered again.
           await page.reload();
@@ -455,6 +490,7 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
         await page.screenshot({ path: `${outDir}/evidence-${story.id}-claim-number.jpg`, fullPage: true, type: "jpeg", quality: 45 }).catch(() => {});
         if (!offered) failed.push(`page 1 does not offer the claim number ${paper.number} from the uploaded claim`);
         else {
+          checks.mark("(B2) page 1 offers the claim number from her claim");
           // Her claim was uploaded with no label and no type: named in the owner's words with its file name, the one place a file
           // name is shown with a suggestion (owner, 16 Dec 2026; it said "A document (what it is not given yet)").
           if (!seen["Claim number offered on page 1"].includes(`an uploaded document not labelled yet (${paper.name})`)) failed.push(`the claim-number suggestion does not name her unlabelled claim "an uploaded document not labelled yet (${paper.name})"`);
@@ -470,6 +506,7 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
             if (savedAnswers[CLAIM_NUMBER_QUESTION] !== paper.number) await page.waitForTimeout(1_000);
           }
           seen["Claim number saved"] = savedAnswers[CLAIM_NUMBER_QUESTION] === paper.number ? paper.number : `not saved (saved answers: ${Object.keys(savedAnswers).join(", ") || "none"})`;
+          checks.mark("(B2) Yes saves the claim number");
           if (savedAnswers[CLAIM_NUMBER_QUESTION] !== paper.number) failed.push(`"Yes" did not save the claim number (${seen["Claim number saved"]})`);
           // (B5) Her business name, typed on the Parties step (page 1) as a person does: "Ruiz Landscaping" had nowhere to go.
           if (story.businessName) {
@@ -482,12 +519,14 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
               const others = flat((await page.locator('[data-testid=parties-party]:not([data-party=you]), [data-testid=parties-story-others]').allInnerTexts().catch(() => [] as string[])).join(" | "));
               seen["Parties step, the other side"] = others || "nothing shown";
               const someoneElse = story.ownClaimAgainst.name.replace(/^TEST\s+/, "").split(/\s+/)[0];
+              checks.mark("(parties) the other side is the one suing her");
               if (others.includes(someoneElse)) failed.push(`the Parties step offers ${someoneElse} as the other side (${others.slice(0, 300)})`);
               if (!others.includes(story.suedBy)) failed.push(`the Parties step does not show ${story.suedBy} as the other side (${others.slice(0, 300)})`);
             }
             const kind = page.locator("[data-testid=parties-party][data-party=you] [data-testid=parties-kind-person]").first();
             if (await kind.isVisible().catch(() => false)) { await kind.click(); await page.waitForTimeout(600); }
             const box = page.locator('input[data-testid="parties-input-alsoKnownAs"][aria-label*="(you):"]').first();
+            checks.mark("(B5) her business name is saved");
             if (!(await box.waitFor({ state: "visible", timeout: 60_000 }).then(() => true, () => false))) failed.push("the Parties step has no business name box for her");
             else {
               seen["Business name box"] = flat(await box.locator("xpath=ancestor::label[1]").innerText().catch(() => ""));
@@ -510,6 +549,7 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
             const against = story.ownClaimAgainst;
             await page.goto(pageOneHref({ caseId, flowId: null }, OWN_CLAIM_AGAINST));
             await passNotice(page);
+            checks.mark("(B6) her own claim's party's phone and email are saved");
             const phone = page.locator('[data-testid="own-claim-party-phone"]').first();
             if (!(await phone.waitFor({ state: "visible", timeout: 60_000 }).then(() => true, () => false))) failed.push("her own claim's party (Stoneline) has no phone box");
             else {
@@ -544,6 +584,7 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
             const labels = (await opened.locator('[data-testid="form-box"] > span:first-child').allInnerTexts().catch((): string[] => [])).map(flat);
             const code = labels.filter((label) => /\[\d+\]|form1\b|#subform/.test(label));
             shown.push(`${form} labels: ${labels.length} boxes, ${code.length} by code`);
+            checks.mark("(B4) every form she files names its boxes in the form's words");
             if (!labels.length) failed.push(`Form ${form} shows no box labels`);
             if (code.length) failed.push(`Form ${form} names ${code.length} box(es) by code: ${code.slice(0, 2).join(" / ")}`);
             // Each box by the label the person reads (B4), never the PDF's own field name, which 9B, 14A and 20I keep as a field
@@ -553,11 +594,13 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
             const must = !whenOffered.includes(form);
             const boxes = rows.filter((row) => /^claim number/i.test(row.label)).map((row) => row.text);
             shown.push(`${form}: ${boxes.join(" / ") || "no claim-number box"}`);
+            checks.mark("(B2) the claim number on every form she files");
             if ((must && !boxes.length) || !boxes.every((box) => box.includes(paper.number))) failed.push(`Form ${form}'s claim-number boxes do not all show ${paper.number} (${boxes.join(" / ") || "none"})`);
             // (B1) The court office she gave on page 1, on every form she files (Form 9A's box is "Small Claims Court").
             if (story.courtOffice) {
               const offices = rows.filter((row) => /^(name of )?small claims court:?$|name of small claims court location:?$/i.test(row.label)).map((row) => row.text);
               shown.push(`${form} court office: ${offices.join(" / ") || "no court-office box"}`);
+              checks.mark("(B1) the court office she gave on every form she files");
               if ((must && !offices.length) || offices.some((office) => !office.includes(story.courtOffice as string) || /not held/i.test(office))) failed.push(`Form ${form}'s court office boxes show "${offices.join(" / ") || "nothing"}", not ${story.courtOffice}`);
             }
             // (B5) Her business name in Form 9A's "Defendant also known as".
@@ -566,12 +609,14 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
               const box = async (name: string) => flat(await opened.locator(`[data-testid="form-box"][data-box="${name}"]`).first().innerText({ timeout: 5_000 }).catch(() => ""));
               const [phone, email] = [await box("Phone Number - Defendant"), await box("Email address - Defendant")];
               seen["10A Stoneline phone and email"] = `${phone || "nothing"} / ${email || "nothing"}`;
+              checks.mark("(B6) Form 10A's phone and email for her own claim's party");
               if (!phone.includes(story.ownClaimAgainst.phone)) failed.push(`Form 10A's "Phone Number - Defendant" shows "${phone || "nothing"}", not ${story.ownClaimAgainst.phone}`);
               if (!email.includes(story.ownClaimAgainst.email)) failed.push(`Form 10A's "Email address - Defendant" shows "${email || "nothing"}", not ${story.ownClaimAgainst.email}`);
             }
             if (form === "9A" && story.businessName) {
               const aka = flat(await opened.locator('[data-testid="form-box"][data-box="Defendant also known as"]').first().innerText({ timeout: 5_000 }).catch(() => ""));
               seen["9A Defendant also known as"] = aka || "nothing";
+              checks.mark("(B5) Form 9A's \"Defendant also known as\"");
               if (!aka.includes(story.businessName)) failed.push(`Form 9A's "Defendant also known as" shows "${aka || "nothing"}", not ${story.businessName}`);
             }
             // (B3) Form 9A: why she disagrees is her answer, and no box holds the question she asked in her story.
@@ -579,6 +624,7 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
               const disagreeBox = opened.locator('[data-testid="form-box"][data-box="Reasons for disagreeing with all or part of the claim"]').first();
               const disagree = flat(await disagreeBox.innerText({ timeout: 5_000 }).catch(() => ""));
               seen["9A why she disagrees"] = disagree || "nothing";
+              checks.mark("(9A) Form 9A's reasons for disagreeing");
               if (!disagree.includes(story.disagree) || (await disagreeBox.getAttribute("data-state").catch(() => null)) !== "filled") failed.push(`Form 9A's "Reasons for disagreeing" box does not show her answer (${disagree || "nothing"})`);
               if (/What do I do now\?/.test(await opened.innerText().catch(() => ""))) failed.push("Form 9A shows the question from her story, \"What do I do now?\"");
             }
@@ -593,6 +639,7 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
               seen[`10A needs review, ${where}`] = there ? flat(await note.innerText().catch(() => "")) : "not shown";
               if (!there) failed.push(`Form 10A's "Needs review" note is not on the ${where}`);
             };
+            checks.mark("(B7) Form 10A's \"Needs review\" note, the same everywhere");
             await noteOn("Forms tab");
             await page.goto(`/cases/${caseId}`);
             await passNotice(page);
@@ -610,6 +657,7 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
         const drawn = await panel.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false);
         if (/No missing form information/i.test(await page.locator("body").innerText().catch(() => ""))) failed.push('the Forms tab still says "No missing form information is currently flagged"');
         const covered = drawn ? ((await panel.getAttribute("data-forms").catch(() => "")) ?? "").split(" ").filter(Boolean) : [];
+        checks.mark("(B8) Missing information is the forms' real blanks");
         if (!covered.length) failed.push("the Forms tab draws no Missing information for the step's forms");
         const said: string[] = [];
         for (const form of covered) {
@@ -652,8 +700,12 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
           offered = await panel.getByTestId("suggested-amount").waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false);
           if (!offered) await page.waitForTimeout(10_000);
         }
-        if (!offered) failed.push("(G2) the read invoice's amount was never suggested on the Documents tab");
-        else {
+        if (!offered) {
+          failed.push("(G2) the read invoice's amount was never suggested on the Documents tab");
+          checks.cannot(failed, "(G3) after Confirm, no Confirm left and the details stay on screen", "the invoice's amount was never suggested, so there was nothing to confirm");
+        } else {
+          checks.mark("(G2) the read invoice's amount, \"$9,800\" everywhere");
+          checks.mark("(G3) after Confirm, no Confirm left and the details stay on screen");
           await panel.getByRole("button", { name: "Confirm", exact: true }).click();
           const amountShown = panel.locator("dt", { hasText: /^amount$/i }).locator("xpath=following-sibling::dd[1]");
           await expect(amountShown).not.toHaveText(/None recorded/, { timeout: 30_000 }).catch(() => {});
@@ -705,8 +757,12 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
           offered = await panel.getByTestId("suggested-type").waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false);
           if (!offered) await page.waitForTimeout(10_000);
         }
-        if (!offered) failed.push("(G1) the read demand letter's type was never suggested on the Documents tab");
-        else {
+        if (!offered) {
+          failed.push("(G1) the read demand letter's type was never suggested on the Documents tab");
+          checks.cannot(failed, "(G1) the picked amount is saved", "the demand letter was never read, so there was no amount to pick");
+          checks.cannot(failed, "(D6) Confirm is hidden once the picked amount is saved", "the demand letter was never read, so there was no amount to pick");
+        } else {
+          checks.mark("(G1) the read demand letter's type, people and amounts");
           const typeShown = (await panel.getByTestId("suggested-type").innerText().catch(() => "")).trim();
           const peopleShown = (await panel.getByTestId("suggested-people").innerText({ timeout: 5_000 }).catch(() => "")).trim();
           const options = panel.getByTestId("suggested-amount-option");
@@ -714,8 +770,14 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
           seen["(G1) Demand letter suggested"] = `type "${typeShown}"; people "${peopleShown || "none"}"; amounts to pick [${choices.join(", ")}]`;
           if (!/Letter/.test(typeShown)) failed.push(`(G1) the demand letter is suggested as "${typeShown}", not a Letter`);
           if (!/Jordan Pell/.test(peopleShown)) failed.push(`(G1) the demand letter's people do not include the other party (shows "${peopleShown}")`);
-          if (choices.length !== 2) failed.push(`(G1) the demand letter offers ${choices.length} amounts to pick, not its two`);
-          else {
+          if (choices.length !== 2) {
+            failed.push(`(G1) the demand letter offers ${choices.length} amounts to pick, not its two`);
+            const why = "the demand letter did not offer its two amounts, so none was picked";
+            checks.cannot(failed, "(G1) the picked amount is saved", why);
+            checks.cannot(failed, "(D6) Confirm is hidden once the picked amount is saved", why);
+          } else {
+            checks.mark("(G1) the picked amount is saved");
+            checks.mark("(D6) Confirm is hidden once the picked amount is saved");
             await options.filter({ hasText: "$4,350" }).first().click();
             await panel.getByTestId("document-confirm").click({ timeout: 10_000 }).catch(() => {});
             const amountShown = panel.locator("dt", { hasText: /^amount$/i }).locator("xpath=following-sibling::dd[1]");
@@ -747,8 +809,14 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
         await page.getByTestId("communication-summary").fill(summary).catch(() => {});
         const choices = await page.getByTestId("communication-document").locator("option").evaluateAll((options) => (options as HTMLOptionElement[]).filter((option) => option.value).map((option) => ({ value: option.value, name: (option.textContent ?? "").trim() }))).catch(() => [] as { value: string; name: string }[]);
         const attached = choices.find((choice) => choice.name.includes(story.docs[0].name)) ?? choices[0] ?? null;
-        if (!attached) failed.push("(G5) the Communication log's document list offers none of the uploaded documents");
-        else {
+        if (!attached) {
+          failed.push("(G5) the Communication log's document list offers none of the uploaded documents");
+          const why = "the log offered no document to attach";
+          checks.cannot(failed, "(G5) the saved log entry names its document", why);
+          checks.cannot(failed, "(G5) the Case file's log entry names its document", why);
+          checks.cannot(failed, "(D5) the log entry names its document by exhibit and label", why);
+        } else {
+          checks.mark("(G5) the saved log entry names its document");
           await page.getByTestId("communication-document").selectOption(attached.value).catch(() => {});
           await page.getByTestId("communication-save").first().click({ timeout: 30_000 }).catch(() => {});
           const entry = page.getByTestId("communication-entry").filter({ hasText: summary }).first();
@@ -761,6 +829,13 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
           seen["(G5) Log entry's document"] = `picked "${attached.name}"; saved entry "${onEntry || (saved ? "none shown" : "entry not saved")}"; Case file "${onCaseFile || "none shown"}"`;
           if (!saved) failed.push("(G5) the log entry with a document was not saved");
           else if (!onEntry.includes(attached.name)) failed.push(`(G5) the saved log entry does not name its document "${attached.name}" (shows "${onEntry}")`);
+          if (!saved) {
+            checks.cannot(failed, "(G5) the Case file's log entry names its document", "the log entry was not saved");
+            checks.cannot(failed, "(D5) the log entry names its document by exhibit and label", "the log entry was not saved");
+          } else {
+            checks.mark("(G5) the Case file's log entry names its document");
+            checks.mark("(D5) the log entry names its document by exhibit and label");
+          }
           if (saved && !onCaseFile.includes(attached.name)) failed.push(`(G5) the Case file's log entry does not name its document "${attached.name}" (shows "${onCaseFile}")`);
           // (D5, owner's round of 18 Dec 2026) By exhibit and label ("Exhibit 3: Emails with Grace"), never the file name.
           if (saved && (!/Exhibit \S+: \S/.test(onEntry) || /\.pdf\b/i.test(onEntry))) failed.push(`(D5) the log entry names its document "${onEntry}", not by exhibit and label`);
@@ -778,8 +853,13 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
         const before = await exhibitNumberShown(panel);
         await panel.getByTestId("exhibit-numbering-suggest").click({ timeout: 30_000 }).catch(() => {});
         const pick = panel.getByTestId("exhibit-numbering-number");
-        if (!(await pick.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false))) failed.push("(G4) the document's details offer no exhibit number to set");
-        else {
+        if (!(await pick.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false))) {
+          failed.push("(G4) the document's details offer no exhibit number to set");
+          checks.cannot(failed, "(D4) the exhibit number offered is its place in date order", "the document's details offer no exhibit number");
+          checks.mark("(G4) the exhibit number set in the document's own details");
+        } else {
+          checks.mark("(D4) the exhibit number offered is its place in date order");
+          checks.mark("(G4) the exhibit number set in the document's own details");
           const numbers = await pick.locator("option").evaluateAll((options) => (options as HTMLOptionElement[]).map((option) => option.value));
           const current = await pick.inputValue();
           // (D4, owner's round of 18 Dec 2026) The number offered is the document's place in date order among the case's dated
@@ -812,8 +892,10 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
       // shows that item. Last, so the link changes nothing read above. Only a case with a checklist offers items to link: the
       // checklist is the chosen kind's (DocumentLinks in CaseWorkspace.tsx shows nothing without one), and T1's case has no
       // kind chosen, so there it is recorded, not required (batch live run 50321091758).
-      if (!story.kind) seen["(G4) Links set in its details"] = "no kind chosen on this case, so no checklist items to link";
+      // A case with no kind is on evidenceChecks.ts's "does not apply" list for this check (T1).
+      if (!story.kind) seen["(G4) Links set in its details"] = "no kind chosen on this case, so no checklist items to link (does not apply: evidenceChecks.ts)";
       else {
+        checks.mark("(G4 links) a checklist item linked in the document's own details");
         const target = story.docs[story.docs.length - 1];
         await page.goto(`/cases/${caseId}/documents`);
         await passNotice(page);
@@ -843,6 +925,10 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
           }
         }
       }
+      // The end of the story: a check that applies and never ran is a failure, and those left out by design are listed.
+      const where = Object.keys(seen).at(-1) ?? "none";
+      const { doesNotApply } = checks.finish(failed, `the last thing recorded was "${where}"`);
+      seen["Does not apply to this story"] = doesNotApply.map((row) => `${row.row.trim()} (${row.why})`).join(" / ") || "none";
     } finally {
       const row = Object.entries(seen).map(([key, value]) => `${key}: ${value}`).join("; ").replace(/\|/g, "/");
       fs.writeFileSync(`${outDir}/evidence-${story.id}.md`, `| small-claims, ${story.id} (${story.side}), ${story.docs.length} PDFs uploaded on the Documents tab | Check my case file, ${story.draft} draft, Case file [review](evidence-${story.id}-review.jpg) [draft](evidence-${story.id}-draft.jpg) [case file](evidence-${story.id}-case-file.jpg) | ${row.slice(0, 3500)} | ${failed.length ? "FAIL" : "PASS"} | ${failed.join("; ").replace(/\|/g, "/")} |\n`);

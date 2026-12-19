@@ -296,8 +296,9 @@ export function buildTimeline(input: TimelineBuildInput): Timeline {
     items.push({
       date,
       precision: "day",
-      // The engine already spelled it out with its weekday. Not reformatted.
-      displayDate: computed.date,
+      // In the one form every screen writes a day (round of 18 Dec 2026, E6: the Timeline showed "2026-12-22"; the engine
+      // gives an ISO date, see isoFromComputed).
+      displayDate: formatForPerson(date),
       title: meta?.what ?? computed.statement,
       eventType: null,
       source: {

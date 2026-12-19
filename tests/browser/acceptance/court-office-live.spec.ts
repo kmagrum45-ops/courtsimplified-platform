@@ -25,6 +25,7 @@ import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser } from "../harness/realTestSession";
 import { autoAnswerSituation, startAnswersOf } from "../harness/situation";
 import { DOC, journeysOf } from "./rules";
+import { cannotRun } from "./rowLedger";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
   ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
@@ -136,7 +137,9 @@ test("court office live: story 5 with the office answered, the same words on pag
       const problems: string[] = [];
       if (!asked) problems.push("page 1 never asked the court office question (the run cannot give it)");
       if (line !== CITY) problems.push(`the office line says "${line ?? "(not shown)"}", not "${CITY}"`);
-      if (office && (NOT_RECORDED.test(office) || !office.includes(CITY))) problems.push(`the card's office says "${office}"`);
+      // The card not showing its office is a FAIL saying so, never a pass (owner, 18 Dec 2026: a row that cannot run is a FAIL).
+      if (!office) problems.push(cannotRun("the next-step card shows no court office sentence, so it cannot be compared"));
+      else if (NOT_RECORDED.test(office) || !office.includes(CITY)) problems.push(`the card's office says "${office}"`);
       if (boxState !== "filled" || !boxText.includes(CITY)) problems.push(`Form 9A's court box is "${boxText || "(not shown)"}" (${boxState ?? "no state"})`);
       await row("page 2", problems, `line: ${line ?? "-"} / card: ${office ?? "-"} / Form 9A box: ${boxText || "-"}`);
     }
@@ -155,7 +158,8 @@ test("court office live: story 5 with the office answered, the same words on pag
         const office = await cardOffice(page);
         const problems: string[] = [];
         if (line !== CITY) problems.push(`the office line says "${line ?? "(not shown)"}", not "${CITY}"`);
-        if (office && (NOT_RECORDED.test(office) || !office.includes(CITY))) problems.push(`the card's office says "${office}"`);
+        if (!office) problems.push(cannotRun("the case page's next-step card shows no court office sentence, so it cannot be compared"));
+        else if (NOT_RECORDED.test(office) || !office.includes(CITY)) problems.push(`the card's office says "${office}"`);
         await row("case page", problems, `line: ${line ?? "-"} / card: ${office ?? "-"}`);
       }
       await page.goto(`/cases/${caseId}/forms`);
@@ -168,6 +172,7 @@ test("court office live: story 5 with the office answered, the same words on pag
         const line = await officeLine(page);
         const office = gated ? null : await cardOffice(page);
         const problems: string[] = [];
+        // Off the review gate the Forms tab shows its card, not the line (by design): the line is read where it shows.
         if (line !== null && line !== CITY) problems.push(`the office line says "${line}", not "${CITY}"`);
         if (!gated && !office) problems.push("the Forms tab's card shows no court office");
         else if (office && (NOT_RECORDED.test(office) || !office.includes(CITY))) problems.push(`the Forms tab's card says "${office}"`);

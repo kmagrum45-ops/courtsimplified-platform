@@ -42,6 +42,7 @@ import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser } from "../harness/realTestSession";
 import { autoAnswerSituation, startAnswersOf } from "../harness/situation";
 import { DOC, journeysOf, STOP_AND_REVIEW, type Journey } from "./rules";
+import { cannotRun } from "./rowLedger";
 
 test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTimeout: 45_000,
   ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { extraHTTPHeaders: { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET, "x-vercel-set-bypass-cookie": "true" } } : {}) });
@@ -182,7 +183,8 @@ for (const chain of CHAINS) {
   const stories = chain.map((id) => ALL.find((journey) => journey.id === id));
   const label = chain.join("-");
   test(`back and forward live: stories ${chain.join(" then ")}`, async ({ page }, info) => {
-    test.skip(stories.some((story) => !story), `a story of ${label} is not in ${DOC}`);
+    // A story missing from the stories file is a FAIL, never a skip (owner, 18 Dec 2026): none of its rows could run.
+    expect(chain.filter((_, index) => !stories[index]), `stories of ${label} not in ${DOC}, so their rows cannot run`).toEqual([]);
     test.setTimeout(900_000 * chain.length);
     const outDir = info.outputPath("");
     fs.mkdirSync(outDir, { recursive: true });
@@ -222,7 +224,7 @@ for (const chain of CHAINS) {
         };
         /** This story's page 1: its own other party and story, and (when given) the answers it held. */
         const ownPageOne = async (held?: Answer[]) => {
-          if (!(await page.getByTestId("case-questions").isVisible().catch(() => false))) return [];
+          if (!(await page.getByTestId("case-questions").isVisible().catch(() => false))) return [cannotRun(`page 1's questions did not show, so story ${story.id}'s own page 1 cannot be read`)];
           const now = await readPageOne(page);
           return [
             ...(!partyOf(story).test(`${now.parties} ${now.story}`) ? [`page 1 does not show story ${story.id}'s other party (${partyOf(story).source})`] : []),

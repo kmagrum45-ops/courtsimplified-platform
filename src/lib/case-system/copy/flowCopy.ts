@@ -355,7 +355,7 @@ export const OPENING_YOUR_CASE = "Opening your case…";
  */
 /**
  * Page 1 when the AI reading failed or ran past its time (owner, 2 Dec 2026, item 2): the questions come from the story.
- * "slow" past page 1's own limit (READING_PROGRESS says the reading usually takes 20 to 40 seconds); "failed" on an error.
+ * "slow" past page 1's own limit (READING_PROGRESS says the reading usually takes 40 to 50 seconds); "failed" on an error.
  * Never "longer than usual": that phrase is the next-step wait's (usualWait.ts, test:usual-wait-agrees).
  */
 export const READING_FALLBACK = {
@@ -367,10 +367,16 @@ export const READING_FALLBACK = {
  * page 1's questions in three full runs (93 readings): 12 to 33 s, median 24, 90% at 29 s or less; the owner timed T1 at
  * about 40 s and T2 at about 80 s on the site, hence "sometimes longer". It said "10 to 20". Measure again before changing it
  * (docs/status/places/fix-reading-time-range.md).
+ *
+ * Measured again for the owner's round of 18 Dec 2026, E11: the last 20 readings in the live runs (T1 11, T2 9; 17 and 18 Dec,
+ * from "reading your story" to "Here is what we understood"): 41.2 s at the fastest, 46.6 s at the median, 18 of 20 within
+ * 48.8 s, the slowest 87.4 s. None took under 40 s, so "20 to 40" was wrong. The owner timed T1 at about 80 s and T2 at about
+ * 44 s. "Up to a minute and a half" is page 1's own limit (HomeLocationGate.tsx READING_LIMIT_MS), after which the questions
+ * open from the story.
  */
 export const READING_PROGRESS = {
   button: "Reading your story…",
-  reading: "Reading your story. This usually takes 20 to 40 seconds, sometimes longer.",
+  reading: "Reading your story. This usually takes 40 to 50 seconds, sometimes up to a minute and a half.",
   saving: "Saving your case and listing what is still needed…",
 } as const;
 /** Page 2: a filled form, folded until the person opens it. */

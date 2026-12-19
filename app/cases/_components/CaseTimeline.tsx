@@ -331,7 +331,8 @@ export default function CaseTimeline({
           </ul>
         ) : confirmedStage ? (
           <p className="mt-2 text-sm text-[#4f685f]">You confirmed this stage on the Overview.</p>
-        ) : (
+        ) : stepTitle ? null : (
+          // (Round of 18 Dec 2026, E6) Only while no step is shown: with "Your step" above, the case's place is known.
           <p className="mt-2 text-sm text-[#4f685f]">
             Nothing recorded yet says where the case is. Recording the steps below will change
             that.

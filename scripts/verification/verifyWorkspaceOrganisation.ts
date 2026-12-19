@@ -62,6 +62,7 @@ import {
 import { readFileSync as readSource } from "node:fs";
 import path from "node:path";
 import { buildExhibitBook } from "../../src/lib/case-workspace/exhibitBook";
+import { formatForPerson } from "../../src/lib/case-system/dates";
 import type { ComputedDeadline } from "../../src/lib/content-library/computedDeadline";
 
 let failures = 0;
@@ -340,6 +341,8 @@ async function main() {
 
     const computedItem = timeline.items.find((item) => item.source.kind === "computed");
     if (computedItem && computedItem.source.kind === "computed") {
+      // (E6, round of 18 Dec 2026) A counted deadline is written in the one form a screen writes a day ("2026-12-22" showed).
+      if (computedItem.displayDate !== formatForPerson(computedItem.date)) problems.push(`the computed item shows "${computedItem.displayDate}", not "${formatForPerson(computedItem.date)}"`);
       if (computedItem.source.rule !== "r. 10.01") {
         problems.push("the computed item does not name the rule it was counted under");
       }

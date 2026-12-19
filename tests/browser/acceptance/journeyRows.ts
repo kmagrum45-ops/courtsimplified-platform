@@ -1,0 +1,118 @@
+/**
+ * The journeys spec's row plan (small-claims-journeys.spec.ts), in its own module so the offline check
+ * (npm run test:live-rows-never-skip) can read it without registering the spec's tests.
+ */
+import type { PlannedRow, StoryOf } from "./rowLedger";
+
+/** Page 2's screen name, as the spec records it. */
+export const PAGE_TWO = "Next step: Your case, together";
+
+/**
+ * EVERY ROW THE JOURNEYS SPEC ADDS, AND THE ONLY ONES LEFT OUT BY DESIGN (site owner, round of 18 Dec 2026: "a live-run row that cannot
+ * run is a FAIL, never a skip"; rowLedger.ts). At the end of each story (Run.finishRows), a row below that applies to the story
+ * and was never added is added as a FAIL with where the run stopped. A row whose precondition is not met is added where it is
+ * checked, as a FAIL, with why (Run.cannot). `doesNotApply` is the one list of rows that do not apply to a story by design,
+ * each saying to which stories and why; nothing else may be left out. test:live-rows-never-skip checks every run.add in the
+ * spec is planned here.
+ */
+const OLD_FLOW = { to: "every story while the two-page Small Claims flow is on (NEXT_PUBLIC_SC_FLOW_V2=on)", why: "a row of the retired one-page flow", when: (story: StoryOf) => story.facts?.flow === "v2" };
+const TWO_PAGES = { to: "every story while the retired one-page flow runs (NEXT_PUBLIC_SC_FLOW_V2 off)", why: "a row of the two-page flow", when: (story: StoryOf) => story.facts?.flow !== "v2" };
+const onlyFor = (ids: string[], why: string) => ({ to: `every story but ${ids.join(", ")}`, why, when: (story: StoryOf) => story.facts?.flow !== "v2" || !ids.includes(story.id) });
+const STOP_ROUTE = (story: StoryOf) => story.route === "stop-and-review";
+export const JOURNEY_ROWS: readonly PlannedRow[] = [
+  // The rules every screen is read by (rules.ts screenRows), each run on at least one screen of every story.
+  { screen: "any screen", anyScreen: true, rule: "(c) never shown" },
+  { screen: "any screen", anyScreen: true, rule: "(n) not answered yet" },
+  { screen: "any screen", anyScreen: true, rule: "(o) question twice" },
+  { screen: "any screen", anyScreen: true, rule: "(p) story once" },
+  { screen: "any screen", anyScreen: true, rule: "(q) one control" },
+  { screen: "any screen", anyScreen: true, rule: "(f) duplicates" },
+  { screen: "any screen", anyScreen: true, rule: "(g) from your story" },
+  { screen: "any screen", anyScreen: true, rule: "(j) one notice" },
+  { screen: "any screen", anyScreen: true, rule: "(u) role" },
+  { screen: "any screen", anyScreen: true, rule: "(stage line) the fact and its dates" },
+  { screen: "any screen", anyScreen: true, rule: "(loading) no loading line above content already drawn" },
+  { screen: "any screen", anyScreen: true, rule: "(capital) a line begins with a capital" },
+  { screen: "any screen", anyScreen: true, rule: "(fee) never a fee sentence alone" },
+  { screen: "any screen", anyScreen: true, rule: "(sued) never spoken to as the one suing" },
+  { screen: "any screen", anyScreen: true, rule: "(read) the screen's words were read" },
+  { screen: "any screen", anyScreen: true, rule: "(band) no empty strip" },
+  { screen: "any screen", anyScreen: true, rule: "(e) console" },
+  { screen: "any screen", anyScreen: true, rule: "(b) never asked" },
+  { screen: "any screen", anyScreen: true, rule: "(a) once" },
+  { screen: "any screen", anyScreen: true, rule: "(key) " },
+  { screen: "any screen", anyScreen: true, rule: "(x) amount by role", doesNotApply: { to: "stories of the person bringing the case", why: "the amount claimed against the person is read only for the person being sued", when: (story) => !story.facts?.claimedAgainst } },
+  { screen: "any screen", anyScreen: true, rule: "(y) other party named", doesNotApply: { to: "stories whose answer key names no other party, and the stop-and-review route", why: "there is no name to look for, or the route never confirms it", when: (story) => !story.facts?.otherParty || STOP_ROUTE(story) } },
+  { screen: "any screen", anyScreen: true, rule: "(y2) every other-party element names them", doesNotApply: { to: "stories whose answer key names no other party, and the stop-and-review route", why: "there is no name to look for, or the route never confirms it", when: (story) => !story.facts?.otherParty || STOP_ROUTE(story) } },
+  { screen: "any screen", anyScreen: true, rule: "(phone) nothing cut off", doesNotApply: { to: "desktop runs", why: "the phone rule is read at phone size only", when: (story) => !story.facts?.phone } },
+  { screen: "Page 1: questions", rule: "(E3) the business name typed on the Parties step", doesNotApply: onlyFor(["T2"], "the owner typed a business name in T2's Chrome test only") },
+  { screen: "A press on the page", rule: "(press) every press goes through" },
+  { screen: "Page 1: questions", rule: "(y1) other party offered", doesNotApply: { to: "stories whose answer key names no other party, and the stop-and-review route", why: "there is no name to offer, or the route answers only what Show me my case waits for", when: (story) => !story.facts?.otherParty || STOP_ROUTE(story) } },
+  { screen: "Page 1: questions", rule: "(y1) other party accepted", doesNotApply: { to: "stories whose answer key names no other party, and the stop-and-review route", why: "there is no name to accept", when: (story) => !story.facts?.otherParty || STOP_ROUTE(story) } },
+  { screen: "Page 1: Here is what we understood", rule: "(e8) the card stays until Continue", doesNotApply: TWO_PAGES },
+  { screen: "Page 1", rule: "reached", doesNotApply: TWO_PAGES },
+  { screen: "Page 1: questions", rule: "(v) not asked again", doesNotApply: { to: "the stop-and-review route", why: "it answers nothing but what Show me my case waits for", when: (story) => story.facts?.flow !== "v2" || STOP_ROUTE(story) } },
+  { screen: "Page 1: questions", rule: "(H2) the office list folds", doesNotApply: { to: "stories where the person has started or been served (only someone starting a claim is asked where to file), and the stop-and-review route", why: "page 1 asks the office to file at only before anything is filed", when: (story) => story.facts?.flow !== "v2" || story.facts?.start !== "nothing-filed" || STOP_ROUTE(story) } },
+  { screen: "Page 1: questions answered", rule: "(3.6) the parent's name is asked", doesNotApply: onlyFor(["B1"], "only B1's other party is a child") },
+  { screen: "Page 1: questions answered", rule: "(3.6) no parent's name for an adult", doesNotApply: onlyFor(["D1"], "D1 is the adult neighbour the rule is checked against") },
+  { screen: "Page 1: questions answered", rule: "(t) next step reachable", doesNotApply: TWO_PAGES },
+  { screen: "Page 1: questions answered", rule: "saved", doesNotApply: TWO_PAGES },
+  { screen: "Review", rule: "(i) kept", doesNotApply: OLD_FLOW },
+  // Both flows reach the next step and time it (T2 runs 50404289111 / 50404293323 added both rows on the two-page flow).
+  { screen: "Next step", rule: "reached" },
+  { screen: "Next step", rule: "(m) quick" },
+  { screen: PAGE_TWO, rule: "(3.5) the story fit settles", doesNotApply: TWO_PAGES },
+  { screen: PAGE_TWO, rule: "(3.5) the story fit is made", doesNotApply: onlyFor(["B1"], "B1 is the story the owner chose to prove a fitted list on") },
+  { screen: PAGE_TWO, rule: "(3.5) a failed story fit shows the full list", doesNotApply: { to: "every route but stop-and-review", why: "only that route forces the story fit to fail", when: (story) => story.facts?.flow !== "v2" || !STOP_ROUTE(story) } },
+  { screen: PAGE_TWO, rule: "(B1) the point T1's story raises", doesNotApply: onlyFor(["T1"], "the owner's round of 18 Dec names T1's \"sold as is\"") },
+  { screen: PAGE_TWO, rule: "(B3) a point the story says nothing about", doesNotApply: onlyFor(["T2"], "the owner's round of 18 Dec names T2's estimate point") },
+  { screen: PAGE_TWO, rule: "(i) kept", doesNotApply: TWO_PAGES },
+  { screen: PAGE_TWO, rule: "(i) every answer on its line", doesNotApply: TWO_PAGES },
+  { screen: PAGE_TWO, rule: "(one fact per line) the other party's address on its own line", doesNotApply: TWO_PAGES },
+  { screen: PAGE_TWO, rule: "(C4) the story's dated events", doesNotApply: { to: "every story but T1 and T2", why: "only T1 and T2 have a story event day in the answer key (storyEventDayOf)", when: (story) => story.facts?.flow !== "v2" || !story.facts?.eventDay } },
+  { screen: PAGE_TWO, rule: "(F7) a legal term opens the glossary's own words beside it", doesNotApply: TWO_PAGES },
+  { screen: PAGE_TWO, rule: "(F2) the separate grounds", doesNotApply: TWO_PAGES },
+  { screen: "Next step", rule: "(h) checklist, or the line asking for the kind", doesNotApply: TWO_PAGES },
+  { screen: `${PAGE_TWO}: points to raise:`, screenStartsWith: true, rule: "(A4) the person being sued's points to raise", doesNotApply: onlyFor(["T2"], "the owner's round of 15 Dec names T2's points to raise") },
+  { screen: "Form 7A", rule: "(d) counts match", doesNotApply: OLD_FLOW },
+  { screen: "Form 7A", rule: "(l) checklist prefilled", doesNotApply: OLD_FLOW },
+  { screen: "Form 7A checklist", rule: "(h) buttons work", doesNotApply: OLD_FLOW },
+  { screen: "Case page", rule: "(one fact per line) the other party's address on its own line" },
+  { screen: "Case page", rule: "(i) kept" },
+  { screen: "Case page", rule: "(i) every answer on its line" },
+  { screen: "Case page", rule: "(w) next step shown" },
+  { screen: "Case page", rule: "(3.5) shows ", doesNotApply: { to: "stories whose answer key lists no part wording to show (owner, 14 Dec)", why: "nothing to look for", when: (story) => !story.facts?.partShows } },
+  { screen: "Case page", rule: "(3.5) never shows ", doesNotApply: { to: "stories whose answer key lists no part wording never to show (owner, 14 Dec)", why: "nothing to look for", when: (story) => !story.facts?.partNever } },
+  { screen: "Case page: the full answer for the step", rule: "(F4) the limitation text chosen for this person", doesNotApply: { to: "stories that name an assault, a bankruptcy, an insolvency or a consumer proposal", why: "the limitation text for those is its own passage, read by other rows", when: (story) => Boolean(story.facts?.limitationOwnPassage) } },
+  { screen: "Case page: the full answer for the step", rule: "(F7) a legal term opens the glossary's own words beside it" },
+  { screen: "Forms page", rule: "(fee) page 2's fees, the same on the case page and the Forms page" },
+  { screen: "Case page after a reload", rule: "(i) kept" },
+  { screen: "Case page after a reload", rule: "(i) every answer on its line" },
+  { screen: "Forms tab check", rule: "(F) the step's forms and fee, as on page 2", doesNotApply: TWO_PAGES },
+  { screen: "Forms tab check", rule: "(H) the Forms tab's catalogue is not gated", doesNotApply: TWO_PAGES },
+  { screen: "Forms tab check", rule: "(F6) next ", doesNotApply: TWO_PAGES },
+  { screen: "Forms tab check after a reload", rule: "(F) the step's forms and fee, as on page 2", doesNotApply: TWO_PAGES },
+  { screen: "Forms tab check after a reload", rule: "(G) saved answers kept after a reload", doesNotApply: TWO_PAGES },
+  { screen: "Form 7A from my case", rule: "(4.2) the opened form's court office, names and amount", doesNotApply: { to: "stories where the person has started or been served", why: "Fill in Form 7A is offered on the step of starting a claim", when: (story) => story.facts?.flow !== "v2" || story.facts?.start !== "nothing-filed" } },
+  { screen: "Court office: ", screenStartsWith: true, rule: "(B1) one court office on every form", doesNotApply: onlyFor(["T2"], "the owner's round names T2's Forms 10A and 13A") },
+  { screen: "Case file page", rule: "(D1) after \"Yes, this is right\"", doesNotApply: { to: "every story but T1 and T2", why: "only T1 and T2 have a story event day in the answer key", when: (story) => story.facts?.flow !== "v2" || !story.facts?.eventDay } },
+  { screen: "Case file page", rule: "(D2) every fact line the case page lists is on the Case file", doesNotApply: TWO_PAGES },
+  { screen: "Case file page", rule: "(D2) the fee is one short line each", doesNotApply: TWO_PAGES },
+  { screen: "Case file page", rule: "(P) the saved story is shown" },
+  { screen: "Case file page", rule: "(P) every amount the case page shows" },
+  { screen: "Communication log", rule: "(C4) a Communication log entry is added", doesNotApply: { to: "every story but T1", why: "T1 is the story that adds a log entry (addsLogEntry)", when: (story) => story.facts?.flow !== "v2" || !story.facts?.addsLog } },
+  { screen: "Case file page", rule: "(C4) the Communication log entry is in the Case file", doesNotApply: { to: "every story but T1", why: "T1 is the story that adds a log entry", when: (story) => story.facts?.flow !== "v2" || !story.facts?.addsLog } },
+  { screen: "Timeline", rule: "(C4) the story's events are on the Timeline", doesNotApply: { to: "every story but T1 and T2", why: "only T1 and T2 have a story event day in the answer key", when: (story) => story.facts?.flow !== "v2" || !story.facts?.eventDay } },
+  { screen: "Timeline", rule: "(C4) the Communication log entry is on the Timeline", doesNotApply: { to: "every story but T1", why: "T1 is the story that adds a log entry", when: (story) => story.facts?.flow !== "v2" || !story.facts?.addsLog } },
+  { screen: "Timeline", rule: "(C4) \"What you have recorded\" is in date order", doesNotApply: { to: "every story but T1", why: "T1 is the story that adds a log entry", when: (story) => story.facts?.flow !== "v2" || !story.facts?.addsLog } },
+  { screen: "Case file page", rule: "(D) one deadline on every page" },
+  { screen: "Case file page", rule: "(E3) the business name is on page 2, the case page and the Case file", doesNotApply: { to: "every story but T2 and the stories marked to type the person's own details", why: "no other story types a business name", when: (story) => story.id !== "T2" && !story.facts?.ownDetails } },
+  { screen: "Next step after a reload", rule: "(i) kept" },
+  { screen: "Next step after a reload", rule: "(h) checklist kept after a reload", doesNotApply: TWO_PAGES },
+  { screen: "Drafts: each kind opened", rule: "(D) every draft kind opens" },
+  { screen: "Drafts: what each is made of", screenStartsWith: true, rule: "(A2) the drafts are made from the record" },
+  { screen: "Drafts offered: ", screenStartsWith: true, rule: "(A3) the drafts for the person's side and step" },
+  { screen: "Same account as story ", screenStartsWith: true, rule: "(k) nothing from another case", doesNotApply: { to: "every story but the second of a two-story run (8b after 8)", why: "only a second case in the same account can carry anything over", when: (story) => !story.facts?.secondInGroup } },
+  { screen: "The run", rule: "finished" },
+  { screen: "The plan", rule: "(plan) every row is on JOURNEY_ROWS" },
+];

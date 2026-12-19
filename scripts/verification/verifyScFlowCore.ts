@@ -73,7 +73,7 @@ import { offeredOtherParty } from "../../src/lib/case-system/caseFile/storyOffer
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { elementMapForKind } from "../../src/lib/case-system/flow/elementMapForKind";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
-import { COURT_OFFICE_TO_FILE, NOT_KNOWN_YET } from "../../src/lib/case-system/copy/flowCopy";
+import { ALSO_KNOWN_AS_LABEL, COURT_OFFICE_TO_FILE, NOT_KNOWN_YET } from "../../src/lib/case-system/copy/flowCopy";
 import { formatForCourt, isRealIsoDate } from "../../src/lib/case-system/dates";
 import { accountEmailToOffer, ACCOUNT_OFFER_KEY, storyPartyOffers, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
 import * as partiesModule from "../../src/lib/case-system/parties/parties";
@@ -615,6 +615,13 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   check("24b. the case page lists the same lines (heldExtraLines reads ownPartyLines), with no empty name line", JSON.stringify(heldExtraLines(t1).filter((line) => line.fact.startsWith("you:"))) === JSON.stringify(ownPartyLines(t1)) && !heldExtraLines(t1).some((line) => line.fact === "you:name"));
   const together = readFileSync(path.join(ROOT, "app/builder/_flow/CaseTogether.tsx"), "utf8");
   check("24b. page 2 draws ownPartyLines(record, { nameAlways: true }) before the other party's line, with Change to the Parties step", /ownPartyLines\(record, \{ nameAlways: true \}\)/.test(together) && together.indexOf("ownPartyLines(record") < together.indexOf('data-fact="otherParty" className') && /line\.value \|\| NOT_KNOWN_YET/.test(together) && /flow-review-change-\$\{line\.fact\.replace\(":", "-"\)\}`\} href=\{partiesHref\}/.test(together));
+  // 24c. E3 (owner's round of 18 Dec 2026): the business name the person gave on the Parties step ("Ruiz Landscaping", T2)
+  // is shown right under their name, on page 2, the case page and the Case file (the last two through heldExtraLines).
+  const t2 = withYou({ kind: "person", details: { firstName: "Dana", lastName: "Testruiz", alsoKnownAs: "Testruiz Landscaping", city: "London" } });
+  const t2Lines = ownPartyLines(t2, { nameAlways: true });
+  check("24c. E3: the business name is listed right under the person's name, with the Parties step's own label", t2Lines[1]?.fact === "you:alsoKnownAs" && t2Lines[1]?.value === "Testruiz Landscaping" && t2Lines[1]?.label === ALSO_KNOWN_AS_LABEL.you && t2Lines[0]?.fact === "you:name", JSON.stringify(t2Lines));
+  check("24c. E3: the case page and the Case file list it too (heldExtraLines)", heldExtraLines(t2).some((line) => line.fact === "you:alsoKnownAs" && line.value === "Testruiz Landscaping"));
+  check("24c. E3: no business name given, no line", !ownPartyLines(t1, { nameAlways: true }).some((line) => line.fact === "you:alsoKnownAs"));
   const storyLinesSource = readFileSync(path.join(ROOT, "src/lib/case-system/caseFile/storyLines.ts"), "utf8");
   check("24b. one place builds the person's own lines: OWN_NAME_LABEL and OWN_DETAIL_LABELS are used only in ownPartyLines", (storyLinesSource.replace(/^import .*$/gm, "").match(/OWN_NAME_LABEL|OWN_DETAIL_LABELS\[/g) ?? []).length === 2 && storyLinesSource.indexOf("OWN_NAME_LABEL, value") > storyLinesSource.indexOf("export function ownPartyLines"));
 }

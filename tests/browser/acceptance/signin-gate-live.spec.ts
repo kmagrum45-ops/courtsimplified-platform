@@ -41,6 +41,11 @@ function address(full: string, file: string): string {
 
 const PAGES = [...new Set([...walk("app", "page.tsx").filter((f) => !f.includes(`${path.sep}api${path.sep}`)).map((f) => address(f, "page.tsx")),
   "/?path=small-claims", "/?path=civil", "/?path=family"])].sort();
+/**
+ * The routes this spec does not check, by design, and the only ones (owner, 18 Dec 2026: a row is never skipped unless it does
+ * not apply by design, listed in one place): each is written to the table as "does not apply", with why.
+ */
+const DOES_NOT_APPLY: Readonly<Record<string, string>> = { "/api/site-access": "the site-password gate's own route: it is answered before sign-in by design" };
 const ROUTES = walk(path.join("app", "api"), "route.ts").map((f) => address(f, "route.ts")).sort();
 
 const rows: string[] = [];
@@ -71,7 +76,7 @@ test("every /api route: not signed in gets 401 and no work", async ({ page }) =>
   test.setTimeout(600_000);
   await grantSiteAccess(page);
   for (const route of ROUTES) {
-    if (route === "/api/site-access") { rows.push(`| api | ${route} | skipped | PASS | separate site-password gate |`); continue; }
+    if (DOES_NOT_APPLY[route]) { rows.push(`| api | ${route} | does not apply | - | ${DOES_NOT_APPLY[route]} |`); continue; }
     const expectPublic = PUBLIC_API_ROUTES.includes(route);
     const methods = route.includes("workspace/documents/file") ? ["GET"] : ["POST", "GET"];
     for (const method of methods) {

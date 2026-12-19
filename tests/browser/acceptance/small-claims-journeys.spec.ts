@@ -38,6 +38,8 @@ import { autoAnswerSituation, HOME_NOTICE_BY_SPEC, startAnswersOf } from "../har
 import { recordInitialUnknowns, tickIfAsked } from "../harness/intakeReview";
 import { chooseOffers } from "../harness/offers";
 import { factsAskedTwice, factsOfAsk, recordAsks } from "../harness/askOnce";
+import { JOURNEY_ROWS, PAGE_TWO } from "./journeyRows";
+import { cannotRun, doesNotApplyTo, isRow, rowsNeverRun, unplannedRows, type StoryOf } from "./rowLedger";
 import { deadlineProblems, type DeadlineMarks, answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, keyFor, kindShownAs, NOT_SURE, offeredValue, carriedFromCaseProblems, OWN_TEST_DETAILS, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
 import { feeLinesProblems } from "./agreement";
 import { PHONE } from "./phone";
@@ -52,7 +54,6 @@ test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTi
 const visible = (page: Page, testId: string, ms: number) => page.getByTestId(testId).first().waitFor({ state: "visible", timeout: ms }).then(() => true, () => false);
 const TYPED = "The screenshots and the emails I kept";
 /** Page 2's screen name: "Next step" first, so the rules about the next step (rule (u)) read it as the next step. */
-const PAGE_TWO = "Next step: Your case, together";
 /** The answer key's source for the owner's 3.5 wording check (14 Dec 2026), read on the case page as well as page 2. */
 const PART_WORDING_SOURCE = "owner-14dec-part-wording";
 /** Which Small Claims screens the site under test shows (the same switch its build reads). */
@@ -247,6 +248,36 @@ class Run {
   add(step: string, screen: string, rule: string, problems: string[]) {
     this.rows.push({ step, screen, rule, pass: problems.length === 0, seen: problems.join("; ").slice(0, 600) || "ok" });
   }
+  /** A row whose precondition was not met: still added, as a FAIL, with why in plain words (owner, 18 Dec 2026; rowLedger.ts). */
+  cannot(step: string, screen: string, rule: string, why: string) {
+    // A row the plan says does not apply to this story by design adds nothing (JOURNEY_ROWS doesNotApply, the one list).
+    const story = storyOfRun(this.journey, this.route, false);
+    if (JOURNEY_ROWS.some((planned) => isRow(planned, { screen, rule }) && planned.doesNotApply?.when(story))) return;
+    this.add(step, screen, rule, [cannotRun(why)]);
+  }
+  /** Why the run stopped before the end, in plain words, when it did: each row it never reached says so. */
+  stoppedBecause = "";
+  /** The route this story is followed by (set by the test), for the plan's applicability. */
+  route: Route = "chat";
+  /** The rows the plan lists that do not apply to this story by design (JOURNEY_ROWS), kept with the run's table. */
+  notApplying: { row: string; to: string; why: string }[] = [];
+  /**
+   * The end of the story (owner, 18 Dec 2026): every planned row that applies and never ran is added as a FAIL, with the run's
+   * last screen; the presses, counted, are one row whether or not one failed.
+   */
+  finishRows(route: Route, secondInGroup: boolean) {
+    const story = storyOfRun(this.journey, route, secondInGroup);
+    const presses = this.seen.pressSeconds?.length ?? 0;
+    if (!this.rows.some((row) => row.rule.startsWith("(press)"))) this.add(`T${this.journey.id}-press`, "A press on the page", "(press) every press goes through", presses ? [] : [cannotRun("the run pressed nothing")]);
+    const last = `the run's last screen was ${this.marks.at(-1)?.screen ?? "none"}${this.stoppedBecause ? ` (${this.stoppedBecause})` : ""}`;
+    // A row the plan does not list could go missing unseen: one row, a FAIL naming each until it is planned.
+    const unplanned = unplannedRows(JOURNEY_ROWS, this.rows).map((row) => `"${row.screen.slice(0, 80)}" "${row.rule.slice(0, 120)}" is not on the plan`);
+    // A row the plan lists as not applying to this story that ran anyway: the list is wrong, and says so.
+    for (const planned of JOURNEY_ROWS) if (planned.doesNotApply?.when(story) && this.rows.some((row) => isRow(planned, row))) unplanned.push(`"${planned.screen}" "${planned.rule}" ran, though the plan lists it as not applying to ${planned.doesNotApply.to}`);
+    this.add(`T${this.journey.id}-plan`, "The plan", "(plan) every row is on JOURNEY_ROWS", unplanned);
+    for (const row of rowsNeverRun(JOURNEY_ROWS, this.rows, story, last)) this.add(`T${this.journey.id}-plan`, row.screen, row.rule, [row.problem]);
+    this.notApplying = doesNotApplyTo(JOURNEY_ROWS, story);
+  }
   /** One screen: settle, screenshot, save its visible text, and apply the per-screen rules (rules.ts screenRows). */
   async screen(screen: string, questions: string[] = [], captureOnly = false) {
     const { page, journey } = this;
@@ -307,8 +338,46 @@ class Run {
     fs.writeFileSync(this.info.outputPath(`screens-${prefix}.json`), JSON.stringify({ journey: this.journey.id, route, ...(repeat ? { repeat } : {}), marks: this.marks, screens: this.screens }, null, 1));
     fs.writeFileSync(this.info.outputPath(`run-${prefix}.json`), JSON.stringify({ journey: this.journey.id, route, given: this.given, seen: this.seen, rows: this.rows.filter((row) => !/^\((?:b|c|e|f|g|j)\)/.test(row.rule)) }, null, 1));
     fs.writeFileSync(this.info.outputPath(`saves-${prefix}.json`), JSON.stringify(this.saves, null, 1));
+    // The rows left out of this story by design, and only those (JOURNEY_ROWS doesNotApply), beside its table.
+    fs.writeFileSync(this.info.outputPath(`does-not-apply-${prefix}.md`), ["| Story | Row | Does not apply to | Why |", "|---|---|---|---|",
+      ...this.notApplying.map((row) => `| ${this.journey.id} | ${row.row.replace(/\|/g, "\\|")} | ${row.to} | ${row.why} |`)].join("\n") + "\n");
     return table;
   }
+}
+
+/** What the plan's applicability is read from, for one story (its answer key and this run). */
+function storyOfRun(journey: Journey, route: Route, secondInGroup: boolean): StoryOf {
+  const key = keyFor(journey.id);
+  return {
+    id: journey.id,
+    route,
+    facts: {
+      flow: FLOW,
+      start: journey.start,
+      otherParty: journey.stated.otherParty ?? "",
+      ownDetails: Boolean(journey.answers?.ownDetails),
+      eventDay: storyEventDayOf(journey.id),
+      addsLog: addsLogEntry(journey.id),
+      partShows: (key?.show ?? []).filter((each) => each.source === PART_WORDING_SOURCE).length,
+      partNever: (key?.never ?? []).filter((each) => each.source === PART_WORDING_SOURCE).length,
+      limitationOwnPassage: /assault|bankrupt|insolven|consumer proposal/i.test(journey.story),
+      claimedAgainst: journey.claimedAgainst ?? "",
+      phone: Boolean(PHONE),
+      secondInGroup,
+    },
+  };
+}
+
+/** The person's business or other name, typed in their own Parties box (E3). Recorded as given, so the (E3) row reads it. */
+async function typeOwnBusinessName(page: Page, run: Run, value: string) {
+  const you = page.locator("[data-testid=parties-party][data-party=you]").first();
+  const kind = you.locator("[data-testid=parties-kind-person]").first();
+  if (await kind.isVisible().catch(() => false)) { await kind.click(); await page.waitForTimeout(600); }
+  const box = page.locator('input[data-testid="parties-input-alsoKnownAs"][aria-label*="(you):"]').first();
+  const typed = await box.fill(value, { timeout: 15_000 }).then(() => box.press("Tab")).then(() => true, () => false);
+  await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+  if (typed) run.given.push({ what: "Your alsoKnownAs", value, where: "own" });
+  run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(E3) the business name typed on the Parties step", typed ? [] : ["the person's own \"Business name or other name you use\" box could not be typed"]);
 }
 
 /** The person's own boxes, filled with made-up values where a screen asks them (rule (k)); only a story that says so. */
@@ -440,6 +509,7 @@ async function acceptOtherParty(page: Page, run: Run) {
     break;
   }
   run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(y1) other party offered", offered ? [] : [`the story names ${pattern}; page 1 did not offer it from the story`]);
+  if (!offered) run.cannot(`T${run.journey.id}-p1`, "Page 1: questions", "(y1) other party accepted", "page 1 never offered the other party's name, so accepting it cannot be checked");
   if (offered) return;
   // Not offered: typed as the story writes it, so page 2 and the case page are still checked (rule (y)).
   const written = named.exec(run.journey.story)?.[0];
@@ -494,14 +564,18 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
     const stayed = await card.isVisible().catch(() => false);
     run.add(`T${journey.id}-p1`, "Page 1: Here is what we understood", "(e8) the card stays until Continue", stayed ? [] : ["the card closed by itself within 3 seconds, before Continue was pressed"]);
     await press(run, page.getByTestId("case-understanding-continue-chosen").or(page.getByTestId("case-understanding-continue-suggested")).first());
-  }
+  } else run.cannot(`T${journey.id}-p1`, "Page 1: Here is what we understood", "(e8) the card stays until Continue", "the \"Here is what we understood\" card never showed");
   if (!(await visible(page, "case-questions", 120_000))) {
     run.add(`T${journey.id}-p1`, "Page 1", "reached", ["page 1's questions never showed under the story"]);
     return Date.now();
   }
+  run.add(`T${journey.id}-p1`, "Page 1", "reached", []);
   run.seen.readSeconds = Math.round((Date.now() - readStarted) / 1000);
   await run.screen("Page 1: questions", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
   if (journey.answers?.ownDetails) await fillOwnDetails(page, run);
+  // (E3, owner's round of 18 Dec 2026) T2's business name, typed on the Parties step as the owner did in Chrome ("Ruiz
+  // Landscaping"); the (E3) row reads it on page 2, the case page and the Case file. A box that cannot be typed is a failure.
+  if (journey.id === "T2") await typeOwnBusinessName(page, run, "TEST Ruiz Landscaping");
   if (route !== "stop-and-review") await acceptOtherParty(page, run);
   // A question is open while it has no "Saved" line; one answered stays shown with its answer (it never jumps away).
   const open = () => page.getByTestId("flow-question").evaluateAll((rows) => rows.filter((row) => !row.querySelector("[data-testid^=answer-saved-], [data-testid^=answer-unsure-]")).map((row) => ({ field: row.getAttribute("data-question-id") ?? "", text: (row as HTMLElement).innerText, facts: (row.getAttribute("data-facts") ?? "").split(",").filter(Boolean), control: row.querySelector("[data-testid=court-office-choice]") ? "court-office" : row.querySelector("select") ? "select" : row.querySelector("[data-testid^=own-claim-]") ? "own-claim" : row.querySelector("input[type=text]") ? "date" : "text" }))).catch(() => [] as { field: string; text: string; facts: string[]; control: string }[]);
@@ -567,7 +641,10 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
             await press(run, suggested);
             run.given.push({ what: first.slice(0, 80), value: city, where: "choice", facts });
             give(field, city);
-          } else await unsureButton();
+          } else {
+            run.cannot(`T${journey.id}-q${round}`, "Page 1: questions", `(H2) the office list folds under "${COURT_OFFICE_TO_FILE.different}" when an office is suggested`, "the court office question suggested no office, so the fold over the official list cannot be checked");
+            await unsureButton();
+          }
         } else if (outcome && outcomeAsked(text)) {
           await page.getByTestId(`flow-answer-${field}`).fill(outcome).catch(() => {});
           if (!run.given.some((g) => g.what === "Outcome")) run.given.push({ what: "Outcome", value: outcome, where: "typed", facts });
@@ -619,6 +696,8 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
       await settle();
       if (round === 0 && (await open()).length) await run.screen("Page 1: questions for the answers given", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
     }
+    // (v) is a row even when no question came back (owner, 18 Dec 2026: a row is never left out because nothing failed).
+    if (!run.rows.some((row) => row.rule.startsWith("(v) not asked again"))) run.add(`T${journey.id}-q`, "Page 1: questions", "(v) not asked again", []);
     // Still open after the last round: "I'm not sure" on each, so the run reaches page 2 (its rows already failed).
     for (const { field } of await open()) { await press(run, page.getByTestId(unsureId(field))); await page.waitForTimeout(300); }
   }
@@ -638,7 +717,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   if (enabled) await press(run, show);
   // A save that fails says what failed and does not loop (site owner, 1 Dec 2026, finding 1).
   const failed = await page.getByTestId("show-my-case-error").waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false);
-  if (failed) run.add(done.step, "Page 1: questions answered", "saved", [`"Show me my case" did not save: ${(await page.getByTestId("show-my-case-error").innerText().catch(() => "")).slice(0, 200)}`]);
+  run.add(done.step, "Page 1: questions answered", "saved", !failed ? [] : [`"Show me my case" did not save: ${(await page.getByTestId("show-my-case-error").innerText().catch(() => "")).slice(0, 200)}`]);
   return pressedAt;
 }
 
@@ -840,6 +919,15 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
         : hasKind && shownCategories === 0 ? ["the case has a kind but no evidence items show"]
         : []);
     }
+  } else if (v2) {
+    // No evidence list on page 2: each row that reads it still runs, as a FAIL saying so (owner, 18 Dec 2026). A row the plan
+    // lists as not applying to this story adds nothing (Run.cannot).
+    const why = "page 2 showed no evidence list (together-forms), so the story fit cannot be read";
+    run.cannot(together.step, PAGE_TWO, "(3.5) the story fit settles", why);
+    run.cannot(together.step, PAGE_TWO, "(3.5) the story fit is made", why);
+    run.cannot(together.step, PAGE_TWO, "(3.5) a failed story fit shows the full list", why);
+    run.cannot(together.step, PAGE_TWO, "(B1) the point T1's story raises (\"sold as is\") stays after the fit", why);
+    run.cannot(together.step, PAGE_TWO, "(B3) a point the story says nothing about (an estimate) is not shown", why);
   }
   if (v2) {
     // (i) on page 2, where the old review's lines now are: every answer given, on the line of its fact (Chrome on #580 (A), (B)).
@@ -856,7 +944,8 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     // kind and side (claimGrounds.ts): the grounds under their line, each part right after its ground, then "You need these
     // whichever ground you use.", then "Other points that may come up"; the person being sued sees no line.
     const grounds = await groundsShown(page);
-    if (grounds) run.add(together.step, PAGE_TWO, `(F2) the separate grounds, as the one owner groups them (kind ${grounds.kind || "none"}, ${grounds.grouped ? "grouped" : "one list"})`, grounds.problems);
+    if (!grounds) run.cannot(together.step, PAGE_TWO, "(F2) the separate grounds, as the one owner groups them", "page 2 has no \"What you will need to show\" section to read");
+    else run.add(together.step, PAGE_TWO, `(F2) the separate grounds, as the one owner groups them (kind ${grounds.kind || "none"}, ${grounds.grouped ? "grouped" : "one list"})`, grounds.problems);
   }
   const pageTwoFacts = v2 ? await practicalFacts(page) : { forms: [], fees: [] };
   // (fee) Page 2's fee lines, for the same-fee-on-every-page row after the Forms page (site owner, 15 Dec 2026).
@@ -928,7 +1017,10 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   }
   // 7. The case page: (i) every answer is on it.
   const caseId = new URL(page.url()).searchParams.get("intake") ?? new URL(page.url()).searchParams.get("caseId");
-  if (!caseId) return;
+  if (!caseId) {
+    run.stoppedBecause = "the page's address carried no case id after page 2, so the case page could not be opened";
+    return;
+  }
   await page.goto(`/cases/${caseId}`);
   await page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }).catch(() => {});
   const casePage = await run.screen("Case page");
@@ -958,7 +1050,11 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // receiver or trustee; wherever the fixed-sum admission passage shows, the s. 13 (8) sentence follows it
   // (stage-map/limitationSentences.ts, applied by the stage-answer route).
   const limitationAnswer = page.getByTestId("stage-answer-full").first();
-  if (!/assault|bankrupt|insolven|consumer proposal/i.test(run.journey.story) && (await limitationAnswer.isVisible().catch(() => false))) {
+  // A story naming an assault or a bankruptcy is on the plan's "does not apply" list (JOURNEY_ROWS); for any other story an
+  // answer that is not shown is a FAIL (owner, 18 Dec 2026).
+  const limitationShown = await limitationAnswer.isVisible().catch(() => false);
+  if (!limitationShown) run.cannot(casePage.step, "Case page: the full answer for the step", "(F4) the limitation text chosen for this person", "the case page shows no full answer for the step (stage-answer-full)");
+  if (!/assault|bankrupt|insolven|consumer proposal/i.test(run.journey.story) && limitationShown) {
     const said = ((await limitationAnswer.textContent().catch(() => "")) ?? "").replace(/\s+/g, " ");
     const problems: string[] = [];
     const assault = /[^.]*sexual (?:assault|misconduct)[^.]*\./i.exec(said);
@@ -977,7 +1073,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     const termsFull = await termExplainedProblems(page, fullAnswer);
     run.add(casePage.step, "Case page: the full answer for the step", `(F7) a legal term opens the glossary's own words beside it (${termsFull.count} in the answer)`, termsFull.problems);
     await fullAnswer.locator("summary").click().catch(() => {});
-  }
+  } else run.cannot(casePage.step, "Case page: the full answer for the step", "(F7) a legal term opens the glossary's own words beside it", "the case page shows no full answer for the step (stage-answer-full)");
   // The forms page, then Back, then a refresh (the owner's Chrome script, 6 Dec 2026): the agreement check reads each (agreement.ts).
   await page.goto(`/cases/${caseId}/forms`);
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
@@ -1059,7 +1155,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
         ...(journey.stated.amount && (amount || !(await waits("Principal amount claimed"))) && !new RegExp(journey.stated.amount).test(amount) ? [`the amount box shows "${amount || "nothing"}", not ${journey.stated.amount.replace(/\\/g, "")}`] : []),
       ];
       run.add(filled.step, "Form 7A from my case", "(4.2) the opened form's court office, names and amount", problems);
-    }
+    } else run.cannot(`T${id}-forms`, "Form 7A from my case", "(4.2) the opened form's court office, names and amount", "the Forms tab showed no \"Fill in Form 7A from my case\" button for a person starting a claim");
     // (B1) One court office on every form (round of 15 Dec 2026): T2's Form 10A said "not held in the case record" while her
     // Form 13A filled London from the same case. Both opened as a person opens them; both name boxes must say the same, and,
     // when page 1 was given an office, that office. (The journey's story never says where the claim was filed, so page 1 is
@@ -1083,8 +1179,8 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
         if (officeGiven && (!name.toLowerCase().includes(officeGiven.toLowerCase()) || /not held/i.test(name))) problems.push(`Form ${form}'s court office box shows "${name || "nothing"}", not ${officeGiven} (given on page 1)`);
       }
       if (names.length === 2 && names[0].replace(/^[^:]*:\s*/, "") !== names[1].replace(/^[^:]*:\s*/, "")) problems.push(`Forms 10A and 13A show different court offices ("${names[0]}" / "${names[1]}")`);
-      const forms = await run.screen("Forms 10A and 13A from my case", [offices.join(" | ")], true);
-      run.add(forms.step, `Court office: ${offices.join(" | ") || "none read"}`, `(B1) one court office on every form: T2's Forms 10A and 13A show the same office${officeGiven ? `, ${officeGiven} as given on page 1` : ""}`, problems);
+      const forms = await run.screen("Forms 10A and 13A from my case", [offices.join("; ")], true);
+      run.add(forms.step, `Court office: ${offices.join("; ") || "none read"}`, `(B1) one court office on every form: T2's Forms 10A and 13A show the same office${officeGiven ? `, ${officeGiven} as given on page 1` : ""}`, problems);
     }
   }
   // (C4 part 3) T1 adds a Communication log entry, then the Case file, the Timeline and the Chronology must show it.
@@ -1164,6 +1260,14 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   await page.locator(`[data-testid="dashboard-case"][href*="${caseId}"]`).first().waitFor({ timeout: 30_000 }).catch(() => {});
   deadlinePages.push(await deadlineMarksOf(page, "Dashboard", `[data-testid="dashboard-case"][href*="${caseId}"]`));
   run.add(caseFile.step, "Case file page", "(D) one deadline on every page", deadlineProblems(deadlinePages));
+  // (E3, owner's round of 18 Dec 2026) The business name typed on the Parties step is on page 2, the case page and the Case file
+  // (T2's "Ruiz Landscaping" was held and shown on none of them). Only where the run typed it.
+  const business = run.given.find((g) => g.where === "own" && g.what === "Your alsoKnownAs")?.value;
+  if (business) {
+    const flat = (text: string) => text.replace(/\s+/g, " ");
+    const missingOn = ([[PAGE_TWO, together.text], ["Case page", casePage.text], ["Case file page", caseFile.text]] as const).filter(([, text]) => !flat(text).includes(business)).map(([where]) => where);
+    run.add(caseFile.step, "Case file page", "(E3) the business name is on page 2, the case page and the Case file", missingOn.map((where) => `"${business}" is not on ${where}`));
+  } else run.cannot(caseFile.step, "Case file page", "(E3) the business name is on page 2, the case page and the Case file", "the business name was never typed, so E3 cannot be read");
   await draftsOpen(page, run, caseId);
   await page.goto(overviewUrl);
   if (await visible(page, v2 ? "sc-results" : "completed-case-overview", 120_000)) {
@@ -1174,7 +1278,11 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     if (v2 && pressedKey) {
       const pressed = await page.locator(`[data-testid="results-element"][data-key="${pressedKey}"] [data-testid="results-element-have"]`).getAttribute("aria-pressed").catch(() => null);
       run.add(reloadedOverview.step, "Next step after a reload", "(h) checklist kept after a reload", pressed === "true" ? [] : [`"I have this" was pressed on ${pressedKey} and is not shown pressed after the reload`]);
-    }
+    } else if (v2) run.cannot(reloadedOverview.step, "Next step after a reload", "(h) checklist kept after a reload", "page 2 had no checklist item with \"I have this\" to press, so keeping it after a reload cannot be checked");
+  } else {
+    const why = "the next-step page did not come back after the reload";
+    run.cannot(`T${id}-reload`, "Next step after a reload", "(i) kept", why);
+    run.cannot(`T${id}-reload`, "Next step after a reload", "(h) checklist kept after a reload", why);
   }
 }
 
@@ -1199,7 +1307,11 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
   };
   if (!(await list())) {
     const body = await page.locator("body").innerText().catch(() => "");
-    run.add(`T${run.journey.id}-drafts`, "Drafts page", "(D) every draft kind opens", [`the drafts page showed no "Start a draft" button${CRASH.test(body) ? ` (crashed: "${body.match(CRASH)?.[0]}")` : ""}`]);
+    const why = `the drafts page showed no "Start a draft" button${CRASH.test(body) ? ` (crashed: "${body.match(CRASH)?.[0]}")` : ""}`;
+    run.add(`T${run.journey.id}-drafts`, "Drafts: each kind opened", "(D) every draft kind opens", [why]);
+    // The rows read from the drafts still run, as FAILs saying why (owner, 18 Dec 2026).
+    run.cannot(`T${run.journey.id}-drafts`, "Drafts: what each is made of", "(A2) the drafts are made from the record", why);
+    run.cannot(`T${run.journey.id}-drafts`, "Drafts offered: none", "(A3) the drafts for the person's side and step", why);
     return;
   }
   // Chronology and the affidavit outline wait for the case's timeline (disabled until it loads): every kind is waited for,
@@ -1257,7 +1369,7 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
     }
     const started = titles.filter((b) => !b.disabled).length;
     if (saved < started) problems.push(`${started} drafts started, ${saved} on "Your drafts"`);
-  }
+  } else problems.push("the drafts page did not come back to open the saved drafts again");
   await list();
   const shown = await run.screen("Drafts: each kind opened", [], true);
   run.add(shown.step, "Drafts: each kind opened", "(D) every draft kind opens", problems);
@@ -1368,7 +1480,15 @@ for (let repeat = 1; repeat <= REPEAT; repeat += 1) for (const [groupIndex, { jo
           fs.writeFileSync(info.outputPath(`asked-events-${label}.json`), JSON.stringify(mine.map((item) => ({ kind: item.kind, surface: item.surface, id: item.id, screen: item.screen, text: String(item.text).slice(0, 120), facts: item.kind === "ask" ? factsOfAsk(item) : undefined })), null, 1));
           fs.writeFileSync(info.outputPath(`asked-twice-${label}.json`), JSON.stringify({ journey: journey.id, route, count: repeats.length, questionsSeen: mine.filter((item) => item.kind === "ask").length, repeats: repeats.map((each) => ({ fact: each.fact, given: shown(each.given), asks: each.asks.map(shown) })) }, null, 1));
         };
-        try { await follow(page, run, route); } catch (error) { run.add(`T${journey.id}-stop`, "The run", "finished", [`stopped: ${String((error as Error).message ?? error).split("\n")[0].slice(0, 200)}`]); }
+        run.route = route;
+        try {
+          await follow(page, run, route);
+          run.add(`T${journey.id}-stop`, "The run", "finished", []);
+        } catch (error) {
+          const why = String((error as Error).message ?? error).split("\n")[0].slice(0, 200);
+          run.stoppedBecause = `the run stopped: ${why}`;
+          run.add(`T${journey.id}-stop`, "The run", "finished", [`stopped: ${why}`]);
+        }
         finishStory();
       }
       if (runs.length === 2) {
@@ -1379,6 +1499,10 @@ for (let repeat = 1; repeat <= REPEAT; repeat += 1) for (const [groupIndex, { jo
       }
     } finally {
       const failed: string[] = [];
+      // (owner, 18 Dec 2026) A row that applies and never ran is a FAIL, and the rows left out by design are listed: for each story
+      // run, the second of a two-story run being the only one (k) applies to. A story of the group that never started fails too.
+      for (const [index, run] of runs.entries()) run.finishRows(route, group.length === 2 && index === 1);
+      for (const journey of group.slice(runs.length)) failed.push(`story ${journey.id}: ${cannotRun("it never started, so none of its rows ran")}`);
       for (const run of runs) {
         const table = run.write(`${route === "chat" ? run.journey.id : `${run.journey.id}-${route}`}${REPEAT > 1 ? `-r${repeat}` : ""}`, route, REPEAT > 1 ? repeat : undefined);
         await info.attach(`table-story-${run.journey.id}.md`, { body: table, contentType: "text/markdown" });

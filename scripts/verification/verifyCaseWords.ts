@@ -19,7 +19,7 @@
  * application, answer", "Role: plaintiff" in a text box, "Case stage: responding" in the review.
  */
 import { sideLabelOf } from "../../src/lib/case-system/caseFile/side";
-import { documentInWords, roleInWords, stageInWords } from "../../src/lib/case-system/copy/caseWords";
+import { documentInWords, REVIEW_NOTHING_FOUND, reviewCoveredWords, roleInWords, stageInWords } from "../../src/lib/case-system/copy/caseWords";
 import { reviewEntries } from "../../src/lib/case-system/intakeReview";
 import { situationAnswers, situationFromRaw } from "../../src/lib/case-system/situation/situation";
 import { FAMILY_FILED_OPTIONS, CIVIL_DOCUMENT_OPTIONS, SMALL_CLAIMS_FILED_OPTIONS } from "../../app/builder/_components/guidedFields";
@@ -82,6 +82,25 @@ check("the overview uses the one rule, with the step's words", /missingWords\(ca
     check(`${where} names the Plaintiff's Claim as filed, never as served (service is its own answer)`, /Plaintiff.s Claim/.test(words) && /filed/.test(words) && !/serv/i.test(words), words || "(none)");
   }
   check("the overview, the form and the review show the one same label for a filed Plaintiff's Claim", Boolean(overviewWords) && overviewWords === formWords && formWords === reviewWords, `${overviewWords} | ${formWords} | ${reviewWords}`);
+}
+
+// "Check my case file" says what it read (owner's round of 18 Dec 2026, E8): counts with their own words, singular and plural,
+// none said as none, and the key dates only where the page counts them. It said only "Nothing to check right now".
+{
+  const cases: Array<[{ documents: number; linkedItems: number }, number | null, string]> = [
+    [{ documents: 5, linkedItems: 4 }, 3, "Checked: 5 documents, linked to 4 checklist items; 3 key dates."],
+    [{ documents: 1, linkedItems: 1 }, 1, "Checked: 1 document, linked to 1 checklist item; 1 key date."],
+    [{ documents: 2, linkedItems: 0 }, 0, "Checked: 2 documents, not yet linked to a checklist item; no key dates yet."],
+    [{ documents: 0, linkedItems: 0 }, 2, "Checked: no documents yet; 2 key dates."],
+    [{ documents: 3, linkedItems: 2 }, null, "Checked: 3 documents, linked to 2 checklist items."],
+  ];
+  for (const [covered, keyDates, expected] of cases) {
+    const words = reviewCoveredWords(covered, keyDates);
+    check(`what the check read: ${expected}`, words === expected, words);
+  }
+  const panel = fs.readFileSync(path.join(path.resolve(import.meta.dirname, "..", ".."), "app/builder/_components/CaseReviewPanel.tsx"), "utf8");
+  check("the case-file check shows what it read and its nothing-found line from the shared words, never its own (E8)", /reviewCoveredWords\(covered, keyDates\)/.test(panel) && /REVIEW_NOTHING_FOUND/.test(panel) && !/Nothing to check right now/.test(panel));
+  check("the nothing-found line says what was looked for, not that there is nothing to check", /missing, unclear or mismatched/.test(REVIEW_NOTHING_FOUND));
 }
 
 console.log(failures ? `\n${failures} failure(s)` : "\nall passed");
