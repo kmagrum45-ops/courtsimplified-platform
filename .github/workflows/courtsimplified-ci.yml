@@ -1143,6 +1143,8 @@ jobs:
         run: npm run test:limitation-start
       - name: The Communication log on the Timeline, in the drafts and the Case file, through one owner (C4)
         run: npm run test:communications-recorded
+      - name: The Case file lists every party's details, the court office's address and the Communication log section (E7)
+        run: npm run test:case-file-details
       - name: A document is linked to checklist items from its own details, and only the person's own documents in that case (G4)
         run: npm run test:document-links
       - name: Every API route that takes an id acts only on the signed-in person's own case (owner, 17 Dec)

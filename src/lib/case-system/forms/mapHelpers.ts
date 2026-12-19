@@ -4,7 +4,7 @@
  * against the PDF. Pure. States no law.
  */
 import type { BlankBox, BoxEntry, FormContext } from "./formMap";
-import { COURT_OFFICE_QUESTION, courtOfficeOf, smallClaimsOfficeOf } from "../caseFile/courtCity";
+import { COURT_OFFICE_QUESTION, courtOfficeOf, heldSmallClaimsOffice } from "../caseFile/courtCity";
 import { FORM_BOX_WHY } from "../copy/formBoxCopy";
 import { CLAIM_NUMBER_ISSUED_QUESTION, CLAIM_NUMBER_QUESTION, claimNumberOf } from "../caseFile/claimNumber";
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
@@ -57,7 +57,7 @@ export const courtOfficeNameBox = (notHeld: string): BoxEntry => ({
  * courtOfficeOf). Blank with `notHeld` while the office is not held, the story's office waits on the person's confirm
  * (check 21), or the answer names no saved office (then copied from the claim by hand).
  */
-const officeOfCase = (ctx: FormContext) => smallClaimsOfficeOf(courtOfficeOf(ctx.file).city);
+const officeOfCase = (ctx: FormContext) => heldSmallClaimsOffice(ctx.file);
 const courtOfficeDetail = (part: "address" | "phone", notHeld: string): BoxEntry => ({
   kind: "fill",
   fact: `the court office's ${part} (caseFile/courtCity.ts smallClaimsOfficeOf, the courts' own location page)`,
