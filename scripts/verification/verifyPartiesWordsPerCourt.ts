@@ -51,6 +51,7 @@ check("the exhibit book cover gets the court's words", /sideWords: sideWordsOf\(
 const DECLARED: Record<string, string> = {
   "src/lib/case-system/caseFile/sideWords.ts": "the one function (moved out of parties.ts on 5 Dec 2026, which re-exports it)",
   "src/lib/case-workspace/exhibitBook.ts": "its fallback when no court is given (an older caller), the words sideWordsOf gives for Small Claims and Civil",
+  "src/lib/case-system/forms/maps/labelCorrections.ts": "the court PDFs' own box names (\"Plaintiff's …\", \"Applicant's signature\") and their spelled-right labels, Small Claims and Family in one list (C1, 18 Dec 2026): a form's own text, not a side's name for a screen",
 };
 function files(dir: string): string[] {
   return readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
