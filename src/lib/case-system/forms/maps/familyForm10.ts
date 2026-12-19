@@ -16,6 +16,7 @@ import type { FormContext, FormMapDefinition } from "../formMap";
 import { familySideBoxes, you } from "../familyPartyBoxes";
 import { blank, each, needsWording } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
+import { withSections } from "./boxSections";
 
 const COURT_OFFICE = "the Family court office the application was filed at (its name and address, as on the application)";
 const FILE_NUMBER = "the court file number on the application the person was served with";
@@ -36,6 +37,28 @@ const lawyer = blank("Completed by your lawyer, if you have one.");
 const applicants = (ctx: FormContext) => ctx.plaintiffs;
 const respondents = (ctx: FormContext) => ctx.defendants;
 
+/**
+ * Each box's section, where the PDF tells boxes apart only by a number in their names (site owner, 18 Dec 2026, C1: "give
+ * vague ones their section"; maps/boxSections.ts): the words printed by the box on its page of the official PDF.
+ * test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "support for me 1": "Claims under the Divorce Act",
+  "support for child(ren) – table amount 1": "Claims under the Divorce Act",
+  "support for child(ren) - other than table amount 1": "Claims under the Divorce Act",
+  "decision-making responsibility for child(ren) 1": "Claims under the Divorce Act",
+  "parenting time with child(ren) 1": "Claims under the Divorce Act",
+  "support for me 2": "Claims under the Family Law Act or Children's Law Reform Act",
+  "support for child(ren) – table amount 2": "Claims under the Family Law Act or Children's Law Reform Act",
+  "support for child(ren) – other than table amount 2": "Claims under the Family Law Act or Children's Law Reform Act",
+  "decision-making responsibility for child(ren) 2": "Claims under the Family Law Act or Children's Law Reform Act",
+  "parenting time with child(ren) 2": "Claims under the Family Law Act or Children's Law Reform Act",
+  "Date - Respondent’s signature 1": "I certify that I am aware of these duties under the Divorce Act and the Children’s Law Reform Act",
+  "Respondent’s signature 1": "I certify that I am aware of these duties under the Divorce Act and the Children’s Law Reform Act",
+  "Date - Respondent’s signature 2": "IMPORTANT FACTS SUPPORTING MY CLAIM(S)",
+  "Respondent’s signature 2": "IMPORTANT FACTS SUPPORTING MY CLAIM(S)",
+};
+
 export const FAMILY_FORM_10: FormMapDefinition = {
   id: "family/10",
   court: "family",
@@ -47,7 +70,7 @@ export const FAMILY_FORM_10: FormMapDefinition = {
     sha256: "a1dc3693c8357adea943916a36617f9b1094fd8d662c61c373fc14f6d5c15cd9",
     fetched: "2026-11-15",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     ...each(["Court File Number, page 1", "Court File Number, page 2", "Court File Number, page 3", "Court File Number, page 4", "Court File Number, page 5"], fileNumber),
     ...each(["Name of court", "Court office address"], court),
 
@@ -96,5 +119,5 @@ export const FAMILY_FORM_10: FormMapDefinition = {
     // ---- Page 5: the facts for the person's own claims, and signature
     "Facts that form the legal basis for your claim(s)": blank("The facts for each of your claims, in your own words. Not filled from your story: they follow the claims you tick.", FACTS),
     ...each(["Date - Respondent’s signature 2", "Respondent’s signature 2"], signed),
-  },
+  }),
 };
