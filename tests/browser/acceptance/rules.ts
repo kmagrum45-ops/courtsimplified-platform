@@ -7,6 +7,7 @@ import fs from "node:fs";
 import { cannotRun } from "./rowLedger";
 import path from "node:path";
 import { FORM_MAPS } from "../../../src/lib/case-system/forms/maps";
+import { boxLabel } from "../../../src/lib/case-system/forms/boxLabel";
 import { STEP_PRACTICAL } from "../../../src/lib/content-library/nextStepPractical";
 import { RESULTS_HEADINGS, RESULTS_NO_KIND } from "../../../src/lib/case-system/copy/flowCopy";
 import { KIND_NEUTRAL_NAMES, KIND_PARTS } from "../../../src/lib/case-system/copy/kindNames";
@@ -699,9 +700,10 @@ export function askedTwice(journeyAsks: Record<string, RegExp>, asked: string[],
  * fact shown as "not asked again" while the same screen asks it ("Kind of claim: … it is not asked again" above "What
  * kind of dispute is this?").
  */
-/** The official forms' own box names, as a filled form's row shows them ("Label: what it holds"): words of the court's form,
- * not prompts the site writes (site owner, 28 Nov 2026). From the form maps, never a copied list. */
-const BOX_LABELS = [...new Set(FORM_MAPS.flatMap((map) => Object.keys(map.boxes)).map((box) => box.replace(/^Paintiff/, "Plaintiff").replace(/_continued$/, " (continued)")))];
+/** The official forms' own box labels, as a filled form's row shows them ("Label: what it holds"): words of the court's form,
+ * not prompts the site writes (site owner, 28 Nov 2026). From the form maps through the one label owner (forms/boxLabel.ts,
+ * which FilledForm.tsx shows), never a copied list or rule. */
+const BOX_LABELS = [...new Set(FORM_MAPS.flatMap((map) => Object.keys(map.boxes).map((box) => boxLabel(map, box))))];
 /** A party's own label ("Plaintiff 1", "Defendant 2"): kept, so the same question for two parties is two questions (site
  * owner, 30 Nov 2026), and the same party asked it twice is still one question twice. */
 const PARTY_LABEL = /^(?:Plaintiff|Defendant) \d+$/;

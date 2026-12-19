@@ -35,6 +35,7 @@ import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import type { BoxEntry, FormMapDefinition, FormContext } from "../formMap";
 import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, needsWording } from "../mapHelpers";
 import { partyBoxes, type PartyBoxNames } from "../partyBoxes";
+import { withSections } from "./boxSections";
 import { PARTY_DETAILS, type Party, type PartyDetail } from "../../parties/parties";
 import { QUESTION_BANK } from "../../intake/questionBank";
 import { splitToBoxes } from "../textFit";
@@ -153,7 +154,9 @@ export const FORM_10A: FormMapDefinition = {
     sha256: "246e6d4a398f36302a80254078e6d8245cfa0e6bed1ba40aae016c15f5437f87",
     fetched: "2026-11-26",
   },
-  boxes: {
+  // The two year boxes on page 3 by the line printed beside each (owner, round of 18 Dec 2026, C1: "year (yy) 2"), so they
+  // read "year (yy) - Prepared on" and "year (yy) - Issued on" (forms/boxLabel.ts).
+  boxes: withSections({ "year (yy)": "Prepared on", "year (yy) 2": "Issued on" }, {
     // ---- Page 1: the court and the parties
     "Claim Number, page 1": claimNumber,
     // The case's court office from its one owner (caseFile/courtCity.ts courtOfficeOf), as on every Small Claims form: for
@@ -196,5 +199,5 @@ export const FORM_10A: FormMapDefinition = {
     "Issued on date (day and month)": blank(FORM_BOX_WHY.forTheCourtOffice),
     "year (yy) 2": blank(FORM_BOX_WHY.forTheCourtOffice),
     "Signature of clerk": blank(FORM_BOX_WHY.forTheCourtOffice),
-  },
+  }),
 };

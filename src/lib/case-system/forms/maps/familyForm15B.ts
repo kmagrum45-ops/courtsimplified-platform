@@ -198,6 +198,8 @@ const SECTIONS: Readonly<Record<string, string>> = {
   "claim 7": "4. I agree with the following claims",
   "claim 8": "4. I agree with the following claims",
   "claim 9": "4. I agree with the following claims",
+  // The PDF describes 10_1 as "undefined" (maps/labelCorrections.ts shows it as "claim 10"), so the pair was not told apart.
+  "claim 10": "4. I agree with the following claims",
   "claim 1_1": "5. I disagree with the following claims",
   "claim 2_1": "5. I disagree with the following claims",
   "claim 3_1": "5. I disagree with the following claims",
@@ -207,6 +209,7 @@ const SECTIONS: Readonly<Record<string, string>> = {
   "claim 7_1": "5. I disagree with the following claims",
   "claim 8_1": "5. I disagree with the following claims",
   "claim 9_1": "5. I disagree with the following claims",
+  "claim 10_1": "5. I disagree with the following claims",
   "Income sources for example employer self employment social assistance etc_2": "Responding party’s income (line 1 of 3)",
   "Income sources for example employer self employment social assistance etc_3": "Requesting party’s income (line 2 of 3)",
   "Income sources for example employer self employment social assistance etc_4": "Responding party’s income (line 2 of 3)",
