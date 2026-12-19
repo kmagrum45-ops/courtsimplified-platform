@@ -15,7 +15,7 @@ Worked out (1, the change):
   boxes of every Small Claims map): while no office is held, a box whose map gives the general reason
   (`FORM_BOX_WHY.courtOfficeNotHeld`, "Fill it in by hand") now says where to choose it, **only when** the court office
   question is asked for this case (`factRegistry.ts factApplies` for every fact of `COURT_OFFICE_QUESTION`, through `caseFile.ts slotsOfQuestion`) **and** papers exist
-  (`papersExist`, exported from factRegistry.ts:57), and the person has not said "not sure". Otherwise the map's own
+  (`papersExist`, exported from `src/lib/case-system/caseFile/factRegistry.ts:57`, its only change), and the person has not said "not sure". Otherwise the map's own
   reason stays: 7A before filing keeps `courtOfficeNotChosen` ("you will file at"); a case where the question is not asked,
   or answered "not sure", keeps "Fill it in by hand".
 
