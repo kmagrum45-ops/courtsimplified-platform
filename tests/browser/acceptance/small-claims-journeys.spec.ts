@@ -1252,7 +1252,8 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     const address = office.address.join(", ");
     const onFile = caseFile.text.replace(/\s+/g, " ");
     run.add(caseFile.step, "Case file page", "(E7) the chosen court office's address is on the Case file", onFile.includes(CASE_FILE_DETAIL_LABELS.officeAddress) && onFile.includes(address.replace(/\s+/g, " ")) ? [] : [`the Case file does not show "${CASE_FILE_DETAIL_LABELS.officeAddress}" with "${address}" for the office in ${office.city}`]);
-  } else if (v2) run.cannot(caseFile.step, "Case file page", "(E7) the chosen court office's address is on the Case file", "no court office was chosen on page 1, so its address cannot be read");
+  }
+  // No office chosen: the row is not added, and the plan (journeyRows.ts) makes it a FAIL for a story it applies to.
   // (D) The Timeline's Deadlines and the dashboard's card for this case, then one deadline on every page (round of 10 Dec
   // 2026, 1.1: T1's Timeline said "No deadlines can be worked out yet" under a header giving August 15, 2028).
   await page.goto(`/cases/${caseId}/timeline`);
