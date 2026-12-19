@@ -17,13 +17,16 @@
  *      August 15). Both screens list through it.
  *   6. The attached document shows on the saved entry (G5): toEntry's one line, "Document: <its name>", on the
  *      Documents tab's log, the Timeline and the Case file; the route names the document from the person's own rows.
+ *   7. One entry when a story event and a log entry are the same thing on the same day (E5, 18 Dec 2026): sameCommunication
+ *      (the same day, way and direction, the event from the story), recordedSteps' "both" step, and the Timeline and the
+ *      Chronology each listing it once, naming both.
  *
  * WHAT FAILURE THIS CATCHES: a log entry recorded and then missing from the Timeline, the Chronology, the Affidavit outline
  * or the Case file; a screen that words an entry's day or time its own way; the log's name copied into a screen; a log
  * entry listed out of date order among the events.
  */
 import { readFileSync } from "node:fs";
-import { buildCommunicationLog, communicationTimeline, communicationWhen, eventDayOf, recordedSteps, toEntry, type CommunicationRow } from "../../src/lib/case-workspace/communicationLog";
+import { buildCommunicationLog, communicationTimeline, communicationWhen, eventDayOf, recordedSteps, sameCommunication, toEntry, type CommunicationRow } from "../../src/lib/case-workspace/communicationLog";
 import { chronologyDraft } from "../../src/lib/case-system/drafts/caseDrafts";
 
 let failed = 0;
@@ -79,7 +82,7 @@ check("5. events and log entries in one list, newest day first, undated last", J
 check("5. an event's day is its normalized date or month", eventDayOf({ occurred_at_normalized: "2026-09" }) === "2026-09" && eventDayOf({ occurred_at_normalized: "September" }) === null);
 // The Case file prints the log as its own section, in the log's own name (round of 18 Dec 2026, E7: "a Communication log
 // section"): its events and its log entries each go through recordedSteps, so both keep the one order.
-check("5. both screens list events and log entries through recordedSteps", /recordedSteps\(events( \?\? \[\])?, eventDayOf, communications\)/.test(timelineTab) && /recordedSteps\(events, eventDayOf, \[\]\)/.test(caseFile) && /recordedSteps\(\[\], eventDayOf, communications\)/.test(caseFile) && ![timelineTab, caseFile].some((code) => /communications\.map\(/.test(code)));
+check("5. both screens list events and log entries through recordedSteps", /recordedSteps\(events( \?\? \[\])?, eventDayOf, communications[,)]/.test(timelineTab) && /recordedSteps\(events, eventDayOf, \[\]\)/.test(caseFile) && /recordedSteps\(\[\], eventDayOf, communications\)/.test(caseFile) && ![timelineTab, caseFile].some((code) => /communications\.map\(/.test(code)));
 
 // 6. The attached document shows on the saved entry (round of 15 Dec 2026, G5: "the attached document shows on the saved
 // entry"). One line, written once (toEntry), on every screen that shows an entry.
@@ -95,6 +98,29 @@ check("6. every screen that shows an entry draws its document line", [/entry\.do
 const route = read("app/api/workspace/organisation/route.ts");
 // By exhibit and its one name ("Exhibit 3: Emails with Grace"; round of 18 Dec 2026, D5), from the person's own rows only.
 check("6. the route names each attached document from the person's own rows, by exhibit and its one name", /documentName: row\.document_id \? names\.get\(row\.document_id\)/.test(route) && /\.from\("workspace_documents"\)\s*\.select\("id,user_label,user_type,notes,exhibit_number,exhibit_suffix"\)\s*\.eq\("user_id", user\.id\)/.test(route) && /names\.set\(document\.id, documentName\(document\)\)/.test(route));
+
+// 7. One entry when a story event and a log entry are the same thing on the same day, naming both (round of 18 Dec 2026, E5:
+// "(T1 Sep 20), naming both sources"): the rule, the merged order, and the two screens that list them together.
+const T1_LETTER = buildCommunicationLog([{ id: "letter", occurredOn: "2026-09-20", occurredAtTime: null, direction: "sent", otherParty: "TEST Jordan Pell", method: "letter", summary: "Demand letter.", documentId: null }]).entries[0];
+const story = (label: string, day = "2026-09-20") => ({ day, label, fromStory: true });
+check("7. a story event and a log entry of the same way, direction and day are the same thing", sameCommunication(story("Demand letter sent for $4,500"), T1_LETTER));
+check("7. anything else is not: another day, another way, another direction, an event not from the story, \"something else\"",
+  !sameCommunication(story("Demand letter sent for $4,500", "2026-09-21"), T1_LETTER)
+  && !sameCommunication(story("Email sent asking for payment"), T1_LETTER)
+  && !sameCommunication(story("Letter received from the seller"), T1_LETTER)
+  && !sameCommunication({ day: "2026-09-20", label: "Demand letter sent", fromStory: false }, T1_LETTER)
+  && !sameCommunication(story("Letter sent"), { ...T1_LETTER, method: "other" })
+  && !sameCommunication(story("Transmission replaced for $4,350"), T1_LETTER));
+type StoryEv = Ev & { title: string; narrative_basis: string | null };
+const T1_EVENTS: StoryEv[] = [
+  { id: "sept20", occurred_at_normalized: "2026-09-20", title: "Demand letter sent for $4,500", narrative_basis: "I sent him a demand letter on September 20" },
+  { id: "sept09", occurred_at_normalized: "2026-09-09", title: "Transmission replaced for $4,350", narrative_basis: "replaced the transmission for $4,350 on September 9" },
+];
+const merged = recordedSteps(T1_EVENTS, eventDayOf, [T1_LETTER, ...LOGGED], (event) => ({ label: event.title, fromStory: Boolean(event.narrative_basis) }));
+check("7. recordedSteps lists them once, as one step with both, in the event's place", JSON.stringify(merged.map((step) => `${step.kind}:${step.kind === "communication" ? step.entry.id : step.event.id}`)) === JSON.stringify(["communication:sept21", "both:sept20", "event:sept09"]) && merged.some((step) => step.kind === "both" && step.entry.id === "letter"), JSON.stringify(merged.map((step) => step.kind)));
+check("7. without the events' labels nothing is merged (the Case file's separate sections)", recordedSteps(T1_EVENTS, eventDayOf, [T1_LETTER]).every((step) => step.kind !== "both"));
+check("7. the Timeline draws one entry naming both, and the Chronology one line naming the log", /data-testid="recorded-event-logged"/.test(timelineTab) && /\{COMMUNICATION_LOG_NAME\}: \{logged\.headline\}/.test(timelineTab) && /step\.kind === "event" \|\| step\.kind === "both"/.test(timelineTab)
+  && /sameCommunication\(/.test(drafts) && /communicationTimeline\(logged\.filter\(\(entry\) => !joined\.has\(entry\)\)\)/.test(drafts) && /`\$\{COMMUNICATION_LOG_NAME\}: \$\{same\.headline\}`/.test(drafts));
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\nAll communication log checks passed.");
