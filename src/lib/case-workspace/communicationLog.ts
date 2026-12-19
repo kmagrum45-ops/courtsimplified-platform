@@ -147,8 +147,35 @@ export function communicationTimeline(entries: readonly Pick<CommunicationEntry,
   return entries.map((entry) => ({ date: entry.occurredOn, when: null, time: communicationTime(entry.occurredAtTime), title: entry.headline, detail: entry.summary, source: "timeline" as const }));
 }
 
-/** One row of a list of what the person recorded: a case event, or a Communication log entry. */
-export type RecordedStep<E> = { kind: "event"; event: E } | { kind: "communication"; entry: CommunicationEntry };
+/** One row of a list of what the person recorded: a case event, a Communication log entry, or both when they are the same
+ *  thing on the same day (sameCommunication). */
+export type RecordedStep<E> = { kind: "event"; event: E } | { kind: "communication"; entry: CommunicationEntry } | { kind: "both"; event: E; entry: CommunicationEntry };
+
+/** The words a story event's label uses for each way of communicating; "something else" is never matched. */
+const METHOD_WORDS: Record<CommunicationMethod, RegExp | null> = {
+  email: /\be-?mail(?:ed|s)?\b/i,
+  "text-message": /\b(?:text(?:ed|s)?|message[sd]?)\b/i,
+  phone: /\b(?:call(?:ed|s)?|phon(?:e|ed))\b/i,
+  letter: /\bletters?\b/i,
+  "in-person": /\b(?:in person|met)\b/i,
+  other: null,
+};
+/** The words a label uses for each direction. */
+const DIRECTION_WORDS: Record<CommunicationDirection, RegExp> = {
+  sent: /\b(?:sent|sends?|mailed|e-?mailed|texted|called|delivered|gave|given)\b/i,
+  received: /\b(?:received|got|replied|answered|came)\b/i,
+};
+
+/**
+ * Whether a story event and a Communication log entry are the same thing (site owner, round of 18 Dec 2026, E5: "one entry
+ * when a story event and a log entry are the same thing on the same day (T1 Sep 20), naming both sources"): the same day,
+ * the event read from the story, and its label naming the entry's way and direction ("Demand letter sent for $4,500" and
+ * "Sent to Jordan Pell by letter", both September 20). Nothing else is the same thing. Pure.
+ */
+export function sameCommunication(event: { day: string | null; label: string; fromStory: boolean }, entry: Pick<CommunicationEntry, "occurredOn" | "method" | "direction">): boolean {
+  const way = METHOD_WORDS[entry.method];
+  return Boolean(event.fromStory && event.day && way && event.day === entry.occurredOn && way.test(event.label) && DIRECTION_WORDS[entry.direction].test(event.label));
+}
 
 /**
  * The one order of a list of the case's events and the Communication log's entries (the Case file's "Steps you recorded",
@@ -159,10 +186,20 @@ export type RecordedStep<E> = { kind: "event"; event: E } | { kind: "communicati
 /** A case event's day for recordedSteps: its normalized date ("2026-09-05", or "2026-09"), else null. */
 export const eventDayOf = (event: { occurred_at_normalized: string | null }): string | null => event.occurred_at_normalized?.match(/^\d{4}-\d{2}(?:-\d{2})?/)?.[0] ?? null;
 
-export function recordedSteps<E>(events: readonly E[], dayOf: (event: E) => string | null, entries: readonly CommunicationEntry[]): RecordedStep<E>[] {
+export function recordedSteps<E>(events: readonly E[], dayOf: (event: E) => string | null, entries: readonly CommunicationEntry[], about?: (event: E) => { label: string; fromStory: boolean }): RecordedStep<E>[] {
+  // With the events' labels given, a log entry that is the same thing as an event is listed once, with it (E5).
+  const joined = new Map<E, CommunicationEntry>();
+  const used = new Set<CommunicationEntry>();
+  if (about) for (const event of events) {
+    const match = entries.find((entry) => !used.has(entry) && sameCommunication({ day: dayOf(event), ...about(event) }, entry));
+    if (match) { joined.set(event, match); used.add(match); }
+  }
   const rows: { step: RecordedStep<E>; day: string }[] = [
-    ...events.map((event) => ({ step: { kind: "event" as const, event }, day: dayOf(event) ?? "" })),
-    ...entries.map((entry) => ({ step: { kind: "communication" as const, entry }, day: `${entry.occurredOn}${entry.occurredAtTime ? `T${entry.occurredAtTime}` : ""}` })),
+    ...events.map((event) => {
+      const entry = joined.get(event);
+      return { step: entry ? { kind: "both" as const, event, entry } : { kind: "event" as const, event }, day: dayOf(event) ?? "" };
+    }),
+    ...entries.filter((entry) => !used.has(entry)).map((entry) => ({ step: { kind: "communication" as const, entry }, day: `${entry.occurredOn}${entry.occurredAtTime ? `T${entry.occurredAtTime}` : ""}` })),
   ];
   return rows
     .map((row, index) => ({ ...row, index }))

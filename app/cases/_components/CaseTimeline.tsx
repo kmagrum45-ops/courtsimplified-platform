@@ -494,10 +494,12 @@ export default function CaseTimeline({
         ) : (
           <ul className="mt-4 space-y-3">
             {/* Events and log entries in one list, by the day each happened (communicationLog.ts recordedSteps). */}
-            {recordedSteps(events, eventDayOf, communications).map((step) => step.kind === "event" ? (() => { const event = step.event; return (
+            {/* A story event and a log entry that are the same thing on the same day are one entry naming both (E5). */}
+            {recordedSteps(events, eventDayOf, communications, (event) => ({ label: event.title, fromStory: Boolean(event.narrative_basis) })).map((step) => step.kind === "event" || step.kind === "both" ? (() => { const event = step.event; const logged = step.kind === "both" ? step.entry : null; return (
               <li
                 key={event.id}
                 data-testid="recorded-event"
+                data-also-logged={logged ? "true" : undefined}
                 data-event-type={event.event_type}
                 className="rounded-2xl border border-[#d8e6df] bg-white p-5"
               >
@@ -520,6 +522,13 @@ export default function CaseTimeline({
                   <p className="mt-2 text-xs italic text-[#4f685f]">
                     From what you wrote: &ldquo;{event.narrative_basis}&rdquo;
                   </p>
+                ) : null}
+
+                {logged ? (
+                  <div data-testid="recorded-event-logged" className="mt-2 text-xs text-[#4f685f]">
+                    <p>{COMMUNICATION_LOG_NAME}: {logged.headline}{logged.summary ? ` — ${logged.summary}` : ""}</p>
+                    {logged.documentLine ? <p data-testid="communication-entry-document" className="mt-1 text-sm text-[#16302b]">{logged.documentLine}</p> : null}
+                  </div>
                 ) : null}
               </li>
             ); })() : (() => { const entry = step.entry; return (
