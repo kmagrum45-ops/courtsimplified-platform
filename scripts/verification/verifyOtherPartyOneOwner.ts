@@ -35,7 +35,7 @@ import { otherPartyOf, otherPartyAiLabel, OTHER_PARTY_AI_LABEL, OTHER_PARTY_LABE
 import { otherPartyForAi, CARRIES as AI_CARRIES } from "../../src/lib/case-system/caseFile/aiContext/otherParty";
 import { otherPartyOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { factOfAskedText } from "../../src/lib/case-system/caseFile/factsOfQuestion";
-import { readParties, withOfferAccepted, withOfferDeclined, withOfferUnsure, type Party } from "../../src/lib/case-system/parties/parties";
+import { nameBoxesOfOffer, readParties, withOfferAccepted, withOfferDeclined, withOfferUnsure, type Party } from "../../src/lib/case-system/parties/parties";
 import { namedOtherParty, otherPartySuggestionOf, partiesRecordOf, storyPartyOffersOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
 import { offeredOtherParty } from "../../src/lib/case-system/caseFile/storyOffers";
 import { otherSideIn } from "../../src/lib/case-system/caseFile/storyFacts";
@@ -205,6 +205,18 @@ check("a question about the person's own side is not", factOfAskedText("Are you 
   check("6. the record keeps the kind's source through a save and a read, and refuses any other source", reread?.list.find((party) => party.side === "other")?.kindFrom === "story" && readParties({ ...accepted, list: accepted!.list.map((party) => ({ ...party, kindFrom: "guess" })) }) === null);
   const step = fs.readFileSync(path.join(process.cwd(), "app/_components/PartiesStep.tsx"), "utf8");
   check("6. the Parties step shows a kind from the story with Change, and the person's own choice clears its source", /party\.kindFrom === "story"/.test(step) && /data-testid="parties-kind-from-story"/.test(step) && /kindFrom: fromStory \? "story" : undefined/.test(step) && /setKind\(firstOther\.id, kindRead\.kind, true\)/.test(step) && !/setKind\(party\.id, "(?:person|company)", true\)/.test(step));
+  // Round of 18 Dec 2026, E1: "'No, that's not right' on a suggested name opens it filled for editing (T2's Stoneline name
+  // vanished)". The boxes a declined name opens with, and the step: No fills them as drafts, never saved unless changed.
+  const boxesOf = (detail: string, value: string, kind?: "person" | "company") => JSON.stringify(nameBoxesOfOffer({ ...offer!, detail: detail as never, value, kind }));
+  check("6. No on a suggested name: its boxes open filled (a company's name whole, a person's split, the last word the last name)",
+    boxesOf("companyName", "Stoneline Concrete Ltd.", "company") === JSON.stringify({ companyName: "Stoneline Concrete Ltd." })
+    && boxesOf("fullName", "Jordan Pell", "person") === JSON.stringify({ firstName: "Jordan", lastName: "Pell" })
+    && boxesOf("fullName", "Mary Ann Testfield", "person") === JSON.stringify({ firstName: "Mary Ann", lastName: "Testfield" })
+    && boxesOf("fullName", "Alex", "person") === JSON.stringify({ firstName: "Alex" })
+    && boxesOf("fullName", "Testgoods Inc.") === JSON.stringify({ companyName: "Testgoods Inc." })
+    && boxesOf("street", "88 Barton Street East") === "{}", boxesOf("fullName", "Jordan Pell", "person"));
+  check("6. the Parties step's No fills the boxes as drafts and leaves an unchanged one unsaved", /const declineOffer = \(offer: PartyOffer\) => \{/.test(step) && /nameBoxesOfOffer\(offer\)/.test(step) && /setDrafts\(\(current\) => \(\{ \.\.\.current, \.\.\.filled \}\)\)/.test(step)
+    && /if \(declinedNames\[key\] !== undefined && typed === declinedNames\[key\]\.trim\(\)\) return;/.test(step) && /withOfferDeclined\(current, offer\)/.test(step));
   const declined = offer ? withOfferDeclined(partiesRecordOf(plain, undefined), offer) : null;
   check("6. No: never suggested again, and nothing is held", otherPartySuggestionOf(fileOf(declined), sections(declined), false) === null && !otherPartyOf(fileOf(declined)).held);
   const unsure = offer ? withOfferUnsure(partiesRecordOf(plain, undefined), offer) : null;
