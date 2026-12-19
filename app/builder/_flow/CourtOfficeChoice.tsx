@@ -10,17 +10,23 @@
  * "not yet confirmed" (caseFile/courtOfficeSuggestions.ts); under it, the owner's approved plain line and r. 6.01 (1) word
  * for word with its source. Choosing saves the office's city as the answer, through the page's own save (CaseQuestions
  * `type`), so courtOfficeOf reads it as every page does. Nothing is chosen for the person (rule 4).
+ *
+ * `filed`: the office a case already started is at (round of 18 Dec 2026, C3: "The person being sued gets the same court
+ * office chooser"). The same list and "You chose", without the suggestions, notes, plain line and r. 6.01 (1), which are
+ * about where to start a claim, not where one already is.
  */
 import { useMemo, useState } from "react";
 import { Source } from "../../_components/NextStepPractical";
 import { SMALL_CLAIMS_OFFICES, smallClaimsOfficeOf, type SmallClaimsOffice } from "../../../src/lib/case-system/caseFile/courtCity";
-import { courtOfficeSuggestions } from "../../../src/lib/case-system/caseFile/courtOfficeSuggestions";
+import { courtOfficeSuggestions, type CourtOfficeSuggestions } from "../../../src/lib/case-system/caseFile/courtOfficeSuggestions";
 import type { CaseFile } from "../../../src/lib/case-system/caseFile/caseFile";
 import { R_6_01_WHERE_TO_START } from "../../../src/lib/case-system/stage-map/citations";
 import { COURT_OFFICE_TO_FILE } from "../../../src/lib/case-system/copy/flowCopy";
 import { SUGGESTED_OFFICE_FROM } from "../../../src/lib/case-system/caseFile/storyOffers";
 
 const button = "rounded-xl border border-[#2f7d67] px-3 py-1 text-sm font-semibold text-[#2f7d67]";
+/** The office a case is already at is never suggested from where to start one (filed mode). */
+const NONE_SUGGESTED: CourtOfficeSuggestions = { offices: [], noOffice: [] };
 const plain = (words: string) => words.trim().toLowerCase().replace(/’/g, "'");
 
 function OfficeLines({ office }: { office: SmallClaimsOffice }) {
@@ -32,9 +38,9 @@ function OfficeLines({ office }: { office: SmallClaimsOffice }) {
   );
 }
 
-export function CourtOfficeChoice({ field, record, value, onChoose }: { field: string; record: CaseFile | null | undefined; value: string; onChoose: (city: string) => void }) {
+export function CourtOfficeChoice({ field, record, value, onChoose, filed = false }: { field: string; record: CaseFile | null | undefined; value: string; onChoose: (city: string) => void; filed?: boolean }) {
   const [query, setQuery] = useState("");
-  const suggestions = useMemo(() => courtOfficeSuggestions(record), [record]);
+  const suggestions = useMemo(() => (filed ? NONE_SUGGESTED : courtOfficeSuggestions(record)), [record, filed]);
   const chosen = smallClaimsOfficeOf(value);
   const offered = suggestions.offices.filter(({ office }) => office.slug !== chosen?.slug);
   const matches = SMALL_CLAIMS_OFFICES.filter((office) => !query.trim() || plain(office.city).includes(plain(query)) || plain(office.name).includes(plain(query)));
@@ -83,9 +89,11 @@ export function CourtOfficeChoice({ field, record, value, onChoose }: { field: s
   ) : null;
   const folded = Boolean(chosen) || suggestions.offices.length > 0;
   return (
-    <div data-testid="court-office-choice" className="mt-2 space-y-3">
+    <div data-testid="court-office-choice" data-mode={filed ? "filed" : "to-file"} className="mt-2 space-y-3">
       {chosen ? (
-        <p className="text-sm">
+        // "You chose" is the saved answer: it carries the saved mark page 1's other answers carry on their "Saved" (E1: no
+        // "I'm not sure" or "Saved" under a chosen office).
+        <p data-testid={`answer-saved-${field}`} className="text-sm">
           <span className="block text-xs text-[#4d675f]">{COURT_OFFICE_TO_FILE.chosen}</span>
           <span data-testid={`flow-answer-chosen-${field}`} data-office={chosen.city}><OfficeLines office={chosen} /></span>
         </p>
@@ -104,8 +112,12 @@ export function CourtOfficeChoice({ field, record, value, onChoose }: { field: s
           </div>
         </details>
       ) : list}
-      <p data-testid="court-office-plain-line" className="text-sm text-[#16302b]">{COURT_OFFICE_TO_FILE.plainLine}</p>
-      <div data-testid="court-office-rule"><Source cite={R_6_01_WHERE_TO_START} open /></div>
+      {filed ? null : (
+        <>
+          <p data-testid="court-office-plain-line" className="text-sm text-[#16302b]">{COURT_OFFICE_TO_FILE.plainLine}</p>
+          <div data-testid="court-office-rule"><Source cite={R_6_01_WHERE_TO_START} open /></div>
+        </>
+      )}
     </div>
   );
 }

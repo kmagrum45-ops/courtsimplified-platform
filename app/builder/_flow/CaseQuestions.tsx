@@ -27,7 +27,7 @@ import { CourtOfficeChoice } from "./CourtOfficeChoice";
 import { CourtPaperSuggestions } from "./CourtPaperSuggestions";
 import { SETTLEMENT_CONFERENCE_QUESTION } from "../../../src/lib/case-system/caseFile/conferenceNotice";
 import { CLAIM_NUMBER_QUESTIONS } from "../../../src/lib/case-system/caseFile/claimNumber";
-import { COURT_OFFICE_QUESTION } from "../../../src/lib/case-system/caseFile/courtCity";
+import { COURT_OFFICE_QUESTION, smallClaimsOfficeOf } from "../../../src/lib/case-system/caseFile/courtCity";
 import { ownClaimPartyFromStory } from "../../../src/lib/case-system/parties/ownClaimParty";
 import { OWN_CLAIM_AGAINST_OTHER } from "../../../src/lib/case-system/caseFile/factRegistry";
 import { confirmedNow, failureWords, useIntakeReviewView } from "../../_components/IntakeRecovery";
@@ -322,14 +322,18 @@ export function CaseQuestions() {
             );
           };
           // Where the person bringing a Small Claims case will file it (Part 4.6): a choice from the official list, with the
-          // offices the story suggests (missingFacts.ts toFile; the words it was first shown with, once answered).
+          // offices the story suggests (missingFacts.ts toFile; the words it was first shown with, once answered). Where a case
+          // already started is (the person sued, or papers exist): the same list, in the bank's own words (round of 18 Dec
+          // 2026, C3: "The person being sued gets the same court office chooser").
           const toFile = field === COURT_OFFICE_QUESTION && (item?.toFile || wordsRef.current[field] === COURT_OFFICE_TO_FILE.question);
+          const officeChooser = field === COURT_OFFICE_QUESTION;
           return (
             <li key={field} id={questionAnchor(field)} data-testid="flow-question" data-question-id={field} data-facts={item?.facts.join(",") ?? ""} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
-              {toFile ? (
+              {officeChooser ? (
                 <div className="block text-sm">
-                  <p className="font-semibold text-[#16302b]">{COURT_OFFICE_TO_FILE.question}</p>
-                  <CourtOfficeChoice field={field} record={record} value={value} onChoose={(city) => type(field, city, true)} />
+                  <p className="font-semibold text-[#16302b]">{toFile ? COURT_OFFICE_TO_FILE.question : item?.words ?? wordsRef.current[field] ?? bank.text}</p>
+                  {!toFile && bank.whyAsked ? <span className="mt-1 block text-xs text-[#4d675f]">{bank.whyAsked}</span> : null}
+                  <CourtOfficeChoice field={field} record={record} value={value} onChoose={(city) => type(field, city, true)} filed={!toFile} />
                 </div>
               ) : (
               <label className="block text-sm">
@@ -357,7 +361,9 @@ export function CaseQuestions() {
               {field === KIND_QUESTION && kinds.length < smallClaimsKinds().length ? (
                 <button type="button" data-testid="flow-kinds-show-all" onClick={() => setShowAllKinds(true)} className="mt-2 mr-4 text-sm font-semibold text-[#2f7d67] underline">{KINDS_SHOW_ALL}</button>
               ) : null}
-              {unsureButton} {status}
+              {/* An office chosen shows as "You chose" with its name and address: no "I'm not sure" or "Saved" under it (round of
+                  18 Dec 2026, E1: "after choosing an office, no I'm not sure Saved"). */}
+              {officeChooser && held !== undefined && smallClaimsOfficeOf(String(held)) ? null : <>{unsureButton} {status}</>}
               {/* The someone else the own claim is against (Part 3.7): its name and address fill Form 10A. */}
               {field === OWN_CLAIM_AGAINST_QUESTION && OWN_CLAIM_AGAINST_OTHER.test(value) ? <OwnClaimPartyBoxes valueOf={(id) => drafts[id] ?? answers[id] ?? ""} type={type} box={box} fromStory={ownClaimFromStory} /> : null}
             </li>
