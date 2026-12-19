@@ -1102,6 +1102,14 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // (w) The case page reads the same state as the results step (Chrome on #580 (J): "Your next step has not been shown
   // yet" on every case page after it had been shown).
   run.add(casePage.step, "Case page", "(w) next step shown", /has not been shown yet/i.test(casePage.text) ? ["says \"Your next step has not been shown yet\" after it was shown"] : []);
+  // (E4, round of 18 Dec 2026: "Overview never re-asks 'Suggested step: Yes / No' once a step is chosen") A Small Claims
+  // step is the person's on the Overview as on page 2 (caseStep.ts stepShownAsTheirs): "Your step:", never offered with Yes / No.
+  const stepLine = await page.getByTestId("stage-answer-current").first().innerText().catch(() => "");
+  const stepOffered = await page.getByTestId("stage-answer-use-suggestion").count();
+  run.add(casePage.step, "Case page", "(E4) the step is yours: \"Your step:\", never \"Suggested step:\" with Yes / No", !stepLine ? [cannotRun("the case page shows no step line")] : [
+    ...(/^\s*Your step:/i.test(stepLine) ? [] : [`the step line reads "${stepLine.replace(/\s+/g, " ").slice(0, 80)}"`]),
+    ...(stepOffered ? ["the step is offered with Yes / No"] : []),
+  ]);
   // The owner's 3.5 wording check (14 Dec 2026) is for page 2 and the case page: page 2 reads the whole answer key, and the
   // case page reads the key's part-wording items too (source "owner-14dec-part-wording": B1 names the ball part, no drone word).
   const partWording = keyFor(id);
