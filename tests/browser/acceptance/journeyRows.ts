@@ -86,6 +86,7 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: "Form 7A", rule: "(l) checklist prefilled", doesNotApply: OLD_FLOW },
   { screen: "Form 7A checklist", rule: "(h) buttons work", doesNotApply: OLD_FLOW },
   { screen: "Case page", rule: "(one fact per line) the other party's address on its own line" },
+  { screen: "Case page", rule: "(E4) the step is yours: \"Your step:\", never \"Suggested step:\" with Yes / No", doesNotApply: onlyFor(["T1", "T2"], "T1 and T2 each hold a step; another story may be one whose person said \"not sure\" where the case is, which shows no step line") },
   { screen: "Case page", rule: "(i) kept" },
   { screen: "Case page", rule: "(i) every answer on its line" },
   { screen: "Case page", rule: "(w) next step shown" },
