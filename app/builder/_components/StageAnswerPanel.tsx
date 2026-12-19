@@ -190,6 +190,7 @@ function groupOf(stage: { id: string; side: string }): string {
 // (Phase 1: the Deadlines view counted nothing until a step was picked).
 export { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep";
 import { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep";
+import { stepShownAsTheirs } from "@/src/lib/case-system/caseStep";
 import { passedOn, timeRanOutLine, type TimeRanOutFacts } from "@/src/lib/case-system/stage-map/timeRanOut";
 import { isLeaveSentence, withLeaveRulesQuoted } from "@/src/lib/content-library/leaveRuleWords";
 import { ADD_EXACT_DATE, ADD_IT_LATER, DONT_KNOW_EXACT_DAY, HELD_ROUGH_DATE, HELD_ROUGH_DATE_LINE } from "@/src/lib/case-system/copy/askCopy";
@@ -1590,6 +1591,9 @@ export default function StageAnswerPanel({
     [givenServiceKey, replayedService],
   );
   const savedStep = initialStepId && options.some((option) => option.id === initialStepId) ? initialStepId : "";
+  // The step shown is the person's, never offered as a suggestion with Yes / No: page 2's own answers, and every Small Claims
+  // panel (caseStep.ts stepShownAsTheirs, the one rule; E4, 18 Dec 2026: the Overview asked again).
+  const theirs = fromOwnAnswers || stepShownAsTheirs(courtPath);
   const startingStep = savedStep || (stepNotSure ? "" : suggested);
   const [stageId, setStageId] = useState(startingStep);
   useEffect(() => { onStepShown?.(stageId || null); }, [stageId, onStepShown]);
@@ -1933,7 +1937,7 @@ export default function StageAnswerPanel({
         </p>
       ) : <>
       <p className="mt-2 text-sm leading-6 text-[#4d675f]">
-        {fromOwnAnswers && stageId ? null : noticeFirst && suggested === stageId
+        {theirs && stageId ? null : noticeFirst && suggested === stageId
           ? "Before filing: this step may apply to the kind of claim you described. It shows a written-notice deadline counted from the day of the injury, with the rule it comes from. If it does not fit, choose the question closest to where your case is."
           : suggested
           ? "This step is suggested for your case. If it is not right, choose the question closest to where your case is."
@@ -1947,14 +1951,14 @@ export default function StageAnswerPanel({
           one click away. */}
       {stageId && !choosingStep ? (
         <p className="mt-4 text-sm text-[#16302b]" data-testid="stage-answer-current">
-          <span className="font-semibold">{stageId === suggested && stageId !== savedStep && stageId !== chosenHere && !fromOwnAnswers ? "Suggested step: " : "Your step: "}</span>
+          <span className="font-semibold">{stageId === suggested && stageId !== savedStep && stageId !== chosenHere && !theirs ? "Suggested step: " : "Your step: "}</span>
           {/* Fitted to the one notice the person's words keep (walkthrough run
               38500825561, SW), else the step's own question. */}
           <TermsExplained
             text={(result?.outcome === "rendered" && result.nextStep ? stepTitleFor(result.nextStep, userWords, city) : null) ?? options.find((option) => option.id === stageId)?.label ?? ""}
             court={courtPath}
           />{" "}
-          {stageId === suggested && stageId !== savedStep && stageId !== chosenHere && !fromOwnAnswers ? (
+          {stageId === suggested && stageId !== savedStep && stageId !== chosenHere && !theirs ? (
             <UseSuggestion
               offer={{ key: `step:${stageId}`, fact: "stage" }}
               testId="stage-answer-use-suggestion"

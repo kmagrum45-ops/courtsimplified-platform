@@ -24,6 +24,9 @@
  *      chat's partial answer is not the box's value; the Timeline's kind of step starts empty; the
  *      stage list starts on "Choose one"; the forms page counts a suggestion as no answer; the
  *      Family triage marks no choice as the story's).
+ *   5. A Small Claims step is the person's on every page that draws the next-step panel (caseStep.ts
+ *      stepShownAsTheirs; owner's round of 18 Dec 2026, E4: the Overview asked "Suggested step: Yes / No" again
+ *      for the step page 2 showed as theirs); Civil and Family keep the suggestion.
  *
  * The old Small Claims screens were removed 2 Dec 2026: the chat ("Here's what I understood" and the
  * kind-of-claim card) and the whole form left SUGGESTION_PLACES, and their own checks went with them.
@@ -44,6 +47,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { OFFER_CHOICES, suggestionLabel } from "../../src/lib/case-system/copy/suggestionCopy";
 import { UNLABELLED_UPLOAD_NAME } from "../../src/lib/case-system/copy/flowCopy";
+import { stepShownAsTheirs } from "../../src/lib/case-system/caseStep";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -225,6 +229,13 @@ check("the stage list starts on \"Choose one\", never on the suggestion", !/useS
 
 const step = code(read("app/builder/_components/StageAnswerPanel.tsx"));
 check("a step the site suggested is named as a suggestion until the person uses it or chooses", /"Suggested step: " : "Your step: "/.test(step) && /testId="stage-answer-use-suggestion"/.test(step));
+// E4 (round of 18 Dec 2026: "Overview never re-asks 'Suggested step: Yes / No' once a step is chosen"): a Small Claims
+// step is the person's on every page that draws the panel, Civil and Family keep the suggestion; one rule
+// (caseStep.ts stepShownAsTheirs), and the label, its line and its Yes / No each read it, never fromOwnAnswers alone.
+check("a Small Claims step is the person's on every page (stepShownAsTheirs), Civil and Family keep the suggestion", stepShownAsTheirs("small-claims") && !stepShownAsTheirs("civil") && !stepShownAsTheirs("family")
+  && /const theirs = fromOwnAnswers \|\| stepShownAsTheirs\(courtPath\);/.test(step)
+  && (step.match(/!theirs \?/g) ?? []).length === 2 && /\{theirs && stageId \? null :/.test(step)
+  && !/!fromOwnAnswers \?/.test(step) && !/\{fromOwnAnswers && stageId/.test(step));
 
 const forms = code(read("app/forms/FormsWorkspace.tsx"));
 const answerFor = /function answerFor\([^)]*\)[^{]*\{([\s\S]*?)\n  \}/.exec(forms)?.[1] ?? "";

@@ -137,6 +137,17 @@ export function chosenStepIn(position: Pick<CasePosition, "stepId" | "confirmedS
 }
 
 /**
+ * Whether the step a case's next-step panel shows is the person's own ("Your step:", with "Not right? Choose another step"),
+ * never offered as "Suggested step:" with Yes / No. Small Claims: the step comes from the person's own answers (and the
+ * story, for a case already going), so it is theirs on every page (site owner, 27 Nov 2026, for page 2; round of 18 Dec
+ * 2026, E4: "Overview never re-asks 'Suggested step: Yes / No' once a step is chosen" -- the Overview asked again for the
+ * step page 2 had shown as theirs). Civil and Family keep the suggestion with Yes / No.
+ */
+export function stepShownAsTheirs(courtPath: StagePathway | string | null | undefined): boolean {
+  return courtPath === "small-claims";
+}
+
+/**
  * The step picked in the start answers, while it agrees with any stage confirmed since: a later
  * confirmation ("trial" after a case conference was picked) wins (reviewer, 2026-10-26).
  */
