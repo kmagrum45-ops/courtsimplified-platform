@@ -22,10 +22,10 @@ export type LabelCorrection = { readonly pdf: string; readonly shown: string };
  * Boxes the form prints identically, one per line or block, that the PDF tells apart only by a number in their names
  * ("Name of Witness 4"): each shown by its words and its place, "(line 4 of 5)" (the owner's plain position, 16 Dec 2026:
  * "Where the form prints nothing that tells two boxes apart, add a plain position to the site's label"). `box` gives the
- * PDF's name for line n.
+ * PDF's name for line n; `pdf` the words the PDF gives it, where they are not its name (a box named by a field path).
  */
-function lines(count: number, box: (n: number) => string, shown: string): Record<string, LabelCorrection> {
-  return Object.fromEntries(Array.from({ length: count }, (_, index) => [box(index + 1), { pdf: box(index + 1), shown: `${shown} (line ${index + 1} of ${count})` }]));
+function lines(count: number, box: (n: number) => string, shown: string, pdf: (n: number) => string = box): Record<string, LabelCorrection> {
+  return Object.fromEntries(Array.from({ length: count }, (_, index) => [box(index + 1), { pdf: pdf(index + 1), shown: `${shown} (line ${index + 1} of ${count})` }]));
 }
 
 /** The boxes of one table column the PDF names "<column>Row1", "<column>Row2", …: each shown by the column's printed heading and its line. */
@@ -135,6 +135,23 @@ export const LABEL_CORRECTIONS: Readonly<Record<string, Readonly<Record<string, 
   "family/8A": {
     "Dropdown41": { pdf: "Dropdown41", shown: "I/We (certify that I am/we are aware of these duties)" },
     "Dropdown42": { pdf: "Dropdown42", shown: "I am/We are (aware of these duties under the Divorce Act)" },
+    // Page 5: the two joint applicants sign alike.
+    ...lines(2, (n) => `Joint application for divorce - signature of joint applicant ${n}`, "Joint application for divorce - signature of joint applicant"),
+    ...lines(2, (n) => `Joint application for divorce - date of signature ${n}`, "Joint application for divorce - date of signature"),
+  },
+  "family/14A": {
+    // The date of the affidavit, repeated in the heading of page 2 ("Affidavit (general) dated … (page 2)").
+    "date of affidavit (d, m, y) 2": { pdf: "date of affidavit (d, m, y) 2", shown: "date of affidavit (d, m, y), page 2" },
+  },
+  "family/22A": {
+    // Two six-line tables; the PDF describes line n as "Fact number <n-1>1" / "Document number <n-1>1".
+    ...lines(6, (n) => `form1[0].page1[0].body[0].Table1[0].Row1[${n - 1}].Cell1[0]`, "Fact number", (n) => `Fact number ${n - 1}1`),
+    ...lines(6, (n) => `form1[0].page2[0].body[0].Table1[0].Row1[${n - 1}].Cell1[0]`, "Document number", (n) => `Document number ${n - 1}1`),
+  },
+  "family/36": {
+    // Six lines for the children of the marriage.
+    ...lines(6, (n) => `Full legal name of child ${n}`, "Full legal name of child"),
+    ...lines(6, (n) => `Birth date (d, m, y) ${n}`, "Birth date (d, m, y)"),
   },
   "family/12": {
     "Signature of party making withdrawal or of partys lawyer": { pdf: "Signature of party making withdrawal or of partys lawyer", shown: "Signature of party making withdrawal or of party's lawyer" },

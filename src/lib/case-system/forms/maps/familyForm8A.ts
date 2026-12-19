@@ -23,6 +23,7 @@ import { familySideBoxes, municipalityAndProvince } from "../familyPartyBoxes";
 import { blank, each, needsWording } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { marriedTick } from "./signerBoxes";
+import { withSections } from "./boxSections";
 
 const COURT_OFFICE = "the Family court office the application is filed at (its name and address)";
 const KIND = "whether the application is simple (divorce only) or joint, the person's choice";
@@ -51,6 +52,28 @@ const lawyer = blank("Completed by your lawyer, if you have one.");
 const applicants = (ctx: FormContext) => ctx.plaintiffs;
 const respondents = (ctx: FormContext) => ctx.defendants;
 
+/**
+ * Each box's section, where the PDF tells boxes apart only by a number in their names (site owner, 18 Dec 2026, C1: "give
+ * vague ones their section"; maps/boxSections.ts): the words printed by the box on its page of the official PDF.
+ * test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "No 1": "Have the parties or the children been in a court case before?",
+  "Yes 1": "Have the parties or the children been in a court case before?",
+  "No 2": "Have the parties made a written agreement dealing with any matter involved in this case?",
+  "Yes 2": "Have the parties made a written agreement dealing with any matter involved in this case?",
+  "No 3": "Has a Notice of Calculation and/or a Notice of Recalculation been issued by the online Child Support Service in this case?",
+  "Yes 3": "Has a Notice of Calculation and/or a Notice of Recalculation been issued by the online Child Support Service in this case?",
+  "No 4": "If yes, are you asking the court to make an order for child support that is different from the amount set out in the Notice?",
+  "Yes 4": "If yes, are you asking the court to make an order for child support that is different from the amount set out in the Notice?",
+  "Name of applicant's lawyer in this case 1": "LAWYER’S CERTIFICATE (line 1 of 2)",
+  "Date of lawyer's signature 1": "LAWYER’S CERTIFICATE (line 1 of 2)",
+  "Lawyer's signature 1": "LAWYER’S CERTIFICATE (line 1 of 2)",
+  "Name of applicant's lawyer in this case 2": "LAWYER’S CERTIFICATE (line 2 of 2)",
+  "Date of lawyer's signature 2": "LAWYER’S CERTIFICATE (line 2 of 2)",
+  "Lawyer's signature 2": "LAWYER’S CERTIFICATE (line 2 of 2)",
+};
+
 export const FAMILY_FORM_8A: FormMapDefinition = {
   id: "family/8A",
   court: "family",
@@ -62,7 +85,7 @@ export const FAMILY_FORM_8A: FormMapDefinition = {
     sha256: "76b3b39ee43248db3deedb2fb1686ef0de66ddf8b7511745aa592e57c75a67c3",
     fetched: "2026-12-11",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     ...each(["Court File Number", "Court File Number, page 2", "Court file number, page 3", "Court file number, page 4", "Court File Number, page 5", "Court File Number, page 6"], fileNumber),
     ...each(["Name of court", "Court office address"], court),
     ...each(["Simple (divorce only)", "Joint", "THIS CASE IS A JOINT APPLICATION FOR DIVORCE"], kind),
@@ -129,5 +152,5 @@ export const FAMILY_FORM_8A: FormMapDefinition = {
 
     // ---- Page 6: the lawyer's certificate
     ...each(["Name of applicant's lawyer in this case 1", "Date of lawyer's signature 1", "Lawyer's signature 1", "Name of applicant's lawyer in this case 2", "Date of lawyer's signature 2", "Lawyer's signature 2"], lawyer),
-  },
+  }),
 };
