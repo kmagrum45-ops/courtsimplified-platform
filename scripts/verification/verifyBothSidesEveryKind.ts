@@ -12,6 +12,9 @@
  *       claim", "has the other party been served"): a pattern written here, since rules.ts has none for this side;
  *   Q4  no question asked of a side is one the question bank itself marks for the other side only (its appliesWhen
  *       requires role = plaintiff or role = defendant): the bank's own declaration, read, not restated;
+ *   Q5  what the person wants is asked once, in the fact that is their side's (the person suing's "wants", the person
+ *       being sued's "outcome": site owner's round of 18 Dec 2026, A5, T2 was never asked it), and a page-1 answer to
+ *       whether someone owes them money (a claim of their own) never fills it (T2's "What you want" showed that answer);
  *   S1  the next step the results card opens on for that side (StageAnswerPanel's own order: the kind's notice step
  *       first for the person starting a case, else suggestedStageFor at the stage the start answers settle) is a stage
  *       of that side or of either side (findStage(id).side), never the other side's own;
@@ -48,7 +51,7 @@
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { caseFileOf, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
-import { contextOfFile } from "../../src/lib/case-system/caseFile/factRegistry";
+import { contextOfFile, factApplies } from "../../src/lib/case-system/caseFile/factRegistry";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { QUESTION_BANK, type FactCondition } from "../../src/lib/case-system/intake/questionBank";
 import { LIMITATION_KEY, ownClaimOf, scResults } from "../../src/lib/case-system/results/scResults";
@@ -108,6 +111,8 @@ function recordOf(kind: string, situation: object, elementStates?: Record<string
 }
 
 const BANK = new Map(QUESTION_BANK.map((q) => [q.id, q]));
+/** What the person wants: the person suing's (wants) and the person being sued's (outcome); exactly one applies to a side. */
+const WANT_FACTS: readonly string[] = ["wants", "outcome"];
 /** The words the Questions page shows for a question: its own words here, else the bank's. */
 const wordsOf = (field: string, words?: string) => words ?? BANK.get(field)?.text ?? field;
 
@@ -143,7 +148,7 @@ console.log(`      ${kinds.length} Small Claims kinds (${kinds.filter((k) => isD
 check("every kind is a Small Claims kind (Civil and Family have none yet)", kinds.length === CLAIM_TYPES.length && kinds.length > 100, `${kinds.length} of ${CLAIM_TYPES.length}`);
 
 for (const [label, { side, situation }] of Object.entries(SC_SITUATIONS)) {
-  const bad: Record<string, string[]> = { Q1: [], Q2: [], Q2b: [], Q3: [], Q4: [], S1: [], R1: [], R2: [], R2b: [], R3: [], R4: [], R5: [], R6: [] };
+  const bad: Record<string, string[]> = { Q1: [], Q2: [], Q2b: [], Q3: [], Q4: [], Q5: [], S1: [], R1: [], R2: [], R2b: [], R3: [], R4: [], R5: [], R6: [] };
   let kindInContext = 0, withElements = 0, noStep = 0;
   for (const type of kinds) {
     const kind = type.id;
@@ -163,6 +168,10 @@ for (const [label, { side, situation }] of Object.entries(SC_SITUATIONS)) {
       const own = asksOwnClaim(words);
       if (own.length) bad.Q3.push(`${kind}: "${own.join('" / "').slice(0, 160)}"`);
     }
+    // What they want, asked once, in the fact that is this side's (the registry's, never restated here).
+    const wantAsked = asked.filter((q) => q.facts.some((fact) => WANT_FACTS.includes(fact)));
+    const ownWant = WANT_FACTS.filter((fact) => factApplies(fact, context));
+    if (wantAsked.length !== 1 || ownWant.length !== 1 || !(wantAsked[0].facts as readonly string[]).includes(ownWant[0])) bad.Q5.push(`${kind}: asked ${wantAsked.map((q) => `${q.field} (${q.facts.join(",")})`).join(", ") || "none"}; the side's own: ${ownWant.join(",") || "none"}`);
     const otherOnly = asked.filter((q) => { const role = requiredRole(BANK.get(q.field)?.appliesWhen); return role !== null && role !== BANK_ROLE[side]; });
     if (otherOnly.length) bad.Q4.push(`${kind}: ${otherOnly.map((q) => `${q.field} (bank: role=${requiredRole(BANK.get(q.field)?.appliesWhen)})`).join(", ")}`);
 
@@ -203,6 +212,7 @@ for (const [label, { side, situation }] of Object.entries(SC_SITUATIONS)) {
     checkMany(`${label}: Q2 "is a Defence filed" asked in the suing side's question`, bad.Q2b, n);
   } else checkMany(`${label}: Q3 the Questions page never asks about a claim of their own`, bad.Q3, n);
   checkMany(`${label}: Q4 no question the bank marks for the other side only`, bad.Q4, n);
+  checkMany(`${label}: Q5 what they want is asked once, in their own side's fact`, bad.Q5, n);
   checkMany(`${label}: S1 the card's step is the side's own or either side's`, bad.S1, n);
   checkMany(`${label}: R1 the results step draws under this side's headings`, bad.R1, n);
   checkMany(`${label}: R2 the content drawn is this side's view`, bad.R2, side === "bringing" ? n - kinds.filter((k) => isDefendantSideKind(k.id)).length : n);
@@ -263,6 +273,16 @@ check("self-test: C4 catches the defendant's step in an either-side answer", RUL
 check("self-test: C5 catches \"An applicant who\" for the side responding", OTHER_SIDES_STEP.responding.test("An applicant who wants a divorce must file Form 8A."));
 const plantedSued = recordOf(kinds.find((k) => !isDefendantSideKind(k.id))!.id, SC_SITUATIONS["being sued"].situation);
 check("self-test: R1 / R5 a record read for the person being sued is not the person suing's", scResults(plantedSued).responding && ownClaimOf(plantedSued) === "ask");
+// Q5, the claim of their own answered on page 1 (the counterclaim question): what they want stays unanswered, and is asked.
+{
+  const counterclaim = QUESTION_BANK.find((q) => q.id === "sc-defendant-counterclaim")!;
+  const answered = caseFileOf({
+    version: 1, flowId: ID, courtPath: "small-claims", revision: ID,
+    sections: { situation: { record: { ...SC_SITUATIONS["being sued"].situation, courtFrom: "choice" } }, home: { understoodAnswers: [{ id: counterclaim.id, question: counterclaim.text, answer: "No, nobody owes me anything" }] } },
+  } as unknown as Checkpoint);
+  const stillAsked = missingFacts(answered, "questions").some((q) => q.facts.includes("outcome"));
+  check("Q5 a page-1 answer about a claim of their own never fills what the person being sued wants", answered.outcome.state !== "answered" && stillAsked, `outcome ${answered.outcome.state}; asked ${stillAsked}`);
+}
 
 console.log(`\nRun time: ${((Date.now() - started) / 1000).toFixed(1)} s`);
 // The known list only shrinks: a listed check that now passes must be deleted from KNOWN.

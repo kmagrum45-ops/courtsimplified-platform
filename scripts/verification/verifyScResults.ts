@@ -186,7 +186,7 @@ check("6 with no date held, the limitation line is the card's own period words",
   const formsStep = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/CaseTogether.tsx"), "utf8");
   // The needs-review notice is drawn by the filled form itself, from 10A's map (B7, 15 Dec 2026: one owner, the same everywhere).
   const filledForm = fs.readFileSync(path.join(process.cwd(), "app/_components/FilledForm.tsx"), "utf8");
-  check("9 page 1 asks it; page 2 offers 10A with its needs-review notice, and no longer says \"not covered yet\"", /ownClaimOf\(record\)/.test(pageOne) && /ownClaimOf\(record\) === "yes"/.test(formsStep) && /FORM_10A/.test(formsStep) && /<FormNeedsReview map=\{map\} \/>/.test(filledForm) && !/FORM_NOT_COVERED|not covered yet\./.test(formsStep.replace(/\/\*[\s\S]*?\*\//g, "")));
+  check("9 page 1 asks it; page 2 offers 10A, the filled form drawing a map's needs-review note, and no longer says \"not covered yet\"", /ownClaimOf\(record\)/.test(pageOne) && /ownClaimOf\(record\) === "yes"/.test(formsStep) && /FORM_10A/.test(formsStep) && /<FormNeedsReview map=\{map\} \/>/.test(filledForm) && !/FORM_NOT_COVERED|not covered yet\./.test(formsStep.replace(/\/\*[\s\S]*?\*\//g, "")));
   check("8 the step's headings follow the side", /RESULTS_HEADINGS_RESPONDING/.test(fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8")));
 }
 const none = scResults(recordWith({}));

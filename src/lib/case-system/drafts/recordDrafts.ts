@@ -15,18 +15,18 @@ import { dayOfSlot, respondsToTheCase, slotText, slotTime, type SlotFact } from 
 import { sideWordsOf } from "../parties/parties";
 import { formatForCourt } from "../dates";
 import { formatRecordedAmount } from "../format/recordedAmount";
-import { partyName, type Party, type PartyDetail } from "../parties/parties";
+import { partyName, peopleOf, personAddress, personName, personTitleLine, type CasePerson, type Party, type PartyDetail } from "../parties/parties";
 import { addressLine } from "../forms/formContext";
 import { ADDRESS_DETAILS, NAME_DETAILS, partyDetailWaits, type FormContext } from "../forms/formMap";
 import { FORM_BOX_WHY } from "../copy/formBoxCopy";
 import { partyLabelsOf } from "../parties/partyLabels";
 import { documentLine, documentName, evidenceLines, evidenceRecordOf, type EvidenceDocumentIn } from "../evidence/evidenceRecord";
 import { factLabel } from "../copy/factLabels";
-import { OWN_CLAIM_PARTY_HEADING } from "../copy/flowCopy";
+import { AFFIDAVIT_SAYS, OWN_CLAIM_PARTY_HEADING } from "../copy/flowCopy";
 import { storyNoteWithoutQuote } from "../flow/storyNotes";
 import { againstOf, ownClaimPartyOf } from "../forms/maps/form10A";
 import { otherPartyOf } from "../caseFile/otherParty";
-import { contextOfFile, factApplies } from "../caseFile/factRegistry";
+import { contextOfFile, wantsFactOf } from "../caseFile/factRegistry";
 import { ownClaimOf } from "../results/scResults";
 import { practicalFor } from "../../content-library/nextStepPractical";
 import { ownClaimPartyFromStory } from "../parties/ownClaimParty";
@@ -114,7 +114,7 @@ const wantsText = (ctx: FormContext): string => (ctx.file.wants.state === "answe
  * Nothing held says so, never an empty part.
  */
 function heldWantsText(ctx: FormContext): string {
-  const fact: SlotFact = factApplies("wants", contextOfFile(ctx.file)) ? "wants" : "outcome";
+  const fact: SlotFact = wantsFactOf(contextOfFile(ctx.file));
   const own = ctx.file[fact].state === "answered" ? slotText(ctx.file[fact], formatForCourt).trim() : "";
   if (own) return own;
   const held = ctx.held?.[fact];
@@ -137,7 +137,10 @@ export function recordDates(ctx: FormContext): TimelineEntry[] {
     // (round of 15 Dec 2026, A2).
     const quote = slot.source?.kind === "story" ? slot.source.quote.trim() : "";
     // A court day keeps the time written beside it (caseFile.ts slotTime; round of 10 Dec 2026, Part 1.2).
-    return [{ date: day, when, time: day ? slotTime(slot) : null, title: factLabel(fact, ctx.file), detail: quote ? `“${quote}”` : null, source: "timeline" as const }];
+    // The affidavit's first-person statement (A2, round of 18 Dec 2026): the story's own sentence, else the fact's own
+    // first-person words where its label speaks to the person ("Day you got the papers").
+    const said = quote || AFFIDAVIT_SAYS[fact as keyof typeof AFFIDAVIT_SAYS] || null;
+    return [{ date: day, when, time: day ? slotTime(slot) : null, title: factLabel(fact, ctx.file), detail: quote ? `“${quote}”` : null, source: "timeline" as const, said }];
   });
 }
 
@@ -194,15 +197,30 @@ function ownClaimPartyLine(ctx: FormContext): string {
 /** What Form 13A asks for each person it lists (the form's own column headings). */
 const PERSON_DETAILS = "For each person: their name, then their address, phone number and email address.";
 
+/** A witness's or expert's lines, in the form's order: name (with an expert's organisation and title), address, phone, email. */
+function personLines(person: CasePerson): string {
+  const { phone, email } = person.details;
+  const address = personAddress(person);
+  return [
+    personTitleLine(person),
+    address ? `Address: ${address}` : "",
+    phone?.trim() ? `Phone: ${phone.trim()}` : "",
+    email?.trim() ? `Email: ${email.trim()}` : "",
+  ].filter(Boolean).join("\n");
+}
+
 /**
  * The List of Proposed Witnesses (Form 13A) working draft (Small Claims, either side; round of 15 Dec 2026, A3): the
  * parties, then the form's two lists under its own words. Nobody is put on either list for them: a name in the story is
  * not a decision to call that person (as the form's map, forms/maps/form13A.ts).
  */
 export function witnessListDraftOfRecord(ctx: FormContext, given: DraftGiven): CaseDraft {
+  // The witnesses and experts the person added on the Parties step (BIG TEST 1, item 6): adding one is their decision to list
+  // that person. A contact person at a company is not a witness, so is not listed.
+  const witnesses = peopleOf(ctx.file.parties.people, ["witness", "expert"]).filter((person) => personName(person));
   return shell("Draft List of Proposed Witnesses (Form 13A)", "witness-list", [
     section("Parties", partiesText(ctx)),
-    section("Your proposed witnesses", `Not entered yet. ${PERSON_DETAILS}`),
+    section("Your proposed witnesses", witnesses.length ? witnesses.map(personLines).join("\n\n") : `Not entered yet. ${PERSON_DETAILS}`),
     section("Other persons with knowledge of the matter in dispute", `Not entered yet. ${PERSON_DETAILS}`),
   ], given.now);
 }
@@ -322,19 +340,32 @@ export function draftEntries(ctx: FormContext, given: DraftGiven): TimelineEntry
 }
 
 /**
- * The affidavit outline: who the person is (from the parties), what happened (one statement per timeline entry, else their
- * own words), and the documents they refer to, each by its label, date and exhibit number (the one evidence record; A2).
+ * The entries the affidavit outline states: the Chronology's (draftEntries), less a date the record holds with no words of
+ * its own (no sentence of the story, no first-person words: a fact's label alone states nothing that happened). With
+ * none left, the outline says what happened in the person's own words (their reasons), as before.
+ */
+export function affidavitEntries(ctx: FormContext, given: DraftGiven): TimelineEntry[] {
+  const wordless = new Set(recordDates(ctx).filter((entry) => !entry.said && !entry.detail).map((entry) => entry.title));
+  return draftEntries(ctx, given).filter((entry) => entry.said || entry.detail || entry.source === "document" || !wordless.has(entry.title));
+}
+
+/**
+ * The affidavit outline: who the person is (from the parties), what happened (one statement per entry the Chronology lists,
+ * draftEntries: the confirmed events, the dated documents, the record's dates and the log, each in the first person where
+ * the person's own words are held: caseDrafts.ts affidavitStatement; A2, owner's round of 18 Dec 2026; else their own
+ * words), and the documents they refer to, each by its label, date and exhibit number (the one evidence record).
  */
 export function affidavitOutlineOfRecord(ctx: FormContext, given: DraftGiven): CaseDraft {
   const you = [...ctx.yours, ...ctx.others].find((party) => party.you);
-  const outline = affidavitOutlineDraft(given.timeline, given.now);
+  const entries = affidavitEntries(ctx, given);
+  const outline = affidavitOutlineDraft(entries, given.now);
   const about = you ? [partyName(you), addressLine(you)].filter(Boolean).join("\n") : "";
   const documents = evidenceRecordOf(ctx.file, given.documents).documents.map(documentLine).join("\n");
   return {
     ...outline,
     sections: outline.sections.map((part) => {
       if (part.heading === "About you") return { ...part, text: about };
-      if (part.heading === "What happened" && !given.timeline.length) return { ...part, text: reasonsText(ctx) || part.text };
+      if (part.heading === "What happened" && !entries.length) return { ...part, text: reasonsText(ctx) || part.text };
       if (part.heading === "Documents you refer to") return { ...part, text: documents };
       return part;
     }),
