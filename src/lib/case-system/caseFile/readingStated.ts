@@ -459,9 +459,27 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
  */
 export const eventDateRead = (value: string, quote: string, story: string): boolean => valueInQuote("date", value, quote, story, false);
 export const quoteInStory = (quote: string, story: string): boolean => quote.trim().split(/\s+/).length >= 3 && normal(story).includes(normal(quote));
+/**
+ * A word's family, so a label shares a word with its quote when it writes the same word in another form: "payment" and
+ * "paid" are both "pay". E5 (CI 50554528690): the reading labelled T1's deadline "Requested payment date passed without
+ * payment" against "... asking for $4,500 by September 30 and he never paid", and the exact-word rule dropped it in 3 of
+ * 10 runs. Common irregular past forms go to their base; then one ending (-ments, -ment, -ings, -ing, -ed, -es, -s) is
+ * taken off when at least three letters are left. A label still has to share a real word with its quote.
+ */
+const IRREGULAR: Record<string, string> = {
+  paid: "pay", sent: "send", sold: "sell", bought: "buy", told: "tell", said: "say", found: "find", got: "get",
+  gave: "give", given: "give", took: "take", taken: "take", made: "make", left: "leave", kept: "keep", lent: "lend",
+  spent: "spend", built: "build", broke: "break", broken: "break", wrote: "write", written: "write", came: "come",
+  went: "go", gone: "go", began: "begin", begun: "begin", hit: "hit", fell: "fall", fallen: "fall", owed: "owe",
+};
+const wordFamily = (word: string): string => {
+  if (IRREGULAR[word]) return IRREGULAR[word];
+  const ending = /(ments|ment|ings|ing|ed|es|s)$/.exec(word);
+  return ending && word.length - ending[1].length >= 3 ? word.slice(0, -ending[1].length) : word;
+};
 export function sharesWordWith(words: string, quote: string): boolean {
-  const inQuote = new Set(contentWords(quote));
-  return contentWords(words).some((word) => inQuote.has(word));
+  const inQuote = new Set(contentWords(quote).map(wordFamily));
+  return contentWords(words).some((word) => inQuote.has(wordFamily(word)));
 }
 
 /** Each entry the reading returned, checked against the story; the first kept entry of a fact is the fact's. */

@@ -17,6 +17,10 @@ label shares a word with its quote, and a quote of "by September 30" shares none
 (proven free: test:story-events check 7). The quote is now the whole sentence, and the eval records what the reading
 returned before the checks, so a miss says "never given" or "given but dropped".
 
+Third finding (CI 50554528690): with the whole sentence as the quote the reading gave the deadline in 10 of 10 runs;
+7 were kept and 3 dropped, each labelled "Requested payment date passed without payment": "payment" is not "paid" word
+for word. sharesWordWith now compares word families (readingStated.ts wordFamily).
+
 ## Every place
 
 Worked out (1 owner):
@@ -24,7 +28,11 @@ Worked out (1 owner):
   (an example that is not T1's), never leave such a day out or fold it into the letter's event; its quote is the whole
   sentence and its label uses that sentence's words.
 
-Kept (unchanged): `src/lib/case-system/caseFile/storyEvents.ts:75 checkedEvents` keeps a deadline event with the story's
+Kept (changed): `src/lib/case-system/caseFile/readingStated.ts:480 sharesWordWith`, whose one caller is
+`storyEvents.ts:87`: a label shares a word with its quote in another form of the same word (wordFamily: "payment" and
+"paid"). The facts' own check (valueInQuote) is not changed.
+
+Kept: `src/lib/case-system/caseFile/storyEvents.ts:75 checkedEvents` keeps a deadline event with the story's
 words (test:story-events check 7 already proves T1's September 30 is kept when the reading returns it).
 
 Shown (unchanged): page 2 "What happened, in order" (`app/builder/_flow/StoryEvents.tsx`), the Timeline, the
