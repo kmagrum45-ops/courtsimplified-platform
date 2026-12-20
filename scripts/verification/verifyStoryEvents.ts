@@ -158,6 +158,19 @@ check("7. the reading asks for dated events with their story words", /"events": 
 // "by September 30", with the year its story writes, on the story's own words.
 const eventsLine = prompt.split("\n").find((line) => line.startsWith("events: ")) ?? "";
 check("7. the reading asks for a day given to do something by (a payment deadline) as its own event", /A day someone was given to do something by/.test(eventsLine) && /is its own event on that day/.test(eventsLine));
+// T1's deadline was an event in 3 of the first 5 live runs after #894: one sentence gives the letter and the deadline, and the
+// reading folded them into one. The instruction says a sentence can give two events and that such a day is never left out.
+check("7. the reading is told one sentence can give two events, and never to leave out or fold in such a day", /One sentence can give two events/.test(eventsLine) && /Never leave such a day out/.test(eventsLine) && /never fold it into/.test(eventsLine));
+// The first fix asked for "the words that write that day": a quote of "by September 30" shares no word with a label like
+// "Demand letter deadline passed" and checkedEvents drops it (3 of 10 in CI 50552242614). The quote is the whole sentence.
+check("7. the deadline's quote is its whole sentence, so its label shares the sentence's words", /its "quote" is the whole sentence that gives that day/.test(eventsLine) && !/the words that write that day/.test(eventsLine));
+check("7. a deadline quoted by its day alone is dropped (why the whole sentence is asked for)", checkedEvents([{ date: "2026-09-30", label: "Demand letter deadline passed without payment", quote: "by September 30" }], T1).length === 0 && checkedEvents([{ date: "2026-09-30", label: "Demand letter deadline passed without payment", quote: "I sent him a demand letter on September 20 asking for $4,500 by September 30 and he never paid" }], T1).length === 1);
+// CI 50554528690: the reading gave the deadline in all 10 runs, and 3 were dropped because "payment" is not "paid" word for
+// word. A label shares a word with its quote in another form of the same word (readingStated.ts wordFamily); a label that
+// shares none is still dropped.
+const T1_DEADLINE = "I sent him a demand letter on September 20 asking for $4,500 by September 30 and he never paid.";
+check("7. a label writing the quote's word in another form is kept (\"payment\" for \"paid\")", checkedEvents([{ date: "2026-09-30", label: "Requested payment date passed without payment", quote: T1_DEADLINE }], T1).length === 1);
+check("7. a label sharing no word with its quote is still dropped", checkedEvents([{ date: "2026-09-30", label: "Car inspection booked at garage", quote: T1_DEADLINE }], T1).length === 0);
 const deadline = checkedEvents([{ date: "2026-09-30", label: "Deadline in the demand letter passed, not paid", quote: "asking for $4,500 by September 30 and he never paid" }], T1);
 check("7. T1's September 30 payment deadline, returned with the story's words, is kept", deadline.length === 1 && deadline[0].date === "2026-09-30", JSON.stringify(deadline));
 const page = read("app/builder/page.tsx");
