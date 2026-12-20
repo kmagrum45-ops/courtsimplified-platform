@@ -110,6 +110,9 @@
     "owner-t3": {
       "ownerRule": "Site owner, round BIG TEST 1 of 19 Dec 2026, item 0: \"NEW LIVE STORY T3 (add to journeys, evidence and the 10-run reading-stability set).\" The story is the owner's, word for word; parties TEST Priya Natarajan (Ottawa) v. TEST Brightline Renovations Inc.; court office Ottawa; \"I want back what it costs me beyond the $10,000 I didn't pay, which is $9,700, plus interest and my court costs.\" The gates of the round: \"live runs on T1, T2 AND the new T3 below, desktop and phone, 0 FAIL, every row PASS or FAIL (never skipped).\""
     },
+    "owner-20dec-item7": {
+      "ownerRule": "Site owner, 20 Dec 2026, item 7 (CPA s. 10): \"Hide the point everywhere until the case holds a confirmed fact 'the price the person being sued gave was an estimate, and they charged more than it'.\" Approved question: \"Did {the other side} give you an estimate of the price before doing the work, and then charge you more than that estimate?\" Yes / No, asked once on page 1. \"Live rows: T3 never asked and never shown; a fixture where the contractor quoted $5,000 and billed $6,200 is asked and, on Yes, shown.\""
+      },
     "owner-t4": {
       "ownerRule": "Site owner, live test of 20 Dec 2026, the \"fence\" story: \"T4 STORY (add as a live story; every row below is a live row).\" Parties TEST Marcus Bell (Barrie) v. TEST Daniel Kovac, carrying on business as TEST Kovac Fencing; court office Barrie. What the owner saw right: \"amount $7,150; what you want with interest from August 3, 2026 and costs; what was agreed incl. posts 4 feet deep; what was paid $4,200 + $4,200 = $8,400\". Gates: \"live runs T1, T2, T3 and T4, desktop and phone, 0 FAIL, every row PASS or FAIL.\""
     }
@@ -1036,6 +1039,33 @@
           "side": "bringing",
           "otherParty": "Brightline Renovations",
           "amount": "$9,700"
+        }
+      }
+    },
+    "Q1": {
+      "name": "deck billed over the estimate",
+      "groups": [
+        "plaintiff"
+      ],
+      "note": "From the site owner's item 7 of 20 Dec 2026 (added 20 Dec 2026): the fixture where the contractor quoted $5,000 and billed $6,200. The person suing, nothing filed, so the owner-approved plaintiff group; page 1 asks the approved question and the script answers Yes, so page 2 shows the s. 10 point under the name its kind gives it (a contractor's, a homeowner's or a business's: three library items).",
+      "show": [
+        {
+          "label": "the $2,000 claimed",
+          "pattern": "\\$2,000\\b",
+          "source": "owner-20dec-item7"
+        },
+        {
+          "label": "the s. 10 point, shown after the person's Yes",
+          "pattern": "more (?:money is owed )?than (?:the|its) estimate",
+          "source": "owner-20dec-item7"
+        }
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts).",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Ray Dunn",
+          "amount": "$2,000"
         }
       }
     },

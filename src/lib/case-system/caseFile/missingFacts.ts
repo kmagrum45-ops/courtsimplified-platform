@@ -28,6 +28,10 @@ import { STATED_EXTRAS, STATED_FACTS, storyReadOf } from "../flow/storyStated";
 import type { CaseFact } from "./factsOfQuestion";
 import { COURT_OFFICE_TO_FILE, PUBLICATION_PARTS } from "../copy/flowCopy";
 import { NEWSPAPER_QUESTION } from "./readingStated";
+import { ESTIMATE_QUESTION } from "./estimateExceeded";
+import { otherPartyOf } from "./otherParty";
+import { partyName } from "../parties/parties";
+import { QUESTION_BANK } from "../intake/questionBank";
 /** The story's own words offered beside an answer box: the value to put in it, and the sentence it came from. */
 export type OwnClaimOffer = { value: string; quote: string };
 
@@ -221,6 +225,8 @@ export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string; bringi
   { fact: "publishedInNewspaperOrBroadcast", question: NEWSPAPER_QUESTION },
   { fact: "completionDate", question: "sc-contractor-completion-date" },
   { fact: "noticeToContractor", question: "sc-contractor-notice-before-replacement" },
+  // The other side gave an estimate and charged more than it: the one fact the s. 10 point waits for (BIG TEST 1, item 7).
+  { fact: "estimateExceeded", question: ESTIMATE_QUESTION },
   { fact: "responseFacts", question: "sc-defendant-response-facts" },
   { fact: "admission", question: "sc-defendant-admission-payment" },
   // A claim of the defendant's own is asked once, on the Forms step (results/scResults.ts ownClaimOf; owner, 28 Nov 2026).
@@ -247,6 +253,16 @@ function ownClaimOfferFor(record: CaseFile, fact: CaseFact): { offer?: OwnClaimO
   return found ? { offer: { value: Array.isArray(found.value) ? found.value.join(", ") : found.value, quote: found.quote } } : {};
 }
 
+/**
+ * The s. 10 question with the other side's name in place of "the other side" (site owner, 20 Dec 2026: "Did {the other side}
+ * give you an estimate ..."), from the other party's one owner; the bank's own words while no name is held.
+ */
+function estimateWords(record: CaseFile): { words?: string } {
+  const name = otherPartyOf(record).list.map(partyName).find((each) => each.trim());
+  const text = QUESTION_BANK.find((question) => question.id === ESTIMATE_QUESTION)?.text;
+  return name && text ? { words: text.replace("the other side", name) } : {};
+}
+
 function publicationWords(record: CaseFile): string {
   return storyReadOf(record).publicationAudience ? PUBLICATION_PARTS.words : PUBLICATION_PARTS.wordsAndWho;
 }
@@ -263,11 +279,14 @@ function flowQuestions(record: CaseFile | null | undefined): MissingFact[] {
   return FLOW_QUESTIONS.flatMap(({ fact, question: asked, bringing, responding }) => {
     const question = bringing && context.side === "bringing" ? bringing : responding && context.side === "responding" ? responding : asked;
     if (!factApplies(fact, context)) return [];
+    // The s. 10 estimate question only when the checked reading kept the other side's own estimate or quote from the story
+    // (readingStated.ts estimateFromOtherSide; site owner, 20 Dec 2026, BIG TEST 1 item 7): never asked on a guess.
+    if (fact === "estimateExceeded" && !/^yes$/i.test(String((storyReadOf(record) as Partial<Record<string, { value?: unknown }>>).estimateFromOtherSide?.value ?? ""))) return [];
     // A fact with no slot of its own (what was published, the defence's facts) is held by its question's answer, or its
     // "not sure", in the record's answers (caseFile.ts file.answers, by question id).
     // Held once answered, said "not sure" to, or emptied (an emptied answer is kept as "", the slot facts' removal: never
     // asked again; site owner, 29 Nov 2026, the fact matrix).
-    if (!(SLOT_FACTS as readonly string[]).includes(fact)) return record.answers?.[question] !== undefined || record.unknownQuestions?.includes(question) || (record.storyStated as Partial<Record<string, unknown>> | undefined)?.[fact] ? [] : [{ field: question, facts: [], status: "ask" as const, ...(fact === "publication" ? { words: publicationWords(record) } : {}), ...(fact === "courtLocation" && choosesOfficeToFile(context) ? { words: COURT_OFFICE_TO_FILE.question, toFile: true as const } : {}), ...ownClaimOfferFor(record, fact) }];
+    if (!(SLOT_FACTS as readonly string[]).includes(fact)) return record.answers?.[question] !== undefined || record.unknownQuestions?.includes(question) || (record.storyStated as Partial<Record<string, unknown>> | undefined)?.[fact] ? [] : [{ field: question, facts: [], status: "ask" as const, ...(fact === "publication" ? { words: publicationWords(record) } : {}), ...(fact === "estimateExceeded" ? estimateWords(record) : {}), ...(fact === "courtLocation" && choosesOfficeToFile(context) ? { words: COURT_OFFICE_TO_FILE.question, toFile: true as const } : {}), ...ownClaimOfferFor(record, fact) }];
     const slotFact = fact as SlotFact;
     const slot = record[slotFact];
     const status = slotStatus(slot);

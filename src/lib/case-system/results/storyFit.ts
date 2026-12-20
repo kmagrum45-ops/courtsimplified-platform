@@ -28,6 +28,8 @@ import { kindPartOf, quoteNamesParts } from "../caseFile/kindPart";
 import { confirmedKindOf, considerationsForSide, viewForSide } from "./kindView";
 import { itemKey } from "../applicability/catalogueConditions";
 import { DEADLINE_LINE_ITEMS } from "../applicability/catalogueConditions.generated";
+import { waitsOnEstimate } from "../caseFile/estimateExceeded";
+import { conditionFor } from "../applicability/itemApplies";
 
 const norm = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
 
@@ -89,7 +91,10 @@ export function storyFitList(file: CaseFile | null | undefined): StoryFitList | 
   const deadlines = new Set<string>(DEADLINE_LINE_ITEMS);
   // The considerations for the person's side: kindView.ts considerationsForSide, the one list page 2 draws (round A4).
   for (const { kindId, item } of considerationsForSide(file!, heldKindOf(file)!)) {
-    if (!deadlines.has(itemKey(kindId, "consideration", item.id))) items.push({ key: considerationKey(item.id), line: `[topic] ${item.name}: ${item.whenThisComesUp}` });
+    // The s. 10 point is never offered: whether it shows is the person's confirmed answer (its showing condition), not the
+    // fit (BIG TEST 1, item 7).
+    const key = itemKey(kindId, "consideration", item.id);
+    if (!deadlines.has(key) && !waitsOnEstimate(conditionFor(kindId, "consideration", item.id))) items.push({ key: considerationKey(item.id), line: `[topic] ${item.name}: ${item.whenThisComesUp}` });
   }
   // A combined kind's parts only when the reading may name one (kindPart.ts: a held kind, not a side-chosen one).
   const entry = KIND_PARTS[shown.id];
