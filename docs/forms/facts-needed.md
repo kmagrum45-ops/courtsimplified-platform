@@ -620,7 +620,12 @@ affirms; the place, date, commissioner and signature.
   "swear/affirm". The map follows the printed page.
 - 29E's reasons box holds the court PDF's own default "1.", its first paragraph number, as Form 14A's does.
 
-## Form 20D: one-line boxes flagged multi-line are refused at 8pt (found 11 Dec 2026)
+## Form 20D: one-line boxes flagged multi-line are refused at 8pt (found 11 Dec 2026; CLOSED 19 Dec 2026)
+
+**Closed.** The owner's live test of story T3 (19 Dec 2026) hit it on 20D and on 20E's court address. `fitBox` now holds
+a value of one or two lines (`SHORT_VALUE_LINES`) to `MIN_FONT_SIZE` (6pt) and keeps `MIN_LINES_FONT_SIZE` past that;
+`test:form-accented-names` check 5 fills every map with T3's kinds of values and fails on any box left "too long" whose
+value pdf.js and MuPDF draw whole. The note as found:
 
 Not a fact to collect: a defect found while mapping Form 20D, for the owner of `src/lib/case-system/forms/textFit.ts`.
 

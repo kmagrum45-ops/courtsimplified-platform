@@ -387,9 +387,9 @@ const DEBTOR_REP = (lso: string): Record<string, BoxValue> => ({
 const WRIT_PAGE_2: Record<string, BoxValue> = { "Name of creditor(s)": "Test Avery Defendant", "Last name, or name of company": "Example Renovations Inc." };
 const EXPECTED_20C: Record<string, BoxValue> = { ...CREDITOR((part) => `${part} - creditor`), ...DEBTOR((part) => `${part} - debtor`), ...DEBTOR_REP("Law Society of Ontario Number"), ...WRIT_PAGE_2 };
 // Form 20D's page-1 party boxes are one line high (11 to 13pt) but flagged multi-line, with a fitted size, in the court's
-// file; textFit.ts holds a multi-line box to 8pt (MIN_LINES_FONT_SIZE), one line there would draw at about 7.7pt, so each
-// is left blank with its value to write by hand (docs/forms/facts-needed.md, for textFit's owner). The table holds the
-// property, not today's outcome: each value prints exactly when textFit says it fits, and the box is empty otherwise.
+// file; textFit.ts held every multi-line box to 8pt, refusing each value, until 19 Dec 2026 (SHORT_VALUE_LINES: one or two
+// lines are held to 6pt). The table holds the property, not an outcome: each value prints exactly when textFit says it
+// fits, and the box is empty otherwise.
 const printable = (pdfFile: string, table: Record<string, BoxValue>): Record<string, BoxValue> =>
   Object.fromEntries(Object.entries(table).filter(([box, value]) => typeof value !== "string" || fitValue(pdfFile, box, value)?.fits !== false));
 const EXPECTED_20D: Record<string, BoxValue> = printable("docs/sources/forms/scr-20d-may25-en-fil.pdf", { ...CREDITOR((part) => `${part} - creditor`), ...DEBTOR((part) => `${part} - debtor`), ...DEBTOR_REP("Law Society of Ontario number"), ...WRIT_PAGE_2 });

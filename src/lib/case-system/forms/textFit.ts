@@ -26,6 +26,13 @@ export const BOX_GEOMETRY = geometry as unknown as Record<string, Record<string,
 export const MIN_FONT_SIZE = 6;
 /** The smallest size for several lines of the person's own words (the reasons): a page of 6pt prose is not read; past this, the rest goes on attached pages. */
 export const MIN_LINES_FONT_SIZE = 8;
+/**
+ * Up to this many lines a value is a name, a city, a phone number or an address, not a page of prose, and is held to
+ * MIN_FONT_SIZE as a one-line box is. The court's PDFs flag many boxes one or two lines high as multi-line (Form 20D's
+ * party boxes, 11 to 13pt high; Form 20E's court address, 23pt): held to 8pt, every value was refused, "Natarajan"
+ * included (the owner's live test, story T3, 19 Dec 2026).
+ */
+export const SHORT_VALUE_LINES = 2;
 
 const WIDTHS = widths as Record<string, number>;
 /** pdf.js's own constants: line height is 1.35 times the font size; 2pt of room left and right, 1pt above and below. */
@@ -121,7 +128,7 @@ export function fitBox(value: string, [width, height, fixed, multi]: BoxSize): F
   const startLines = Math.max(1, Math.round(tall / (START_SIZE * LINE_FACTOR)));
   for (let count = startLines; ; count++) {
     const size = floor2(tall / count / LINE_FACTOR);
-    if (size < MIN_LINES_FONT_SIZE) return { fits: false, fontSize: size };
+    if (size < (count <= SHORT_VALUE_LINES ? MIN_FONT_SIZE : MIN_LINES_FONT_SIZE)) return { fits: false, fontSize: size };
     let lines = wrapLines(text, size, room);
     if (lines.length > count) continue;
     if (lines.length < count && count > startLines) {
