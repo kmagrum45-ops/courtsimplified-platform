@@ -1479,6 +1479,7 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
     // The rows read from the drafts still run, as FAILs saying why (owner, 18 Dec 2026).
     run.cannot(`T${run.journey.id}-drafts`, "Drafts: what each is made of", "(A2) the drafts are made from the record", why);
     run.cannot(`T${run.journey.id}-drafts`, "Drafts offered: none", "(A3) the drafts for the person's side and step", why);
+    if (run.journey.id === "T1" || run.journey.id === "T2") run.cannot(`T${run.journey.id}-drafts`, "Drafts: the court office and claim number parts", "(A4) the Form 7A draft has its court office part, the Form 10A draft its claim number", why);
     return;
   }
   // Chronology and the affidavit outline wait for the case's timeline (disabled until it loads): every kind is waited for,
@@ -1489,6 +1490,9 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
   // innerText leaves out).
   const fromRecord: string[] = [];
   const contents: string[] = [];
+  // (A4, owner's round of 18 Dec 2026) The Form 7A draft's court office part and the Form 10A draft's claim number part.
+  const formParts: string[] = [];
+  const formsSeen = new Set<string>();
   for (const { title, words, disabled } of titles) {
     if (disabled) { problems.push(`${title}: its start button stayed disabled`); continue; }
     if (!(await list())) { problems.push(`${title}: the drafts page did not come back`); continue; }
@@ -1504,6 +1508,11 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
       if (/\.(pdf|jpe?g|png|heic|docx?)\b/i.test(all)) fromRecord.push(`${title}: a file name ("${all.match(/[^\s]+\.(pdf|jpe?g|png|heic|docx?)\b/i)?.[0]}")`);
       const empty = part.text.split("\n").find((line) => /^[A-Z][^:]{2,40}:\s*$/.test(line.trim()));
       if (empty) fromRecord.push(`${title}: a line with nothing after its label ("${empty.trim()}")`);
+    }
+    for (const [form, heading] of [["Form 7A", "Court office"], ["Form 10A", "Claim number"]] as const) {
+      if (!title.includes(form)) continue;
+      formsSeen.add(form);
+      if (!parts.find((part) => part.heading === heading)?.text.trim()) formParts.push(`${title}: no "${heading}" part, or an empty one`);
     }
     if (/^Chronology$/i.test(title) && storyEventDayOf(run.journey.id)) {
       // (C4) The story's events confirmed on page 2 are in the Chronology, on their day in the court's words (no weekday).
@@ -1550,6 +1559,11 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
   if (run.journey.id === "T2") for (const form of ["List of Proposed Witnesses (Form 13A)", "Defendant’s Claim (Form 10A)"]) if (!has(form)) perStep.push(`T2 is not offered "${form}" (offered: ${offered.join(", ")})`);
   if (run.journey.id === "T1" && has("Form 10A")) perStep.push(`T1, who brings the case, is offered a Defendant's Claim (offered: ${offered.join(", ")})`);
   run.add(shown.step, `Drafts offered: ${offered.join(", ")}`, "(A3) the drafts for the person's side and step: T2's witness list (Form 13A) and own claim (Form 10A)", perStep);
+  if (run.journey.id === "T1" || run.journey.id === "T2") {
+    const wanted = run.journey.id === "T1" ? "Form 7A" : "Form 10A";
+    if (!formsSeen.has(wanted)) formParts.push(`no ${wanted} draft was opened (offered: ${offered.join(", ")})`);
+    run.add(shown.step, "Drafts: the court office and claim number parts", "(A4) the Form 7A draft has its court office part, the Form 10A draft its claim number", formParts);
+  }
 }
 
 /** The stated facts a page may not ask again once the story has given them (the Parties offer of the other party is how the name is taken, so it is not one). */

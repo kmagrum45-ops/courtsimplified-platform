@@ -126,6 +126,7 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: "Drafts: each kind opened", rule: "(D) every draft kind opens" },
   { screen: "Drafts: what each is made of", screenStartsWith: true, rule: "(A2) the drafts are made from the record" },
   { screen: "Drafts offered: ", screenStartsWith: true, rule: "(A3) the drafts for the person's side and step" },
+  { screen: "Drafts: the court office and claim number parts", rule: "(A4) the Form 7A draft has its court office part, the Form 10A draft its claim number", doesNotApply: onlyFor(["T1", "T2"], "the owner's A4 is T1's Form 7A draft and T2's Form 10A draft") },
   { screen: "Same account as story ", screenStartsWith: true, rule: "(k) nothing from another case", doesNotApply: { to: "every story but the second of a two-story run (8b after 8)", why: "only a second case in the same account can carry anything over", when: (story) => !story.facts?.secondInGroup } },
   { screen: "The run", rule: "finished" },
   { screen: "The plan", rule: "(plan) every row is on JOURNEY_ROWS" },

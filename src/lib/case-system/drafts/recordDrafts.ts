@@ -31,6 +31,8 @@ import { ownClaimOf } from "../results/scResults";
 import { practicalFor } from "../../content-library/nextStepPractical";
 import { ownClaimPartyFromStory } from "../parties/ownClaimParty";
 import { offerChoiceOf } from "../caseFile/offerChoice";
+import { courtOfficeOf, heldSmallClaimsOffice } from "../caseFile/courtCity";
+import { claimNumberOf } from "../caseFile/claimNumber";
 import { monthKeyOf } from "../caseFile/storyEvents";
 import { affidavitOutlineDraft, chronologyDraft, newId, orderTimeline, type CaseDraft, type DraftSection, type TimelineEntry } from "./caseDrafts";
 
@@ -78,10 +80,17 @@ function partyLines(ctx: FormContext, list: readonly Party[], index: number, rol
   return [
     `${label}: ${name || (waits(NAME_DETAILS) ? `name: ${FORM_BOX_WHY.storyNotConfirmed}` : `name not given yet. ${ADD_PARTIES}`)}`,
     `Address: ${address || (waits(ADDRESS_DETAILS) ? FORM_BOX_WHY.storyNotConfirmed : `not given yet. ${ADD_PARTIES}`)}`,
+    ...contactLines(party),
+  ].filter(Boolean).join("\n");
+}
+
+/** A party's phone, email and representative lines, each only when held: every party a draft lists (A4, 18 Dec 2026). */
+function contactLines(party: Party): string[] {
+  return [
     party.details.phone ? `Phone: ${party.details.phone}` : "",
     party.details.email ? `Email: ${party.details.email}` : "",
     party.details.repName ? `Representative: ${party.details.repName}` : "",
-  ].filter(Boolean).join("\n");
+  ].filter(Boolean);
 }
 
 /** Every party, each its own entry (rule 2). */
@@ -142,10 +151,23 @@ export type DraftGiven = { timeline: TimelineEntry[]; intake: Record<string, unk
 /** The evidence a draft lists, from the one record: each document by its label, date and exhibit, never its file name. */
 const evidenceListed = (ctx: FormContext, given: DraftGiven): string => evidenceLines(evidenceRecordOf(ctx.file, given.documents)).join("\n");
 
+/**
+ * The court office a Form 7A draft names (A4, owner's round of 18 Dec 2026: "Form 7A draft: add the court office part"): its
+ * name from the one owner (caseFile/courtCity.ts courtOfficeOf), with the address and phone the courts' own location page
+ * gives for it (heldSmallClaimsOffice), as Form 7A's court boxes fill them; not chosen yet, the boxes' own words.
+ */
+function courtOfficeText(ctx: FormContext): string {
+  const name = courtOfficeOf(ctx.file).words;
+  if (!name) return FORM_BOX_WHY.courtOfficeNotChosen;
+  const office = heldSmallClaimsOffice(ctx.file);
+  return [name, office?.address.length ? `Address: ${office.address.join(", ")}` : "", office?.phone ? `Phone: ${office.phone}` : ""].filter(Boolean).join("\n");
+}
+
 /** The Plaintiff's Claim (Form 7A) working draft. */
 export function claimDraftOfRecord(ctx: FormContext, given: DraftGiven): CaseDraft {
   const evidence = evidenceListed(ctx, given);
   return shell("Draft Plaintiff’s Claim (Form 7A)", "starting-document", [
+    section("Court office", courtOfficeText(ctx)),
     section("Parties", partiesText(ctx)),
     section("What you are asking for", wantsText(ctx) || "Not given yet: what you want the court to order."),
     section("Reasons for the claim, in your words", reasonsText(ctx) || "Not given yet: what happened, in your own words."),
@@ -161,7 +183,9 @@ export function claimDraftOfRecord(ctx: FormContext, given: DraftGiven): CaseDra
  */
 function ownClaimPartyLine(ctx: FormContext): string {
   const saved = ownClaimPartyOf(ctx);
-  if (saved) return `${OWN_CLAIM_PARTY_HEADING}: ${partyName(saved)}`;
+  // Their full details as page 1 saved them (A4, owner's round of 18 Dec 2026: "Stoneline's full details (address, phone,
+  // email)"), each line only when held.
+  if (saved) return [`${OWN_CLAIM_PARTY_HEADING}: ${partyName(saved)}`, addressLine(saved) ? `Address: ${addressLine(saved)}` : "", ...contactLines(saved)].filter(Boolean).join("\n");
   const offer = ctx.story ? ownClaimPartyFromStory(ctx.held, ctx.story.sections, ctx.story.signedIn) : null;
   // A name they answered No to on page 1 is not theirs: never listed (offerChoice.ts, the one store of that answer).
   return offer && offerChoiceOf(ctx.story?.sections, offer.offerKey) !== "no" ?`${OWN_CLAIM_PARTY_HEADING}: ${offer.name} ${storyNoteWithoutQuote({ quote: offer.quote })}` : "";
@@ -207,6 +231,8 @@ export function ownClaimDraftOfRecord(ctx: FormContext, given: DraftGiven): Case
   const evidence = evidenceListed(ctx, given);
   const connection = answer("sc-own-claim-connection");
   return shell("Draft Defendant’s Claim (Form 10A)", "own-claim", [
+    // The claim number of the claim against them, from its one owner (A4, owner's round of 18 Dec 2026), as Form 10A's boxes.
+    section("Claim number", claimNumberOf(ctx.file).words || FORM_BOX_WHY.claimNumberNotHeld),
     section("Parties", [`You (making this claim): ${(you && partyName(you)) || `name not given yet. ${ADD_PARTIES}`}`, ownClaimAgainstText(ctx)].join("\n")),
     section("Reasons for your claim, in your words", answer("sc-own-claim-for") || "Not given yet: what happened, where and when."),
     section("How much you are claiming", answer("sc-own-claim-amount") ? formatRecordedAmount(answer("sc-own-claim-amount")) : "Not given yet: the amount of your own claim."),
