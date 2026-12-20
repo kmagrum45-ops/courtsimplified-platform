@@ -83,6 +83,28 @@ export function peopleOf(people: readonly CasePerson[] | undefined, roles: reado
 /** A person's name as typed, or "" while none is. */
 export const personName = (person: CasePerson): string => clean(person.details.fullName);
 
+const joined = (values: readonly (string | undefined)[], between: string): string =>
+  values.map((value) => value?.trim()).filter(Boolean).join(between);
+
+/** A person's title and organisation, "General Contractor, TEST Ridgeback Contracting Ltd.", or "" while neither is given
+ *  (Form 13A's map puts it in the address box: the name with it does not fit the one-line name box). */
+export function personAbout(person: CasePerson): string {
+  return joined([person.details.title, person.details.organisation], ", ");
+}
+
+/** A person's name with their title and organisation, as the Form 13A draft words it:
+ *  "TEST Alan Ferreira (General Contractor, TEST Ridgeback Contracting Ltd.)". One owner, so a person is worded once. */
+export function personTitleLine(person: CasePerson): string {
+  const about = personAbout(person);
+  return `${personName(person)}${about ? ` (${about})` : ""}`;
+}
+
+/** A person's address on one line, "street, city, province postal code", or "" while none is given. */
+export function personAddress(person: CasePerson): string {
+  const { street, city, province, postalCode } = person.details;
+  return joined([street, city, joined([province, postalCode], " ")], ", ");
+}
+
 export const MAX_PARTIES = 40;
 const MAX_DETAIL = 300;
 const MAX_DECLINED = 400;

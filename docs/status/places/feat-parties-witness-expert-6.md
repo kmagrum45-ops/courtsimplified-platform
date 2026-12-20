@@ -35,7 +35,9 @@ Stored (1 new field, in the one parties record):
 
 Worked out (1 owner):
 - `src/lib/case-system/parties/parties.ts`: the `CasePerson` type, `PERSON_ROLES`, `readParties` reading `people`, and
-  `peopleOf(list, roles)` (the people of given roles, in the order entered).
+  `peopleOf(list, roles)` (the people of given roles, in the order entered). How a person is worded is owned here too:
+  `personName`, `personAbout` (title and organisation), `personTitleLine` (name with personAbout) and `personAddress` (one line). The Form 13A draft
+  (`recordDrafts.ts` personLines) and Lane B's 13A map both call them, so a person is worded once (Lane B's request, 20 Dec).
 - `src/lib/case-system/caseFile/caseFile.ts:698` file.parties carries `people` (PartiesHeld), read once there; every page
   reads it from file.parties.
 

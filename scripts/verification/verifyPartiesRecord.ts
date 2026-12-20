@@ -30,7 +30,7 @@
  */
 import assert from "node:assert/strict";
 import { caseFileOf, followAnswer, CASE_FILE_SECTION, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
-import { readParties, detailStatus, detailsToAsk, partyName, peopleOf, personName, storyPartyOffers, storyWithoutPartyDetails, type CasePerson, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
+import { readParties, detailStatus, detailsToAsk, partyName, peopleOf, personAbout, personAddress, personName, personTitleLine, storyPartyOffers, storyWithoutPartyDetails, type CasePerson, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
 import { partiesRecordOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
 import { readFileSync } from "node:fs";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
@@ -164,6 +164,14 @@ check("8. witnesses, experts and contact people (BIG TEST 1, item 6): read back,
   const file = caseFileOf(checkpoint({ ...BRINGING, caseFile: { parties: withPeople } }));
   assert.deepEqual(file.parties.people?.map(personName), ["TEST Martin Okafor", "TEST Alan Ferreira", "Derek Holloway"]);
   assert.deepEqual(peopleOf(file.parties.people, ["witness", "expert"]).map((person) => person.id), ["w1", "e1"], "a contact person is not a witness");
+  // One wording of a person, shared by the Form 13A draft and Lane B's map (forms/maps/form13A.ts).
+  assert.equal(personTitleLine(people[1]), "TEST Alan Ferreira (General Contractor, TEST Ridgeback Contracting Ltd.)");
+  assert.equal(personTitleLine(people[0]), "TEST Martin Okafor", "a person with no title or organisation gained brackets");
+  assert.equal(personAbout(people[1]), "General Contractor, TEST Ridgeback Contracting Ltd.");
+  assert.equal(personAbout(people[0]), "", "a person with no title or organisation was given one");
+  assert.equal(personAddress(people[0]), "50 TEST Maple Crescent, Ottawa, Ontario K2C 3J7");
+  assert.equal(personAddress(people[1]), "", "a person with no address was given one");
+  assert.equal(personAddress({ id: "p", role: "witness", details: { city: " Ottawa ", postalCode: "K1S 3W4" } }), "Ottawa, K1S 3W4", "a partial address is not joined from what is given");
   // The other-party suggestion builds the record by hand: a change made there must keep the people (otherwise a Yes erases them).
   const rebuilt = partiesRecordOf(file, { caseFile: { parties: withPeople } });
   assert.deepEqual(rebuilt.people, people, "partiesRecordOf dropped the people");

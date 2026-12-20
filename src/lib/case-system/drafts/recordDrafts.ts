@@ -15,7 +15,7 @@ import { dayOfSlot, respondsToTheCase, slotText, slotTime, type SlotFact } from 
 import { sideWordsOf } from "../parties/parties";
 import { formatForCourt } from "../dates";
 import { formatRecordedAmount } from "../format/recordedAmount";
-import { partyName, peopleOf, personName, type CasePerson, type Party, type PartyDetail } from "../parties/parties";
+import { partyName, peopleOf, personAddress, personName, personTitleLine, type CasePerson, type Party, type PartyDetail } from "../parties/parties";
 import { addressLine } from "../forms/formContext";
 import { ADDRESS_DETAILS, NAME_DETAILS, partyDetailWaits, type FormContext } from "../forms/formMap";
 import { FORM_BOX_WHY } from "../copy/formBoxCopy";
@@ -196,11 +196,10 @@ const PERSON_DETAILS = "For each person: their name, then their address, phone n
 
 /** A witness's or expert's lines, in the form's order: name (with an expert's organisation and title), address, phone, email. */
 function personLines(person: CasePerson): string {
-  const { organisation, title, street, city, province, postalCode, phone, email } = person.details;
-  const about = [title, organisation].map((value) => value?.trim()).filter(Boolean).join(", ");
-  const address = [street, city, [province, postalCode].map((value) => value?.trim()).filter(Boolean).join(" ")].map((value) => value?.trim()).filter(Boolean).join(", ");
+  const { phone, email } = person.details;
+  const address = personAddress(person);
   return [
-    `${personName(person)}${about ? ` (${about})` : ""}`,
+    personTitleLine(person),
     address ? `Address: ${address}` : "",
     phone?.trim() ? `Phone: ${phone.trim()}` : "",
     email?.trim() ? `Email: ${email.trim()}` : "",
