@@ -31,6 +31,7 @@ import { asLine } from "@/src/lib/case-system/caseFile/asLine";
 import type { CountedDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import OtherPartySuggestion, { OtherPartyAddressLine, useOtherPartyAddressSuggestion, useOtherPartySuggestion } from "@/app/_components/OtherPartySuggestion";
 import TermsExplained from "@/app/_components/TermsExplained";
+import DocumentGivesMore from "@/app/_components/DocumentGivesMore";
 
 /** A rough time the person gave for a day ("July 2026"): kept and shown, the day still to add. */
 const roughTime = (value: unknown) => typeof value === "string" && Boolean(value.trim()) && !isUnsureAnswer(value);
@@ -184,6 +185,8 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
                 ) : (
                   link(<Link data-testid="case-file-change" href={href} className="font-semibold text-[#2f7d67] underline">Change</Link>)
                 )}
+                {/* (D3) A notice's more precise day and time for the conference held, as page 2 offers it (not on paper). */}
+                {!printed && group.includes("conferenceDate") && typeof file.conferenceDate.value === "string" ? <DocumentGivesMore held={file.conferenceDate.value} /> : null}
                 </>}
               </dd>
             </div>

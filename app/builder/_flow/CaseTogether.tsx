@@ -22,6 +22,7 @@ import { useFlowRecord } from "./useFlowRecord";
 import StoryEvents, { useStoryEvents } from "./StoryEvents";
 import { WorkingNote } from "../../_components/Working";
 import ChangeAnswer from "../../_components/ChangeAnswer";
+import DocumentGivesMore from "../../_components/DocumentGivesMore";
 import { factLabel } from "../../../src/lib/case-system/copy/factLabels";
 import FilledForm7A from "../../_components/FilledForm7A";
 import FilledForm from "../../_components/FilledForm";
@@ -234,6 +235,8 @@ export function WhatWeHave({ courtPath }: { courtPath?: string } = {}) {
               : line.kind === "slot" ? <ChangeAnswer fact={line.fact} court="small-claims" current={line.notKnown ? "" : line.value} adding={line.notAnswered} />
               : line.kind === "answer" ? <WordsChange answerId={line.fact} label={line.label} current={line.notKnown ? "" : line.words} testId={line.fact} />
               : <WordsChange answerId={extraAnswerId(line.fact as (typeof STATED_EXTRAS)[number])} label={line.label} current={line.words} testId={line.fact} />}
+            {/* (D3) A notice's more precise day and time for the conference held ("1:30 p.m." for the story's "1:30"). */}
+            {record && group.some((each) => each.kind === "slot" && each.fact === "conferenceDate") && typeof record.conferenceDate.value === "string" ? <DocumentGivesMore held={record.conferenceDate.value} /> : null}
           </div>
         ); })}
         {record ? (() => {

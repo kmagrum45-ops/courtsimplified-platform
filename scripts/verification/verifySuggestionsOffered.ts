@@ -107,6 +107,7 @@ const SUGGESTION_PLACES: { file: string; place: string }[] = [
   { file: "app/_components/CaseUnderstandingCard.tsx", place: "the court the story seems to belong in" },
   { file: "app/builder/_components/TidyWordingReview.tsx", place: "the spelling and wording fixes" },
   { file: "app/builder/_flow/CourtPaperSuggestions.tsx", place: "page 1's claim number (B2, 15 Dec 2026) and settlement conference day and time (G1b, 17 Dec 2026) read from the person's own court papers" },
+  { file: "app/_components/DocumentGivesMore.tsx", place: "page 2's and the case page's conference line: a notice's more precise day and time (D3, 18 Dec 2026)" },
 ];
 for (const { file, place } of SUGGESTION_PLACES) {
   const source = code(read(file));
@@ -195,6 +196,7 @@ const NO_FACT: Record<string, string> = {
   "case-understanding-continue-suggested": "the person still chooses a court to go on, so Not sure settles no fact",
   "own-claim-party-from-story": "the someone else an own claim is against (Part 3.7) is page 1's answers under form10A.ts OWN_CLAIM_PARTY_ID, not a case-file slot; the key keeps the No and Not sure",
   "CourtPaperSuggestions.tsx": "what the person's court papers give is page 1's answer, not a case-file slot: the claim number (B2, 15 Dec 2026; caseFile/claimNumber.ts, sc-claim-number) and the settlement conference day and time (G1b, 17 Dec 2026; caseFile/conferenceNotice.ts, sc-date-settlement-conference); the key keeps the No and Not sure, and each question keeps its own I'm not sure",
+  "DocumentGivesMore.tsx": "a notice's more precise conference day and time (D3, 18 Dec 2026) is offered under page 1's own key (sc-date-settlement-conference:<value>), so one No on any page is kept once; Not sure must never settle conferenceDate, which the case already holds",
 };
 const offers = screens.filter((file) => file.endsWith(".tsx")).flatMap((file) => [...code(read(file)).matchAll(/<UseSuggestion\b([\s\S]*?)\/>/g)].map((match) => ({ file, props: match[1], id: /testId=\{?[`"]([^`"$]+)/.exec(match[1])?.[1] ?? path.basename(file) })));
 const declaredFor = (list: Record<string, string>, offer: { file: string; id: string }) => Object.keys(list).some((declared) => offer.id.startsWith(declared) || path.basename(offer.file) === declared);

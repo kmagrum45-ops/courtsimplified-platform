@@ -15,6 +15,9 @@
  *     (factsOfQuestion.ts: conferenceDate), through the one component (CourtPaperSuggestions) and the one
  *     control, and Yes saves through the page's own save; the route's conference-date view reads with conferenceDayIn from
  *     the person's own rows only.
+ *  4. D3 (round of 18 Dec 2026): morePreciseOffer offers a notice's day and time only when it adds to the time held for the
+ *     same day ("1:30 p.m." for "1:30", or a time for a day alone), never another day or time; DocumentGivesMore offers it
+ *     on page 2 and the case page under page 1's own key, and Yes saves through the one write path.
  *
  * Failure it exists to catch: an offer that saves words the case file then reads as another day or no time, a received or
  * issued date offered as the conference, or an offer made from someone else's documents or outside the one control.
@@ -22,7 +25,7 @@
  * Run: npm run test:conference-notice-offer
  */
 import { readFileSync } from "node:fs";
-import { answerHolds, conferenceDayIn, SETTLEMENT_CONFERENCE_QUESTION } from "../../src/lib/case-system/caseFile/conferenceNotice";
+import { answerHolds, conferenceDayIn, morePreciseOffer, SETTLEMENT_CONFERENCE_QUESTION } from "../../src/lib/case-system/caseFile/conferenceNotice";
 import { factsOfQuestion } from "../../src/lib/case-system/caseFile/factsOfQuestion";
 import { findDates, timeBesideDay } from "../../src/lib/case-system/dates";
 
@@ -66,6 +69,27 @@ check("the component offers through the one control (UseSuggestion) with its key
 const route = readFileSync("app/api/workspace/organisation/route.ts", "utf8");
 const block = route.slice(route.indexOf('if (view === "claim-number" || view === "conference-date")'));
 check("the route's conference-date view reads with conferenceDayIn, from the person's own rows only", block.length > 0 && /view === "conference-date" \? conferenceDayIn : claimNumberIn/.test(block) && /\.from\("workspace_document_text"\)[\s\S]{0,120}\.eq\("user_id", user\.id\)/.test(block.slice(0, 2000)));
+
+// 4. D3, owner's round of 18 Dec 2026: "When a document gives a more precise value for a fact the case already holds (C7
+// "1:30 p.m." vs the story's "1:30"), offer it where that fact is shown (Your case, together and the case page) with Yes /
+// No, saved once."
+const c7 = conferenceDayIn("Notice of Settlement Conference London Small Claims Court. Claim No. TEST-SC-26-0822. A settlement conference will be held on Tuesday, February 9, 2027, at 1:30 p.m. Received by the defendant on December 8, 2026.");
+check("C7: the notice gives February 9, 2027 at 1:30 p.m.", c7.length === 1 && c7[0].time === "1:30 p.m.", JSON.stringify(c7));
+check("the story's \"February 9 2027 at 1:30\" held: the notice's 1:30 p.m. is more precise", morePreciseOffer("February 9 2027 at 1:30", c7)?.time === "1:30 p.m.");
+check("the day held with no time: the notice's time is more precise", morePreciseOffer("February 9, 2027", c7)?.day === "2027-02-09");
+check("the same day and time held (any words): nothing more precise", morePreciseOffer("Tuesday, February 9, 2027 at 1:30 p.m.", c7) === null);
+check("another time held (10:00 a.m.): not more precise, a different value", morePreciseOffer("February 9, 2027 at 10:00 a.m.", c7) === null);
+check("another day held: not more precise", morePreciseOffer("March 3, 2027 at 1:30", c7) === null);
+check("\"1:30\" held and the notice says 11:30 a.m.: not more precise", morePreciseOffer("February 9, 2027 at 1:30", [{ day: "2027-02-09", time: "11:30 a.m." }]) === null);
+check("nothing held: nothing offered here (page 1 asks)", morePreciseOffer("", c7) === null);
+const gives = readFileSync("app/_components/DocumentGivesMore.tsx", "utf8");
+check("the one control offers it under page 1's own key, so one No anywhere is never asked again", /<UseSuggestion\b[\s\S]*?offer=\{\{ key: `\$\{SETTLEMENT_CONFERENCE_QUESTION\}:\$\{offer\.value\}`, fact: null \}\}/.test(gives));
+check("Yes saves the conference through the one write path: writeChange in the intake, POST /api/cases/facts on a case page", /writeChange\(recovery, "conferenceDate", \{ state: "answered", value: offer\.value \}\)/.test(gives) && /fetch\("\/api\/cases\/facts"[\s\S]{0,200}fact: "conferenceDate", state: "answered", value: offer\.value/.test(gives));
+check("it reads the notices as page 1 does (view=conference-date) and offers only morePreciseOffer's", /view=conference-date/.test(gives) && /morePreciseOffer\(held,/.test(gives));
+const together = readFileSync("app/builder/_flow/CaseTogether.tsx", "utf8");
+const casePanel = readFileSync("app/cases/_components/CaseFilePanel.tsx", "utf8");
+check("page 2 offers it on the conference line", /each\.fact === "conferenceDate"\) && typeof record\.conferenceDate\.value === "string" \? <DocumentGivesMore held=\{record\.conferenceDate\.value\} \/>/.test(together));
+check("the case page offers it on the conference line, never on paper", /!printed && group\.includes\("conferenceDate"\) && typeof file\.conferenceDate\.value === "string" \? <DocumentGivesMore held=\{file\.conferenceDate\.value\} \/>/.test(casePanel));
 
 if (failures) {
   console.log(`\n${failures} check(s) failed.`);
