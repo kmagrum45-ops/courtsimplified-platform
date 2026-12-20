@@ -484,13 +484,14 @@ on Yes, shown." The story is written for this check (not the owner's words): the
 The contractor gave his own estimate before the work and billed more than it, so page 1 asks the approved question once
 and the script answers Yes (its answers.yesNo: the estimate is never a stated fact, as only the person's own Yes
 counts and a stated fact is never asked); page 2 then shows "The contractor says more money is owed than the
-estimate". Its key is in docs/acceptance/answer-key.json.
+estimate", the point of the kind its kind answer names ("A contractor did poor or unfinished work", the kind the key's point
+belongs to). Its key is in docs/acceptance/answer-key.json.
 
 ```json
 { "id": "Q1", "name": "deck billed over the estimate", "city": "Kingston", "start": "nothing-filed",
   "story": "In May 2026 I hired Ray Dunn of Dunn Decks to rebuild the deck behind my house in Kingston. Before he started he gave me a written estimate of $5,000 for the whole job. He finished on June 20, 2026 and billed me $6,200, saying the extra $1,200 was for more lumber. He never told me before that it would cost more than his estimate and I never agreed to pay more. I paid the whole $6,200 on June 22 because he would not leave until I did. Two of the new boards are already split. I want back the $1,200 above his estimate and $800 to replace the split boards, $2,000 in total.",
   "stated": {"amount": "\\$?2,000", "otherParty": "Ray Dunn"},
-  "answers": {"yesNo": {"estimateExceeded": "Yes"}},
+  "answers": {"kind": "A contractor did poor or unfinished work", "yesNo": {"estimateExceeded": "Yes"}},
   "neverShown": ["You're being sued", "Defendant (you)"] }
 ```
 
