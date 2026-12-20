@@ -51,7 +51,7 @@ import { DOCUMENT_DATE_END_LABEL } from "../../../src/lib/case-workspace/documen
 import { COMMUNICATION_ADD_WORDS, COMMUNICATION_LOG_NAME, COMMUNICATION_METHODS, MAX_COMMUNICATION_PARTY, MAX_COMMUNICATION_SUMMARY } from "../../../src/lib/case-workspace/communicationLog";
 import { todayInOntario, type DatePrecision, formatForPerson } from "../../../src/lib/case-system/dates";
 import { EXHIBIT_NUMBERING_WORDS, exhibitLabel, placeDocumentAt, renumberWarning } from "../../../src/lib/case-workspace/exhibitNumbering";
-import { DETAIL_EDIT_WORDS, SUGGESTION_WORDS } from "../../../src/lib/case-workspace/documentSuggestions";
+import { DETAIL_EDIT_WORDS, SUGGESTION_WORDS, suggestedNotes } from "../../../src/lib/case-workspace/documentSuggestions";
 import { amountNumber } from "../../../src/lib/case-system/format/dollarFigures";
 import { formatRecordedAmount } from "../../../src/lib/case-system/format/recordedAmount";
 import { COURT_DECISION_TYPE, type DecisionDetails } from "../../../src/lib/case-workspace/courtDecision";
@@ -124,6 +124,8 @@ type DocumentSuggestionView = {
   amount: { value: number; words: string } | null;
   amountsSeen: string[];
   description: string | null;
+  time: string | null;
+  proofOfService: string | null;
 };
 
 type TimelineItem = {
@@ -213,7 +215,7 @@ const EXHIBIT_BOOK_BLOCK = "exhibit-book";
  *  chosen offer nothing to save; once the person picks one, Confirm saves it (the panel's chosenAmount; G1). Every other detail the panel shows is already the person's own (G3: "After saving, 'Confirm'
  *  disappears"). */
 function hasSuggestion(suggestion: DocumentSuggestionView | null | undefined): boolean {
-  return Boolean(suggestion && (suggestion.type || suggestion.date || suggestion.people.length || suggestion.amount || suggestion.description));
+  return Boolean(suggestion && (suggestion.type || suggestion.date || suggestion.people.length || suggestion.amount || suggestion.description || suggestion.time || suggestion.proofOfService));
 }
 
 // ---------------------------------------------------------------------------
@@ -776,6 +778,8 @@ function SuggestionBox({ suggestion, chosenAmount, onChooseAmount }: { suggestio
           </li>
         ) : null}
         {suggestion.description ? <li data-testid="suggested-description"><span className="font-semibold">{SUGGESTION_WORDS.description}:</span> {suggestion.description}</li> : null}
+        {suggestion.time ? <li data-testid="suggested-time"><span className="font-semibold">{SUGGESTION_WORDS.time}:</span> {suggestion.time}</li> : null}
+        {suggestion.proofOfService ? <li data-testid="suggested-proof-of-service"><span className="font-semibold">{SUGGESTION_WORDS.proofOfService}:</span> {SUGGESTION_WORDS.proofOfServiceSaid}{said(suggestion.proofOfService)}</li> : null}
       </ul>
       <p className="mt-2 text-xs text-[#4c615b]">{SUGGESTION_WORDS.confirmHint}</p>
     </div>
@@ -894,7 +898,7 @@ function DetailPanel({
     setDraftPeople((document?.parties?.length ? document.parties : suggested?.people ?? []).join(", "));
     // Written as every amount is shown ("$9,800", round of 15 Dec 2026, G2); amountNumber reads it back to the same number.
     setDraftAmount(document?.amount ? formatRecordedAmount(document.amount) : suggested?.amount ? formatRecordedAmount(String(suggested.amount.value)) : "");
-    setDraftNotes(document?.notes ?? suggested?.description ?? "");
+    setDraftNotes(document?.notes ?? suggestedNotes(suggested) ?? "");
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the arrays are compared by their keys, not by identity
   }, [document?.id, document?.date, document?.dateRangeEnd, document?.type, document?.label, partiesKey, document?.amount, document?.notes, suggestionKey, editing]);
 
@@ -1188,7 +1192,7 @@ function DetailPanel({
                 ...(document.parties.length === 0 && suggested?.people.length ? { parties: suggested.people } : {}),
                 ...(document.amount === null && suggested?.amount ? { amount: suggested.amount.value } : {}),
                 ...(document.amount === null && !suggested?.amount && chosenAmount && amountNumber(chosenAmount) !== null ? { amount: amountNumber(chosenAmount) } : {}),
-                ...(!document.notes && suggested?.description ? { notes: suggested.description } : {}),
+                ...(!document.notes && suggestedNotes(suggested) ? { notes: suggestedNotes(suggested) } : {}),
               });
             }}
             className="rounded-full bg-[#2FB8AC] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#259E94] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2FB8AC]"
