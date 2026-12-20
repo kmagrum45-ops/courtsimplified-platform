@@ -17,7 +17,7 @@ Courts: every court (documents are the same for all three).
 
 Stored (2):
 - `supabase/migrations/20261219220000_document_dated_items.sql:1` new table `workspace_document_items` (date, precision,
-  amount, label; tied to its document, case and owner by one foreign key; RLS own rows; anon revoked). The first item
+  amount, label; tied to its document, case and owner by one foreign key; the owner reads their own rows and only server routes write, as every workspace table (close_rls_gaps F4); anon revoked). The first item
   stays in `workspace_documents.user_date` / `amount`, unchanged.
 - `supabase/migrations/20261219220000_document_dated_items.sql:46` one UNIQUE constraint on `workspace_documents`
   (`id`, `case_id`, `user_id`) so the foreign key can name all three. No row is changed or backfilled.

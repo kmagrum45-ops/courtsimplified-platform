@@ -114,24 +114,21 @@ CREATE INDEX IF NOT EXISTS "workspace_document_items_case_date_idx"
 COMMENT ON TABLE "public"."workspace_document_items" IS
     'Dated items in a document after its first (round of 18 Dec 2026, D1): a date, an amount or both, with the person''s own label.';
 
--- 3. RLS: own rows only, four policies, as every workspace table ------------------------------------------------
+-- 3. RLS: the owner reads their own rows; only server routes write, as every workspace table -------------------
+--
+-- 20261002090000_close_rls_gaps.sql (F4) took direct write away from signed-in users on the four workspace tables:
+-- every write goes through a server route with the service role, and a signed-in user keeps SELECT on their own
+-- rows. This table follows the same rule (scripts/verification/rls/rlsManifest.mjs, clientWrites: false). The
+-- default privileges in `public` still give a new table INSERT, UPDATE and DELETE for `authenticated`, so they are
+-- revoked here by name.
 
 ALTER TABLE "public"."workspace_document_items" ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "workspace_document_items_select_own" ON "public"."workspace_document_items";
 CREATE POLICY "workspace_document_items_select_own" ON "public"."workspace_document_items"
     FOR SELECT TO "authenticated" USING (("user_id" = "auth"."uid"()));
-DROP POLICY IF EXISTS "workspace_document_items_insert_own" ON "public"."workspace_document_items";
-CREATE POLICY "workspace_document_items_insert_own" ON "public"."workspace_document_items"
-    FOR INSERT TO "authenticated" WITH CHECK (("user_id" = "auth"."uid"()));
-DROP POLICY IF EXISTS "workspace_document_items_update_own" ON "public"."workspace_document_items";
-CREATE POLICY "workspace_document_items_update_own" ON "public"."workspace_document_items"
-    FOR UPDATE TO "authenticated" USING (("user_id" = "auth"."uid"()))
-    WITH CHECK (("user_id" = "auth"."uid"()));
-DROP POLICY IF EXISTS "workspace_document_items_delete_own" ON "public"."workspace_document_items";
-CREATE POLICY "workspace_document_items_delete_own" ON "public"."workspace_document_items"
-    FOR DELETE TO "authenticated" USING (("user_id" = "auth"."uid"()));
 
 REVOKE ALL ON TABLE "public"."workspace_document_items" FROM "anon";
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "public"."workspace_document_items" TO "authenticated";
+REVOKE ALL ON TABLE "public"."workspace_document_items" FROM "authenticated";
+GRANT SELECT ON TABLE "public"."workspace_document_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."workspace_document_items" TO "service_role";

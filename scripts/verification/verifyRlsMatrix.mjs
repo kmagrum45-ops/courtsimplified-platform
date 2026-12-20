@@ -253,6 +253,8 @@ const tableOverrides = {
     sha256: lit("0".repeat(64)),
   }),
   workspace_timeline_events: () => ({ source: lit("user") }),
+  // Its case is its document's case (one key binds document, case and owner), and a row holds a date or an amount.
+  workspace_document_items: (_k, ctx) => ({ case_id: lit(ctx.caseId), amount: "1" }),
   workspace_communications: () => ({ direction: lit("sent"), method: lit("email") }),
   court_forms: () => ({ category: lit("family"), province: lit("ontario") }),
   ai_call_log: () => ({ call_type: lit("safety-pass"), validation_result: lit("valid") }),
