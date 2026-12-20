@@ -18,6 +18,7 @@ import { otherPartyFromStory, otherPartyNameFromStory } from "../../../../app/bu
 import { kindShownName } from "./kindShown";
 import { claimKindOf, marriedWhereIn, SLOT_FACTS, type CaseFile, type SlotFact, type StoryPending } from "./caseFile";
 import { factStatus } from "./factStatus";
+import { contextOfFile, wantsFactOf } from "./factRegistry";
 import { extraAnswerId, STATED_EXTRAS } from "../flow/storyStated";
 import { sameSentence } from "../flow/oncePerScreen";
 import { extraHeld, extraLabelOf, extraSourceOf, flowAnswerLines } from "./flowAnswers";
@@ -230,5 +231,8 @@ export function ownPartyLines(file: CaseFile, { nameAlways = false, waiting = []
  */
 export function listedSlotFacts(file: CaseFile, toldInStory: ReadonlySet<string>, shown: (fact: SlotFact) => boolean, sameDay: boolean): SlotFact[] {
   const status = (fact: SlotFact) => factStatus(file, fact);
-  return SLOT_FACTS.filter((fact) => fact !== "story" && status(fact) !== "ask" && shown(fact) && !(fact === "courtDate" && sameDay) && !(status(fact) === "settled" && toldInStory.has(fact)));
+  // What the person wants is one line: the fact that is theirs (factRegistry.ts wantsFactOf, A5), never both.
+  const wantsFact = wantsFactOf(contextOfFile(file));
+  const otherWants = (fact: SlotFact) => (fact === "wants" || fact === "outcome") && fact !== wantsFact;
+  return SLOT_FACTS.filter((fact) => fact !== "story" && !otherWants(fact) && status(fact) !== "ask" && shown(fact) && !(fact === "courtDate" && sameDay) && !(status(fact) === "settled" && toldInStory.has(fact)));
 }

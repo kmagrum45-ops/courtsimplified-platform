@@ -51,7 +51,7 @@ import { aiSideOf, retrievalSideOf, sideWordOf, type Side } from "../caseFile/si
 import { ALL_STAGES, findStage, isSpecialStage, pathwayOf, type StagePathway } from "../stage-map/stageMap";
 import { CLAIM_TYPES } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
-import { readFactsCatalogue } from "../caseFile/readingStated";
+import { quoteInStory, readFactsCatalogue, sharesWordWith } from "../caseFile/readingStated";
 import { adviceCatalogue, isAdviceId, MAX_ADVICE } from "../results/lawAdvice";
 import { todayInOntario } from "../dates";
 import { factLinesForAi, savedCaseContextForAi } from "../caseFile/aiContext/savedCase";
@@ -217,7 +217,7 @@ Think it through carefully before you write. Read past typos and shorthand ("sue
 Return JSON:
 {
  "acknowledgementPhrase": string,
- "summary": string,
+ "summary": [{"sentence": string, "quote": string}],
  "facts": [{"label": string, "value": string}],
  "matters": [{"title": string, "court": "small-claims"|"civil"|"family"|"tribunal"|"outside-ontario"|"unclear", "forum": string}],
  "side": "starting"|"responding"|"unclear",
@@ -237,7 +237,7 @@ Return JSON:
 
 acknowledgementPhrase: the site will say to the person "${ACKNOWLEDGEMENT_WITH_PHRASE("___")}" Fill the blank with 2 to 6 words copied exactly, word for word, from their story, naming the work or money the person themselves wants paid, returned or done (never money already paid and not in dispute: a contractor owed the balance is not "dealing with a deposit" the client paid) (a renovation, repairs, construction, an installation, a deposit, rent, a loan, an invoice, a bill, a payment, a refund, tuition), starting with "my", "our", "the", "a" or "an", ending on that word (for example "my kitchen renovation", "the roof repairs", "the car repair", "my security deposit", "the loan"). Never a person, a name, an event (a flood, damage, an accident), an animal, a job, a number, a date or an amount, never what anyone did or felt, never a word about law, courts, claims or fault. Write "" when the story names no such thing (for example most family stories).
 
-summary: two to four plain sentences restating what the person told you, in the second person ("You lent...", "You were served..."). Only their facts. No law, no rules, no advice, no opinion on their case.
+summary: two to four plain sentences restating what the person told you, in the second person ("You lent...", "You were served..."), each with "quote": the words of their story that say it, copied exactly, word for word (at least three words). A sentence says only what its quote says: never put what one thing said (an ad, a letter, a text) in the mouth of another. Name each person and business by the name the story gives them (a bracketed label such as [the other party] is a name: copy it as written), never "the other party" when the story names them. Only their facts. No law, no rules, no advice, no opinion on their case.
 
 facts: up to ${MAX_FACTS} short label/value pairs of facts they gave or that follow plainly from what they said (who the other party is, by role; dates; amounts; what has been filed or served; where they are). Write "Not given" for an important fact they did not give. No law.
 
@@ -334,7 +334,35 @@ export type ParsedUnderstanding = {
   points: { text: string; cites: string[] }[];
   /** The model's acknowledgement phrase, not yet checked against the story (understandCase does that: acknowledgement.ts). */
   acknowledgementPhraseDraft?: string;
+  /**
+   * The summary's sentences, each with the story's words the model gave for it, not yet checked against the story
+   * (understandCase does that: groundedSummary). Absent when the reply's summary was one string, with no quotes.
+   */
+  summaryLines?: SummaryLine[];
 };
+
+export type SummaryLine = { sentence: string; quote: string };
+
+/** The reply's summary sentences with their quotes, each through the law screen; null when it is not a list. */
+function summaryLinesOf(value: unknown): SummaryLine[] | null {
+  if (!Array.isArray(value)) return null;
+  return value.flatMap((entry) => {
+    const { sentence, quote } = (entry ?? {}) as Record<string, unknown>;
+    const said = withoutLaw(str(sentence, 400));
+    return said ? [{ sentence: said, quote: str(quote, 600) }] : [];
+  }).slice(0, 6);
+}
+
+/**
+ * "Here is what we understood", held to the story (site owner, round of 18 Dec 2026, A6: "every sentence must be backed
+ * by the story's own words ... Same grounding check as the facts; a sentence that fails is dropped"; T1's reading said the
+ * texts called the transmission fine). A sentence is kept when its quote is the story's own words and it shares a word or
+ * a figure with that quote (readingStated.ts quoteInStory and sharesWordWith, the facts' and the events' check). A reply
+ * whose summary has no quotes keeps no sentence.
+ */
+export function groundedSummary(lines: readonly SummaryLine[] | undefined, story: string): string {
+  return (lines ?? []).filter((line) => quoteInStory(line.quote, story) && sharesWordWith(line.sentence, line.quote)).map((line) => line.sentence).join(" ");
+}
 
 /** The model's questions, dropped: none reaches a screen (site owner, 19 Nov 2026). Kept as a call so the reason is in one place. */
 function modelQuestionsNeverShown(_questions: UnderstoodQuestion[]): UnderstoodQuestion[] {
@@ -351,7 +379,10 @@ export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
   if (!parsed || typeof parsed !== "object") return null;
   const record = parsed as Record<string, unknown>;
 
-  const summary = withoutLaw(str(record.summary, 1200));
+  // The sentences with their quotes (A6), shown only once grounded in understandCase; the whole for now, so a reading is
+  // still a reading here. An older reply's one string is read as before (the parser's own callers and suites).
+  const summaryLines = summaryLinesOf(record.summary);
+  const summary = summaryLines ? summaryLines.map((line) => line.sentence).join(" ") : withoutLaw(str(record.summary, 1200));
   const facts = (Array.isArray(record.facts) ? record.facts : [])
     .map((item) => {
       const value = (item ?? {}) as Record<string, unknown>;
@@ -410,6 +441,7 @@ export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
   const acknowledgementPhraseDraft = str(record.acknowledgementPhrase, 120);
   return {
     ...(acknowledgementPhraseDraft ? { acknowledgementPhraseDraft } : {}),
+    ...(summaryLines ? { summaryLines } : {}),
     understanding: {
       summary,
       facts,
@@ -764,7 +796,9 @@ export async function understandCase(input: UnderstandInput, deps: UnderstandDep
     // (acknowledgement.ts; site owner, 9 and 10 Dec 2026). The story only, never the answers: page 1 checks it again
     // against the story, and the two checks must agree (review of #722, finding 3).
     const acknowledgement = acknowledgementOf(parsed.acknowledgementPhraseDraft, input.story);
-    const understanding = { ...situated, acknowledgement, questions: tribunal && !tribunal.ended ? [] : homeQuestionsFor(input.chosenCourt ?? situated.mainCourt, situated.side), tribunal };
+    // Each sentence held to what the model read (the story and the person's answers), as its facts are (A6).
+    const summary = groundedSummary(parsed.summaryLines, story);
+    const understanding = { ...situated, summary, acknowledgement, questions: tribunal && !tribunal.ended ? [] : homeQuestionsFor(input.chosenCourt ?? situated.mainCourt, situated.side), tribunal };
     if (deps.intakeOnly) return { status: "understood", understanding: { ...understanding, stage: "", step: null }, answer: NO_CHECKED_ANSWER, drafted: [] };
 
     // The reasoning step's points become the draft the checker works on. The

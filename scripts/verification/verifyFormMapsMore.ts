@@ -84,7 +84,7 @@
  *      requesting party is the person and its responding party the other side, whichever side they are on; nothing in
  *      Form 15's affidavit is filled.
  *   22. every party detail a form box says to add in The parties is asked on the Parties step (B5, 15 Dec 2026).
- *   23. the "Needs review" note comes from the form map (`needsReview`) and is drawn by the fill button and the filled form
+ *   23. the "Needs review" note comes from the form map (`needsReview`; Form 10A's removed by the owner's C1) and is drawn by the fill button and the filled form
  *      only (B7, 15 Dec 2026).
  *   24. "Also known as" (the owner's live test, story T3, 19 Dec 2026: 20R filled the defendant's, 7A left it blank): with
  *      the plaintiff's and the defendant's other names held, every form with its own "Also known as" boxes fills them,
@@ -1453,7 +1453,8 @@ async function main() {
   // 23. Round of 15 Dec 2026, B7: Form 10A's "Needs review" note showed on page 2 and not on the Overview. The form map says
   // it (`needsReview`); the two components that offer or show a form draw it through FormNeedsReview; no other file does.
   await check("23. the \"Needs review\" note comes from the form map and is drawn by the fill button and the filled form only", () => {
-    assert.deepEqual(FORM_MAPS.filter((map) => map.needsReview).map((map) => map.id), [FORM_10A.id], "the forms whose filling is not reviewed (today 10A, #569)");
+    // Form 10A's was removed by the owner's C1 (round of 18 Dec 2026), once its labels were clean.
+    assert.ok(!FORM_MAPS.some((map) => map.needsReview && map.id === FORM_10A.id), "Form 10A still carries the note the owner removed (C1)");
     const source = (file: string) => readFileSync(file, "utf8");
     assert.match(source("app/_components/FilledForm.tsx"), /\{reviewNote \? <FormNeedsReview map=\{map\} \/> : null\}/, "the filled form draws the note");
     assert.match(source("app/_components/FillFromCase.tsx"), /<FormNeedsReview map=\{map\} \/>/, "the fill button (Overview, Forms tab, own claim card) draws the note");

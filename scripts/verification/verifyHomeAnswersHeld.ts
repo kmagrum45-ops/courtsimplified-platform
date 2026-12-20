@@ -13,8 +13,8 @@
  *
  * What it asserts, with no browser, model or database:
  *   1. the home page drops a question about what has happened in the case once the start screen holds the answer;
- *   2. an answer to the home page's question about a claim of the person's own is the person's outcome: neither the
- *      chat's outcome question nor its counterclaim question is asked or offered again;
+ *   2. an answer to the home page's question about a claim of the person's own holds that claim (its question is not
+ *      asked or offered again) and never what they want, which is still asked (A5, round of 18 Dec 2026);
  *   3. an answer to the home page's safety question is held as safety: the Family chat's "anything urgent" question
  *      no longer asks about a safety worry (it still asks the rest);
  *   4. an answer to the home page's question about who the other side is, in the words the model uses for it
@@ -23,6 +23,10 @@
  *   6. Family: the chat's urgent question, which asks about a safety worry, holds safety when it is answered or
  *      skipped, so the review's safety box is not asked again; Civil's urgent question (no safety in it) holds none,
  *      and a safety answer of its own is kept.
+ *   7. (A5, site owner, 20 Dec 2026: what the person being sued wants "comes only from their answer") the fact lines list
+ *      one "what you want": `outcome` for the person being sued in Small Claims, `wants` for anyone else, even when both
+ *      are held (batch live runs 50635676312 and 50635679774: T2 showed "What you want" from the story beside "Outcome
+ *      you want" on page 2, the case page, the Forms page and the Case file).
  *
  * WHAT FAILURE THIS CATCHES: a home-page answer the case file does not know, so a later screen asks it again.
  *
@@ -36,6 +40,8 @@ import { askedWhatHappenedSoFar, understandCase } from "../../src/lib/case-syste
 import { homeQuestionsFor } from "../../src/lib/case-system/caseFile/factQuestions";
 import { familyGuidedFields } from "../../app/builder/_components/guidedFields";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
+import { listedSlotFacts } from "../../src/lib/case-system/caseFile/storyLines";
+import { contextOfFile, wantsFactOf } from "../../src/lib/case-system/caseFile/factRegistry";
 
 type Fields = { guidedQuestion?: (field: { key: string; question?: string }, file: ReturnType<typeof caseFileOf>) => string };
 
@@ -66,11 +72,14 @@ async function main() {
     ["Do you believe the contractor owes you money?", "No. I am not seeking money from the contractor."],
     ["Are you planning to bring a counterclaim?", "No."],
   ] as const) {
-    await check(`2. "${question}": the outcome is held; neither the outcome nor the counterclaim question is asked again`, () => {
+    await check(`2. "${question}": a claim of their own is held, its question is not asked again, and what they want still is`, () => {
       const file = caseFileOf(checkpoint("small-claims", { ...SERVED, ...home(question, answer) }));
       // Whether they claim money back: the yes/no fact defendantsClaim, asked with the outcome (decision 1, 18 Nov 2026).
       assert.equal(factOfAskedText(question, { responding: true }), "defendantsClaim", "the word reader does not know this question");
-      for (const id of ["sc-defendant-outcome", "sc-defendant-counterclaim"]) assert.ok(!["ask", "offer"].includes(questionStatus(file, id)), `${id} may still be asked: ${questionStatus(file, id)}`);
+      assert.ok(!["ask", "offer"].includes(questionStatus(file, "sc-defendant-counterclaim")), `sc-defendant-counterclaim may still be asked: ${questionStatus(file, "sc-defendant-counterclaim")}`);
+      // What they want is its own question (A5, round of 18 Dec 2026): an answer about a claim of their own never fills it.
+      assert.notEqual(file.outcome.state, "answered", `what they want was filled from "${answer}"`);
+      assert.equal(questionStatus(file, "sc-defendant-outcome"), "ask", "what they want is not asked");
     });
   }
 
@@ -127,6 +136,19 @@ async function main() {
     const file = caseFileOf(checkpoint("family", { ...home("Are there any immediate safety concerns for you or your child?", "No safety concerns."), family: { urgent: "A hearing on Friday." } }));
     assert.equal(file.safety.value, "No safety concerns.", `safety replaced: ${JSON.stringify(file.safety)}`);
   });
+
+  for (const side of ["responding", "bringing"] as const) {
+    await check(`7. ${side}: the fact lines list one "what you want", the one that is theirs, with both held`, () => {
+      const file = caseFileOf(checkpoint("small-claims", SERVED));
+      file.side = { ...file.side, state: "answered", value: side, confirmed: true } as typeof file.side;
+      file.wants = { ...file.wants, state: "answered", value: "To avoid paying the claim.", confirmed: true } as typeof file.wants;
+      file.outcome = { ...file.outcome, state: "answered", value: "The claim dismissed.", confirmed: true } as typeof file.outcome;
+      const theirs = side === "responding" ? "outcome" : "wants";
+      assert.equal(wantsFactOf(contextOfFile(file)), theirs, "wantsFactOf names the other fact");
+      const listed = listedSlotFacts(file, new Set<string>(), () => true, false).filter((fact) => fact === "wants" || fact === "outcome");
+      assert.deepEqual(listed, [theirs], `listed: ${listed.join(", ")}`);
+    });
+  }
 
   if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
   console.log("\nAll checks passed");
