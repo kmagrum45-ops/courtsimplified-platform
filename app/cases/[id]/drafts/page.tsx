@@ -133,6 +133,9 @@ export default function CaseDraftsSection() {
           title,
           detail: same ? [description, `${COMMUNICATION_LOG_NAME}: ${same.headline}`].filter(Boolean).join(" — ") : description,
           source: "timeline",
+          // The story's own sentence a confirmed event was read from, in the person's own (first-person) words: the
+          // affidavit outline's statement (A2, owner's round of 18 Dec 2026; caseDrafts.ts affidavitStatement).
+          said: typeof event.narrative_basis === "string" && event.narrative_basis.trim() ? event.narrative_basis : null,
         });
       }
       // The documents reach the drafts only through the one evidence record (recordDrafts.ts draftEntries; round of 15 Dec
