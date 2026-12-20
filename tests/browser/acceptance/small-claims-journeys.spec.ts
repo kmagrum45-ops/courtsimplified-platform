@@ -720,8 +720,11 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
     const sentenceOf = (fact: string) => { const words = new RegExp(journey.stated[fact], "i"); return journey.story.split(/(?<=[.!?])\s+/).find((sentence) => words.test(sentence)); };
     const answered = new Map<string, string>();
     const give = (field: string, text: string) => { answered.set(field, text); run.answers.push({ kind: "answer", surface: "flow-question", id: field, screen: "/", text: text === NOT_SURE ? "unsure" : text, at: Date.now() * 1000 }); };
+    // (A5, round of 18 Dec 2026) Every question page 1 asks about what the person wants, by the facts it asks.
+    const wantAsked = new Map<string, string[]>();
     for (let round = 0; round < 4; round += 1) {
       const fields = await open();
+      for (const item of fields) if (item.facts.some((fact) => fact === "wants" || fact === "outcome")) wantAsked.set(item.field, item.facts);
       const again = fields.filter((item) => answered.has(item.field));
       if (again.length) run.add(`T${journey.id}-q${round}`, "Page 1: questions", "(v) not asked again", again.map((item) => `asked again after "${answered.get(item.field)}": "${item.text.split("\n")[0].slice(0, 100)}"`));
       if (!fields.length) break;
@@ -834,6 +837,16 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
     }
     // (v) is a row even when no question came back (owner, 18 Dec 2026: a row is never left out because nothing failed).
     if (!run.rows.some((row) => row.rule.startsWith("(v) not asked again"))) run.add(`T${journey.id}-q`, "Page 1: questions", "(v) not asked again", []);
+    // (A5, round of 18 Dec 2026: "What you want: asked once on page 1 when the story doesn't say, for both sides") T2's story
+    // says nothing of what the person being sued wants: page 1 asks it once, as theirs (outcome), never the suing side's (wants).
+    if (journey.id === "T2") {
+      const asked = [...wantAsked.entries()];
+      run.add(`T${journey.id}-q`, "Page 1: questions", "(A5) the person being sued is asked what they want, once", [
+        ...(asked.some(([, facts]) => facts.includes("outcome")) ? [] : ["page 1 never asked what the person being sued wants"]),
+        ...(asked.length > 1 ? [`asked in ${asked.length} questions: ${asked.map(([field]) => field).join(", ")}`] : []),
+        ...asked.filter(([, facts]) => facts.includes("wants")).map(([field]) => `asked in the suing side's question ${field}`),
+      ]);
+    }
     // Still open after the last round: "I'm not sure" on each, so the run reaches page 2 (its rows already failed).
     for (const { field } of await open()) { await press(run, page.getByTestId(unsureId(field))); await page.waitForTimeout(300); }
   }
@@ -1357,12 +1370,23 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   }
   // (D2) Round of 15 Dec 2026: the Case file is the whole case on one page: it prints every fact line the case page lists
   // (court office, claim number, both parties and addresses, the own claim and whom it is against, the conference with its
-  // time), the case page's own lines without their links (CaseFactsPanel printed).
+  // time), the case page's own lines without their links (CaseFactsPanel printed). Every link is left out, the quiet line's
+  // own "Add it" too (batch live runs 50635676312 and 50635679774: "Outcome you want Not known yet. Add it" was printed as
+  // "Outcome you want Not known yet." and counted as missing).
   if (v2) {
-    const plain = (text: string) => text.replace(/\s+/g, " ").replace(/\s*(?:Change|Add it later|Add it with your next step|See your next step)\s*$/i, "").trim();
+    const plain = (text: string) => text.replace(/\s+/g, " ").replace(/\s*(?:Change|Add it later|Add it with your next step|See your next step|Add it)\s*$/i, "").trim();
     const printedLines = new Set(caseFile.lines.map((line) => plain(line.text)));
     const notPrinted = casePage.lines.map((line) => plain(line.text)).filter((text) => text && !printedLines.has(text));
     run.add(caseFile.step, "Case file page", "(D2) every fact line the case page lists is on the Case file", notPrinted.map((text) => text.slice(0, 160)));
+    // (A5, site owner, 20 Dec 2026) What the person being sued wants "comes only from their answer": one line, "Outcome you
+    // want", never a "What you want" read from the story beside it (batch live runs 50635676312 and 50635679774).
+    if (id === "T2") {
+      const wantLines = (lines: { fact: string; text: string }[]) => lines.filter((line) => line.fact === "wants" || line.fact === "outcome").map((line) => plain(line.text));
+      run.add(caseFile.step, "Case file page", "(A5) one line says what the person being sued wants", ([["Case page", casePage], ["Case file page", caseFile]] as const).flatMap(([name, screen]) => {
+        const shown = wantLines(screen.lines);
+        return shown.length > 1 || shown.some((text) => /^What you want\b/.test(text)) ? [`${name}: ${shown.join(" | ")}`] : [];
+      }));
+    }
     // (D2 part 2) The fee, one short line each from the same owner (site owner, 16 Dec 2026: "Filing fee: $108", not the whole
     // "What it costs" block): each is how one of the case page's own fee items starts (its label and amount, without the source),
     // one for each, and nothing else of the block (no source, no waiver, no notes).
@@ -1502,6 +1526,7 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
     run.cannot(`T${run.journey.id}-drafts`, "Drafts: what each is made of", "(A2) the drafts are made from the record", why);
     run.cannot(`T${run.journey.id}-drafts`, "Drafts offered: none", "(A3) the drafts for the person's side and step", why);
     if (run.journey.id === "T1" || run.journey.id === "T2") run.cannot(`T${run.journey.id}-drafts`, "Drafts: the court office and claim number parts", "(A4) the Form 7A draft has its court office part, the Form 10A draft its claim number", why);
+    run.cannot(`T${run.journey.id}-drafts`, "Drafts: the affidavit outline's statements", "(A2) the affidavit outline states each dated exhibit and runs no headline into its words", why);
     return;
   }
   // Chronology and the affidavit outline wait for the case's timeline (disabled until it loads): every kind is waited for,
@@ -1515,6 +1540,10 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
   // (A4, owner's round of 18 Dec 2026) The Form 7A draft's court office part and the Form 10A draft's claim number part.
   const formParts: string[] = [];
   const formsSeen = new Set<string>();
+  // (A2, owner's round of 18 Dec 2026) The affidavit outline: each dated exhibit it refers to is in "What happened", and no
+  // statement runs a log entry's headline into its words (T2: "Received from TEST Grace Whitfield by email Grace emailed…").
+  const affidavit: string[] = [];
+  let affidavitOpened = false;
   for (const { title, words, disabled } of titles) {
     if (disabled) { problems.push(`${title}: its start button stayed disabled`); continue; }
     if (!(await list())) { problems.push(`${title}: the drafts page did not come back`); continue; }
@@ -1535,6 +1564,17 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
       if (!title.includes(form)) continue;
       formsSeen.add(form);
       if (!parts.find((part) => part.heading === heading)?.text.trim()) formParts.push(`${title}: no "${heading}" part, or an empty one`);
+    }
+    if (/^Affidavit outline$/i.test(title)) {
+      affidavitOpened = true;
+      const happened = parts.find((part) => /What happened/i.test(part.heading))?.text ?? "";
+      const referred = parts.find((part) => /Documents you refer to/i.test(part.heading))?.text ?? "";
+      for (const line of referred.split("\n").filter((each) => /\b(?:19|20)\d{2}\b/.test(each))) {
+        const exhibit = line.match(/Exhibit \d+[A-Z]?\b/)?.[0];
+        if (exhibit && !happened.includes(exhibit)) affidavit.push(`"${exhibit}" (dated) is not in What happened`);
+      }
+      const runTogether = happened.match(/\bby (?:email|text message|phone call|letter|mail|courier)\s+[A-Z][^\n]{0,40}/i)?.[0];
+      if (runTogether) affidavit.push(`a headline runs into its words: "${runTogether}"`);
     }
     if (/^Chronology$/i.test(title) && storyEventDayOf(run.journey.id)) {
       // (C4) The story's events confirmed on page 2 are in the Chronology, on their day in the court's words (no weekday).
@@ -1586,6 +1626,8 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
     if (!formsSeen.has(wanted)) formParts.push(`no ${wanted} draft was opened (offered: ${offered.join(", ")})`);
     run.add(shown.step, "Drafts: the court office and claim number parts", "(A4) the Form 7A draft has its court office part, the Form 10A draft its claim number", formParts);
   }
+  if (!affidavitOpened) affidavit.push(`the affidavit outline was not opened (offered: ${offered.join(", ")})`);
+  run.add(shown.step, "Drafts: the affidavit outline's statements", "(A2) the affidavit outline states each dated exhibit and runs no headline into its words", affidavit);
 }
 
 /** The stated facts a page may not ask again once the story has given them (the Parties offer of the other party is how the name is taken, so it is not one). */

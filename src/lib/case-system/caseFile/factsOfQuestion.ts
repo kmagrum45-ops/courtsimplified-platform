@@ -68,10 +68,11 @@ const FACTS: Record<string, readonly CaseFact[]> = {
   // questions ask the same two facts (Chrome check of #550, 5b: offered again after "I only want to defend the claim"):
   // their outcome in their words, and whether they claim money back, a yes/no fact a sentence never fills (decision 1,
   // 18 Nov 2026; factTypes.ts). Either answered, neither question is asked again.
-  defendantOutcomeText: ["outcome", "defendantsClaim"],
-  "sc-defendant-outcome": ["outcome", "defendantsClaim"],
-  "sc-defendant-counterclaim": ["defendantsClaim", "outcome"],
-  counterclaimIntentText: ["defendantsClaim", "outcome"],
+  defendantOutcomeText: ["outcome"],
+  "sc-defendant-outcome": ["outcome"],
+  // A claim of their own only, never what they want (A5, round of 18 Dec 2026: T2's "What you want" showed this answer).
+  "sc-defendant-counterclaim": ["defendantsClaim"],
+  counterclaimIntentText: ["defendantsClaim"],
   // Family's safety box, and the home page's safety question (5c).
   safetyConcerns: ["safety"],
   remedySought: ["wants"],
