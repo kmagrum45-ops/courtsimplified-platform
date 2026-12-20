@@ -36,7 +36,7 @@ import { otherPartyForAi, CARRIES as AI_CARRIES } from "../../src/lib/case-syste
 import { otherPartyOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { factOfAskedText } from "../../src/lib/case-system/caseFile/factsOfQuestion";
 import { nameBoxesOfOffer, readParties, withOfferAccepted, withOfferDeclined, withOfferUnsure, type Party } from "../../src/lib/case-system/parties/parties";
-import { namedOtherParty, otherPartySuggestionOf, partiesRecordOf, storyPartyOffersOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
+import { namedOtherParty, otherPartySuggestionOf, partiesRecordOf, partiesToConfirmOf, storyPartyOffersOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
 import { offeredOtherParty } from "../../src/lib/case-system/caseFile/storyOffers";
 import { otherSideIn } from "../../src/lib/case-system/caseFile/storyFacts";
 import { storyNames } from "../../src/lib/security/requestNames";
@@ -223,7 +223,12 @@ check("a question about the person's own side is not", factOfAskedText("Are you 
   check("6. Not sure: never suggested again", otherPartySuggestionOf(fileOf(unsure), sections(unsure), false) === null);
   check("6. self-test: with no name in the story, nothing is suggested", otherPartySuggestionOf(caseFileOf({ version: 1, flowId: "none", courtPath: "small-claims", revision: "none", sections: { story: { text: "I paid a deposit and the work was never done." } } } as never), undefined, false) === null);
   const code = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8").split("\n").filter((line) => !/^\s*(\*|\/\/|\/\*\*|\{\/\*)/.test(line)).join("\n");
-  check("6. page 2, the case page and the Forms page draw the one suggestion", ["app/builder/_flow/CaseTogether.tsx", "app/cases/_components/CaseFilePanel.tsx"].every((file) => /useOtherPartySuggestion\(/.test(code(file)) && /<OtherPartySuggestion offer=\{suggested\} \/>/.test(code(file))));
+  // Page 2 shows the name inside its one confirmation (T4 items 2 and 3, 20 Dec 2026): read through usePartiesToConfirm,
+  // whose offers are the one owner's (storyPartyOffersOf), and the same name the case page suggests.
+  check("6. page 2, the case page and the Forms page draw the one suggestion", /useOtherPartySuggestion\(/.test(code("app/cases/_components/CaseFilePanel.tsx")) && /<OtherPartySuggestion offer=\{suggested\} \/>/.test(code("app/cases/_components/CaseFilePanel.tsx"))
+    && /usePartiesToConfirm\(record\)/.test(code("app/builder/_flow/CaseTogether.tsx")) && !/useOtherPartySuggestion\(|otherPartySuggestionOf\(/.test(code("app/builder/_flow/CaseTogether.tsx")));
+  const pageTwoName = partiesToConfirmOf(plain, undefined, false).offers.find((item) => item.party.startsWith("other") && ["fullName", "companyName"].includes(item.detail));
+  check("6. page 2 offers the same name the case page suggests", Boolean(offer) && pageTwoName?.value === offer?.value, `${pageTwoName?.value} | ${offer?.value}`);
   // Since 14 Dec 2026 through storyPartyOffersOf, the one owner of the step's offers, which reads namedOtherParty.
   check("6. the Parties step reads the same name and makes the same changes", /storyPartyOffersOf\(file,/.test(code("app/_components/PartiesStep.tsx")) && /export function storyPartyOffersOf[\s\S]*?namedOtherParty\(file,/.test(code("src/lib/case-system/parties/otherPartySuggestion.ts")) && /withOfferAccepted\(current, offer, newId\)/.test(code("app/_components/PartiesStep.tsx")) && !/offeredOtherParty\(/.test(code("app/_components/PartiesStep.tsx")));
   // The control also draws the address since 14 Dec 2026 (item 2), tagged as a detail of the party, never as the name.

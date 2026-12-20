@@ -732,13 +732,17 @@ export function withOfferUnsure(record: PartiesRecord, offer: PartyOffer): Parti
  * (withStartChoice). Never chosen by "Yes, this is right" (CLAUDE.md s. 4). Pure.
  */
 export type StartConflict = { detail: "city" | "province"; story: PartyOffer; start: string };
-export function startConflicts(story: string, record: PartiesRecord, named?: { value: string; quote: string } | null, given: GivenElsewhere = {}): StartConflict[] {
+/** The record with the start's details taken out of the person's entry: the one owner's offers on it are the story's for them. */
+export function withoutStartHeld(record: PartiesRecord): PartiesRecord {
+  return { ...record, list: record.list.map((party) => (party.you ? withoutHeldElsewhere(party) : party)) };
+}
+/** `offers`: storyPartyOffers on withoutStartHeld(record), the one owner (otherPartySuggestion.ts partiesToConfirmOf). */
+export function startConflicts(record: PartiesRecord, offers: readonly PartyOffer[]): StartConflict[] {
   const you = record.list.find((party) => party.you);
   const fromStart = (you?.heldElsewhere ?? []).filter((detail): detail is StartConflict["detail"] => detail === "city" || detail === "province");
   if (!you || !fromStart.length) return [];
-  const without: PartiesRecord = { ...record, list: record.list.map((party) => (party.you ? withoutHeldElsewhere(party) : party)) };
   const same = (detail: StartConflict["detail"], one: string, two: string) => (detail === "province" ? provinceCode(one) === provinceCode(two) : sameName(one, two));
-  return storyPartyOffers(story, without, named, given).flatMap((offer): StartConflict[] => {
+  return offers.flatMap((offer): StartConflict[] => {
     if (offer.party !== "you" || (offer.from && offer.from !== "story") || (offer.detail !== "city" && offer.detail !== "province")) return [];
     const detail = offer.detail;
     const held = clean(you.details[detail]);
