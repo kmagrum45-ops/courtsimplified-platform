@@ -507,15 +507,20 @@ async function confirmStoryEvents(run: Run, page: Page, day: string): Promise<st
 /**
  * (A6, round of 18 Dec 2026) "Here is what we understood": every sentence is the story's own words. T1's reading said the
  * texts called the transmission fine (the ad and the bill of sale said it; the texts said "nope never"); T2's named no one,
- * though the story names Grace Holt, who is suing.
+ * though the story names the person suing. The name looked for is the one this run's story gives (its stated other party):
+ * the owner's Chrome story named Grace Holt, the journeys document's T2 names Grace Whitfield, and a row pinned to "Holt"
+ * failed a summary that named Grace Whitfield (batch live runs 50635676312 and 50635679774, 20 Dec 2026).
  */
+/** The person suing as this run's story names them (its stated other party, a pattern of plain words): the full name and the
+ *  surname, either of which names them in a summary. */
+const storyNames = (run: Run): string[] => { const full = (run.journey.stated.otherParty ?? "").trim(); const last = full.split(/\s+/).pop() ?? ""; return [full, last].filter(Boolean); };
 async function readingSummaryRows(page: Page, run: Run, id: string) {
   const summary = (await page.getByTestId("case-understanding-summary").innerText().catch(() => "")).replace(/\s+/g, " ").trim();
   if (id === "T1") {
     const wrong = summary.split(/(?<=[.!?])\s+/).filter((sentence) => /\btext/i.test(sentence) && /transmission/i.test(sentence) && /\b(?:fine|good|ok|okay|no (?:problems?|issues?))\b/i.test(sentence) && !/\b(?:ad|advert\w*|bill of sale)\b/i.test(sentence));
     run.add(`T${id}-p1`, "Page 1: Here is what we understood", "(A6) the summary never says the texts called the transmission fine", wrong.map((sentence) => `"${sentence}"`));
   }
-  if (id === "T2") run.add(`T${id}-p1`, "Page 1: Here is what we understood", "(A6) the summary names the person suing, as the story does", /\bHolt\b/.test(summary) ? [] : [summary ? `the summary names no one the story names: "${summary.slice(0, 200)}"` : "no summary was shown"]);
+  if (id === "T2") run.add(`T${id}-p1`, "Page 1: Here is what we understood", "(A6) the summary names the person suing, as the story does", storyNames(run).some((name) => summary.includes(name)) ? [] : [summary ? `the summary names no one the story names: "${summary.slice(0, 200)}"` : "no summary was shown"]);
 }
 
 const LOG_ENTRY = { day: "2026-09-21", summary: "TEST: they said they got my demand letter." } as const;
