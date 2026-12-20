@@ -45,7 +45,7 @@
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
-import { OFFER_CHOICES, suggestionLabel } from "../../src/lib/case-system/copy/suggestionCopy";
+import { OFFER_CHOICES, WORDING_FIX_CHOICES, suggestionLabel } from "../../src/lib/case-system/copy/suggestionCopy";
 import { UNLABELLED_UPLOAD_NAME } from "../../src/lib/case-system/copy/flowCopy";
 import { stepShownAsTheirs } from "../../src/lib/case-system/caseStep";
 
@@ -105,7 +105,6 @@ const SUGGESTION_PLACES: { file: string; place: string }[] = [
   { file: "app/forms/FormsWorkspace.tsx", place: "the forms page's answers suggested from the case" },
   { file: "app/builder/_components/IntelligenceOverviewPanel.tsx", place: "the overview's kind of claim the story matches" },
   { file: "app/_components/CaseUnderstandingCard.tsx", place: "the court the story seems to belong in" },
-  { file: "app/builder/_components/TidyWordingReview.tsx", place: "the spelling and wording fixes" },
   { file: "app/builder/_flow/CourtPaperSuggestions.tsx", place: "page 1's claim number (B2, 15 Dec 2026) and settlement conference day and time (G1b, 17 Dec 2026) read from the person's own court papers" },
   { file: "app/_components/DocumentGivesMore.tsx", place: "page 2's and the case page's conference line: a notice's more precise day and time (D3, 18 Dec 2026)" },
 ];
@@ -116,6 +115,15 @@ for (const { file, place } of SUGGESTION_PLACES) {
     /import \{ UseSuggestion \} from "[^"]*UseSuggestion"/.test(source) && /<UseSuggestion\b/.test(source),
     source ? "no <UseSuggestion> here: offer the suggestion with it, or delete this line if the place no longer offers one" : "file not found: delete this line",
   );
+}
+
+// ---- 2b. The wording fixes: two choices and "Changed" (round "BIG TEST 1" of 19 Dec 2026, 8d) ------------------------
+// A fix is the person's own words tidied, not a fact read from the story: the owner set "Use this" / "Keep mine", and
+// "Changed" after choosing. Asserted from the one place the words are held, so a screen that words them itself fails.
+{
+  const tidy = code(read("app/builder/_components/TidyWordingReview.tsx"));
+  check("2b. the wording fixes offer \"Use this\" and \"Keep mine\" only, from WORDING_FIX_CHOICES", WORDING_FIX_CHOICES.use === "Use this" && WORDING_FIX_CHOICES.keep === "Keep mine" && /\{WORDING_FIX_CHOICES\.use\}/.test(tidy) && /\{WORDING_FIX_CHOICES\.keep\}/.test(tidy) && !/<UseSuggestion\b/.test(tidy) && !/OFFER_CHOICES/.test(tidy));
+  check("2b. a used fix says \"Changed\" where the suggestion was", WORDING_FIX_CHOICES.changed === "Changed" && /data-testid="tidy-wording-changed"[\s\S]{0,300}\{WORDING_FIX_CHOICES\.changed\}/.test(tidy) && /setChanged\(/.test(tidy));
 }
 
 // ---- 3. No offer worded its own way --------------------------------------------------------------
@@ -191,7 +199,6 @@ const NO_FACT: Record<string, string> = {
   "event-candidate-use-suggestion": "the Timeline's kind of step is the event's own answer, no case-file fact",
   "stage-answer-date-suggestion-": "a date question settles itself only (caseFile.ts unsureDates, key date:<question>): one fact can have several date questions",
   "stage-accept": "the card confirms its own \"I am not sure\" stage on Not sure, and opens its list on No",
-  "tidy-wording-use": "a wording fix is no case-file fact",
   "forms-suggested-save": "the forms page's applicability answer is its own record",
   "case-understanding-continue-suggested": "the person still chooses a court to go on, so Not sure settles no fact",
   "own-claim-party-from-story": "the someone else an own claim is against (Part 3.7) is page 1's answers under form10A.ts OWN_CLAIM_PARTY_ID, not a case-file slot; the key keeps the No and Not sure",
