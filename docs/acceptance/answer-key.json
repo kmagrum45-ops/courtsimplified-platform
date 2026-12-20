@@ -106,6 +106,9 @@
     },
     "owner-d1": {
       "ownerRule": "Site owner, 14 Dec 2026, 3.5 last line: \"Add a short drone story to docs/acceptance as D1 (Ottawa, the person suing, nothing filed) ... Key: kind name 'Damage by a drone'; drone wording only (no ball words); amount $650; date August 2, 2026; the other party is the neighbour. Run it once, desktop, with the next batched run.\" The kind name and the no-ball-word item are under owner-14dec-part-wording, so the case page checks them too."
+    },
+    "owner-t3": {
+      "ownerRule": "Site owner, round BIG TEST 1 of 19 Dec 2026, item 0: \"NEW LIVE STORY T3 (add to journeys, evidence and the 10-run reading-stability set).\" The story is the owner's, word for word; parties TEST Priya Natarajan (Ottawa) v. TEST Brightline Renovations Inc.; court office Ottawa; \"I want back what it costs me beyond the $10,000 I didn't pay, which is $9,700, plus interest and my court costs.\" The gates of the round: \"live runs on T1, T2 AND the new T3 below, desktop and phone, 0 FAIL, every row PASS or FAIL (never skipped).\""
     }
   },
   "groups": {
@@ -1010,6 +1013,28 @@
           "source": "owner-14dec-part-wording"
         }
       ]
+    },
+    "T3": {
+      "name": "Ottawa basement, contractor walked off",
+      "groups": [
+        "plaintiff"
+      ],
+      "note": "From the site owner's round BIG TEST 1 of 19 Dec 2026, item 0 (added 20 Dec 2026): the person suing, nothing filed, so the owner-approved plaintiff group, plus the $9,700 the story claims. The round's other T3 expectations (the 7A reasons and calculation line, the May 29, 2026 limitation moment, the CPA s. 10 point never shown, the witness and expert) join this key with the items that build them (items 1, 2, 7, 6), so this key fails only on a real regression.",
+      "show": [
+        {
+          "label": "the $9,700 claimed",
+          "pattern": "\\$9,700\\b",
+          "source": "owner-t3"
+        }
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). The values are the owner's round BIG TEST 1 of 19 Dec 2026.",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Brightline Renovations",
+          "amount": "$9,700"
+        }
+      }
     }
   }
 }

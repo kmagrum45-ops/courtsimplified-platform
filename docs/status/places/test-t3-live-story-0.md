@@ -1,0 +1,31 @@
+# Places list: T3 joins the live journeys (BIG TEST 1, item 0a)
+
+Site owner, round BIG TEST 1 of 19 Dec 2026, item 0: "NEW LIVE STORY T3 (add to journeys, evidence and the 10-run
+reading-stability set)." This PR is part 0a, the journeys. 0b (the evidence run uploading the nine documents in
+scripts/verification/fixtures/t3/) and 0c (T3 in the 10-run when-happened set, with item 2's May 29, 2026 moment) follow
+with the items they need. No app or src file changes: only the acceptance story list and its answer key.
+
+## Every place
+
+| Place | What changes |
+|---|---|
+| docs/acceptance/small-claims-journeys.md | New section "Story T3" with the owner's story word for word, city Ottawa, nothing filed, the stated amount, other party and demand |
+| docs/acceptance/answer-key.json | New source owner-t3 (the owner's item 0 words); story T3: the plaintiff group, the $9,700 shown, page 1's side, other party and amount |
+
+Places read that need no change: tests/browser/acceptance/small-claims-journeys.spec.ts (reads every story from the
+document, so T3 runs through the shared path with no T3-only code; `--list` with STORIES=T3 finds it), agreement.ts (the
+other-party match is a substring match, so "Brightline Renovations" matches "TEST Brightline Renovations Inc."),
+journeyRows.ts (no row names T3; owner-specific rows stay with their stories).
+
+## Owner
+
+The acceptance story list is docs/acceptance/small-claims-journeys.md; its answer key is docs/acceptance/answer-key.json.
+Both stay the one place a story and its expectations are written.
+
+## How searched
+
+- `grep -rln '"T2"\|T1,T2'` over scripts, tests, src and .github: every place that lists story ids (whenHappenedStability.ts,
+  evidence-live.spec.ts, journeyRows.ts, the journey spec, the acceptance workflow's comment, five verification suites).
+  The ten-run set and the evidence run are 0c and 0b.
+- `grep -rl 'small-claims-journeys.md\|answer-key.json' scripts/verification` and findsuites.cjs for the suites reading the
+  two files; all 12 run and pass.
