@@ -140,7 +140,9 @@ section("Findings 2 and 3", () => {
   check("F3 self-test: with two other parties and no name, an unnamed address is not pinned on either", partyOfOffer(parties([you, unnamed, { ...unnamed, id: "o2" }]), unnamedStreet ?? toUnnamed[0]) === undefined);
   // The Parties step reads its offers through the one owner (storyPartyOffersOf, 14 Dec 2026), which passes both.
   const parties2 = source("app/_components/PartiesStep.tsx");
-  check("F2/F3 the Parties step passes the start's city and the intake's answers to the offers", /storyPartyOffersOf\(file, view\?\.checkpoint\.sections/.test(parties2) && /storyPartyOffers\(storyOfFile\(file\), record, named, \{ location: locationOf\([^\n]*answered: answeredInIntake\(sections\)[^\n]*\}\)/.test(source("src/lib/case-system/parties/otherPartySuggestion.ts")));
+  // The one owner gathers both in givenOf (T4 items 2 and 3, 20 Dec 2026, which added the reading's party details beside them).
+  const owner = source("src/lib/case-system/parties/otherPartySuggestion.ts");
+  check("F2/F3 the Parties step passes the start's city and the intake's answers to the offers", /storyPartyOffersOf\(file, view\?\.checkpoint\.sections/.test(parties2) && /storyPartyOffers\(storyOfFile\(file\), record, [^\n]*givenOf\(file, sections, signedIn\)\)/.test(owner) && /function givenOf\([^\n]*\n\s*return \{ location: locationOf\([^\n]*answered: answeredInIntake\(sections\)/.test(owner));
 });
 
 section("Finding 4", () => {

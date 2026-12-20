@@ -21,7 +21,7 @@ import { offeredOtherParty, readingFactsOf } from "../caseFile/storyOffers";
 import { readingOfSections, storyReadOf, withStoryStated } from "../flow/storyStated";
 import { READ_FACT_DETAILS } from "../caseFile/partyReadFacts";
 import { heldOwnClaimPartyName, sameParty } from "./ownClaimParty";
-import { partyOfOffer, startConflicts, storyPartyOffers, withStartLocation, type ReadPerson, type StartConflict, type GivenElsewhere, type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer, type ReadDetails } from "./parties";
+import { partyOfOffer, startConflicts, withoutStartHeld, storyPartyOffers, withStartLocation, type ReadPerson, type StartConflict, type GivenElsewhere, type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer, type ReadDetails } from "./parties";
 
 const object = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 const NAME_DETAILS: ReadonlySet<PartyDetail> = new Set<PartyDetail>(["fullName", "companyName", "firstName"]);
@@ -116,7 +116,7 @@ export function partiesToConfirmOf(file: CaseFile, sections: Record<string, unkn
   // The people the checked reading kept, through the same merged record the party details come from (readPartyDetails).
   const read = signedIn ? withStoryStated(file, { story, reading: readingOfSections(sections, story), signedIn }).readPeople ?? [] : [];
   const people = read.filter((person) => !declined.has(readPersonKey(person)) && !held.has((person.details.fullName ?? "").trim().toLowerCase()));
-  return { offers: storyPartyOffers(story, record, named, given), conflicts: startConflicts(story, record, named, given), people, record };
+  return { offers: storyPartyOffers(story, record, named, given), conflicts: startConflicts(record, storyPartyOffers(story, withoutStartHeld(record), named, given)), people, record };
 }
 
 /** The parties record a case holds, to change with one choice: its parties (the person first) and the offers turned down. */
