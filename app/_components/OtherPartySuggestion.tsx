@@ -13,18 +13,18 @@
  *
  * The suggested name carries data-fact="otherParty": it is what the page shows for the other party until it is confirmed.
  */
-import { useContext, useState } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import { useIntakeRecovery, useIntakeReviewView } from "./IntakeRecovery";
 import { writeParties } from "./caseWrite";
 import { UseSuggestion } from "./UseSuggestion";
 import { authHeaders, CaseHomeContext } from "../cases/_components/CaseHomeContext";
 import { caseFileOf, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { readCheckpoint } from "../../src/lib/case-system/intakeCheckpoint";
-import { otherPartyAddressSuggestionOf, otherPartySuggestionOf, partiesRecordOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
+import { otherPartyAddressSuggestionOf, otherPartySuggestionOf, partiesRecordOf, partiesToConfirmOf, type PartiesToConfirm } from "../../src/lib/case-system/parties/otherPartySuggestion";
 import { withOfferAccepted, withOfferDeclined, withOfferUnsure, type PartiesRecord, type PartyOffer } from "../../src/lib/case-system/parties/parties";
 import { FROM_YOUR_STORY } from "../../src/lib/case-system/caseFile/storyOffers";
 import { OTHER_PARTY_SUGGESTED_ASK } from "../../src/lib/case-system/copy/askCopy";
-import { REVIEW_CHANGE, SAVE_FAILED } from "../../src/lib/case-system/copy/flowCopy";
+import { REVIEW_CHANGE, REVIEW_CHANGE_SAVE, SAVE_FAILED } from "../../src/lib/case-system/copy/flowCopy";
 import { OTHER_PARTY_ADDRESS_LABEL, otherPartyOf } from "../../src/lib/case-system/caseFile/otherParty";
 import { addressLine } from "../../src/lib/case-system/forms/formContext";
 
@@ -70,37 +70,7 @@ export default function OtherPartySuggestion({ offer, address, quote }: { offer?
   const offers = address?.length ? address : offer ? [offer] : [];
   const first = offers[0];
   const quoted = quote ?? first?.quote ?? "";
-  const recovery = useIntakeRecovery();
-  const home = useContext(CaseHomeContext);
-  const [error, setError] = useState("");
-  const [working, setWorking] = useState(false);
-  const save = async (change: (record: PartiesRecord) => PartiesRecord) => {
-    setError("");
-    if (recovery) {
-      // The record as it is NOW (as the Parties step reads it), never the copy this line was drawn with.
-      const checkpoint = recovery.getReview()?.checkpoint;
-      if (!checkpoint) return;
-      const latest = () => partiesRecordOf(caseFileOf(checkpoint, recovery.getSavedMaster() ?? undefined), checkpoint.sections as Record<string, unknown> | undefined);
-      try { writeParties(recovery, change(latest())); } catch (problem) { setError((problem as Error).message); }
-      return;
-    }
-    if (!home || !home.courtPath) return;
-    setWorking(true);
-    try {
-      const master = (home.caseRecord.master_result ?? {}) as Record<string, unknown>;
-      const checkpoint = readCheckpoint(master.intakeCheckpoint, home.courtPath, home.caseRecord.id);
-      const sections = checkpoint?.sections as Record<string, unknown> | undefined;
-      const headers = await authHeaders();
-      if (!headers) { setError(SAVE_FAILED); return; }
-      const response = await fetch("/api/cases/facts", { method: "POST", headers, body: JSON.stringify({ caseId: home.caseRecord.id, facts: [], parties: change(partiesRecordOf(caseFileOf(checkpoint, master), sections)) }) });
-      if (!response.ok) { setError(SAVE_FAILED); return; }
-      await home.reload();
-    } catch {
-      setError(SAVE_FAILED);
-    } finally {
-      setWorking(false);
-    }
-  };
+  const { save, error, working } = usePartiesSave();
   if (!first) return null;
   const id = address?.length ? "other-party-address-suggestion" : "other-party-suggestion";
   const each = (change: (record: PartiesRecord, item: PartyOffer) => PartiesRecord) => (record: PartiesRecord) => offers.reduce(change, record);
@@ -130,20 +100,63 @@ export default function OtherPartySuggestion({ offer, address, quote }: { offer?
 }
 
 /**
+ * The one save of a change to the parties record, wherever a page holds the case (one owner for every party control here):
+ * in the intake through the one writer (caseWrite.ts writeParties), on a case page through POST /api/cases/facts `parties`.
+ * The change is made to the record as it is NOW, never to the copy the line was drawn with.
+ */
+export function usePartiesSave(): { save: (change: (record: PartiesRecord) => PartiesRecord) => Promise<boolean>; error: string; working: boolean } {
+  const recovery = useIntakeRecovery();
+  const home = useContext(CaseHomeContext);
+  const [error, setError] = useState("");
+  const [working, setWorking] = useState(false);
+  const save = async (change: (record: PartiesRecord) => PartiesRecord): Promise<boolean> => {
+    setError("");
+    if (recovery) {
+      // The record as it is NOW (as the Parties step reads it), never the copy this line was drawn with.
+      const checkpoint = recovery.getReview()?.checkpoint;
+      if (!checkpoint) return false;
+      const latest = () => partiesRecordOf(caseFileOf(checkpoint, recovery.getSavedMaster() ?? undefined), checkpoint.sections as Record<string, unknown> | undefined);
+      try { writeParties(recovery, change(latest())); return true; } catch (problem) { setError((problem as Error).message); return false; }
+    }
+    if (!home || !home.courtPath) return false;
+    setWorking(true);
+    try {
+      const master = (home.caseRecord.master_result ?? {}) as Record<string, unknown>;
+      const checkpoint = readCheckpoint(master.intakeCheckpoint, home.courtPath, home.caseRecord.id);
+      const sections = checkpoint?.sections as Record<string, unknown> | undefined;
+      const headers = await authHeaders();
+      if (!headers) { setError(SAVE_FAILED); return false; }
+      const response = await fetch("/api/cases/facts", { method: "POST", headers, body: JSON.stringify({ caseId: home.caseRecord.id, facts: [], parties: change(partiesRecordOf(caseFileOf(checkpoint, master), sections)) }) });
+      if (!response.ok) { setError(SAVE_FAILED); return false; }
+      await home.reload();
+      return true;
+    } catch {
+      setError(SAVE_FAILED);
+      return false;
+    } finally {
+      setWorking(false);
+    }
+  };
+  return { save, error, working };
+}
+
+/**
  * THE OTHER PARTY'S ADDRESS, ITS OWN LINE UNDER THE NAME (site owner, 15 Dec 2026: "one fact per line", the same on page 2
  * and the case page; places list docs/status/places/fix-other-party-address-own-line.md). "Their address": the address the
  * case holds for the one other party (formContext.ts addressLine), and the story's address not yet confirmed as a suggestion
  * ("88 Barton Street East, Hamilton — Is this right?"). Nothing when there is neither. `layout`: page 2's review line, or the
  * case page's record line. `change`: where the held address is changed (the name's own Change: the Parties step).
+ * `waits`: page 2's one confirmation (T4 round of 20 Dec 2026, item 3): the story's address is shown on the line as the
+ * story's, not yet confirmed, with this note and its own Change, never with a Yes of its own.
  */
-export function OtherPartyAddressLine({ file, address, quote, layout, change }: { file: CaseFile; address: PartyOffer[]; quote: string; layout: "review" | "case"; change: { href: string; testId: string } | null }) {
+export function OtherPartyAddressLine({ file, address, quote, layout, change, waits }: { file: CaseFile; address: PartyOffer[]; quote: string; layout: "review" | "case"; change: { href: string; testId: string } | null; waits?: ReactNode }) {
   const other = otherPartyOf(file);
   const held = other.held && other.list.length === 1 ? addressLine(other.list[0]) : "";
   if (!held && !address.length) return null;
   const value = (
     <>
       {held ? <span data-party-detail="address">{held}</span> : null}
-      {address.length ? <OtherPartySuggestion address={address} quote={quote} /> : null}
+      {address.length && waits ? <><span data-party-detail="address" data-suggested="yes">{address.map((item) => item.value).join(", ")}</span>{waits}</> : address.length ? <OtherPartySuggestion address={address} quote={quote} /> : null}
     </>
   );
   const changeLink = held && change ? <a data-testid={change.testId} href={change.href} className="text-sm font-semibold text-[#2f7d67] underline">{layout === "review" ? REVIEW_CHANGE : "Change"}</a> : null;
@@ -158,5 +171,42 @@ export function OtherPartyAddressLine({ file, address, quote, layout, change }: 
       <dt className="font-semibold text-[#10231f]">{OTHER_PARTY_ADDRESS_LABEL}</dt>
       <dd>{value}{changeLink ? <>{" "}{changeLink}</> : null}</dd>
     </div>
+  );
+}
+
+/**
+ * What page 2's one "Yes, this is right" confirms for the parties (T4 round of 20 Dec 2026, items 2 and 3), as the intake
+ * reads it: parties/otherPartySuggestion.ts partiesToConfirmOf, the Parties step's own offers.
+ */
+export function usePartiesToConfirm(file: CaseFile | null | undefined): PartiesToConfirm {
+  const recovery = useIntakeRecovery();
+  const view = useIntakeReviewView();
+  if (!recovery || !file) return { offers: [], conflicts: [], people: [], record: { version: 1, list: [], declined: [] } };
+  return partiesToConfirmOf(file, view?.checkpoint.sections as Record<string, unknown> | undefined, Boolean(recovery.ownerId), view?.checkpoint.courtPath ?? file.area);
+}
+
+/**
+ * Change on a detail the story gives that is not yet confirmed (page 2, T4 round, item 3): a box for each value, filled with
+ * the story's words; Save makes what is typed the person's own, with the Parties step's own Yes (parties.ts withOfferAccepted)
+ * on the offer with the words typed. Emptied: nothing is saved for that value. Page 1 does not ask a detail the story gives,
+ * so this is where it is corrected.
+ */
+export function WaitingChange({ offers, labels, testId }: { offers: readonly PartyOffer[]; labels: readonly string[]; testId: string }) {
+  const { save, error } = usePartiesSave();
+  const [drafts, setDrafts] = useState<string[] | null>(null);
+  if (!offers.length) return null;
+  if (!drafts) return <button type="button" data-testid={`flow-review-change-${testId}`} onClick={() => setDrafts(offers.map((offer) => offer.value))} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</button>;
+  const keep = async () => {
+    const typed = offers.flatMap((offer, at) => (drafts[at]?.trim() ? [{ ...offer, value: drafts[at].trim() }] : []));
+    if (await save((record) => typed.reduce((current, offer) => withOfferAccepted(current, offer, newId), record))) setDrafts(null);
+  };
+  return (
+    <span className="mt-1 block space-y-2">
+      {offers.map((offer, at) => (
+        <input key={offer.key} aria-label={labels[at] ?? offer.detail} data-testid={`flow-review-box-${testId}`} value={drafts[at] ?? ""} onChange={(event) => { const value = event.target.value; setDrafts((current) => (current ?? []).map((item, index) => (index === at ? value : item))); }} className="w-full rounded-xl border border-[#d8e6df] px-3 py-2" />
+      ))}
+      <button type="button" data-testid={`flow-review-save-${testId}`} onClick={() => void keep()} className="rounded-xl border border-[#2f7d67] bg-white px-4 py-2 text-sm font-semibold text-[#2f7d67]">{REVIEW_CHANGE_SAVE}</button>
+      {error ? <span role="alert" className="block text-sm text-red-800">{error}</span> : null}
+    </span>
   );
 }

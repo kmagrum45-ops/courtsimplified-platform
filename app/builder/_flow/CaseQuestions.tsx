@@ -277,7 +277,7 @@ export function CaseQuestions() {
           2026): the site's own sentence with the saved reading's phrase, checked again against the story (understanding/acknowledgement.ts). */}
       {acknowledgement ? <p data-testid="case-questions-acknowledgement" className="text-[15px] leading-7 text-[#16302b]">{acknowledgement}</p> : null}
       <p className="text-sm text-[#4d675f]">{CASE_QUESTIONS_INTRO}</p>
-      <div id="q-parties"><PartiesStep heading="The parties" storyInView /></div>
+      <div id="q-parties"><PartiesStep heading="The parties" storyInView confirmOnPageTwo /></div>
       <ol className="space-y-4">
         {fields.map((field) => {
           const item = missing.find((each) => each.field === field);

@@ -723,6 +723,45 @@ export function withOfferUnsure(record: PartiesRecord, offer: PartyOffer): Parti
   return { ...record, list: record.list.map((party) => (party.id === held.id ? { ...party, unsure: [...new Set([...party.unsure, offer.detail])] } : party)) };
 }
 
+/**
+ * THE STORY AND THE START DISAGREE ON WHERE THE PERSON IS (site owner's live test of 20 Dec 2026, T4, item 3: the city box
+ * said "ottawa", the story "I live at 27 TEST Cedar Lane, Barrie"). The start's city and province are held in the person's
+ * own entry (withStartLocation), so the story's were never offered and the disagreement was shown nowhere. The story's city
+ * or province offered against the person's entry without what the start holds, where the start holds a different one: page 2
+ * asks "Your story says Barrie. You entered Ottawa at the start. Which is right?", and the person's choice is the answer
+ * (withStartChoice). Never chosen by "Yes, this is right" (CLAUDE.md s. 4). Pure.
+ */
+export type StartConflict = { detail: "city" | "province"; story: PartyOffer; start: string };
+export function startConflicts(story: string, record: PartiesRecord, named?: { value: string; quote: string } | null, given: GivenElsewhere = {}): StartConflict[] {
+  const you = record.list.find((party) => party.you);
+  const fromStart = (you?.heldElsewhere ?? []).filter((detail): detail is StartConflict["detail"] => detail === "city" || detail === "province");
+  if (!you || !fromStart.length) return [];
+  const without: PartiesRecord = { ...record, list: record.list.map((party) => (party.you ? withoutHeldElsewhere(party) : party)) };
+  const same = (detail: StartConflict["detail"], one: string, two: string) => (detail === "province" ? provinceCode(one) === provinceCode(two) : sameName(one, two));
+  return storyPartyOffers(story, without, named, given).flatMap((offer): StartConflict[] => {
+    if (offer.party !== "you" || (offer.from && offer.from !== "story") || (offer.detail !== "city" && offer.detail !== "province")) return [];
+    const detail = offer.detail;
+    const held = clean(you.details[detail]);
+    return fromStart.includes(detail) && held && !same(detail, held, offer.value) ? [{ detail, story: offer, start: held }] : [];
+  });
+}
+/** The person's choice between the story and the start: the story's value becomes their own; the start's turns the story's down. */
+export function withStartChoice(record: PartiesRecord, conflict: StartConflict, choice: "story" | "start"): PartiesRecord {
+  if (choice === "start") return withOfferDeclined(record, conflict.story);
+  return { ...record, list: record.list.map((party) => (party.you ? { ...party, details: { ...party.details, [conflict.detail]: conflict.story.value }, unsure: party.unsure.filter((item) => item !== conflict.detail), heldElsewhere: party.heldElsewhere?.filter((item) => item !== conflict.detail) } : party)) };
+}
+
+/**
+ * PAGE 2'S ONE "YES, THIS IS RIGHT", FOR THE PARTIES (T4 round, item 3): every detail the story gives that is still offered,
+ * each with the Parties step's own Yes (withOfferAccepted), and each person the reading kept added to the case's people.
+ * Pure.
+ */
+export function withAllConfirmed(record: PartiesRecord, offers: readonly PartyOffer[], people: readonly ReadPerson[], newId: () => string): PartiesRecord {
+  const accepted = offers.reduce((current, offer) => withOfferAccepted(current, offer, newId), record);
+  if (!people.length) return accepted;
+  return { ...accepted, people: [...(accepted.people ?? []), ...people.map((person): CasePerson => ({ id: newId(), role: person.role, details: { ...person.details } }))] };
+}
+
 /** The story without its sentences that only give the parties' details (they are offered, never numbered as facts). */
 export function storyWithoutPartyDetails(story: string): string {
   return storySentences(story).filter((sentence) => !isYouSentence(sentence) && !isSuingSentence(sentence)).join(" ");

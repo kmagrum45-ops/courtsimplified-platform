@@ -21,7 +21,7 @@ import { offeredOtherParty, readingFactsOf } from "../caseFile/storyOffers";
 import { readingOfSections, storyReadOf, withStoryStated } from "../flow/storyStated";
 import { READ_FACT_DETAILS } from "../caseFile/partyReadFacts";
 import { heldOwnClaimPartyName, sameParty } from "./ownClaimParty";
-import { partyOfOffer, storyPartyOffers, type GivenElsewhere, type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer, type ReadDetails } from "./parties";
+import { partyOfOffer, startConflicts, storyPartyOffers, withStartLocation, type ReadPerson, type StartConflict, type GivenElsewhere, type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer, type ReadDetails } from "./parties";
 
 const object = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 const NAME_DETAILS: ReadonlySet<PartyDetail> = new Set<PartyDetail>(["fullName", "companyName", "firstName"]);
@@ -86,9 +86,37 @@ export function readPartyDetails(file: CaseFile, sections: Record<string, unknow
  * against: the Parties step's own (with what it holds from elsewhere), else the case's.
  */
 export function storyPartyOffersOf(file: CaseFile, sections: Record<string, unknown> | undefined, signedIn: boolean, court: string | null | undefined = file.area, record: PartiesRecord = partiesRecordOf(file, sections)): PartyOffer[] {
+  return storyPartyOffers(storyOfFile(file), record, namedOtherParty(file, sections, signedIn, court), givenOf(file, sections, signedIn));
+}
+
+/** What the person gave outside the story (the start's city, answers) and what the checked reading read, for the offers. */
+function givenOf(file: CaseFile, sections: Record<string, unknown> | undefined, signedIn: boolean): GivenElsewhere {
+  return { location: locationOf((sections ?? {}) as never), answered: answeredInIntake(sections), readDetails: readPartyDetails(file, sections, signedIn) };
+}
+
+/** The key a person the reading read is turned down under (Remove on page 2): never offered again. */
+export const readPersonKey = (person: ReadPerson): string => `person:${person.role}:${(person.details.fullName ?? "").trim().toLowerCase()}`;
+
+/**
+ * WHAT PAGE 2'S ONE "YES, THIS IS RIGHT" CONFIRMS FOR THE PARTIES (site owner's live test of 20 Dec 2026, T4, items 2 and 3).
+ * Page 1 no longer offers what the story gives with Yes / No / I'm not sure, one line at a time; page 2 shows it all, grouped,
+ * and one Yes makes it the person's (parties.ts withAllConfirmed). The same offers the Parties step and the form boxes read
+ * (storyPartyOffersOf: never a second reader), the start's city or province where the story says another one (parties.ts
+ * startConflicts: the person chooses, Yes never does), and each person the checked reading kept (caseFile.ts readPeople,
+ * signed in only, like every detail the reading reads) that the case does not hold and the person has not removed. Pure.
+ */
+export type PartiesToConfirm = { offers: PartyOffer[]; conflicts: StartConflict[]; people: ReadPerson[]; /** The parties record they are read against (what page 2 shows as held). */ record: PartiesRecord };
+export function partiesToConfirmOf(file: CaseFile, sections: Record<string, unknown> | undefined, signedIn: boolean, court: string | null | undefined = file.area): PartiesToConfirm {
+  const record = partiesRecordOf(file, sections);
+  const story = storyOfFile(file);
   const named = namedOtherParty(file, sections, signedIn, court);
-  const readDetails = readPartyDetails(file, sections, signedIn);
-  return storyPartyOffers(storyOfFile(file), record, named, { location: locationOf((sections ?? {}) as never), answered: answeredInIntake(sections), readDetails });
+  const given = givenOf(file, sections, signedIn);
+  const declined = new Set(record.declined);
+  const held = new Set((record.people ?? []).map((person) => (person.details.fullName ?? "").trim().toLowerCase()));
+  // The people the checked reading kept, through the same merged record the party details come from (readPartyDetails).
+  const read = signedIn ? withStoryStated(file, { story, reading: readingOfSections(sections, story), signedIn }).readPeople ?? [] : [];
+  const people = read.filter((person) => !declined.has(readPersonKey(person)) && !held.has((person.details.fullName ?? "").trim().toLowerCase()));
+  return { offers: storyPartyOffers(story, record, named, given), conflicts: startConflicts(story, record, named, given), people, record };
 }
 
 /** The parties record a case holds, to change with one choice: its parties (the person first) and the offers turned down. */
@@ -96,7 +124,10 @@ export function partiesRecordOf(file: CaseFile, sections: Record<string, unknown
   const saved = object(object(object(sections).caseFile).parties);
   const declined = Array.isArray(saved.declined) ? saved.declined.filter((key): key is string => typeof key === "string") : [];
   const list: Party[] = file.parties.list.map((party) => ({ ...party, details: { ...party.details }, unsure: [...party.unsure] }));
-  if (!list.some((party) => party.you)) list.unshift({ id: "you", you: true, side: "yours", details: {}, unsure: [] });
+  // A case with no party saved yet (a new case, the story's details still waiting) holds the person's own city and province
+  // from the start, as the Parties step's own record does (withStartLocation; T4 round of 20 Dec 2026, item 3: page 2 showed
+  // no city for the person and never asked the story's "Barrie" against the start's "Ottawa").
+  if (!list.some((party) => party.you)) list.unshift(...withStartLocation([{ id: "you", you: true, side: "yours", details: {}, unsure: [] }], { location: locationOf((sections ?? {}) as never), answered: answeredInIntake(sections) }));
   // The people the case holds are carried, so a change made here never drops them (BIG TEST 1, item 6).
   return { version: 1, list, declined, ...(file.parties.people?.length ? { people: file.parties.people.map((person) => ({ ...person, details: { ...person.details } })) } : {}) };
 }

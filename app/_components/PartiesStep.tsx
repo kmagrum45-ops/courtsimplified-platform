@@ -10,6 +10,10 @@
  * "I'm not sure", is never asked again. The other side's phone, email and representative, and anyone's second name,
  * are taken if given and never asked. Each detail the story gives is offered once with the three choices
  * (UseSuggestion: Yes / No, that's not right / I'm not sure); No is never offered again, Not sure is never asked again.
+ * On page 1 of the Small Claims two pages (`confirmOnPageTwo`; site owner's live test of 20 Dec 2026, T4, item 2) a detail
+ * the story gives is neither asked nor offered here: page 2 shows it with everything else the story gives, and its one
+ * "Yes, this is right" makes it the person's (parties/otherPartySuggestion.ts partiesToConfirmOf). This step asks only what
+ * the story did not answer.
  * More than one party on either side, each its own entry.
  *
  * No model is involved, and nothing here is sent to one (rule 3). States no law.
@@ -77,8 +81,10 @@ function startingRecord(list: readonly Party[], declined: readonly string[], pla
 // A whole name is split into a first and last name on read (parties.ts withNameParts), shown filled in with Change, never
 // offered (the split was offered again after the chat had confirmed the name: site owner, 23 Nov 2026).
 
-export default function PartiesStep({ heading = "The parties", storyInView = false }: {
+export default function PartiesStep({ heading = "The parties", storyInView = false, confirmOnPageTwo = false }: {
   heading?: string;
+  /** Page 1 of the Small Claims two pages: what the story gives is confirmed on page 2, never offered here (T4, item 2). */
+  confirmOnPageTwo?: boolean;
   /** The story is on the same page, just above (page 1 of the Small Claims two pages): an offer says it is from the story
    *  without quoting its sentence a second time on the screen (acceptance rule (p), story once; 1 Dec 2026). */
   storyInView?: boolean;
@@ -217,8 +223,11 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   // story's "under 18" is offered with Yes / No / I'm not sure (site owner, 15 Dec 2026): Yes is kept as the person's
   // answer (PARTY_IS_MINOR_ANSWER); No and "I'm not sure" go through the shared handler and take the story's words away.
   const parentOffer = parentAsk(storyFile);
-  const kindRead = storyKind && (storyKind.value === "person" || storyKind.value === "company") ? { kind: storyKind.value as PartyKind, quote: storyKind.quote } : null;
   const firstOther = record.list.find((party) => party.side === "other");
+  // On page 1 of the two pages, the kind the story's name for the other side brings ("Inc." is a company) is the story's too,
+  // shown the same way: its name waits for page 2, and the story answered whether it is a person or a company (T4, item 2).
+  const nameOfferKind = confirmOnPageTwo && firstOther ? offersFor(firstOther).find((offer) => offer.kind && (!offer.from || offer.from === "story") && (offer.detail === "fullName" || offer.detail === "companyName" || offer.detail === "firstName")) : undefined;
+  const kindRead = storyKind && (storyKind.value === "person" || storyKind.value === "company") ? { kind: storyKind.value as PartyKind, quote: storyKind.quote } : nameOfferKind?.kind ? { kind: nameOfferKind.kind, quote: nameOfferKind.quote } : null;
   fillKindFromStory.current = () => {
     // Small Claims only (everywhere review of #715: it also ran in Civil, which comes with item F).
     if (court !== "small-claims" || !kindRead || !firstOther || firstOther.kind || familyCourt || kindFilled.current) return;
@@ -338,7 +347,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
                 note={parentOffer.line.sourceUrl ? <><a href={parentOffer.line.sourceUrl} target="_blank" rel="noreferrer" className="underline">{parentOffer.line.sourceUrl}</a>{parentOffer.line.verifiedAt ? ` (${RESULTS_VERIFIED(parentOffer.line.verifiedAt)})` : ""}</> : null}
                 onUse={() => writeAnswer(recovery, "builder", "initialAnswers", { ...heldAnswers(recovery.read("builder", "initialAnswers")), [PARTY_IS_MINOR_ANSWER]: "Yes" })} />
             ) : null}
-            {own.map((offer) => (
+            {confirmOnPageTwo ? null : own.map((offer) => (
               <UseSuggestion key={offer.key} offer={{ key: offer.key, fact: null, recordedBy: "screen" }} testId="parties-offer-yes" noTestId="parties-offer-no" unsureTestId="parties-offer-unsure" what={`${LABELS[offer.detail]}: ${offer.value}`} note={offer.from && offer.from !== "story" ? offer.quote : storyInView ? FROM_YOUR_STORY : `${FROM_YOUR_STORY} "${offer.quote}"`} onUse={() => acceptOffer(offer)} onNo={() => declineOffer(offer)} onUnsure={() => unsureOffer(offer)} />
             ))}
             {/* Not asked while the story's name for this party is offered with its kind ("Inc." is a company): the offer
@@ -350,7 +359,8 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
                 <button type="button" data-testid="parties-kind-change" className="text-[#2f7d67] underline" onClick={() => setKindAgain((current) => ({ ...current, [party.id]: true }))}>Change</button>
               </p>
             ) : null}
-            {(!party.kind || kindAgain[party.id]) && !own.some((offer) => offer.kind && (offer.detail === "fullName" || offer.detail === "companyName")) ? (
+            {/* Change on the story's kind always asks it again, even while the story's name for the party waits (T4, item 2). */}
+            {kindAgain[party.id] || (!party.kind && !own.some((offer) => offer.kind && (offer.detail === "fullName" || offer.detail === "companyName"))) ? (
               <div role="group" aria-label={`Is ${partyName(party) || "this party"} a person or a company?`} className="flex flex-wrap gap-2 text-sm" data-testid="parties-kind">
                 <span className="font-semibold">{PERSON_OR_COMPANY(partyName(party) || `${sideWord(party)} ${number}`)}</span>
                 <button type="button" data-testid="parties-kind-person" className="rounded border px-3 py-1" onClick={() => { setKind(party.id, "person"); setKindAgain((current) => ({ ...current, [party.id]: false })); }}>{PARTY_KIND_WORDS.person}</button>
@@ -380,7 +390,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
           </article>
         );
       })}
-      {unheldOffers.length ? (
+      {unheldOffers.length && !confirmOnPageTwo ? (
         <div data-testid="parties-story-others" className="space-y-2">
           <p className="text-sm font-semibold">Your story also names:</p>
           {unheldOffers.filter((offer) => offer.detail === "companyName" || offer.detail === "fullName").map((offer) => (
