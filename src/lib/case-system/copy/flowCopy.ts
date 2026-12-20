@@ -167,6 +167,29 @@ export const PARTY_DETAIL_LABELS = {
   repName: "Representative's name", repLso: "Representative's Law Society of Ontario number", repStreet: "Representative's street address", repCity: "Representative's city or town",
   repProvince: "Representative's province", repPostalCode: "Representative's postal code", repPhone: "Representative's phone number", repEmail: "Representative's email address",
 } as const;
+/**
+ * The witnesses, experts and contact people on the Parties step (BIG TEST 1, item 6, 19 Dec 2026; our own words, listed for the
+ * owner): the heading, a line on what each is for, each role's name and add button, and the boxes (the parties' labels where
+ * the box is the same). No law is stated: who may be called, and how, is the step map's.
+ */
+export const CASE_PEOPLE = {
+  heading: "Witnesses and other people",
+  intro: "People who are not parties but can help with your case. Add each one yourself: nobody is added for you from your story.",
+  role: { witness: "Witness", expert: "Expert", contact: "Contact person at a company" },
+  roleHint: {
+    witness: "Someone who saw or heard what happened.",
+    expert: "Someone who inspected, estimated or reported on something, such as a contractor who wrote an estimate.",
+    contact: "The person you dealt with at a company you are suing or being sued by.",
+  },
+  add: { witness: "Add a witness", expert: "Add an expert", contact: "Add a contact person" },
+  labels: {
+    fullName: "Name", organisation: "Company or organisation", title: "Their job or title",
+    street: PARTY_DETAIL_LABELS.street, city: PARTY_DETAIL_LABELS.city, province: PARTY_DETAIL_LABELS.province, postalCode: PARTY_DETAIL_LABELS.postalCode,
+    phone: PARTY_DETAIL_LABELS.phone, email: PARTY_DETAIL_LABELS.email,
+  },
+  remove: "Remove",
+  change: "Change",
+} as const;
 /** Another name a party uses, on the Parties step (round of 15 Dec 2026, B5): the person's own entry in the site owner's words,
  *  another party's from its point of view (draft). Asked with " (if any)"; held, the label alone. Fills the forms' "Also known as". */
 export const ALSO_KNOWN_AS_LABEL = { you: "Business name or other name you use", other: "Business name or other name they use", ifAny: " (if any)" } as const;
@@ -243,6 +266,13 @@ export const OWN_CLAIM_QUESTION = "Do you want to make a claim of your own in th
 /** Above the boxes for the someone else the own claim is against (Part 3.7, site owner 11 Dec 2026): they fill Form 10A's
  *  "Defendant by Defendant's Claim" boxes. None is required: a box left empty says to fill it in by hand. */
 export const OWN_CLAIM_PARTY_HEADING = "The person or company your own claim is against";
+
+/**
+ * A date the record holds, said in the first person in the affidavit outline when the story gave no sentence for it and
+ * its label in copy/factLabels.ts speaks to the person (the served date's label). A2, owner's round of 18 Dec 2026: "first
+ * person throughout". Only the facts whose label is in the second person: the others' labels are kept.
+ */
+export const AFFIDAVIT_SAYS = { servedDate: "I got the papers." } as const;
 /** The name the story gives for that party, offered with its kind, so Yes confirms both ("Stoneline Concrete Ltd. (a company or business)"). */
 export const OWN_CLAIM_PARTY_OFFER = (name: string, kind: string) => `${name} (${kind.charAt(0).toLowerCase()}${kind.slice(1)})`;
 export const OWN_CLAIM_PARTY_HINT = "These go in the \"Defendant by Defendant's Claim\" part of Form 10A. Leave out anything you don't know.";

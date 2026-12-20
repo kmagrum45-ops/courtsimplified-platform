@@ -50,15 +50,60 @@ export type Party = {
   heldElsewhere?: PartyDetail[];
 };
 
+/**
+ * PEOPLE WHO ARE NOT PARTIES (BIG TEST 1, item 6, 19 Dec 2026): a witness (saw or heard what happened), an expert (inspected,
+ * estimated or reported: T3's Alan Ferreira of Ridgeback Contracting) and a contact person at a company party (T3: Derek
+ * Holloway, President of Brightline Renovations Inc.). Held apart from `list`, so a witness is never put in a plaintiff's or
+ * defendant's boxes. The person adds each one; a name in the story is never a decision to call that person.
+ */
+export const PERSON_ROLES = ["witness", "expert", "contact"] as const;
+export type PersonRole = (typeof PERSON_ROLES)[number];
+export const PERSON_DETAILS = ["fullName", "organisation", "title", "street", "city", "province", "postalCode", "phone", "email"] as const;
+export type PersonDetail = (typeof PERSON_DETAILS)[number];
+export type CasePerson = { id: string; role: PersonRole; details: Partial<Record<PersonDetail, string>> };
+
 export type PartiesRecord = {
   version: 1;
   list: Party[];
   /** Story offers the person answered "No, that's not right": never offered again. */
   declined: string[];
+  /** Witnesses, experts and contact people (none in a record saved before 19 Dec 2026). Every change spreads the record, and
+   *  each place that builds one by hand carries this, so a save never drops it. */
+  people?: CasePerson[];
 };
 
 /** What caseFileOf holds: the list, and whether it is the person's record (false: read from an older case). */
-export type PartiesHeld = { list: Party[]; recorded: boolean };
+export type PartiesHeld = { list: Party[]; recorded: boolean; people?: CasePerson[] };
+
+/** The people of the given roles, in the order the person entered them (the Form 13A draft and map: witnesses and experts). */
+export function peopleOf(people: readonly CasePerson[] | undefined, roles: readonly PersonRole[]): CasePerson[] {
+  return (people ?? []).filter((person) => roles.includes(person.role));
+}
+
+/** A person's name as typed, or "" while none is. */
+export const personName = (person: CasePerson): string => clean(person.details.fullName);
+
+const joined = (values: readonly (string | undefined)[], between: string): string =>
+  values.map((value) => value?.trim()).filter(Boolean).join(between);
+
+/** A person's title and organisation, "General Contractor, TEST Ridgeback Contracting Ltd.", or "" while neither is given
+ *  (Form 13A's map puts it in the address box: the name with it does not fit the one-line name box). */
+export function personAbout(person: CasePerson): string {
+  return joined([person.details.title, person.details.organisation], ", ");
+}
+
+/** A person's name with their title and organisation, as the Form 13A draft words it:
+ *  "TEST Alan Ferreira (General Contractor, TEST Ridgeback Contracting Ltd.)". One owner, so a person is worded once. */
+export function personTitleLine(person: CasePerson): string {
+  const about = personAbout(person);
+  return `${personName(person)}${about ? ` (${about})` : ""}`;
+}
+
+/** A person's address on one line, "street, city, province postal code", or "" while none is given. */
+export function personAddress(person: CasePerson): string {
+  const { street, city, province, postalCode } = person.details;
+  return joined([street, city, joined([province, postalCode], " ")], ", ");
+}
 
 export const MAX_PARTIES = 40;
 const MAX_DETAIL = 300;
@@ -94,7 +139,32 @@ export function readParties(raw: unknown): PartiesRecord | null {
     list.push({ id: party.id, ...(party.you === true ? { you: true as const } : {}), side: party.side, ...(party.kind ? { kind: party.kind as PartyKind } : {}), ...(party.kind && party.kindFrom === "story" ? { kindFrom: "story" as const } : {}), details, unsure: [...new Set(unsure as PartyDetail[])] });
   }
   if (list.filter((party) => party.you).length > 1) return null;
-  return { version: 1, list, declined: declined as string[] };
+  const people = readPeople(record.people);
+  if (people === null) return null;
+  return { version: 1, list, declined: declined as string[], ...(people.length ? { people } : {}) };
+}
+
+const isPersonDetail = (key: unknown): key is PersonDetail => typeof key === "string" && (PERSON_DETAILS as readonly string[]).includes(key);
+
+/** The people as saved, checked; [] when none; null when anything in them is not well formed (nothing half-read). */
+function readPeople(raw: unknown): CasePerson[] | null {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw) || raw.length > MAX_PARTIES) return null;
+  const people: CasePerson[] = [];
+  const ids = new Set<string>();
+  for (const rawPerson of raw) {
+    const person = object(rawPerson);
+    if (typeof person.id !== "string" || !/^[A-Za-z0-9_-]{1,40}$/.test(person.id) || ids.has(person.id)) return null;
+    ids.add(person.id);
+    if (!(PERSON_ROLES as readonly unknown[]).includes(person.role)) return null;
+    const details: Partial<Record<PersonDetail, string>> = {};
+    for (const [key, value] of Object.entries(object(person.details))) {
+      if (!isPersonDetail(key) || typeof value !== "string" || value.length > MAX_DETAIL) return null;
+      if (value.trim()) details[key] = value;
+    }
+    people.push({ id: person.id, role: person.role as PersonRole, details });
+  }
+  return people;
 }
 
 const COMPANY = /\b(?:Ltd|Limited|Inc|Incorporated|Corp|Corporation|Co|Company|LLP|LP|Ltée|Ltee|Ltd\.?|Inc\.?|Corp\.?)\b\.?$|\b(?:Ltd|Inc|Corp|LLP)\.?\b/i;

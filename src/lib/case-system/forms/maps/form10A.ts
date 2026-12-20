@@ -146,8 +146,8 @@ export const FORM_10A: FormMapDefinition = {
   court: "small-claims",
   number: "10A",
   title: "Defendant's Claim",
-  // #569: how the site fills 10A is not reviewed by the owner yet (B7: the note shown wherever 10A is).
-  needsReview: true,
+  // No "Needs review" note (site owner, round of 18 Dec 2026, C1: "When Form 10A's labels are clean, remove its "Needs
+  // review" banner"; the labels were corrected and spell-checked in #885).
   pdf: {
     file: PDF_FILE,
     url: "https://ontariocourtforms.on.ca/static/media/uploads/courtforms/scc/10a/scr-10a-aug22-fil-en.pdf",
