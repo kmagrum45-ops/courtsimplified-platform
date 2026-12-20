@@ -622,16 +622,15 @@ async function pageTwoBeforeYes(page: Page, run: Run, step: string, route: Route
   const perLine = await page.locator('[data-testid=together-have] [data-testid$="-suggestion-yes"], [data-testid=together-have] [data-testid=parties-offer-yes]').count();
   if (perLine) problems.push(`${perLine} per-line Yes on page 2`);
   run.add(step, PAGE_TWO, "(T4-3) one confirmation, grouped, with one Yes", problems);
-  const conflictRule = "(T4-3) the story and the start disagree on the city, and the person chooses";
   const ask = (await page.getByTestId("start-conflict-ask").first().innerText({ timeout: 10_000 }).catch(() => "")).trim();
-  if (!ask) { run.add(step, PAGE_TWO, conflictRule, ["page 2 does not ask which city is right"]); return; }
+  if (!ask) { run.add(step, PAGE_TWO, "(T4-3) the story and the start disagree on the city, and the person chooses", ["page 2 does not ask which city is right"]); return; }
   const choices = (await page.getByTestId("start-conflict-choice").allInnerTexts().catch(() => [] as string[])).map((words) => words.trim());
   const wanted = START_CONFLICT_ASK("Barrie", "Ottawa");
   const asked = [...(ask === wanted ? [] : [`it asks "${ask}", not "${wanted}"`]), ...(choices.join(" / ") === "Barrie / Ottawa" ? [] : [`the choices are ${choices.join(" / ") || "none"}`])];
-  if (!(await press(run, page.locator('[data-testid="start-conflict-choice"][data-choice="story"]').first()))) { run.add(step, PAGE_TWO, conflictRule, [...asked, '"Barrie" could not be pressed']); return; }
+  if (!(await press(run, page.locator('[data-testid="start-conflict-choice"][data-choice="story"]').first()))) { run.add(step, PAGE_TWO, "(T4-3) the story and the start disagree on the city, and the person chooses", [...asked, '"Barrie" could not be pressed']); return; }
   const city = page.locator('[data-testid="flow-review-line"][data-fact="you:city"]:not([data-conflict])').first();
   const chosen = await expect.poll(async () => (await city.innerText().catch(() => "")).includes("Barrie"), { timeout: 30_000, intervals: [1_000] }).toBe(true).then(() => true, () => false);
-  run.add(step, PAGE_TWO, conflictRule, [...asked, ...(chosen ? [] : ['after "Barrie" was pressed, "Your city or town" does not read Barrie'])]);
+  run.add(step, PAGE_TWO, "(T4-3) the story and the start disagree on the city, and the person chooses", [...asked, ...(chosen ? [] : ['after "Barrie" was pressed, "Your city or town" does not read Barrie'])]);
 }
 
 /**

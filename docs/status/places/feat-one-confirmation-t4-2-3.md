@@ -101,7 +101,8 @@ Each of these is listed in the report as found, not fixed.
   storyPartyOffersOf). partiesRecordOf now holds the start's city for a case with no party saved.
 - `src/lib/case-system/caseFile/storyLines.ts`: ownPartyLines and otherPartyContactLines take `waiting`, and the other side's
   business name is shown.
-- `src/lib/case-system/flow/reviewLines.ts`: `REVIEW_GROUP_OF_FACT`, `reviewLineFact`, `reviewGroupOf`.
+- `src/lib/case-system/caseFile/reviewGroups.ts` (new): `REVIEW_GROUP_OF_FACT`, a map by fact in the case file module.
+- `src/lib/case-system/flow/reviewLines.ts`: `reviewLineFact`, `reviewGroupOf`.
 - `src/lib/case-system/copy/flowCopy.ts`: `TOGETHER_GROUPS` (the owner's words), `START_CONFLICT_ASK` (the owner's words),
   and the people's intro (our own words: the people the story names are confirmed on page 2).
 - `src/lib/case-system/caseFile/factTypes.ts`: `placeShown`.
