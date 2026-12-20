@@ -14,6 +14,6 @@ export const REVIEW_GROUP_OF_FACT: Readonly<Record<string, Exclude<TogetherGroup
   admission: "money", ownClaimAmount: "money",
   side: "court", claimServed: "court", claimIssuedDate: "court", claimAgainstYouServedDate: "court", servedDate: "court",
   courtLocation: "court", courtFileNumber: "court", defenceFiled: "court", defenceFiledDate: "court", conferenceDate: "court",
-  ownClaimFor: "court", ownClaimAgainst: "court", ownClaimConnection: "court",
+  ownClaimFor: "court", ownClaimAgainst: "court", ownClaimConnection: "court", outcome: "court",
   evidence: "evidence",
 };
