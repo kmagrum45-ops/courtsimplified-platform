@@ -15,6 +15,10 @@ import { sideLabelOf } from "../caseFile/sideWords";
 import { getStageLabel, type UniversalStage } from "../../../../app/builder/_components/builderTypes";
 import { optionWords } from "./rawKeys";
 
+/** The Case file page while its records load (site owner, round "BIG TEST 1" of 19 Dec 2026, item 8b: "while loading, show
+ *  "Preparing your case file…", never "Nothing recorded yet""). */
+export const CASE_FILE_PREPARING = "Preparing your case file…";
+
 /**
  * The Overview's Timeline card (round of 10 Dec 2026, Part 1.3): what the Timeline tab lists. Its key dates
  * (caseRecord.ts keyDatesOf), the documents with a confirmed date ("From your documents", the documents payload's

@@ -3,7 +3,7 @@
  * docs/status/places/fix-court-office-one-owner.md).
  *
  * Story 5 (served as a defendant, docs/acceptance/small-claims-journeys.md), a fresh staging account, the real AI. On page 1 the
- * court office question ("Which Small Claims court office is the claim filed at?") is answered "Ottawa Small Claims Court" (words
+ * court office question ("Which court office is the claim filed at?") is answered "Ottawa Small Claims Court" (words
  * that name a saved court city); every other question is answered as the back-and-forward spec does. Then, as properties:
  *   - page 2: the "Court office where the claim is filed" line shows the same words as the next-step card's office ("Ottawa"),
  *     and the filled Form 9A's "Small Claims Court" box holds them (never "not held in the case record yet");
