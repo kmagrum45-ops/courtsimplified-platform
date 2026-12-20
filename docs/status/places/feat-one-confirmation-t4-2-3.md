@@ -114,3 +114,9 @@ Each of these is listed in the report as found, not fixed.
   `WaitingChange`, and OtherPartyAddressLine `waits`.
 - Checks: `scripts/verification/verifyOneConfirmation.ts` (`test:one-confirmation`, new, in CI), and the live spec's (2),
   (T4-2), (T4-3) and (y1) rows (journeyRows.ts, small-claims-journeys.spec.ts).
+
+## After main took item 7 (#916)
+
+Item 7 added the fact `estimateExceeded` (the person's own answer to the approved s. 10 estimate question). Page 2 can list it,
+so test:one-confirmation check 2 failed until it had a group: it is placed under Money (`caseFile/reviewGroups.ts`), beside
+the other price facts.

@@ -1,0 +1,110 @@
+/**
+ * THE CONSUMER PROTECTION ACT s. 10 POINT SHOWS ONLY ON THE PERSON'S CONFIRMED "YES", AND THE QUESTION IS ASKED ONLY WHEN
+ * THE CHECKED READING FOUND THE OTHER SIDE'S ESTIMATE (round "BIG TEST 1" of 19 Dec 2026, item 7; site owner, 20 Dec 2026;
+ * places list docs/status/places/fix-cpa-s10-point-7.md; owner module src/lib/case-system/caseFile/estimateExceeded.ts).
+ *
+ * What it checks (no build, no browser, no model):
+ *   1. the library: every Small Claims item whose words are s. 10 of the Consumer Protection Act, 2002 waits on the fact
+ *      "estimateExceeded" (its showing condition, catalogueConditions.generated.ts), and no other item does;
+ *   2. the reading's check: the other side's estimate or quote is kept from its quote; another business's estimate (T3's
+ *      Ridgeback) and a fixed contract price are refused; a "No" is never kept;
+ *   3. who is asked: the owner's fixture (the contractor quoted $5,000 and billed $6,200) with the checked reading is asked,
+ *      in the owner's words; with no kept reading (T3, or no credit) it is not; the contractor's own side, a kind without
+ *      the point and an answer already given are not; the consumer sued by a contractor is;
+ *   4. what shows: with no answer, or "No", the s. 10 point is in no list of the results; on "Yes" it is; T3 never shows it;
+ *   5. the story fit is never offered an s. 10 point (code decides, not the fit's numbers).
+ *
+ * What failure it catches: the point shown on the AI's story fit or to every case of a kind (T3 saw it because of the
+ * Ridgeback estimate), the question asked because of another business's estimate or a fixed price, or a new s. 10 item
+ * added to the library without the condition.
+ */
+import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
+import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
+import { caseFileOf, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
+import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
+import { ESTIMATE_QUESTION, waitsOnEstimate } from "../../src/lib/case-system/caseFile/estimateExceeded";
+import { checkedStated } from "../../src/lib/case-system/caseFile/readingStated";
+import { conditionFor } from "../../src/lib/case-system/applicability/itemApplies";
+import { scResults } from "../../src/lib/case-system/results/scResults";
+import { storyFitList } from "../../src/lib/case-system/results/storyFit";
+import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
+
+let failed = 0;
+function check(name: string, ok: boolean, detail = "") {
+  if (!ok) failed++;
+  console.log(`${ok ? "PASS" : "FAIL"} ${name}${!ok && detail ? ` -- ${detail}` : ""}`);
+}
+
+// 1. The library. s. 10 of the Consumer Protection Act about an estimate: all three in the item's words (s. 10 alone is also
+// the Parental Responsibility Act's; the 10 per cent words alone are also s. 58 (2), the repair shops' rule, not item 7).
+const saysS10 = (text: string) => /Consumer Protection Act/.test(text) && /\bs\. ?10 ?\(\d\)/.test(text) && /\bestimate/.test(text);
+const mismatched: string[] = [];
+let s10Count = 0;
+for (const kind of CLAIM_TYPES.filter((type) => type.courtArea === "small-claims")) {
+  const items: { list: "element" | "consideration" | "note"; id: string | number; text: string }[] = [
+    ...kind.plaintiffElements.map((element) => ({ list: "element" as const, id: element.id, text: `${element.name} ${element.plainExplanation}` })),
+    ...kind.defendantConsiderations.map((item) => ({ list: "consideration" as const, id: item.id, text: `${item.name} ${item.plainExplanation} ${item.whenThisComesUp}` })),
+    ...kind.proceduralNotes.map((note, index) => ({ list: "note" as const, id: index, text: note.note })),
+  ];
+  for (const item of items) {
+    const s10 = saysS10(item.text) && item.list !== "element";
+    if (s10) s10Count++;
+    if (s10 !== waitsOnEstimate(conditionFor(kind.id, item.list, item.id))) mismatched.push(`${kind.id}|${item.list}|${item.id}`);
+  }
+}
+check(`1. every s. 10 item waits on the estimate fact, and no other item does (${s10Count} items)`, s10Count > 0 && mismatched.length === 0, mismatched.join(", "));
+
+// 2. The reading's check on its quote.
+const T3 = "In March 2026 I hired a company called Brightline Renovations to finish my basement in Ottawa. We signed a contract on March 3 for $32,000 including HST. I paid a $10,000 deposit that day and $12,000 more on April 14 when they said the drywall was done. They were supposed to be finished by May 29. Around May 19 they stopped showing up. I sent a demand letter by registered mail on July 2 and it was delivered on July 6, but he never answered. Another contractor, Ridgeback Contracting, inspected on July 22 and estimated $19,700 to finish and fix everything. I want back what it costs me beyond the $10,000 I didn't pay, which is $9,700, plus interest and my court costs.";
+const QUOTED = "I hired a contractor to build a deck in May 2026. The contractor quoted me $5,000 for the deck. When it was done he billed me $6,200 and said I had to pay it.";
+const kept = (story: string, quote: string, value = "Yes") => checkedStated([{ fact: "estimateFromOtherSide", value, quote }], story).kept.length === 1;
+check("2. the other side's quote is kept from its own words", kept(QUOTED, "The contractor quoted me $5,000 for the deck."));
+check("2. another business's estimate is refused (T3: Ridgeback)", !kept(T3, "Another contractor, Ridgeback Contracting, inspected on July 22 and estimated $19,700 to finish and fix everything."));
+check("2. a fixed contract price is refused", !kept(T3, "We signed a contract on March 3 for $32,000 including HST."));
+check("2. a \"No\" is never kept (nothing kept hides nothing: the question is simply not asked)", !kept(QUOTED, "The contractor quoted me $5,000 for the deck.", "No"));
+
+// 3 and 4. Cases: a kind, a side, a story, the checked reading, and the person's answers.
+const ID = "cpa-s10";
+const SITUATION = {
+  bringing: { where: "starting", court: "small-claims" },
+  responding: { where: "served", court: "small-claims", papers: "small-claims-7A", receivedOn: "2026-11-10" },
+} as const;
+function caseOf(kind: string, side: keyof typeof SITUATION, story: string, reading: { quote: string } | null, answers: Record<string, string> = {}): CaseFile {
+  const file = caseFileOf({
+    version: 1, flowId: ID, courtPath: "small-claims", revision: ID,
+    sections: { situation: { record: { ...SITUATION[side], courtFrom: "choice" } }, story: { text: story }, builder: { initialAnswers: { "sc-orient-dispute-category": kind, ...answers } } },
+  } as unknown as Checkpoint);
+  const checked = reading ? checkedStated([{ fact: "estimateFromOtherSide", value: "Yes", quote: reading.quote }], story).kept : [];
+  return { ...file, readStated: Object.fromEntries(checked.map((entry) => [entry.fact, { value: entry.value, quote: entry.quote }])) };
+}
+const asked = (file: CaseFile) => missingFacts(file, "questions").find((item) => item.field === ESTIMATE_QUESTION);
+const CPW = "sc-claim-contractor-poor-or-incomplete-work";
+const READ = { quote: "The contractor quoted me $5,000 for the deck." };
+const BANK_TEXT = QUESTION_BANK.find((question) => question.id === ESTIMATE_QUESTION)?.text;
+
+check("3. the question is the owner's, word for word (the other side's name put in its place on page 1)", BANK_TEXT === "Did the other side give you an estimate of the price before doing the work, and then charge you more than that estimate?", BANK_TEXT);
+check("3. the contractor quoted $5,000 and billed $6,200, the reading kept: asked once", Boolean(asked(caseOf(CPW, "bringing", QUOTED, READ))));
+check("3. no reading kept (no credit, or nothing in the story): not asked", !asked(caseOf(CPW, "bringing", QUOTED, null)));
+check("3. T3: the reading's Ridgeback quote is refused, so never asked", !asked(caseOf(CPW, "bringing", T3, { quote: "Another contractor, Ridgeback Contracting, inspected on July 22 and estimated $19,700 to finish and fix everything." })));
+check("3. the contractor's own side is not asked (the person sued in a claim about their work)", !asked(caseOf(CPW, "responding", QUOTED, READ)));
+check("3. a kind without the point is not asked", !asked(caseOf("sc-claim-unpaid-loan", "bringing", QUOTED, READ)));
+check("3. the consumer sued by a contractor is asked", Boolean(asked(caseOf("sc-defence-sued-by-a-contractor", "responding", QUOTED, READ))));
+check("3. an answer given is never asked again", !asked(caseOf(CPW, "bringing", QUOTED, READ, { [ESTIMATE_QUESTION]: "No" })));
+
+const s10Lines = (file: CaseFile) => { const results = scResults(file); return [...results.considerations, ...results.raise, ...results.notes, ...results.leading].filter((line) => /estimate-exceeded|extra-work-web|estimate-ten-per-cent-rule|home-services-not-performed\|note\|1/.test(line.key)).map((line) => line.key); };
+check("4. no answer: the s. 10 point shows nowhere", s10Lines(caseOf(CPW, "bringing", QUOTED, READ)).length === 0, s10Lines(caseOf(CPW, "bringing", QUOTED, READ)).join());
+check("4. \"No\": the s. 10 point shows nowhere", s10Lines(caseOf(CPW, "bringing", QUOTED, READ, { [ESTIMATE_QUESTION]: "No" })).length === 0);
+check("4. T3: never shown", s10Lines(caseOf(CPW, "bringing", T3, null)).length === 0);
+const yes = s10Lines(caseOf(CPW, "bringing", QUOTED, READ, { [ESTIMATE_QUESTION]: "Yes" }));
+check("4. \"Yes\": the s. 10 point shows (the other side's points)", yes.some((key) => key.endsWith("estimate-exceeded-cpw")), yes.join() || "none");
+const noteKind = "sc-claim-home-services-not-performed";
+check("4. the home-services note: hidden with no answer, shown on \"Yes\"", s10Lines(caseOf(noteKind, "bringing", QUOTED, READ)).length === 0 && s10Lines(caseOf(noteKind, "bringing", QUOTED, READ, { [ESTIMATE_QUESTION]: "Yes" })).length > 0);
+const suedYes = s10Lines(caseOf("sc-defence-sued-by-a-contractor", "responding", QUOTED, READ, { [ESTIMATE_QUESTION]: "Yes" }));
+check("4. the consumer sued by a contractor: hidden with no answer, a point to raise on \"Yes\"", s10Lines(caseOf("sc-defence-sued-by-a-contractor", "responding", QUOTED, READ)).length === 0 && suedYes.length > 0, suedYes.join() || "none");
+
+// 5. The story fit.
+const fitItems = storyFitList(caseOf(CPW, "bringing", QUOTED, READ, { [ESTIMATE_QUESTION]: "Yes" }))?.items ?? [];
+check("5. the story fit is never offered an s. 10 point", fitItems.length > 0 && !fitItems.some((item) => /estimate-exceeded|extra-work-web|estimate-ten-per-cent-rule/.test(item.key)), `${fitItems.length} items`);
+
+console.log(failed ? `\n${failed} check(s) failed` : "\nAll CPA s. 10 point checks passed");
+process.exit(failed ? 1 : 0);

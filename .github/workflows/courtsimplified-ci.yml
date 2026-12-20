@@ -180,6 +180,8 @@ jobs:
         run: npm run test:steps-in-order
       - name: The person bringing a Small Claims case chooses the court office from the official list, with both bases of r. 6.01 (1) suggested, and it fills the forms' court boxes
         run: npm run test:court-office-to-file
+      - name: The Consumer Protection Act s. 10 point shows only on the person's confirmed yes, asked only when the story names the other side's estimate (never for another business's)
+        run: npm run test:cpa-s10-point
       - name: A party detail the story gives and the person has not confirmed waits in every form box and draft line, in the amount box words
         run: npm run test:story-values-wait
       - name: Page 2 and the case page show the other party address, held or the story one as a suggestion once the name is held
