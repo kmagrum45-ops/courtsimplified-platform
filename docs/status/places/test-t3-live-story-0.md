@@ -11,11 +11,13 @@ with the items they need. No app or src file changes: only the acceptance story 
 |---|---|
 | docs/acceptance/small-claims-journeys.md | New section "Story T3" with the owner's story word for word, city Ottawa, nothing filed, the stated amount, other party and demand |
 | docs/acceptance/answer-key.json | New source owner-t3 (the owner's item 0 words); story T3: the plaintiff group, the $9,700 shown, page 1's side, other party and amount |
+| tests/browser/acceptance/journeyRows.ts | T3 added to the rows that apply to it as to T1 (E1, E4, E7: it chooses where to file on page 1 and holds a step); E2 (Change on "Their address") applies only to T1 and T2, the stories that give the other party's address (batch live runs 50640593805 and 50640596293: the three rows ran on T3 and passed, E2 could not run) |
+| tests/browser/acceptance/small-claims-journeys.spec.ts | E2 runs only on T1 and T2, as its row says |
 
 Places read that need no change: tests/browser/acceptance/small-claims-journeys.spec.ts (reads every story from the
 document, so T3 runs through the shared path with no T3-only code; `--list` with STORIES=T3 finds it), agreement.ts (the
 other-party match is a substring match, so "Brightline Renovations" matches "TEST Brightline Renovations Inc."),
-journeyRows.ts (no row names T3; owner-specific rows stay with their stories).
+journeyRows.ts's other owner-specific rows stay with their stories.
 
 ## Owner
 
