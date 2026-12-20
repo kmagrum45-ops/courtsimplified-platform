@@ -15,7 +15,7 @@ import { dayOfSlot, respondsToTheCase, slotText, slotTime, type SlotFact } from 
 import { sideWordsOf } from "../parties/parties";
 import { formatForCourt } from "../dates";
 import { formatRecordedAmount } from "../format/recordedAmount";
-import { partyName, type Party, type PartyDetail } from "../parties/parties";
+import { partyName, peopleOf, personName, type CasePerson, type Party, type PartyDetail } from "../parties/parties";
 import { addressLine } from "../forms/formContext";
 import { ADDRESS_DETAILS, NAME_DETAILS, partyDetailWaits, type FormContext } from "../forms/formMap";
 import { FORM_BOX_WHY } from "../copy/formBoxCopy";
@@ -194,15 +194,31 @@ function ownClaimPartyLine(ctx: FormContext): string {
 /** What Form 13A asks for each person it lists (the form's own column headings). */
 const PERSON_DETAILS = "For each person: their name, then their address, phone number and email address.";
 
+/** A witness's or expert's lines, in the form's order: name (with an expert's organisation and title), address, phone, email. */
+function personLines(person: CasePerson): string {
+  const { organisation, title, street, city, province, postalCode, phone, email } = person.details;
+  const about = [title, organisation].map((value) => value?.trim()).filter(Boolean).join(", ");
+  const address = [street, city, [province, postalCode].map((value) => value?.trim()).filter(Boolean).join(" ")].map((value) => value?.trim()).filter(Boolean).join(", ");
+  return [
+    `${personName(person)}${about ? ` (${about})` : ""}`,
+    address ? `Address: ${address}` : "",
+    phone?.trim() ? `Phone: ${phone.trim()}` : "",
+    email?.trim() ? `Email: ${email.trim()}` : "",
+  ].filter(Boolean).join("\n");
+}
+
 /**
  * The List of Proposed Witnesses (Form 13A) working draft (Small Claims, either side; round of 15 Dec 2026, A3): the
  * parties, then the form's two lists under its own words. Nobody is put on either list for them: a name in the story is
  * not a decision to call that person (as the form's map, forms/maps/form13A.ts).
  */
 export function witnessListDraftOfRecord(ctx: FormContext, given: DraftGiven): CaseDraft {
+  // The witnesses and experts the person added on the Parties step (BIG TEST 1, item 6): adding one is their decision to list
+  // that person. A contact person at a company is not a witness, so is not listed.
+  const witnesses = peopleOf(ctx.file.parties.people, ["witness", "expert"]).filter((person) => personName(person));
   return shell("Draft List of Proposed Witnesses (Form 13A)", "witness-list", [
     section("Parties", partiesText(ctx)),
-    section("Your proposed witnesses", `Not entered yet. ${PERSON_DETAILS}`),
+    section("Your proposed witnesses", witnesses.length ? witnesses.map(personLines).join("\n\n") : `Not entered yet. ${PERSON_DETAILS}`),
     section("Other persons with knowledge of the matter in dispute", `Not entered yet. ${PERSON_DETAILS}`),
   ], given.now);
 }

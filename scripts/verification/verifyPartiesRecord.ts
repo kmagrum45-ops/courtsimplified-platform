@@ -30,7 +30,9 @@
  */
 import assert from "node:assert/strict";
 import { caseFileOf, followAnswer, CASE_FILE_SECTION, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
-import { readParties, detailStatus, detailsToAsk, partyName, storyPartyOffers, storyWithoutPartyDetails, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
+import { readParties, detailStatus, detailsToAsk, partyName, peopleOf, personName, storyPartyOffers, storyWithoutPartyDetails, type CasePerson, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
+import { partiesRecordOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
+import { readFileSync } from "node:fs";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 
 const ID = "00000000-0000-4000-8000-000000000611";
@@ -144,6 +146,31 @@ check("7. the other party removed: no other party is named from an older copy of
   assert.notEqual(file.otherParty.state, "answered", `the removal itself was not read: ${JSON.stringify(file.otherParty)}`);
   const named = file.parties.list.filter((party) => party.side === "other").map((party) => partyName(party));
   assert.ok(!named.some((name) => /Testwood/.test(name)), `the removed other party is named again: ${JSON.stringify(named)}`);
+});
+
+check("8. witnesses, experts and contact people (BIG TEST 1, item 6): read back, checked, read once by caseFileOf, carried by every builder", () => {
+  const people: CasePerson[] = [
+    { id: "w1", role: "witness", details: { fullName: "TEST Martin Okafor", street: "50 TEST Maple Crescent", city: "Ottawa", province: "Ontario", postalCode: "K2C 3J7", phone: "613-555-0177" } },
+    { id: "e1", role: "expert", details: { fullName: "TEST Alan Ferreira", organisation: "TEST Ridgeback Contracting Ltd.", title: "General Contractor", phone: "613-555-0123" } },
+    { id: "c1", role: "contact", details: { fullName: "Derek Holloway", title: "President", phone: "613-555-0188" } },
+  ];
+  const withPeople: PartiesRecord = { ...RECORD, people };
+  assert.deepEqual(readParties(JSON.parse(JSON.stringify(withPeople))), withPeople, "the people do not read back as written");
+  assert.equal(readParties(JSON.parse(JSON.stringify(RECORD)))?.people, undefined, "a record saved before has no people, and gains none");
+  assert.equal(readParties({ ...withPeople, people: [{ id: "x", role: "judge", details: {} }] }), null, "an unknown role was read");
+  assert.equal(readParties({ ...withPeople, people: [{ id: "x", role: "witness", details: {} }, { id: "x", role: "expert", details: {} }] }), null, "two people with one id were read");
+  assert.equal(readParties({ ...withPeople, people: [{ id: "x", role: "witness", details: { nickname: "y" } }] }), null, "an unknown detail was read");
+  assert.equal(readParties({ ...withPeople, people: "nobody" }), null, "people that are not a list were read");
+  const file = caseFileOf(checkpoint({ ...BRINGING, caseFile: { parties: withPeople } }));
+  assert.deepEqual(file.parties.people?.map(personName), ["TEST Martin Okafor", "TEST Alan Ferreira", "Derek Holloway"]);
+  assert.deepEqual(peopleOf(file.parties.people, ["witness", "expert"]).map((person) => person.id), ["w1", "e1"], "a contact person is not a witness");
+  // The other-party suggestion builds the record by hand: a change made there must keep the people (otherwise a Yes erases them).
+  const rebuilt = partiesRecordOf(file, { caseFile: { parties: withPeople } });
+  assert.deepEqual(rebuilt.people, people, "partiesRecordOf dropped the people");
+  // Every hand-built record in app/ and src/ carries them (PartiesStep.tsx startingRecord, otherPartySuggestion.ts): a new one
+  // that builds { version: 1, list, declined } without them would erase the list on its next save.
+  const builders = ["app/_components/PartiesStep.tsx", "src/lib/case-system/parties/otherPartySuggestion.ts"].map((file) => readFileSync(file, "utf8"));
+  for (const [index, text] of builders.entries()) assert.ok(/version: 1, list[^\n]*people/.test(text), `builder ${index} does not carry the people`);
 });
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
