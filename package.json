@@ -55,6 +55,7 @@
     "test:filled-form-reachable": "node --import tsx scripts/verification/verifyFilledFormReachable.ts",
     "test:steps-in-order": "node --import tsx scripts/verification/verifyStepsInOrder.ts",
     "test:court-office-to-file": "node --import tsx scripts/verification/verifyCourtOfficeToFile.ts",
+    "test:cpa-s10-point": "node --import tsx scripts/verification/verifyCpaS10Point.ts",
     "test:story-values-wait": "node --import tsx scripts/verification/verifyStoryValuesWait.ts",
     "test:other-party-address-shown": "node --import tsx scripts/verification/verifyOtherPartyAddressShown.ts",
     "test:story-fit": "node --import tsx scripts/verification/verifyStoryFit.ts",

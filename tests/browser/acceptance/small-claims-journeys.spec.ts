@@ -831,7 +831,9 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
           // person picks it (a script defect on the preview, 1 Dec 2026: "Yes" is not one of them, so nothing was saved).
           const box = page.getByTestId(`flow-answer-${field}`);
           const choices = await box.locator("option").evaluateAll((options) => (options as HTMLOptionElement[]).map((option) => option.value).filter(Boolean)).catch(() => [] as string[]);
-          const pick = choices.includes("Yes") ? (stated ? "Yes" : null) : choices[0] ?? null;
+          // A yes/no the story must leave to the person (item 7's estimate question): the story's own answer from its key.
+          const given = facts.map((fact) => journey.answers?.yesNo?.[fact]).find(Boolean);
+          const pick = choices.includes("Yes") ? (given ?? (stated ? "Yes" : null)) : choices[0] ?? null;
           // Whom the own claim is against shows as that party's name (round of 15 Dec 2026, E7: "Who your own claim is against:
           // TEST Stoneline Concrete Ltd."), so "The person suing me" is kept when the other party's name is on the line.
           const shownAs = field === "sc-own-claim-against" && /suing me/i.test(pick ?? "") ? run.given.filter((g) => g.what === "The other party").map((g) => g.value) : undefined;
@@ -887,6 +889,13 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
     }
     // Still open after the last round: "I'm not sure" on each, so the run reaches page 2 (its rows already failed).
     for (const { field } of await open()) { await press(run, page.getByTestId(unsureId(field))); await page.waitForTimeout(300); }
+  }
+  // (7) Item 7 (site owner, 20 Dec 2026): "a fixture where the contractor quoted $5,000 and billed $6,200 is asked and, on
+  // Yes, shown". Q1's story states the estimate, so the script answers the approved question Yes; page 2's key then holds the
+  // point. T3's "never asked and never shown" is its neverShown list (the question's words and every name of the point).
+  if (journey.id === "Q1") {
+    const asked = run.given.filter((given) => /an estimate of the price/i.test(given.what));
+    run.add(`T${journey.id}-q`, "Page 1: questions", "(7) the estimate question is asked once and answered Yes", asked.length === 1 && asked[0].value === "Yes" ? [] : [asked.length ? `asked ${asked.length} time(s), answered ${asked.map((given) => given.value).join(", ")}` : "the estimate question was never asked"]);
   }
   await settle();
   const done = await run.screen("Page 1: questions answered", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
@@ -1517,8 +1526,9 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     run.cannot(`T${id}-reload`, "Next step after a reload", "(h) checklist kept after a reload", why);
   }
   // (E2, owner's round of 18 Dec 2026: "'Change' on 'Their address' opens in place (T1 jumped to the top of page 1)") Change on
-  // page 2's "Their address" lands on the other party's own entry on page 1, on screen. Last, as it leaves page 2.
-  if (v2) {
+  // page 2's "Their address" lands on the other party's own entry on page 1, on screen. Last, as it leaves page 2. Only where
+  // the story gives the other party's address (T1, T2): with none, page 2 holds no "Their address" to change (T3).
+  if (v2 && (id === "T1" || id === "T2" || id === "T4")) {
     await page.goto(overviewUrl);
     // "Change" shows once the address is held: an address offered from the story ("— Is this right?", T1 and T2) is first
     // accepted with "Yes", as a person does before changing it (branch run 50447635928: offered, never held, no Change).

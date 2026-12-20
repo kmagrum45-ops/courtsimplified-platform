@@ -41,6 +41,10 @@ Sent to the AI (every model call): the 27 routes under `app/api` wrapped in with
   street, postal code, phone and email the person's words carry that no label already covers, labelled whole with the
   next free number of its kind, so a value from the story never shares a label with a held value (putting back stays
   exact). Both assembly points call it.
+- `src/lib/case-system/caseFile/readingStated.ts:96` otherPartyStreet: the reading read the other side's street only because
+  the street was sent as typed (T1's "88 Barton Street East"); it now sees "[street address 1]", so its instruction says to
+  copy a label in square brackets, as `otherParty` already does for a name. The one AI client puts the street back before
+  the check reads it.
 - Check: `test:story-names-never-sent` (extended): T4's story, as a saved case and as a request body, sends none of its
   phones, emails, postal codes or street addresses; each comes back as written.
 

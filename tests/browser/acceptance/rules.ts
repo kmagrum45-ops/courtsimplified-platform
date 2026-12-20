@@ -12,7 +12,7 @@ import { STEP_PRACTICAL } from "../../../src/lib/content-library/nextStepPractic
 import { RESULTS_HEADINGS, RESULTS_NO_KIND } from "../../../src/lib/case-system/copy/flowCopy";
 import { KIND_NEUTRAL_NAMES, KIND_PARTS } from "../../../src/lib/case-system/copy/kindNames";
 export type Journey = { id: string; name: string; city: string; start: string; story: string; stated: Record<string, string>; neverShown: string[]; notStillToAdd?: string[];
-  /** For the person being sued: the amount claimed against them, as the story writes it ("2,000"). Rule (x). */ claimedAgainst?: string; answers?: { outcome?: string; ownDetails?: boolean; kind?: string } };
+  /** For the person being sued: the amount claimed against them, as the story writes it ("2,000"). Rule (x). */ claimedAgainst?: string; answers?: { outcome?: string; ownDetails?: boolean; kind?: string; /** A yes/no page 1 asks that the story must not answer for the person (it is asked, not stated), by its fact: what the script picks. */ yesNo?: Record<string, "Yes" | "No"> } };
 export const DOC = "docs/acceptance/small-claims-journeys.md";
 
 /** The stories, from the doc's own `json` blocks. */

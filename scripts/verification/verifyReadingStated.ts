@@ -288,6 +288,15 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
 // fails here until it has one).
 {
   const CASES: { fact: string; value: "Yes" | "No"; quote: string; kept: boolean }[] = [
+    // (BIG TEST 1, item 7) The other side's own estimate: T3's sentences (a fixed contract price; another contractor's
+    // estimate) never keep a "Yes"; the story of the deck billed over the estimate (Q1) does.
+    { fact: "estimateFromOtherSide", value: "Yes", quote: "Before he started he gave me a written estimate of $5,000 for the whole job.", kept: true },
+    { fact: "estimateFromOtherSide", value: "Yes", quote: "Another contractor, Ridgeback Contracting, inspected on July 22 and estimated $19,700 to finish and fix everything.", kept: false },
+    { fact: "estimateFromOtherSide", value: "Yes", quote: "We signed a contract on March 3 for $32,000 including HST.", kept: false },
+    { fact: "estimateFromOtherSide", value: "Yes", quote: "He never gave me a quote before he started.", kept: false },
+    { fact: "estimateFromOtherSide", value: "No", quote: "We signed a contract on March 3 for $32,000 including HST.", kept: true },
+    { fact: "estimateFromOtherSide", value: "No", quote: "He never gave me a quote before he started.", kept: true },
+    { fact: "estimateFromOtherSide", value: "No", quote: "Before he started he gave me a written estimate of $5,000 for the whole job.", kept: false },
     { fact: "defenceFiled", value: "Yes", quote: "I filed my defence with the court on May 3, 2026.", kept: true },
     { fact: "defenceFiled", value: "Yes", quote: "I have been writing a defence but I am not sure what to say.", kept: false },
     { fact: "defenceFiled", value: "No", quote: "I have not filed a defence yet.", kept: true },
