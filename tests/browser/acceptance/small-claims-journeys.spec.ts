@@ -26,7 +26,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Locator, type Page, type Request, type TestInfo } from "@playwright/test";
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
-import { CASE_FILE_DETAIL_LABELS, COURT_OFFICE_TO_FILE, FORMS_STEPS, PARTY_KIND_WORDS, START_CONFLICT_ASK, TERM_GLOSSARY_LINK, TOGETHER_GROUPS } from "../../../src/lib/case-system/copy/flowCopy";
+import { CASE_FILE_DETAIL_LABELS, COURT_OFFICE_TO_FILE, FLOW_ANSWER_LABELS, FORMS_STEPS, PARTY_KIND_WORDS, START_CONFLICT_ASK, TERM_GLOSSARY_LINK, TOGETHER_GROUPS, UNDERSTOOD_EXTRA_LABELS } from "../../../src/lib/case-system/copy/flowCopy";
 import { smallClaimsOfficeOf } from "../../../src/lib/case-system/caseFile/courtCity";
 import { ACK_EVEN_IF_REFUSED, SEXUAL_MISCONDUCT_AND_ASSAULT_SENTENCES } from "../../../src/lib/case-system/stage-map/limitationSentences";
 import termExplanations from "../../../src/lib/content-library/glossary/termExplanations.generated.json";
@@ -608,6 +608,35 @@ const T4_GROUP_VALUES: Record<string, string[]> = {
 };
 
 /**
+ * T4's Form 7A boxes after the one confirmation, the site owner's expected values (20 Dec 2026, item 4): plaintiff Bell /
+ * TEST Marcus, 27 TEST Cedar Lane, Barrie, ON (or the form's own style), L4N 2K9, 705-555-0134, email; defendant as a person,
+ * Kovac / TEST Daniel, 112 TEST Bayfield Street, Barrie, L4M 3B5, 705-555-0187, email; court Barrie, 75 Mulcaster Street;
+ * principal 7,150.00; Courts of Justice Act ticked; interest from August 3, 2026.
+ */
+const T4_FORM_7A: [string, RegExp][] = [
+  ["Plaintiff's last name or the company's name", /^Bell$/],
+  ["First name of the Plaintiff", /^(?:TEST )?Marcus$/],
+  ["Plaintiff's address (street number, apartment, unit number)", /^27 TEST Cedar Lane$/],
+  ["Plaintiff's City/Town", /^Barrie$/],
+  ["Plaintiff's province", /^(?:ON|Ont\.?|Ontario)$/],
+  ["Plaintiff's postal code", /^L4N ?2K9$/],
+  ["Plaintiff's phone number", /^\(?705\)?[ -]?555-0134$/],
+  ["Plaintiff's email address", /^marcus\.bell@test-mail\.example$/],
+  ["Defendant's last name or company's name", /^Kovac$/],
+  ["Defendant's first name", /^(?:TEST )?Daniel$/],
+  ["Defendant's address (street number, apartment, unit number)", /^112 TEST Bayfield Street$/],
+  ["Defendant's City/Town", /^Barrie$/],
+  ["Defendant's postal code", /^L4M ?3B5$/],
+  ["Defendant's phone number", /^\(?705\)?[ -]?555-0187$/],
+  ["Defendant's email address", /^dan@kovacfencing-test\.example$/],
+  ["Small Claims Court", /Barrie/],
+  ["Small Claims Court Address", /75 Mulcaster Street/],
+  ["Principal amount claimed", /^7,150\.00$/],
+  ["the Courts of Justice Act", /^Ticked$/],
+  ["Start date for accruing prejudgement interest", /August 3, 2026|03\/08\/2026|2026-08-03|03-08-2026/],
+];
+
+/**
  * Page 2 before its one "Yes, this is right" (site owner's live test of 20 Dec 2026, T4, items 2 and 3). (y1): the story's other
  * side is on its line, waiting (page 1 no longer offers it). On T4: the groups in the owner's order, every detail in its group,
  * one Yes and no per-line choice; and the story's "Barrie" against the start's "Ottawa", asked in the owner's words, answered
@@ -641,6 +670,24 @@ async function pageTwoBeforeYes(page: Page, run: Run, step: string, route: Route
   const perLine = await page.locator('[data-testid=together-have] [data-testid$="-suggestion-yes"], [data-testid=together-have] [data-testid=parties-offer-yes]').count();
   if (perLine) problems.push(`${perLine} per-line Yes on page 2`);
   run.add(step, PAGE_TWO, "(T4-3) one confirmation, grouped, with one Yes", problems);
+  // (T4-6) The source beside "told first" is the text the person sent, never the August 10 email; the source beside "What
+  // was paid", when quoted, is whole payment sentences (the site owner's item 6, 20 Dec 2026). Each quote is read between
+  // the page's curly quotes; a sentence is whole when it ends with its stop.
+  const lineText = async (label: string) => (await page.locator('[data-testid="flow-review-line"]').filter({ hasText: label }).first().innerText({ timeout: 10_000 }).catch(() => "")).replace(/\s+/g, " ");
+  const quotedIn = (text: string) => [...text.matchAll(/“([^”]+)”/g)].map((match) => match[1].trim());
+  const told = await lineText(FLOW_ANSWER_LABELS.noticeToContractor);
+  const paidLine = await lineText(UNDERSTOOD_EXTRA_LABELS.paymentHistory);
+  const sources: string[] = [];
+  if (!told) sources.push(`no "${FLOW_ANSWER_LABELS.noticeToContractor}" line on page 2`);
+  else {
+    if (!told.includes("I texted Daniel the same day with photos.")) sources.push(`"${FLOW_ANSWER_LABELS.noticeToContractor}" reads "${told.slice(0, 200)}"`);
+    if (/August 10|emailed me/i.test(told)) sources.push(`"${FLOW_ANSWER_LABELS.noticeToContractor}" quotes the August 10 email`);
+  }
+  for (const quote of quotedIn(paidLine)) {
+    if (!/[.!?]$/.test(quote)) sources.push(`"${UNDERSTOOD_EXTRA_LABELS.paymentHistory}" quotes a sentence cut short: "${quote.slice(-80)}"`);
+    if (/signed a written quote|The quote says/i.test(quote)) sources.push(`"${UNDERSTOOD_EXTRA_LABELS.paymentHistory}" quotes a sentence that is not about paying`);
+  }
+  run.add(step, PAGE_TWO, "(T4-6) each source quote is the whole sentence that shows the value", sources);
   const ask = (await page.getByTestId("start-conflict-ask").first().innerText({ timeout: 10_000 }).catch(() => "")).trim();
   if (!ask) { run.add(step, PAGE_TWO, "(T4-3) the story and the start disagree on the city, and the person chooses", ["page 2 does not ask which city is right"]); return; }
   const choices = (await page.getByTestId("start-conflict-choice").allInnerTexts().catch(() => [] as string[])).map((words) => words.trim());
@@ -1375,7 +1422,38 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
         ...(journey.stated.amount && (amount || !(await waits("Principal amount claimed"))) && !new RegExp(journey.stated.amount).test(amount) ? [`the amount box shows "${amount || "nothing"}", not ${journey.stated.amount.replace(/\\/g, "")}`] : []),
       ];
       run.add(filled.step, "Form 7A from my case", "(4.2) the opened form's court office, names and amount", problems);
-    } else run.cannot(`T${id}-forms`, "Form 7A from my case", "(4.2) the opened form's court office, names and amount", "the Forms tab showed no \"Fill in Form 7A from my case\" button for a person starting a claim");
+      // (T4-4) Carry-through after the one confirmation (site owner's live test of 20 Dec 2026, T4, item 4): every value T4's
+      // story gave and page 2 confirmed is in its Form 7A box. A box that still waits for confirmation is a failure here.
+      if (journey.id === "T4") {
+        const carried: string[] = [];
+        for (const [box, wanted] of T4_FORM_7A) {
+          const value = await boxOf(box);
+          if (!wanted.test(value)) carried.push(`"${box}" shows "${value || ((await waits(box)) ? "nothing (waits for confirmation)" : "nothing")}", wanted ${wanted.source.replace(/\\/g, "")}`);
+        }
+        // "Also known as" as in Big Test 1 item 1: the value, or blank with the other name to write by hand.
+        const alsoKnown = (await opened.locator('[data-testid="form-box"][data-box="Any other names the plaintiff is known by"]').first().innerText({ timeout: 5_000 }).catch(() => "")).replace(/\s+/g, " ");
+        if (!/TEST Kovac Fencing/.test(alsoKnown)) carried.push(`"Also known as" reads "${alsoKnown.slice(0, 160) || "nothing"}", without TEST Kovac Fencing`);
+        run.add(filled.step, "Form 7A from my case", "(T4-4) Form 7A carries the parties, court office, amount and interest T4's story gave", carried);
+      }
+    } else {
+      run.cannot(`T${id}-forms`, "Form 7A from my case", "(4.2) the opened form's court office, names and amount", "the Forms tab showed no \"Fill in Form 7A from my case\" button for a person starting a claim");
+      if (journey.id === "T4") run.cannot(`T${id}-forms`, "Form 7A from my case", "(T4-4) Form 7A carries the parties, court office, amount and interest T4's story gave", "the Forms tab showed no \"Fill in Form 7A from my case\" button");
+    }
+    // (T4-4) Form 13A lists the witness the story names and page 2 confirmed (TEST Ravi Mehta), opened as a person opens it:
+    // from the step's forms, or from "Later steps" opened first.
+    if (journey.id === "T4") {
+      const fill13A = page.locator('[data-testid="fill-from-case"][data-form="small-claims/13A"] [data-testid="fill-from-case-button"]');
+      if (!(await fill13A.first().isVisible().catch(() => false))) await page.locator('[data-testid="forms-steps-later"] > summary').first().click().catch(() => {});
+      const button13A = fill13A.locator("visible=true").first();
+      if (await button13A.isVisible().catch(() => false)) {
+        await press(run, button13A);
+        const opened13A = page.locator('[data-testid="forms-tab-filled"][data-form="small-claims/13A"]:visible').first();
+        const shown13A = await opened13A.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false);
+        const text13A = shown13A ? (await opened13A.innerText().catch(() => "")).replace(/\s+/g, " ") : "";
+        const form13A = await run.screen("Form 13A from my case", [text13A], true);
+        run.add(form13A.step, "Form 13A from my case", "(T4-4) Form 13A lists the witness T4's story names", shown13A ? (text13A.includes("TEST Ravi Mehta") ? [] : ["Form 13A does not list TEST Ravi Mehta"]) : ["the button did not open the filled Form 13A"]);
+      } else run.cannot(`T${id}-forms`, "Form 13A from my case", "(T4-4) Form 13A lists the witness T4's story names", "the Forms tab showed no \"Fill in Form 13A from my case\" button, in the step's forms or under \"Later steps\"");
+    }
     // (B1) One court office on every form (round of 15 Dec 2026): T2's Form 10A said "not held in the case record" while her
     // Form 13A filled London from the same case. Both opened as a person opens them; both name boxes must say the same, and,
     // when page 1 was given an office, that office. (The journey's story never says where the claim was filed, so page 1 is

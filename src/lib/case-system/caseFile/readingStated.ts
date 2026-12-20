@@ -218,6 +218,16 @@ const FILED = /\b(?:filed|served|submitted|delivered|entered|sent in|handed in)\
 const PERSON_ACTED = /\b(?:i|we)\b(?:\s+[a-z'’]+){0,3}?\s+(?:sent|wrote|emailed|e-mailed|texted|mailed|messaged|called|phoned|told|asked|demanded|gave|delivered|complained)\b|\b(?:my|our)\s+(?:demand letter|letter of demand)\b/i;
 /** To the contractor, or an ask to finish, fix, refund or pay back. */
 const TO_CONTRACTOR = /\b(?:him|her|them|contractor|company|business|finish\w*|fix\w*|refund\w*|repay\w*|pay\w*\s+(?:\w+\s+)?back|(?:money|deposit|it|them) back|repair\w*|complet\w*|come back|return)\b/i;
+/**
+ * To the other side by the name the story gives them (T4 item 6, site owner, 20 Dec 2026: "Whether the contractor was told
+ * first" must quote "I texted Daniel the same day with photos."): the person's message straight to a word of the other
+ * side's name, as written (a capital letter). `named`: the words of the other side's name the reading kept.
+ */
+function toNamed(quote: string, named: readonly string[]): boolean {
+  const words = named.filter((word) => /^[A-Z][\p{L}'’-]+$/u.test(word)).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!words.length) return false;
+  return new RegExp(`\\b(?:sent|wrote to|emailed|e-mailed|texted|mailed|messaged|called|phoned|told|asked|contacted|complained to)\\s+(?:${words.join("|")})(?![\\p{L}])`, "u").test(quote);
+}
 /** The person says they did not tell or ask: "I never told him", "we didn't contact them". */
 const PERSON_DID_NOT = /\b(?:i|we)\s+(?:never|didn['’]t|did not|haven['’]t|have not|hadn['’]t|had not)\s+(?:[a-z'’]+\s+){0,2}?(?:told|tell|asked|ask|contacted|contact|sent|send|wrote|write|complained|complain|called|call|emailed|email|texted|text|let)\b/i;
 /** The words went out some other way than a newspaper or broadcast: said, texted, emailed, posted. */
@@ -260,7 +270,7 @@ const BANKRUPTCY_DENIED = /\b(?:not|never|no|isn't|wasn't|hasn't|didn't|hadn't)\
  * Whether the quote's own words show the answer, one check for each yes/no fact (owner, 2 Dec 2026). A fact with no check of
  * its own is never kept from the reading (it is asked on page 1). Pure; reads only the quote.
  */
-const YES_NO_SHOWN: Record<string, { yes: (quote: string) => boolean; no: (quote: string) => boolean }> = {
+const YES_NO_SHOWN: Record<string, { yes: (quote: string, named: readonly string[]) => boolean; no: (quote: string, named: readonly string[]) => boolean }> = {
   // A defence filed or served, not denied; "No" only when the quote denies one ("I haven't filed a defence").
   defenceFiled: {
     yes: (quote) => DEFENCE.test(quote) && FILED.test(quote) && !DEFENCE_DENIED.test(quote) && !NOT_DONE.test(quote),
@@ -268,7 +278,7 @@ const YES_NO_SHOWN: Record<string, { yes: (quote: string) => boolean; no: (quote
   },
   // A message the PERSON sent, or their ask to finish, fix, refund or pay back; never a letter the other side sent.
   noticeToContractor: {
-    yes: (quote) => PERSON_ACTED.test(quote) && TO_CONTRACTOR.test(quote) && !PERSON_DID_NOT.test(quote),
+    yes: (quote, named) => PERSON_ACTED.test(quote) && (TO_CONTRACTOR.test(quote) || toNamed(quote, named)) && !PERSON_DID_NOT.test(quote),
     no: (quote) => PERSON_DID_NOT.test(quote),
   },
   // A newspaper or broadcast named, with the words put out in it; "No" only when the quote names another way and no medium.
@@ -309,10 +319,10 @@ const YES_NO_SHOWN: Record<string, { yes: (quote: string) => boolean; no: (quote
 };
 
 /** Whether a yes/no value is shown by its quote's own words (exported for the suite and the live run's table). */
-export function quoteShowsAnswer(fact: string, value: string, quote: string): boolean {
+export function quoteShowsAnswer(fact: string, value: string, quote: string, named: readonly string[] = []): boolean {
   const check = YES_NO_SHOWN[fact];
   if (!check) return false;
-  return /^yes$/i.test(value.trim()) ? check.yes(quote) : /^no$/i.test(value.trim()) ? check.no(quote) : false;
+  return /^yes$/i.test(value.trim()) ? check.yes(quote, named) : /^no$/i.test(value.trim()) ? check.no(quote, named) : false;
 }
 /** "$4,000", "$ 4000.50", and "10000 dollars" (acceptance story 3 writes its amount with no "$"). */
 const AMOUNT = /\$\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)|(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*(?:dollars|bucks)\b/gi;
@@ -822,6 +832,12 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
   const kept: StatedEntry[] = [];
   const rejected: StatedRejection[] = [];
   const whole = normal(story);
+  // The words of the other side's name the reading gives and the story writes ("TEST Daniel Kovac"), so "I texted Daniel"
+  // tells the contractor (toNamed; T4 item 6).
+  const named = (Array.isArray(stated) ? stated : []).flatMap((entry) => {
+    const { fact, value } = (entry ?? {}) as Record<string, unknown>;
+    return (fact === "otherParty" || fact === "otherPartyBusinessName") && typeof value === "string" && value.trim() && whole.includes(normal(value)) ? value.trim().split(/\s+/) : [];
+  });
   for (const entry of Array.isArray(stated) ? stated : []) {
     const { fact, value, quote } = (entry ?? {}) as Record<string, unknown>;
     const id = typeof fact === "string" ? fact : "";
@@ -841,53 +857,112 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     const words = id === "whenHappened" ? startOfMonthRange(monthWritten) ?? monthWritten : given;
     const said = typeof quote === "string" ? quote.trim() : "";
     if (!words || said.split(/\s+/).length < 3) { rejected.push({ fact: id, why: "no words" }); continue; }
-    if (!whole.includes(normal(said))) { rejected.push({ fact: id, why: "quote not in the story" }); continue; }
-    const partyDetail = (PARTY_READ_FACTS as readonly string[]).includes(id);
-    if (!(partyDetail && READ_FACTS[id as ReadFact].type === "words") && !valueInQuote(READ_FACTS[id as ReadFact].type, words, said, story, id === "whenHappened")) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
-    if (partyDetail) { const why = partyDetailWhy(id, words, said); if (why) { rejected.push({ fact: id, why }); continue; } }
-    // A value whose own words or quote say the opposite of its line (E1, round of 15 Dec 2026): "What was paid" never holds
-    // what was not paid ("he never paid"), "Evidence you have" never what the person does not have.
-    if (saysTheOpposite(id, given) || saysTheOpposite(id, said)) { rejected.push({ fact: id, why: "says the opposite of its line" }); continue; }
-    // A court office only as a saved Small Claims court city the quote writes (courtCity.ts).
-    if ((id === "courtLocation" || id === "rightCourtLocation") && !writesCity(said, courtCityIn(words) ?? "")) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
-    // A yes/no answer only when the quote's own words show it (a "Yes" or a "No" the words do not show is never kept).
-    if (READ_FACTS[id as ReadFact].type === "yes-no" && !quoteShowsAnswer(id, words, said)) { rejected.push({ fact: id, why: "the quote does not show the answer" }); continue; }
-    // What the person did to settle it is the person's own act (recorded reading of story 11: "Rebecca refuses to take it
-    // back" held as their effort). The quote says "I" or "we" did it, or "my" or "our" letter.
-    if (id === "settlementEfforts" && !FIRST_PERSON.test(said)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
-    // Person or company (decision 2, 9 Dec 2026): "person" or "company", and the quote shows it the way the owner set out (a
-    // pronoun for a person; a business word or suffix for a company).
-    if (id === "otherPartyKind" && !kindShownBy(words, said)) { rejected.push({ fact: id, why: "the quote does not show the answer" }); continue; }
-    // When it happened is the events the claim is about, never the day the person was served, its own fact (the one
-    // served-words rule, servedWords.ts; round of 10 Dec 2026, Part 1.5: T2's "When it happened" was the day served).
-    if (id === "whenHappened" && SERVED_WORDS.test(said)) { rejected.push({ fact: id, why: "the day served is its own fact" }); continue; }
-    // The other side's address (Part 2.1): a street is a number and a street; a city is a place's name; and the quote
-    // gives it of the other side, not the person ("I live at ..."), in at least one place it writes it.
-    // Word for word, number included: the words check passes a street whose number the quote does not write ("90 Barton
-    // Street East" for "88 Barton Street East").
-    if ((id === "otherPartyStreet" || id === "otherPartyCity" || id === "whereHappened") && !normal(said).includes(normal(words).replace(/[.,]+$/, ""))) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
-    if (id === "otherPartyStreet" && !(STREET_ADDRESS.test(words) && STREET_WORD.test(words))) { rejected.push({ fact: id, why: "not a street address" }); continue; }
-    // A city only as a known place (factTypes.ts isPlaceName: Canada's larger cities and every Ontario courthouse's city),
-    // never a province, and never the city of a court the quote names beside it ("the Toronto courthouse").
-    // Where it happened (round of 10 Dec 2026, Part 4.6) is held by the same checks as the other side's city, but it is no
-    // one's address, so whose it is is not asked.
-    if ((id === "otherPartyCity" || id === "whereHappened") && (!isPlaceName(words) || NOT_A_CITY.test(words.trim().replace(/[.]+$/, "")))) { rejected.push({ fact: id, why: "not a place name" }); continue; }
-    if ((id === "otherPartyCity" || id === "whereHappened") && besideCourt(words, said)) { rejected.push({ fact: id, why: "a court's place" }); continue; }
-    if (id === "otherPartyStreet" || id === "otherPartyCity") { const whose = whyNotOtherSide(words, said); if (whose) { rejected.push({ fact: id, why: whose }); continue; } }
-    // The day a defence was filed and the day of a settlement conference (round of 10 Dec 2026, Part 2.1): a full day, and
-    // a quote that names that moment. The conference is a day the court set, so its day is written in the quote (with its
-    // year), never worked out: valueInQuote's day within a month of a story day fits a defence filed "on December 2" in a
-    // story dated November 2026, never a court date.
-    if (id === "defenceFiledDate" || id === "conferenceDate") {
-      if (!isRealIsoDate(words)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
-      if (!(id === "defenceFiledDate" ? DEFENCE_WORD : SETTLEMENT_CONFERENCE_WORD).test(said)) { rejected.push({ fact: id, why: "the quote names another moment" }); continue; }
-      if (id === "conferenceDate" && !dateWrittenIn(said, words)) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
-      // A defence's quote about being served or about when a defence is due names another day ("I was served on November 13
-      // and my defence is due December 3": review of 13 Dec 2026). Refused: the day it was filed is not that sentence's.
-      if (id === "defenceFiledDate" && (SERVED_WORDS.test(said) || DUE_WORD.test(said))) { rejected.push({ fact: id, why: "the quote names another moment" }); continue; }
-    }
+    // Every check of one quote, as one function: the quote kept is checked by the same checks (shownQuote).
+    const refusal = (said: string): StatedRejection["why"] | null => {
+      if (!whole.includes(normal(said))) return "quote not in the story";
+      const partyDetail = (PARTY_READ_FACTS as readonly string[]).includes(id);
+      if (!(partyDetail && READ_FACTS[id as ReadFact].type === "words") && !valueInQuote(READ_FACTS[id as ReadFact].type, words, said, story, id === "whenHappened")) return "value not in the quote";
+      if (partyDetail) { const why = partyDetailWhy(id, words, said); if (why) return why; }
+      // A value whose own words or quote say the opposite of its line (E1, round of 15 Dec 2026): "What was paid" never holds
+      // what was not paid ("he never paid"), "Evidence you have" never what the person does not have.
+      if (saysTheOpposite(id, given) || saysTheOpposite(id, said)) return "says the opposite of its line";
+      // A court office only as a saved Small Claims court city the quote writes (courtCity.ts).
+      if ((id === "courtLocation" || id === "rightCourtLocation") && !writesCity(said, courtCityIn(words) ?? "")) return "value not in the quote";
+      // A yes/no answer only when the quote's own words show it (a "Yes" or a "No" the words do not show is never kept).
+      if (READ_FACTS[id as ReadFact].type === "yes-no" && !quoteShowsAnswer(id, words, said, named)) return "the quote does not show the answer";
+      // What the person did to settle it is the person's own act (recorded reading of story 11: "Rebecca refuses to take it
+      // back" held as their effort). The quote says "I" or "we" did it, or "my" or "our" letter.
+      if (id === "settlementEfforts" && !FIRST_PERSON.test(said)) return "value not in the quote";
+      // Person or company (decision 2, 9 Dec 2026): "person" or "company", and the quote shows it the way the owner set out (a
+      // pronoun for a person; a business word or suffix for a company).
+      if (id === "otherPartyKind" && !kindShownBy(words, said)) return "the quote does not show the answer";
+      // When it happened is the events the claim is about, never the day the person was served, its own fact (the one
+      // served-words rule, servedWords.ts; round of 10 Dec 2026, Part 1.5: T2's "When it happened" was the day served).
+      if (id === "whenHappened" && SERVED_WORDS.test(said)) return "the day served is its own fact";
+      // The other side's address (Part 2.1): a street is a number and a street; a city is a place's name; and the quote
+      // gives it of the other side, not the person ("I live at ..."), in at least one place it writes it.
+      // Word for word, number included: the words check passes a street whose number the quote does not write ("90 Barton
+      // Street East" for "88 Barton Street East").
+      if ((id === "otherPartyStreet" || id === "otherPartyCity" || id === "whereHappened") && !normal(said).includes(normal(words).replace(/[.,]+$/, ""))) return "value not in the quote";
+      if (id === "otherPartyStreet" && !(STREET_ADDRESS.test(words) && STREET_WORD.test(words))) return "not a street address";
+      // A city only as a known place (factTypes.ts isPlaceName: Canada's larger cities and every Ontario courthouse's city),
+      // never a province, and never the city of a court the quote names beside it ("the Toronto courthouse").
+      // Where it happened (round of 10 Dec 2026, Part 4.6) is held by the same checks as the other side's city, but it is no
+      // one's address, so whose it is is not asked.
+      if ((id === "otherPartyCity" || id === "whereHappened") && (!isPlaceName(words) || NOT_A_CITY.test(words.trim().replace(/[.]+$/, "")))) return "not a place name";
+      if ((id === "otherPartyCity" || id === "whereHappened") && besideCourt(words, said)) return "a court's place";
+      if (id === "otherPartyStreet" || id === "otherPartyCity") { const whose = whyNotOtherSide(words, said); if (whose) return whose; }
+      // The day a defence was filed and the day of a settlement conference (round of 10 Dec 2026, Part 2.1): a full day, and
+      // a quote that names that moment. The conference is a day the court set, so its day is written in the quote (with its
+      // year), never worked out: valueInQuote's day within a month of a story day fits a defence filed "on December 2" in a
+      // story dated November 2026, never a court date.
+      if (id === "defenceFiledDate" || id === "conferenceDate") {
+        if (!isRealIsoDate(words)) return "value not in the quote";
+        if (!(id === "defenceFiledDate" ? DEFENCE_WORD : SETTLEMENT_CONFERENCE_WORD).test(said)) return "the quote names another moment";
+        if (id === "conferenceDate" && !dateWrittenIn(said, words)) return "value not in the quote";
+        // A defence's quote about being served or about when a defence is due names another day ("I was served on November 13
+        // and my defence is due December 3": review of 13 Dec 2026). Refused: the day it was filed is not that sentence's.
+        if (id === "defenceFiledDate" && (SERVED_WORDS.test(said) || DUE_WORD.test(said))) return "the quote names another moment";
+      }
+      return null;
+    };
+    const why = refusal(said);
+    if (why) { rejected.push({ fact: id, why }); continue; }
     if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
-    kept.push({ fact: id as ReadFact, value: words, quote: said });
+    kept.push({ fact: id as ReadFact, value: words, quote: shownQuote(id as ReadFact, said, story, (narrower) => refusal(narrower) === null) });
   }
   return { kept, rejected };
+}
+
+/**
+ * The quote a kept fact holds (T4 item 6, site owner, 20 Dec 2026: "each 'worked out from' quote must be the sentence that
+ * shows that value"; Big Test 1 item 5: quotes are whole sentences, by the one splitter). The reading's quote is widened to
+ * the whole story sentences it touches (sentences.ts sentenceSpans), never cut mid-sentence, then narrowed to the sentences
+ * that show the value on their own: for a yes/no fact the first one ("I texted Daniel the same day with photos.", not the
+ * August 10 email after it); for a line about an act ("What was paid") the sentences that name the act; for any other fact
+ * with one value (an amount, a date, a name, a place) each sentence that holds it. Words facts keep every sentence touched,
+ * since their words may run over several. Each narrower quote passes every check the reading's own quote passed (`passes`),
+ * or the wider one is kept; the reading's own quote when the story's sentences cannot be found.
+ */
+function shownQuote(fact: ReadFact, quote: string, story: string, passes: (quote: string) => boolean): string {
+  const touched = sentencesTouched(quote, story);
+  if (!touched.length) return quote;
+  const type = READ_FACTS[fact].type;
+  const act = LINE_ACT[fact];
+  const showing = type === "words" && !act ? [] : touched.filter((sentence) => passes(sentence) && (!act || namesAct(act.act, sentence)));
+  const narrowest = type === "yes-no" ? showing.slice(0, 1) : showing;
+  for (const pick of [narrowest, touched]) {
+    const joined = pick.join(" ");
+    if (pick.length && passes(joined)) return joined;
+  }
+  return quote;
+}
+
+/** Whether a sentence names a line's act as a word ("paid", "payment"); whether it was done is saysTheOpposite's. */
+const namesAct = (act: RegExp, sentence: string): boolean =>
+  sentence.replace(/[‘’‛]/g, "'").split(/\s+/).map((token) => token.replace(/^[^\p{L}\d]+|[^\p{L}\d']+$/gu, "")).some((token) => act.test(token));
+
+/**
+ * The story's whole sentences (sentences.ts sentenceSpans) that a quote touches, found as checkedStated finds it (spacing,
+ * quote marks and case aside). Empty when it is not found.
+ */
+function sentencesTouched(quote: string, story: string): string[] {
+  const from: number[] = [];
+  let flat = "";
+  for (let at = 0; at < story.length; at += 1) {
+    const char = story[at];
+    if (/\s/.test(char)) {
+      if (flat && !flat.endsWith(" ")) { flat += " "; from.push(at); }
+      continue;
+    }
+    const lower = char.replace(/[‘’‛]/g, "'").replace(/[“”]/g, '"').toLowerCase();
+    flat += lower.length === 1 ? lower : char;
+    from.push(at);
+  }
+  const wanted = normal(quote);
+  const found = wanted ? flat.indexOf(wanted) : -1;
+  if (found < 0) return [];
+  const start = from[found];
+  const end = from[found + wanted.length - 1] + 1;
+  return sentenceSpans(story).filter((span) => span.start < end && span.end > start).map((span) => span.text.trim()).filter(Boolean);
 }
