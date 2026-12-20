@@ -64,7 +64,8 @@ part("Yes/no facts (decision 1: S6)", () => {
   ];
   check("the recorded S6 counterclaim suggestions are held (so the checks below test them)", suggested.length >= 2, JSON.stringify(suggested));
   for (const answer of suggested) check(`S6: the story suggestion "${answer.slice(0, 50)}..." is never offered for the yes/no question`, !suggestionFits("sc-defendant-counterclaim", answer));
-  check("the counterclaim question asks the yes/no fact defendantsClaim (and keeps their words as the outcome)", factsOfQuestion("sc-defendant-counterclaim")[0] === "defendantsClaim" && factsOfQuestion("sc-defendant-counterclaim").includes("outcome"), JSON.stringify(factsOfQuestion("sc-defendant-counterclaim")));
+  // Never what they want (A5, round of 18 Dec 2026: T2's "What you want" showed this answer; that is sc-defendant-outcome's).
+  check("the counterclaim question asks the yes/no fact defendantsClaim, never what they want (the outcome)", factsOfQuestion("sc-defendant-counterclaim")[0] === "defendantsClaim" && !factsOfQuestion("sc-defendant-counterclaim").includes("outcome"), JSON.stringify(factsOfQuestion("sc-defendant-counterclaim")));
   check("self-test: a bare \"Yes\" suggestion is offered", suggestionFits("sc-defendant-counterclaim", "Yes"));
   check("S6 driver's \"Test Kitchens Inc.\" is not a yes or no", !fitsFactType("defendantsClaim", "Test Kitchens Inc.").ok);
   const file = emptyCaseFile();
