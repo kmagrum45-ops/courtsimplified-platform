@@ -363,7 +363,10 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   const LONG = "In October 2026 I started a Small Claims case in Peterborough against my former roommate, Test Dale Morrow, for $1,800 for a TV he broke and for the cost of cleaning the carpet afterwards.";
   const QUOTE = "for $1,800 for a TV he broke and for the cost of cleaning the carpet afterwards";
   const long = checkedStated([{ fact: "wants", value: "TV he broke, $1,800", quote: QUOTE }], LONG).kept[0];
-  check("12. a value not written word for word is held in the reading's own words (its quote kept as the source), never a whole sentence", Boolean(long) && LONG.split(/\s+/).length > HELD_SENTENCE_WORDS && heldValueOf(long!, LONG) === "TV he broke, $1,800" && long!.quote === QUOTE, long ? heldValueOf(long, LONG) : "not kept");
+  check("12. a value not written word for word is held in the reading's own words (its quote kept as the source), never a whole sentence", Boolean(long) && LONG.split(/\s+/).length > HELD_SENTENCE_WORDS && heldValueOf(long!, LONG) === "TV he broke, $1,800" && long!.quote === LONG, long ? `${heldValueOf(long, LONG)} | ${long.quote}` : "not kept");
+  // The source is the whole story sentence the quote touches, never the quote cut mid-sentence (T4 item 6, site owner,
+  // 20 Dec 2026; Big Test 1 item 5): QUOTE is part of LONG, so LONG is kept as the source while the held value stays the
+  // reading's own words.
 }
 {
   const KITCHEN = "I hired Test Brightline Kitchens to renovate my kitchen in Ottawa. In March 2026 I paid them a $12,500 deposit by e-transfer. They never started the work.";
@@ -1252,6 +1255,26 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("29. T4: the Parties step offers every one of the other side's details from the reading", wrongOther.length === 0, wrongOther.join("; "));
   check("29. T4: the person is offered as a person (no \"a person or a company?\" left to ask)", offeredT4.find((item) => item.party === "you" && item.detail === "fullName")?.kind === "person");
   check("29. T4: nothing is read for a guest", Object.keys(readPartyDetails(fileT4, heldT4, false)).length === 0);
+
+  // 30. THE SOURCE IS THE SENTENCE THAT SHOWS THE VALUE (site owner's live test of 20 Dec 2026, T4, item 6; Big Test 1 item
+  // 5's whole-sentence rule). A kept quote is whole story sentences by the one splitter, and only the ones that show the
+  // value: "told first" quotes "I texted Daniel the same day with photos.", never the August 10 email after it; "What was
+  // paid" quotes the payment sentences, never the paragraph cut mid-sentence. Fails if a quote is kept as the model cut it.
+  const NAME = { fact: "otherParty", value: "TEST Daniel Kovac", quote: "I am suing TEST Daniel Kovac, who runs a fencing business" };
+  const keptQuote = (entry: Record<string, unknown>, others: Record<string, unknown>[] = [NAME]) => checkedStated([...others, entry], T4).kept.find((item) => item.fact === entry.fact)?.quote;
+  const TEXTED = "I texted Daniel the same day with photos.";
+  const toldWide = keptQuote({ fact: "noticeToContractor", value: "Yes", quote: "I texted Daniel the same day with photos. He replied that it was the weather and not his problem. On August 5, 2026, I paid TEST Barrie Junk Removal $250 to haul away the fallen section. On August 10, 2026, Daniel emailed me saying he would not fix or rebuild anything." });
+  check("30. T4: \"told first\" quotes the text the person sent, not the August 10 email after it", toldWide === TEXTED, String(toldWide));
+  check("30. T4: \"I texted Daniel\" alone shows the contractor was told (Daniel is the other side's name)", keptQuote({ fact: "noticeToContractor", value: "Yes", quote: TEXTED }) === TEXTED);
+  check("30. a message to someone the reading does not name as the other side is not \"told the contractor\"", keptQuote({ fact: "noticeToContractor", value: "Yes", quote: TEXTED }, [{ ...NAME, value: "TEST Ravi Mehta", quote: "My neighbour, TEST Ravi Mehta of 29 TEST Cedar Lane" }]) === undefined);
+  const paid = keptQuote({ fact: "paymentHistory", value: "Paid a $4,200 deposit and the other $4,200", quote: "for $8,400 including HST. The quote says the posts would be set in concrete 4 feet deep. I paid him a $4,200 deposit by e-transfer on April 6, 2026. He finished the fence on May 14, 2026, and I paid the other $4,200 by e-transfer on May 15" });
+  check("30. T4: \"What was paid\" quotes only the whole payment sentences", paid === "I paid him a $4,200 deposit by e-transfer on April 6, 2026. He finished the fence on May 14, 2026, and I paid the other $4,200 by e-transfer on May 15, 2026.", String(paid));
+  check("30. T4: an amount paid quotes the sentence that writes it", keptQuote({ fact: "amountPaid", value: "$8,400", quote: "I paid him a $4,200 deposit by e-transfer on April 6, 2026. He finished the fence on May 14, 2026, and I paid the other $4,200 by e-transfer on May 15, 2026. I paid $8,400 in total." }) === "I paid $8,400 in total.");
+  // Every quote kept from T4's reading is whole sentences of the story (the property, for whatever the reading cut).
+  const storySentences = sentences(T4).map((line) => line.trim());
+  const wholeOf = (quote: string) => { let rest = quote.trim(); while (rest) { const next = storySentences.find((line) => rest.startsWith(line)); if (!next) return false; rest = rest.slice(next.length).trim(); } return true; };
+  const cut = checkedT4.kept.filter((entry) => !wholeOf(entry.quote)).map((entry) => `${entry.fact}: ${entry.quote}`);
+  check("30. T4: every kept quote is whole story sentences", cut.length === 0, cut.join(" | "));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
