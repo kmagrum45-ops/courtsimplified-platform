@@ -25,6 +25,7 @@ import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
 import CountedFromLine from "@/app/_components/CountedFrom";
 import { shownCaseFileOfMaster } from "@/src/lib/case-system/flow/flowCaseFile";
 import { storyWordsOfFile } from "@/src/lib/case-system/caseFile/caseFile";
+import { CASE_FILE_PREPARING } from "@/src/lib/case-system/copy/caseWords";
 import { formatForPerson, formatMomentForPerson } from "@/src/lib/case-system/dates";
 import { keyDateLines } from "../../_components/keyDateLines";
 import { casePracticalOf } from "../../_components/casePractical";
@@ -240,7 +241,8 @@ export default function CaseFileSection() {
               )] : [])}
             </ul>
           ) : (
-            <p>Nothing recorded yet.</p>
+            // Before the records arrive, never "Nothing recorded yet" (round "BIG TEST 1", 8b).
+            <p data-testid="case-file-steps-empty">{loaded ? "Nothing recorded yet." : CASE_FILE_PREPARING}</p>
           )}
         </FileSection>
 
@@ -256,7 +258,7 @@ export default function CaseFileSection() {
               )])}
             </ul>
           ) : (
-            <p>Nothing recorded yet.</p>
+            <p data-testid="case-file-communications-empty">{loaded ? "Nothing recorded yet." : CASE_FILE_PREPARING}</p>
           )}
         </FileSection>
 
@@ -288,7 +290,7 @@ export default function CaseFileSection() {
               </tbody>
             </table>
           ) : (
-            <p>No documents saved yet.</p>
+            <p data-testid="case-file-documents-empty">{loaded ? "No documents saved yet." : CASE_FILE_PREPARING}</p>
           )}
         </FileSection>
 
