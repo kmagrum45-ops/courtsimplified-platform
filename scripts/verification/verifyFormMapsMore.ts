@@ -86,6 +86,11 @@
  *   22. every party detail a form box says to add in The parties is asked on the Parties step (B5, 15 Dec 2026).
  *   23. the "Needs review" note comes from the form map (`needsReview`) and is drawn by the fill button and the filled form
  *      only (B7, 15 Dec 2026).
+ *   24. "Also known as" (the owner's live test, story T3, 19 Dec 2026: 20R filled the defendant's, 7A left it blank): with
+ *      the plaintiff's and the defendant's other names held, every form with its own "Also known as" boxes fills them,
+ *      each party's in its own box and never the other's; Form 7A, whose PDF gives the two boxes one name, leaves it
+ *      blank with the exact words to write by hand ("Write '<name>' by hand in the defendant's 'Also known as' box.").
+ *      Negative control: a 7A box filled with the defendant's other name is caught.
  *
  * WHAT FAILURE THIS CATCHES: a saved official form with no map, a box filled from anything but the record, a party on the
  * wrong side of a form, or a map whose box names drifted from the PDF.
@@ -1454,6 +1459,50 @@ async function main() {
       return /\.tsx?$/.test(entry.name) && file !== "app/_components/FormNeedsReview.tsx" && /FORM_NEEDS_REVIEW\(/.test(source(file)) ? [file] : [];
     });
     assert.deepEqual(drawsItself("app"), [], "a page draws the note itself");
+  });
+
+  // 24. The owner's live test of story T3 (19 Dec 2026): 20R filled the defendant's "Also known as", 7A left it blank
+  // with no name to write. Every form gives each party's other name to its own box; 7A's one shared box is blank, naming it.
+  await check("24. \"Also known as\": each party's other name fills its own box on every form; Form 7A's shared box is blank with the exact words to write by hand", () => {
+    const PLAINTIFF_AKA = "TEST Priya Kitchens", DEFENDANT_AKA = "TEST Brightline Renovations";
+    const readingAs = (role: "starting" | "sued"): FormContext => {
+      const you = { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "TEST Priya", lastName: "Natarajan", alsoKnownAs: role === "starting" ? PLAINTIFF_AKA : DEFENDANT_AKA, ...at("88 Baseline Road", "Ottawa", "K2C 3J7") }, unsure: [] };
+      const other = { id: "o1", side: "other", kind: "company", details: { companyName: "TEST Brightline Inc.", alsoKnownAs: role === "starting" ? DEFENDANT_AKA : PLAINTIFF_AKA, ...at("1500 Merivale Road", "Ottawa", "K2E 6Z5") }, unsure: [] };
+      return formContextOf(checkpoint("small-claims", {
+        situation: { record: role === "starting" ? { where: "starting", court: "small-claims", filed: "nothing" } : { where: "served", court: "small-claims" } },
+        story: { text: "A short TEST story." },
+        caseFile: { parties: { version: 1, declined: [], list: [you, other] } },
+      }));
+    };
+    const AKA_BOX = /also known as|knownas/i;
+    /** Forms whose "Also known as" boxes are not the case's two parties', with the reason. */
+    const AKA_NOT_THE_PARTIES: Record<string, string> = {
+      "small-claims/1A": "its boxes are for the parties added past the form's own (filled per copy, not from these two)",
+      "small-claims/11.3A": "its boxes are the defendants the claim is discontinued against, the plaintiff's decision (left to fill by hand)",
+    };
+    const problems: string[] = [];
+    for (const map of FORM_MAPS.filter((entry) => Object.keys(entry.boxes).some((box) => AKA_BOX.test(box)) && entry.id !== FORM_7A.id)) {
+      const filledWith = new Map<string, string>();
+      for (const role of ["starting", "sued"] as const) for (const [box, value] of Object.entries(pdfValues(fillForm(map, readingAs(role))))) {
+        if (AKA_BOX.test(box) && typeof value === "string" && value.trim()) filledWith.set(`${box} (${role})`, value);
+      }
+      // On Form 10A the parties are the defendant's claim's: its "Plaintiff" is the person sued, its "Defendant" whom they claim against.
+      const flipped = map.id === "small-claims/10A";
+      for (const [box, value] of filledWith) {
+        const forDefendant = /defendant|debtor/i.test(box) !== flipped, forPlaintiff = /plaintiff|plantiff|creditor/i.test(box) !== flipped;
+        if ((forDefendant && value !== DEFENDANT_AKA) || (forPlaintiff && value !== PLAINTIFF_AKA)) problems.push(`${map.id}: "${box}" holds "${value}"`);
+      }
+      // A form whose "Also known as" boxes are for the case's parties fills at least one.
+      if (!AKA_NOT_THE_PARTIES[map.id] && ![...filledWith.values()].some((value) => value === DEFENDANT_AKA || value === PLAINTIFF_AKA)) problems.push(`${map.id}: no "Also known as" box filled`);
+    }
+    assert.deepEqual(problems, []);
+    // Form 7A: one name for both boxes, so blank, with both lines, word for word.
+    const shared = "Any other names the plaintiff is known by";
+    const sevenA = fillForm(FORM_7A, readingAs("starting")).find((result) => result.box === shared);
+    assert.deepEqual(sevenA, { box: shared, state: "blank", why: `Write '${PLAINTIFF_AKA}' by hand in the plaintiff's 'Also known as' box. Write '${DEFENDANT_AKA}' by hand in the defendant's 'Also known as' box.`, needsWording: false });
+    // Negative control: a 7A map that fills the shared box with the defendant's other name is caught by the line above.
+    const filling: FormMapDefinition = { ...FORM_7A, boxes: { ...FORM_7A.boxes, [shared]: { kind: "fill", fact: "defendants[0].alsoKnownAs", read: () => DEFENDANT_AKA, missing: { what: "", addAt: "parties" } } } };
+    assert.notEqual(fillForm(filling, readingAs("starting")).find((result) => result.box === shared)?.state, "blank", "the negative control's 7A box should have filled");
   });
 
   if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

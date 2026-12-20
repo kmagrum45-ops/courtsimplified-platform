@@ -14,7 +14,7 @@ import type { AttachedSection, FormMapDefinition, FormContext } from "../formMap
 import { partyBoxes } from "../partyBoxes";
 import { splitToBoxes } from "../textFit";
 import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, needsWording } from "../mapHelpers";
-import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
+import { FORM_BOX_WHY, alsoKnownAsByHand } from "../../copy/formBoxCopy";
 
 const PDF_FILE = "docs/sources/forms/scr-7a-aug22-en-fil.pdf";
 
@@ -66,8 +66,12 @@ export const FORM_7A: FormMapDefinition = {
       repName: "Plaintiff's representative's name", repLso: "Plaintiff's representative's Law Society of Ontario number", repStreet: "Plaintiff's representative's Address (street number, apartment, unit)", repCity: "Plaintiff's representative's City/Town", repProvince: "Plaintiff's representative's province", repPhone: "Plaintiff's representative's phone number", repPostalCode: "Paintiff's representative's postal code", repEmail: "Plaintiff's representative's email address",
     }, plaintiff, "plaintiffs[0]", "the plaintiff", true),
     // The official PDF names both "Also known as" boxes (the plaintiff's and the defendant's) the same, so one value would print
-    // in both. Left blank: write other names by hand.
-    "Any other names the plaintiff is known by": { kind: "blank", why: "The official form gives the plaintiff's and the defendant's \"Also known as\" boxes one name, so a value would print in both. Write other names by hand." },
+    // in both. Always blank, with the exact other names to write by hand in each (owner's live test, story T3, 19 Dec 2026).
+    "Any other names the plaintiff is known by": {
+      kind: "fill", fact: "plaintiffs[0].alsoKnownAs | defendants[0].alsoKnownAs", read: () => null, optional: true,
+      missing: { what: "other names the plaintiff or defendant is known by", addAt: "parties" },
+      blankWhen: (ctx) => alsoKnownAsByHand({ plaintiff: plaintiff(ctx)?.details.alsoKnownAs?.trim(), defendant: defendant(ctx)?.details.alsoKnownAs?.trim() }),
+    },
     "Additional defendant(s) listed on attached Form 1A": { kind: "fill", fact: "parties: more than one defendant", read: (ctx) => ctx.defendants.length > 1, missing: { what: "", addAt: "parties" } },
     "Defendant under 18 years of age": blank(FORM_BOX_WHY.underEighteenByHand),
     ...partyBoxes({
