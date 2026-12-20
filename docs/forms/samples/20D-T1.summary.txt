@@ -1,11 +1,17 @@
 small-claims/20D filled from story T1. Closest: T1, the person suing one defendant, once judgment is given and unpaid. plaintiff:default-judgment-signed and plaintiff:judgment-in-my-favour-unpaid list Form 20D (r. 20.07 (1)).
 
-Boxes: 62; filled 8; blank or missing 54.
+Boxes: 62; filled 14; blank or missing 48.
 
 Filled:
 - "Additional party(ies) listed on attached Form 1A (creditor)": false
+- "Last name, or name of company - creditor": "Moreau"
+- "First name - creditor": "TEST Alex"
+- "City/Town - creditor": "Hamilton"
 - "Province - creditor": "ON"
+- "Last name, or name of company - debtor": "Pell"
 - "First name - debtor": "TEST Jordan"
+- "Address (street number, apt., unit) - debtor": "88 Barton Street East"
+- "City/Town - debtor": "Hamilton"
 - "Province - debtor": "ON"
 - "Additional party(ies) listed on attached Form 1A (debtor)": false
 - "Name of creditor(s)": "TEST Alex Moreau"
@@ -15,11 +21,8 @@ Filled:
 Blank, by reason:
 - The claim number is not held in the case record yet. Fill it in by hand. (2): "Claim Number, page 1", "Claim Number, page 2"
 - The court office is not held in the case record yet. Fill it in by hand. (3): "Name of Small Claims Court", "Small Claims Court Address", "Small Claims Court Phone number"
-- Too long for this box on the official form: it would be cut off or printed too small to read. Write it by hand: "Moreau" (1): "Last name, or name of company - creditor"
-- Too long for this box on the official form: it would be cut off or printed too small to read. Write it by hand: "TEST Alex" (1): "First name - creditor"
 - Not given: the creditor's second name (1): "Second name - creditor"
 - Missing: the creditor's street address (added at: parties) (1): "Address (street number, apt., unit) - creditor"
-- Too long for this box on the official form: it would be cut off or printed too small to read. Write it by hand: "Hamilton" (2): "City/Town - creditor", "City/Town - debtor"
 - Missing: the creditor's postal code (added at: parties) (1): "Postal code - creditor"
 - Missing: the creditor's phone number (added at: parties) (1): "Phone number - creditor"
 - Missing: the creditor's email address (added at: parties) (1): "Email address - creditor"
@@ -32,9 +35,7 @@ Blank, by reason:
 - Not given: the representative's postal code (2): "Postal code - Creditor's Representative", "Postal code - Debtor's Representative"
 - Not given: the representative's email address (2): "Email address - Creditor's Representative", "Email address - Debtor's Representative"
 - Not given: other names the creditor is known by (1): "Also known as - creditor"
-- Too long for this box on the official form: it would be cut off or printed too small to read. Write it by hand: "Pell" (1): "Last name, or name of company - debtor"
 - Not given: the debtor's second name (1): "Second name - debtor"
-- Too long for this box on the official form: it would be cut off or printed too small to read. Write it by hand: "88 Barton Street East" (1): "Address (street number, apt., unit) - debtor"
 - Missing: the debtor's postal code (added at: parties) (1): "Postal code - debtor"
 - Not given: the debtor's phone number (1): "Phone number - debtor"
 - Not given: the debtor's email address (1): "Email address - debtor"
