@@ -21,6 +21,11 @@
  *     the chosen court's map or none, and a construction lien is the Superior
  *     Court with no ordinary step suggested (the 2026-10-13 walkthrough was
  *     told a 20-day Defence was due when nobody had sued him).
+ *   - "Here is what we understood" (A6, round of 18 Dec 2026): a summary
+ *     sentence is shown only when its quote is the story's own words and it
+ *     shares a word with that quote (the facts' check); one that fails is
+ *     dropped, and a summary with no quotes shows nothing (T1's reading said
+ *     the texts called the transmission fine).
  *
  * COSTS NOTHING. No model, no network.
  *
@@ -31,6 +36,7 @@ import { loadCorpusIndex, type Passage } from "../../src/lib/case-system/retriev
 import type { CheckedAnswerDeps } from "../../src/lib/case-system/retrieval/checkedAnswer";
 import {
   betterDestinationKnown,
+  groundedSummary,
   parseUnderstanding,
   retrievalCourtFor,
   stepCatalogue,
@@ -377,6 +383,28 @@ async function main() {
     // (30 Nov 2026, 11 readings re-recorded).
     check("H the home page's intake reading is sent the kind list too", userMessage({ story: "Synthetic story.", chosenCourt: "small-claims", intakeOnly: true }).includes(SMALL) && userMessage({ story: "Synthetic story.", chosenCourt: "small-claims", intakeOnly: true }).includes("Synthetic story."));
     check("H the list in the message holds only Small Claims kinds of claim", kindCatalogueIds().every((id) => id.startsWith("sc-claim-")) && kindCatalogueIds().includes(SMALL), String(kindCatalogueIds().length));
+  }
+
+  // A6: the summary, held to the story sentence by sentence.
+  {
+    const CAR = "I bought a 2015 Civic from TEST Dale Morrow. The ad said the transmission was fine. I texted him after it broke and he said nope never.";
+    const lines = [
+      { sentence: "You bought a 2015 Civic from TEST Dale Morrow.", quote: "I bought a 2015 Civic from TEST Dale Morrow" },
+      { sentence: "His texts called the transmission fine.", quote: "his texts said the transmission was fine" },
+      { sentence: "TEST Dale Morrow refused to pay you back.", quote: "" },
+      { sentence: "You sent a demand letter.", quote: "I texted him after it broke" },
+    ];
+    const kept = groundedSummary(lines, CAR);
+    check("A6 a sentence whose quote is the story's own words, and shares a word with it, is shown", kept.includes("You bought a 2015 Civic from TEST Dale Morrow."), kept);
+    check("A6 a sentence whose quote is not in the story is dropped (T1: the texts never said the transmission was fine)", !kept.includes("texts called"), kept);
+    check("A6 a sentence with no quote is dropped", !kept.includes("refused to pay"), kept);
+    check("A6 a sentence that shares no word with its quote is dropped", !kept.includes("demand letter"), kept);
+    const reply = (summary: unknown) => async () => JSON.stringify({ ...reasoned, summary, points: [] });
+    const quoted = await understandCase({ story: CAR }, { reason: reply(lines), intakeOnly: true });
+    check("A6 understandCase shows only the grounded sentences", quoted.status === "understood" && quoted.understanding.summary === kept, quoted.status === "understood" ? quoted.understanding.summary : quoted.status);
+    const plain = await understandCase({ story: CAR }, { reason: reply("You bought a car. His texts called the transmission fine."), intakeOnly: true });
+    check("A6 a summary with no quotes shows no sentence", plain.status === "understood" && plain.understanding.summary === "", plain.status === "understood" ? plain.understanding.summary : plain.status);
+    check("A6 the prompt asks each sentence for its quote and the names the story gives", /"summary": \[\{"sentence": string, "quote": string\}\]/.test(UNDERSTAND_SYSTEM_PROMPT) && /by the name the story gives them/.test(UNDERSTAND_SYSTEM_PROMPT));
   }
 
   console.log(failures ? `\n${failures} failed` : "\nAll passed");
