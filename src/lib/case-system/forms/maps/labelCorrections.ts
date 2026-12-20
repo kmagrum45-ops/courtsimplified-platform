@@ -31,6 +31,158 @@ function lines(count: number, box: (n: number) => string, shown: string, pdf: (n
 /** The boxes of one table column the PDF names "<column>Row1", "<column>Row2", …: each shown by the column's printed heading and its line. */
 const tableRows = (column: string, shown: string, count: number): Record<string, LabelCorrection> => lines(count, (n) => `${column}Row${n}`, shown);
 
+/**
+ * Family 13A's document tables: each of its 29 categories prints five lines of four columns (Document Number, Document
+ * Description, Date of Document, Date the Document was Provided to the Other Party). The PDF's own name for each column,
+ * without its line number; six have two spaces before the dash, shown with one.
+ */
+const FAMILY_13A_TABLE_COLUMNS: readonly string[] = [
+  "Personal Income Tax Returns - Date the Document was Provided to the Other Party (yyyy/mm/dd)", "Personal Income Tax Returns - Document Number",
+  "Personal Income Tax Returns - Document Description", "Personal Income Tax Returns - Date of Document (yyyy/mm/dd)",
+  "Notices of Assessment and Reassessment - Document Number", "Notices of Assessment and Reassessment  - Document Description",
+  "Notices of Assessment and Reassessment  - Date of Document (yyyy/mm/dd)", "Notices of Assessment and Reassessment  - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Employment Income - Document Number", "Employment Income  - Document Description",
+  "Employment Income - Date of Document (yyyy/mm/dd)", "Employment Income - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Self-Employment Income - Document Number", "Self-Employment Income - Document Description",
+  "Self-Employment Income - Date of Document (yyyy/mm/dd)", "Self-Employment Income - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Partnership Income and Interests in a Partnership  - Document Number", "Partnership Income and Interests in a Partnership - Document Description",
+  "Partnership Income and Interests in a Partnership - Date of Document (yyyy/mm/dd)", "Partnership Income and Interests in a Partnership - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Income from a Privately Held Corporation - Document Number", "Income from a Privately Held Corporation - Document Description",
+  "Income from a Privately Held Corporation - Date of Document (yyyy/mm/dd)", "Income from a Privately Held Corporation - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Beneficial Income from, and Interest in, a Trust - Document Number", "Beneficial Income from, and Interest in, a Trust - Document Description",
+  "Beneficial Income from, and Interest in, a Trust - Date of Document (yyyy/mm/dd)", "Beneficial Income from, and Interest in, a Trust - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Income from Employment Insurance or Social Assistance - Document Number", "Income from Employment Insurance or Social Assistance - Document Description",
+  "Income from Employment Insurance or Social Assistance - Date of Document (yyyy/mm/dd)", "Income from Employment Insurance or Social Assistance - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Pensions and Annuities - Document Number", "Pensions and Annuities - Document Description",
+  "Pensions and Annuities - Date of Document (yyyy/mm/dd)", "Pensions and Annuities - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Income from Spousal Support - Document Number", "Income from Spousal Support - Document Description",
+  "Income from Spousal Support - Date of Document (yyyy/mm/dd)", "Income from Spousal Support - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Tax Benefits or Rebates - Document Number", "Tax Benefits or Rebates - Document Description",
+  "Tax Benefits or Rebates - Date of Document (yyyy/mm/dd)", "Tax Benefits or Rebates - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Investment and Interest Income - Document Number", "Investment and Interest Income - Document Description",
+  "Investment and Interest Income - Date of Document (yyyy/mm/dd)", "Investment and Interest Income - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Rental Income - Document Number", "Rental Income - Document Description",
+  "Rental Income - Date of Document (yyyy/mm/dd)", "Rental Income - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Other Income - Document Description", "Other Income - Date of Document (yyyy/mm/dd)",
+  "Other Income - Date the Document was Provided to the Other Party (yyyy/mm/dd)", "Other Income  - Document Number",
+  "Special and Extraordinary Expenses - Document Number", "Special and Extraordinary Expenses - Document Description",
+  "Special and Extraordinary Expenses - Date of Document (yyyy/mm/dd)", "Special and Extraordinary Expenses - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Real Estate - Document Number", "Real Estate - Document Description",
+  "Real Estate - Date of Document (yyyy/mm/dd)", "Real Estate - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Savings and Investments - Document Number", "Savings and Investments - Document Description",
+  "Savings and Investments - Date of Document (yyyy/mm/dd)", "Savings and Investments - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Pensions - Document Number", "Pensions - Document Description",
+  "Pensions - Date of Document (yyyy/mm/dd)", "Pensions - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Life Insurance Policies - Document Number", "Life Insurance Policies - Document Description",
+  "Life Insurance Policies - Date of Document (yyyy/mm/dd)", "Life Insurance Policies - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Interest in a Sole Proprietorship - Document Number", "Interest in a Sole Proprietorship - Document Description",
+  "Interest in a Sole Proprietorship - Date of Document (yyyy/mm/dd)", "Interest in a Sole Proprietorship - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Interest in a Partnership - Document Number", "Interest in a Partnership - Document Description",
+  "Interest in a Partnership - Date of Document (yyyy/mm/dd)", "Interest in a Partnership - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Interest in a Publicly Held Corporation - Document Number", "Interest in a Publicly Held Corporation - Document Description",
+  "Interest in a Publicly Held Corporation - Date of Document (yyyy/mm/dd)", "Interest in a Publicly Held Corporation - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Interest in a Privately Held Corporation - Document Number", "Interest in a Privately Held Corporation - Document Description",
+  "Interest in a Privately Held Corporation - Date of Document (yyyy/mm/dd)", "Interest in a Privately Held Corporation - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Trust Interests - Document Number", "Trust Interests - Document Description",
+  "Trust Interests - Date of Document (yyyy/mm/dd)", "Trust Interests - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Property I own which does not belong in any of the other categories - Document Number", "Property I own which does not belong in any of the other categories - Document Description",
+  "Property I own which does not belong in any of the other categories - Date of Document (yyyy/mm/dd)", "Property I own which does not belong in any of the other categories - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Liabilities - Document Number", "Liabilities - Document Description",
+  "Liabilities - Date of Document (yyyy/mm/dd)", "Liabilities - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Assets at Marriage Date - Document Number", "Assets at Marriage Date - Document Description",
+  "Assets at Marriage Date - Date of Document (yyyy/mm/dd)", "Assets at Marriage Date - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Liabilities at Marriage Date - Document Number", "Liabilities at Marriage Date - Document Description",
+  "Liabilities at Marriage Date - Date of Document (yyyy/mm/dd)", "Liabilities at Marriage Date - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+  "Excluded Property - Document Number", "Excluded Property - Document Description",
+  "Excluded Property - Date of Document (yyyy/mm/dd)", "Excluded Property - Date the Document was Provided to the Other Party (yyyy/mm/dd)",
+];
+
+/**
+ * Family 35.1's tables (the children, earlier cases, people in the home, caregivers, places lived, societies): the PDF's
+ * own name for each column, without its line number, and how many lines it prints. Shown without the PDF's trailing
+ * " - child", which only carries the line number. Line 2 of "My relationship to the child" is named with "Children in this
+ * case - " twice in the PDF; it is shown once.
+ */
+const FAMILY_35_1_TABLE_COLUMNS: readonly (readonly [string, number])[] = [
+  ["Children in this case - Name(s) of all people child lives with now (include address if child does not live with you) - child", 5],
+  ["Children in this case - full legal name - child", 5],
+  ["Children in this case - Birthdate (d, m, y) - child", 5],
+  ["Children in this case - Age - child", 5],
+  ["Children in this case - Full legal name(s) of parent(s) - child", 5],
+  ["Children in this case - My relationship to the child (specify if parent, grandparent, family friend, etc.) - child", 5],
+  ["Not listed in paragraph 2 - Name(s) of person(s) with whom child lives now (if child is under 18 years old) - child", 3],
+  ["Not listed in paragraph 2 - Full Legal Name - child", 3],
+  ["Not listed in paragraph 2 - Birthdate (d, m, y) - child", 3],
+  ["Not listed in paragraph 2 - My relationship to the child (specify if parent, step-parent, grandparent, etc.) - child", 3],
+  ["Family court case(s) - Names of parties in the case", 3],
+  ["Family court case(s) - Name(s) of child(ren)", 3],
+  ["Family court case(s) - Court orders made (include dates)", 3],
+  ["Family court case(s) - Court location", 3],
+  ["Civil protection proceedings - Names of people involved in the case", 3],
+  ["Civil protection proceedings - Civil protection orders made (include dates)", 3],
+  ["Civil protection proceedings - Court location", 3],
+  ["Found guilty - Charge", 3],
+  ["Found guilty - Approximate date of finding of guilt", 3],
+  ["Found guilty - Sentence received", 3],
+  ["Charged with criminal offence(s) - Date of next court appearance", 3],
+  ["Charged with criminal offence(s) - Terms of release while waiting for trial", 3],
+  ["Charged with criminal offence(s) - Charge", 3],
+  ["Name(s) of Caregiver(s) or children’s aid society)", 5],
+  ["Period(s) of Time with Caregiver(s) (d,m,y to d,m,y)", 5],
+  ["Child's Name", 5],
+  ["Has a child of this person ever been in the care of a children’s aid society? (if yes, give details)", 4],
+  ["Full legal name and other names this person has used", 4],
+  ["Has this person been found guilty of a criminal offence (for which he/she has not received a pardon) or is he/she currently facing criminal charges? (if yes, give details)", 4],
+  ["Birthdate (d, m, y)", 4],
+  ["Relationship to you", 4],
+  ["Name of child", 4],
+  ["Type of Case", 5],
+  ["Details of Case", 5],
+  ["Child(ren)’s name(s)", 5],
+  ["Approximate dates (month/year to month/year)", 7],
+  ["City, town or municipality where you lived (if outside of Ontario, give name of province, state or country)", 7],
+  ["Name of children’s aid society", 6],
+];
+const FAMILY_35_1_DOUBLED = "Children in this case - Children in this case - My relationship to the child (specify if parent, grandparent, family friend, etc.) - child 2";
+
+/** Family 13, Part 2: the expense category each "Subtotal" box closes, in the PDF's box order (pages 3 and 4). */
+const FAMILY_13_SUBTOTALS: readonly string[] = [
+  "Automatic Deductions", "Housing", "Transportation", "Health", "Utilities", "Household Expenses", "Childcare Costs", "Personal", "Other expenses",
+];
+
+/**
+ * Family 13, Parts 3 (assets) and 4 (debts): each kind prints three lines, and the PDF numbers the value, amount and
+ * payment boxes straight through all the kinds ("Value or Amount (0.00) 1" to "18"). Each is shown with its kind, by the
+ * words the PDF prints or names it by, and its line. The PDF names the value boxes of Interest in Business, Money Owed to
+ * You and Other Assets "Cash Surrender Value"; the column they sit in prints "Value or Amount", which is shown.
+ */
+function throughKinds(count: number, box: (n: number) => string, shown: string, kinds: readonly string[]): Record<string, LabelCorrection> {
+  return Object.fromEntries(kinds.flatMap((kind, k) =>
+    Array.from({ length: count }, (_, i) => [box(k * count + i + 1), { pdf: box(k * count + i + 1), shown: `${shown} - ${kind} (line ${i + 1} of ${count})` }])));
+}
+const FAMILY_13_DEBTS = ["Mortgages, Lines of Credits, Loans", "Outstanding Credit Card Balances", "Unpaid Support Amounts", "Other Debts"];
+const FAMILY_13_ASSET_AND_DEBT_LINES: Record<string, LabelCorrection> = {
+  ...throughKinds(3, (n) => `Value or Amount (0.00) ${n}`, "Value or Amount (0.00)", ["Real Estate", "Cars, Boats, Vehicles", "Other Possessions of Value", "Investments", "Bank Accounts", "Savings Plans"]),
+  ...throughKinds(3, (n) => `Cash Surrender Value (0.00) ${n}`, "Cash Surrender Value (0.00)", ["Life Insurance"]),
+  ...throughKinds(3, (n) => `Cash Surrender Value (0.00) ${n + 3}`, "Value or Amount (0.00)", ["Interest in Business", "Money Owed to You", "Other Assets"]),
+  ...throughKinds(3, (n) => `Account Number ${n}`, "Account Number", ["Bank Accounts", "Savings Plans"]),
+  ...lines(3, (n) => `Address and Nature of Ownership ${n}`, "Address and Nature of Ownership - Real Estate"),
+  ...lines(3, (n) => `Year and Make - Cars, Boats, Vehicles ${n}`, "Year and Make - Cars, Boats, Vehicles"),
+  ...lines(3, (n) => `Address - Other Possessions ${n}`, "Address - Other Possessions"),
+  ...lines(3, (n) => `Investments: Type – Issuer – Due Date – Number of Shares ${n}`, "Investments: Type – Issuer – Due Date – Number of Shares"),
+  ...lines(3, (n) => `Name and Address of Institution - Bank Accounts ${n}`, "Name and Address of Institution - Bank Accounts"),
+  ...lines(3, (n) => `Type and Issuer - Savings Plans ${n}`, "Type and Issuer - Savings Plans"),
+  ...lines(3, (n) => `Life Insurance: Type – Beneficiary – Face Amount ${n}`, "Life Insurance: Type – Beneficiary – Face Amount"),
+  ...lines(3, (n) => `Name and Address of Business ${n}`, "Name and Address of Business"),
+  ...lines(3, (n) => `Name and Address of Debtors ${n}`, "Name and Address of Debtors"),
+  ...lines(3, (n) => `Other Assets ${n}`, "Other Assets"),
+  ...Object.assign({}, ...FAMILY_13_DEBTS.map((debt) => lines(3, (n) => `Creditor (name and address) - ${debt} ${n}`, `Creditor (name and address) - ${debt}`))),
+  ...throughKinds(3, (n) => `Full amount now owing (0.00) ${n}`, "Full amount now owing (0.00)", FAMILY_13_DEBTS),
+  ...throughKinds(3, (n) => `Monthly Payments (0.00) ${n}`, "Monthly Payments (0.00)", FAMILY_13_DEBTS),
+  ...throughKinds(3, (n) => `Yes ${n}`, "Are Payments Being Made? Yes", FAMILY_13_DEBTS),
+  ...throughKinds(3, (n) => `No ${n}`, "Are Payments Being Made? No", FAMILY_13_DEBTS),
+};
+
 export const LABEL_CORRECTIONS: Readonly<Record<string, Readonly<Record<string, LabelCorrection>>>> = {
   "small-claims/7A": {
     "Start date for accruing prejudgement interest": { pdf: "Start date for accruing prejudgement interest", shown: "Start date for accruing prejudgment interest" },
@@ -134,6 +286,22 @@ export const LABEL_CORRECTIONS: Readonly<Record<string, Readonly<Record<string, 
   },
   "family/13": {
     "List doucments provided": { pdf: "List doucments provided", shown: "List documents provided" },
+    // 14. Other Benefits: a table of four lines.
+    ...lines(4, (n) => `Item ${n}`, "Other Benefits - Item"),
+    ...lines(4, (n) => `Details ${n}`, "Other Benefits - Details"),
+    ...lines(4, (n) => (n === 4 ? "Yearly Market Value 4" : `Yearly Market Value ${n} [0.00]`), "Other Benefits - Yearly Market Value"),
+    // Part 2: each expense category's subtotal, named in the PDF only by its number.
+    ...Object.fromEntries(FAMILY_13_SUBTOTALS.map((category, index) => {
+      const box = index === 7 ? "Subtotal 8" : `Subtotal ${index + 1} [0.00]`;
+      return [box, { pdf: box, shown: `Subtotal - ${category}` }];
+    })),
+    // Parts 3 and 4: each kind of asset or debt prints three lines.
+    ...FAMILY_13_ASSET_AND_DEBT_LINES,
+    // Schedule B: a table of ten lines.
+    ...lines(10, (n) => `Child’s Name ${n}`, "Child’s Name"),
+    ...lines(10, (n) => `Expense ${n}`, "Expense"),
+    ...lines(10, (n) => `Amount (0.00)/year ${n}`, "Amount (0.00)/year"),
+    ...lines(10, (n) => `Available Tax Credits or Deductions (0.00) ${n}`, "Available Tax Credits or Deductions (0.00)"),
   },
   "family/13.1": {
     // Two tables printed row by row: non-cash benefits (4 lines) and special or extraordinary expenses (10 lines).
@@ -161,6 +329,10 @@ export const LABEL_CORRECTIONS: Readonly<Record<string, Readonly<Record<string, 
     ...lines(6, (n) => `form1[0].page1[0].body[0].Table1[0].Row1[${n - 1}].Cell1[0]`, "Fact number", (n) => `Fact number ${n - 1}1`),
     ...lines(6, (n) => `form1[0].page2[0].body[0].Table1[0].Row1[${n - 1}].Cell1[0]`, "Document number", (n) => `Document number ${n - 1}1`),
   },
+  "family/35.1": Object.assign({}, ...FAMILY_35_1_TABLE_COLUMNS.map(([column, count]) => {
+    const box = (n: number) => (`${column} ${n}` === FAMILY_35_1_DOUBLED.replace("Children in this case - Children in this case - ", "Children in this case - ") ? FAMILY_35_1_DOUBLED : `${column} ${n}`);
+    return lines(count, box, column.replace(/ - child$/, ""));
+  })),
   "family/36": {
     // Six lines for the children of the marriage.
     ...lines(6, (n) => `Full legal name of child ${n}`, "Full legal name of child"),
@@ -222,6 +394,7 @@ export const LABEL_CORRECTIONS: Readonly<Record<string, Readonly<Record<string, 
     ...tableRows("Total amount of expense", "Total amount of expense", 5),
     ...tableRows("Payor's share", "Payor's share", 5),
   },
+  "family/13A": Object.assign({}, ...FAMILY_13A_TABLE_COLUMNS.map((column) => lines(5, (n) => `${column} ${n}`, column.replace(/\s+/g, " ")))),
   "family/17C": {
     // The children table, five lines.
     ...lines(5, (n) => `Child’s full legal name ${n}`, "Child’s full legal name"),
