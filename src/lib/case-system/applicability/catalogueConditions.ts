@@ -28,6 +28,7 @@ export const APPLICABILITY_FACTS = [
   "insurerInvolved", // an insurer is involved
   "loanRepayableOnDemand", // the loan had no fixed repayment date (repayable on demand)
   "moneyOwed", // the claim is for money the other side owes (a debt), which is when set-off (CJA s. 111) can come up
+  "estimateExceeded", // the other side gave an estimate and charged more than it (the person's own answer only; BIG TEST 1, item 7)
 ] as const;
 export type ApplicabilityFact = (typeof APPLICABILITY_FACTS)[number];
 
