@@ -456,6 +456,36 @@ story gives no name for him, so his name may be asked. Otherwise the journeys do
   "neverShown": ["You're being sued", "Defendant (you)"] }
 ```
 
+### Story T3: Ottawa basement, the contractor walked off, the person suing (site owner, round BIG TEST 1, 19 Dec 2026)
+
+From the owner's round BIG TEST 1 of 19 Dec 2026, item 0: TEST Priya Natarajan, 48 TEST Maple Crescent, Ottawa, v. TEST
+Brightline Renovations Inc. (business name Brightline Renovations), 2210 TEST Industrial Avenue, Unit 4, Ottawa; she dealt
+with Derek Holloway, President. Witness TEST Martin Okafor (her neighbour); expert TEST Alan Ferreira of TEST Ridgeback
+Contracting Ltd. Court office: Ottawa. The story is the owner's, word for word. The nine documents are in
+scripts/verification/fixtures/t3/ (README there). Page 2's key is in docs/acceptance/answer-key.json: the $9,700 claimed.
+The round's other T3 expectations join the key and the rows with the items that build them, never before (an expectation
+added before its fix fails every run on a known gap): the 7A reasons and calculation line (items 1 and A1), the limitation
+moment May 29, 2026 (item 2, with T3 in the 10-run reading set), the CPA s. 10 point never asked or shown (item 7), the
+witness and expert (item 6), and the nine documents in the evidence run.
+
+```json
+{ "id": "T3", "name": "Ottawa basement, contractor walked off", "city": "Ottawa", "start": "nothing-filed",
+  "story": "In March 2026 I hired a company called Brightline Renovations to finish my basement in Ottawa. We signed a contract on March 3 for $32,000 including HST. I paid a $10,000 deposit that day and $12,000 more on April 14 when they said the drywall was done. They were supposed to be finished by May 29. Around May 19 they stopped showing up. I texted the owner many times and he kept saying next week. On June 12 his crew came and took all their tools and the leftover flooring and left. The shower was never installed, there's no flooring or paint, the electrical isn't connected to the panel and was never inspected, and the drywall seams are cracking. On June 18 he emailed that they won't come back unless I pay the last $10,000, but the contract says that is only due when the job is finished. I sent a demand letter by registered mail on July 2 and it was delivered on July 6, but he never answered. Another contractor, Ridgeback Contracting, inspected on July 22 and estimated $19,700 to finish and fix everything. My neighbour saw the crew loading the tools on June 12. I want back what it costs me beyond the $10,000 I didn't pay, which is $9,700, plus interest and my court costs.",
+  "stated": {"amount": "\\$?9,700", "otherParty": "Brightline Renovations", "demand": "demand letter"},
+  "neverShown": ["You're being sued", "Defendant (you)"] }
+```
+
+### Story T4: Barrie fence, the posts were too shallow, the person suing (site owner, live test of 20 Dec 2026)
+
+The owner's story, word for word, with the city box at the start left as the owner left it, "ottawa" (lowercase), to test the
+conflict rule (the story says Barrie). The owner's round of 20 Dec 2026: "T4 STORY (add as a live story; every row below is a
+live row)." What the owner saw right joins the key now (the $7,150 claimed, interest from August 3, 2026, the posts 4 feet
+deep, $8,400 paid); the round's items 1 to 12 join the key and the rows with the PRs that build them, never before.
+
+```json
+{ "id":"T4", "name":"Barrie fence, posts too shallow", "city":"ottawa", "start":"nothing-filed", "story":"My name is TEST Marcus Bell. I live at 27 TEST Cedar Lane, Barrie, Ontario L4N 2K9. My phone is 705-555-0134 and my email is marcus.bell@test-mail.example. I am an individual, not a business, I am over 18, and I don't have a lawyer or anyone representing me.\nI am suing TEST Daniel Kovac, who runs a fencing business under the name TEST Kovac Fencing. It is not a corporation; he runs it himself. His business address is 112 TEST Bayfield Street, Barrie, Ontario L4M 3B5. His phone is 705-555-0187 and his email is dan@kovacfencing-test.example. He is over 18.\nOn April 6, 2026, I signed a written quote with Daniel Kovac to build a 120-foot cedar fence around my backyard at 27 TEST Cedar Lane for $8,400 including HST. The quote says the posts would be set in concrete 4 feet deep. I paid him a $4,200 deposit by e-transfer on April 6, 2026. He finished the fence on May 14, 2026, and I paid the other $4,200 by e-transfer on May 15, 2026. I paid $8,400 in total.\nOn August 3, 2026, a 40-foot section of the fence leaned over and fell into my yard. There was no storm that day. When I looked, the posts were only about 18 inches deep, not 4 feet. I texted Daniel the same day with photos. He replied that it was the weather and not his problem. On August 5, 2026, I paid TEST Barrie Junk Removal $250 to haul away the fallen section. On August 10, 2026, Daniel emailed me saying he would not fix or rebuild anything.\nOn August 20, 2026, TEST Laura Chen of TEST Simcoe Fence & Deck Ltd. inspected the fence. Her written report says all the posts are about 18 inches deep instead of the 4 feet in the quote, and the whole fence has to be taken down and rebuilt. She quoted $6,900 including HST to remove and rebuild it.\nOn September 1, 2026, I sent Daniel a demand letter by registered mail asking him to pay me $7,150 by September 18, 2026. Canada Post shows it was delivered on September 4, 2026. He never replied, and I phoned him on September 21, 2026 with no answer.\nMy neighbour, TEST Ravi Mehta of 29 TEST Cedar Lane, Barrie, Ontario L4N 2K9, phone 705-555-0162, watched the fence being built in May and saw how shallow the posts were.\nI want $7,150: $6,900 to rebuild the fence and $250 for the removal. I also want pre-judgment and post-judgment interest under the Courts of Justice Act starting from August 3, 2026, and my court costs. I have not filed anything in court yet. I want to file at the Small Claims Court in Barrie, because the fence is in Barrie and Daniel's business is in Barrie.", "stated":{"amount":"\\$?7,150", "otherParty":"Daniel Kovac", "demand":"demand letter"},"neverShown":["You're being sued", "Defendant (you)"] }
+```
+
 ## The PASS/FAIL table
 
 One row per screen, per story. The run writes it to `table.md`; the Chrome tester fills the same columns by hand.
