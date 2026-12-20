@@ -719,6 +719,24 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     // this session's research, so this stays a plain factual question rather than a taught one.
   },
   {
+    // The one fact the Consumer Protection Act s. 10 point waits for (round "BIG TEST 1" of 19 Dec 2026, item 7; site owner,
+    // 20 Dec 2026, the approved words). Whom it is asked of is the fact registry's rule (factRegistry.ts estimateExceeded):
+    // the consumer, in a kind that carries s. 10, whose story mentions an estimate or quote from the other side. Page 1 puts
+    // the other side's name in place of "the other side" (missingFacts.ts). A plain factual question: no law in it. "I'm not
+    // sure" is offered as on every question (test:select-questions: no question dead-ends); only a Yes shows the point.
+    id: "sc-estimate-exceeded",
+    courtArea: "small-claims",
+    appliesWhen: { field: "disputeCategory", op: "equals", value: "work-or-services" },
+    text: "Did the other side give you an estimate of the price before doing the work, and then charge you more than that estimate?",
+    answerType: "yes-no",
+    allowUnknown: true,
+    sensitive: false,
+    phase: "substance",
+    covers: ["Whether the other side gave an estimate of the price and then charged more than it"],
+    reviewedAt: "2026-12-20",
+    status: "reviewed",
+  },
+  {
     id: "sc-evidence-available",
     courtArea: "small-claims",
     appliesWhen: { field: "role", op: "equals", value: "bringing" },

@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-401 documented, 26 without a header.
+402 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -113,6 +113,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:court-office-one-owner` | **THE COURT OFFICE HAS ONE OWNER, AND NO NEW COPY OF IT (Round 20, fact "court office"; places list**<br>docs/status/places/fix-court-office-one-owner.md). |
 | `npm run test:court-office-to-file` | **THE PERSON BRINGING A SMALL CLAIMS CASE CHOOSES THE COURT OFFICE THEY WILL FILE AT, FROM THE OFFICIAL LIST, AND IT FILLS**<br>THE FORMS' COURT BOXES (round of 10 Dec 2026, Part 4.6; site owner, 13 Dec 2026, option A with both bases of r. 6.01 (1); places list docs/status/places/fix-court-office-to-file.md). |
 | `npm run test:court-terms` | **THE COURT'S OWN WORDS: THE OLD WORDING NEVER COMES BACK (Jason, 2026-10-24).**<br>Fails if any text a person can see (pages, components, content, the stage map, claim types, the chat's templates and the strategy prompt) uses a term Jason ruled out: - "Civil Court"            -> "Superior Court of Justice" once known, "civil court" before -  |
+| `npm run test:cpa-s10-point` | **THE CONSUMER PROTECTION ACT s. 10 POINT SHOWS ONLY ON THE PERSON'S CONFIRMED "YES", AND THE QUESTION IS ASKED ONLY WHEN**<br>THE CHECKED READING FOUND THE OTHER SIDE'S ESTIMATE (round "BIG TEST 1" of 19 Dec 2026, item 7; site owner, 20 Dec 2026; places list docs/status/places/fix-cpa-s10-point-7.md; owner module src/lib/case-system/caseFile/estimateExceeded.ts). |
 | `npm run test:crisis-numbers` | **Every phone number in a crisis message is on the official page it came from.**<br>COSTS NOTHING. Reads crisisMessages.ts and the vendored ontario.ca pages. |
 | `npm run test:cross-forum-notes` | **Connection notes quote their sources exactly, are selected by topic alone,**<br>and a story's issues can only carry the user's own words. |
 | `npm run test:date-entry-points` | **Every entry point reads a date the same way (step 1, gate A: the same-behaviour check).**<br>What it checks: at least 40 real-world phrasings ("Oct 6", "6 Oct 2026", "2026-10-06", "last Tuesday", "10/06/2026", "Feb 30, 2026", "6 octobre 2026" ...) are fed, unchanged, through every place that reads a date the person typed or wrote: - the date boxes: th |

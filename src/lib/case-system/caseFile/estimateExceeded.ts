@@ -1,0 +1,48 @@
+/**
+ * THE ONE FACT THE CONSUMER PROTECTION ACT s. 10 POINT WAITS FOR (round "BIG TEST 1" of 19 Dec 2026, item 7; site owner,
+ * 20 Dec 2026): "Hide the point everywhere until the case holds a confirmed fact "the price the person being sued gave was
+ * an estimate, and they charged more than it"." Asked once, on page 1, with the owner's approved words, "only for consumer
+ * goods and services kinds where the story or a document mentions an estimate or quote from the person being sued, or a
+ * final bill higher than what was quoted. Never ask it when the price was a fixed contract price, and never because of
+ * another business's estimate (T3: Ridgeback)."
+ *
+ * How the pieces fit, each in its own one place:
+ *   - whether the point shows: the catalogue's showing conditions (applicability/catalogueConditions.ts, fact
+ *     "estimateExceeded", given to each s. 10 item by scripts/content/generateCatalogueConditions.ts), met only by the
+ *     person's own answer (readingStated.ts readingAnswersOf);
+ *   - whom it is asked of: the fact registry (factRegistry.ts estimateExceeded: the consumer's side in the kind, below);
+ *   - when the story gives cause: the checked AI reading (readingStated.ts READ_FACTS.estimateFromOtherSide, kept only
+ *     when its quote shows it), read by page 1's asker (missingFacts.ts); never a story pattern (site owner, 10 Dec 2026).
+ *
+ * Not covered yet: a document that mentions the estimate (the documents' text is not in the case file).
+ */
+import { isDefendantSideKind } from "../intake/roleView";
+import { GENERATED_CONDITIONS } from "../applicability/catalogueConditions.generated";
+import type { ItemCondition } from "../applicability/catalogueConditions";
+
+/** The question that records the fact (page 1). Its answer is the person's own ("Yes" / "No"), kept in the case's answers. */
+export const ESTIMATE_QUESTION = "sc-estimate-exceeded";
+
+/** The kind whose person bringing it is the contractor, so the consumer is the person sued (the homeowner who won't pay). */
+const CONSUMER_IS_SUED: ReadonlySet<string> = new Set(["sc-claim-homeowner-wont-pay-contractor"]);
+
+/**
+ * The side the consumer is on in a kind: the person sued in a defence kind or in the contractor's own claim for the bill;
+ * otherwise the person bringing it. Which kinds carry the s. 10 point at all is the catalogue's (the registry reads the
+ * kind's items through kindCarriesEstimatePoint).
+ */
+export const consumerSideOf = (kind: string): "bringing" | "responding" => (isDefendantSideKind(kind) || CONSUMER_IS_SUED.has(kind) ? "responding" : "bringing");
+
+/** Whether a showing condition waits on the fact (anywhere inside it). */
+export const waitsOnEstimate = (condition: ItemCondition | undefined): boolean => {
+  if (!condition) return false;
+  if ("all" in condition) return condition.all.some(waitsOnEstimate);
+  if ("any" in condition) return condition.any.some(waitsOnEstimate);
+  return condition.kind === "fact" && condition.fact === "estimateExceeded";
+};
+
+/** The kinds with an item that waits on the fact, read from the catalogue's own conditions (never a second list). */
+const KINDS_WITH_THE_POINT: ReadonlySet<string> = new Set(Object.entries(GENERATED_CONDITIONS).filter(([, condition]) => waitsOnEstimate(condition)).map(([key]) => key.split("|")[0]));
+
+/** Whether the kind carries the s. 10 point (an item waiting on the fact). */
+export const kindCarriesEstimatePoint = (kind: string | null | undefined): boolean => typeof kind === "string" && KINDS_WITH_THE_POINT.has(kind);

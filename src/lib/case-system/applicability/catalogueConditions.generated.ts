@@ -246,6 +246,32 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    }
   ]
  },
+ "sc-claim-contractor-poor-or-incomplete-work|consideration|estimate-exceeded-cpw": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-contractor-poor-or-incomplete-work"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-homeowner-wont-pay-contractor|consideration|estimate-exceeded-hwp": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-homeowner-wont-pay-contractor"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
  "sc-claim-defective-product|element|consumer-implied-terms-defp": {
   "all": [
    {
@@ -376,6 +402,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    }
   ]
  },
+ "sc-claim-item-damaged-by-a-service|consideration|estimate-exceeded-dmg": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-item-damaged-by-a-service"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
  "sc-claim-water-heater-or-hvac-rental|consideration|goods-to-be-returned-whr": {
   "all": [
    {
@@ -480,6 +519,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    }
   ]
  },
+ "sc-claim-home-services-not-performed|note|1": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-home-services-not-performed"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
  "sc-claim-pet-grooming-or-boarding|consideration|dispute-pgb": {
   "all": [
    {
@@ -567,6 +619,11 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    {
     "kind": "fact",
     "fact": "consumerAgreement",
+    "is": true
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
     "is": true
    }
   ]
@@ -1605,6 +1662,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    {
     "kind": "fact",
     "fact": "partyIsMinor",
+    "is": true
+   }
+  ]
+ },
+ "sc-defence-sued-by-a-contractor|consideration|estimate-ten-per-cent-rule": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-defence-sued-by-a-contractor"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
     "is": true
    }
   ]

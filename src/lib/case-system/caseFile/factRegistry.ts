@@ -33,6 +33,7 @@
 import { SLOT_FACTS } from "./slotFacts";
 import type { CaseFact } from "./factsOfQuestion";
 import { stepAsksDateQuestion } from "./stepAsks";
+import { consumerSideOf, kindCarriesEstimatePoint } from "./estimateExceeded";
 
 /** What the registry needs to know about a case to say whether a fact applies. */
 export type FactContext = {
@@ -106,6 +107,8 @@ const RULES: Partial<Record<CaseFact, { who: string; when: (context: FactContext
   completionDate: { who: "the person bringing a claim about a contractor's work", when: (context) => context.side !== "responding" && kindIs(/contractor/)(context), why: "when the work was to be finished is asked of the customer bringing a claim about a contractor's work; the question is written for that side" },
   noticeToContractor: { who: "the person bringing a claim about a contractor's work", when: (context) => context.side !== "responding" && kindIs(/contractor/)(context), why: "telling the contractor before hiring someone else is asked of the customer bringing a claim about a contractor's work; the question is written for that side" },
   publishedInNewspaperOrBroadcast: { who: "a defamation claim", when: kindIs(/defamation/), why: "whether the words were in a newspaper or a broadcast is about a defamation claim only" },
+  // The one fact the Consumer Protection Act s. 10 point waits for (BIG TEST 1, item 7; site owner, 20 Dec 2026).
+  estimateExceeded: { who: "the consumer in a consumer goods or services kind that carries the s. 10 point (page 1 asks it only when the checked reading found the other side's estimate or quote in the story: missingFacts.ts)", when: (context) => context.court === "small-claims" && kindCarriesEstimatePoint(context.claimKind) && consumerSideOf(context.claimKind!) === context.side, why: "whether the other side charged more than its own estimate is asked only of the consumer, and only when the story mentions an estimate or quote from the other side or a bill over it; never for a fixed price, and never because of another business's estimate (site owner, 20 Dec 2026)" },
   ownClaimAmount: { who: OWN_CLAIM_WHO, when: ownClaimMade, why: OWN_CLAIM_WHY },
   ownClaimFor: { who: OWN_CLAIM_WHO, when: ownClaimMade, why: OWN_CLAIM_WHY },
   ownClaimAgainst: { who: OWN_CLAIM_WHO, when: ownClaimMade, why: OWN_CLAIM_WHY },
@@ -118,7 +121,7 @@ const ALL_FACTS: readonly CaseFact[] = [
   "courtFileNumber", "courtDate", "conferenceDate", "claimIssuedDate", "defenceFiledDate", "marriedWhere", "outcome", "filedDocuments",
   "safety", "yourLastName", "otherPartyLastName", "courtLocation", "paymentHistory", "damagesBreakdown", "deadlineDetails",
   "settlementEfforts", "publication", "twentyDaysPassed", "notedInDefault", "responseFacts", "admission", "completionDate",
-  "noticeToContractor", "publishedInNewspaperOrBroadcast", "timeline", "livingSituation", "livingHistory", "property", "adoption", "missingEvidence", "yourName",
+  "noticeToContractor", "publishedInNewspaperOrBroadcast", "estimateExceeded", "timeline", "livingSituation", "livingHistory", "property", "adoption", "missingEvidence", "yourName",
   "divorceSought", "cohabitation", "municipality", "otherPartyMunicipality",
   "ownClaimAmount", "ownClaimFor", "ownClaimAgainst", "ownClaimConnection",
   // The claim against the person beside their own claim (story 26): offered once from the story (caseFile/amounts.ts).
