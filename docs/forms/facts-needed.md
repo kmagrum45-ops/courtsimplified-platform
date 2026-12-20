@@ -296,12 +296,13 @@ parties.ts `PARTY_DETAILS`). If Lane A holds the party another way (a separate p
 ## (f) Forms 13A, 15A and 15B (mapped 10 Dec 2026)
 
 The maps (`src/lib/case-system/forms/maps/form13A.ts`, `form15A.ts`, `form15B.ts`) fill only the court office, the
-parties by side, and, on 13A, the person's own name and contact details. Every other box is blank until the record
+parties by side, and, on 13A, the person's own name and contact details and (from 20 Dec 2026) their witnesses and
+experts. Every other box is blank until the record
 holds its fact. The questions use the forms' own words and state no law.
 
 | Fact | Type | Forms | Question (the form's own words) | Where | Not sure? |
 |---|---|---|---|---|---|
-| `witnesses[]` | list: name, address, phone number, email address | 13A rows 1 to 5 (more on an attached sheet, as the form says) | "Who are your proposed witnesses? For each: name, address, phone number and email address." (13A: "The following is my list of proposed witnesses in this case") | Settlement conference step, either side | Yes: "I'm not sure yet" (the rows stay blank). Names are sent to no model (`test:parties-never-to-ai` must cover the list first). |
+| `witnesses[]` | **HELD (20 Dec 2026):** the parties record's `people`, role `witness` or `expert` (Lane A, #906), read by `parties.ts peopleOf`; a contact person is never listed | 13A rows 1 to 5 in the order entered, the sixth on on the attached sheet, as the form says (`form13A.ts`; `verifyFormMapsMore.ts` check 25) | Entered on the Parties step (Lane A, #906) | Parties step, either side | A detail not entered shows "not given"; rows with nobody stay blank. Names are sent to no model (`test:parties-never-to-ai`, #906). |
 | `personsWithKnowledge[]` | the same four details | 13A "other persons" rows 1 and 2 | "Who else knows about the matters in dispute? For each: name, address, phone number and email address." (13A: "my list of other persons with knowledge of the matter in dispute in this case") | Same step | Yes |
 | `motion.hearing` | date and time, as given by the court office | 15A Part A "on … , 20 … , at (Time)" | "What date and time did the court office give for the motion?" (15A's instructions: "The clerk of the court will provide a hearing date and time. Put the date and time on the form.") | Motion step, after the person has the date | Yes ("I don't have it yet") |
 | `motion.attending` | by video conference (details), by telephone conference (details), or in person (court address and courtroom) | 15A Part A | "How will the motion be heard: by video conference, by teleconference, or in person, and with what details?" (15A's own three choices) | Motion step | Yes |
@@ -324,7 +325,8 @@ The maps (`src/lib/case-system/forms/maps/form9B.ts`, `form11A.ts`, `form11B.ts`
 the parties by side, and the person's own name where the form asks it (9B "My name is", 18A "Name of party"); 11B also
 Plaintiff No. 1 and Defendant No. 1 in full, and the defendant judgment is given against when the record holds only one.
 Every other box is blank until the record holds its fact. The questions use the forms' own words and state no law.
-`witnesses[]` (section (f)) also serves 18A's "Name of witness".
+18A's "Name of witness" is not filled from `witnesses[]` (section (f)): which listed witness a summons is for is the
+person's choice for each summons, so it stays blank to fill by hand (20 Dec 2026).
 
 | Fact | Type | Forms | Question (the form's own words) | Where | Not sure? |
 |---|---|---|---|---|---|
