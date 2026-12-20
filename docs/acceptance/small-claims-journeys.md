@@ -465,13 +465,32 @@ Contracting Ltd. Court office: Ottawa. The story is the owner's, word for word. 
 scripts/verification/fixtures/t3/ (README there). Page 2's key is in docs/acceptance/answer-key.json: the $9,700 claimed.
 The round's other T3 expectations join the key and the rows with the items that build them, never before (an expectation
 added before its fix fails every run on a known gap): the 7A reasons and calculation line (items 1 and A1), the limitation
-moment May 29, 2026 (item 2, with T3 in the 10-run reading set), the CPA s. 10 point never asked or shown (item 7), the
-witness and expert (item 6), and the nine documents in the evidence run.
+moment May 29, 2026 (item 2, with T3 in the 10-run reading set), the
+witness and expert (item 6), and the nine documents in the evidence run. Item 7 (site owner, 20 Dec 2026: "T3 never asked
+and never shown"): its price was a signed contract price and the only estimate is another contractor's (Ridgeback), so the
+estimate question is never asked and no s. 10 point is shown, under any of the names the library gives it.
 
 ```json
 { "id": "T3", "name": "Ottawa basement, contractor walked off", "city": "Ottawa", "start": "nothing-filed",
   "story": "In March 2026 I hired a company called Brightline Renovations to finish my basement in Ottawa. We signed a contract on March 3 for $32,000 including HST. I paid a $10,000 deposit that day and $12,000 more on April 14 when they said the drywall was done. They were supposed to be finished by May 29. Around May 19 they stopped showing up. I texted the owner many times and he kept saying next week. On June 12 his crew came and took all their tools and the leftover flooring and left. The shower was never installed, there's no flooring or paint, the electrical isn't connected to the panel and was never inspected, and the drywall seams are cracking. On June 18 he emailed that they won't come back unless I pay the last $10,000, but the contract says that is only due when the job is finished. I sent a demand letter by registered mail on July 2 and it was delivered on July 6, but he never answered. Another contractor, Ridgeback Contracting, inspected on July 22 and estimated $19,700 to finish and fix everything. My neighbour saw the crew loading the tools on June 12. I want back what it costs me beyond the $10,000 I didn't pay, which is $9,700, plus interest and my court costs.",
   "stated": {"amount": "\\$?9,700", "otherParty": "Brightline Renovations", "demand": "demand letter"},
+  "neverShown": ["You're being sued", "Defendant (you)", "an estimate of the price before doing the work", "more money is owed than the estimate", "more than its estimate", "bill is more than the estimate"] }
+```
+
+### Story Q1: Kingston deck, the contractor charged more than his estimate (site owner, 20 Dec 2026, item 7)
+
+The owner's item 7 live row of 20 Dec 2026: "a fixture where the contractor quoted $5,000 and billed $6,200 is asked and,
+on Yes, shown." The story is written for this check (not the owner's words): the person suing, nothing filed, Kingston.
+The contractor gave his own estimate before the work and billed more than it, so page 1 asks the approved question once
+and the script answers Yes (its answers.yesNo: the estimate is never a stated fact, as only the person's own Yes
+counts and a stated fact is never asked); page 2 then shows "The contractor says more money is owed than the
+estimate". Its key is in docs/acceptance/answer-key.json.
+
+```json
+{ "id": "Q1", "name": "deck billed over the estimate", "city": "Kingston", "start": "nothing-filed",
+  "story": "In May 2026 I hired Ray Dunn of Dunn Decks to rebuild the deck behind my house in Kingston. Before he started he gave me a written estimate of $5,000 for the whole job. He finished on June 20, 2026 and billed me $6,200, saying the extra $1,200 was for more lumber. He never told me before that it would cost more than his estimate and I never agreed to pay more. I paid the whole $6,200 on June 22 because he would not leave until I did. Two of the new boards are already split. I want back the $1,200 above his estimate and $800 to replace the split boards, $2,000 in total.",
+  "stated": {"amount": "\\$?2,000", "otherParty": "Ray Dunn"},
+  "answers": {"yesNo": {"estimateExceeded": "Yes"}},
   "neverShown": ["You're being sued", "Defendant (you)"] }
 ```
 
