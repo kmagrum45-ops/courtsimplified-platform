@@ -1477,8 +1477,9 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     run.cannot(`T${id}-reload`, "Next step after a reload", "(h) checklist kept after a reload", why);
   }
   // (E2, owner's round of 18 Dec 2026: "'Change' on 'Their address' opens in place (T1 jumped to the top of page 1)") Change on
-  // page 2's "Their address" lands on the other party's own entry on page 1, on screen. Last, as it leaves page 2.
-  if (v2) {
+  // page 2's "Their address" lands on the other party's own entry on page 1, on screen. Last, as it leaves page 2. Only where
+  // the story gives the other party's address (T1, T2): with none, page 2 holds no "Their address" to change (T3).
+  if (v2 && (id === "T1" || id === "T2")) {
     await page.goto(overviewUrl);
     // "Change" shows once the address is held: an address offered from the story ("— Is this right?", T1 and T2) is first
     // accepted with "Yes", as a person does before changing it (branch run 50447635928: offered, never held, no Change).
