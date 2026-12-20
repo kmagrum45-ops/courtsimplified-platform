@@ -70,3 +70,12 @@ The reading: `src/lib/case-system/caseFile/readingStated.ts` READ_FACTS and chec
 - `grep -n "READ_FACTS\|checkedStated\|READING_ONLY_FACTS\|storyReadOf\|statedEntries\|readAddress\|readOtherPartyAddress\|storyPartyOffersOf"`
   across `src/` and `app/`.
 - The words on screen: `grep -rn "a person or a company\|Add a phone number\|From your story"`.
+
+## Files changed beyond the places above
+
+- `src/lib/case-system/caseFile/partyReadFacts.ts`: the party facts the reading reads (PARTY_READ_FACTS), and READ_FACT_DETAILS,
+  the map from each reading fact to the party detail it fills, kept in the case file module (test:case-file-guard).
+- `app/builder/_flow/CaseQuestions.tsx` and `src/lib/case-system/parties/ownClaimParty.ts`: comments only, naming
+  readPartyDetails (otherPartySuggestion.ts), which replaced readOtherPartyAddress.
+- `src/lib/security/intakeGuidanceGate.ts` and `src/lib/security/requestNames.ts`: item 1a's (fix/story-contact-details-hidden-t4-1a),
+  this branch stacked on it; listed in docs/status/places/fix-story-contact-details-hidden-t4-1a.md.
