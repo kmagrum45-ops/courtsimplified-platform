@@ -31,7 +31,7 @@ import type { CaseFile } from "./caseFile";
 import { storyReadOf } from "../flow/storyStated";
 import { PARTY_READ_FACTS, type PartyReadFact } from "./partyReadFacts";
 import { contactValuesIn, PERSON_ROLES, type PersonRole, type ReadPerson } from "../parties/parties";
-
+import { ESTIMATE_QUESTION } from "./estimateExceeded";
 
 /** The facts the reading reads, by registry id, each with its value type (factTypes.ts) and what it means for the model. */
 export const READ_FACTS = {
@@ -138,8 +138,11 @@ export const READ_FACTS = {
   otherPartyEmail: { type: "words", means: "the other side's email address, only when the story writes it (a label in square brackets such as [email address 1] is an email address: copy it exactly)" },
   otherPartyOver18: { type: "yes-no", means: "whether the other side (a person) is 18 or over: Yes only when the story says so (\"he is over 18\", an adult, an age of 18 or more); No only when it says they are under 18 or gives an age under 18" },
   otherPartyRepresentative: { type: "words", means: "who represents the other side (a lawyer or licensed paralegal), by name as written, only when the story says; \"none\" when the story says they have no lawyer or representative" },
+  // The other side's own estimate or quote in the story (site owner, 20 Dec 2026, BIG TEST 1 item 7): page 1 asks the s. 10
+  // estimate question only then (missingFacts.ts). Never another business's estimate (T3's Ridgeback), never a fixed price.
+  estimateFromOtherSide: { type: "yes-no", means: "whether the story says the other side (the business or person the case is against) gave the person an estimate or quote of the price before doing the work, or billed more than it quoted: Yes only when the story's own words say so about the other side; never for another business's estimate or quote (for example a second contractor hired to finish or fix the work), and never for a fixed or agreed contract price" },
   // (The facts are the registry's, plus the applicability facts the catalogue's conditions read: catalogueConditions.ts.)
-} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "partyIsMinor" | "bankruptcy" | "rightCourtLocation" | "otherPartyStreet" | "otherPartyCity" | "ownClaimParty" | "whereHappened" | PartyReadFact, { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
+} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "partyIsMinor" | "bankruptcy" | "estimateFromOtherSide" | "rightCourtLocation" | "otherPartyStreet" | "otherPartyCity" | "ownClaimParty" | "whereHappened" | PartyReadFact, { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
@@ -176,6 +179,11 @@ export function readingAnswersOf(record: { readStated?: Partial<Record<string, {
   else fromStory("partyIsMinor");
   // A bankruptcy in the story (F4): the checked reading's words only; nothing asks it.
   fromStory("bankruptcy");
+  // The other side charged more than its own estimate (BIG TEST 1, item 7): the person's own answer only, never the story's
+  // (site owner, 20 Dec 2026: "until the case holds a confirmed fact"); an answer still waiting on its confirm is not theirs.
+  const estimate = record?.answers?.[ESTIMATE_QUESTION];
+  const estimatePending = Boolean((record as { storyPendingAnswers?: Record<string, unknown> } | null | undefined)?.storyPendingAnswers?.[ESTIMATE_QUESTION]);
+  if (typeof estimate === "string" && /^(?:yes|no)$/i.test(estimate.trim()) && !estimatePending) out.estimateExceeded = /^yes$/i.test(estimate.trim());
   return out;
 }
 
@@ -237,7 +245,14 @@ const NO_REPRESENTATIVE = /\b(?:no|don't have|do not have|doesn't have|does not 
 const OWN_PERSON = /\b(?:individual|not a (?:business|company|corporation))\b/i;
 /** A business the person runs or speaks for ("my company", "we are a ... Inc."). */
 const OWN_COMPANY = /\b(?:my|our)\s+(?:company|business|corporation|firm)\b|\bwe are\b[^.]{0,40}\b(?:inc|ltd|corp|limited|incorporated|corporation)\b/i;
-
+/** An estimate or quote, or a bill that went over: "quoted me $5,000", "his estimate", "billed me more than". */
+const ESTIMATE_OR_OVER = /\b(?:estimate[sd]?|estimating|quote[sd]?|quoting|quotation)\b|\b(?:bill(?:ed|s)?|invoice[sd]?|charged?)\b[^.]{0,60}\b(?:more than|higher than|over)\b/i;
+/** Another business's estimate ("Another contractor, Ridgeback Contracting, ... estimated"), never the other side's. */
+const ANOTHER_BUSINESS = /\b(?:another|other|different|second|new)\s+(?:contractor|company|business|shop|builder|plumber|electrician|roofer|mechanic|developer|tradesperson|firm)\b/i;
+/** A fixed or agreed contract price, which is not an estimate. */
+const FIXED_PRICE = /\b(?:fixed[- ]price|flat (?:fee|price|rate)|contract price|signed a contract|agreed (?:a |on a |the )?price)\b/i;
+/** No estimate given: "he never gave me an estimate", "no quote", "without a quote". */
+const ESTIMATE_DENIED = /\b(?:no|never|not|didn't|did not|without)\b[^.]{0,30}\b(?:estimate|quote|quotation)\b/i;
 /** A bankruptcy denied: "he is not bankrupt", "never went bankrupt", "no bankruptcy". */
 const BANKRUPTCY_DENIED = /\b(?:not|never|no|isn't|wasn't|hasn't|didn't|hadn't)\b[^.]{0,30}\b(?:bankrupt\w*|insolven\w*)/i;
 
@@ -266,6 +281,14 @@ const YES_NO_SHOWN: Record<string, { yes: (quote: string) => boolean; no: (quote
   partyIsMinor: {
     yes: (quote) => { const ages = agesIn(quote); return ages.some((age) => age < 18) || (CHILD_WORD.test(quote) && !ages.some((age) => age >= 18) && !ADULT_WORD.test(quote)); },
     no: (quote) => { const ages = agesIn(quote); return !ages.some((age) => age < 18) && (ages.some((age) => age >= 18) || ADULT_WORD.test(quote)); },
+  },
+  // The other side's estimate or quote, or a bill over it (BIG TEST 1, item 7): never another business's, never a fixed
+  // price, never one denied. "No" only when the quote shows a fixed contract price, or says no estimate was given. Either
+  // way only a "Yes" leads anywhere: it asks the person (missingFacts.ts); a "No", or nothing kept, asks nothing and shows
+  // nothing, as the point waits on the person's own Yes.
+  estimateFromOtherSide: {
+    yes: (quote) => ESTIMATE_OR_OVER.test(quote) && !ANOTHER_BUSINESS.test(quote) && !FIXED_PRICE.test(quote) && !ESTIMATE_DENIED.test(quote),
+    no: (quote) => FIXED_PRICE.test(quote) || ESTIMATE_DENIED.test(quote),
   },
   // A bankruptcy (F4): the quote names one and does not deny it; "No" only when the quote says there was none ("he has never
   // been bankrupt"). With nothing read the short sentence shows, as with a "No".

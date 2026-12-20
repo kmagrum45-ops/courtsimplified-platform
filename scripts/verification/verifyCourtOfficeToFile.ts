@@ -24,6 +24,9 @@
  *      exist; 7A before filing keeps "you will file at"; "not sure" keeps "Fill it in by hand"); Form 9A has no copy.
  *   8. the person sued, or a case already started, gets the same list in the bank's own words (round of 18 Dec 2026, C3),
  *      in filed mode: no suggestion of where to start a claim, no notes, no plain line, no r. 6.01 (1).
+ *  11. the question's words follow the case's stage whether it is asked or already held (round "BIG TEST 1" of 19 Dec 2026,
+ *      item 6): page 1 reads the stage from choosesOfficeToFile, so "Update your story" on a case not filed yet keeps the
+ *      before-filing words; the after-filing words are the owner's, word for word.
  *
  * What failure it catches: the person's home city taken for the court office, a guessed office for a city without one, an
  * office suggested without its basis, a second store of the office, a form box filled before the person chose, or the
@@ -38,6 +41,8 @@ import { COURT_OFFICE_QUESTION, SMALL_CLAIMS_OFFICES, courtOfficeOf, smallClaims
 import { courtOfficeSuggestions } from "../../src/lib/case-system/caseFile/courtOfficeSuggestions";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { checkedStated } from "../../src/lib/case-system/caseFile/readingStated";
+import { choosesOfficeToFile, contextOfFile } from "../../src/lib/case-system/caseFile/factRegistry";
+import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import type { CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { COURT_OFFICE_TO_FILE } from "../../src/lib/case-system/copy/flowCopy";
 import { FORM_BOX_WHY } from "../../src/lib/case-system/copy/formBoxCopy";
@@ -168,7 +173,7 @@ const read$ = (facts: Record<string, string>) => ({ readStated: Object.fromEntri
 {
   const choice = read("app/builder/_flow/CourtOfficeChoice.tsx");
   const questions = read("app/builder/_flow/CaseQuestions.tsx");
-  check("page 1 draws the choice for the person bringing the case before filing", /<CourtOfficeChoice\b/.test(questions) && /item\?\.toFile/.test(questions));
+  check("page 1 draws the choice for the person bringing the case before filing", /<CourtOfficeChoice\b/.test(questions) && /choosesOfficeToFile\(contextOfFile\(record\)\)/.test(questions));
   check("the choice shows the approved plain line and r. 6.01 (1) open, under the list", /COURT_OFFICE_TO_FILE\.plainLine/.test(choice) && /<Source cite=\{R_6_01_WHERE_TO_START\} open \/>/.test(choice));
   check("the choice saves through the page's own save, never a store of its own", /onChoose\(office\.city\)/.test(choice) && !/writeAnswer|fetch\(/.test(choice));
   check("the plain line is the owner's approved words, unchanged", COURT_OFFICE_TO_FILE.plainLine === "You can start your claim where the problem happened, where the person you are suing (or any one of them) lives or does business, or at the court location nearest to where they live or do business.");
@@ -208,6 +213,20 @@ const read$ = (facts: Record<string, string>) => ({ readStated: Object.fromEntri
   // saved answer and carries the saved mark; page 1 draws no "I'm not sure" or "Saved" under it.
   check("9. \"You chose\" carries the saved mark, in both modes", chosenHtml.includes(`data-testid="answer-saved-${COURT_OFFICE_QUESTION}"`) && filedChosen.includes(`data-testid="answer-saved-${COURT_OFFICE_QUESTION}"`));
   check("9. page 1 draws no \"I'm not sure\" or \"Saved\" under a chosen office", /officeChooser && held !== undefined && smallClaimsOfficeOf\(String\(held\)\) \? null : <>\{unsureButton\} \{status\}<\/>/.test(page1));
+}
+
+// 11. The question's words follow the case's stage, asked or held (round "BIG TEST 1" of 19 Dec 2026, item 6: ""Update your
+//     story": the court-office question uses the stage wording"). Page 1 reads the stage from the one owner, never from
+//     whether the question is still being asked, so a case not filed yet whose office is already held (as "Update your
+//     story" opens it) keeps the before-filing words and the filing chooser.
+{
+  const page1 = read("app/builder/_flow/CaseQuestions.tsx");
+  check("11. page 1 takes the stage from choosesOfficeToFile(contextOfFile(record)), not from the asked item", /const toFile = field === COURT_OFFICE_QUESTION && choosesOfficeToFile\(contextOfFile\(record\)\);/.test(page1) && !/item\?\.toFile/.test(page1));
+  const heldBefore = fileOf("small-claims", "bringing", false, { answers: { [COURT_OFFICE_QUESTION]: "Ottawa" } });
+  check("11. a case not filed yet, its office held: still the person choosing where to file", choosesOfficeToFile(contextOfFile(heldBefore)));
+  check("11. a case filed, or the person sued, office held: the after-filing words", !choosesOfficeToFile(contextOfFile(fileOf("small-claims", "bringing", true, { answers: { [COURT_OFFICE_QUESTION]: "Ottawa" } }))) && !choosesOfficeToFile(contextOfFile(fileOf("small-claims", "responding", false, { answers: { [COURT_OFFICE_QUESTION]: "Ottawa" } }))));
+  const bank = QUESTION_BANK.find((question) => question.id === COURT_OFFICE_QUESTION);
+  check("11. the after-filing words are the owner's, word for word", bank?.text === "Which court office is the claim filed at? It is named at the top of the claim.", bank?.text);
 }
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nAll court-office-to-file checks passed");

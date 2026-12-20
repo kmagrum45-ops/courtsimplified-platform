@@ -3,7 +3,7 @@ import { limitMessageOf } from "../../../src/lib/security/limitWords";
 import { authHeaders } from "../../cases/_components/CaseHomeContext";
 
 import { useState } from "react";
-import { UseSuggestion } from "../../_components/UseSuggestion";
+import { WORDING_FIX_CHOICES } from "../../../src/lib/case-system/copy/suggestionCopy";
 
 /**
  * "Check spelling and wording" — offers a corrected version of each field the
@@ -35,6 +35,8 @@ export default function TidyWordingReview({ fields }: { fields: TidyableField[] 
   const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  // The fields whose fix the person used, said as "Changed" where the suggestion was (round "BIG TEST 1", 8d).
+  const [changed, setChanged] = useState<string[]>([]);
 
   const filled = fields.filter((field) => field.value.trim().length > 0);
 
@@ -42,6 +44,7 @@ export default function TidyWordingReview({ fields }: { fields: TidyableField[] 
     setLoading(true);
     setMessage("");
     setSuggestions(null);
+    setChanged([]);
     try {
       // Batches stay under the route's limits (tidyWording.ts): at most
       // MAX_FIELDS fields and MAX_TOTAL characters per request.
@@ -89,7 +92,10 @@ export default function TidyWordingReview({ fields }: { fields: TidyableField[] 
   function resolve(key: string, accept: boolean) {
     const suggestion = suggestions?.find((s) => s.key === key);
     const field = fields.find((f) => f.key === key);
-    if (accept && suggestion && field) field.setValue(suggestion.suggested);
+    if (accept && suggestion && field) {
+      field.setValue(suggestion.suggested);
+      setChanged((current) => [...current.filter((each) => each !== key), key]);
+    }
     setSuggestions((current) => (current || []).filter((s) => s.key !== key));
   }
 
@@ -137,25 +143,39 @@ export default function TidyWordingReview({ fields }: { fields: TidyableField[] 
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {/* The one control every suggestion is offered with (owner, 31 Oct). */}
-                  <UseSuggestion
-                    // A wording fix is no case-file fact: a choice keeps this fix from being offered again.
-                    offer={{ key: `tidy:${suggestion.key}`, fact: null }}
-                    testId="tidy-wording-use"
-                    onUse={() => resolve(suggestion.key, true)}
-                    className="rounded-xl bg-[#2f7d67] px-4 py-2 text-sm font-semibold text-white"
-                  />
+                  {/* Two choices only (round "BIG TEST 1" of 19 Dec 2026, 8d): a fix is the person's own words tidied, not a
+                      fact read from the story, so not the three-choice offer (UseSuggestion). A used fix is never offered
+                      again: a suggestion shows only while its field still holds the words it was made from (check above). */}
                   <button
                     type="button"
+                    data-testid="tidy-wording-use"
+                    onClick={() => resolve(suggestion.key, true)}
+                    className="rounded-xl bg-[#2f7d67] px-4 py-2 text-sm font-semibold text-white"
+                  >
+                    {WORDING_FIX_CHOICES.use}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="tidy-wording-keep"
                     onClick={() => resolve(suggestion.key, false)}
                     className="rounded-xl border border-[#d8e6df] px-4 py-2 text-sm font-semibold text-[#16302b]"
                   >
-                    Keep mine
+                    {WORDING_FIX_CHOICES.keep}
                   </button>
                 </div>
               </li>
             );
           })}
+        </ul>
+      )}
+
+      {changed.length > 0 && (
+        <ul className="mt-4 space-y-2">
+          {changed.map((key) => (
+            <li key={key} data-testid="tidy-wording-changed" className="text-sm text-[#16302b]">
+              <span className="font-semibold">{fields.find((f) => f.key === key)?.label || key}</span>: {WORDING_FIX_CHOICES.changed}
+            </li>
+          ))}
         </ul>
       )}
     </section>

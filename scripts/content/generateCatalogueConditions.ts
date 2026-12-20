@@ -37,6 +37,10 @@ const FACTS: { fact: ApplicabilityFact; names: RegExp; implied: RegExp; elements
   // fence-viewers) is not a party (owner's review, 27 Nov 2026: the fence-dispute notes waited on this wrongly).
   { fact: "governmentParty", names: /\b(?:against|sue|suing|sued)\b[^.]{0,30}\b(?:a|the)?\s?(?:municipality|city|town|township|Crown)\b|Crown Liability and Proceedings Act|Proceedings Against the Crown|notice to the (?:city|municipality)|\bs\. ?44\b[^.]{0,40}Municipal Act/i, implied: /municipal|city|town|government|crown|road|sidewalk|school|board|hospital|police|transit/i, elements: false },
   { fact: "insurerInvolved", names: /\binsur(?:er|ance)\b/i, implied: /insur/i, elements: false },
+  // s. 10 of the Consumer Protection Act, 2002 (an estimate exceeded by more than 10 per cent): shown only on the person's own
+  // "Yes" to the estimate question (site owner, 20 Dec 2026, BIG TEST 1 item 7). Never implied by a kind. Not s. 58 (2), the
+  // repair shops' rule, nor the Parental Responsibility Act's s. 10.
+  { fact: "estimateExceeded", names: /\bs\. ?10 ?\(\d\)[^.]*(?:of )?the Consumer Protection Act/i, implied: /$^/, elements: false },
 ];
 /** A procedural note about going OVER the Small Claims limit: shown only when the amount is over it. */
 const OVER_LIMIT = /(?:over|more than|exceed\w*|above|waiv\w*|abandon\w*)[^.]{0,60}\$\s?50,000|\$\s?50,000[^.]{0,60}(?:waiv\w*|abandon\w*|Superior Court)/i;
