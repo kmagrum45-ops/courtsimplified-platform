@@ -14,6 +14,7 @@
  * States no law.
  */
 import { useState } from "react";
+import { afterPointer } from "./afterPointer";
 import { CASE_PEOPLE } from "../../src/lib/case-system/copy/flowCopy";
 import { PERSON_ROLES, personName, type CasePerson, type PartiesRecord, type PersonDetail, type PersonRole } from "../../src/lib/case-system/parties/parties";
 
@@ -61,14 +62,15 @@ export default function CasePeople({ people, save }: {
         <input type={detail === "email" ? "email" : "text"} aria-label={`${CASE_PEOPLE.role[person.role]}: ${label}`} data-testid={`case-person-input-${detail}`} className="mt-1 w-full rounded border p-2"
           value={drafts[key] ?? ""} autoFocus={drafts[key] !== undefined && held !== ""}
           onChange={(event) => { const value = event.target.value; setDrafts((current) => ({ ...current, [key]: value })); }}
-          onBlur={() => {
+          // The save waits for the click that took the focus (afterPointer), so a button below never moves under it.
+          onBlur={() => afterPointer(() => {
             const draft = drafts[key];
             if (draft === undefined) return;
             const typed = draft.trim();
             // Typed: saved. Emptied while it showed the saved words: taken away. Unchanged: nothing.
             if (typed !== held) setDetail(person.id, detail, typed);
             drop(key);
-          }}
+          })}
           onKeyDown={(event) => { if (event.key === "Enter") (event.target as HTMLInputElement).blur(); }} />
       </label>
     );
