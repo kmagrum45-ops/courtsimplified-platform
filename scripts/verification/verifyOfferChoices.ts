@@ -6,7 +6,7 @@
  * What it asserts, with no browser, model or database:
  *   1. the record: a choice is kept under its offer key in the case record's own section (caseFile.offerChoices) and
  *      survives the saved checkpoint; the newest choice on a key wins; a malformed key or choice is refused;
- *   2. for each of the 11 offers, "I'm not sure" settles what that offer was for, read back the way every screen reads it:
+ *   2. for each of the 10 offers, "I'm not sure" settles what that offer was for, read back the way every screen reads it:
  *      the fact settled in caseFileOf (and its question no longer shown, factStatus.ts mayShowQuestion), the date question
  *      folded (unsureDateQuestions), or, for an offer that fills no case-file fact, the offer's own key settled;
  *   3. for each of them, "No" keeps the offer declined under its key and changes no fact: the question is still asked,
@@ -17,11 +17,13 @@
  *      again; only what applies either way is asked; married-only content hidden everywhere, with the note;
  *   6. "I'm not sure" never takes an answer away, in every court: an answer held from the fact record or the form's box
  *      stays through the intake's save, the case page's save and the server's save (only "removed" takes one away);
- *   5. the 11 offers each pass their target to the one control (UseSuggestion offer=...), and the control records every
+ *   5. the 10 offers each pass their target to the one control (UseSuggestion offer=...), and the control records every
  *      No and Not sure through the one handler (offerChoiceSave.ts) unless the offer says its screen keeps it.
  *
  * The old Small Claims screens were removed 2 Dec 2026, and two of the 13 offers with them (the chat's kind-of-case
- * card, claim-type-use-suggestion, and the form's facts from the story, sc-form-use-suggestion); 11 remain.
+ * card, claim-type-use-suggestion, and the form's facts from the story, sc-form-use-suggestion); 11 remained. The
+ * spelling and wording fixes (tidy-wording-use) left the one control on 20 Dec 2026: the owner set them to "Use this" /
+ * "Keep mine" (round "BIG TEST 1" of 19 Dec 2026, 8d; test:suggestions-offered 2b); 10 remain.
  *
  * WHAT FAILURE THIS CATCHES: an offer whose No or Not sure is set aside on the page only, so the same offer or question
  * comes back after a reload or on another screen.
@@ -83,7 +85,6 @@ const CASES: Case[] = [
   { offer: "guided-form-partial-use (the civil/Family chat's part answer)", court: "civil", target: offerForQuestion("chat-partial:goal", "goal"), settled: factSettled("wants", "goal"), stillAsked: factOpen("wants", "goal") },
   { offer: "event-candidate-use-suggestion (the Timeline's kind of step; no case-file fact)", court: "small-claims", target: { key: "event-kind:fp-1", fact: null }, settled: keySettled("event-kind:fp-1"), stillAsked: keyDeclined("event-kind:fp-1") },
   { offer: "stage-accept (the stage suggested; the card confirms \"I am not sure\" itself)", court: "small-claims", target: { key: "stage:responding", fact: null }, settled: keySettled("stage:responding"), stillAsked: keyDeclined("stage:responding") },
-  { offer: "tidy-wording-use (a wording fix; no case-file fact)", court: "small-claims", target: { key: "tidy:facts-1", fact: null }, settled: keySettled("tidy:facts-1"), stillAsked: keyDeclined("tidy:facts-1") },
   { offer: "forms-suggested-save (the forms page's answer; no case-file fact)", court: "small-claims", target: { key: "forms:applicability.children.any", fact: null }, settled: keySettled("forms:applicability.children.any"), stillAsked: keyDeclined("forms:applicability.children.any") },
   { offer: "case-understanding-continue-suggested (the court suggested; no fact settled, a court is still chosen)", court: "small-claims", target: { key: "court:small-claims", fact: null }, settled: keySettled("court:small-claims"), stillAsked: keyDeclined("court:small-claims") },
 ];
@@ -95,7 +96,7 @@ for (const item of CASES) {
   const noFile = caseFileOf(no);
   check(`3. ${item.offer}: No keeps the offer declined and the question still asked once`, offerChoiceOf(no.sections as Record<string, unknown>, item.target.key) === "no" && item.stillAsked(noFile, no.sections as Record<string, unknown>), JSON.stringify(item.target.fact ? noFile[item.target.fact] : offerChoicesOf(no.sections as Record<string, unknown>)));
 }
-check("2. the 11 offers are all covered", CASES.length === 11, String(CASES.length));
+check("2. the 10 offers are all covered (the wording fixes left the one control: round \"BIG TEST 1\" of 19 Dec 2026, 8d)", CASES.length === 10, String(CASES.length));
 
 // 4. To the server.
 {
@@ -129,7 +130,7 @@ check("2. the 11 offers are all covered", CASES.length === 11, String(CASES.leng
     const after = readCheckpoint(db.row.master_result.intakeCheckpoint, "small-claims", ID)!;
     check("4. I'm not sure on a case page: the fact settled and the choice kept, in one save", withFact.ok && caseFileOf(after).claimKind.state === "unsure" && offerChoiceOf(after.sections as Record<string, unknown>, "claim-kind:y") === "unsure" && offerChoiceOf(after.sections as Record<string, unknown>, "step:x") === "no", JSON.stringify(caseFileOf(after).claimKind));
 
-    // 5. The 11 pass their targets; the one control records through the one handler.
+    // 5. The 10 pass their targets; the one control records through the one handler.
     const read = (file: string) => readFileSync(file, "utf8");
     const control = read("app/_components/UseSuggestion.tsx");
     check("5. the one control: offer is required, its No and Not sure go through the one handler, a decided offer is not shown", /\n\s+offer: OfferTarget;/.test(control) && /if \(shared\) void choices\.record\(offer, choice\)/.test(control) && /shared && choices\.choiceOf\(offer\.key\)\)+ return null/.test(control));
@@ -142,12 +143,11 @@ check("2. the 11 offers are all covered", CASES.length === 11, String(CASES.leng
       ["guided-form-partial-use", "app/builder/_components/GuidedFormChat.tsx", /offer=\{offerForQuestion\(`chat-partial:\$\{current\.key\}`, current\.key\)\} testId="guided-form-partial-use"/],
       ["event-candidate-use-suggestion", "app/builder/_components/EventCandidateSurface.tsx", /offer=\{\{ key: `event-kind:\$\{candidate\.fingerprint\}`, fact: null \}\}\s+testId="event-candidate-use-suggestion"/],
       ["stage-accept", "app/builder/_components/StageConfirmation.tsx", /offer=\{\{ key: `stage:\$\{suggestedStage\}`, fact: null \}\}\s+testId="stage-accept"[\s\S]{0,200}onNo=\{\(\) => setChanging\(true\)\}\s+onUnsure=\{\(\) => onConfirm\("not-sure"\)\}/],
-      ["tidy-wording-use", "app/builder/_components/TidyWordingReview.tsx", /offer=\{\{ key: `tidy:\$\{suggestion\.key\}`, fact: null \}\}\s+testId="tidy-wording-use"/],
       ["forms-suggested-save", "app/forms/FormsWorkspace.tsx", /offer=\{\{ key: `forms:\$\{question\.field_path\}`, fact: null \}\}\s+testId="forms-suggested-save"/],
       ["case-understanding-continue-suggested", "app/_components/CaseUnderstandingCard.tsx", /offer=\{\{ key: `court:\$\{suggested\}`, fact: null \}\}\s+disabled=\{updating \|\| openingPath !== null\}[\s\S]{0,200}testId="case-understanding-continue-suggested"/],
     ];
     for (const [offer, file, pattern] of TARGETS) check(`5. ${offer}: its target is passed to the one control, recorded by the one handler`, pattern.test(read(file)), file);
-    check("5. the 11 are all checked", TARGETS.length === 11, String(TARGETS.length));
+    check("5. the 10 are all checked (the wording fixes left the one control: round \"BIG TEST 1\" of 19 Dec 2026, 8d)", TARGETS.length === 10, String(TARGETS.length));
 
     // 7. Offer 14, the Family triage's "Were you married?" (site owner, 14 Nov 2026, decision A): a third choice, "I'm not
     // sure", in the shared wording; recorded as settled; never asked again; the triage asks only what applies either way;

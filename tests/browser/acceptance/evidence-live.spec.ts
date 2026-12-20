@@ -750,16 +750,17 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
             }
           }
           seen["Claim number on the forms"] = shown.join(" | ");
-          // (B7) Form 10A's "Needs review" note, the same everywhere the form is offered: here on the Forms tab, and on the
-          // Overview's own claim card (it showed on page 2 only).
+          // (C1, round of 18 Dec 2026: "When Form 10A's labels are clean, remove its "Needs review" banner") Wherever 10A is
+          // offered, here on the Forms tab and on the Overview's own claim card, it is offered with no "Needs review" note.
           if (story.ownClaimAgainst) {
             const noteOn = async (where: string) => {
-              const note = page.locator('[data-testid="form-needs-review"][data-form="10A"]:visible').first();
-              const there = await note.waitFor({ state: "visible", timeout: 60_000 }).then(() => true, () => false);
-              seen[`10A needs review, ${where}`] = there ? flat(await note.innerText().catch(() => "")) : "not shown";
-              if (!there) failed.push(`Form 10A's "Needs review" note is not on the ${where}`);
+              const offered = await page.locator('[data-testid="fill-from-case"][data-form="small-claims/10A"]:visible').first().waitFor({ state: "visible", timeout: 60_000 }).then(() => true, () => false);
+              const notes = await page.locator('[data-testid="form-needs-review"][data-form="10A"]:visible').count().catch(() => 0);
+              seen[`10A needs review, ${where}`] = !offered ? "10A not offered" : notes ? "shown" : "none";
+              if (!offered) failed.push(`Form 10A is not offered on the ${where}, so its note could not be checked`);
+              else if (notes) failed.push(`Form 10A still shows a "Needs review" note on the ${where}`);
             };
-            checks.mark("(B7) Form 10A's \"Needs review\" note, the same everywhere");
+            checks.mark("(C1) Form 10A shows no \"Needs review\" note");
             await noteOn("Forms tab");
             await page.goto(`/cases/${caseId}`);
             await passNotice(page);

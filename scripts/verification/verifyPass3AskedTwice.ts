@@ -53,8 +53,12 @@ check("planted: two questions of one fact keep only the first", JSON.stringify(o
 // 4d, S6: "a claim of my own" answered, then the story suggestion "Do you believe the plaintiff ... owes you money?" was
 // offered in the same turn: the case file the filter read did not hold the answer yet. Read with this turn's answer, it is not.
 const S6 = { version: 1, flowId: "pass3-s6", courtPath: "small-claims", revision: "r1", sections: { story: { text: "I was served with a Small Claims claim on Oct 20, 2026. A contractor says I owe $4,200 for a kitchen job." }, situation: { record: { where: "served", papers: "small-claims-7A", receivedOn: "2026-10-20", court: "small-claims", stage: "just-served" } }, guided: { started: true, facts: { role: "defendant" }, earlierAnswers: [] } } } as unknown as Checkpoint;
-const s6Now = caseFileOf(withThisAnswer(S6, "sc-defendant-outcome", "Yes, a claim of my own against them too."));
-check("4d. S6: after \"a claim of my own\", the counterclaim question is not offered or asked in the same turn", !mayShowQuestion(s6Now, "sc-defendant-counterclaim") && mayShowQuestion(caseFileOf(S6), "sc-defendant-counterclaim"));
+// Each question by its own answer since A5 (round of 18 Dec 2026): what they want (sc-defendant-outcome) no longer holds a
+// claim of their own, so "a claim of my own" is answered in the counterclaim question itself.
+const s6Now = caseFileOf(withThisAnswer(S6, "sc-defendant-counterclaim", "Yes"));
+check("4d. S6: after \"Yes\" to a claim of their own, the counterclaim question is not offered or asked in the same turn", !mayShowQuestion(s6Now, "sc-defendant-counterclaim") && mayShowQuestion(caseFileOf(S6), "sc-defendant-counterclaim"));
+const s6Wants = caseFileOf(withThisAnswer(S6, "sc-defendant-outcome", "The claim dismissed."));
+check("4d. S6: after what they want, the question is not offered or asked in the same turn", !mayShowQuestion(s6Wants, "sc-defendant-outcome") && mayShowQuestion(caseFileOf(S6), "sc-defendant-outcome"));
 // 6a-6c, S2 (French names), with Chrome's inputs.
 const S2_STORY = "I hired Saint-Jérôme Rénovations Ltée. My contractor left the work unfinished and kept my $1,200 deposit.";
 const S2_ANSWERED = [{ question: "Where do you live?", answer: "Gatineau, Quebec. 8 rue de l'Église, Gatineau QC J8X 1A1" }, { question: "Where is the contractor based?", answer: "Saint-Jérôme Rénovations Ltée, 8 rue de l'Église, Gatineau QC J8X 1A1" }];
