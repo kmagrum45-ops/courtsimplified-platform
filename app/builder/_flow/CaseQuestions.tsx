@@ -29,7 +29,7 @@ import { SETTLEMENT_CONFERENCE_QUESTION } from "../../../src/lib/case-system/cas
 import { CLAIM_NUMBER_QUESTIONS } from "../../../src/lib/case-system/caseFile/claimNumber";
 import { COURT_OFFICE_QUESTION, smallClaimsOfficeOf } from "../../../src/lib/case-system/caseFile/courtCity";
 import { ownClaimPartyFromStory } from "../../../src/lib/case-system/parties/ownClaimParty";
-import { OWN_CLAIM_AGAINST_OTHER } from "../../../src/lib/case-system/caseFile/factRegistry";
+import { OWN_CLAIM_AGAINST_OTHER, choosesOfficeToFile, contextOfFile } from "../../../src/lib/case-system/caseFile/factRegistry";
 import { confirmedNow, failureWords, useIntakeReviewView } from "../../_components/IntakeRecovery";
 import { writeAnswer } from "../../_components/caseWrite";
 import { WorkingButton } from "../../_components/Working";
@@ -322,10 +322,12 @@ export function CaseQuestions() {
             );
           };
           // Where the person bringing a Small Claims case will file it (Part 4.6): a choice from the official list, with the
-          // offices the story suggests (missingFacts.ts toFile; the words it was first shown with, once answered). Where a case
-          // already started is (the person sued, or papers exist): the same list, in the bank's own words (round of 18 Dec
-          // 2026, C3: "The person being sued gets the same court office chooser").
-          const toFile = field === COURT_OFFICE_QUESTION && (item?.toFile || wordsRef.current[field] === COURT_OFFICE_TO_FILE.question);
+          // offices the story suggests. Where a case already started is (the person sued, or papers exist): the same list, in
+          // the bank's own words (round of 18 Dec 2026, C3: "The person being sued gets the same court office chooser").
+          // Which of the two is the case's stage, from the one owner (factRegistry.ts choosesOfficeToFile), whether the office
+          // is asked or already held: "Update your story" opened a held office in the after-filing words for a case not filed
+          // yet (round "BIG TEST 1" of 19 Dec 2026, item 6).
+          const toFile = field === COURT_OFFICE_QUESTION && choosesOfficeToFile(contextOfFile(record));
           const officeChooser = field === COURT_OFFICE_QUESTION;
           return (
             <li key={field} id={questionAnchor(field)} data-testid="flow-question" data-question-id={field} data-facts={item?.facts.join(",") ?? ""} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
