@@ -54,6 +54,22 @@ a counterclaim answer never fills it); live row "(A5) the person being sued is a
 Not this fact: reading what the person being sued wants from their story (the story reader reads `wants` only); a story
 that says it is still asked once on page 1.
 
+### Shown: one line for what the person wants (batch live runs 50635676312 and 50635679774, 20 Dec 2026)
+
+T2 (the person being sued) saw "What you want: To avoid paying the claim; you say Stoneline is responsible instead." (the
+reading's `wants`, a fact that does not apply to her: factRegistry.ts `wants` rule) beside "Outcome you want: Not known yet" on
+page 2, the case page, the Forms page and the Case file. The fact lines are chosen in one place,
+`src/lib/case-system/caseFile/storyLines.ts` listedSlotFacts, drawn by `app/cases/_components/CaseFilePanel.tsx:97` on all four
+(page 2 through `app/builder/_flow/CaseTogether.tsx`, the case, Forms and Case file pages through CaseFactsPanel). New owner:
+`factRegistry.ts` wantsFactOf (the fact that is theirs); listedSlotFacts lists only that one, and the drafts
+(`drafts/recordDrafts.ts` heldWantsText) call it instead of their own copy of the rule. Check:
+`verifyHomeAnswersHeld.ts` 7 (fails without the fix: "listed: wants, outcome"); live row "(A5) one line says what the
+person being sued wants" (T2, the case page and the Case file).
+
+Not changed, read: `app/builder/_components/IntelligenceOverviewPanel.tsx:178` ("What you want (your words)" from the intake
+goal, the builder's Civil and Family overview; T2's screens never show it), `app/api/generate-form/route.ts:594` and
+`claimDraftEngine.ts:173` (the person bringing a claim's draft goal).
+
 ## Owner
 
 Site owner, round of 18 Dec 2026 (A5). The question's words are new and are the owner's to approve: the examples are the
@@ -65,3 +81,5 @@ owner's own.
 `grep -rn "defendantOutcomeText\|counterclaimIntentText" src app` (nothing else asks sc-defendant-outcome today);
 `grep -n "outcome" src/lib/case-system/caseFile/*.ts` (registry, places, meanings); the page-1 card
 (`app/_components/CaseUnderstandingCard.tsx:186`) shows no questions for Small Claims, so FLOW_QUESTIONS is the one place.
+The second "what you want" line: the live run's screens (every T2 screen's text searched for "What you want"), then
+`grep -rn "listedSlotFacts\|CaseFilePanel"` (one chooser, one drawer) and `grep -rn "\.wants\b\|\"wants\"" src app` (55 readers).

@@ -1348,12 +1348,23 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   }
   // (D2) Round of 15 Dec 2026: the Case file is the whole case on one page: it prints every fact line the case page lists
   // (court office, claim number, both parties and addresses, the own claim and whom it is against, the conference with its
-  // time), the case page's own lines without their links (CaseFactsPanel printed).
+  // time), the case page's own lines without their links (CaseFactsPanel printed). Every link is left out, the quiet line's
+  // own "Add it" too (batch live runs 50635676312 and 50635679774: "Outcome you want Not known yet. Add it" was printed as
+  // "Outcome you want Not known yet." and counted as missing).
   if (v2) {
-    const plain = (text: string) => text.replace(/\s+/g, " ").replace(/\s*(?:Change|Add it later|Add it with your next step|See your next step)\s*$/i, "").trim();
+    const plain = (text: string) => text.replace(/\s+/g, " ").replace(/\s*(?:Change|Add it later|Add it with your next step|See your next step|Add it)\s*$/i, "").trim();
     const printedLines = new Set(caseFile.lines.map((line) => plain(line.text)));
     const notPrinted = casePage.lines.map((line) => plain(line.text)).filter((text) => text && !printedLines.has(text));
     run.add(caseFile.step, "Case file page", "(D2) every fact line the case page lists is on the Case file", notPrinted.map((text) => text.slice(0, 160)));
+    // (A5, site owner, 20 Dec 2026) What the person being sued wants "comes only from their answer": one line, "Outcome you
+    // want", never a "What you want" read from the story beside it (batch live runs 50635676312 and 50635679774).
+    if (id === "T2") {
+      const wantLines = (lines: { fact: string; text: string }[]) => lines.filter((line) => line.fact === "wants" || line.fact === "outcome").map((line) => plain(line.text));
+      run.add(caseFile.step, "Case file page", "(A5) one line says what the person being sued wants", ([["Case page", casePage], ["Case file page", caseFile]] as const).flatMap(([name, screen]) => {
+        const shown = wantLines(screen.lines);
+        return shown.length > 1 || shown.some((text) => /^What you want\b/.test(text)) ? [`${name}: ${shown.join(" | ")}`] : [];
+      }));
+    }
     // (D2 part 2) The fee, one short line each from the same owner (site owner, 16 Dec 2026: "Filing fee: $108", not the whole
     // "What it costs" block): each is how one of the case page's own fee items starts (its label and amount, without the source),
     // one for each, and nothing else of the block (no source, no waiver, no notes).

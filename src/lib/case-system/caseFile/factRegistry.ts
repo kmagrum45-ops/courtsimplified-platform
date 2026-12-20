@@ -189,6 +189,17 @@ export function factApplies(fact: string, context: FactContext): boolean {
   return entry?.applies ? entry.applies.when(context) : true;
 }
 
+/**
+ * Which fact holds what this person wants: `wants`, or, for the person being sued in Small Claims, `outcome` (their answer
+ * to "What do you want to happen with the claim against you?"; site owner, 20 Dec 2026, A5: "comes only from their answer").
+ * The one place this is decided: the drafts read it, and the fact lines (storyLines.ts listedSlotFacts) list only this one,
+ * so the person being sued never sees a "What you want" read from the story beside "Outcome you want" (batch live runs
+ * 50635676312 and 50635679774: T2 showed both on page 2, the case page, the Forms page and the Case file).
+ */
+export function wantsFactOf(context: FactContext): "wants" | "outcome" {
+  return factApplies("wants", context) ? "wants" : "outcome";
+}
+
 /** A question applies when every fact it asks applies (a question asking a fact that does not apply is shown nowhere). */
 export function questionApplies(facts: readonly string[], context: FactContext): boolean {
   return facts.every((fact) => factApplies(fact, context));

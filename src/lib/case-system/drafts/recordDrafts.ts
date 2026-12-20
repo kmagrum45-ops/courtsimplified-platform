@@ -26,7 +26,7 @@ import { OWN_CLAIM_PARTY_HEADING } from "../copy/flowCopy";
 import { storyNoteWithoutQuote } from "../flow/storyNotes";
 import { againstOf, ownClaimPartyOf } from "../forms/maps/form10A";
 import { otherPartyOf } from "../caseFile/otherParty";
-import { contextOfFile, factApplies } from "../caseFile/factRegistry";
+import { contextOfFile, wantsFactOf } from "../caseFile/factRegistry";
 import { ownClaimOf } from "../results/scResults";
 import { practicalFor } from "../../content-library/nextStepPractical";
 import { ownClaimPartyFromStory } from "../parties/ownClaimParty";
@@ -114,7 +114,7 @@ const wantsText = (ctx: FormContext): string => (ctx.file.wants.state === "answe
  * Nothing held says so, never an empty part.
  */
 function heldWantsText(ctx: FormContext): string {
-  const fact: SlotFact = factApplies("wants", contextOfFile(ctx.file)) ? "wants" : "outcome";
+  const fact: SlotFact = wantsFactOf(contextOfFile(ctx.file));
   const own = ctx.file[fact].state === "answered" ? slotText(ctx.file[fact], formatForCourt).trim() : "";
   if (own) return own;
   const held = ctx.held?.[fact];
