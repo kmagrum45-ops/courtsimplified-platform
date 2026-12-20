@@ -118,6 +118,8 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: "Forms tab check after a reload", rule: "(F) the step's forms and fee, as on page 2", doesNotApply: TWO_PAGES },
   { screen: "Forms tab check after a reload", rule: "(G) saved answers kept after a reload", doesNotApply: TWO_PAGES },
   { screen: "Form 7A from my case", rule: "(4.2) the opened form's court office, names and amount", doesNotApply: { to: "stories where the person has started or been served", why: "Fill in Form 7A is offered on the step of starting a claim", when: (story) => story.facts?.flow !== "v2" || story.facts?.start !== "nothing-filed" } },
+  { screen: "Form 7A from my case", rule: "(T4-4) Form 7A carries the parties, court office, amount and interest T4's story gave", doesNotApply: onlyFor(["T4"], "the owner's item 4 names T4's Form 7A values") },
+  { screen: "Form 13A from my case", rule: "(T4-4) Form 13A lists the witness T4's story names", doesNotApply: onlyFor(["T4"], "the owner's item 4: T4's Form 13A lists TEST Ravi Mehta") },
   { screen: "Court office: ", screenStartsWith: true, rule: "(B1) one court office on every form", doesNotApply: onlyFor(["T2"], "the owner's round names T2's Forms 10A and 13A") },
   { screen: "Case file page", rule: "(D1) after \"Yes, this is right\"", doesNotApply: { to: "every story but T1 and T2", why: "only T1 and T2 have a story event day in the answer key", when: (story) => story.facts?.flow !== "v2" || !story.facts?.eventDay } },
   { screen: "Case file page", rule: "(D2) every fact line the case page lists is on the Case file", doesNotApply: TWO_PAGES },

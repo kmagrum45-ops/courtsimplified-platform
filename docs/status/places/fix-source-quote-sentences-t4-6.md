@@ -56,3 +56,20 @@ readingStated.ts checkedStated, with shownQuote and sentencesTouched beside it. 
 `tests/browser/acceptance/journeyRows.ts` "(T4-6) each source quote is the whole sentence that shows the value", checked on
 page 2 in `small-claims-journeys.spec.ts` pageTwoBeforeYes: the "told first" line holds "I texted Daniel the same day with
 photos." and not the August 10 email; each quote beside "What was paid" ends its sentence and is about paying.
+
+## T4 item 4 on this branch: carry-through rows (live spec only, no site file)
+
+Site owner, 20 Dec 2026, item 4: "Form 7A shows plaintiff Bell / TEST Marcus, 27 TEST Cedar Lane, Barrie, ON ..., L4N 2K9,
+705-555-0134, email; defendant as a person: Kovac / TEST Daniel, 112 TEST Bayfield Street, Barrie, L4M 3B5, 705-555-0187, email;
+defendant 'Also known as' handled as in Big Test 1 item 1; court Barrie, 75 Mulcaster Street; principal 7,150.00; Courts of
+Justice Act ticked, interest from August 3, 2026. Form 13A lists TEST Ravi Mehta. No question anywhere in the site asks for a
+value T4's story gave."
+
+- `tests/browser/acceptance/journeyRows.ts`: "(T4-4) Form 7A carries the parties, court office, amount and interest T4's story
+  gave" and "(T4-4) Form 13A lists the witness T4's story names".
+- `tests/browser/acceptance/small-claims-journeys.spec.ts`: T4_FORM_7A (each box and its wanted value), read on the Form 7A the
+  "(4.2)" row opens; Form 13A opened from the step's forms or "Later steps".
+- "No question asks a value the story gave": the existing "(b) never asked" row on every screen (rules.ts ASKS against the
+  journey's stated facts; T4's are in docs/acceptance/small-claims-journeys.md, item 0a) and "(T4-2)" for party details.
+- Known before the run: Form 7A's interest boxes are written by hand on main (form7A.ts:91-92, needsWording) until Big Test 1
+  item 1 fills them, so the interest part of the 7A row is expected to FAIL and name those two boxes.
