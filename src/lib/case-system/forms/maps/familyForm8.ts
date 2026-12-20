@@ -18,6 +18,7 @@ import { familySideBoxes, municipalityAndProvince } from "../familyPartyBoxes";
 import { blank, each, needsWording } from "../mapHelpers";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import { marriedTick } from "./signerBoxes";
+import { withSections } from "./boxSections";
 
 const COURT_OFFICE = "the Family court office the application is filed at (its name and address)";
 const PERSONAL = "each party's age, birthdate, date they started living at their address, names before the marriage, gender and any previous divorce";
@@ -43,6 +44,34 @@ const lawyer = blank("Completed by your lawyer, if you have one.");
 const applicants = (ctx: FormContext) => ctx.plaintiffs;
 const respondents = (ctx: FormContext) => ctx.defendants;
 
+/**
+ * Each box's section, where the PDF tells boxes apart only by a number in their names (site owner, 18 Dec 2026, C1: "give
+ * vague ones their section"; maps/boxSections.ts): the words printed by the box on its page of the official PDF.
+ * test:form-maps checks they are printed there.
+ */
+const SECTIONS: Readonly<Record<string, string>> = {
+  "No 1": "Have the parties or the children been in a court case before?",
+  "Yes 1": "Have the parties or the children been in a court case before?",
+  "No 2": "Have the parties made a written agreement dealing with any matter involved in this case?",
+  "Yes 2": "Have the parties made a written agreement dealing with any matter involved in this case?",
+  "No 3": "Has a Notice of Calculation and/or a Notice of Recalculation been issued by the online Child Support Service in this case?",
+  "Yes 3": "Has a Notice of Calculation and/or a Notice of Recalculation been issued by the online Child Support Service in this case?",
+  "No 4": "If yes, are you asking the court to make an order for child support that is different from the amount set out in the Notice?",
+  "Yes 4": "If yes, are you asking the court to make an order for child support that is different from the amount set out in the Notice?",
+  "No 5": "Have the parties arbitrated or agreed to arbitrate any matter involved in this case?",
+  "Yes 5": "Have the parties arbitrated or agreed to arbitrate any matter involved in this case?",
+  "support for me 1": "Claims under the Divorce Act",
+  "support for child(ren) – table amount 1": "Claims under the Divorce Act",
+  "support for child(ren) – other than table amount 1": "Claims under the Divorce Act",
+  "decision-making responsibility for child(ren) 1": "Claims under the Divorce Act",
+  "parenting time with child(ren) 1": "Claims under the Divorce Act",
+  "support for me 2": "Claims under the Family Law Act or Children's Law Reform Act",
+  "support for child(ren) – table amount 2": "Claims under the Family Law Act or Children's Law Reform Act",
+  "support for child(ren) – other than table amount 2": "Claims under the Family Law Act or Children's Law Reform Act",
+  "decision-making responsibility for child(ren) 2": "Claims under the Family Law Act or Children's Law Reform Act",
+  "parenting time with child(ren) 2": "Claims under the Family Law Act or Children's Law Reform Act",
+};
+
 export const FAMILY_FORM_8: FormMapDefinition = {
   id: "family/8",
   court: "family",
@@ -54,7 +83,7 @@ export const FAMILY_FORM_8: FormMapDefinition = {
     sha256: "3a91056a1a947218af57f49b6d6e984435152736092e779ed2515eb4e2b8936a",
     fetched: "2026-11-15",
   },
-  boxes: {
+  boxes: withSections(SECTIONS, {
     ...each(["Court File Number, page 1", "Court File Number, page 2", "Court File Number, page 3", "Court File Number, page 4", "Court File Number, page 5", "Court File Number, page 6"], fileNumber),
     ...each(["Name of court", "Court office address"], court),
 
@@ -113,5 +142,5 @@ export const FAMILY_FORM_8: FormMapDefinition = {
     // ---- Page 6: signatures
     ...each(["Applicants signature", "Date of signature"], signed),
     ...each(["Name - Applicant’s lawyer", "Date - Lawyer’s signature", "Lawyer’s signature"], lawyer),
-  },
+  }),
 };
