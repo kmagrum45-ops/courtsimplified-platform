@@ -42,7 +42,7 @@ export const EVIDENCE_CHECKS: readonly PlannedRow[] = [
   check("(B6) Form 10A's phone and email for her own claim's party", { to: "stories with no own claim or no claim paper", why: "the check reads the story's own claim on Form 10A", when: (story) => !story.facts?.ownClaimAgainst || !story.facts?.claimPaper }),
   check("(B5) Form 9A's \"Defendant also known as\"", { to: "stories with no business name or no claim paper", why: "the check reads the story's business name on Form 9A", when: (story) => !story.facts?.businessName || !story.facts?.claimPaper }),
   check("(9A) Form 9A's reasons for disagreeing", { to: "stories with no reason for disagreeing or no claim paper", why: "the check reads the story's own reason on Form 9A", when: (story) => !story.facts?.disagree || !story.facts?.claimPaper }),
-  check("(B7) Form 10A's \"Needs review\" note, the same everywhere", { to: "stories with no own claim or no claim paper", why: "Form 10A is offered for an own claim", when: (story) => !story.facts?.ownClaimAgainst || !story.facts?.claimPaper }),
+  check("(C1) Form 10A shows no \"Needs review\" note", { to: "stories with no own claim or no claim paper", why: "Form 10A is offered for an own claim", when: (story) => !story.facts?.ownClaimAgainst || !story.facts?.claimPaper }),
   check("(B8) Missing information is the forms' real blanks"),
   check("(G2) the read invoice's amount, \"$9,800\" everywhere", onlyT1("T1's documents include the invoice the check reads")),
   check("(G3) after Confirm, no Confirm left and the details stay on screen", onlyT1("T1's documents include the invoice the check reads")),
