@@ -27,10 +27,12 @@
  *   6. what the person typed is not rewritten: a fact main read from a typed answer keeps its words and its source;
  *   7. the parties (14 Nov 2026): with no parties record, they are read from what the case holds, and the other party
  *      main held is one party with that same name (never merged with another).
- * One difference is allowed, and only one (site owner, 13 Nov 2026; ALLOWED_DIFFERENCE below): the court date in
+ * Two differences are allowed, and only these. The first (site owner, 13 Nov 2026; ALLOWED_DIFFERENCE below): the court date in
  * family-served-divorce and family-served-motion, where this branch shows the person's typed words instead of the
  * stage step's date, naming the same calendar day. Checks that a different day, another case, another fact or other
- * words are refused.
+ * words are refused. The second (site owner, 20 Dec 2026, A5; outcomeWasOwnClaim below): for the person being sued in
+ * Small Claims, "What you want" is no longer read from their claim-of-their-own answer; that answer is kept as their own
+ * claim and "What you want" is asked once. Checks that any other shape is refused.
  * The tree story (sc-tree-cut) and the slip-and-fall (sc-slip-and-fall, sc-slip-and-fall-changed) must be among them.
  *
  * WHAT FAILURE THIS CATCHES: a new reader that needs a new field (an old case would lose an answer, ask it again, or
@@ -101,6 +103,41 @@ function allowedDifference(item: { story: string; master: Record<string, unknown
   return typeof typed === "string" && now === typed && day !== null && day === calendarDay(main);
 }
 
+/**
+ * THE SECOND DIFFERENCE ALLOWED (site owner, 20 Dec 2026, A5): "For the person being sued, "What you want" comes only from
+ * their answer to "What do you want to happen with the claim against you?". Whether the plaintiff owes them money is a
+ * separate fact that feeds only a Defendant's Claim (Form 10A), never Form 9A's "What I ask for"." Main read `outcome` from
+ * the claim-of-their-own answer (sc-defendant-counterclaim, or counterclaimIntentText in older saves). Allowed only when:
+ * the case is the person being sued in Small Claims (its side, as the case file reads it); it holds no answer to the outcome question; main's value is exactly
+ * that claim-of-their-own answer; the same words are still held now, as their own claim (defendantsClaim, an answer: its
+ * value, or its note beside a plain "Yes"); and
+ * outcome now holds nothing (asked once, never filled from another answer). Anything else fails.
+ */
+const OWN_CLAIM_ANSWERS = ["sc-defendant-counterclaim", "counterclaimIntentText"];
+const OUTCOME_ANSWERS = ["sc-defendant-outcome", "defendantOutcomeText"];
+type SlotNow = { state: string; value?: unknown; note?: string; source?: { kind?: string } } | undefined;
+function answersOf(master: Record<string, unknown>): Record<string, unknown> {
+  const found: Record<string, unknown> = {};
+  const walk = (value: unknown, depth: number) => {
+    if (!value || typeof value !== "object" || depth > 6) return;
+    for (const [key, inner] of Object.entries(value as Record<string, unknown>)) {
+      if ([...OWN_CLAIM_ANSWERS, ...OUTCOME_ANSWERS].includes(key) && typeof inner === "string" && !(key in found)) found[key] = inner;
+      else walk(inner, depth + 1);
+    }
+  };
+  walk(master, 0);
+  return found;
+}
+function outcomeWasOwnClaim(item: { court: string; master: Record<string, unknown> }, fact: string, main: unknown, sideNow: SlotNow, outcomeNow: SlotNow, ownClaimNow: SlotNow): boolean {
+  if (fact !== "outcome" || item.court !== "small-claims" || sideNow?.state !== "answered" || sideNow.value !== "responding") return false;
+  const answers = answersOf(item.master);
+  if (OUTCOME_ANSWERS.some((id) => id in answers)) return false;
+  const ownClaim = OWN_CLAIM_ANSWERS.map((id) => answers[id]).find((value) => typeof value === "string");
+  return typeof main === "string" && main === ownClaim
+    && ownClaimNow?.state === "answered" && (ownClaimNow.value === ownClaim || ownClaimNow.note === ownClaim) && ownClaimNow.source?.kind === "answer"
+    && outcomeNow?.state === "not-asked";
+}
+
 async function main() {
   const { caseFileOf } = await import("../../src/lib/case-system/caseFile/caseFile");
   const notAsked = (slot: Parameters<typeof slotStatusOf>[0]) => ["ask", "offer"].includes(slotStatusOf(slot));
@@ -133,6 +170,7 @@ async function main() {
   check("setup: the refreshed capture has confirmed and unconfirmed reviews", fresh.some((item) => item.oldReading.phase === "user-confirmed") && fresh.some((item) => item.oldReading.phase !== "user-confirmed"));
 
   let factsHeld = 0;
+  let ownClaimMoved = 0;
   const storyValuesUnconfirmed: string[] = [];
   for (const item of cases) {
     const label = item.file === OLD_SHAPE_FILE ? item.id : `[22 Nov] ${item.id}`;
@@ -166,6 +204,14 @@ async function main() {
       // yet is not theirs: main showed it to tick, this branch offers it once (Yes / No / Not sure). Listed, not failed.
       const held = old.removed || (old.confirmed && (old.state === "answered" || old.state === "unsure"));
       if (!held && old.state !== "not-asked") storyValuesUnconfirmed.push(`${label} ${fact} (${old.state}, ${old.sourceKind}) -> ${slotStatus(slot as never)}`);
+      const slots = file as Record<string, SlotNow>;
+      if (held && outcomeWasOwnClaim(item, fact, old.value, slots.side, slot, slots.defendantsClaim)) {
+        // The second allowed difference (A5): main's "What you want" was their claim-of-their-own answer; that answer is
+        // kept as their own claim, and "What you want" is asked once.
+        factsHeld += 1;
+        ownClaimMoved += 1;
+        continue;
+      }
       if (held) {
         factsHeld += 1;
         check(`3. ${label} ${fact}: held the same (${old.state})`, slot.state === old.state && (same(slot.value, old.value) || allowedDifference(item, fact, slot.value, old.value)) && Boolean(slot.removed) === old.removed && slot.confirmed === old.confirmed,
@@ -213,6 +259,18 @@ async function main() {
   check("allowance: words that are not the person's typed words are refused", !allowedDifference(typedCase, "courtDate", "3 March 2026", "2026-03-03"));
   check("allowance: another fact is refused", !allowedDifference(typedCase, "whenHappened", "March 3, 2026", "2026-03-03"));
   check("allowance: another case is refused", !allowedDifference({ ...typedCase, story: "family-moved-away" }, "courtDate", "March 3, 2026", "2026-03-03"));
+  // The second allowance (A5) is that narrow too.
+  const sued = { court: "small-claims", master: { intakeData: { answers: { "sc-defendant-counterclaim": "Yes" } } } };
+  const respondingNow: SlotNow = { state: "answered", value: "responding" };
+  const ownClaimKept: SlotNow = { state: "answered", value: "Yes", source: { kind: "answer" } };
+  const outcomeEmpty: SlotNow = { state: "not-asked" };
+  check("allowance A5: main's outcome was their own-claim answer, kept as their own claim, outcome asked once", outcomeWasOwnClaim(sued, "outcome", "Yes", respondingNow, outcomeEmpty, ownClaimKept));
+  check("allowance A5: refused when the own-claim answer is not kept", !outcomeWasOwnClaim(sued, "outcome", "Yes", respondingNow, outcomeEmpty, { state: "not-asked" }));
+  check("allowance A5: refused when outcome is now filled from something else", !outcomeWasOwnClaim(sued, "outcome", "Yes", respondingNow, { state: "answered", value: "Yes" }, ownClaimKept));
+  check("allowance A5: refused when the case answered the outcome question itself", !outcomeWasOwnClaim({ ...sued, master: { intakeData: { answers: { "sc-defendant-counterclaim": "Yes", "sc-defendant-outcome": "Dismiss it" } } } }, "outcome", "Yes", respondingNow, outcomeEmpty, ownClaimKept));
+  check("allowance A5: refused when main's value was not the own-claim answer", !outcomeWasOwnClaim(sued, "outcome", "Dismiss it", respondingNow, outcomeEmpty, ownClaimKept));
+  check("allowance A5: refused for the person suing, another court or another fact", !outcomeWasOwnClaim(sued, "outcome", "Yes", { state: "answered", value: "bringing" }, outcomeEmpty, ownClaimKept) && !outcomeWasOwnClaim({ ...sued, court: "civil" }, "outcome", "Yes", respondingNow, outcomeEmpty, ownClaimKept) && !outcomeWasOwnClaim(sued, "wants", "Yes", respondingNow, outcomeEmpty, ownClaimKept));
+  check(`setup: the A5 allowance is used by saved cases of the person being sued (${ownClaimMoved})`, ownClaimMoved > 0, `${ownClaimMoved}`);
   for (const [story, allowed] of Object.entries(ALLOWED_DIFFERENCE)) check(`setup: the allowed difference names a saved case (${story}, ${allowed.fact}: ${allowed.reason})`, cases.some((item) => item.story === story));
   check("setup: the fixtures hold facts to compare", factsHeld > 0, `${factsHeld}`);
   console.log(`${cases.length} saved case(s), ${factsHeld} held fact(s) compared.`);

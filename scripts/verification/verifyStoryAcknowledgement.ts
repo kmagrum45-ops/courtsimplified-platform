@@ -172,7 +172,7 @@ for (const story of [STORY, CRASH, DEPOSIT, FALL, RENO]) {
 check(`3 PROPERTY: every passing phrase (${kept} of ${windows} runs) fills only the gap, with the story's own words and no never-word`, kept > 5 && bad.length === 0, bad.slice(0, 5).join(" | "));
 
 // 4
-const reply = (acknowledgementPhrase: string | undefined) => JSON.stringify({ ...(acknowledgementPhrase === undefined ? {} : { acknowledgementPhrase }), summary: "You did kitchen work and were not paid the rest.", matters: [{ title: "Unpaid work", court: "small-claims" }] });
+const reply = (acknowledgementPhrase: string | undefined) => JSON.stringify({ ...(acknowledgementPhrase === undefined ? {} : { acknowledgementPhrase }), summary: [{ sentence: "You did kitchen work and were not paid the rest.", quote: "I did my kitchen renovation work" }], matters: [{ title: "Unpaid work", court: "small-claims" }] });
 async function read(phrase: string | undefined, input: Partial<UnderstandInput> = {}): Promise<CaseUnderstanding | null> {
   const result = await understandCase({ story: STORY, ...input }, { reason: async () => reply(phrase), intakeOnly: true });
   return result.status === "understood" ? result.understanding : null;

@@ -695,7 +695,8 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
   // party is never merged into it (rule 2; Chrome forms test: "Circle K Convenience Stores Ltd. (Test Manager)").
   const partiesRecord = readParties(object(sections[CASE_FILE_SECTION]).parties);
   if (partiesRecord) {
-    file.parties = { list: partiesRecord.list, recorded: true };
+    // The witnesses, experts and contact people the person added (BIG TEST 1, item 6) ride with the record, read here once.
+    file.parties = { list: partiesRecord.list, recorded: true, ...(partiesRecord.people ? { people: partiesRecord.people } : {}) };
     const first = partiesRecord.list.find((party) => party.side === "other" && partyName(party));
     if (first) file.otherParty = { state: "answered", value: partyName(first), source: { kind: "answer", question: "parties" }, confirmed: true };
   } else {
