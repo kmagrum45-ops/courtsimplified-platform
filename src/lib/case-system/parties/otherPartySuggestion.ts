@@ -19,6 +19,7 @@ import { locationOf } from "../intakeStory";
 import { otherPartyOf } from "../caseFile/otherParty";
 import { offeredOtherParty, readingFactsOf } from "../caseFile/storyOffers";
 import { readingOfSections, storyReadOf, withStoryStated } from "../flow/storyStated";
+import { READ_FACT_DETAILS } from "../caseFile/partyReadFacts";
 import { heldOwnClaimPartyName, sameParty } from "./ownClaimParty";
 import { partyOfOffer, storyPartyOffers, type GivenElsewhere, type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer, type ReadDetails } from "./parties";
 
@@ -49,9 +50,6 @@ export function namedOtherParty(file: CaseFile, sections: Record<string, unknown
 }
 
 type Read = { value: string; quote: string };
-/** The reading's party facts, by the party detail each fills (T4 round of 20 Dec 2026, item 1b). */
-const YOUR_DETAILS: Partial<Record<string, PartyDetail>> = { yourStreet: "street", yourCity: "city", yourProvince: "province", yourPostalCode: "postalCode", yourPhone: "phone", yourEmail: "email", yourRepresentative: "repName" };
-const OTHER_DETAILS: Partial<Record<string, PartyDetail>> = { otherPartyStreet: "street", otherPartyCity: "city", otherPartyProvince: "province", otherPartyPostalCode: "postalCode", otherPartyPhone: "phone", otherPartyEmail: "email", otherPartyBusinessName: "alsoKnownAs", otherPartyRepresentative: "repName" };
 /**
  * Every party detail the story gives (T4 round of 20 Dec 2026, item 1b; before it, only the other side's street and city,
  * round of 10 Dec 2026, Part 2.1: T1's "he lives at 88 Barton Street East in Hamilton"), as the checked AI reading read them
@@ -72,10 +70,10 @@ export function readPartyDetails(file: CaseFile, sections: Record<string, unknow
   const details = (facts: Partial<Record<string, PartyDetail>>): ReadDetails => Object.fromEntries(Object.entries(facts).flatMap(([fact, detail]) => { const value = one(fact); return value && detail ? [[detail, value]] : []; }));
   const kindRead = one("yourKind")?.value.toLowerCase();
   const yourKind: PartyKind | undefined = kindRead === "person" || kindRead === "company" ? kindRead : undefined;
-  const you = details(YOUR_DETAILS);
+  const you = details(READ_FACT_DETAILS.you);
   const name = one("yourName");
   if (name) you[yourKind === "company" ? "companyName" : name.value.includes(" ") ? "fullName" : "firstName"] = name;
-  const other = details(OTHER_DETAILS);
+  const other = details(READ_FACT_DETAILS.other);
   return { ...(Object.keys(you).length ? { you } : {}), ...(yourKind ? { yourKind } : {}), ...(Object.keys(other).length ? { other } : {}) };
 }
 
