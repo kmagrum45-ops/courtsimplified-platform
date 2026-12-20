@@ -141,5 +141,16 @@ export function partyNameLabels(sections: unknown): NameLabel[] {
     for (const key of ["email", "repEmail"] as const) if (details[key]?.trim()) out.push({ name: details[key]!.trim(), label: next("email address"), whole: true });
     if (details.repLso?.trim()) out.push({ name: details.repLso.trim(), label: next("licence number"), whole: true });
   }
+  // The witnesses, experts and contact people (BIG TEST 1, item 6): each name, street, postal code, phone and email gets its
+  // own label, as a party's does. Their organisation and title are kept (owner's design of 19 Dec 2026: organisation names
+  // are kept; a company that is a party is labelled above as that party).
+  for (const person of record.people ?? []) {
+    const { details } = person;
+    if (details.fullName?.trim()) out.push({ name: details.fullName.trim(), label: next(person.role === "contact" ? "contact person" : person.role) });
+    if (details.street?.trim()) out.push({ name: details.street.trim(), label: next("street address"), whole: true });
+    if (details.postalCode?.trim()) out.push({ name: details.postalCode.trim(), label: next("postal code"), whole: true });
+    if (details.phone?.trim()) out.push({ name: details.phone.trim(), label: next("phone number"), whole: true });
+    if (details.email?.trim()) out.push({ name: details.email.trim(), label: next("email address"), whole: true });
+  }
   return mergeNameLabels(out);
 }

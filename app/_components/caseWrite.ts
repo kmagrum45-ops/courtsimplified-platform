@@ -95,6 +95,9 @@ export function writeFormBox(recovery: CaseWriteRecovery, section: string, field
 /** The parts of a party's name (the record keeps them as one name: partyName). */
 const NAME_PARTS = ["firstName", "lastName", "fullName", "companyName"] as const;
 const clean = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+/** Why a value cannot go in a party's or a person's box (a place or a question as a name). */
+const notFitting = (detail: string, value: string): string =>
+  PARTY_DETAIL_TYPES[detail as keyof typeof PARTY_DETAIL_TYPES] === "name" ? `“${value.trim()}” cannot be a name here: it is a place or a question. Type the name, or leave it empty.` : `“${value.trim()}” does not fit this box.`;
 
 export function writeParties(recovery: CaseWriteRecovery, record: PartiesRecord): void {
   // What was read from another place (the home page's city, the chat's name) is shown, never saved here (C9) -- except the
@@ -132,7 +135,17 @@ export function writeParties(recovery: CaseWriteRecovery, record: PartiesRecord)
     const was = before?.list.find((item) => item.id === party.id);
     for (const [detail, value] of Object.entries(party.details)) {
       if (typeof value !== "string" || !value.trim() || (was?.details as Record<string, unknown> | undefined)?.[detail] === value) continue;
-      if (!partyDetailFits(detail, value)) throw new Error(PARTY_DETAIL_TYPES[detail as keyof typeof PARTY_DETAIL_TYPES] === "name" ? `“${value.trim()}” cannot be a name here: it is a place or a question. Type the name, or leave it empty.` : `“${value.trim()}” does not fit this box.`);
+      if (!partyDetailFits(detail, value)) throw new Error(notFitting(detail, value));
+    }
+  }
+  // A witness's, expert's or contact person's box keeps the same types (BIG TEST 1, item 6): their organisation is checked as
+  // a company's name; a title ("General Contractor") is their own words.
+  for (const person of checked.people ?? []) {
+    const was = before?.people?.find((item) => item.id === person.id);
+    for (const [detail, value] of Object.entries(person.details)) {
+      if (typeof value !== "string" || !value.trim() || detail === "title" || (was?.details as Record<string, unknown> | undefined)?.[detail] === value) continue;
+      const asParty = detail === "organisation" ? "companyName" : detail;
+      if (!partyDetailFits(asParty, value)) throw new Error(notFitting(asParty, value));
     }
   }
   recovery.put(CASE_FILE_SECTION, "parties", checked, true, true, true);
