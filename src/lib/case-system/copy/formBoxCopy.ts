@@ -92,6 +92,18 @@ export type FormBoxWhyId = keyof typeof FORM_BOX_WHY;
 
 /** Form 9A: what the person said they accept, in their own words, and the box to tick by hand. */
 export const responseInYourWords = (words: string) => `You said this about what you accept: "${words}". Tick by hand the box that matches it: you dispute the claim, you admit all of it, or you admit part.`;
+/**
+ * Form 7A's "Also known as": the official PDF gives the plaintiff's and the defendant's boxes one name, so a value would
+ * print in both; the box is left blank with the exact words to write in each (the defendant's line is the owner's, live test
+ * of story T3, 19 Dec 2026). With no other name held, the box says why it is blank.
+ */
+export const alsoKnownAsByHand = (names: { plaintiff?: string; defendant?: string }): string => {
+  const lines = [
+    names.plaintiff ? `Write '${names.plaintiff}' by hand in the plaintiff's 'Also known as' box.` : "",
+    names.defendant ? `Write '${names.defendant}' by hand in the defendant's 'Also known as' box.` : "",
+  ].filter(Boolean);
+  return lines.length ? lines.join(" ") : "The official form gives the plaintiff's and the defendant's \"Also known as\" boxes one name, so a value would print in both. Write other names by hand.";
+};
 /** Family Forms 13 and 13.1: one page of the financial statement. */
 export const financesByHand = (page: number) => `Fill in your financial details on page ${page} by hand.`;
 /** What is missing when Form 9A's response is not answered (the Add link goes to the question). */
