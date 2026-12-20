@@ -14,6 +14,8 @@
  *   4. The lines are not on page 2: flowAnswerLines (which page 2's review reads) has none of them.
  *   5. The Case file page prints "Steps you recorded" with events only and a Communication log section of its own, in the
  *      log's own name (COMMUNICATION_LOG_NAME).
+ *   6. While its records load, the page says "Preparing your case file…" (caseWords.ts CASE_FILE_PREPARING) in each
+ *      section, never "Nothing recorded yet." or "No documents saved yet." (round "BIG TEST 1" of 19 Dec 2026, 8b).
  * What failure it exists to catch: a detail the person typed (T2's Stoneline phone and email, Grace's phone) shown on no
  * page, or the court office named with no address, as in the owner's Chrome test of 18 Dec 2026.
  */
@@ -23,6 +25,7 @@ import { flowAnswerLines } from "../../src/lib/case-system/caseFile/flowAnswers"
 import { heldExtraLines } from "../../src/lib/case-system/caseFile/storyLines";
 import { COURT_OFFICE_QUESTION, SMALL_CLAIMS_OFFICES, heldSmallClaimsOffice } from "../../src/lib/case-system/caseFile/courtCity";
 import { CASE_FILE_DETAIL_LABELS } from "../../src/lib/case-system/copy/flowCopy";
+import { CASE_FILE_PREPARING } from "../../src/lib/case-system/copy/caseWords";
 import { OWN_CLAIM_PARTY_ID, ownClaimChoice } from "../../src/lib/case-system/forms/maps/form10A";
 
 let failures = 0;
@@ -90,6 +93,14 @@ check("4. page 2's answer lines hold none of them", !pageTwo.some((fact) => /^(c
 const page = fs.readFileSync("app/cases/[id]/case-file/page.tsx", "utf8");
 check("5. the Case file page has a Communication log section in the log's own name", /<FileSection title=\{COMMUNICATION_LOG_NAME\}>/.test(page) && /data-testid="case-file-communication-log"/.test(page));
 check("5. \"Steps you recorded\" lists the events only", /recordedSteps\(events, eventDayOf, \[\]\)/.test(page) && /recordedSteps\(\[\], eventDayOf, communications\)/.test(page));
+
+// 6. While loading (round "BIG TEST 1", 8b). Every empty-section line on the page ("Nothing recorded yet.", "No documents
+//    saved yet.") is drawn only once the records have loaded; before that, the one loading line. A new empty line drawn
+//    without `loaded` fails here, so the page can never say "Nothing recorded yet" while it is still fetching.
+const emptyLines = [...page.matchAll(/"(Nothing recorded yet\.|No documents saved yet\.)"|>\s*(Nothing recorded yet\.|No documents saved yet\.)\s*</g)];
+const gated = [...page.matchAll(/\{loaded \? "(Nothing recorded yet\.|No documents saved yet\.)" : CASE_FILE_PREPARING\}/g)];
+check("6. every empty-section line waits for the records to load, showing CASE_FILE_PREPARING before", emptyLines.length > 0 && emptyLines.length === gated.length, `${emptyLines.length} empty lines, ${gated.length} gated`);
+check("6. the loading words are the owner's, held once", CASE_FILE_PREPARING === "Preparing your case file…" && /import \{ CASE_FILE_PREPARING \}/.test(page));
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nThe case file lists every party's details and the court office's address, and prints the Communication log on its own.");
