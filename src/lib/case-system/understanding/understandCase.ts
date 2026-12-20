@@ -130,6 +130,12 @@ export type CaseUnderstanding = {
    */
   events?: { date: string; label: string; quote: string }[];
   /**
+   * The witnesses, experts and contact people the story names (T4 round of 20 Dec 2026, item 1), as the model wrote them:
+   * caseFile/readingStated.ts checkedPeople keeps a person only when their name is in the quote and the quote in the story,
+   * and each detail only when the quote writes it.
+   */
+  people?: PersonEntry[];
+  /**
    * The entries of the site's checked law list (docs/law-map/small-claims.json) that apply to this person now, best first
    * (site owner, 2 Dec 2026: "The AI picks advice by id"). Ids only: page 2 shows each entry's own reviewed words, after
    * results/lawAdvice.ts checkedAdvice checks them against the stage map, the deadline engine and the fee list. None when
@@ -223,6 +229,7 @@ Return JSON:
  "stated": [{"fact": string, "value": string, "quote": string}],
  "missing": [string],
  "events": [{"date": string, "label": string, "quote": string, "claimBasis": boolean}],
+ "people": [{"role": "witness" | "expert" | "contact", "name": string, "organisation": string, "title": string, "street": string, "city": string, "province": string, "postalCode": string, "phone": string, "email": string, "did": string, "quote": string}],
  "advice": [string],
  "gaps": [string],
  "points": [{"text": string, "cites": [string]}]
@@ -259,6 +266,7 @@ stated: every fact from the site's fact list in the message that the story gives
 
 missing: the ids from the site's fact list that matter to this person's matter and that the story does not state, or states unclearly (for example, two amounts and it is not clear which one is claimed, or a date that could be either of two events). A fact you put in "stated" is not also in "missing" unless what the story says about it is unclear. Only ids from that list.
 
+people: each person the story names who is not a party but may help the case: a witness (saw or heard what happened), an expert (inspected, estimated, repaired or reported, for example a contractor who wrote a report or a quote to fix it) and a contact person at a company party (for example its president or manager). For each: role, name exactly as written (a label in square brackets such as [name 1] is a name: copy it exactly), and only what the story gives of their organisation, title, street address, city, province, postal code, phone and email (copy a label in square brackets exactly), and what they did, in a few words; quote the sentence of the story that names them. Leave out a field the story does not give. Never a party, and never the person.
 events: each thing that happened in the story on a day or in a month the story gives or plainly fixes, in the order it happened, at most ${MAX_EVENTS}: what was agreed, paid, done, sent, received, served or filed, and any day set for something still to come. A day someone was given to do something by (a payment or a reply asked for "by September 30" in a letter or message) is its own event on that day, apart from the letter or message, labelled with what the story says happened by then ("Deadline in the demand letter passed, not paid"). One sentence can give two events: "I emailed her on March 2 asking for the deposit back by March 16 and she never replied" gives the email on March 2 AND the deadline on March 16. Never leave such a day out, and never fold it into the letter's or message's event; its "quote" is the whole sentence that gives that day, copied exactly, and its label uses words from that sentence. "date" is YYYY-MM-DD when the day can be known (a date fixed by "the day before" or "last Tuesday" from the dates it gives and today's date), otherwise the month and year as YYYY-MM. "label" is 2 to 8 plain words saying what happened, in the story's words where it can ("Contract signed", "Deposit of $2,000 paid", "Work stopped"), never a word about law, fault or what it means. "quote" is the exact words of the story it comes from, copied word for word. "claimBasis" is true only for the act or omission the claim is based on (the sale, the loan, the false statement, the work done, the damage being caused), and false for everything else: a problem found out or showing itself later, a later consequence (a breakdown, a repair, a bill), a demand, a payment asked for, and anything served, filed or set by a court. One event per thing that happened. Use [] when the story dates nothing.
 
 advice: when the main matter is in the Small Claims Court, the ids of up to ${MAX_ADVICE} entries from the site's checked law list in the message that apply to THIS person now (what they must show, the limits and time limits that apply to them, the options the law gives them, a step people miss), most important first. Choose only ids from that list, and only entries their facts actually raise. You write nothing for them: the site shows each entry's own checked words. Use [] for any other court, or when none applies.
@@ -395,6 +403,7 @@ export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
   const kinds = validKinds(record.kinds, allMatters[0].court);
   const stated = statedEntries(record.stated);
   const events = eventEntries(record.events);
+  const people = peopleEntries(record.people);
   const missing = Array.isArray(record.missing) ? [...new Set(record.missing.filter((id): id is string => typeof id === "string"))].slice(0, 30) : [];
   const advice = validAdvice(record.advice, allMatters[0].court);
   const gaps = Array.isArray(record.gaps) ? record.gaps.filter((gap): gap is string => typeof gap === "string" && gap.trim().length > 0).map((gap) => gap.trim().slice(0, 200)).slice(0, 8) : [];
@@ -417,6 +426,7 @@ export function parseUnderstanding(raw: string): ParsedUnderstanding | null {
       stated,
       missing,
       ...(events.length ? { events } : {}),
+      ...(people.length ? { people } : {}),
       advice,
       gaps,
       regime: null,
@@ -476,7 +486,8 @@ export function withFixedRegime(understanding: CaseUnderstanding, story: string)
 }
 
 /**
- * The reading's stated facts as it wrote them: strings only, at most 30, each checked on page 1 (caseFile/readingStated.ts).
+ * The reading's stated facts as it wrote them: strings only, at most 60 (T4 round of 20 Dec 2026: T4's story gives about
+ * 40 facts once every party detail is read), each checked on page 1 (caseFile/readingStated.ts).
  * (The part of a combined kind is no longer one of them: the story fit reads it, results/storyFit.ts, 14 Dec 2026.) Pure.
  */
 export function statedEntries(stated: unknown): { fact: string; value: string; quote: string }[] {
@@ -485,7 +496,22 @@ export function statedEntries(stated: unknown): { fact: string; value: string; q
     const { fact, value, quote } = (entry ?? {}) as Record<string, unknown>;
     return typeof fact === "string" && typeof value === "string" && typeof quote === "string" ? [{ fact: fact.slice(0, 60), value: value.slice(0, 400), quote: quote.slice(0, 600) }] : [];
   });
-  return all.slice(0, 30);
+  return all.slice(0, 60);
+}
+
+/** One person the story names who is not a party, as the model wrote them (strings only). */
+export type PersonEntry = { role: string; name: string; organisation?: string; title?: string; street?: string; city?: string; province?: string; postalCode?: string; phone?: string; email?: string; did?: string; quote: string };
+const PERSON_ENTRY_FIELDS = ["organisation", "title", "street", "city", "province", "postalCode", "phone", "email", "did"] as const;
+
+/** The reading's people as it wrote them: strings only, at most 12, each checked on page 1 (readingStated.ts checkedPeople). Pure. */
+export function peopleEntries(people: unknown): PersonEntry[] {
+  if (!Array.isArray(people)) return [];
+  return people.flatMap((entry) => {
+    const item = (entry ?? {}) as Record<string, unknown>;
+    if (typeof item.role !== "string" || typeof item.name !== "string" || typeof item.quote !== "string") return [];
+    const extra = Object.fromEntries(PERSON_ENTRY_FIELDS.flatMap((field) => (typeof item[field] === "string" && (item[field] as string).trim() ? [[field, (item[field] as string).trim().slice(0, 200)]] : [])));
+    return [{ role: item.role.trim().slice(0, 20), name: item.name.trim().slice(0, 120), quote: item.quote.trim().slice(0, 600), ...extra }];
+  }).slice(0, 12);
 }
 
 /** The reading's events as it wrote them: strings only, at most MAX_EVENTS, each checked on page 2 (caseFile/storyEvents.ts). Pure. */

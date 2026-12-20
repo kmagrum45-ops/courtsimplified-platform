@@ -29,7 +29,8 @@ import { quotesOf, statedInStory } from "../intakeReview";
 import { CLAIM_TYPES, type ClaimType } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
 import { sentences } from "../sentences";
-import { PARTY_IS_MINOR_OFFER, checkedStated, heldValueOf, namedAsBusiness, readFactIds } from "../caseFile/readingStated";
+import { PARTY_READ_FACTS } from "../caseFile/partyReadFacts";
+import { PARTY_IS_MINOR_OFFER, checkedPeople, checkedStated, heldValueOf, namedAsBusiness, readFactIds } from "../caseFile/readingStated";
 import { isAdviceId } from "../results/lawAdvice";
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 import { stepAsksDateQuestion } from "../caseFile/stepAsks";
@@ -69,7 +70,7 @@ export const extraAnswerOf = (record: Pick<CaseFile, "answers">, fact: (typeof S
  * The defence's day and the conference's day (round of 10 Dec 2026, Part 2.1) are the reading's only too: the site owner's
  * design for Part 2 is the reading checked by code, never a new story pattern.
  */
-export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "paymentHistory", "settlementEfforts", "responseFacts", "contractPrice", "amountPaid", "otherPartyDescribed", "otherPartyStreet", "otherPartyCity", "whereHappened", "defenceFiledDate", "conferenceDate", "ownClaimParty"]);
+export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "paymentHistory", "settlementEfforts", "responseFacts", "contractPrice", "amountPaid", "otherPartyDescribed", "otherPartyStreet", "otherPartyCity", "whereHappened", "defenceFiledDate", "conferenceDate", "ownClaimParty", ...PARTY_READ_FACTS]);
 
 /**
  * WHAT THE STORY STATES, THE ONE READING FOR EVERY PAGE (3 Dec 2026), read from the case record: the checked AI reading's
@@ -107,7 +108,7 @@ export type StatedFact = (typeof STATED_FACTS)[number] | (typeof STATED_EXTRAS)[
 export const understoodOfferKey = (fact: StatedFact) => `understood:${fact}`;
 
 /** What the home page's AI reading gave (signed in only): its facts and its matters' titles. */
-export type FlowReading = { facts: readonly ReadingFact[]; matterTitles: readonly string[]; /** The Small Claims kinds the reading named as fitting (H). */ kinds?: readonly string[]; /** The facts it stated, as it wrote them (checked here before use). */ stated?: readonly unknown[]; /** The fact ids it said are missing or unclear. */ missing?: readonly unknown[]; /** The dated events it gave, as it wrote them (checked here before use: storyEvents.ts). */ events?: readonly unknown[]; /** The law-list ids it picked (lawAdvice.ts). */ advice?: readonly string[] };
+export type FlowReading = { facts: readonly ReadingFact[]; matterTitles: readonly string[]; /** The Small Claims kinds the reading named as fitting (H). */ kinds?: readonly string[]; /** The facts it stated, as it wrote them (checked here before use). */ stated?: readonly unknown[]; /** The fact ids it said are missing or unclear. */ missing?: readonly unknown[]; /** The dated events it gave, as it wrote them (checked here before use: storyEvents.ts). */ events?: readonly unknown[]; /** The people it named who are not parties, as it wrote them (checked here before use: readingStated.ts checkedPeople). */ people?: readonly unknown[]; /** The law-list ids it picked (lawAdvice.ts). */ advice?: readonly string[] };
 
 /** The Small Claims kinds of claim (the kinds a person may hold: claimKind.ts kindsOfClaim). */
 export function smallClaimsKinds(): ClaimType[] {
@@ -221,6 +222,10 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   // worked out from the quote, and its label in the quote's words (C4; caseFile/storyEvents.ts). Page 2 offers them once.
   const events = checkedEvents(reading?.events, story);
   if (events.length) next.readEvents = events;
+  // The witnesses, experts and contact people the story names (T4 round, item 1b), each checked (checkedPeople).
+  const partyNames = [kept.yourName?.value, kept.otherParty?.value, kept.otherPartyBusinessName?.value].filter((name): name is string => typeof name === "string" && Boolean(name.trim()));
+  const people = checkedPeople(reading?.people, story, partyNames);
+  if (people.length) next.readPeople = people;
   // "When it happened" never later than the act or omission the claim is based on (site owner, 16 Dec 2026; T1 on main run
   // 49915045826 read the breakdown, September 5, not the sale, August 15): when an earlier event the reading marked as the
   // claim's basis is in the events, its day and its story words are held with the kept facts, so every reader (storyReadOf,
@@ -322,7 +327,8 @@ export function readingOfSections(sections: Record<string, unknown> | undefined,
   const stated = object(object(home.understood).understanding).stated;
   const missing = object(object(home.understood).understanding).missing;
   const events = object(object(home.understood).understanding).events;
+  const people = object(object(home.understood).understanding).people;
   const picked = object(object(home.understood).understanding).advice;
   const advice = (Array.isArray(picked) ? picked : []).filter((id): id is string => isAdviceId(id));
-  return { facts, matterTitles, kinds, advice, stated: Array.isArray(stated) ? stated : [], missing: Array.isArray(missing) ? missing : [], events: Array.isArray(events) ? events : [] };
+  return { facts, matterTitles, kinds, advice, stated: Array.isArray(stated) ? stated : [], missing: Array.isArray(missing) ? missing : [], events: Array.isArray(events) ? events : [], people: Array.isArray(people) ? people : [] };
 }

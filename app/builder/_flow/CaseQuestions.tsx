@@ -170,7 +170,7 @@ export function CaseQuestions() {
   const missing = missingFacts(record, "questions");
   const ownClaim = ownClaimOf(record);
   // The someone else the story names, for the own claim's boxes (Part 3.7): the checked reading, signed in only, as the
-  // Parties step reads the other side's address (PartiesStep.tsx readOtherPartyAddress).
+  // Parties step reads the other side's address (otherPartySuggestion.ts readPartyDetails).
   const ownClaimFromStory = ownClaimPartyFromStory(record, view?.checkpoint.sections as Record<string, unknown> | undefined, Boolean(recovery?.ownerId));
   const missingIds = [...new Set([...missing.map((item) => item.field), ...(ownClaim === "ask" ? [OWN_CLAIM_ANSWER] : []), ...essentials.map((item) => item.id).filter((id) => QUESTION_BANK.some((question) => question.id === id))])];
   // A question keeps the words it was first shown with: once answered it leaves the missing list, and its bank wording (with

@@ -61,6 +61,9 @@ export type PersonRole = (typeof PERSON_ROLES)[number];
 export const PERSON_DETAILS = ["fullName", "organisation", "title", "street", "city", "province", "postalCode", "phone", "email"] as const;
 export type PersonDetail = (typeof PERSON_DETAILS)[number];
 export type CasePerson = { id: string; role: PersonRole; details: Partial<Record<PersonDetail, string>> };
+/** A person the checked reading read from the story (T4 round, item 1b): their role, each detail the quote writes, what they
+ *  did in a few words, and the story's sentence. Not yet the person's choice: confirmed once on page 2 (item 3). */
+export type ReadPerson = { role: PersonRole; details: Partial<Record<PersonDetail, string>>; did?: string; quote: string };
 
 export type PartiesRecord = {
   version: 1;
@@ -402,12 +405,20 @@ export type GivenElsewhere = {
   /** The questions the person answered in the intake (the home page's reading, the chat), with their words. */
   answered?: readonly { question: string; answer: string }[];
   /**
-   * The other party's street and city as the checked AI reading read them from the story (otherPartySuggestion.ts
-   * readOtherPartyAddress; round of 10 Dec 2026, Part 2.1), each with its quote: offered for the first other party when
-   * the story's own sentences give no address for it.
+   * Every party detail the checked AI reading read from the story, each with its quote (otherPartySuggestion.ts
+   * readPartyDetails; T4 round of 20 Dec 2026, item 1b, which replaced the other side's street and city only, round of
+   * 10 Dec 2026, Part 2.1): the person's own, with their kind, and the first other party's. The reading wins: a pattern's
+   * offer is kept only for a detail the reading did not give.
    */
-  readAddress?: { street?: { value: string; quote: string }; city?: { value: string; quote: string } };
+  readDetails?: { you?: ReadDetails; yourKind?: PartyKind; other?: ReadDetails };
 };
+
+/** Party details the reading read, by detail, each with its quote. */
+export type ReadDetails = Partial<Record<PartyDetail, { value: string; quote: string }>>;
+const NAME_DETAILS: readonly PartyDetail[] = ["fullName", "companyName", "firstName", "secondName", "lastName"];
+/** Whether the reading gave this detail (a name in any of its forms counts for every name detail). */
+const readGives = (details: ReadDetails | undefined, detail: PartyDetail) => Boolean(details?.[detail] || (NAME_DETAILS.includes(detail) && NAME_DETAILS.some((name) => details?.[name])));
+const readList = (details: ReadDetails | undefined) => Object.entries(details ?? {}).flatMap(([detail, item]) => (item ? [{ detail: detail as PartyDetail, value: item.value, quote: item.quote }] : []));
 
 /**
  * A NEW CASE NEVER TAKES ANYTHING FROM ANOTHER CASE (site owner, 10 Dec 2026, round 0.2; replaces rule (k) of 30 Nov 2026).
@@ -615,9 +626,14 @@ function nameHeld(party: Party, detail: PartyDetail): boolean {
 export function storyPartyOffers(story: string, record: PartiesRecord, named?: { value: string; quote: string } | null, given: GivenElsewhere = {}): PartyOffer[] {
   const declined = new Set(record.declined);
   const seen = new Set<string>();
-  // The story first; then what the person gave elsewhere, for a detail the story does not give (findings 2 and 3).
-  const told = allStoryOffers(story);
-  const fromStory = [...told, ...elsewhereOffers(record, given, named?.value.trim() || undefined, story).filter((offer) => !told.some((item) => item.party === offer.party && item.detail === offer.detail))];
+  // The reading first (T4 round, item 1b: the one owner of what the story states), then the story's own sentences for a
+  // detail the reading did not give, then what the person gave elsewhere for a detail neither gives (findings 2 and 3).
+  const read = given.readDetails ?? {};
+  const oneOther = record.list.filter((party) => party.side === "other").length <= 1;
+  const readOther = oneOther ? read.other : undefined;
+  const readYou = offersOf("you", readList(read.you), undefined, read.yourKind);
+  const told = [...readYou, ...allStoryOffers(story).filter((offer) => !(offer.party === "you" && readGives(read.you, offer.detail)) && !(offer.party === "other:1" && readGives(readOther, offer.detail)))];
+  const fromStory = [...told, ...elsewhereOffers(record, given, named?.value.trim() || undefined, story).filter((offer) => !told.some((item) => item.party === offer.party && item.detail === offer.detail) && !(offer.party === "other:1" && readGives(readOther, offer.detail)))];
   // The other party's name the case already holds, or the story reading showed (caseFile/storyOffers.ts), offered for the
   // first other party when the story's own sentences name none: "Alex" was the case title and the reading's other party,
   // and Defendant 1's first name was an empty box (Chrome milestone test of #550, S5). A one-word name is a first name.
@@ -627,17 +643,12 @@ export function storyPartyOffers(story: string, record: PartiesRecord, named?: {
     const detail: PartyDetail = kind === "company" ? "companyName" : name.includes(" ") ? "fullName" : "firstName";
     fromStory.push(...offersOf("other:1", [{ detail, value: name, quote: named!.quote }], name, kind));
   }
-  // The other party's street and city the reading read (T1: "he lives at 88 Barton Street East in Hamilton"), for the
-  // first other party, each only when the story's sentences gave it none, under the name the offers give that party.
-  // The reading's address names no party, so it is offered only when one other party is held (the same rule as an
-  // answered address above): with two, "Alice lives at ..." was offered for Bob (review of 13 Dec 2026).
+  // The other party's details the reading read (T1: "he lives at 88 Barton Street East in Hamilton"; T4: the postal code,
+  // phone, email and business name), for the first other party, under the name the offers give that party. The reading's
+  // details name no party, so they are offered only when one other party is held (the same rule as an answered address
+  // above): with two, "Alice lives at ..." was offered for Bob (review of 13 Dec 2026).
   const firstOther = fromStory.find((offer) => offer.party === "other:1" && offer.partyName);
-  const oneOther = record.list.filter((party) => party.side === "other").length <= 1;
-  if (oneOther) for (const detail of ["street", "city"] as const) {
-    const read = given.readAddress?.[detail];
-    if (!read || fromStory.some((offer) => offer.party === "other:1" && offer.detail === detail)) continue;
-    fromStory.push(...offersOf("other:1", [{ detail, value: read.value, quote: read.quote }], firstOther?.partyName ?? name, firstOther?.kind));
-  }
+  fromStory.push(...offersOf("other:1", readList(readOther), firstOther?.partyName ?? name, firstOther?.kind));
   // The province of an Ontario city the story gives (round of 15 Dec 2026, E6: T1's Defendant 1 had "Hamilton" offered and
   // "Province" still asked): "ON", with the city's own quote, for each party whose city is offered and whose province the
   // story does not write. Offered like any story detail (Yes / No / I'm not sure), never filled without a Yes (s. 4).

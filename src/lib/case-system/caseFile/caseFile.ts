@@ -46,7 +46,7 @@ import { formatAmount, parseRecordedAmount } from "../format/recordedAmount";
 import { formatForCourt, isRealIsoDate, timeBesideDay } from "../dates";
 import { QUESTION_BANK } from "../intake/questionBank";
 import { chatMayAsk, dayOfSlot, readFullDay, slotStatus } from "./factStatus";
-import { partyName, partyNames, readParties, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation, type PartiesHeld } from "../parties/parties";
+import { partyName, partyNames, readParties, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation, type PartiesHeld, type ReadPerson } from "../parties/parties";
 import { partiesFromOldShapes } from "./oldParties";
 import { fitsFactType } from "./factTypes";
 import { sideOfParts, sideWordOf, suggestionFromAi, type Side, type SideSource, type SideSuggestion } from "./side";
@@ -158,6 +158,9 @@ export type CaseFile = Record<SlotFact, Slot> & {
   /** The story's dated events the AI reading gave, each kept only after caseFile/storyEvents.ts checkedEvents (C4): offered
    *  once on page 2 ("What happened, in order"); the ones the person confirms are saved to the case's events list. */
   readEvents?: { date: string; label: string; quote: string; claimBasis?: true }[];
+  /** The witnesses, experts and contact people the checked reading read from the story (T4 round, item 1b; readingStated.ts
+   *  checkedPeople): held for the one confirmation on page 2, never in the parties record until the person confirms. */
+  readPeople?: ReadPerson[];
   /** The person's changes to those events and the ones they removed on page 2 (builder.storyEventsChanged and
    *  builder.storyEventsSetAside), read here once so every page reads the list as they left it (storyEvents.ts eventsAsLeft;
    *  countedFrom.ts: the event a deadline is counted from, owner 16 Dec 2026). Not fact values. */

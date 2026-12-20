@@ -105,7 +105,7 @@ check("5. a guest's case (no reading): nothing is suggested", suggested(nameHeld
 {
   check("7. Hamilton, London and \"London, ON\" are Ontario cities; Gatineau and Paris are not", isOntarioCity("Hamilton") && isOntarioCity("London") && isOntarioCity("London, ON") && !isOntarioCity("Gatineau") && !isOntarioCity("Paris") && !isOntarioCity(""));
   const record = { version: 1 as const, list: [], declined: [] };
-  const read = (city: string, quote: string) => storyPartyOffers("", record as never, { value: "Jordan Pell", quote: NAMED }, { readAddress: { city: { value: city, quote } } });
+  const read = (city: string, quote: string) => storyPartyOffers("", record as never, { value: "Jordan Pell", quote: NAMED }, { readDetails: { other: { city: { value: city, quote } } } });
   const gatineau = read("Gatineau", "He lives at 12 Rue Main in Gatineau.");
   check("7. a city outside Ontario: no province is offered", !gatineau.some((offer) => offer.detail === "province"), show(gatineau));
   const hamilton = read("Hamilton", LIVES);
