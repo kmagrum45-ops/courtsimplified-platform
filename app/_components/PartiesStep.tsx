@@ -27,6 +27,7 @@ import { afterPointer } from "./afterPointer";
 import { useIntakeRecovery } from "./IntakeRecovery";
 import { writeAnswer, writeParties } from "./caseWrite";
 import { UseSuggestion } from "./UseSuggestion";
+import CasePeople from "./CasePeople";
 import { answeredInIntake, caseFileOf, heldOtherName, knownSideOf } from "../../src/lib/case-system/caseFile/caseFile";
 import { partyLabelsOf } from "../../src/lib/case-system/parties/partyLabels";
 import SideNeeded, { startQuestionHref } from "./SideNeeded";
@@ -34,7 +35,7 @@ import { locationOf } from "../../src/lib/case-system/intakeStory";
 import {
   accountEmailToOffer, ACCOUNT_OFFER_KEY, detailStatus, detailsToAsk, partyName, partyOfOffer, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation,
   nameBoxesOfOffer, withOfferAccepted, withOfferDeclined, withOfferUnsure,
-  type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer,
+  type CasePerson, type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer,
   isCompanyName,
 } from "../../src/lib/case-system/parties/parties";
 import { FROM_YOUR_ACCOUNT, OFFER_CHOICES } from "../../src/lib/case-system/copy/suggestionCopy";
@@ -65,11 +66,12 @@ const newId = () => `p-${Math.random().toString(36).slice(2, 10)}`;
 const heldAnswers = (value: unknown): Record<string, string> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, string>) : {});
 
 /** The record to edit: the saved one, or what an older case holds (the person always first). */
-function startingRecord(list: readonly Party[], declined: readonly string[], placeholderId?: string): PartiesRecord {
+function startingRecord(list: readonly Party[], declined: readonly string[], placeholderId?: string, people: readonly CasePerson[] = []): PartiesRecord {
   const parties = list.map((party) => ({ ...party, details: { ...party.details }, unsure: [...party.unsure] }));
   if (!parties.some((party) => party.you)) parties.unshift({ id: "you", you: true, side: "yours", details: {}, unsure: [] });
   if (!parties.some((party) => party.side === "other")) parties.push({ id: placeholderId ?? newId(), side: "other", details: {}, unsure: [] });
-  return { version: 1, list: parties, declined: [...declined] };
+  // The witnesses, experts and contact people are carried, so a party saved here never drops them (BIG TEST 1, item 6).
+  return { version: 1, list: parties, declined: [...declined], ...(people.length ? { people: people.map((person) => ({ ...person, details: { ...person.details } })) } : {}) };
 }
 
 // A whole name is split into a first and last name on read (parties.ts withNameParts), shown filled in with Change, never
@@ -138,12 +140,12 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   const asPerson = (party: Party): Party => (familyCourt && !party.kind ? { ...party, kind: "person" } : party);
   // The person's own city and province from the home page (C9): shown as held in their entry, never asked again here.
   const givenOf = (sections: Record<string, unknown> | undefined) => ({ location: locationOf((sections ?? {}) as never), answered: answeredInIntake(sections) });
-  const recordOf = (list: readonly Party[], declined: readonly string[], placeholderId?: string): PartiesRecord => { const held = startingRecord(list, declined, placeholderId); return { ...held, list: held.list.map(asPerson) }; };
+  const recordOf = (list: readonly Party[], declined: readonly string[], placeholderId?: string, people: readonly CasePerson[] = []): PartiesRecord => { const held = startingRecord(list, declined, placeholderId, people); return { ...held, list: held.list.map(asPerson) }; };
   // The person's own name typed in the Family form (C9): held in their own entry, never asked again here.
   const familyYourName = (sections: Record<string, unknown> | undefined) => { const name = (sections?.family as Record<string, unknown> | undefined)?.yourName; return typeof name === "string" ? name : null; };
   const withHeld = (held: PartiesRecord, sections: Record<string, unknown> | undefined, otherName: string): PartiesRecord => ({ ...held, list: withNameParts(withHeldYourName(withHeldOtherName(withStartLocation(held.list, givenOf(sections)), otherName), familyYourName(sections))) });
   const placeholderId = placeholder.current;
-  const record = withHeld(recordOf(file.parties.list, savedDeclined, placeholderId), view?.checkpoint.sections as Record<string, unknown> | undefined, heldOtherName(file));
+  const record = withHeld(recordOf(file.parties.list, savedDeclined, placeholderId, file.parties.people), view?.checkpoint.sections as Record<string, unknown> | undefined, heldOtherName(file));
   // Every change is made to the record as it is NOW, never to the copy this screen was drawn with: a box saved when the
   // focus left it and the button that took the focus each change the record, and the second built on the old copy undid
   // the first (Chrome milestone test of #550, row 12: the first click after typing "did nothing"; full local run of
@@ -153,7 +155,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
     if (!checkpoint) return record;
     const saved = (checkpoint.sections as Record<string, Record<string, unknown>> | undefined)?.caseFile?.parties as { declined?: string[] } | undefined;
     const now = caseFileOf(checkpoint, recovery.getSavedMaster() ?? undefined);
-    return withHeld(recordOf(now.parties.list, Array.isArray(saved?.declined) ? saved!.declined : [], placeholderId), checkpoint.sections as Record<string, unknown> | undefined, heldOtherName(now));
+    return withHeld(recordOf(now.parties.list, Array.isArray(saved?.declined) ? saved!.declined : [], placeholderId, now.parties.people), checkpoint.sections as Record<string, unknown> | undefined, heldOtherName(now));
   };
   // The court's own words for each side (Family's applicant and respondent; row 42) only once the side is KNOWN. While it is
   // not, "Party" and "Other party", with the prompt to answer the start question (round 11, row 109): never "Plaintiff 1 (you)".
@@ -390,6 +392,8 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
         <button type="button" data-testid="parties-add-other" className="rounded-xl border border-[#2f7d67] px-4 py-2 text-sm font-semibold text-[#2f7d67]" onClick={() => save((current) => ({ ...current, list: [...current.list, { id: newId(), side: "other", details: {}, unsure: [] }] }))}>{labels.addOther}</button>
         <button type="button" data-testid="parties-add-yours" className="rounded-xl border border-[#d8e6df] px-4 py-2 text-sm font-semibold text-[#16302b]" onClick={() => save((current) => ({ ...current, list: [...current.list, { id: newId(), side: "yours", details: {}, unsure: [] }] }))}>{labels.addYours}</button>
       </div>
+      {/* Witnesses, experts and contact people (BIG TEST 1, item 6): the same record, saved by the same save. */}
+      <CasePeople people={record.people ?? []} save={save} />
       {error ? <p role="alert" className="text-sm text-[#8a4b12]">{error}</p> : null}
     </section>
   );

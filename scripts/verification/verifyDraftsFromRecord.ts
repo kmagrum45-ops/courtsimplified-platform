@@ -278,6 +278,19 @@ check("15. the witness list (Form 13A): the parties, then the form's two lists, 
   assert.deepEqual(draft.sections.map((section) => section.heading), ["Parties", "Your proposed witnesses", "Other persons with knowledge of the matter in dispute"]);
   assert.ok(/Circle K Convenience Stores Ltd\./.test(part(draft, /Parties/)), part(draft, /Parties/));
   for (const list of [/Your proposed witnesses/, /Other persons/]) assert.ok(/^Not entered yet\. For each person/.test(part(draft, list)), part(draft, list));
+  // The witnesses and experts the person added on the Parties step are listed (BIG TEST 1, item 6; T3's values); a contact
+  // person at a company is not a witness and is not listed; one with no name yet is not listed.
+  const people = [
+    { id: "w1", role: "witness" as const, details: { fullName: "TEST Martin Okafor", street: "50 TEST Maple Crescent", city: "Ottawa", province: "Ontario", postalCode: "K2C 3J7", phone: "613-555-0177" } },
+    { id: "e1", role: "expert" as const, details: { fullName: "TEST Alan Ferreira", organisation: "TEST Ridgeback Contracting Ltd.", title: "General Contractor", street: "915 TEST Bank Street", city: "Ottawa", province: "Ontario", postalCode: "K1S 3W4", phone: "613-555-0123" } },
+    { id: "c1", role: "contact" as const, details: { fullName: "Derek Holloway", title: "President" } },
+    { id: "w2", role: "witness" as const, details: {} },
+  ];
+  const listed = part(witnessListDraftOfRecord(beingSued({ parties: { recorded: true, list: PARTIES.list, people } }), withDocs), /Your proposed witnesses/);
+  assert.equal(listed, [
+    "TEST Martin Okafor\nAddress: 50 TEST Maple Crescent, Ottawa, Ontario K2C 3J7\nPhone: 613-555-0177",
+    "TEST Alan Ferreira (General Contractor, TEST Ridgeback Contracting Ltd.)\nAddress: 915 TEST Bank Street, Ottawa, Ontario K1S 3W4\nPhone: 613-555-0123",
+  ].join("\n\n"));
 });
 check("16. the Defendant's Claim (Form 10A): whom it is against, the reasons and amount as the person answered, never the defence's words", () => {
   const answered = ownClaimDraftOfRecord(beingSued({ defendantsClaim: slot("Yes"), answers: { "sc-own-claim-for": "The concrete Test Concrete Ltd. supplied cracked in September 2026.", "sc-own-claim-amount": "2000", "sc-own-claim-against": ownClaimChoice("someone-else"), [`${OWN_CLAIM_PARTY_ID}kind`]: "company", [`${OWN_CLAIM_PARTY_ID}companyName`]: "Test Concrete Ltd." } }), withDocs);
