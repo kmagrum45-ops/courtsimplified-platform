@@ -1504,6 +1504,7 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
     run.cannot(`T${run.journey.id}-drafts`, "Drafts: what each is made of", "(A2) the drafts are made from the record", why);
     run.cannot(`T${run.journey.id}-drafts`, "Drafts offered: none", "(A3) the drafts for the person's side and step", why);
     if (run.journey.id === "T1" || run.journey.id === "T2") run.cannot(`T${run.journey.id}-drafts`, "Drafts: the court office and claim number parts", "(A4) the Form 7A draft has its court office part, the Form 10A draft its claim number", why);
+    run.cannot(`T${run.journey.id}-drafts`, "Drafts: the affidavit outline's statements", "(A2) the affidavit outline states each dated exhibit and runs no headline into its words", why);
     return;
   }
   // Chronology and the affidavit outline wait for the case's timeline (disabled until it loads): every kind is waited for,
@@ -1517,6 +1518,10 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
   // (A4, owner's round of 18 Dec 2026) The Form 7A draft's court office part and the Form 10A draft's claim number part.
   const formParts: string[] = [];
   const formsSeen = new Set<string>();
+  // (A2, owner's round of 18 Dec 2026) The affidavit outline: each dated exhibit it refers to is in "What happened", and no
+  // statement runs a log entry's headline into its words (T2: "Received from TEST Grace Whitfield by email Grace emailed…").
+  const affidavit: string[] = [];
+  let affidavitOpened = false;
   for (const { title, words, disabled } of titles) {
     if (disabled) { problems.push(`${title}: its start button stayed disabled`); continue; }
     if (!(await list())) { problems.push(`${title}: the drafts page did not come back`); continue; }
@@ -1537,6 +1542,17 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
       if (!title.includes(form)) continue;
       formsSeen.add(form);
       if (!parts.find((part) => part.heading === heading)?.text.trim()) formParts.push(`${title}: no "${heading}" part, or an empty one`);
+    }
+    if (/^Affidavit outline$/i.test(title)) {
+      affidavitOpened = true;
+      const happened = parts.find((part) => /What happened/i.test(part.heading))?.text ?? "";
+      const referred = parts.find((part) => /Documents you refer to/i.test(part.heading))?.text ?? "";
+      for (const line of referred.split("\n").filter((each) => /\b(?:19|20)\d{2}\b/.test(each))) {
+        const exhibit = line.match(/Exhibit \d+[A-Z]?\b/)?.[0];
+        if (exhibit && !happened.includes(exhibit)) affidavit.push(`"${exhibit}" (dated) is not in What happened`);
+      }
+      const runTogether = happened.match(/\bby (?:email|text message|phone call|letter|mail|courier)\s+[A-Z][^\n]{0,40}/i)?.[0];
+      if (runTogether) affidavit.push(`a headline runs into its words: "${runTogether}"`);
     }
     if (/^Chronology$/i.test(title) && storyEventDayOf(run.journey.id)) {
       // (C4) The story's events confirmed on page 2 are in the Chronology, on their day in the court's words (no weekday).
@@ -1588,6 +1604,8 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
     if (!formsSeen.has(wanted)) formParts.push(`no ${wanted} draft was opened (offered: ${offered.join(", ")})`);
     run.add(shown.step, "Drafts: the court office and claim number parts", "(A4) the Form 7A draft has its court office part, the Form 10A draft its claim number", formParts);
   }
+  if (!affidavitOpened) affidavit.push(`the affidavit outline was not opened (offered: ${offered.join(", ")})`);
+  run.add(shown.step, "Drafts: the affidavit outline's statements", "(A2) the affidavit outline states each dated exhibit and runs no headline into its words", affidavit);
 }
 
 /** The stated facts a page may not ask again once the story has given them (the Parties offer of the other party is how the name is taken, so it is not one). */
