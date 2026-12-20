@@ -17,7 +17,7 @@
  * useKeepConfirmed, was deleted with round 0.3's leftovers, 10 Dec 2026). A save that fails says what failed. Layout only:
  * what to show comes from the record.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFlowRecord } from "./useFlowRecord";
 import StoryEvents, { useStoryEvents } from "./StoryEvents";
 import { WorkingNote } from "../../_components/Working";
@@ -26,15 +26,20 @@ import DocumentGivesMore from "../../_components/DocumentGivesMore";
 import { factLabel } from "../../../src/lib/case-system/copy/factLabels";
 import FilledForm7A from "../../_components/FilledForm7A";
 import FilledForm from "../../_components/FilledForm";
-import OtherPartySuggestion, { OtherPartyAddressLine, useOtherPartyAddressSuggestion, useOtherPartySuggestion } from "../../_components/OtherPartySuggestion";
+import { OtherPartyAddressLine, usePartiesSave, usePartiesToConfirm, WaitingChange } from "../../_components/OtherPartySuggestion";
+import { withAllConfirmed, withOfferDeclined, withStartChoice, type PartyOffer } from "../../../src/lib/case-system/parties/parties";
+import { readPersonKey } from "../../../src/lib/case-system/parties/otherPartySuggestion";
+import { partyLabelsOf } from "../../../src/lib/case-system/parties/partyLabels";
+import { placeShown } from "../../../src/lib/case-system/caseFile/factTypes";
+import { addressLine } from "../../../src/lib/case-system/forms/formContext";
 import { holdOpenEdit, saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
 import { useIntakeConfirmed } from "../../_components/IntakeRecovery";
 import { writeAnswer } from "../../_components/caseWrite";
-import { askedQuestionsOf, type CaseFile, type StoryPending } from "../../../src/lib/case-system/caseFile/caseFile";
+import { askedQuestionsOf, knownSideOf, type CaseFile, type StoryPending } from "../../../src/lib/case-system/caseFile/caseFile";
 import { formatForPerson } from "../../../src/lib/case-system/dates";
 import { twoReadingsOf } from "../../../src/lib/case-system/caseFile/readingStated";
 import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
-import { ownPartyLines } from "../../../src/lib/case-system/caseFile/storyLines";
+import { otherPartyContactLines, ownPartyLines, type HeldExtraLine } from "../../../src/lib/case-system/caseFile/storyLines";
 import { dateSlotOf } from "../../../src/lib/case-system/caseFile/dateSlots";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
 import { formContextOfFile } from "../../../src/lib/case-system/forms/formContext";
@@ -42,12 +47,13 @@ import { FORM_9A } from "../../../src/lib/case-system/forms/maps/form9A";
 import { FORM_10A } from "../../../src/lib/case-system/forms/maps/form10A";
 import { evidenceForRecord, flowFormsOfStep, ownClaimOf } from "../../../src/lib/case-system/results/scResults";
 import { storyFitOf } from "../../../src/lib/case-system/results/storyFit";
-import { reviewLines, type ReviewLine } from "../../../src/lib/case-system/flow/reviewLines";
+import { reviewGroupOf, reviewLines, type ReviewLine } from "../../../src/lib/case-system/flow/reviewLines";
 import { togetherBySentence } from "../../../src/lib/case-system/flow/oncePerScreen";
 import { extraAnswerId, type STATED_EXTRAS } from "../../../src/lib/case-system/flow/storyStated";
 import { pageOneHref, questionOfFormFact, OTHER_PARTY_QUESTION } from "../../../src/lib/case-system/flow/pageAddress";
 import {
   BACK_TO_PAGE_ONE, EVIDENCE_GENERAL, FORM_SUMMARY, EVIDENCE_HEADING, LABELS_TOGETHER, NOT_KNOWN_YET, REVIEW_CHANGE, REVIEW_CHANGE_SAVE,
+  CASE_PEOPLE, OWN_DETAIL_LABELS, PARTY_DETAIL_LABELS, START_CONFLICT_ASK, TOGETHER_GROUPS, type TogetherGroup,
   STORY_CONFIRM_ASK, STORY_CONFIRM_YES, STORY_CONFIRMED, STORY_EVENTS_COPY, TOGETHER_HEADINGS, TOGETHER_INTRO, TOGETHER_NOT_CONFIRMED, TWO_READINGS_CHOOSE,
 } from "../../../src/lib/case-system/copy/flowCopy";
 import { storyNotesForPage } from "../../../src/lib/case-system/flow/storyNotes";
@@ -56,6 +62,12 @@ import { storyNotesForPage } from "../../../src/lib/case-system/flow/storyNotes"
 const fromStartAnswers = (slot: { source?: { kind: string; question?: string } } | undefined): boolean => slot?.source?.kind === "answer" && String(slot.source.question ?? "").startsWith("situation:");
 
 const objectOf = (value: unknown): Record<string, string> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, string>) : {});
+
+const newId = () => `p-${Math.random().toString(36).slice(2, 10)}`;
+const isNameOffer = (offer: PartyOffer) => offer.detail === "fullName" || offer.detail === "companyName" || offer.detail === "firstName";
+const ADDRESS_ORDER: readonly string[] = ["street", "city", "province", "postalCode"];
+/** A person's line: their name, organisation and title, address, phone and email, as held or read. */
+const personWords = (details: Partial<Record<string, string>>) => [details.fullName, details.organisation, details.title, addressLine({ details }), details.phone, details.email].map((part) => (part ?? "").trim()).filter(Boolean).join(", ");
 
 /** The page 1 question id whose held answer a review line shows: the slot's source (`review:<id>`), or the answer's own id. */
 function heldAnswerIdOf(record: CaseFile | null | undefined, line: ReviewLine | undefined): string | null {
@@ -146,18 +158,31 @@ export function WhatWeHave({ courtPath }: { courtPath?: string } = {}) {
   const [error, setError] = useState("");
   const confirmedOnce = useIntakeConfirmed();
   const at = { caseId: recovery?.getCaseId() ?? null, flowId: recovery?.flowId ?? null };
-  // The story's name while none is confirmed (site owner, 8 Dec 2026, decision 2): the same suggestion as the case page and the Forms page.
-  const suggested = useOtherPartySuggestion(record);
-  // And their address the story gives, once the name is held (owner, 14 Dec 2026, item 2: T1's address was offered on page
-  // 1 only, and this page never showed it).
-  const addressSuggested = useOtherPartyAddressSuggestion(record);
+  // What page 2's one "Yes, this is right" confirms for the parties (site owner's live test of 20 Dec 2026, T4, items 2 and 3):
+  // the story's details for the person and the other side, the people it names, and where the story and the start disagree.
+  // Page 1 no longer offers them one line at a time (PartiesStep confirmOnPageTwo).
+  const toConfirm = usePartiesToConfirm(record);
+  const { save: saveParties, error: partiesError } = usePartiesSave();
+  const otherNow = record ? otherPartyOf(record) : null;
+  const otherOffers = toConfirm.offers.filter((offer) => offer.party === "other:1");
+  const otherNameOffer = otherNow && !otherNow.held && !otherNow.settled ? otherOffers.find(isNameOffer) : undefined;
+  const otherAddress = otherOffers.filter((offer) => ADDRESS_ORDER.includes(offer.detail)).sort((a, b) => ADDRESS_ORDER.indexOf(a.detail) - ADDRESS_ORDER.indexOf(b.detail));
+  // Another other party the story names ("Your story also names"), by name: shown with Remove, added by the same Yes.
+  const moreOthers = toConfirm.offers.filter((offer) => offer.party !== "you" && offer.party !== "other:1" && isNameOffer(offer));
+  const conflictFacts = new Set(toConfirm.conflicts.map((conflict) => `you:${conflict.detail}`));
+  // The person's own lines from the record the offers are read against (it holds the start's city before any party is saved).
+  const ownLines = record ? ownPartyLines({ ...record, parties: { ...record.parties, list: toConfirm.record.list } }, { nameAlways: true, waiting: toConfirm.offers }).filter((line) => !conflictFacts.has(line.fact)) : [];
+  const contactLines = record ? otherPartyContactLines(record, toConfirm.offers) : [];
+  // Exactly what the page shows is what Yes accepts: never a detail no line shows (a representative, a second name).
+  const shownOffers = [...ownLines, ...contactLines].flatMap((line) => (line.waits ? [line.waits] : [])).concat(otherNameOffer ? [otherNameOffer] : [], otherAddress, moreOthers);
+  const partiesWait = shownOffers.length > 0 || toConfirm.people.length > 0;
   const lines = reviewLines(record).filter((line) => !(line.kind === "extra" && line.fact === "claimAgainst"));
   // The claim against the person is listed below its own way (claimsOf); held from the story, it waits for the same "Yes".
   const againstPending = record?.storyPendingAnswers?.[extraAnswerId("claimAgainst")];
   // A day with two readings waits for the person's choice, never for "Yes" (site owner, 11 Dec 2026, story 15).
   // The story's dated events (C4): an event not yet in the case's events list waits for the same "Yes".
   const storyEvents = useStoryEvents(courtPath);
-  const waiting = lines.some((line) => line.pending && !line.pending.otherReading) || Boolean(againstPending && claimsOf(record).against) || Boolean(storyEvents?.unsaved.length);
+  const waiting = lines.some((line) => line.pending && !line.pending.otherReading) || Boolean(againstPending && claimsOf(record).against) || Boolean(storyEvents?.unsaved.length) || partiesWait;
   const [storyConfirmedNow, setStoryConfirmedNow] = useState(false);
   // The one "Yes, this is right": every fact read from the story becomes the person's answer (the marks cleared; the values
   // already held stay as they are), and the story's events, as the person left them, are saved to the case's events list.
@@ -167,10 +192,38 @@ export function WhatWeHave({ courtPath }: { courtPath?: string } = {}) {
     if (!recovery || !saveOpenEditsBeforeConfirm(setError)) return;
     const held = objectOf(recovery.read("builder", "storyHeld")) as unknown as Record<string, { otherReading?: unknown }>;
     writeAnswer(recovery, "builder", "storyHeld", Object.fromEntries(Object.entries(held).filter(([, mark]) => typeof mark?.otherReading === "string")));
+    // The parties' details and people the story gives, with the Parties step's own Yes on each (parties.ts withAllConfirmed).
+    if (partiesWait && !(await saveParties((current) => withAllConfirmed(current, shownOffers, toConfirm.people, newId)))) return;
     if (!storyEvents || (await storyEvents.save())) setStoryConfirmedNow(true);
   };
   // This page's story notes: each sentence of the story quoted once, in the order the lines are shown (flow/storyNotes.ts).
   const notes = storyNotesForPage();
+  // One review line (or lines that share a sentence), with its Change in place.
+  const reviewLineView = (group: ReviewLine[]) => { const line = group[0]; return (
+    <div key={line.fact} data-testid="flow-review-line" data-fact={group.map((each) => each.fact).join(" ")} data-claim={group.some((each) => each.fact === "amount") ? "own" : undefined} className="rounded-xl border border-[#e3ede8] p-3">
+      <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{group.map((each) => (each.kind === "slot" ? factLabel(each.fact, record) : each.label)).join(LABELS_TOGETHER)}</dt>
+      <dd className="text-[#16302b]"><span {...(line.kind === "slot" && line.fact === "side" ? { "data-fact": "side" } : line.kind === "slot" && dateSlotOf(line.fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(line.fact) } : {})}>{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</span>{(() => {
+        const mark = group.find((each) => each.pending)?.pending;
+        const heldId = heldAnswerIdOf(record, group.find((each) => each.pending));
+        if (mark?.otherReading && heldId && record) return (
+          <>
+            <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(mark, line.kind === "slot" && line.notAnswered ? "" : line.words)}</span>
+            <TwoReadings answerId={heldId} mark={mark} />
+          </>
+        );
+        // A confirmed fact says nothing about the story (D1, round of 15 Dec 2026: "After confirmation no line says 'story says'").
+        return mark ? <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(mark, line.kind === "slot" && line.notAnswered ? "" : line.words)}</span> : null;
+      })()}</dd>
+      {/* A fact the start answers gave (the day the papers were served: "situation:received") is changed with the start
+          questions on page 1, as the case page changes it there (CaseFilePanel situationHref), never in a second box here. */}
+      {line.kind === "slot" && record && fromStartAnswers(record[line.fact]) ? <a data-testid={`flow-review-change-${line.fact}`} href={pageOneHref(at)} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</a>
+        : line.kind === "slot" ? <ChangeAnswer fact={line.fact} court="small-claims" current={line.notKnown ? "" : line.value} adding={line.notAnswered} />
+        : line.kind === "answer" ? <WordsChange answerId={line.fact} label={line.label} current={line.notKnown ? "" : line.words} testId={line.fact} />
+        : <WordsChange answerId={extraAnswerId(line.fact as (typeof STATED_EXTRAS)[number])} label={line.label} current={line.words} testId={line.fact} />}
+      {/* (D3) A notice's more precise day and time for the conference held ("1:30 p.m." for the story's "1:30"). */}
+      {record && group.some((each) => each.kind === "slot" && each.fact === "conferenceDate") && typeof record.conferenceDate.value === "string" ? <DocumentGivesMore held={record.conferenceDate.value} /> : null}
+    </div>
+  ); };
   return (
     <section data-testid="together-have" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
       <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.have}</h3>
@@ -180,79 +233,116 @@ export function WhatWeHave({ courtPath }: { courtPath?: string } = {}) {
           {TOGETHER_NOT_CONFIRMED} <a href={pageOneHref(at)} className="font-semibold underline">{BACK_TO_PAGE_ONE}</a>
         </p>
       ) : null}
-      <dl className="mt-3 space-y-3" data-testid="flow-review">
-        {/* The other party, from the parties record by name (3 Dec 2026, review cause B1: page 2 never named them). Changed
-            where it is asked, the Parties step on page 1. */}
+      {/* One confirmation, grouped (site owner's live test of 20 Dec 2026, T4, item 3), in the owner's order; a group with
+          nothing to show is left out. Each group's lines are built in the page's order, so each sentence is quoted once. */}
+      <div className="mt-3 space-y-5" data-testid="flow-review">
         {record ? (() => {
           const other = otherPartyOf(record);
-          // The other party's suggestion quotes its own sentence ("From your story: …"): the notes below never quote it again.
-          if (!other.held && suggested) notes.seen(suggested.quote);
-          // Their address: the one the case holds, else the story's as a suggestion, quoted once on the page (rule (f)), on its
-          // own line under the name (owner, 15 Dec 2026: one fact per line; OtherPartyAddressLine, the case page's line too).
-          const addressQuote = addressSuggested.length ? notes.quote(addressSuggested[0].quote) : "";
           const partiesHref = pageOneHref(at, questionOfFormFact("parties", "otherParty"));
           // The other party's name and address are changed in their own entry: Change lands there (owner, round of 18 Dec, E2).
           const otherPartyHref = pageOneHref(at, OTHER_PARTY_QUESTION);
-          return (
-            <>
-              {/* The person's own name and address first, as the Parties step holds them (round of 15 Dec 2026, E5: "shows both
-                  parties' names and addresses"), from the one function the case page reads too (storyLines.ts ownPartyLines). */}
-              {ownPartyLines(record, { nameAlways: true }).map((line) => (
-                <div key={line.fact} data-testid="flow-review-line" data-fact={line.fact} className="rounded-xl border border-[#e3ede8] p-3">
-                  <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{line.label}</dt>
-                  <dd className="text-[#16302b]">{line.value || NOT_KNOWN_YET}</dd>
-                  <a data-testid={`flow-review-change-${line.fact.replace(":", "-")}`} href={partiesHref} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</a>
-                </div>
-              ))}
-              <div data-testid="flow-review-line" data-fact="otherParty" className="rounded-xl border border-[#e3ede8] p-3">
-                <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{other.label}</dt>
-                {/* The name alone is marked (data-party-name): the element the cross-page check reads (owner, 15 Dec 2026). */}
-                <dd className="text-[#16302b]">{other.held ? <span data-fact="otherParty" data-party-name="">{other.words}</span> : suggested ? <OtherPartySuggestion offer={suggested} /> : other.described || NOT_KNOWN_YET}</dd>
-                <a data-testid="flow-review-change-otherParty" href={otherPartyHref} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</a>
-              </div>
-              <OtherPartyAddressLine file={record} address={addressSuggested} quote={addressQuote} layout="review" change={{ href: otherPartyHref, testId: "flow-review-change-their-address" }} />
-            </>
+          // The note beside a value the story gives, not yet the person's: the story's words not quoted yet on this page, or
+          // where a value that is not the story's came from ("You answered …").
+          const waitNote = (offer: PartyOffer, shown: string) => (
+            <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {!offer.from || offer.from === "story" ? notes.pending({ quote: offer.quote }, shown) : offer.quote}</span>
           );
-        })() : null}
-        {togetherBySentence(lines, (line) => ("notKnown" in line && line.notKnown ? `not-known:${line.fact}` : line.words)).map((group) => { const line = group[0]; return (
-          <div key={line.fact} data-testid="flow-review-line" data-fact={group.map((each) => each.fact).join(" ")} data-claim={group.some((each) => each.fact === "amount") ? "own" : undefined} className="rounded-xl border border-[#e3ede8] p-3">
-            <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{group.map((each) => (each.kind === "slot" ? factLabel(each.fact, record) : each.label)).join(LABELS_TOGETHER)}</dt>
-            <dd className="text-[#16302b]"><span {...(line.kind === "slot" && line.fact === "side" ? { "data-fact": "side" } : line.kind === "slot" && dateSlotOf(line.fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(line.fact) } : {})}>{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</span>{(() => {
-              const mark = group.find((each) => each.pending)?.pending;
-              const heldId = heldAnswerIdOf(record, group.find((each) => each.pending));
-              if (mark?.otherReading && heldId && record) return (
-                <>
-                  <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(mark, line.kind === "slot" && line.notAnswered ? "" : line.words)}</span>
-                  <TwoReadings answerId={heldId} mark={mark} />
-                </>
+          const partyLine = (line: HeldExtraLine, href: string) => (
+            <div key={line.fact} data-testid="flow-review-line" data-fact={line.fact} {...(line.waits ? { "data-waits": "" } : {})} className="rounded-xl border border-[#e3ede8] p-3">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{line.label}</dt>
+              <dd className="text-[#16302b]">{line.value || NOT_KNOWN_YET}{line.waits ? waitNote(line.waits, line.value) : null}</dd>
+              {line.waits ? <WaitingChange offers={[line.waits]} labels={[line.label]} testId={line.fact.replace(":", "-")} />
+                : <a data-testid={`flow-review-change-${line.fact.replace(":", "-")}`} href={href} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</a>}
+            </div>
+          );
+          const removeButton = (testId: string, onRemove: () => void) => (
+            <button type="button" data-testid={testId} onClick={onRemove} className="text-sm font-semibold text-[#8a4b12] underline">{CASE_PEOPLE.remove}</button>
+          );
+          const you = [
+            ...toConfirm.conflicts.map((conflict) => {
+              const story = placeShown(conflict.story.value);
+              return (
+                <div key={`conflict-${conflict.detail}`} data-testid="flow-review-line" data-fact={`you:${conflict.detail}`} data-conflict="" className="rounded-xl border border-[#f0c88a] bg-[#fffaf2] p-3">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{OWN_DETAIL_LABELS[conflict.detail]}</dt>
+                  <dd className="text-[#16302b]">
+                    <span data-testid="start-conflict-ask">{START_CONFLICT_ASK(story, conflict.start)}</span>
+                    <span className="mt-2 flex flex-wrap gap-2">
+                      {([["story", story], ["start", conflict.start]] as const).map(([choice, words]) => (
+                        <button key={choice} type="button" data-testid="start-conflict-choice" data-choice={choice} onClick={() => void saveParties((current) => withStartChoice(current, conflict, choice))}
+                          className="rounded-full border border-[#2f7d67] px-3 py-1 text-sm font-semibold text-[#2f7d67] hover:bg-[#eef7f3]">{words}</button>
+                      ))}
+                    </span>
+                  </dd>
+                </div>
               );
-              // A confirmed fact says nothing about the story (D1, round of 15 Dec 2026: "After confirmation no line says 'story says'").
-              return mark ? <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(mark, line.kind === "slot" && line.notAnswered ? "" : line.words)}</span> : null;
-            })()}</dd>
-            {/* A fact the start answers gave (the day the papers were served: "situation:received") is changed with the start
-                questions on page 1, as the case page changes it there (CaseFilePanel situationHref), never in a second box here. */}
-            {line.kind === "slot" && record && fromStartAnswers(record[line.fact]) ? <a data-testid={`flow-review-change-${line.fact}`} href={pageOneHref(at)} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</a>
-              : line.kind === "slot" ? <ChangeAnswer fact={line.fact} court="small-claims" current={line.notKnown ? "" : line.value} adding={line.notAnswered} />
-              : line.kind === "answer" ? <WordsChange answerId={line.fact} label={line.label} current={line.notKnown ? "" : line.words} testId={line.fact} />
-              : <WordsChange answerId={extraAnswerId(line.fact as (typeof STATED_EXTRAS)[number])} label={line.label} current={line.words} testId={line.fact} />}
-            {/* (D3) A notice's more precise day and time for the conference held ("1:30 p.m." for the story's "1:30"). */}
-            {record && group.some((each) => each.kind === "slot" && each.fact === "conferenceDate") && typeof record.conferenceDate.value === "string" ? <DocumentGivesMore held={record.conferenceDate.value} /> : null}
-          </div>
-        ); })}
-        {record ? (() => {
+            }),
+            ...ownLines.map((line) => partyLine(line, partiesHref)),
+          ];
+          const theirs = [
+            <div key="otherParty" data-testid="flow-review-line" data-fact="otherParty" {...(otherNameOffer ? { "data-waits": "" } : {})} className="rounded-xl border border-[#e3ede8] p-3">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{other.label}</dt>
+              {/* The name alone is marked (data-party-name): the element the cross-page check reads (owner, 15 Dec 2026). */}
+              <dd className="text-[#16302b]">{other.held ? <span data-fact="otherParty" data-party-name="">{other.words}</span>
+                : otherNameOffer ? <><span data-fact="otherParty" data-party-name="" data-suggested="yes">{otherNameOffer.value}</span>{waitNote(otherNameOffer, otherNameOffer.value)}</>
+                : other.described || NOT_KNOWN_YET}</dd>
+              {otherNameOffer ? <WaitingChange offers={[otherNameOffer]} labels={[other.label]} testId="otherParty" />
+                : <a data-testid="flow-review-change-otherParty" href={otherPartyHref} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</a>}
+            </div>,
+            // Their address on its own line under the name (owner, 15 Dec 2026: one fact per line; the case page's line too).
+            <OtherPartyAddressLine key="address" file={record} address={otherAddress} quote="" layout="review" change={{ href: otherPartyHref, testId: "flow-review-change-their-address" }}
+              waits={otherAddress.length ? <>{waitNote(otherAddress[0], otherAddress.map((offer) => offer.value).join(", "))}<WaitingChange offers={otherAddress} labels={otherAddress.map((offer) => PARTY_DETAIL_LABELS[offer.detail])} testId="their-address" /></> : undefined} />,
+            ...contactLines.map((line) => partyLine(line, otherPartyHref)),
+            ...moreOthers.map((offer) => (
+              <div key={offer.key} data-testid="flow-review-line" data-fact="otherParty:more" data-waits="" className="rounded-xl border border-[#e3ede8] p-3">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{partyLabelsOf(courtPath ?? record.area, knownSideOf(record)).anotherOther}</dt>
+                <dd className="text-[#16302b]">{offer.value}{waitNote(offer, offer.value)}</dd>
+                {removeButton("flow-review-remove-party", () => void saveParties((current) => withOfferDeclined(current, offer)))}
+              </div>
+            )),
+          ];
+          const people = [
+            ...(record.parties.people ?? []).map((person) => (
+              <div key={person.id} data-testid="flow-review-line" data-fact={`person:${person.role}`} className="rounded-xl border border-[#e3ede8] p-3">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{CASE_PEOPLE.role[person.role]}</dt>
+                <dd className="text-[#16302b]">{personWords(person.details)}</dd>
+                <a data-testid="flow-review-change-person" href={partiesHref} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</a>
+              </div>
+            )),
+            ...toConfirm.people.map((person) => (
+              <div key={readPersonKey(person)} data-testid="flow-review-line" data-fact={`person:${person.role}`} data-waits="" className="rounded-xl border border-[#e3ede8] p-3">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{CASE_PEOPLE.role[person.role]}</dt>
+                <dd className="text-[#16302b]">{personWords(person.details)}{person.did ? <span className="block text-sm text-[#4d675f]">{person.did}</span> : null}{waitNote({ key: readPersonKey(person), party: "person", detail: "fullName", value: person.details.fullName ?? "", quote: person.quote }, personWords(person.details))}</dd>
+                {removeButton("flow-review-remove-person", () => void saveParties((current) => ({ ...current, declined: [...new Set([...current.declined, readPersonKey(person)])] })))}
+              </div>
+            )),
+          ];
+          // Every other line in its group (flow/reviewLines.ts reviewGroupOf); lines that share a sentence stay together.
+          const reviewGroups = togetherBySentence(lines, (line) => ("notKnown" in line && line.notKnown ? `not-known:${line.fact}` : line.words));
+          const reviewIn = (id: TogetherGroup) => reviewGroups.filter((group) => (reviewGroupOf(group[0]) ?? "happened") === id).map(reviewLineView);
+          const happened = reviewIn("happened");
+          // The story's dated events right after what happened, each quoting only what this page has not quoted yet (C4).
+          const events = storyEvents ? <StoryEvents state={storyEvents} notes={storyEvents.events.map((event) => (storyEvents.isSaved(event) ? "" : notes.pending({ quote: event.quote }, event.label)))} /> : null;
+          const money = reviewIn("money");
           const against = claimsOf(record).against;
           // After the amount line, so the amount stays the first: the claim against the person, beside their own amount (caseFile/amounts.ts): both are held and both are shown.
-          return against ? (
-            <div data-testid="flow-review-line" data-fact="amount" data-claim="against" className="rounded-xl border border-[#e3ede8] p-3">
+          if (against) money.push(
+            <div key="claimAgainst" data-testid="flow-review-line" data-fact="amount" data-claim="against" className="rounded-xl border border-[#e3ede8] p-3">
               <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{AMOUNT_AGAINST_LABEL}</dt>
               <dd className="text-[#16302b]">{against.value}{againstPending ? <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(againstPending, against.value)}</span> : against.confirmed ? null : <span className="text-[#4d675f]"> {notes.offered(against.quote, against.value)}</span>}</dd>
               {against.confirmed || againstPending ? <WordsChange answerId={extraAnswerId("claimAgainst")} label={AMOUNT_AGAINST_LABEL} current={against.value} testId="claimAgainst" /> : null}
-            </div>
-          ) : null;
+            </div>,
+          );
+          const court = reviewIn("court");
+          const evidence = reviewIn("evidence");
+          const bodies: Record<TogetherGroup, ReactNode[]> = { you, other: theirs, people, happened, money, court, evidence };
+          return TOGETHER_GROUPS.map(({ id, heading }) => (bodies[id].length || (id === "happened" && events) ? (
+            <section key={id} data-testid="together-group" data-group={id} className="space-y-3">
+              <h4 className="text-sm font-bold uppercase tracking-wide text-[#10231f]">{heading}</h4>
+              {bodies[id].length ? <dl className="space-y-3">{bodies[id]}</dl> : null}
+              {id === "happened" ? events : null}
+            </section>
+          ) : null));
         })() : null}
-      </dl>
-      {/* After every line above, in the page's order: each event's note quotes only what this page has not quoted yet. */}
-      {storyEvents ? <StoryEvents state={storyEvents} notes={storyEvents.events.map((event) => (storyEvents.isSaved(event) ? "" : notes.pending({ quote: event.quote }, event.label)))} /> : null}
+      </div>
       {waiting ? (
         <div data-testid="story-confirm" className="mt-3 rounded-xl border border-[#f0c88a] bg-[#fffaf2] p-3">
           <p className="text-sm text-[#7a4b12]">{STORY_CONFIRM_ASK}</p>
@@ -262,6 +352,7 @@ export function WhatWeHave({ courtPath }: { courtPath?: string } = {}) {
         </div>
       ) : storyConfirmedNow ? <p role="status" data-testid="story-confirmed" className="mt-3 text-sm text-[#2f7d67]">{STORY_CONFIRMED}</p> : null}
       {error ? <p role="alert" data-testid="together-save-error" className="mt-2 text-sm text-red-800">{error}</p> : null}
+      {partiesError ? <p role="alert" data-testid="together-parties-save-error" className="mt-2 text-sm text-red-800">{partiesError}</p> : null}
     </section>
   );
 }

@@ -1139,6 +1139,8 @@ jobs:
 
       - name: The facts the AI read are checked by rules (quote in the story, value in the quote)
         run: npm run test:reading-stated
+      - name: One confirmation of what the story gives (page 1 asks only what the story did not answer; page 2 groups it, one Yes)
+        run: npm run test:one-confirmation
       - name: The story's dated events are checked against the story, saved as the table allows, and quoted once on page 2 (C4)
         run: npm run test:story-events
       - name: When it happened is never later than the act the claim is based on (the earlier claim event wins; owner, 16 Dec)

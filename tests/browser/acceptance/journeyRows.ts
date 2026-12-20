@@ -58,8 +58,14 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: "Page 1: questions", rule: "(E1) Change on your province opens its box with the cursor in it", doesNotApply: onlyFor(["T1", "T2"], "the owner's E1 finding is on T1 and T2, whose province is held from the home page") },
   { screen: "A press on the page", rule: "(press) every press goes through" },
   { screen: "A wait on the page", rule: "(wait) every wait ends in what it waited for" },
-  { screen: "Page 1: questions", rule: "(y1) other party offered", doesNotApply: { to: "stories whose answer key names no other party, and the stop-and-review route", why: "there is no name to offer, or the route answers only what Show me my case waits for", when: (story) => !story.facts?.otherParty || STOP_ROUTE(story) } },
-  { screen: "Page 1: questions", rule: "(y1) other party accepted", doesNotApply: { to: "stories whose answer key names no other party, and the stop-and-review route", why: "there is no name to accept", when: (story) => !story.facts?.otherParty || STOP_ROUTE(story) } },
+  // (y1) on page 2 since the one confirmation (site owner's live test of 20 Dec 2026, T4, items 2 and 3): page 1 offers no story
+  // value; page 2 shows the story's other side waiting on its line, and the one "Yes, this is right" confirms it.
+  { screen: "Page 1: questions", rule: "(2) page 1 offers no value the story gives, one line at a time" },
+  { screen: "Page 1: questions", rule: "(T4-2) page 1 asks no party detail the story gives", doesNotApply: onlyFor(["T4"], "the owner's item 2 is read on T4, whose story gives every detail of both parties") },
+  { screen: PAGE_TWO, rule: "(T4-3) one confirmation, grouped, with one Yes", doesNotApply: onlyFor(["T4"], "the owner's item 3 is read on T4, whose story gives both parties, a witness and an expert") },
+  { screen: PAGE_TWO, rule: "(T4-3) the story and the start disagree on the city, and the person chooses", doesNotApply: onlyFor(["T4"], "T4's city box says \"ottawa\" and its story \"Barrie\", on purpose") },
+  { screen: PAGE_TWO, rule: "(y1) other party offered", doesNotApply: { to: "stories whose answer key names no other party, and the stop-and-review route", why: "there is no name to offer, or the route answers only what Show me my case waits for", when: (story) => !story.facts?.otherParty || STOP_ROUTE(story) } },
+  { screen: PAGE_TWO, rule: "(y1) other party accepted", doesNotApply: { to: "stories whose answer key names no other party, and the stop-and-review route", why: "there is no name to accept", when: (story) => !story.facts?.otherParty || STOP_ROUTE(story) } },
   { screen: "Page 1: Here is what we understood", rule: "(e8) the card stays until Continue", doesNotApply: TWO_PAGES },
   { screen: "Page 1: Here is what we understood", rule: "(E1) one Continue: the card's, not the story form's beside it", doesNotApply: TWO_PAGES },
   { screen: "Page 1", rule: "reached", doesNotApply: TWO_PAGES },

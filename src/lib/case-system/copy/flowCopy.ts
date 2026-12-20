@@ -174,7 +174,8 @@ export const PARTY_DETAIL_LABELS = {
  */
 export const CASE_PEOPLE = {
   heading: "Witnesses and other people",
-  intro: "People who are not parties but can help with your case. Add each one yourself: nobody is added for you from your story.",
+  // The people the story names are confirmed on page 2 with everything else (T4 round of 20 Dec 2026, item 3; our own words).
+  intro: "People who are not parties but can help with your case. The people your story names are on “Your case, together” to confirm. Add anyone else here.",
   role: { witness: "Witness", expert: "Expert", contact: "Contact person at a company" },
   roleHint: {
     witness: "Someone who saw or heard what happened.",
@@ -386,6 +387,22 @@ export const SAVE_FAILED = (what: string) => `Your case could not be saved: ${wh
 /** Page 2's sections. */
 export const TOGETHER_HEADINGS = { have: "What we have", next: "Your next step", forms: "Your forms" } as const;
 export const TOGETHER_INTRO = "Everything your case holds now. Change any line here; it saves at once.";
+/**
+ * Page 2's groups, in the site owner's order and words (live test of 20 Dec 2026, T4, item 3): one confirmation, grouped, with
+ * one "Yes, this is right" (flow/reviewLines.ts reviewGroupOf places every line).
+ */
+export const TOGETHER_GROUPS = [
+  { id: "you", heading: "You" },
+  { id: "other", heading: "The other side" },
+  { id: "people", heading: "Witnesses and others" },
+  { id: "happened", heading: "What happened" },
+  { id: "money", heading: "Money" },
+  { id: "court", heading: "Court" },
+  { id: "evidence", heading: "Your evidence" },
+] as const;
+export type TogetherGroup = (typeof TOGETHER_GROUPS)[number]["id"];
+/** The story and the start disagree on where the person is: the site owner's words (live test of 20 Dec 2026, T4, item 3). */
+export const START_CONFLICT_ASK = (story: string, start: string) => `Your story says ${story}. You entered ${start} at the start. Which is right?`;
 /**
  * Page 2's "What happened, in order" (round of 15 Dec 2026, C4): the story's dated events the checked reading kept
  * (caseFile/storyEvents.ts), each with Change and Remove, saved to the case's events list by "Yes, this is right" with

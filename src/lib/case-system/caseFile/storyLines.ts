@@ -27,7 +27,7 @@ import { COURT_OFFICE_QUESTION, heldSmallClaimsOffice } from "./courtCity";
 import { otherPartyOf } from "./otherParty";
 import { heldOwnClaimPartyDetails, heldOwnClaimPartyName, ownClaimAgainstOf } from "../parties/ownClaimParty";
 import { addressLine } from "../forms/formContext";
-import { partyName } from "../parties/parties";
+import { partyName, type PartyDetail, type PartyOffer } from "../parties/parties";
 
 export type StoryLine = { fact: "otherParty" | "marriedWhere" | "amountAgainst" | "amount" | "safety" | "injury" | "property" | "complaint" | "witness" | "lostPay" | "costs" | "evidence" | "lastPayment" | "acknowledged" | "otherSideSays"; label: string; value: string; quote: string };
 
@@ -118,7 +118,7 @@ export function caseFileKindWords(file: CaseFile): string {
  * the sentence shows once (rule (f); 2 Dec 2026: with a words fact held as its story sentence, the evidence and what was tried
  * to settle it both held "I emailed them three times asking them to finish or refund me.").
  */
-export type HeldExtraLine = { fact: string; label: string; value: string; joinedTo?: SlotFact; /** The story sentence beside it (extraSourceOf). */ source?: string; /** Read from the story, not yet the person's (caseFile.ts storyPending). */ pending?: StoryPending };
+export type HeldExtraLine = { fact: string; label: string; value: string; joinedTo?: SlotFact; /** The story sentence beside it (extraSourceOf). */ source?: string; /** Read from the story, not yet the person's (caseFile.ts storyPending). */ pending?: StoryPending; /** A party detail the story gives, not yet the person's: the offer page 2's one "Yes, this is right" accepts (T4, item 3). */ waits?: PartyOffer };
 export function heldExtraLines(file: CaseFile): HeldExtraLine[] {
   // The words slots an extra line may join, in this order (the first that holds the same sentence).
   const joinable = (["agreementTerms", "evidence", "wants"] as const).flatMap((slot) => {
@@ -152,14 +152,26 @@ function officeAddressLines(file: CaseFile): HeldExtraLine[] {
   return address ? [{ fact: "court-office:address", label: CASE_FILE_DETAIL_LABELS.officeAddress, value: address }] : [];
 }
 
-/** The other party's phone and email, each held one on its own line, when the case holds one other party (their address is its own line already). */
-function otherPartyContactLines(file: CaseFile): HeldExtraLine[] {
+/**
+ * The other party's business or other name, phone and email, each on its own line (their address is its own line already),
+ * when the case holds one other party. `waiting`: the story's offers for the first other party not yet confirmed (page 2,
+ * T4 round of 20 Dec 2026, item 3), each shown on the line of its detail while the case holds none, the name too unconfirmed.
+ */
+export function otherPartyContactLines(file: CaseFile, waiting: readonly PartyOffer[] = []): HeldExtraLine[] {
   const other = otherPartyOf(file);
-  if (!other.held || other.list.length !== 1) return [];
-  const { phone, email } = other.list[0].details;
+  const held = other.held && other.list.length === 1 ? other.list[0].details : other.held ? null : {};
+  if (!held) return [];
+  const theirs = waiting.filter((offer) => offer.party === "other:1");
+  const line = (detail: "alsoKnownAs" | "phone" | "email", fact: string, label: string): HeldExtraLine[] => {
+    const value = held[detail]?.trim();
+    if (value) return [{ fact, label, value }];
+    const offer = theirs.find((item) => item.detail === detail);
+    return offer ? [{ fact, label, value: offer.value, waits: offer }] : [];
+  };
   return [
-    ...(phone?.trim() ? [{ fact: "otherParty:phone", label: CASE_FILE_DETAIL_LABELS.otherPartyPhone, value: phone.trim() }] : []),
-    ...(email?.trim() ? [{ fact: "otherParty:email", label: CASE_FILE_DETAIL_LABELS.otherPartyEmail, value: email.trim() }] : []),
+    ...line("alsoKnownAs", "otherParty:alsoKnownAs", ALSO_KNOWN_AS_LABEL.other),
+    ...line("phone", "otherParty:phone", CASE_FILE_DETAIL_LABELS.otherPartyPhone),
+    ...line("email", "otherParty:email", CASE_FILE_DETAIL_LABELS.otherPartyEmail),
   ];
 }
 
@@ -185,20 +197,27 @@ function ownClaimPartyLines(file: CaseFile): HeldExtraLine[] {
  * The one place they are built:
  * the case page (heldExtraLines) and page 2 (CaseTogether.tsx; round of 15 Dec 2026, E5: "shows both parties' names and
  * addresses (the person's own were missing in T1)"). `nameAlways`: the name line even when none is held, with `value` ""
- * (page 2 names both parties, saying "Not known yet" for the person's own).
+ * (page 2 names both parties, saying "Not known yet" for the person's own). `waiting`: the story's offers for the person not
+ * yet confirmed (page 2, T4 round of 20 Dec 2026, item 3), each on the line of its detail while the case holds none, marked
+ * `waits`: the story's name, never "Your name: Not known yet" when the story gives it.
  */
-export function ownPartyLines(file: CaseFile, { nameAlways = false }: { nameAlways?: boolean } = {}): HeldExtraLine[] {
+export function ownPartyLines(file: CaseFile, { nameAlways = false, waiting = [] }: { nameAlways?: boolean; waiting?: readonly PartyOffer[] } = {}): HeldExtraLine[] {
   const you = file.parties.list.find((party) => party.you);
+  const mine = waiting.filter((offer) => offer.party === "you");
   const ownName = you ? partyName(you) : "";
-  const named: HeldExtraLine[] = ownName || nameAlways ? [{ fact: "you:name", label: OWN_NAME_LABEL, value: ownName }] : [];
+  const nameOffer = ownName ? undefined : mine.find((offer) => offer.detail === "fullName" || offer.detail === "companyName" || offer.detail === "firstName");
+  const named: HeldExtraLine[] = ownName || nameOffer || nameAlways ? [{ fact: "you:name", label: OWN_NAME_LABEL, value: ownName || nameOffer?.value || "", ...(nameOffer ? { waits: nameOffer } : {}) }] : [];
+  // A detail held, else the story's offer for it, waiting for page 2's one Yes.
+  const heldOrWaiting = (detail: PartyDetail, fact: string, label: string): HeldExtraLine[] => {
+    const value = you?.details[detail]?.trim();
+    if (value) return [{ fact, label, value }];
+    const offer = mine.find((item) => item.detail === detail);
+    return offer ? [{ fact, label, value: offer.value, waits: offer }] : [];
+  };
   // The business name or other name they use, right under their name (owner's round of 18 Dec 2026, E3: T2's "Ruiz
   // Landscaping" was held on the Parties step and shown on no page). The Parties step's own label for it.
-  const business = you?.details.alsoKnownAs?.trim();
-  const alsoKnown: HeldExtraLine[] = business ? [{ fact: "you:alsoKnownAs", label: ALSO_KNOWN_AS_LABEL.you, value: business }] : [];
-  const own = (Object.keys(OWN_DETAIL_LABELS) as (keyof typeof OWN_DETAIL_LABELS)[]).flatMap((detail): HeldExtraLine[] => {
-    const value = you?.details[detail]?.trim();
-    return value ? [{ fact: `you:${detail}`, label: OWN_DETAIL_LABELS[detail], value }] : [];
-  });
+  const alsoKnown = heldOrWaiting("alsoKnownAs", "you:alsoKnownAs", ALSO_KNOWN_AS_LABEL.you);
+  const own = (Object.keys(OWN_DETAIL_LABELS) as (keyof typeof OWN_DETAIL_LABELS)[]).flatMap((detail) => heldOrWaiting(detail, `you:${detail}`, OWN_DETAIL_LABELS[detail]));
   return [...named, ...alsoKnown, ...own];
 }
 

@@ -482,6 +482,7 @@
     "test:understood-stable": "node --import tsx scripts/verification/verifyUnderstoodStable.ts",
     "test:no-control-characters": "node --import tsx scripts/verification/verifyNoControlCharacters.ts",
     "test:reading-stated": "node --import tsx scripts/verification/verifyReadingStated.ts",
+    "test:one-confirmation": "node --import tsx scripts/verification/verifyOneConfirmation.ts",
     "test:story-events": "node --import tsx scripts/verification/verifyStoryEvents.ts",
     "test:phone-viewport": "node --import tsx scripts/verification/verifyPhoneViewport.ts",
     "test:communications-recorded": "node --import tsx scripts/verification/verifyCommunicationsRecorded.ts",

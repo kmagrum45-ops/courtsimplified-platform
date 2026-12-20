@@ -130,15 +130,14 @@ const OPENS_WITH_YES_NO = /^\s*(yes|no)\s*[.,!;:—-]\s*\S/i;
 export const PLAIN_YES_NO = /^\s*(yes|no)\s*[.!]?\s*$/i;
 
 /** Ontario's largest cities and parts of them, and every Ontario courthouse's city: the one list of Ontario places. */
-const ONTARIO_CITIES = new Set(
-  [
-    "Toronto", "Ottawa", "Mississauga", "Brampton", "Hamilton", "London", "Markham", "Vaughan", "Kitchener", "Windsor",
-    "Richmond Hill", "Oakville", "Burlington", "Oshawa", "Barrie", "St. Catharines", "Cambridge", "Kingston", "Guelph",
-    "Waterloo", "Whitby", "Ajax", "Pickering", "Milton", "Niagara Falls", "Thunder Bay", "Sudbury", "Peterborough", "Belleville",
-    "Kanata", "Nepean", "Orleans", "Scarborough", "Etobicoke", "North York",
-    ...(ocj as { courthouses: { city: string }[] }).courthouses.map((house) => house.city),
-  ].map((place) => place.toLowerCase()),
-);
+const ONTARIO_CITY_LIST = [
+  "Toronto", "Ottawa", "Mississauga", "Brampton", "Hamilton", "London", "Markham", "Vaughan", "Kitchener", "Windsor",
+  "Richmond Hill", "Oakville", "Burlington", "Oshawa", "Barrie", "St. Catharines", "Cambridge", "Kingston", "Guelph",
+  "Waterloo", "Whitby", "Ajax", "Pickering", "Milton", "Niagara Falls", "Thunder Bay", "Sudbury", "Peterborough", "Belleville",
+  "Kanata", "Nepean", "Orleans", "Scarborough", "Etobicoke", "North York",
+  ...(ocj as { courthouses: { city: string }[] }).courthouses.map((house) => house.city),
+];
+const ONTARIO_CITIES = new Set(ONTARIO_CITY_LIST.map((place) => place.toLowerCase()));
 /**
  * Whether a city is an Ontario city on the site's list ("Hamilton", "London"; "Hamilton, ON" too): the province the story
  * does not write is offered as Ontario (parties.ts storyPartyOffers; round of 15 Dec 2026, E6), never filled without a Yes.
@@ -146,6 +145,22 @@ const ONTARIO_CITIES = new Set(
 export function isOntarioCity(value: string): boolean {
   const city = value.trim().replace(/[.]+$/, "").replace(/\s*,?\s+(?:on|ont\.?|ontario)$/i, "").trim().toLowerCase();
   return Boolean(city) && ONTARIO_CITIES.has(city);
+}
+
+/** Each Ontario place above as the list writes it ("St. Catharines"), by its lower-case words. */
+const ONTARIO_CITY_SHOWN = new Map(ONTARIO_CITY_LIST.map((place) => [place.toLowerCase(), place] as const));
+/**
+ * A place the person typed, shown in proper case (site owner's live test of 20 Dec 2026, T4, item 3: the city box's
+ * "ottawa" was shown as typed): an Ontario place on the list as the list writes it ("ottawa" → "Ottawa", "st. catharines" →
+ * "St. Catharines"); any other place typed all in lower or all in upper case with each word's first letter a capital
+ * ("smiths falls" → "Smiths Falls"); a place typed with its own capitals as typed ("McKellar"). Never changes what is saved.
+ */
+export function placeShown(value: string): string {
+  const typed = value.trim().replace(/\s+/g, " ");
+  const listed = ONTARIO_CITY_SHOWN.get(typed.toLowerCase());
+  if (listed) return listed;
+  if (typed !== typed.toLowerCase() && typed !== typed.toUpperCase()) return typed;
+  return typed.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, before: string, letter: string) => before + letter.toUpperCase());
 }
 
 /** Places a name is never: Canada's provinces and territories and largest cities, and every Ontario place above. */

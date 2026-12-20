@@ -26,7 +26,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Locator, type Page, type Request, type TestInfo } from "@playwright/test";
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
-import { CASE_FILE_DETAIL_LABELS, COURT_OFFICE_TO_FILE, FORMS_STEPS, PARTY_KIND_WORDS, TERM_GLOSSARY_LINK } from "../../../src/lib/case-system/copy/flowCopy";
+import { CASE_FILE_DETAIL_LABELS, COURT_OFFICE_TO_FILE, FORMS_STEPS, PARTY_KIND_WORDS, START_CONFLICT_ASK, TERM_GLOSSARY_LINK, TOGETHER_GROUPS } from "../../../src/lib/case-system/copy/flowCopy";
 import { smallClaimsOfficeOf } from "../../../src/lib/case-system/caseFile/courtCity";
 import { ACK_EVEN_IF_REFUSED, SEXUAL_MISCONDUCT_AND_ASSAULT_SENTENCES } from "../../../src/lib/case-system/stage-map/limitationSentences";
 import termExplanations from "../../../src/lib/content-library/glossary/termExplanations.generated.json";
@@ -464,13 +464,6 @@ async function fillOwnDetails(page: Page, run: Run) {
 }
 
 /**
- * The other side's name, as a person does it (3 Dec 2026, rule (y)): the Parties step offers the name the story gives, and
- * the person presses Yes. Until now the run never did, so no story's other side reached the parties record and page 2
- * could never name them (104 rows of (y) on the run of #644 at 28636cf7). The offer itself is a rule: page 1 must offer the
- * story's other side from the story, never leave it to be typed ("(y1) other party offered"). When it is not offered,
- * the run types the story's words for it, as a person would, so the later pages are still checked.
- */
-/**
  * A press as a person makes it. A control that is not on the page is not pressed (an optional control, as before); a
  * control that is on the page and does not press is reported as a failing row, never passed over (owner, 3 Dec 2026:
  * "make sure all your checks can see what a user can see"; sixteen presses here swallowed every failure).
@@ -580,55 +573,100 @@ async function storyKindShown(page: Page, run: Run) {
   ]);
 }
 
-async function acceptOtherParty(page: Page, run: Run) {
-  const pattern = run.journey.stated.otherParty;
-  if (!pattern) return;
-  const named = new RegExp(pattern, "i");
-  // Each offer is one box (UseSuggestion.tsx data-offer-choices) holding its words ("First name: Rebecca") and its Yes.
-  const offers = page.locator("[data-offer-choices]:has([data-testid=parties-offer-yes])");
-  let offered = false;
-  for (let i = 0; i < (await offers.count().catch(() => 0)); i += 1) {
-    const box = offers.nth(i);
-    if (await box.locator("xpath=ancestor::*[@data-party='you']").count().catch(() => 0)) continue;
-    const words = (await box.locator("[data-testid=parties-offer-yes-what]").innerText().catch(() => "")) || "";
-    if (!named.test(words)) continue;
-    offered = true;
-    // Pressed as a person presses it; a press that does not go through is reported, never passed over (phone run of #644,
-    // story 8: a swallowed failure recorded the name as accepted while the offer stayed on the page).
-    const pressed = await box.locator("[data-testid=parties-offer-yes]").click({ timeout: 15_000 }).then(() => "", (error: Error) => error.message.split("\n")[0].slice(0, 200));
-    await page.waitForTimeout(800);
-    // What the person then sees: the offer gone and the name held on its line.
-    const stillOffered = await offers.filter({ hasText: named }).count().catch(() => 0);
-    // The other side's own box holds every word of the name (a person's name is held as two lines, first and last name).
-    const nameWords = (named.exec(words)?.[0] ?? "").toLowerCase().split(/\s+/).filter(Boolean);
-    const boxes = (await page.locator("[data-testid=parties-party]:not([data-party=you]) [data-testid=parties-detail-held]").allInnerTexts().catch(() => [] as string[])).join(" ").toLowerCase();
-    const held = nameWords.length > 0 && nameWords.every((word) => boxes.includes(word)) ? 1 : 0;
-    const problem = pressed ? `Yes on "${words.trim()}" did not go through: ${pressed}` : stillOffered || !held ? `Yes was pressed on "${words.trim()}" but ${stillOffered ? "the offer is still on the page" : "no line holds the name"}` : "";
-    // Not taken: what the page showed at that moment, kept with the run (the other side's box, and a screenshot).
-    if (problem) {
-      const shown = (await page.locator("[data-testid=parties-party]:not([data-party=you])").first().innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
-      await page.screenshot({ path: run.info.outputPath(`T${run.journey.id}-yes-not-taken.jpg`), fullPage: true, type: "jpeg", quality: 70 }).catch(() => {});
-      run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(y1) other party accepted", [`${problem}; the other side's box then read: "${shown}"`]);
-    } else run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(y1) other party accepted", []);
-    if (!pressed) run.given.push({ what: "The other party", value: named.exec(words)?.[0] ?? pattern, where: "chat-yes", facts: ["otherParty"] });
-    break;
+/**
+ * (2) Page 1 asks only what the story did not answer (site owner's live test of 20 Dec 2026, T4, item 2): no value the story
+ * gives is offered there with Yes / No / I'm not sure, and no "Your story also names". On T4, whose story gives every detail
+ * of both parties, no box asks one of them and "a person or a company?" is not asked.
+ */
+async function pageOneOffersNothing(page: Page, run: Run) {
+  const step = page.getByTestId("parties-step").first();
+  const offered = await step.locator("[data-offer-choices]:has([data-testid=parties-offer-yes])").allInnerTexts().catch(() => [] as string[]);
+  const others = await step.getByTestId("parties-story-others").count().catch(() => 0);
+  run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(2) page 1 offers no value the story gives, one line at a time", [
+    ...offered.map((words) => `page 1 offers "${words.replace(/\s+/g, " ").trim().slice(0, 100)}"`),
+    ...(others ? ['page 1 shows "Your story also names"'] : []),
+  ]);
+  if (run.journey.id !== "T4") return;
+  if (!(await step.isVisible().catch(() => false))) {
+    run.cannot(`T${run.journey.id}-p1`, "Page 1: questions", "(T4-2) page 1 asks no party detail the story gives", "page 1 showed no Parties step");
+    return;
   }
-  run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(y1) other party offered", offered ? [] : [`the story names ${pattern}; page 1 did not offer it from the story`]);
-  if (!offered) run.cannot(`T${run.journey.id}-p1`, "Page 1: questions", "(y1) other party accepted", "page 1 never offered the other party's name, so accepting it cannot be checked");
-  if (offered) return;
-  // Not offered: typed as the story writes it, so page 2 and the case page are still checked (rule (y)).
-  const written = named.exec(run.journey.story)?.[0];
-  const other = page.locator("[data-testid=parties-party]:not([data-party=you])").first();
-  if (!written || !(await other.isVisible().catch(() => false))) return;
-  const company = /\b(?:inc|ltd|corp|limited|contracting|renovations|repair|media|gear|sales|auto)\b/i.test(written) || /^[A-Z]+\b/.test(written);
-  const kind = other.locator(`[data-testid=parties-kind-${company ? "company" : "person"}]`).first();
-  if (await kind.isVisible().catch(() => false)) { await kind.click(); await page.waitForTimeout(600); }
-  const box = other.locator(`input[data-testid="parties-input-${company ? "companyName" : "fullName"}"], input[data-testid="parties-input-firstName"]`).first();
-  if (!(await box.isVisible().catch(() => false))) return;
-  await box.fill(written);
-  await box.press("Tab");
-  await page.waitForTimeout(800);
-  run.given.push({ what: "The other party", value: written, where: "typed", facts: ["otherParty"] });
+  const given = new Set(["firstName", "lastName", "fullName", "companyName", "street", "city", "province", "postalCode", "phone", "email"]);
+  const asked = await step.locator("[data-testid=parties-detail-ask]").evaluateAll((nodes) => nodes.map((node) => `${node.closest("[data-party]")?.getAttribute("data-party") ?? "?"}: ${node.getAttribute("data-detail") ?? "?"}`)).catch(() => [] as string[]);
+  const kindAsked = await step.locator("[data-testid=parties-kind]").evaluateAll((nodes) => nodes.map((node) => node.closest("[data-party]")?.getAttribute("data-party") ?? "?")).catch(() => [] as string[]);
+  run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(T4-2) page 1 asks no party detail the story gives", [
+    ...asked.filter((item) => given.has(item.split(": ")[1])).map((item) => `page 1 asks ${item}`),
+    ...kindAsked.map((party) => `page 1 asks whether ${party === "you" ? "you are" : "the other side is"} a person or a company`),
+  ]);
+}
+
+/** T4's details the story gives, by page 2's group (the site owner's expected values, 20 Dec 2026). */
+const T4_GROUP_VALUES: Record<string, string[]> = {
+  you: ["TEST Marcus Bell", "27 TEST Cedar Lane", "L4N 2K9", "705-555-0134", "marcus.bell@test-mail.example"],
+  other: ["TEST Daniel Kovac", "TEST Kovac Fencing", "112 TEST Bayfield Street", "L4M 3B5", "705-555-0187", "dan@kovacfencing-test.example"],
+  people: ["TEST Ravi Mehta", "TEST Laura Chen"],
+};
+
+/**
+ * Page 2 before its one "Yes, this is right" (site owner's live test of 20 Dec 2026, T4, items 2 and 3). (y1): the story's other
+ * side is on its line, waiting (page 1 no longer offers it). On T4: the groups in the owner's order, every detail in its group,
+ * one Yes and no per-line choice; and the story's "Barrie" against the start's "Ottawa", asked in the owner's words, answered
+ * "Barrie" as a person would.
+ */
+async function pageTwoBeforeYes(page: Page, run: Run, step: string, route: Route) {
+  const pattern = run.journey.stated.otherParty;
+  if (pattern && route !== "stop-and-review") {
+    const named = new RegExp(pattern, "i");
+    const words = (await page.locator('[data-testid="flow-review-line"][data-fact="otherParty"] [data-party-name]').first().innerText({ timeout: 10_000 }).catch(() => "")).trim();
+    run.add(step, PAGE_TWO, "(y1) other party offered", named.test(words) ? [] : [`the story names ${pattern}; page 2's other side reads "${words || "nothing"}"`]);
+  }
+  if (run.journey.id !== "T4") return;
+  const groups = await page.getByTestId("together-group").evaluateAll((nodes) => nodes.map((node) => ({ id: node.getAttribute("data-group") ?? "", heading: (node.querySelector("h4")?.textContent ?? "").trim(), text: (node.textContent ?? "").replace(/\s+/g, " ") }))).catch(() => [] as { id: string; heading: string; text: string }[]);
+  const order = TOGETHER_GROUPS.map((group) => group.id as string);
+  const shown = groups.map((group) => group.id);
+  const problems: string[] = [];
+  if (shown.join(",") !== order.filter((id) => shown.includes(id)).join(",")) problems.push(`the groups are in the order ${shown.join(", ")}`);
+  for (const group of TOGETHER_GROUPS) {
+    const found = groups.find((item) => item.id === group.id);
+    if (found && found.heading.toLowerCase() !== group.heading.toLowerCase()) problems.push(`the ${group.id} group is headed "${found.heading}"`);
+  }
+  for (const [id, values] of Object.entries(T4_GROUP_VALUES)) {
+    const text = groups.find((group) => group.id === id)?.text ?? "";
+    for (const value of values) if (!text.includes(value)) problems.push(`"${value}" is not in ${TOGETHER_GROUPS.find((group) => group.id === id)?.heading ?? id}`);
+  }
+  const nameLine = (await page.locator('[data-testid="flow-review-line"][data-fact="you:name"]').first().innerText().catch(() => "")).replace(/\s+/g, " ");
+  if (/not known yet/i.test(nameLine)) problems.push(`"${nameLine.slice(0, 80)}"`);
+  const yesCount = await page.getByTestId("story-confirm-yes").count();
+  if (yesCount !== 1) problems.push(`${yesCount} "Yes, this is right" buttons`);
+  const perLine = await page.locator('[data-testid=together-have] [data-testid$="-suggestion-yes"], [data-testid=together-have] [data-testid=parties-offer-yes]').count();
+  if (perLine) problems.push(`${perLine} per-line Yes on page 2`);
+  run.add(step, PAGE_TWO, "(T4-3) one confirmation, grouped, with one Yes", problems);
+  const ask = (await page.getByTestId("start-conflict-ask").first().innerText({ timeout: 10_000 }).catch(() => "")).trim();
+  if (!ask) { run.add(step, PAGE_TWO, "(T4-3) the story and the start disagree on the city, and the person chooses", ["page 2 does not ask which city is right"]); return; }
+  const choices = (await page.getByTestId("start-conflict-choice").allInnerTexts().catch(() => [] as string[])).map((words) => words.trim());
+  const wanted = START_CONFLICT_ASK("Barrie", "Ottawa");
+  const asked = [...(ask === wanted ? [] : [`it asks "${ask}", not "${wanted}"`]), ...(choices.join(" / ") === "Barrie / Ottawa" ? [] : [`the choices are ${choices.join(" / ") || "none"}`])];
+  if (!(await press(run, page.locator('[data-testid="start-conflict-choice"][data-choice="story"]').first()))) { run.add(step, PAGE_TWO, "(T4-3) the story and the start disagree on the city, and the person chooses", [...asked, '"Barrie" could not be pressed']); return; }
+  const city = page.locator('[data-testid="flow-review-line"][data-fact="you:city"]:not([data-conflict])').first();
+  const chosen = await expect.poll(async () => (await city.innerText().catch(() => "")).includes("Barrie"), { timeout: 30_000, intervals: [1_000] }).toBe(true).then(() => true, () => false);
+  run.add(step, PAGE_TWO, "(T4-3) the story and the start disagree on the city, and the person chooses", [...asked, ...(chosen ? [] : ['after "Barrie" was pressed, "Your city or town" does not read Barrie'])]);
+}
+
+/**
+ * Page 2's one "Yes, this is right", pressed as a person presses it when it is still shown (C4 presses it first for T1 and
+ * T2), then (y1): the other side's name is held, no longer waiting, and every later page reads it.
+ */
+async function pageTwoYes(page: Page, run: Run, step: string, route: Route) {
+  const yes = page.getByTestId("story-confirm-yes").first();
+  if (await yes.isVisible().catch(() => false)) await press(run, yes);
+  const pattern = run.journey.stated.otherParty;
+  if (!pattern || route === "stop-and-review") return;
+  const named = new RegExp(pattern, "i");
+  const name = page.locator('[data-testid="flow-review-line"][data-fact="otherParty"] [data-party-name]').first();
+  const held = await expect.poll(async () => (await name.getAttribute("data-suggested").catch(() => "yes")) === null && named.test(await name.innerText().catch(() => "")), { timeout: 30_000, intervals: [1_000] }).toBe(true).then(() => true, () => false);
+  const words = (await name.innerText().catch(() => "")).trim();
+  run.add(step, PAGE_TWO, "(y1) other party accepted", held ? [] : [`30 seconds after "Yes, this is right", the other side's line reads "${words || "nothing"}"${(await name.getAttribute("data-suggested").catch(() => null)) ? ", still waiting" : ""}`]);
+  if (held) run.given.push({ what: "The other party", value: named.exec(words)?.[0] ?? pattern, where: "chat-yes", facts: ["otherParty"] });
 }
 
 /**
@@ -697,7 +735,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   // Landscaping"); the (E3) row reads it on page 2, the case page and the Case file. A box that cannot be typed is a failure.
   if (journey.id === "T2") await typeOwnBusinessName(page, run, "TEST Ruiz Landscaping");
   if (journey.id === "T1" || journey.id === "T2") await provinceChangeOpens(page, run);
-  if (route !== "stop-and-review") await acceptOtherParty(page, run);
+  await pageOneOffersNothing(page, run);
   if (journey.id === "T1") await storyKindShown(page, run);
   // A question is open while it has no "Saved" line; one answered stays shown with its answer (it never jumps away).
   const open = () => page.getByTestId("flow-question").evaluateAll((rows) => rows.filter((row) => !row.querySelector("[data-testid^=answer-saved-], [data-testid^=answer-unsure-]")).map((row) => ({ field: row.getAttribute("data-question-id") ?? "", text: (row as HTMLElement).innerText, facts: (row.getAttribute("data-facts") ?? "").split(",").filter(Boolean), control: row.querySelector("[data-testid=court-office-choice]") ? "court-office" : row.querySelector("select") ? "select" : row.querySelector("[data-testid^=own-claim-]") ? "own-claim" : row.querySelector("input[type=text]") ? "date" : "text" }))).catch(() => [] as { field: string; text: string; facts: string[]; control: string }[]);
@@ -1109,7 +1147,9 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
       const deadlineDay = formatForPerson("2026-09-30");
       run.add(together.step, PAGE_TWO, "(E5) the demand's payment deadline is one of the story's events", together.text.split("\n").some((line) => line.trim().startsWith(`${deadlineDay}:`)) ? [] : [`"What happened, in order" lists nothing on ${deadlineDay}`]);
     }
+    await pageTwoBeforeYes(page, run, together.step, route);
     if (storyEventDayOf(id)) run.add(together.step, PAGE_TWO, "(C4) the story's dated events, confirmed by Yes, this is right", await confirmStoryEvents(run, page, storyEventDayOf(id)));
+    await pageTwoYes(page, run, together.step, route);
     const termsTwo = await termExplainedProblems(page);
     run.add(together.step, PAGE_TWO, `(F7) a legal term opens the glossary's own words beside it (${termsTwo.count} on the page)`, termsTwo.problems);
     // (F2, owner 17 and 18 Dec 2026) "What you will need to show", grouped exactly as the one owner groups it for the page's

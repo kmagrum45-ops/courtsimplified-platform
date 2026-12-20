@@ -14,6 +14,7 @@
  * and deletes them, so a stale copy cannot survive to be shown again.
  */
 import type { Checkpoint } from "./intakeCheckpoint";
+import { placeShown } from "./caseFile/factTypes";
 
 export const STORY_SECTION = "story";
 export type CaseLocation = { province: string; city: string };
@@ -40,7 +41,8 @@ export function storyOfMaster(master: unknown): string | null {
 
 export function locationOf(sections: Sections): CaseLocation | null {
   const location = object(sections[STORY_SECTION]?.location);
-  return typeof location.city === "string" ? { province: text(location.province) || "Ontario", city: location.city } : null;
+  // The city in proper case (T4 round of 20 Dec 2026, item 3: "ottawa" was shown as typed); what is saved stays as typed.
+  return typeof location.city === "string" ? { province: text(location.province) || "Ontario", city: placeShown(location.city) } : null;
 }
 
 /** A location counts only once it names a city. */

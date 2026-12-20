@@ -23,7 +23,10 @@ import { kindShownName } from "../caseFile/kindShown";
 import { formatForPerson } from "../dates";
 import { extraAnswerId, STATED_EXTRAS } from "./storyStated";
 import { extraHeld, extraLabelOf, extraSourceOf, flowAnswerLines } from "../caseFile/flowAnswers";
-import { NOT_KNOWN_YET } from "../copy/flowCopy";
+import { NOT_KNOWN_YET, type TogetherGroup } from "../copy/flowCopy";
+import { REVIEW_GROUP_OF_FACT } from "../caseFile/reviewGroups";
+
+export { REVIEW_GROUP_OF_FACT };
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 
 // The day the papers were served on the person (servedDate) is given in the start answers, not asked on the Questions page,
@@ -42,6 +45,13 @@ export type ReviewLine = (
   | { kind: "extra"; fact: (typeof STATED_EXTRAS)[number]; /** Its label on every screen (flowAnswers.ts extraLabelOf: who paid, from the quote). */ label: string; words: string; notKnown?: boolean; /** The story sentence beside it (extraSourceOf). */ source?: string }
   | { kind: "answer"; fact: string; label: string; words: string; notKnown: boolean }
 ) & { pending?: StoryPending };
+
+/** A line's fact: its slot, its extra, or the fact of the question it answers (each side's own question too). */
+export function reviewLineFact(line: ReviewLine): string {
+  if (line.kind !== "answer") return line.fact;
+  return FLOW_QUESTIONS.find((item) => item.question === line.fact || item.bringing === line.fact || item.responding === line.fact)?.fact ?? line.fact;
+}
+export const reviewGroupOf = (line: ReviewLine): Exclude<TogetherGroup, "you" | "other" | "people"> | undefined => REVIEW_GROUP_OF_FACT[reviewLineFact(line)];
 
 export function reviewLines(record: CaseFile | null | undefined): ReviewLine[] {
   if (!record) return [];
