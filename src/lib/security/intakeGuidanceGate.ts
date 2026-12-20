@@ -5,7 +5,7 @@ import { confirmedIntakeRevision, guidanceIsCurrent, guidanceNeedsUpdate, needsS
 import { ANSWERS_CHANGED_TRY_AGAIN, CONFIRM_ON_TOGETHER_FIRST } from "../case-system/copy/flowCopy";
 import { stepFromRecordOnly } from "../case-system/flow/stepFromRecord";
 import { withNameLabelsFor } from "../case-system/privacy/modelNameContext";
-import { bodyNameLabels, mergeNameLabels, savedCaseNameLabels } from "./requestNames";
+import { requestLabels } from "./requestNames";
 import { caseHalted, haltedResponse } from "../case-system/intake/dangerWords";
 
 type Owned = { id: string; court_path: string | null; master_result: unknown };
@@ -69,7 +69,7 @@ export function withConfirmedGuidance<T extends Request>(handler: (request: T) =
     // Names never go to the model: every model call this route makes labels the case's names
     // and puts them back in its reply (privacy/modelNameContext.ts, site owner 2026-10-25).
     const saved = await deps.names(request, user, caseId).catch(() => null);
-    const response = await withNameLabelsFor(mergeNameLabels(saved ? savedCaseNameLabels(saved.master_result) : [], bodyNameLabels(body)), () => handler(request));
+    const response = await withNameLabelsFor(requestLabels(saved ? saved.master_result : null, body), () => handler(request));
     // No late model result may escape after another tab edits or reopens review.
     const latest = await deps.owned(request, user, caseId);
     const latestRevision = latest ? confirmedIntakeRevision(latest.master_result, latest.court_path, caseId) : null;

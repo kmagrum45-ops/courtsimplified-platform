@@ -27,6 +27,9 @@
  *     length, each only in the story (WHOLE_WORDINGS). Before this change 9 of those 18 wordings went to OpenAI on 14
  *     to 17 routes each, signed in (706 leaks). The suite prints every AI route by name with its result: names
  *     labelled, the names it sent unlabelled, or no model call.
+ *  8. A street address, postal code, phone number or email in the story (T4 round of 20 Dec 2026, item 1a;
+ *     CONTACT_WORDINGS), on every route, and each put back exactly in what comes back (requestLabels, then
+ *     withNameLabels / withRealNames, gives the story back unchanged).
  *  7. A first name on its own (site owner's acceptance story 11, 1 Dec 2026): "Rebecca", "my niece Mackenzie", "lent
  *     $2,500 to Ottoline" (SINGLE_WORDINGS). Before this change 4 of those names went to OpenAI on 17 routes each, signed in
  *     (234 leaks with the other wordings counted); the fallback hid only runs of two or more capitalised words.
@@ -150,6 +153,16 @@ const SINGLE_WORDINGS: Wording[] = [
   { story: "I lent $2,500 to Ottoline in March and she has not paid it back.", names: ["Ottoline"] },
   { story: "The tenant upstairs, Bartholomew, flooded my unit twice.", names: ["Bartholomew"] },
   { story: "Last spring Esmeralda took my bike. I asked Esmeralda to return it and she refused.", names: ["Esmeralda"] },
+];
+
+/**
+ * A street address, postal code, phone number or email in the person's own words (T4 round of 20 Dec 2026, item 1a): each
+ * labelled whole by the one assembly (security/requestNames.ts requestLabels). Before it, only a value held in the parties
+ * record was labelled: T4's three phone numbers, two emails, two postal codes and street names went to OpenAI as typed.
+ */
+const CONTACT_WORDINGS: Wording[] = [
+  { story: "My name is TEST Marcus Bell. I live at 27 TEST Cedar Lane, Barrie, Ontario L4N 2K9. My phone is 705-555-0134 and my email is marcus.bell@test-mail.example. I am an individual, not a business, I am over 18, and I don't have a lawyer or anyone representing me.\nI am suing TEST Daniel Kovac, who runs a fencing business under the name TEST Kovac Fencing. It is not a corporation; he runs it himself. His business address is 112 TEST Bayfield Street, Barrie, Ontario L4M 3B5. His phone is 705-555-0187 and his email is dan@kovacfencing-test.example. He is over 18.\nOn April 6, 2026, I signed a written quote with Daniel Kovac to build a 120-foot cedar fence around my backyard at 27 TEST Cedar Lane for $8,400 including HST. The quote says the posts would be set in concrete 4 feet deep. I paid him a $4,200 deposit by e-transfer on April 6, 2026. He finished the fence on May 14, 2026, and I paid the other $4,200 by e-transfer on May 15, 2026. I paid $8,400 in total.\nOn August 3, 2026, a 40-foot section of the fence leaned over and fell into my yard. There was no storm that day. When I looked, the posts were only about 18 inches deep, not 4 feet. I texted Daniel the same day with photos. He replied that it was the weather and not his problem. On August 5, 2026, I paid TEST Barrie Junk Removal $250 to haul away the fallen section. On August 10, 2026, Daniel emailed me saying he would not fix or rebuild anything.\nOn August 20, 2026, TEST Laura Chen of TEST Simcoe Fence & Deck Ltd. inspected the fence. Her written report says all the posts are about 18 inches deep instead of the 4 feet in the quote, and the whole fence has to be taken down and rebuilt. She quoted $6,900 including HST to remove and rebuild it.\nOn September 1, 2026, I sent Daniel a demand letter by registered mail asking him to pay me $7,150 by September 18, 2026. Canada Post shows it was delivered on September 4, 2026. He never replied, and I phoned him on September 21, 2026 with no answer.\nMy neighbour, TEST Ravi Mehta of 29 TEST Cedar Lane, Barrie, Ontario L4N 2K9, phone 705-555-0162, watched the fence being built in May and saw how shallow the posts were.\nI want $7,150: $6,900 to rebuild the fence and $250 for the removal. I also want pre-judgment and post-judgment interest under the Courts of Justice Act starting from August 3, 2026, and my court costs. I have not filed anything in court yet. I want to file at the Small Claims Court in Barrie, because the fence is in Barrie and Daniel's business is in Barrie.", names: ["705-555-0134", "marcus.bell@test-mail.example", "L4N 2K9", "Cedar", "705-555-0187", "dan@kovacfencing-test.example", "L4M 3B5", "Bayfield", "705-555-0162"] },
+  { story: "My landlord kept my $1,500 deposit. You can reach me at (613) 555-0199 or jo.smith@example.com. The unit was 4 Elm Street, Ottawa, ON K1A 0B1.", names: ["555-0199", "jo.smith@example.com", "Elm", "K1A 0B1"] },
 ];
 
 /** Wordings the reader already picked out before this change: still hidden after it. */
@@ -375,7 +388,7 @@ async function callRoute(route: string, handler: Handler, story: string, court: 
   const leakTable: { story: string; guest: Set<string>; signedIn: Set<string> }[] = [];
   /** Per route: the names it sent unlabelled (signed in; a guest reaches no AI). */
   const leakedBy = new Map<string, Set<string>>();
-  for (const wording of process.env.NAMES_DEBUG ? NEW_WORDINGS.slice(0, 1) : [...NEW_WORDINGS, ...WHOLE_WORDINGS, ...SINGLE_WORDINGS, ...BEFORE_WORDINGS]) {
+  for (const wording of process.env.NAMES_DEBUG ? NEW_WORDINGS.slice(0, 1) : [...NEW_WORDINGS, ...WHOLE_WORDINGS, ...SINGLE_WORDINGS, ...CONTACT_WORDINGS, ...BEFORE_WORDINGS]) {
     let reachedThis = 0;
     const row = { story: wording.story, guest: new Set<string>(), signedIn: new Set<string>() };
     leakTable.push(row);
@@ -416,6 +429,17 @@ async function callRoute(route: string, handler: Handler, story: string, court: 
   console.log("\nPer wording: routes that sent a listed name (guest | signed in)");
   for (const row of leakTable) console.log(`  ${row.guest.size} | ${row.signedIn.size}  ${row.story}${row.signedIn.size ? `  -> ${[...row.signedIn].slice(0, 3).join(", ")}${row.signedIn.size > 3 ? ", ..." : ""}` : ""}`);
   check("No name typed in the story appears in any body sent to OpenAI, guest or signed in, on any route", leaks.length === 0, `${leaks.length} leak(s):\n    ${[...new Set(leaks)].slice(0, 60).join("\n    ")}`);
+
+  // (8) Put back exactly: each contact wording, labelled by the one assembly and put back, is the story unchanged.
+  {
+    const { requestLabels } = await import("../../src/lib/security/requestNames");
+    const { withNameLabels, withRealNames } = await import("../../src/lib/case-system/privacy/nameLabels");
+    for (const wording of CONTACT_WORDINGS) {
+      const labels = requestLabels(null, { story: wording.story });
+      const labelled = withNameLabels(wording.story, labels);
+      check(`(8) labelled, nothing listed left as typed, and put back exactly: "${wording.story.slice(0, 60)}..."`, wording.names.every((value) => !labelled.includes(value)) && withRealNames(labelled, labels) === wording.story, labelled.slice(0, 300));
+    }
+  }
 
   // The offer: the one story reader picks the other side's name out, with no guest or signed-in input.
   const { readStoryFacts } = await import("../../src/lib/case-system/caseFile/storyReader");
