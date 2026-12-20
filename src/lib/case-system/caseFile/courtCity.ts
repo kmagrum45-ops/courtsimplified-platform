@@ -4,7 +4,7 @@
  * home page, which is where they live).
  *
  * The court office of a case already started is the office the claim was filed at. It comes from one answer only: the
- * Questions page's "Which Small Claims court office is the claim filed at?" (questionBank.ts sc-court-office, fact
+ * Questions page's "Which court office is the claim filed at?" (questionBank.ts sc-court-office, fact
  * courtLocation), which the story answers when it says where the claim was filed ("I filed a claim ... in Ottawa";
  * flow/storyAnswers.ts holds it), and the person answers otherwise. Never the city where the person lives: the person's own
  * address keeps that city (parties.ts withStartLocation), and the two are never mixed.

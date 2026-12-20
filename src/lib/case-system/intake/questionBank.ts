@@ -899,7 +899,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     id: "sc-court-office",
     courtArea: "small-claims",
     appliesWhen: { field: "claimFiled", op: "equals", value: true },
-    text: "Which Small Claims court office is the claim filed at? It is named at the top of the claim.",
+    text: "Which court office is the claim filed at? It is named at the top of the claim.",
     why: "Your next step is filed at that office, so we show you its address.",
     examples: ["Ottawa", "Kingston Small Claims Court"],
     answerType: "short-text",
