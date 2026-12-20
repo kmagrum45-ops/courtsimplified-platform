@@ -2,7 +2,7 @@
  * THE SOMEONE ELSE FROM THE STORY (round of 10 Dec 2026, Part 3.7; site owner, 11 Dec 2026): the person or company the
  * person being sued's own claim may be against, as the checked AI reading read it from their story (readingStated.ts
  * ownClaimParty; T2: "Stoneline Concrete Ltd."), through the one owner of what the story states
- * (flow/storyStated.ts storyReadOf), as readOtherPartyAddress reads the other side's address.
+ * (flow/storyStated.ts storyReadOf), as readPartyDetails reads the party details.
  *
  * The one reader of that fact. Only offered (app/builder/_flow/OwnClaimPartyBoxes.tsx), "from your story, not yet
  * confirmed", never saved or put in a form box until the person says Yes (check 21): form10A.ts ownClaimPartyOf reads only

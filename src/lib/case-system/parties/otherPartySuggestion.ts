@@ -19,8 +19,9 @@ import { locationOf } from "../intakeStory";
 import { otherPartyOf } from "../caseFile/otherParty";
 import { offeredOtherParty, readingFactsOf } from "../caseFile/storyOffers";
 import { readingOfSections, storyReadOf, withStoryStated } from "../flow/storyStated";
+import { READ_FACT_DETAILS } from "../caseFile/partyReadFacts";
 import { heldOwnClaimPartyName, sameParty } from "./ownClaimParty";
-import { partyOfOffer, storyPartyOffers, type Party, type PartiesRecord, type PartyDetail, type PartyOffer } from "./parties";
+import { partyOfOffer, storyPartyOffers, type GivenElsewhere, type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer, type ReadDetails } from "./parties";
 
 const object = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 const NAME_DETAILS: ReadonlySet<PartyDetail> = new Set<PartyDetail>(["fullName", "companyName", "firstName"]);
@@ -50,22 +51,30 @@ export function namedOtherParty(file: CaseFile, sections: Record<string, unknown
 
 type Read = { value: string; quote: string };
 /**
- * The other party's street and city the story gives (round of 10 Dec 2026, Part 2.1; T1: "he lives at 88 Barton Street
- * East in Hamilton"), as the checked AI reading read them (readingStated.ts otherPartyStreet / otherPartyCity), through
- * the one owner of what the story states. Signed in only, like the name. Offered on the Parties step (storyPartyOffers),
- * never put in a box until the person says Yes.
+ * Every party detail the story gives (T4 round of 20 Dec 2026, item 1b; before it, only the other side's street and city,
+ * round of 10 Dec 2026, Part 2.1: T1's "he lives at 88 Barton Street East in Hamilton"), as the checked AI reading read them
+ * (readingStated.ts PARTY_READ_FACTS, otherPartyStreet, otherPartyCity), through the one owner of what the story states:
+ * the person's own name, kind, address, phone, email and representative, and the other side's address, phone, email,
+ * business name and representative. The other side's name is read by namedOtherParty. A representative read as "none" fills
+ * no box. Signed in only, like the name. Offered on the Parties step (storyPartyOffers), never put in a box until the person
+ * says Yes.
  */
-export function readOtherPartyAddress(file: CaseFile, sections: Record<string, unknown> | undefined, signedIn: boolean): { street?: Read; city?: Read } {
+export function readPartyDetails(file: CaseFile, sections: Record<string, unknown> | undefined, signedIn: boolean): NonNullable<GivenElsewhere["readDetails"]> {
   if (!signedIn) return {};
   const story = storyOfFile(file);
   const read = storyReadOf(withStoryStated(file, { story, reading: readingOfSections(sections, story), signedIn }));
-  const one = (fact: "otherPartyStreet" | "otherPartyCity"): Read | undefined => {
+  const one = (fact: string): Read | undefined => {
     const entry = read[fact];
-    return entry && typeof entry.value === "string" && entry.value.trim() ? { value: entry.value.trim(), quote: entry.quote } : undefined;
+    return entry && typeof entry.value === "string" && entry.value.trim() && !/^none$/i.test(entry.value.trim()) ? { value: entry.value.trim(), quote: entry.quote } : undefined;
   };
-  const street = one("otherPartyStreet");
-  const city = one("otherPartyCity");
-  return { ...(street ? { street } : {}), ...(city ? { city } : {}) };
+  const details = (facts: Partial<Record<string, PartyDetail>>): ReadDetails => Object.fromEntries(Object.entries(facts).flatMap(([fact, detail]) => { const value = one(fact); return value && detail ? [[detail, value]] : []; }));
+  const kindRead = one("yourKind")?.value.toLowerCase();
+  const yourKind: PartyKind | undefined = kindRead === "person" || kindRead === "company" ? kindRead : undefined;
+  const you = details(READ_FACT_DETAILS.you);
+  const name = one("yourName");
+  if (name) you[yourKind === "company" ? "companyName" : name.value.includes(" ") ? "fullName" : "firstName"] = name;
+  const other = details(READ_FACT_DETAILS.other);
+  return { ...(Object.keys(you).length ? { you } : {}), ...(yourKind ? { yourKind } : {}), ...(Object.keys(other).length ? { other } : {}) };
 }
 
 /**
@@ -78,8 +87,8 @@ export function readOtherPartyAddress(file: CaseFile, sections: Record<string, u
  */
 export function storyPartyOffersOf(file: CaseFile, sections: Record<string, unknown> | undefined, signedIn: boolean, court: string | null | undefined = file.area, record: PartiesRecord = partiesRecordOf(file, sections)): PartyOffer[] {
   const named = namedOtherParty(file, sections, signedIn, court);
-  const readAddress = readOtherPartyAddress(file, sections, signedIn);
-  return storyPartyOffers(storyOfFile(file), record, named, { location: locationOf((sections ?? {}) as never), answered: answeredInIntake(sections), readAddress });
+  const readDetails = readPartyDetails(file, sections, signedIn);
+  return storyPartyOffers(storyOfFile(file), record, named, { location: locationOf((sections ?? {}) as never), answered: answeredInIntake(sections), readDetails });
 }
 
 /** The parties record a case holds, to change with one choice: its parties (the person first) and the offers turned down. */

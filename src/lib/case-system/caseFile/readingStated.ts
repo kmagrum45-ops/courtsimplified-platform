@@ -29,6 +29,8 @@ import { sentences, sentenceSpans } from "../sentences";
 import { fitsFactType, isPlaceName } from "./factTypes";
 import type { CaseFile } from "./caseFile";
 import { storyReadOf } from "../flow/storyStated";
+import { PARTY_READ_FACTS, type PartyReadFact } from "./partyReadFacts";
+import { contactValuesIn, PERSON_ROLES, type PersonRole, type ReadPerson } from "../parties/parties";
 import { ESTIMATE_QUESTION } from "./estimateExceeded";
 
 /** The facts the reading reads, by registry id, each with its value type (factTypes.ts) and what it means for the model. */
@@ -112,15 +114,39 @@ export const READ_FACTS = {
   // official receiver or a trustee under the Bankruptcy and Insolvency Act (Canada) (Limitations Act, 2002, s. 13 (9)),
   // shows only then (stage-map/limitationSentences.ts). Read here, never by a story pattern (site owner, 10 Dec 2026).
   bankruptcy: { type: "yes-no", means: "whether the story mentions a bankruptcy, a consumer proposal, an insolvency, an official receiver or a trustee in bankruptcy, of anyone in the case: Yes only when the story's own words say so; No only when the story says there was none" },
+  // EVERY PARTY DETAIL THE STORY GIVES (site owner's live test of 20 Dec 2026, T4, item 1: "READ EVERY PARTY DETAIL THE STORY
+  // GIVES (the AI reading, one owner, storyReadOf)"). On T4 page 1 read the person's name only and asked "a person or a
+  // company?" though the story says "I am an individual"; the other side's postal code, phone, email and business name were
+  // empty. Each is read only when the story writes it, checked by code against the quote (checkedStated: a name word for
+  // word, a postal code exactly, a phone by its digits, an email exactly, and whose it is), and offered on the Parties step
+  // (parties.ts storyPartyOffers). The values reach the model only as labels (item 1a); it copies a label, and the one AI
+  // client puts the real value back before the check reads it.
+  yourName: { type: "name", means: "the person's own name (the person telling the story, who is using the site), only when the story writes it, exactly as written (a label in square brackets such as [you] or [name 1] is a name: copy it exactly); for a business the person runs as a company, its legal name" },
+  yourKind: { type: "choice", means: "whether the person telling the story is \"person\" (an individual) or \"company\" (a corporation or business bringing or defending the case itself), only when the story says so (for example \"I am an individual, not a business\"); the quote shows it" },
+  yourStreet: { type: "words", means: "the person's own street address, only when the story gives it: the number and the street exactly as written, with a unit if given (a label in square brackets such as [street address 1] is a street address: copy it exactly)" },
+  yourCity: { type: "words", means: "the city or town of the person's own address, only when the story says where they live, as written" },
+  yourProvince: { type: "words", means: "the province or territory of the person's own address, only when the story writes it, as written (for example \"Ontario\" or \"ON\")" },
+  yourPostalCode: { type: "words", means: "the postal code of the person's own address, only when the story writes it (a label in square brackets such as [postal code 1] is a postal code: copy it exactly)" },
+  yourPhone: { type: "words", means: "the person's own phone number, only when the story writes it (a label in square brackets such as [phone number 1] is a phone number: copy it exactly)" },
+  yourEmail: { type: "words", means: "the person's own email address, only when the story writes it (a label in square brackets such as [email address 1] is an email address: copy it exactly)" },
+  yourOver18: { type: "yes-no", means: "whether the person telling the story is 18 or over: Yes only when the story says so (\"I am over 18\", \"I am an adult\", an age of 18 or more); No only when it says they are under 18 or gives an age under 18" },
+  yourRepresentative: { type: "words", means: "who represents the person (a lawyer or licensed paralegal), by name as written, only when the story says; \"none\" when the story says they have no lawyer or representative" },
+  otherPartyBusinessName: { type: "name", means: "when the other side is a person who runs a business under another name (\"carrying on business as\", \"operating as\", \"runs a business under the name\"), that business name exactly as written (a label in square brackets is a name: copy it exactly); never the person's own name, and never when the other side is itself a company" },
+  otherPartyProvince: { type: "words", means: "the province or territory of the other side's address, only when the story writes it, as written" },
+  otherPartyPostalCode: { type: "words", means: "the postal code of the other side's address, only when the story writes it (a label in square brackets such as [postal code 1] is a postal code: copy it exactly)" },
+  otherPartyPhone: { type: "words", means: "the other side's phone number, only when the story writes it (a label in square brackets such as [phone number 1] is a phone number: copy it exactly)" },
+  otherPartyEmail: { type: "words", means: "the other side's email address, only when the story writes it (a label in square brackets such as [email address 1] is an email address: copy it exactly)" },
+  otherPartyOver18: { type: "yes-no", means: "whether the other side (a person) is 18 or over: Yes only when the story says so (\"he is over 18\", an adult, an age of 18 or more); No only when it says they are under 18 or gives an age under 18" },
+  otherPartyRepresentative: { type: "words", means: "who represents the other side (a lawyer or licensed paralegal), by name as written, only when the story says; \"none\" when the story says they have no lawyer or representative" },
   // The other side's own estimate or quote in the story (site owner, 20 Dec 2026, BIG TEST 1 item 7): page 1 asks the s. 10
   // estimate question only then (missingFacts.ts). Never another business's estimate (T3's Ridgeback), never a fixed price.
   estimateFromOtherSide: { type: "yes-no", means: "whether the story says the other side (the business or person the case is against) gave the person an estimate or quote of the price before doing the work, or billed more than it quoted: Yes only when the story's own words say so about the other side; never for another business's estimate or quote (for example a second contractor hired to finish or fix the work), and never for a fixed or agreed contract price" },
   // (The facts are the registry's, plus the applicability facts the catalogue's conditions read: catalogueConditions.ts.)
-} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "partyIsMinor" | "bankruptcy" | "estimateFromOtherSide" | "rightCourtLocation" | "otherPartyStreet" | "otherPartyCity" | "ownClaimParty" | "whereHappened", { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
+} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "partyIsMinor" | "bankruptcy" | "estimateFromOtherSide" | "rightCourtLocation" | "otherPartyStreet" | "otherPartyCity" | "ownClaimParty" | "whereHappened" | PartyReadFact, { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
-export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "the day served is its own fact" | "the quote names another moment" | "fact already read" | "not a street address" | "not a place name" | "a court's place" | "the person's own address" | "names no one" | "says the opposite of its line" };
+export type StatedRejection = { fact: string; why: "not a fact the reading reads" | "no words" | "quote not in the story" | "value not in the quote" | "the quote does not show the answer" | "the day served is its own fact" | "the quote names another moment" | "fact already read" | "not a street address" | "not a place name" | "a court's place" | "the person's own address" | "names no one" | "says the opposite of its line" | "the other side's detail" | "not a postal code" | "not a phone number" | "not an email address" | "not a province" };
 
 /** Page 1's question for the newspaper or broadcast fact (its one id: missingFacts.ts FLOW_QUESTIONS, questionBank.ts). */
 export const NEWSPAPER_QUESTION = "sc-defamation-newspaper-or-broadcast";
@@ -207,6 +233,18 @@ const agesIn = (quote: string): number[] =>
 const ADULT_WORD = /\b(?:adult|adults|grown (?:man|woman|men|women))\b/i;
 /** A bankruptcy named: "went bankrupt", "declared bankruptcy", "a consumer proposal", "insolvent", "the official receiver". */
 const BANKRUPTCY_WORD = /\b(?:bankrupt\w*|insolven\w*|consumer proposal|official receiver|trustee in bankruptcy|licensed insolvency trustee)\b/i;
+/** 18 or over, and under 18, as a story says it of someone (T4: "I am over 18", "He is over 18"). */
+const OVER_18 = /\b(?:over|at least)\s+(?:18|eighteen)\b|\b(?:18|eighteen)\s+or\s+(?:over|older)\b|\ban adult\b/i;
+const UNDER_18 = /\b(?:under|younger than|below)\s+(?:18|eighteen)\b|\ba minor\b/i;
+/** Who a sentence is about: the person ("I am", "I'm") or another ("he is", "she's", "they are"). */
+const OWN_SUBJECT = /\b(?:I am|I'm)\b/i;
+const THIRD_SUBJECT = /\b(?:he|she|they)\s+(?:is|are)\b|\b(?:he's|she's|they're)\b/i;
+/** No lawyer or representative, as a story says it: "I don't have a lawyer or anyone representing me". */
+const NO_REPRESENTATIVE = /\b(?:no|don't have|do not have|doesn't have|does not have|without|not have)\b[^.;]{0,40}\b(?:lawyer|paralegal|representative|representing|counsel)\b/i;
+/** The person themselves: an individual, not a business ("I am an individual, not a business"). */
+const OWN_PERSON = /\b(?:individual|not a (?:business|company|corporation))\b/i;
+/** A business the person runs or speaks for ("my company", "we are a ... Inc."). */
+const OWN_COMPANY = /\b(?:my|our)\s+(?:company|business|corporation|firm)\b|\bwe are\b[^.]{0,40}\b(?:inc|ltd|corp|limited|incorporated|corporation)\b/i;
 /** An estimate or quote, or a bill that went over: "quoted me $5,000", "his estimate", "billed me more than". */
 const ESTIMATE_OR_OVER = /\b(?:estimate[sd]?|estimating|quote[sd]?|quoting|quotation)\b|\b(?:bill(?:ed|s)?|invoice[sd]?|charged?)\b[^.]{0,60}\b(?:more than|higher than|over)\b/i;
 /** Another business's estimate ("Another contractor, Ridgeback Contracting, ... estimated"), never the other side's. */
@@ -257,6 +295,16 @@ const YES_NO_SHOWN: Record<string, { yes: (quote: string) => boolean; no: (quote
   bankruptcy: {
     yes: (quote) => BANKRUPTCY_WORD.test(quote) && !BANKRUPTCY_DENIED.test(quote),
     no: (quote) => BANKRUPTCY_DENIED.test(quote),
+  },
+  // 18 or over (T4 round, item 1b): the quote says it of the person ("I am over 18") or of the other side ("He is over 18"),
+  // by its own subject; "No" only when it says under 18 or gives an age under 18.
+  yourOver18: {
+    yes: (quote) => OWN_SUBJECT.test(quote) && OVER_18.test(quote) && !UNDER_18.test(quote),
+    no: (quote) => OWN_SUBJECT.test(quote) && (UNDER_18.test(quote) || agesIn(quote).some((age) => age < 18)),
+  },
+  otherPartyOver18: {
+    yes: (quote) => THIRD_SUBJECT.test(quote) && OVER_18.test(quote) && !UNDER_18.test(quote),
+    no: (quote) => THIRD_SUBJECT.test(quote) && (UNDER_18.test(quote) || agesIn(quote).some((age) => age < 18)),
   },
 };
 
@@ -385,8 +433,10 @@ const withinDays = (one: string, other: string, days: number) => other >= addDay
 export function kindShownBy(value: string, quote: string): boolean {
   const kind = value.trim().toLowerCase();
   const business = /\b(?:inc|ltd|ltée|corp|llc|llp)\b\.?|\b(?:co|limited|corporation|incorporated)\.(?=\s|$)|\b(?:company|business|store|shop|firm|corporation|limited|incorporated)\b/i;
-  if (kind === "person") return /\b(?:she|he|her|him|his|hers|herself|himself)\b/i.test(quote) && !/\b(?:inc|ltd|corp|llc|llp)\b\.?|\b(?:limited|corporation|incorporated)\b/i.test(quote);
-  if (kind === "company") return business.test(quote);
+  // A business word the quote denies is no business (T4: "It is not a corporation; he runs it himself" is a person).
+  const said = quote.replace(/\b(?:is|was|are)\s+not\s+(?:a|an)\s+(?:corporation|company|incorporated business|limited company)\b/gi, " ");
+  if (kind === "person") return /\b(?:she|he|her|him|his|hers|herself|himself)\b/i.test(said) && !/\b(?:inc|ltd|corp|llc|llp)\b\.?|\b(?:limited|corporation|incorporated)\b/i.test(said);
+  if (kind === "company") return business.test(said);
   return false;
 }
 
@@ -686,6 +736,88 @@ export function saysTheOpposite(fact: string, words: string): boolean {
 /** The longest story sentence a words fact is held as; a longer one holds the reading's checked quote instead. */
 export const HELD_SENTENCE_WORDS = 25;
 
+const digitsOf = (value: string) => value.replace(/\D/g, "");
+const OWN_DETAILS: ReadonlySet<string> = new Set(["yourStreet", "yourCity", "yourProvince", "yourPostalCode", "yourPhone", "yourEmail"]);
+const OTHER_DETAILS: ReadonlySet<string> = new Set(["otherPartyProvince", "otherPartyPostalCode", "otherPartyPhone", "otherPartyEmail"]);
+const PROVINCE_WORD = /^(?:ON|Ont\.?|Ontario|QC|Qc|Que\.?|Québec|Quebec|AB|Alta\.?|Alberta|BC|B\.C\.|British Columbia|MB|Man\.?|Manitoba|NB|New Brunswick|NL|Newfoundland and Labrador|NS|Nova Scotia|PE|PEI|Prince Edward Island|SK|Sask\.?|Saskatchewan|NT|Northwest Territories|NU|Nunavut|YT|Yukon)$/;
+
+/**
+ * A PARTY DETAIL, CHECKED (T4 round of 20 Dec 2026, item 1b: "Code checks each value appears in the story text (names and
+ * postal codes exactly; phone digits; emails exactly) or drops it"). The quote is already held to the story. Then: a postal
+ * code, phone number or email is one the quote writes (the parties reader's own patterns, parties.ts contactValuesIn): a
+ * postal code and an email exactly, a phone by its digits; a street, city or province word for word; and whose it is, read
+ * from the words nearest it (whyNotOtherSide: "I live at ...", "My phone is ..." is the person's; "His phone is ..." the other
+ * side's). The person's own name and kind by their own sentence; a representative's "none" only when the quote says so.
+ * Returns why it is dropped, or null when it is kept.
+ */
+function partyDetailWhy(id: string, value: string, quote: string): StatedRejection["why"] | null {
+  const written = contactValuesIn(quote);
+  const wordForWord = normal(quote).includes(normal(value).replace(/[.,]+$/, ""));
+  if (/PostalCode$/.test(id) && !written.some((item) => item.kind === "postal code" && item.value === value.trim())) return "not a postal code";
+  if (/Phone$/.test(id) && !(digitsOf(value).length >= 10 && written.some((item) => item.kind === "phone number" && digitsOf(item.value) === digitsOf(value)))) return "not a phone number";
+  if (/Email$/.test(id) && !written.some((item) => item.kind === "email address" && item.value === value.trim())) return "not an email address";
+  if (/(?:Street|City|Province)$/.test(id) && !wordForWord) return "value not in the quote";
+  if (id === "yourStreet" && !(STREET_ADDRESS.test(value) && STREET_WORD.test(value))) return "not a street address";
+  if (id === "yourCity" && (!isPlaceName(value) || NOT_A_CITY.test(value.trim().replace(/[.]+$/, "")))) return "not a place name";
+  if (/Province$/.test(id) && !PROVINCE_WORD.test(value.trim())) return "not a province";
+  // Whose it is: the person's own details in a sentence about them, the other side's in one about the other side.
+  if (OWN_DETAILS.has(id) && whyNotOtherSide(value, quote) !== "the person's own address") return "the other side's detail";
+  if (OTHER_DETAILS.has(id)) { const whose = whyNotOtherSide(value, quote); if (whose) return whose; }
+  if (id === "yourName" && !FIRST_PERSON.test(quote)) return "the other side's detail";
+  if (id === "yourKind") {
+    const kind = value.trim().toLowerCase();
+    if (!FIRST_PERSON.test(quote) || !(kind === "person" ? OWN_PERSON.test(quote) : kind === "company" ? OWN_COMPANY.test(quote) : false)) return "the quote does not show the answer";
+  }
+  if ((id === "yourRepresentative" || id === "otherPartyRepresentative") && /^none$/i.test(value.trim()) && !NO_REPRESENTATIVE.test(quote)) return "the quote does not show the answer";
+  if ((id === "yourRepresentative" || id === "otherPartyRepresentative") && !/^none$/i.test(value.trim()) && !wordForWord) return "value not in the quote";
+  return null;
+}
+
+/**
+ * THE PEOPLE THE STORY NAMES WHO ARE NOT PARTIES, CHECKED (T4 round of 20 Dec 2026, item 1: "Also witnesses, experts and
+ * contact people (name, address, phone, what they did). Code checks each value appears in the story text"). A person is
+ * kept only with a known role, a quote in the story, and a name the quote writes word for word (a name by its type); each
+ * detail only as partyDetailWhy keeps a party's (a postal code or email exactly, a phone by its digits, the rest word for
+ * word), and what they did only when it shares a word with the quote. Never a party: a name the reading kept as the person
+ * or the other side is not a witness. Pure.
+ */
+export function checkedPeople(people: unknown, story: string, parties: readonly string[] = []): ReadPerson[] {
+  const whole = normal(story);
+  const kept: ReadPerson[] = [];
+  for (const entry of Array.isArray(people) ? people : []) {
+    const item = (entry ?? {}) as Record<string, unknown>;
+    const text = (key: string) => (typeof item[key] === "string" ? (item[key] as string).trim() : "");
+    const role = text("role").toLowerCase();
+    const name = text("name");
+    const quote = text("quote");
+    if (!(PERSON_ROLES as readonly string[]).includes(role) || !quote || !whole.includes(normal(quote))) continue;
+    if (!valueInQuote("name", name, quote) || parties.some((party) => normal(party) === normal(name))) continue;
+    if (kept.some((person) => normal(person.details.fullName ?? "") === normal(name))) continue;
+    const details: ReadPerson["details"] = { fullName: name };
+    const inQuote = (value: string) => normal(quote).includes(normal(value).replace(/[.,]+$/, ""));
+    const organisation = text("organisation");
+    if (organisation && inQuote(organisation)) details.organisation = organisation;
+    const title = text("title");
+    if (title && inQuote(title)) details.title = title;
+    const street = text("street");
+    if (street && inQuote(street) && STREET_ADDRESS.test(street) && STREET_WORD.test(street)) details.street = street;
+    const city = text("city");
+    if (city && inQuote(city) && isPlaceName(city)) details.city = city;
+    const province = text("province");
+    if (province && inQuote(province) && PROVINCE_WORD.test(province)) details.province = province;
+    const written = contactValuesIn(quote);
+    const postalCode = text("postalCode");
+    if (postalCode && written.some((value) => value.kind === "postal code" && value.value === postalCode)) details.postalCode = postalCode;
+    const phone = text("phone");
+    if (phone && digitsOf(phone).length >= 10 && written.some((value) => value.kind === "phone number" && digitsOf(value.value) === digitsOf(phone))) details.phone = phone;
+    const email = text("email");
+    if (email && written.some((value) => value.kind === "email address" && value.value === email)) details.email = email;
+    const did = text("did");
+    kept.push({ role: role as PersonRole, details, ...(did && valueInQuote("words", did, quote) ? { did } : {}), quote });
+  }
+  return kept;
+}
+
 export function checkedStated(stated: unknown, story: string): StatedCheck {
   const kept: StatedEntry[] = [];
   const rejected: StatedRejection[] = [];
@@ -710,7 +842,9 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     const said = typeof quote === "string" ? quote.trim() : "";
     if (!words || said.split(/\s+/).length < 3) { rejected.push({ fact: id, why: "no words" }); continue; }
     if (!whole.includes(normal(said))) { rejected.push({ fact: id, why: "quote not in the story" }); continue; }
-    if (!valueInQuote(READ_FACTS[id as ReadFact].type, words, said, story, id === "whenHappened")) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
+    const partyDetail = (PARTY_READ_FACTS as readonly string[]).includes(id);
+    if (!(partyDetail && READ_FACTS[id as ReadFact].type === "words") && !valueInQuote(READ_FACTS[id as ReadFact].type, words, said, story, id === "whenHappened")) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
+    if (partyDetail) { const why = partyDetailWhy(id, words, said); if (why) { rejected.push({ fact: id, why }); continue; } }
     // A value whose own words or quote say the opposite of its line (E1, round of 15 Dec 2026): "What was paid" never holds
     // what was not paid ("he never paid"), "Evidence you have" never what the person does not have.
     if (saysTheOpposite(id, given) || saysTheOpposite(id, said)) { rejected.push({ fact: id, why: "says the opposite of its line" }); continue; }

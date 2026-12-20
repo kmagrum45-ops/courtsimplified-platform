@@ -53,7 +53,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { servedDateAt } from "../../src/lib/case-system/servedWords";
 import { startOfMonthRange } from "../../src/lib/case-system/dates";
-import { checkedStated, HELD_SENTENCE_WORDS, heldValueOf, kindShownBy, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue, readingAnswersOf, saysTheOpposite } from "../../src/lib/case-system/caseFile/readingStated";
+import { checkedPeople, checkedStated, HELD_SENTENCE_WORDS, heldValueOf, kindShownBy, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue, readingAnswersOf, saysTheOpposite } from "../../src/lib/case-system/caseFile/readingStated";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
@@ -70,7 +70,7 @@ import { storyReadOf } from "../../src/lib/case-system/caseFile/missingFacts";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { parentAsk, parentIsAsked, scResults } from "../../src/lib/case-system/results/scResults";
-import { readOtherPartyAddress } from "../../src/lib/case-system/parties/otherPartySuggestion";
+import { readPartyDetails } from "../../src/lib/case-system/parties/otherPartySuggestion";
 import { partyOfOffer, storyPartyOffers, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
 import { heldExtraLines } from "../../src/lib/case-system/caseFile/storyLines";
@@ -206,9 +206,14 @@ check(`5. every journey story with an amount (${withAmount.length}): its own amo
 
 // 6: the list the reading is given.
 const listed = readFactsCatalogue().split("\n").map((line) => line.split(":")[0]);
-// The person's own name or a child's is never a fact the reading reads; the other side, and the someone else an own claim
-// may be against (Part 3.7), only by label (11b).
-check("6. the reading's list names every fact the checker reads, and no name but the other side's, by label", JSON.stringify(listed) === JSON.stringify(Object.keys(READ_FACTS)) && !listed.some((fact) => /name/i.test(fact)) && /square brackets/.test(READ_FACTS.otherParty.means) && /square brackets/.test(READ_FACTS.ownClaimParty.means));
+// Every name the reading reads, it reads by label (11b): the other side, the someone else an own claim may be against
+// (Part 3.7), and since the T4 round of 20 Dec 2026 (item 1: "READ EVERY PARTY DETAIL THE STORY GIVES ... Names, addresses,
+// phones and emails are hidden from the AI as now; code puts the real values back") the person's own name and the other
+// side's business name. A child's name is never a fact the reading reads. Every fact of type "name", and every street,
+// postal code, phone and email fact, tells the model a label in square brackets is the value to copy.
+const labelled = Object.entries(READ_FACTS).filter(([fact, { type }]) => type === "name" || /Street$|PostalCode$|Phone$|Email$/.test(fact));
+const notByLabel = labelled.filter(([, { means }]) => !/square brackets/.test(means)).map(([fact]) => fact);
+check("6. the reading's list names every fact the checker reads, and reads every name, street, postal code, phone and email only by label", JSON.stringify(listed) === JSON.stringify(Object.keys(READ_FACTS)) && labelled.length >= 10 && notByLabel.length === 0 && !listed.some((fact) => /child/i.test(fact)), `not by label: ${notByLabel.join(", ")}`);
 
 // 7: the page's record (useFlowRecord: withStoryStated over the saved reading), signed in: a checked fact of the reading
 // wins over the rules reader, an unchecked one is never used, and page 1's reader (storyReadOf) reads the same.
@@ -323,6 +328,15 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     { fact: "bankruptcy", value: "Yes", quote: "He told me he has never been bankrupt.", kept: false },
     { fact: "bankruptcy", value: "No", quote: "He told me he has never been bankrupt.", kept: true },
     { fact: "bankruptcy", value: "No", quote: "He declared bankruptcy in March and stopped paying.", kept: false },
+    // 18 or over (T4 round of 20 Dec 2026, item 1b): said of its own subject; never the other's age for the person.
+    { fact: "yourOver18", value: "Yes", quote: "I am an individual, not a business, I am over 18, and I don't have a lawyer or anyone representing me.", kept: true },
+    { fact: "yourOver18", value: "Yes", quote: "He is over 18.", kept: false },
+    { fact: "yourOver18", value: "No", quote: "I am 16 years old and my neighbour broke my bike.", kept: true },
+    { fact: "yourOver18", value: "No", quote: "I am over 18 and live in Barrie.", kept: false },
+    { fact: "otherPartyOver18", value: "Yes", quote: "He is over 18.", kept: true },
+    { fact: "otherPartyOver18", value: "Yes", quote: "I am over 18 and he broke my fence.", kept: false },
+    { fact: "otherPartyOver18", value: "No", quote: "He is under 18, the boy next door.", kept: true },
+    { fact: "otherPartyOver18", value: "No", quote: "He is over 18.", kept: false },
   ];
   for (const item of CASES) {
     const result = why(item.quote, { fact: item.fact, value: item.value, quote: item.quote });
@@ -930,21 +944,21 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   // End to end: the record the reading saved, through the one owner (storyReadOf), to the Parties step's offers.
   const held = { story: { text: T1 }, home: { readFrom: T1, understood: { understanding: { stated: [{ fact: "otherPartyStreet", value: "88 Barton Street East", quote: T1_SENTENCE }, { fact: "otherPartyCity", value: "Hamilton", quote: T1_SENTENCE }], missing: [], kinds: [] } } } };
   const file = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000623", courtPath: "small-claims", revision: "r", sections: held } as unknown as Checkpoint);
-  const address = readOtherPartyAddress(file, held, true);
+  const address = readPartyDetails(file, held, true).other ?? {};
   check("23. the read address reaches the Parties step through storyReadOf (signed in)", address.street?.value === "88 Barton Street East" && address.city?.value === "Hamilton", JSON.stringify(address));
-  check("23. nothing is read for a guest", Object.keys(readOtherPartyAddress(file, held, false)).length === 0);
+  check("23. nothing is read for a guest", Object.keys(readPartyDetails(file, held, false)).length === 0);
   const blank: PartiesRecord = { version: 1, list: [{ id: "you", you: true, side: "yours", details: {}, unsure: [] }, { id: "o1", side: "other", details: { fullName: "Jordan Pell" }, unsure: [] }], declined: [] };
-  const offered = storyPartyOffers(T1, blank, { value: "Jordan Pell", quote: "Jordan Pell" }, { readAddress: address });
+  const offered = storyPartyOffers(T1, blank, { value: "Jordan Pell", quote: "Jordan Pell" }, { readDetails: { other: address } });
   const streetOffer = offered.find((offer) => offer.party === "other:1" && offer.detail === "street");
   check("23. the Parties step offers Jordan Pell's street and city, each with the story's words", streetOffer?.value === "88 Barton Street East" && streetOffer.quote === T1_SENTENCE && offered.some((offer) => offer.party === "other:1" && offer.detail === "city" && offer.value === "Hamilton"), JSON.stringify(offered));
   check("23. the offer is for the other party held (Defendant 1)", streetOffer ? partyOfOffer(blank, streetOffer)?.id === "o1" : false);
   const heldStreet: PartiesRecord = { ...blank, list: blank.list.map((party) => (party.id === "o1" ? { ...party, details: { ...party.details, street: "88 Barton Street East" } } : party)) };
-  check("23. a street the record holds is not offered again", !storyPartyOffers(T1, heldStreet, { value: "Jordan Pell", quote: "Jordan Pell" }, { readAddress: address }).some((offer) => offer.detail === "street"));
+  check("23. a street the record holds is not offered again", !storyPartyOffers(T1, heldStreet, { value: "Jordan Pell", quote: "Jordan Pell" }, { readDetails: { other: address } }).some((offer) => offer.detail === "street"));
   // The reading's address names no party: with two other parties held it is offered for neither (it went to Bob for
   // "Alice lives at ..."; review of 13 Dec 2026).
   const two: PartiesRecord = { ...blank, list: [...blank.list, { id: "o2", side: "other", details: { fullName: "Alice Fay" }, unsure: [] }] };
-  check("23. with two other parties the read address is offered for neither", !storyPartyOffers(T1, two, { value: "Jordan Pell", quote: "Jordan Pell" }, { readAddress: address }).some((offer) => offer.detail === "street" || offer.detail === "city"));
-  check("23. a street turned down is not offered again", streetOffer ? !storyPartyOffers(T1, { ...blank, declined: [streetOffer.key] }, { value: "Jordan Pell", quote: "Jordan Pell" }, { readAddress: address }).some((offer) => offer.detail === "street") : false);
+  check("23. with two other parties the read address is offered for neither", !storyPartyOffers(T1, two, { value: "Jordan Pell", quote: "Jordan Pell" }, { readDetails: { other: address } }).some((offer) => offer.detail === "street" || offer.detail === "city"));
+  check("23. a street turned down is not offered again", streetOffer ? !storyPartyOffers(T1, { ...blank, declined: [streetOffer.key] }, { value: "Jordan Pell", quote: "Jordan Pell" }, { readDetails: { other: address } }).some((offer) => offer.detail === "street") : false);
 }
 
 // 24. THE DEFENCE'S DAY AND THE CONFERENCE'S DAY FROM THE READING (round of 10 Dec 2026, Part 2.1; places list
@@ -1173,6 +1187,80 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   const kept = checkedStated([{ fact: "evidence", value: LIST, quote: QUOTE }], T1).kept[0];
   const held = kept ? heldValueOf(kept, T1) : "";
   check("28. T1: the held line names the tow receipt, the repair invoice and the demand letter", /towing receipt/.test(held) && /replacement invoice/.test(held) && /demand letter/.test(held));
+}
+
+// 29. EVERY PARTY DETAIL THE STORY GIVES (site owner's live test of 20 Dec 2026, T4, item 1b). T4's story, read the way a
+// correct reading writes it once the labels are put back: every detail of both parties and both people is kept, each
+// value only where the story writes it; a postal code off by one letter, a phone off by one digit, an email changed, the
+// other side's phone given as the person's, and a party given as a witness are each dropped; and the Parties step offers
+// every detail for the person and for the other side (reading first).
+{
+  const T4 = "My name is TEST Marcus Bell. I live at 27 TEST Cedar Lane, Barrie, Ontario L4N 2K9. My phone is 705-555-0134 and my email is marcus.bell@test-mail.example. I am an individual, not a business, I am over 18, and I don't have a lawyer or anyone representing me.\nI am suing TEST Daniel Kovac, who runs a fencing business under the name TEST Kovac Fencing. It is not a corporation; he runs it himself. His business address is 112 TEST Bayfield Street, Barrie, Ontario L4M 3B5. His phone is 705-555-0187 and his email is dan@kovacfencing-test.example. He is over 18.\nOn April 6, 2026, I signed a written quote with Daniel Kovac to build a 120-foot cedar fence around my backyard at 27 TEST Cedar Lane for $8,400 including HST. The quote says the posts would be set in concrete 4 feet deep. I paid him a $4,200 deposit by e-transfer on April 6, 2026. He finished the fence on May 14, 2026, and I paid the other $4,200 by e-transfer on May 15, 2026. I paid $8,400 in total.\nOn August 3, 2026, a 40-foot section of the fence leaned over and fell into my yard. There was no storm that day. When I looked, the posts were only about 18 inches deep, not 4 feet. I texted Daniel the same day with photos. He replied that it was the weather and not his problem. On August 5, 2026, I paid TEST Barrie Junk Removal $250 to haul away the fallen section. On August 10, 2026, Daniel emailed me saying he would not fix or rebuild anything.\nOn August 20, 2026, TEST Laura Chen of TEST Simcoe Fence & Deck Ltd. inspected the fence. Her written report says all the posts are about 18 inches deep instead of the 4 feet in the quote, and the whole fence has to be taken down and rebuilt. She quoted $6,900 including HST to remove and rebuild it.\nOn September 1, 2026, I sent Daniel a demand letter by registered mail asking him to pay me $7,150 by September 18, 2026. Canada Post shows it was delivered on September 4, 2026. He never replied, and I phoned him on September 21, 2026 with no answer.\nMy neighbour, TEST Ravi Mehta of 29 TEST Cedar Lane, Barrie, Ontario L4N 2K9, phone 705-555-0162, watched the fence being built in May and saw how shallow the posts were.\nI want $7,150: $6,900 to rebuild the fence and $250 for the removal. I also want pre-judgment and post-judgment interest under the Courts of Justice Act starting from August 3, 2026, and my court costs. I have not filed anything in court yet. I want to file at the Small Claims Court in Barrie, because the fence is in Barrie and Daniel's business is in Barrie.";
+  const line = (start: string) => sentences(T4).map((item) => item.trim()).find((item) => item.startsWith(start)) ?? "";
+  const ME = line("My name is"), HOME = line("I live at"), CONTACT = line("My phone is"), ALONE = line("I am an individual");
+  const SUING = line("I am suing"), NOTCORP = line("It is not a corporation"), HIS_ADDRESS = line("His business address"), HIS_CONTACT = line("His phone is"), ADULT = line("He is over 18");
+  const RAVI = line("My neighbour, TEST Ravi Mehta"), LAURA = line("On August 20, 2026, TEST Laura Chen");
+  const right = [
+    { fact: "yourName", value: "TEST Marcus Bell", quote: ME },
+    { fact: "yourKind", value: "person", quote: ALONE },
+    { fact: "yourStreet", value: "27 TEST Cedar Lane", quote: HOME },
+    { fact: "yourCity", value: "Barrie", quote: HOME },
+    { fact: "yourProvince", value: "Ontario", quote: HOME },
+    { fact: "yourPostalCode", value: "L4N 2K9", quote: HOME },
+    { fact: "yourPhone", value: "705-555-0134", quote: CONTACT },
+    { fact: "yourEmail", value: "marcus.bell@test-mail.example", quote: CONTACT },
+    { fact: "yourOver18", value: "Yes", quote: ALONE },
+    { fact: "yourRepresentative", value: "none", quote: ALONE },
+    { fact: "otherParty", value: "TEST Daniel Kovac", quote: SUING },
+    { fact: "otherPartyKind", value: "person", quote: NOTCORP },
+    { fact: "otherPartyBusinessName", value: "TEST Kovac Fencing", quote: SUING },
+    { fact: "otherPartyStreet", value: "112 TEST Bayfield Street", quote: HIS_ADDRESS },
+    { fact: "otherPartyCity", value: "Barrie", quote: HIS_ADDRESS },
+    { fact: "otherPartyProvince", value: "Ontario", quote: HIS_ADDRESS },
+    { fact: "otherPartyPostalCode", value: "L4M 3B5", quote: HIS_ADDRESS },
+    { fact: "otherPartyPhone", value: "705-555-0187", quote: HIS_CONTACT },
+    { fact: "otherPartyEmail", value: "dan@kovacfencing-test.example", quote: HIS_CONTACT },
+    { fact: "otherPartyOver18", value: "Yes", quote: ADULT },
+  ];
+  const checkedT4 = checkedStated(right, T4);
+  const keptIds = checkedT4.kept.map((entry) => entry.fact);
+  const missed = right.filter((entry) => !keptIds.includes(entry.fact as never)).map((entry) => `${entry.fact} (${checkedT4.rejected.find((item) => item.fact === entry.fact)?.why})`);
+  check("29. T4: every party detail the story gives is kept, each where the story writes it", missed.length === 0, missed.join("; "));
+  for (const [fact, value, quote, reason] of [
+    ["yourPostalCode", "L4N 2K8", HOME, "a postal code off by one letter"],
+    ["yourPhone", "705-555-0135", CONTACT, "a phone off by one digit"],
+    ["yourEmail", "marcus.bell@test-mail.com", CONTACT, "an email changed"],
+    ["yourPhone", "705-555-0187", HIS_CONTACT, "the other side's phone given as the person's"],
+    ["otherPartyPhone", "705-555-0134", CONTACT, "the person's phone given as the other side's"],
+    ["otherPartyPostalCode", "L4N 2K9", HOME, "the person's postal code given as the other side's"],
+    ["yourRepresentative", "none", ME, "\"none\" from a sentence that does not say it"],
+    ["yourKind", "person", SUING, "the person's kind from a sentence about the other side"],
+  ] as const) check(`29. T4: dropped, ${reason}`, why(T4, { fact, value, quote }) !== "kept", why(T4, { fact, value, quote }));
+  const people = checkedPeople([
+    { role: "witness", name: "TEST Ravi Mehta", street: "29 TEST Cedar Lane", city: "Barrie", province: "Ontario", postalCode: "L4N 2K9", phone: "705-555-0162", did: "watched the fence being built and saw how shallow the posts were", quote: RAVI },
+    { role: "expert", name: "TEST Laura Chen", organisation: "TEST Simcoe Fence & Deck Ltd.", did: "inspected the fence", quote: LAURA },
+    { role: "witness", name: "TEST Daniel Kovac", quote: SUING },
+    { role: "witness", name: "TEST Ravi Mehta", phone: "705-555-0163", quote: RAVI },
+  ], T4, ["TEST Marcus Bell", "TEST Daniel Kovac"]);
+  const ravi = people.find((person) => person.details.fullName === "TEST Ravi Mehta");
+  const laura = people.find((person) => person.details.fullName === "TEST Laura Chen");
+  check("29. T4: the witness TEST Ravi Mehta is kept with his address and phone", ravi?.role === "witness" && ravi.details.street === "29 TEST Cedar Lane" && ravi.details.postalCode === "L4N 2K9" && ravi.details.phone === "705-555-0162" && Boolean(ravi.did), JSON.stringify(ravi));
+  check("29. T4: the expert TEST Laura Chen is kept with her organisation", laura?.role === "expert" && laura.details.organisation === "TEST Simcoe Fence & Deck Ltd.", JSON.stringify(laura));
+  check("29. T4: a party is never a witness, and a person is kept once (the second, wrong phone never replaces the first)", people.length === 2, JSON.stringify(people.map((person) => person.details.fullName)));
+  // Through the one owner (storyReadOf) to the Parties step's offers, for the person and for the other side.
+  const heldT4 = { story: { text: T4 }, home: { readFrom: T4, understood: { understanding: { stated: right, missing: [], kinds: [] } } } };
+  const fileT4 = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000704", courtPath: "small-claims", revision: "r", sections: heldT4 } as unknown as Checkpoint);
+  const details = readPartyDetails(fileT4, heldT4, true);
+  const offeredT4 = storyPartyOffers(T4, { version: 1, list: [{ id: "you", you: true, side: "yours", details: {}, unsure: [] }], declined: [] }, { value: "TEST Daniel Kovac", quote: SUING }, { readDetails: details });
+  const offer = (party: string, detail: string) => offeredT4.find((item) => item.party === party && item.detail === detail)?.value;
+  const expectYou: [string, string][] = [["fullName", "TEST Marcus Bell"], ["street", "27 TEST Cedar Lane"], ["city", "Barrie"], ["province", "Ontario"], ["postalCode", "L4N 2K9"], ["phone", "705-555-0134"], ["email", "marcus.bell@test-mail.example"]];
+  const expectOther: [string, string][] = [["fullName", "TEST Daniel Kovac"], ["alsoKnownAs", "TEST Kovac Fencing"], ["street", "112 TEST Bayfield Street"], ["city", "Barrie"], ["province", "Ontario"], ["postalCode", "L4M 3B5"], ["phone", "705-555-0187"], ["email", "dan@kovacfencing-test.example"]];
+  const wrongYou = expectYou.filter(([detail, value]) => offer("you", detail) !== value).map(([detail, value]) => `${detail}: ${offer("you", detail)} (wanted ${value})`);
+  const wrongOther = expectOther.filter(([detail, value]) => offer("other:1", detail) !== value).map(([detail, value]) => `${detail}: ${offer("other:1", detail)} (wanted ${value})`);
+  check("29. T4: the Parties step offers every one of the person's details from the reading", wrongYou.length === 0, wrongYou.join("; "));
+  check("29. T4: the Parties step offers every one of the other side's details from the reading", wrongOther.length === 0, wrongOther.join("; "));
+  check("29. T4: the person is offered as a person (no \"a person or a company?\" left to ask)", offeredT4.find((item) => item.party === "you" && item.detail === "fullName")?.kind === "person");
+  check("29. T4: nothing is read for a guest", Object.keys(readPartyDetails(fileT4, heldT4, false)).length === 0);
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
