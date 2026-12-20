@@ -26,7 +26,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Locator, type Page, type Request, type TestInfo } from "@playwright/test";
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
-import { CASE_FILE_DETAIL_LABELS, COURT_OFFICE_TO_FILE, FORMS_STEPS, PARTY_KIND_WORDS, START_CONFLICT_ASK, TERM_GLOSSARY_LINK, TOGETHER_GROUPS } from "../../../src/lib/case-system/copy/flowCopy";
+import { CASE_FILE_DETAIL_LABELS, COURT_OFFICE_TO_FILE, FLOW_ANSWER_LABELS, FORMS_STEPS, PARTY_KIND_WORDS, START_CONFLICT_ASK, TERM_GLOSSARY_LINK, TOGETHER_GROUPS, UNDERSTOOD_EXTRA_LABELS } from "../../../src/lib/case-system/copy/flowCopy";
 import { smallClaimsOfficeOf } from "../../../src/lib/case-system/caseFile/courtCity";
 import { ACK_EVEN_IF_REFUSED, SEXUAL_MISCONDUCT_AND_ASSAULT_SENTENCES } from "../../../src/lib/case-system/stage-map/limitationSentences";
 import termExplanations from "../../../src/lib/content-library/glossary/termExplanations.generated.json";
@@ -641,7 +641,25 @@ async function pageTwoBeforeYes(page: Page, run: Run, step: string, route: Route
   const perLine = await page.locator('[data-testid=together-have] [data-testid$="-suggestion-yes"], [data-testid=together-have] [data-testid=parties-offer-yes]').count();
   if (perLine) problems.push(`${perLine} per-line Yes on page 2`);
   run.add(step, PAGE_TWO, "(T4-3) one confirmation, grouped, with one Yes", problems);
-  const ask = (await page.getByTestId("start-conflict-ask").first().innerText({ timeout: 10_000 }).catch(() => "")).trim();
+  // (T4-6) The source beside "told first" is the text the person sent, never the August 10 email; the source beside "What
+  // was paid", when quoted, is whole payment sentences (the site owner's item 6, 20 Dec 2026). Each quote is read between
+  // the page's curly quotes; a sentence is whole when it ends with its stop.
+  const lineText = async (label: string) => (await page.locator('[data-testid="flow-review-line"]').filter({ hasText: label }).first().innerText({ timeout: 10_000 }).catch(() => "")).replace(/\s+/g, " ");
+  const quotedIn = (text: string) => [...text.matchAll(/“([^”]+)”/g)].map((match) => match[1].trim());
+  const told = await lineText(FLOW_ANSWER_LABELS.noticeToContractor);
+  const paidLine = await lineText(UNDERSTOOD_EXTRA_LABELS.paymentHistory);
+  const sources: string[] = [];
+  if (!told) sources.push(`no "${FLOW_ANSWER_LABELS.noticeToContractor}" line on page 2`);
+  else {
+    if (!told.includes("I texted Daniel the same day with photos.")) sources.push(`"${FLOW_ANSWER_LABELS.noticeToContractor}" reads "${told.slice(0, 200)}"`);
+    if (/August 10|emailed me/i.test(told)) sources.push(`"${FLOW_ANSWER_LABELS.noticeToContractor}" quotes the August 10 email`);
+  }
+  for (const quote of quotedIn(paidLine)) {
+    if (!/[.!?]$/.test(quote)) sources.push(`"${UNDERSTOOD_EXTRA_LABELS.paymentHistory}" quotes a sentence cut short: "${quote.slice(-80)}"`);
+    if (/signed a written quote|The quote says/i.test(quote)) sources.push(`"${UNDERSTOOD_EXTRA_LABELS.paymentHistory}" quotes a sentence that is not about paying`);
+  }
+  run.add(step, PAGE_TWO, "(T4-6) each source quote is the whole sentence that shows the value", sources);
+  const ask =(await page.getByTestId("start-conflict-ask").first().innerText({ timeout: 10_000 }).catch(() => "")).trim();
   if (!ask) { run.add(step, PAGE_TWO, "(T4-3) the story and the start disagree on the city, and the person chooses", ["page 2 does not ask which city is right"]); return; }
   const choices = (await page.getByTestId("start-conflict-choice").allInnerTexts().catch(() => [] as string[])).map((words) => words.trim());
   const wanted = START_CONFLICT_ASK("Barrie", "Ottawa");

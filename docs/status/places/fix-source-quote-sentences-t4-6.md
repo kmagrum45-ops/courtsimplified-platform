@@ -50,3 +50,9 @@ readingStated.ts checkedStated, with shownQuote and sentencesTouched beside it. 
 - `grep -rn "checkedStated("` (1 site caller, suites), `grep -rn "storyReadOf("` (23 calls, 12 files),
   `grep -rn "quoteShowsAnswer\|YES_NO_SHOWN"`, `grep -rn "workedOut"` (dates only), `grep -rn "orked out from"` (the
   words on screen: flowCopy.ts:83 and :97, used only by storyNotes.ts).
+
+## Live row
+
+`tests/browser/acceptance/journeyRows.ts` "(T4-6) each source quote is the whole sentence that shows the value", checked on
+page 2 in `small-claims-journeys.spec.ts` pageTwoBeforeYes: the "told first" line holds "I texted Daniel the same day with
+photos." and not the August 10 email; each quote beside "What was paid" ends its sentence and is about paying.
