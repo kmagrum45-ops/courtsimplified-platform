@@ -13,7 +13,7 @@ import { namesInStory as namesIn, otherPartyFromStory, otherPartyNameFromStory }
 import { sentences } from "../case-system/sentences";
 import { withNameLabelsFor } from "../case-system/privacy/modelNameContext";
 import { businessOtherSideIn } from "../case-system/caseFile/storyFacts";
-import { partyName, readParties } from "../case-system/parties/parties";
+import { contactValuesIn, partyName, readParties } from "../case-system/parties/parties";
 import { CASE_FILE_SECTION } from "../case-system/caseFile/caseFile";
 import { getAuthenticatedOwnedCase, getAuthenticatedUser } from "../supabase/serverAuth";
 import { fallbackNames } from "../case-system/privacy/nameFallback";
@@ -90,12 +90,44 @@ export function mergeNameLabels(...lists: readonly NameLabel[][]): NameLabel[] {
   return out;
 }
 
+/** Every text a saved case holds, each line once: its story, its intake data and its checkpoint's sections. */
+function savedCaseWords(master: unknown): string {
+  const intake = object(object(master).intakeData);
+  const story = text(object(object(object(master).intakeCheckpoint).sections).story && object(object(object(object(master).intakeCheckpoint).sections).story).text) || text(intake.facts);
+  return distinctLines([story, allText(intake), allText(object(object(master).intakeCheckpoint).sections)].filter((item) => item.trim()).join("\n"));
+}
+
 /** The names a saved case holds: its intake data and its story. */
 export function savedCaseNameLabels(master: unknown): NameLabel[] {
   const intake = object(object(master).intakeData);
-  const story = text(object(object(object(master).intakeCheckpoint).sections).story && object(object(object(object(master).intakeCheckpoint).sections).story).text) || text(intake.facts);
-  const words = distinctLines([story, allText(intake), allText(object(object(master).intakeCheckpoint).sections)].filter((item) => item.trim()).join("\n"));
+  const words = savedCaseWords(master);
   return mergeNameLabels(partyNameLabels(object(object(master).intakeCheckpoint).sections), knownNameLabels(intake, storyNames(words)), peopleLabels(words), fallbackLabels(words));
+}
+
+/**
+ * THE LABELS ONE REQUEST USES, the one assembly (both wrappers: withRequestNames below, intakeGuidanceGate.ts
+ * withConfirmedGuidance): the saved case's names, then the request body's, then (T4 round of 20 Dec 2026, item 1a) each
+ * street address, postal code, phone number and email the person's words carry that no label already covers, each whole,
+ * with the next free number of its kind ("[phone number 2]" after a held "[phone number 1]"), so a value from the story
+ * never shares a label with another and is put back exactly. Before, only a value held in the parties record was
+ * labelled: T4's three phone numbers, two emails, two postal codes and street names went to OpenAI as typed.
+ */
+export function requestLabels(master: unknown | null, body: Record<string, unknown>): NameLabel[] {
+  const labels = mergeNameLabels(master ? savedCaseNameLabels(master) : [], bodyNameLabels(body));
+  const words = [master ? savedCaseWords(master) : "", distinctLines(allText(body))].filter((item) => item.trim()).join("\n");
+  const counts: Record<string, number> = {};
+  for (const { label } of labels) {
+    const kind = /^\[(street address|postal code|phone number|email address) (\d+)\]$/.exec(label);
+    if (kind) counts[kind[1]] = Math.max(counts[kind[1]] ?? 0, Number(kind[2]));
+  }
+  const covered = (value: string) => labels.some((item) => item.name.toLowerCase() === value.toLowerCase());
+  const contacts: NameLabel[] = [];
+  for (const { kind, value } of contactValuesIn(words)) {
+    if (covered(value)) continue;
+    counts[kind] = (counts[kind] ?? 0) + 1;
+    contacts.push({ name: value, label: `[${kind} ${counts[kind]}]`, whole: true });
+  }
+  return mergeNameLabels(labels, contacts);
 }
 
 /** For routes outside the confirmed-guidance gate: the request's names (and its saved case's, when it names one). */
@@ -103,14 +135,14 @@ export function withRequestNames<T extends Request>(handler: (request: T) => Pro
   return async (request: T) => {
     let body: Record<string, unknown> = {};
     try { body = object(JSON.parse(await request.clone().text())); } catch { /* the handler answers a bad body itself */ }
-    let saved: NameLabel[] = [];
+    let saved: unknown | null = null;
     const caseId = typeof body.caseId === "string" ? body.caseId : null;
     if (caseId) {
       const user = await getAuthenticatedUser(request as never).catch(() => null);
       const owned = user ? await getAuthenticatedOwnedCase(request, user as never, caseId, { masterKeys: ["intakeData", "intakeCheckpoint"] }).catch(() => null) : null;
-      if (owned) saved = savedCaseNameLabels(owned.master_result);
+      if (owned) saved = owned.master_result;
     }
-    return withNameLabelsFor(mergeNameLabels(saved, bodyNameLabels(body)), () => handler(request));
+    return withNameLabelsFor(requestLabels(saved, body), () => handler(request));
   };
 }
 

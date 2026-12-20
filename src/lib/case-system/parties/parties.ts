@@ -223,9 +223,33 @@ export type PartyOffer = {
 const STREET = String.raw`\d+[A-Za-z]?(?:-\d+)?\s+(?:(?:[A-Z][\p{L}'.-]*\s+){0,4}(?:Street|St\.?|Road|Rd\.?|Avenue|Ave\.?|Boulevard|Blvd\.?|Drive|Dr\.?|Lane|Ln\.?|Way|Court|Ct\.?|Crescent|Cres\.?|Place|Pl\.?|Terrace|Parkway|Highway|Hwy\.?)|(?:[Rr]ue|[Cc]hemin|[Cc]h\.|[Bb]oulevard|[Bb]oul\.|[Aa]venue|[Aa]v\.|[Rr]oute|[Rr]ang|[Mm]ontée|[Cc]ôte|[Pp]lace|[Pp]romenade)\s+(?:(?:de|du|des|de la|de l'|de l’|la|le|les|l'|l’|d'|d’)\s*)?[\p{L}'’.-]+(?:\s+[\p{Lu}][\p{L}'’.-]*){0,3})`;
 /** Every province and territory as an address writes it; the province is kept as written (Ontario as ON). */
 const PROVINCE = String.raw`ON|Ont\.?|Ontario|QC|Qc|Que\.?|Québec|Quebec|AB|Alta\.?|Alberta|BC|B\.C\.|British Columbia|MB|Man\.?|Manitoba|NB|New Brunswick|NL|Newfoundland and Labrador|NS|Nova Scotia|PE|PEI|Prince Edward Island|SK|Sask\.?|Saskatchewan|NT|Northwest Territories|NU|Nunavut|YT|Yukon`;
-const ADDRESS_RE = new RegExp(String.raw`(${STREET})(?:\s*,\s*(?:(?:Unit|Apt\.?|Suite|app\.?|bureau)\s*\w+)\s*)?\s*,\s*([\p{Lu}][\p{L}'.-]*(?:\s+[\p{Lu}][\p{L}'.-]*){0,3})\s*,?\s+(${PROVINCE})(?![\p{L}])\.?\s*,?\s*([A-Z]\d[A-Z]\s?\d[A-Z]\d)?`, "u");
+/** A Canadian postal code ("L4N 2K9", "K1A0B1"). */
+const POSTAL_CODE = String.raw`[A-Z]\d[A-Z]\s?\d[A-Z]\d`;
+const ADDRESS_RE = new RegExp(String.raw`(${STREET})(?:\s*,\s*(?:(?:Unit|Apt\.?|Suite|app\.?|bureau)\s*\w+)\s*)?\s*,\s*([\p{Lu}][\p{L}'.-]*(?:\s+[\p{Lu}][\p{L}'.-]*){0,3})\s*,?\s+(${PROVINCE})(?![\p{L}])\.?\s*,?\s*(${POSTAL_CODE})?`, "u");
 const PHONE_RE = /(?:\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/;
 const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/;
+
+export type ContactKind = "street address" | "postal code" | "phone number" | "email address";
+
+/**
+ * Every street address, postal code, phone number and email the words write, each once, with its kind (T4 round of 20 Dec
+ * 2026, item 1a): for the label layer (security/requestNames.ts requestLabels), so none reaches OpenAI as typed. The same
+ * patterns the parties reader uses (above), never a second copy. Reads no fact of the case: it decides nothing.
+ */
+export function contactValuesIn(words: string): { kind: ContactKind; value: string }[] {
+  const out: { kind: ContactKind; value: string }[] = [];
+  const add = (kind: ContactKind, value: string) => {
+    const trimmed = value.trim();
+    if (trimmed && !out.some((item) => item.value === trimmed)) out.push({ kind, value: trimmed });
+  };
+  // Emails first: an email's digits are never read as a phone number, nor its letters as a postal code.
+  for (const match of words.matchAll(new RegExp(EMAIL_RE.source, "g"))) add("email address", match[0]);
+  const rest = out.reduce((text, item) => text.split(item.value).join(" "), words);
+  for (const match of rest.matchAll(new RegExp(PHONE_RE.source, "g"))) add("phone number", match[0]);
+  for (const match of rest.matchAll(new RegExp(String.raw`(?<![\p{L}\d])${STREET}(?![\p{L}])`, "gu"))) add("street address", match[0]);
+  for (const match of rest.matchAll(new RegExp(String.raw`(?<![\p{L}\d])${POSTAL_CODE}(?![\p{L}\d])`, "gu"))) add("postal code", match[0]);
+  return out;
+}
 const YOU_NAME_RE = /\b[Mm]y (?:full |legal )?name is ([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){0,3})/u;
 const SUING_RE = /\b(?:I am|I'm|we are|we're) (?:suing|making a claim against|claiming against)\s+(.+)$/i;
 const SAME_ADDRESS_RE = /\bat the same address\b/i;
