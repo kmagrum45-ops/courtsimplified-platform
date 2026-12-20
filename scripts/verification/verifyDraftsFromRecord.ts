@@ -58,7 +58,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { affidavitEntries, affidavitOutlineOfRecord, chronologyOfRecord, claimDraftOfRecord, draftEntries, draftsOfRecord, ownClaimDraftOfRecord, recordDates, stepDraftsOf, witnessListDraftOfRecord, yourStoryOfRecord } from "../../src/lib/case-system/drafts/recordDrafts";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
-import type { CaseDraft, TimelineEntry } from "../../src/lib/case-system/drafts/caseDrafts";
+import { affidavitStatement, type CaseDraft, type TimelineEntry } from "../../src/lib/case-system/drafts/caseDrafts";
 import { documentLine, documentName, evidenceRecordOf, type EvidenceDocumentIn } from "../../src/lib/case-system/evidence/evidenceRecord";
 import { OWN_CLAIM_PARTY_ID, ownClaimChoice } from "../../src/lib/case-system/forms/maps/form10A";
 import { FACT_LABEL } from "../../src/lib/case-system/copy/factLabels";
@@ -335,7 +335,10 @@ check("20. A2 (owner's round of 18 Dec 2026): the affidavit outline is in the fi
   const outline = part(affidavitOutlineOfRecord(ctx, { ...withDocs, timeline: [handed, logged, typed] }), /What happened/);
   assert.ok(outline.includes("I was handed a plaintiff's claim in person on November 13 2026.") && !outline.includes("Claim handed to you"), outline);
   assert.ok(outline.includes("I received this from TEST Grace Whitfield by email: Grace emailed to confirm") && !/by email Grace/.test(outline), outline);
-  assert.ok(outline.includes("Patio finished: Grace walked it with me"), "a title and its detail are joined, never run together");
+  // 8e (round "BIG TEST 1"): "<date>: <title>." then the details as a separate sentence.
+  assert.ok(outline.includes("July 1, 2026: Patio finished. Grace walked it with me."), `a title, then its detail as a separate sentence: ${outline}`);
+  assert.equal(affidavitStatement({ title: "Demand letter sent.", detail: "Asked for $4,500 by September 30!", said: null }), "Demand letter sent. Asked for $4,500 by September 30!", "a stop the person wrote is kept, never doubled");
+  assert.equal(affidavitStatement({ title: "Transmission failed", detail: null, said: null }), "Transmission failed.", "a title alone is a sentence");
   assert.ok(outline.includes(AFFIDAVIT_SAYS.servedDate) && !outline.includes(FACT_LABEL.servedDate), "a date the record holds, in the first person when its label speaks to the person");
   for (const doc of evidenceRecordOf(ctx.file, DOCS).documents.filter((each) => each.date)) assert.ok(outline.includes(documentName(doc)), `the dated document "${documentName(doc)}" is not in What happened: ${outline}`);
   // A sent entry, and one with no other party, in the same voice.

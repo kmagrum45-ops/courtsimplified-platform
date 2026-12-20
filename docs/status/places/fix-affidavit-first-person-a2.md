@@ -52,3 +52,14 @@ from its own owner (the event's stored sentence, communicationLog.ts, recordDraf
 - `git grep "narrative_basis"` over app and src: storyEvents.ts, caseEventAdapter.ts (the select includes it),
   caseEventCandidates.ts, the events route.
 - The words on screen ("What happened", "Affidavit outline"): caseDrafts.ts only.
+
+## Added: BIG TEST 1, item 8e (20 Dec 2026)
+
+Owner's round "BIG TEST 1" of 19 Dec 2026, item 8: "Affidavit outline: each line is "<date>: <title>." then the details as
+a separate sentence; never run together." The one place a statement is written is `src/lib/case-system/drafts/caseDrafts.ts`
+affidavitStatement (read by affidavitOutlineDraft, the outline's only builder, and so by affidavitOutlineOfRecord and the
+Drafts tab). A title and its details were joined with a colon ("Patio finished: Grace walked it with me"); now the title is
+its own sentence and the details a separate one ("Patio finished. Grace walked it with me."). A statement held in the
+person's own first-person words (A2) stays that one sentence: the title there is a headline that speaks to the person
+("Claim handed to you"), which A2 keeps out of a first-person statement. Searched: `grep -rn "affidavitStatement"` (the
+function, its one caller, two comments) and `grep -rn ": \${detail}"` (no other affidavit line).

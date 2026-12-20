@@ -193,12 +193,20 @@ export type TimelineEntry = {
   said?: string | null;
 };
 
-/** One statement of the affidavit outline: the person's own first-person words, else the title and detail, never run together. */
+/** A sentence ends with its own stop: one is added only when it has none. */
+const sentence = (words: string): string => (/[.!?"”]$/.test(words) ? words : `${words}.`);
+
+/**
+ * One statement of the affidavit outline: the person's own first-person words (A2), else the title as its own sentence and
+ * the details as a separate sentence after it ("Patio finished. Grace walked it with me."), never run together (round "BIG
+ * TEST 1" of 19 Dec 2026, item 8e: "each line is "<date>: <title>." then the details as a separate sentence").
+ */
 export function affidavitStatement(entry: Pick<TimelineEntry, "title" | "detail" | "said">): string {
   const said = entry.said?.replace(/\s+/g, " ").trim();
-  if (said) return /[.!?"”]$/.test(said) ? said : `${said}.`;
-  const detail = entry.detail?.trim();
-  return detail ? `${entry.title.trim()}: ${detail}` : entry.title.trim();
+  if (said) return sentence(said);
+  const title = entry.title.replace(/\s+/g, " ").trim();
+  const detail = entry.detail?.replace(/\s+/g, " ").trim();
+  return detail ? `${sentence(title)} ${sentence(detail)}` : sentence(title);
 }
 
 function formatEntryDate(entry: TimelineEntry): string {
