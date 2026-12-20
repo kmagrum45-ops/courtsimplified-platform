@@ -11,7 +11,7 @@ export const REVIEW_GROUP_OF_FACT: Readonly<Record<string, Exclude<TogetherGroup
   claimKind: "happened", whenHappened: "happened", agreementTerms: "happened", completionDate: "happened", noticeToContractor: "happened",
   publication: "happened", publishedInNewspaperOrBroadcast: "happened", responseFacts: "happened", settlementEfforts: "happened",
   amount: "money", wants: "money", contractPrice: "money", amountPaid: "money", paymentHistory: "money", claimAgainst: "money",
-  admission: "money", ownClaimAmount: "money",
+  admission: "money", ownClaimAmount: "money", estimateExceeded: "money",
   side: "court", claimServed: "court", claimIssuedDate: "court", claimAgainstYouServedDate: "court", servedDate: "court",
   courtLocation: "court", courtFileNumber: "court", defenceFiled: "court", defenceFiledDate: "court", conferenceDate: "court",
   ownClaimFor: "court", ownClaimAgainst: "court", ownClaimConnection: "court", outcome: "court",
