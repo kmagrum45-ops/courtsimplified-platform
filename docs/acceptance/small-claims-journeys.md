@@ -456,6 +456,25 @@ story gives no name for him, so his name may be asked. Otherwise the journeys do
   "neverShown": ["You're being sued", "Defendant (you)"] }
 ```
 
+### Story T3: Ottawa basement, the contractor walked off, the person suing (site owner, round BIG TEST 1, 19 Dec 2026)
+
+From the owner's round BIG TEST 1 of 19 Dec 2026, item 0: TEST Priya Natarajan, 48 TEST Maple Crescent, Ottawa, v. TEST
+Brightline Renovations Inc. (business name Brightline Renovations), 2210 TEST Industrial Avenue, Unit 4, Ottawa; she dealt
+with Derek Holloway, President. Witness TEST Martin Okafor (her neighbour); expert TEST Alan Ferreira of TEST Ridgeback
+Contracting Ltd. Court office: Ottawa. The story is the owner's, word for word. The nine documents are in
+scripts/verification/fixtures/t3/ (README there). Page 2's key is in docs/acceptance/answer-key.json: the $9,700 claimed.
+The round's other T3 expectations join the key and the rows with the items that build them, never before (an expectation
+added before its fix fails every run on a known gap): the 7A reasons and calculation line (items 1 and A1), the limitation
+moment May 29, 2026 (item 2, with T3 in the 10-run reading set), the CPA s. 10 point never asked or shown (item 7), the
+witness and expert (item 6), and the nine documents in the evidence run.
+
+```json
+{ "id": "T3", "name": "Ottawa basement, contractor walked off", "city": "Ottawa", "start": "nothing-filed",
+  "story": "In March 2026 I hired a company called Brightline Renovations to finish my basement in Ottawa. We signed a contract on March 3 for $32,000 including HST. I paid a $10,000 deposit that day and $12,000 more on April 14 when they said the drywall was done. They were supposed to be finished by May 29. Around May 19 they stopped showing up. I texted the owner many times and he kept saying next week. On June 12 his crew came and took all their tools and the leftover flooring and left. The shower was never installed, there's no flooring or paint, the electrical isn't connected to the panel and was never inspected, and the drywall seams are cracking. On June 18 he emailed that they won't come back unless I pay the last $10,000, but the contract says that is only due when the job is finished. I sent a demand letter by registered mail on July 2 and it was delivered on July 6, but he never answered. Another contractor, Ridgeback Contracting, inspected on July 22 and estimated $19,700 to finish and fix everything. My neighbour saw the crew loading the tools on June 12. I want back what it costs me beyond the $10,000 I didn't pay, which is $9,700, plus interest and my court costs.",
+  "stated": {"amount": "\\$?9,700", "otherParty": "Brightline Renovations", "demand": "demand letter"},
+  "neverShown": ["You're being sued", "Defendant (you)"] }
+```
+
 ## The PASS/FAIL table
 
 One row per screen, per story. The run writes it to `table.md`; the Chrome tester fills the same columns by hand.
