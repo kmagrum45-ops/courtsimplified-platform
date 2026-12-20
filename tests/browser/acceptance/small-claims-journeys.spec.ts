@@ -688,7 +688,7 @@ async function pageTwoBeforeYes(page: Page, run: Run, step: string, route: Route
     if (/signed a written quote|The quote says/i.test(quote)) sources.push(`"${UNDERSTOOD_EXTRA_LABELS.paymentHistory}" quotes a sentence that is not about paying`);
   }
   run.add(step, PAGE_TWO, "(T4-6) each source quote is the whole sentence that shows the value", sources);
-  const ask =(await page.getByTestId("start-conflict-ask").first().innerText({ timeout: 10_000 }).catch(() => "")).trim();
+  const ask = (await page.getByTestId("start-conflict-ask").first().innerText({ timeout: 10_000 }).catch(() => "")).trim();
   if (!ask) { run.add(step, PAGE_TWO, "(T4-3) the story and the start disagree on the city, and the person chooses", ["page 2 does not ask which city is right"]); return; }
   const choices = (await page.getByTestId("start-conflict-choice").allInnerTexts().catch(() => [] as string[])).map((words) => words.trim());
   const wanted = START_CONFLICT_ASK("Barrie", "Ottawa");
