@@ -24,7 +24,8 @@ import { otherPartyAddressSuggestionOf, otherPartySuggestionOf, partiesRecordOf,
 import { withOfferAccepted, withOfferDeclined, withOfferUnsure, type PartiesRecord, type PartyOffer } from "../../src/lib/case-system/parties/parties";
 import { FROM_YOUR_STORY } from "../../src/lib/case-system/caseFile/storyOffers";
 import { OTHER_PARTY_SUGGESTED_ASK } from "../../src/lib/case-system/copy/askCopy";
-import { REVIEW_CHANGE, REVIEW_CHANGE_SAVE, SAVE_FAILED } from "../../src/lib/case-system/copy/flowCopy";
+import { REVIEW_CHANGE, REVIEW_CHANGE_SAVE, SAVE_FAILED, STORY_EVENTS_COPY } from "../../src/lib/case-system/copy/flowCopy";
+import { WorkingButton } from "./Working";
 import { OTHER_PARTY_ADDRESS_LABEL, otherPartyOf } from "../../src/lib/case-system/caseFile/otherParty";
 import { addressLine } from "../../src/lib/case-system/forms/formContext";
 
@@ -192,7 +193,7 @@ export function usePartiesToConfirm(file: CaseFile | null | undefined): PartiesT
  * so this is where it is corrected.
  */
 export function WaitingChange({ offers, labels, testId }: { offers: readonly PartyOffer[]; labels: readonly string[]; testId: string }) {
-  const { save, error } = usePartiesSave();
+  const { save, error, working } = usePartiesSave();
   const [drafts, setDrafts] = useState<string[] | null>(null);
   if (!offers.length) return null;
   if (!drafts) return <button type="button" data-testid={`flow-review-change-${testId}`} onClick={() => setDrafts(offers.map((offer) => offer.value))} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</button>;
@@ -205,7 +206,7 @@ export function WaitingChange({ offers, labels, testId }: { offers: readonly Par
       {offers.map((offer, at) => (
         <input key={offer.key} aria-label={labels[at] ?? offer.detail} data-testid={`flow-review-box-${testId}`} value={drafts[at] ?? ""} onChange={(event) => { const value = event.target.value; setDrafts((current) => (current ?? []).map((item, index) => (index === at ? value : item))); }} className="w-full rounded-xl border border-[#d8e6df] px-3 py-2" />
       ))}
-      <button type="button" data-testid={`flow-review-save-${testId}`} onClick={() => void keep()} className="rounded-xl border border-[#2f7d67] bg-white px-4 py-2 text-sm font-semibold text-[#2f7d67]">{REVIEW_CHANGE_SAVE}</button>
+      <WorkingButton working={working} workingLabel={STORY_EVENTS_COPY.saving} data-testid={`flow-review-save-${testId}`} onClick={() => void keep()} className="rounded-xl border border-[#2f7d67] bg-white px-4 py-2 text-sm font-semibold text-[#2f7d67]">{REVIEW_CHANGE_SAVE}</WorkingButton>
       {error ? <span role="alert" className="block text-sm text-red-800">{error}</span> : null}
     </span>
   );
