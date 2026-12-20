@@ -184,21 +184,21 @@ function suggest(
     // page's reading card).
     const file = caseFileOfMaster(master, "small-claims");
     const own = file.defendantsClaim;
-    // Their words, as they gave them (outcome: the same answer, kept in their words; factsOfQuestion.ts).
-    const outcome = file.outcome;
-    const outcomeWords = outcome.source?.kind === "answer" && outcome.state === "answered" && typeof outcome.value === "string" ? outcome.value : "";
+    // Their words, as they gave them: the question's own answer, kept by its id (caseFile.ts file.answers). Never what they
+    // want (outcome), which is its own question since A5 (round of 18 Dec 2026): it held this answer before.
+    const ownWords = file.answers?.["sc-defendant-counterclaim"] ?? "";
     if (own.source?.kind === "answer") {
       if (own.state === "unsure") return { value: "not-sure", reason: "You answered \"I do not know yet\" when asked whether anyone owes you money.", firm: true };
       if (own.state === "answered" && (own.value === true || (typeof own.value === "string" && /^\s*yes\b/i.test(own.value)))) return { value: true, reason: "You answered \"Yes\" when asked whether the plaintiff or someone else owes you money.", firm: true };
       // A No, unless their own words still claim money back ("No, but she owes me $500"): then it is offered, below.
-      if (own.state === "answered" && (own.value === false || (typeof own.value === "string" && /^\s*no\b/i.test(own.value))) && !CLAIM_BACK.some((pattern) => pattern.test(`${outcomeWords} ${own.note ?? ""}`))) return { value: false, reason: "You answered \"No\" when asked whether anyone owes you money.", firm: true };
+      if (own.state === "answered" && (own.value === false || (typeof own.value === "string" && /^\s*no\b/i.test(own.value))) && !CLAIM_BACK.some((pattern) => pattern.test(`${ownWords} ${own.note ?? ""}`))) return { value: false, reason: "You answered \"No\" when asked whether anyone owes you money.", firm: true };
     }
-    // Their outcome in their own words (outcome: "Are you only responding ... or asking for an outcome of your own?"): a No
-    // in a word or a sentence ("No. I only want to defend the claim."), unless the same words still claim money back.
-    if (/^\s*no\b/i.test(outcomeWords) && !CLAIM_BACK.some((pattern) => pattern.test(outcomeWords))) return { value: false, reason: "You answered \"No\" when asked whether anyone owes you money.", firm: true };
-    // A claim back in their own words (the story, or their outcome): offered, quoting them, for them to confirm. A
+    // Their answer in their own words: a No in a word or a sentence ("No. I only want to defend the claim."), unless the same
+    // words still claim money back.
+    if (/^\s*no\b/i.test(ownWords) && !CLAIM_BACK.some((pattern) => pattern.test(ownWords))) return { value: false, reason: "You answered \"No\" when asked whether anyone owes you money.", firm: true };
+    // A claim back in their own words (the story, or their answer): offered, quoting them, for them to confirm. A
     // sentence is never taken as their Yes (decision 1; Chrome milestone pass 2, finding 5).
-    const asked = claimBackInOwnWords(master, [record.story, outcomeWords, own.note ?? ""].join(" "));
+    const asked = claimBackInOwnWords(master, [record.story, ownWords, own.note ?? ""].join(" "));
     if (asked) return { value: true, reason: `You wrote: “${asked}”` };
   }
 
