@@ -95,6 +95,8 @@ const RULES: Partial<Record<CaseFact, { who: string; when: (context: FactContext
   // Whether a defence is filed: the new Small Claims flow asks it (the review's Confirm needs it once papers exist; 26 Nov 2026).
   defenceFiled: { who: "once something is filed, or the person is responding", when: papersExist, why: NO_PAPERS_YET },
   responseFacts: { who: "the person responding", when: respondingOnly, why: "a defence response is written by the person responding to someone else's claim" },
+  // What the person being sued wants to happen with the claim: theirs, in Small Claims, as `wants` is the other side's (A5).
+  outcome: { who: "the person responding in Small Claims", when: (context) => context.court === "small-claims" && context.side === "responding", why: "in Small Claims the person responding says what they want to happen with the claim against them, as the person bringing it says what they want" },
   defendantsClaim: { who: "the person responding", when: respondingOnly, why: "a claim of the defendant's own is the responding side's" },
   wants: { who: "anyone except the person responding in Small Claims", when: (context) => !(context.court === "small-claims" && context.side === "responding"), why: "in Small Claims the person responding says what they want in the defence's own question (what outcome they want, and any claim of their own), not as the claim's order" },
   // The claim's amount is not asked of the person being sued (site owner, 30 Nov 2026, decision 2): it is the claim's,
@@ -188,6 +190,17 @@ export const FACT_REGISTRY: readonly FactEntry[] = [
 export function factApplies(fact: string, context: FactContext): boolean {
   const entry = FACT_REGISTRY.find((item) => item.fact === fact);
   return entry?.applies ? entry.applies.when(context) : true;
+}
+
+/**
+ * Which fact holds what this person wants: `wants`, or, for the person being sued in Small Claims, `outcome` (their answer
+ * to "What do you want to happen with the claim against you?"; site owner, 20 Dec 2026, A5: "comes only from their answer").
+ * The one place this is decided: the drafts read it, and the fact lines (storyLines.ts listedSlotFacts) list only this one,
+ * so the person being sued never sees a "What you want" read from the story beside "Outcome you want" (batch live runs
+ * 50635676312 and 50635679774: T2 showed both on page 2, the case page, the Forms page and the Case file).
+ */
+export function wantsFactOf(context: FactContext): "wants" | "outcome" {
+  return factApplies("wants", context) ? "wants" : "outcome";
 }
 
 /** A question applies when every fact it asks applies (a question asking a fact that does not apply is shown nowhere). */

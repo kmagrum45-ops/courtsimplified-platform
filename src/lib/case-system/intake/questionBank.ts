@@ -484,7 +484,9 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     id: "sc-defendant-outcome",
     courtArea: "small-claims",
     appliesWhen: { field: "role", op: "equals", value: "responding" },
-    text: "Are you only responding to the Plaintiff's Claim, or are you asking the court for an outcome of your own? Describe it in your own words.",
+    // What the person being sued wants to happen (site owner's round of 18 Dec 2026, A5: asked once on page 1; the words
+    // approved by the owner on 19 Dec 2026). A claim of their own is asked by its own question (sc-defendant-counterclaim), never here.
+    text: "What do you want to happen with the claim against you? For example: the claim dismissed, to pay only part of it, or time to pay (terms of payment).",
     answerType: "short-text",
     capturesField: "defendantOutcomeText",
     allowUnknown: true,
@@ -915,7 +917,7 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     id: "sc-court-office",
     courtArea: "small-claims",
     appliesWhen: { field: "claimFiled", op: "equals", value: true },
-    text: "Which Small Claims court office is the claim filed at? It is named at the top of the claim.",
+    text: "Which court office is the claim filed at? It is named at the top of the claim.",
     why: "Your next step is filed at that office, so we show you its address.",
     examples: ["Ottawa", "Kingston Small Claims Court"],
     answerType: "short-text",

@@ -205,6 +205,8 @@ export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string; bringi
   { fact: "whenHappened", question: "sc-orient-when-happened" },
   { fact: "amount", question: "sc-amount-claimed" },
   { fact: "wants", question: "sc-remedy-sought" },
+  // What the person being sued wants (A5, round of 18 Dec 2026), asked once here when nothing holds it (factRegistry.ts outcome).
+  { fact: "outcome", question: "sc-defendant-outcome" },
   // The court papers, once something is filed (factRegistry papersExist): the review's Confirm needs them answered or
   // "not sure" (intakeReview.ts remainingEssentialQuestions), so the Questions page asks them (26 Nov 2026).
   { fact: "claimServed", question: "sc-defendant-served" },

@@ -31,3 +31,11 @@ Both stay the one place a story and its expectations are written.
   The ten-run set and the evidence run are 0c and 0b.
 - `grep -rl 'small-claims-journeys.md\|answer-key.json' scripts/verification` and findsuites.cjs for the suites reading the
   two files; all 12 run and pass.
+
+## T4 (owner's live test of 20 Dec 2026), added on this branch
+
+The owner's "fence" story T4, word for word, joins the live stories the same way
+(`docs/acceptance/small-claims-journeys.md`, city box "ottawa" as the owner left it; `docs/acceptance/answer-key.json`
+source `owner-t4`, story T4: $7,150, August 3, 2026, 4 feet, $8,400). Row plan: E1, E4 and E7 name T4 (it chooses where to
+file from a suggestion, as T1 and T3); E2 runs for T4 (its story gives the other party's address, as T1 and T2),
+`tests/browser/acceptance/journeyRows.ts` and the spec's E2 block. The round's items 1 to 12 add their rows with their PRs.

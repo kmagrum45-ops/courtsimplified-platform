@@ -14,6 +14,11 @@
  */
 export const OFFER_CHOICES = { yes: "Yes", no: "No, that's not right", unsure: "I'm not sure" } as const;
 
+/** A suggested spelling or wording fix: two choices, and what it says after "Use this" (site owner, round "BIG TEST 1" of
+ *  19 Dec 2026, item 8d: ""Suggest fixes": two buttons "Use this" / "Keep mine", and show "Changed" after choosing"). A fix
+ *  is the person's own words tidied, not a fact read from the story, so it is not offered with OFFER_CHOICES. */
+export const WORDING_FIX_CHOICES = { use: "Use this", keep: "Keep mine", changed: "Changed" } as const;
+
 /** The note on a detail the person's ACCOUNT holds, offered to their own entry as one set, never from another case (site
  *  owner, 10 Dec 2026, round 0.2; parties.ts accountEmailToOffer). */
 export const FROM_YOUR_ACCOUNT = "From your account: is this you?";

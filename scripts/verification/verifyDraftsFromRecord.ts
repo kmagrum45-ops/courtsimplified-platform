@@ -42,6 +42,10 @@
  *  19. the Defendant's Claim draft gives the claim number (claimNumber.ts claimNumberOf) and the full details page 1 saved
  *      for the party of the person's own claim; the Plaintiff's Claim draft gives the court office (courtCity.ts), with the
  *      address and phone the courts' own list gives; none held, the form boxes' own words.
+ * Round of 18 Dec 2026, A2 (docs/status/places/fix-affidavit-first-person-a2.md):
+ *  20. the affidavit outline states each entry the Chronology lists (dated documents included) in the first person: a
+ *      story event by the story's own sentence, a log entry as "I received this from ...: <their words>", a date the record
+ *      holds by the story's sentence or its first-person words; a title and its detail are never run together.
  *
  * WHAT FAILURE THIS CATCHES: a draft built from its own copy of the answers instead of the case record; drafts that name
  * documents by file name ("Exhibit 1: A2-online-ad.pdf"), count one number and show another (T1: 6 and 5), leave "What you
@@ -52,16 +56,17 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { affidavitOutlineOfRecord, chronologyOfRecord, claimDraftOfRecord, draftEntries, draftsOfRecord, ownClaimDraftOfRecord, recordDates, stepDraftsOf, witnessListDraftOfRecord, yourStoryOfRecord } from "../../src/lib/case-system/drafts/recordDrafts";
+import { affidavitEntries, affidavitOutlineOfRecord, chronologyOfRecord, claimDraftOfRecord, draftEntries, draftsOfRecord, ownClaimDraftOfRecord, recordDates, stepDraftsOf, witnessListDraftOfRecord, yourStoryOfRecord } from "../../src/lib/case-system/drafts/recordDrafts";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
-import type { CaseDraft, TimelineEntry } from "../../src/lib/case-system/drafts/caseDrafts";
-import { documentLine, evidenceRecordOf, type EvidenceDocumentIn } from "../../src/lib/case-system/evidence/evidenceRecord";
+import { affidavitStatement, type CaseDraft, type TimelineEntry } from "../../src/lib/case-system/drafts/caseDrafts";
+import { documentLine, documentName, evidenceRecordOf, type EvidenceDocumentIn } from "../../src/lib/case-system/evidence/evidenceRecord";
 import { OWN_CLAIM_PARTY_ID, ownClaimChoice } from "../../src/lib/case-system/forms/maps/form10A";
 import { FACT_LABEL } from "../../src/lib/case-system/copy/factLabels";
-import { OWN_CLAIM_PARTY_HEADING } from "../../src/lib/case-system/copy/flowCopy";
+import { AFFIDAVIT_SAYS, OWN_CLAIM_PARTY_HEADING } from "../../src/lib/case-system/copy/flowCopy";
 import { FORM_BOX_WHY } from "../../src/lib/case-system/copy/formBoxCopy";
 import { CLAIM_NUMBER_QUESTION, claimNumberOf } from "../../src/lib/case-system/caseFile/claimNumber";
 import { COURT_OFFICE_QUESTION, courtOfficeOf, heldSmallClaimsOffice } from "../../src/lib/case-system/caseFile/courtCity";
+import { communicationTimeline, firstPersonLine, methodLabel } from "../../src/lib/case-workspace/communicationLog";
 import type { FormContext } from "../../src/lib/case-system/forms/formMap";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import type { PartiesRecord } from "../../src/lib/case-system/parties/parties";
@@ -196,8 +201,10 @@ check("10. the Affidavit outline lists the documents it refers to, by the one ev
   const documents = part(affidavitOutlineOfRecord(ctx, withDocs), /Documents you refer to/);
   assert.equal(documents, evidenceRecordOf(ctx.file, DOCS).documents.map(documentLine).join("\n"));
   assert.ok(/Exhibit 1: Online ad/.test(documents) && !/\.pdf/.test(documents), documents);
+  // (A2, round of 18 Dec 2026) One statement per entry the outline states (affidavitEntries: the Chronology's entries, the
+  // dated documents among them), never the timeline alone.
   const statements = part(affidavitOutlineOfRecord(ctx, withDocs), /What happened/).split("\n").filter(Boolean);
-  assert.equal(statements.length, EVENTS.length, statements.join(" | "));
+  assert.equal(statements.length, affidavitEntries(ctx, withDocs).length, statements.join(" | "));
 });
 check("11. 'What you want': the story's value marked not yet confirmed; the Form 7A draft keeps the person's own answer only", () => {
   const pending = ctxWith({}, { wants: slot("Payment of $4,500 for the transmission and towing", { confirmed: false, storyPending: { quote: "I want my $4,500." } }) });
@@ -271,6 +278,19 @@ check("15. the witness list (Form 13A): the parties, then the form's two lists, 
   assert.deepEqual(draft.sections.map((section) => section.heading), ["Parties", "Your proposed witnesses", "Other persons with knowledge of the matter in dispute"]);
   assert.ok(/Circle K Convenience Stores Ltd\./.test(part(draft, /Parties/)), part(draft, /Parties/));
   for (const list of [/Your proposed witnesses/, /Other persons/]) assert.ok(/^Not entered yet\. For each person/.test(part(draft, list)), part(draft, list));
+  // The witnesses and experts the person added on the Parties step are listed (BIG TEST 1, item 6; T3's values); a contact
+  // person at a company is not a witness and is not listed; one with no name yet is not listed.
+  const people = [
+    { id: "w1", role: "witness" as const, details: { fullName: "TEST Martin Okafor", street: "50 TEST Maple Crescent", city: "Ottawa", province: "Ontario", postalCode: "K2C 3J7", phone: "613-555-0177" } },
+    { id: "e1", role: "expert" as const, details: { fullName: "TEST Alan Ferreira", organisation: "TEST Ridgeback Contracting Ltd.", title: "General Contractor", street: "915 TEST Bank Street", city: "Ottawa", province: "Ontario", postalCode: "K1S 3W4", phone: "613-555-0123" } },
+    { id: "c1", role: "contact" as const, details: { fullName: "Derek Holloway", title: "President" } },
+    { id: "w2", role: "witness" as const, details: {} },
+  ];
+  const listed = part(witnessListDraftOfRecord(beingSued({ parties: { recorded: true, list: PARTIES.list, people } }), withDocs), /Your proposed witnesses/);
+  assert.equal(listed, [
+    "TEST Martin Okafor\nAddress: 50 TEST Maple Crescent, Ottawa, Ontario K2C 3J7\nPhone: 613-555-0177",
+    "TEST Alan Ferreira (General Contractor, TEST Ridgeback Contracting Ltd.)\nAddress: 915 TEST Bank Street, Ottawa, Ontario K1S 3W4\nPhone: 613-555-0123",
+  ].join("\n\n"));
 });
 check("16. the Defendant's Claim (Form 10A): whom it is against, the reasons and amount as the person answered, never the defence's words", () => {
   const answered = ownClaimDraftOfRecord(beingSued({ defendantsClaim: slot("Yes"), answers: { "sc-own-claim-for": "The concrete Test Concrete Ltd. supplied cracked in September 2026.", "sc-own-claim-amount": "2000", "sc-own-claim-against": ownClaimChoice("someone-else"), [`${OWN_CLAIM_PARTY_ID}kind`]: "company", [`${OWN_CLAIM_PARTY_ID}companyName`]: "Test Concrete Ltd." } }), withDocs);
@@ -317,6 +337,25 @@ check("19. A4 (owner's round of 18 Dec 2026): the 10A draft gives the claim numb
   assert.ok(courtOfficeOf(withOffice.file).words.length > 0 && officePart.startsWith(courtOfficeOf(withOffice.file).words), officePart);
   assert.ok(office !== null && officePart.includes(office.address.join(", ")) && (!office.phone || officePart.includes(office.phone)), `the office's address and phone from the courts' own list: ${officePart}`);
   assert.equal(part(claimDraftOfRecord(bringing({}), withDocs), /Court office/), FORM_BOX_WHY.courtOfficeNotChosen, "no office chosen: the form boxes' own words");
+});
+
+check("20. A2 (owner's round of 18 Dec 2026): the affidavit outline is in the first person, lists the dated documents, and never runs a title into its detail", () => {
+  const handed: TimelineEntry = { date: "2026-11-13", when: null, title: "Claim handed to you", detail: null, source: "timeline", said: "I was handed a plaintiff's claim in person on November 13 2026" };
+  const [logged] = communicationTimeline([{ occurredOn: "2026-06-21", occurredAtTime: null, headline: "Received from TEST Grace Whitfield by email", summary: "Grace emailed to confirm to skip the second gravel layer.", direction: "received", method: "email", otherParty: "TEST Grace Whitfield" }]);
+  const typed: TimelineEntry = { date: "2026-07-01", when: null, title: "Patio finished", detail: "Grace walked it with me", source: "timeline" };
+  // On a day no other entry has (the Chronology lists a moment once: draftEntries).
+  const ctx = beingSued({ servedDate: slot("2026-11-12") });
+  const outline = part(affidavitOutlineOfRecord(ctx, { ...withDocs, timeline: [handed, logged, typed] }), /What happened/);
+  assert.ok(outline.includes("I was handed a plaintiff's claim in person on November 13 2026.") && !outline.includes("Claim handed to you"), outline);
+  assert.ok(outline.includes("I received this from TEST Grace Whitfield by email: Grace emailed to confirm") && !/by email Grace/.test(outline), outline);
+  // 8e (round "BIG TEST 1"): "<date>: <title>." then the details as a separate sentence.
+  assert.ok(outline.includes("July 1, 2026: Patio finished. Grace walked it with me."), `a title, then its detail as a separate sentence: ${outline}`);
+  assert.equal(affidavitStatement({ title: "Demand letter sent.", detail: "Asked for $4,500 by September 30!", said: null }), "Demand letter sent. Asked for $4,500 by September 30!", "a stop the person wrote is kept, never doubled");
+  assert.equal(affidavitStatement({ title: "Transmission failed", detail: null, said: null }), "Transmission failed.", "a title alone is a sentence");
+  assert.ok(outline.includes(AFFIDAVIT_SAYS.servedDate) && !outline.includes(FACT_LABEL.servedDate), "a date the record holds, in the first person when its label speaks to the person");
+  for (const doc of evidenceRecordOf(ctx.file, DOCS).documents.filter((each) => each.date)) assert.ok(outline.includes(documentName(doc)), `the dated document "${documentName(doc)}" is not in What happened: ${outline}`);
+  // A sent entry, and one with no other party, in the same voice.
+  assert.equal(firstPersonLine({ direction: "sent", method: "letter", otherParty: "Jordan Pell", summary: "" }), `I sent this to Jordan Pell by ${methodLabel("letter").toLowerCase()}.`);
 });
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

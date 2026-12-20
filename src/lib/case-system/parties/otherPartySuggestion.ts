@@ -88,7 +88,8 @@ export function partiesRecordOf(file: CaseFile, sections: Record<string, unknown
   const declined = Array.isArray(saved.declined) ? saved.declined.filter((key): key is string => typeof key === "string") : [];
   const list: Party[] = file.parties.list.map((party) => ({ ...party, details: { ...party.details }, unsure: [...party.unsure] }));
   if (!list.some((party) => party.you)) list.unshift({ id: "you", you: true, side: "yours", details: {}, unsure: [] });
-  return { version: 1, list, declined };
+  // The people the case holds are carried, so a change made here never drops them (BIG TEST 1, item 6).
+  return { version: 1, list, declined, ...(file.parties.people?.length ? { people: file.parties.people.map((person) => ({ ...person, details: { ...person.details } })) } : {}) };
 }
 
 /**

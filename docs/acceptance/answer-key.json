@@ -112,6 +112,9 @@
     },
     "owner-20dec-item7": {
       "ownerRule": "Site owner, 20 Dec 2026, item 7 (CPA s. 10): \"Hide the point everywhere until the case holds a confirmed fact 'the price the person being sued gave was an estimate, and they charged more than it'.\" Approved question: \"Did {the other side} give you an estimate of the price before doing the work, and then charge you more than that estimate?\" Yes / No, asked once on page 1. \"Live rows: T3 never asked and never shown; a fixture where the contractor quoted $5,000 and billed $6,200 is asked and, on Yes, shown.\""
+      },
+    "owner-t4": {
+      "ownerRule": "Site owner, live test of 20 Dec 2026, the \"fence\" story: \"T4 STORY (add as a live story; every row below is a live row).\" Parties TEST Marcus Bell (Barrie) v. TEST Daniel Kovac, carrying on business as TEST Kovac Fencing; court office Barrie. What the owner saw right: \"amount $7,150; what you want with interest from August 3, 2026 and costs; what was agreed incl. posts 4 feet deep; what was paid $4,200 + $4,200 = $8,400\". Gates: \"live runs T1, T2, T3 and T4, desktop and phone, 0 FAIL, every row PASS or FAIL.\""
     }
   },
   "groups": {
@@ -1063,6 +1066,43 @@
           "side": "bringing",
           "otherParty": "Ray Dunn",
           "amount": "$2,000"
+        }
+      }
+    },
+    "T4": {
+      "name": "Barrie fence, posts too shallow",
+      "groups": [
+        "plaintiff"
+      ],
+      "note": "From the site owner's live test of 20 Dec 2026 (added 20 Dec 2026): the person suing, nothing filed, so the owner-approved plaintiff group, plus what the owner saw right (the $7,150 claimed, interest from August 3, 2026, the posts 4 feet deep, $8,400 paid). The round's items 1 to 12 join this key with the PRs that build them, so this key fails only on a real regression.",
+      "show": [
+        {
+          "label": "the $7,150 claimed",
+          "pattern": "\\$7,150\\b",
+          "source": "owner-t4"
+        },
+        {
+          "label": "interest from August 3, 2026",
+          "pattern": "August 3, 2026",
+          "source": "owner-t4"
+        },
+        {
+          "label": "the posts set 4 feet deep, as agreed",
+          "pattern": "4 feet",
+          "source": "owner-t4"
+        },
+        {
+          "label": "the $8,400 paid",
+          "pattern": "\\$8,400\\b",
+          "source": "owner-t4"
+        }
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). The values are the owner's live test of 20 Dec 2026.",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Daniel Kovac",
+          "amount": "$7,150"
         }
       }
     }

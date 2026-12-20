@@ -107,14 +107,21 @@ check("1. self-test: a comment naming the record is not a read", partyReadsIn(`/
 
 // ---- 2 and 3. A fake party, in every court -----------------------------------------------------------------------
 const FAKE = { name: "Quillon Farthingale", company: "Zebrascape Holdings Ltd.", street: "77 Zephyr Crescent", postal: "K9Z 9Z9", phone: "613-555-0987", email: "quillon@farthingale.example", rep: "Orsolya Vantablack", repPhone: "416-555-0321", repEmail: "orsolya@vantablack.example" };
+// A witness and an expert the person added (BIG TEST 1, item 6): their name, street, postal code, phone and email are labelled
+// like a party's; the expert's organisation is kept (owner's design of 19 Dec 2026), so it is not a secret here.
+const PEOPLE = { witness: "Thaddeus Quorrington", witnessStreet: "19 Yarrowfield Lane", witnessPostal: "K8Y 8Y8", witnessPhone: "613-555-0456", witnessEmail: "thaddeus@quorrington.example", expert: "Ingrid Pellucidar", expertPhone: "613-555-0789" };
 const PARTIES: PartiesRecord = {
   version: 1, declined: [],
   list: [
     { id: "you", you: true, side: "yours", kind: "person", details: { fullName: FAKE.name, street: FAKE.street, city: "Ottawa", province: "ON", postalCode: FAKE.postal, phone: FAKE.phone, email: FAKE.email }, unsure: [] },
     { id: "d1", side: "other", kind: "company", details: { companyName: FAKE.company, repName: FAKE.rep, repPhone: FAKE.repPhone, repEmail: FAKE.repEmail }, unsure: [] },
   ],
+  people: [
+    { id: "w1", role: "witness", details: { fullName: PEOPLE.witness, street: PEOPLE.witnessStreet, city: "Ottawa", province: "Ontario", postalCode: PEOPLE.witnessPostal, phone: PEOPLE.witnessPhone, email: PEOPLE.witnessEmail } },
+    { id: "e1", role: "expert", details: { fullName: PEOPLE.expert, organisation: "Kestrelmoor Contracting Ltd.", title: "General Contractor", phone: PEOPLE.expertPhone } },
+  ],
 };
-const SECRETS = Object.values(FAKE);
+const SECRETS = [...Object.values(FAKE), ...Object.values(PEOPLE)];
 
 async function main() {
   for (const court of ["small-claims", "civil", "family"] as const) {
@@ -137,7 +144,7 @@ async function main() {
     let reply = "";
     const handler = async () => {
       // Any builder that let a detail through (here, on purpose, all of them in one story).
-      const story = `${FAKE.name} of ${FAKE.street}, ${FAKE.postal}, phone ${FAKE.phone}, email ${FAKE.email}, sued ${FAKE.company}; their representative ${FAKE.rep} (${FAKE.repPhone}, ${FAKE.repEmail}).`;
+      const story = `${FAKE.name} of ${FAKE.street}, ${FAKE.postal}, phone ${FAKE.phone}, email ${FAKE.email}, sued ${FAKE.company}; their representative ${FAKE.rep} (${FAKE.repPhone}, ${FAKE.repEmail}). My neighbour ${PEOPLE.witness} of ${PEOPLE.witnessStreet}, ${PEOPLE.witnessPostal} (${PEOPLE.witnessPhone}, ${PEOPLE.witnessEmail}) saw it, and ${PEOPLE.expert} (${PEOPLE.expertPhone}) wrote the estimate.`;
       reply = (await client.chat.completions.create({ model: "x", messages: [{ role: "user", content: story }] })).choices[0].message.content;
       await client.chat.completions.parse({ model: "x", messages: [{ role: "user", content: story }] });
       await client.embeddings.create({ model: "x", input: [story] });
@@ -154,6 +161,7 @@ async function main() {
     const leaked = SECRETS.filter((secret) => all.includes(secret));
     check(`2. ${court}: no fake party detail is in anything sent to the model (create, parse, embeddings)`, sent.length === 3 && leaked.length === 0, `leaked: ${leaked.join(", ")} | ${all.slice(0, 200)}`);
     check(`2. ${court}: each detail is sent as its label`, /\[you\]/.test(all) && /\[the other party\]/.test(all) && /\[street address 1\]/.test(all) && /\[phone number 1\]/.test(all) && /\[email address 1\]/.test(all) && /\[representative 1\]/.test(all), all.slice(0, 300));
+    check(`2. ${court}: a witness and an expert are sent as their labels (BIG TEST 1, item 6)`, /\[witness 1\]/.test(all) && /\[expert 1\]/.test(all), all.slice(0, 400));
     check(`2. ${court}: the person reads their own details back`, reply.includes(FAKE.name) && reply.includes(FAKE.street) && reply.includes(FAKE.company), reply);
     if (court === "small-claims") {
       const values = pdfValues(fillForm(FORM_7A, formContextOf(startingCp, master)));
