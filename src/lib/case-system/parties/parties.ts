@@ -18,7 +18,7 @@
  *
  * Pure: no React, no network, no model. States no law.
  */
-import { sentences } from "../sentences";
+import { wholeSentences } from "../sentences";
 import { isOntarioCity, isPlaceName, partyDetailFits } from "../caseFile/factTypes";
 
 export const PARTY_DETAILS = [
@@ -260,7 +260,7 @@ const SAME_ADDRESS_RE = /\bat the same address\b/i;
 /** The story's sentences, kept whole ("Ltd., 100 Sample Road" and "ON K1A 0A1" are not ends of sentences). */
 export function storySentences(story: string): string[] {
   // The one sentence splitter (sentences.ts; test:shared-behaviour).
-  return sentences(story.replace(/\s+/g, " ").trim()).map((sentence) => sentence.trim()).filter(Boolean);
+  return wholeSentences(story);
 }
 
 type Address = { street: string; city: string; province: string; postalCode?: string; quote: string };
