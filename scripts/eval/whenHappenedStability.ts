@@ -24,7 +24,7 @@
  * COSTS MONEY: one reading call per run (N x 3 by default). Nothing runs without --confirm. No database is touched: run it
  * with AI_CALL_LOG=off and a placeholder Supabase address, and only the OpenAI key from the environment.
  *
- *   AI_CALL_LOG=off node --import tsx scripts/eval/whenHappenedStability.ts --confirm --runs 10 --out <dir>
+ *   AI_CALL_LOG=off node --import tsx scripts/eval/whenHappenedStability.ts --confirm --runs 10 --out <dir>  (T1, T2, B1, T3, T4, T5)
  *   ... --ids T1
  *   node --import tsx scripts/eval/whenHappenedStability.ts --show-input   (free: prints each story's input, calls nothing)
  */
@@ -48,6 +48,9 @@ const EXPECTED: Record<string, { day: string; latest: string; eventDays?: string
   // the fence was finished, its August 3 (the day it fell) a later start only. Run with --ids T1,T2,B1,T3,T4.
   T3: { day: "2026-05-29", latest: "2026-05-29" },
   T4: { day: "2026-05-14", latest: "2026-05-14" },
+  // T5 (site owner, 21 Dec 2026): "limitation counted from September 16, 2026 (work done), September 30 shown as a possible
+  // later start". Stage 1's fast reading is held to T1 to T5 (owner: "The 10-run reading check on T1, T2, T3, T4, T5 must agree").
+  T5: { day: "2026-09-16", latest: "2026-09-16" },
 };
 
 const arg = (name: string) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
@@ -123,10 +126,10 @@ const lastDayOf = (iso: string, precision: string | null) => {
 };
 
 async function main() {
-  if (process.argv.includes("--show-input")) { for (const journey of journeys().filter((one) => (arg("--ids") ?? "T1,T2,B1").split(",").includes(one.id))) console.log(journey.id, JSON.stringify(understandInputOfSavedCase(savedCaseOf(journey), "small-claims"), null, 1)); return; }
+  if (process.argv.includes("--show-input")) { for (const journey of journeys().filter((one) => (arg("--ids") ?? "T1,T2,B1,T3,T4,T5").split(",").includes(one.id))) console.log(journey.id, JSON.stringify(understandInputOfSavedCase(savedCaseOf(journey), "small-claims"), null, 1)); return; }
   if (!process.argv.includes("--confirm")) { console.log("Costs money (one reading call per run). Run with --confirm."); return; }
   const runs = Number(arg("--runs") ?? 10);
-  const ids = (arg("--ids") ?? "T1,T2,B1").split(",");
+  const ids = (arg("--ids") ?? "T1,T2,B1,T3,T4,T5").split(",");
   const out = arg("--out") ?? "when-happened-report";
   mkdirSync(out, { recursive: true });
   const chosen = journeys().filter((journey) => ids.includes(journey.id));

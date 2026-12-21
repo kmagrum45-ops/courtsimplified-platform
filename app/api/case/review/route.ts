@@ -1,35 +1,11 @@
 import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
 import { NextResponse } from "next/server";
 
-import { caseFileFromMasterResult } from "@/src/lib/case-system/caseReview/caseReview";
+import { caseFileFromMasterResult, deterministicFindings } from "@/src/lib/case-system/caseReview/caseReview";
 import { runCaseReview } from "@/src/lib/case-system/caseReview/runCaseReview";
 import { hasConfiguredServerAi } from "@/src/lib/case-system/intelligence/serverAiConfiguration";
-import { getAuthenticatedOwnedCase, getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
-import { createClient } from "@supabase/supabase-js";
-import { evidenceDocumentOfRow, type EvidenceDocumentIn } from "@/src/lib/case-system/evidence/evidenceRecord";
-import { COURT_DECISION_TYPE } from "@/src/lib/case-workspace/courtDecisionStore";
-
-/**
- * The case's saved documents with the details the person confirmed, as the documents list reads them (the same table, the
- * same filters): the review reads the one evidence record (evidence/evidenceRecord.ts; round of 15 Dec 2026, A1). A court
- * decision downloaded from CanLII is not the person's evidence and is left out, as every other view leaves it out. With no
- * database configured, or on a read error, none: the review still runs on the rest of the record.
- */
-async function caseDocuments(userId: string, caseId: string): Promise<EvidenceDocumentIn[]> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return [];
-  // A service-role client bypasses RLS: the two .eq() clauses are what scope this read to the caller's own case.
-  const { data, error } = await createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
-    .from("workspace_documents")
-    .select("id,user_type,user_date,user_date_precision,user_date_end,user_label,exhibit_number,exhibit_suffix,amount,notes")
-    .eq("user_id", userId)
-    .eq("case_id", caseId)
-    .is("deleted_at", null);
-  // Anything but a list of rows (an error, a stand-in's single object) gives none: the review never fails on its documents.
-  if (error || !Array.isArray(data)) return [];
-  return data.filter((row) => row.user_type !== COURT_DECISION_TYPE).map(evidenceDocumentOfRow);
-}
+import { getAuthenticatedOwnedCase, getAuthenticatedOwnedCaseEvents, getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
+import { caseCheckOfCase, caseDocuments, formNumbersOf } from "@/src/lib/case-system/caseReview/caseCheckOfCase";
 
 /**
  * Case review for a saved case the signed-in user owns.
@@ -39,6 +15,9 @@ async function caseDocuments(userId: string, caseId: string): Promise<EvidenceDo
  * request body claims. Names and addresses are read for the deterministic
  * checks and never sent to the model: caseFileText() carries only the story,
  * timeline, amount, evidence and goal text.
+ *
+ * With `checkOnly: true` (the Forms tab's "Missing information" and "To check before filing", BIG TEST 1 item 3): only the
+ * case check, computed by code, and no model call. The same check "Check my case file" shows, from the same record.
  */
 
 export const runtime = "nodejs";
@@ -70,10 +49,15 @@ async function postGuidance(request: Request) {
   }
 
   try {
-    const file = caseFileFromMasterResult(owned.master_result, owned.court_path, await caseDocuments(user.id, caseId));
+    const [documents, events] = await Promise.all([caseDocuments(user.id, caseId), getAuthenticatedOwnedCaseEvents(request, user, caseId)]);
+    const file = caseFileFromMasterResult(owned.master_result, owned.court_path, documents);
+    // What the case still needs, by name, and what was checked (BIG TEST 1, item 3): the one check the Forms tab shows too.
+    const forms = formNumbersOf((body as { forms?: unknown }).forms);
+    const check = caseCheckOfCase(caseId, owned.master_result, owned.court_path, documents, forms, deterministicFindings(file), events);
+    if ((body as { checkOnly?: unknown }).checkOnly === true) return NextResponse.json({ ok: true, check });
     const apiKey = hasConfiguredServerAi() ? process.env.OPENAI_API_KEY || null : null;
     const result = await runCaseReview(file, apiKey);
-    return NextResponse.json({ ok: true, result });
+    return NextResponse.json({ ok: true, result, check });
   } catch {
     console.error("Case review route failed.");
     return NextResponse.json({ ok: false, error: "The case review could not run right now." }, { status: 500 });

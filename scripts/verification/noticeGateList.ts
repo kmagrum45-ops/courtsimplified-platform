@@ -25,6 +25,7 @@ export const WORK_SENDERS: { file: string; route: string }[] = [
   { file: "app/_components/HomeLocationGate.tsx", route: "/api/case/understand" },
   { file: "app/_components/HomeLocationGate.tsx", route: "/api/classify-court-path" },
   { file: "app/_components/StrategyPanel.tsx", route: "/api/case/strategy" },
+  { file: "app/_components/useCaseCheck.ts", route: "/api/case/review" },
   { file: "app/builder/_components/CaseReviewPanel.tsx", route: "/api/case/review" },
   { file: "app/builder/_components/CivilIntake.tsx", route: "/api/civil/analyze" },
   { file: "app/builder/_components/CourtAssistantChat.tsx", route: "/api/assistant/law" },

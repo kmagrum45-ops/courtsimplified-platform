@@ -289,6 +289,29 @@ export function evidenceForRecord(record: CaseFile | null | undefined, answers: 
   }).map((category) => ({ ...category, name: say(category.name), why: say(category.why), examples: category.examples.filter((example) => fitsStory(fit, exampleKey(category.name, example))).map(say) }));
 }
 
+/**
+ * The document to upload for one checklist item (the preparation bar's "Upload your …", site owner, 20 Dec 2026): the first
+ * example of the item's element's first evidence category, as page 2 shows them (only those that fit the story, worded for
+ * the part of the kind the story names; evidenceForRecord's own filters). Null when the element is not the kind's, or no
+ * category or example of it fits: the button then says where documents go, never a sentence of its own.
+ */
+export function evidenceExampleOf(record: CaseFile | null | undefined, elementId: string): string | null {
+  const id = confirmedKindOf(record);
+  const held = id ? CLAIM_TYPES.find((each) => each.id === id) : null;
+  if (!record || !held) return null;
+  const { shown: type } = viewForSide(record, held);
+  const element = type.plaintiffElements.find((each) => each.id === elementId);
+  if (!element) return null;
+  const fit = storyFitFor(record, type.id);
+  const say = storyFitWording(record, type.id);
+  for (const category of element.evidenceCategories ?? []) {
+    if (!fitsStory(fit, evidenceKey(category.name))) continue;
+    const example = category.examples.find((each) => fitsStory(fit, exampleKey(category.name, each)));
+    if (example) return say(example);
+  }
+  return null;
+}
+
 export function scResults(record: CaseFile | null | undefined, answers: ApplicabilityAnswers = readingAnswersOf(record) as ApplicabilityAnswers, claimTypeId: string | null = confirmedKindOf(record), stepId: string | null = null): ScResults {
   const held = claimTypeId ? CLAIM_TYPES.find((each) => each.id === claimTypeId && each.courtArea === "small-claims") : null;
   if (!record || !held) return EMPTY;

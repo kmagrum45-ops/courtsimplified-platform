@@ -80,22 +80,6 @@ export type ConfirmedCaseFile = {
   heldDays?: string[];
 };
 
-/** What one check read, in counts (owner's round of 18 Dec 2026, E8): shown with the findings, or alone when there are none. */
-export type ReviewCovered = { documents: number; linkedItems: number };
-
-/**
- * WHAT THE CHECK READ (E8): the documents and the checklist items they are linked to, from the same case file the findings
- * came from (the key dates are the Overview's own count, caseRecord.ts keyDatesOf, passed to the panel by the page). "Check my case file" said only "Nothing to check right now", so it read as if nothing had been looked at.
- * Counts only: never a score or a grade (CLAUDE.md s. 3).
- */
-export function reviewCovered(file: ConfirmedCaseFile): ReviewCovered {
-  const documents = file.evidence?.documents ?? [];
-  return {
-    documents: documents.length,
-    linkedItems: new Set(documents.flatMap((doc) => doc.linkedTo)).size,
-  };
-}
-
 export type FindingKind =
   // deterministic
   | "missing-your-name"

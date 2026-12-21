@@ -36,16 +36,65 @@ export function timelineCountWords(counts: { keyDates: number; datedDocuments: n
 }
 
 /**
- * WHAT "CHECK MY CASE FILE" READ (owner's round of 18 Dec 2026, E8): "Checked: 5 documents, linked to 4 checklist items; 3 key
- * dates." It said only "Nothing to check right now". Counts from caseReview.ts reviewCovered; never a score (CLAUDE.md s. 3).
+ * THE CASE CHECK'S WORDS (BIG TEST 1, item 3): each item by name, from caseReview/caseCheck.ts caseCheckOf, the one owner of
+ * "Check my case file", "Missing information" and "To check before filing". Plain facts about the record, never a grade.
  */
-export function reviewCoveredWords(covered: { documents: number; linkedItems: number }, keyDates: number | null): string {
-  const { documents, linkedItems } = covered;
-  const documentWords = documents === 0 ? "no documents yet" : documents === 1 ? "1 document" : `${documents} documents`;
-  const linkedWords = documents === 0 ? "" : linkedItems === 0 ? ", not yet linked to a checklist item" : linkedItems === 1 ? ", linked to 1 checklist item" : `, linked to ${linkedItems} checklist items`;
-  // The key dates only where the page counts them (the case page's Timeline card count); the builder's panel has none.
-  const dateWords = keyDates === null ? "" : keyDates === 0 ? "; no key dates yet" : keyDates === 1 ? "; 1 key date" : `; ${keyDates} key dates`;
-  return `Checked: ${documentWords}${linkedWords}${dateWords}.`;
+export const CASE_CHECK_WORDS = {
+  formBlank: (form: string, what: string) => `Form ${form}: ${what}.`,
+  evidenceWithoutDocument: (name: string) => `${name}: you said you have this, but no document is saved for it yet.`,
+  /** A checklist item of the kind with no document linked, whatever the person answered (the preparation bar's (a)). */
+  evidenceToGather: (name: string) => `${name}: no document is saved for it yet.`,
+  /** The limitation deadline, not yet counted from a confirmed date (the preparation bar's (d)). */
+  // Site owner's words, 21 Dec 2026. Every limitation deadline the check counts is two years (Limitations Act, 2002, s. 4;
+  // test:case-check asserts it, so the words stay true).
+  limitationNotCounted: "Your two-year deadline isn't counted yet. Confirm the date on Your case, together.",
+  witnessNotAdded: (who: string) => `Your story names a witness (${who}), but no witness is added to your case yet.`,
+  wordsForADate: (label: string) => `${label}: this is saved as words, not as a date.`,
+  wordsForAnAmount: (label: string) => `${label}: this is saved as words, not as an amount.`,
+  notYetConfirmed: (label: string) => `${label}: read from your story, not yet confirmed.`,
+  documentWithoutDate: (label: string) => `${label}: no date is saved for this document yet.`,
+  documentWithoutTypeOrName: (label: string, missing: "type" | "name" | "type or name") => `${label}: no ${missing} is saved for this document yet.`,
+  documentOutsideEvents: (label: string, day: string, first: string, last: string | null) => `${label} is dated ${day}, but the events it is linked to are ${last ? `from ${first} to ${last}` : `on ${first}`}.`,
+  noDocuments: "No documents are saved in your case yet.",
+  /** The link to the documents, and to a fact's own Change (a form box's link is the filled form's own: FilledForm.tsx addWords). */
+  fixDocuments: "Go to your documents",
+  /** The Timeline, for recorded events that do not fit together (the words "Things to sort out" always used). */
+  fixTimeline: "Review your timeline",
+  fixFact: "Change it",
+  /** "Your case, together", where facts are confirmed. */
+  fixReview: "Confirm your case details",
+} as const;
+
+/**
+ * THE PREPARATION BAR'S WORDS (site owner, 20 Dec 2026, approved): its label, the line always under it, the count, "Still to
+ * do" and each item's one button. Counts of what is gathered and filled in, never a grade (CLAUDE.md s. 3).
+ */
+export const PREPARATION_WORDS = {
+  label: "How prepared your case is",
+  line: "This shows what you have gathered and filled in, not whether you will win.",
+  count: (done: number, total: number) => `${done} of ${total} done`,
+  stillToDo: "Still to do",
+  nothingYet: "Nothing to count yet.",
+  allDone: "Everything counted here is done.",
+  upload: (name: string) => `Upload your ${name.charAt(0).toLowerCase()}${name.slice(1)}`,
+  fillIn: (what: string, form: string) => `Fill in ${what.charAt(0).toLowerCase()}${what.slice(1)} on Form ${form}`,
+  confirm: "Confirm your case details",
+  seeAll: "See everything to check",
+} as const;
+
+/** The bar's colour by the share done (site owner, 20 Dec 2026): under 40% orange, 40-79% yellow, 80-99% light green, 100% green. */
+export function preparationColour(done: number, total: number): "orange" | "yellow" | "light-green" | "green" {
+  if (total > 0 && done >= total) return "green";
+  const share = total > 0 ? (done / total) * 100 : 0;
+  return share >= 80 ? "light-green" : share >= 40 ? "yellow" : "orange";
+}
+
+/** What the check read, in the owner's words ("Checked: 9 documents, 9 exhibits, 14 dates, 25 Form 7A boxes…", Part 2 item 5): counts,
+ *  never a score. */
+export function caseCheckedWords(checked: { documents: number; exhibits: number; dates: number; facts: number; forms: { number: string; boxes: number }[] }): string {
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const parts = [count(checked.documents, "document", "documents"), count(checked.exhibits, "exhibit", "exhibits"), count(checked.dates, "date", "dates"), count(checked.facts, "fact", "facts"), ...checked.forms.map((form) => count(form.boxes, `Form ${form.number} box`, `Form ${form.number} boxes`))];
+  return `Checked: ${parts.join(", ")}.`;
 }
 
 /** The check found nothing missing, unclear or mismatched (E8; it was "Nothing to check right now"). */

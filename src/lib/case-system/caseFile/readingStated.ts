@@ -620,8 +620,10 @@ function exactSpan(story: string, words: string): string {
   return words.trim();
 }
 
-/** A street address: a number (with a letter or a range, "88", "12B", "10-12"), then the street's words. */
-const STREET_ADDRESS = /^(?:(?:unit|apt\.?|suite)\s*\w+\s*,?\s*)?\d+[A-Za-z]?(?:-\d+)?,?\s+\p{L}[\p{L}'’.-]*(?:\s+[\p{L}\d][\p{L}\d'’.-]*){0,6}$/iu;
+/** A street address: a number (with a letter or a range, "88", "12B", "10-12"), then the street's words; a unit before the
+ *  number or after the street ("Unit 4, 12 King St", "85 Holland Avenue, Apartment 304": T5, owner's live story of 21 Dec
+ *  2026, whose own street was refused). */
+const STREET_ADDRESS = /^(?:(?:unit|apt\.?|apartment|suite)\s*\w+\s*,?\s*)?\d+[A-Za-z]?(?:-\d+)?,?\s+\p{L}[\p{L}'’.-]*(?:\s+[\p{L}\d][\p{L}\d'’.-]*){0,6}(?:,?\s+(?:unit|apt\.?|apartment|suite)\s*#?\s*\w+)?$/iu;
 /**
  * A street's own word: an address has one ("88 Barton Street East", "12 Elm Ave"). Without it a number and words is any
  * phrase ("2 days and never came back", "2017 Honda Civic"; review of 13 Dec 2026).
@@ -633,16 +635,23 @@ const NOT_A_CITY = /^(?:ontario|quebec|québec|british columbia|alberta|saskatch
 const COURT_WORD = String.raw`(?:court(?:house|room)?s?|tribunal|registry)`;
 function besideCourt(city: string, sentence: string): boolean {
   const name = normal(city).replace(/[.,]+$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const words = normal(sentence);
   // Up to three words between, either way ("the Toronto Small Claims Court", "the court in Brampton").
-  return new RegExp(String.raw`${COURT_WORD}[^\p{L}]+(?:\p{L}+[^\p{L}]+){0,3}${name}|${name}[^\p{L}]+(?:\p{L}+[^\p{L}]+){0,3}${COURT_WORD}`, "iu").test(normal(sentence));
+  const beside = new RegExp(String.raw`${COURT_WORD}[^\p{L}]+(?:\p{L}+[^\p{L}]+){0,3}${name}|${name}[^\p{L}]+(?:\p{L}+[^\p{L}]+){0,3}${COURT_WORD}`, "giu");
+  // Every place the sentence writes the city is beside a court: one elsewhere is not a court's place ("I want to file at the
+  // Small Claims Court in Ottawa, because the shop is in Ottawa": T5, owner's live story of 21 Dec 2026, refused).
+  const all = words.match(new RegExp(String.raw`(?<!\p{L})${name}(?!\p{L})`, "giu"))?.length ?? 0;
+  const byCourt = words.match(beside)?.length ?? 0;
+  return byCourt > 0 && byCourt >= all;
 }
 /** The person, as one word ("I", "my", "we", "us"); "US" in capitals is a name ("US Steel"). */
 const PERSON_WORD = /^(?:i|me|my|mine|myself|we|our|ours|us)$/i;
 /**
  * The other side, as one word: a pronoun, or what the person calls them ("my landlord lives at ..."). Never a court
- * role ("defendant", "respondent"): which side that is depends on who is speaking (test:side-one-owner).
+ * role ("defendant", "respondent"): which side that is depends on who is speaking (test:side-one-owner). "Its" for a company
+ * ("Its address is ...": T5, owner's live story of 21 Dec 2026), never "it" ("it happened at ..." names no one).
  */
-const OTHER_SIDE_WORD = /^(?:he|she|they|him|her|them|his|hers|their|theirs|landlord|landlady|tenant|contractor|employer|neighbour|neighbor|ex|husband|wife|spouse|partner|company|business|seller|buyer|mechanic|builder|roofer|plumber|electrician|owner|friend|brother|sister|father|mother|son|daughter|cousin|uncle|aunt|boss|supplier|store|shop|dealer|dealership|roommate|guy|man|woman)$/i;
+const OTHER_SIDE_WORD = /^(?:he|she|they|him|her|them|his|hers|its|their|theirs|landlord|landlady|tenant|contractor|employer|neighbour|neighbor|ex|husband|wife|spouse|partner|company|business|seller|buyer|mechanic|builder|roofer|plumber|electrician|owner|friend|brother|sister|father|mother|son|daughter|cousin|uncle|aunt|boss|supplier|store|shop|dealer|dealership|roommate|guy|man|woman)$/i;
 /** What a person may own: "my company", "our store" is the person's own, not the other side. */
 const OWNABLE_WORD = /^(?:company|business|store|shop|dealer|dealership)$/i;
 /** A word with its punctuation and its ending taken off: "I've", "I'm", "we'd" are "I" and "we"; "landlord's" is "landlord". */
