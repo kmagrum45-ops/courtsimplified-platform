@@ -121,7 +121,9 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
       ) : null}
     </li>
   );
-  const lawBelow = results.considerations.length > 0 || results.notes.length > 0;
+  // "What the other side may raise" is not on page 2: it is the case page's strategy section's (CaseStrategySection.tsx; site
+  // owner, 19 Dec 2026, BIG TEST 1 item 9). The law below is the kind's rules.
+  const lawBelow = results.notes.length > 0;
   return (
     <div data-testid="sc-results-blocks" className="space-y-4">
       {!results.claimTypeId ? <p data-testid="results-no-kind" className="text-sm text-[#24463d]">{RESULTS_NO_KIND} <a data-testid="results-no-kind-add" href={pageOneHref(at, KIND_QUESTION)} className="font-semibold underline">{ADD_ON_PAGE_ONE}</a></p> : null}
@@ -199,19 +201,6 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
       {lawBelow ? (
         // Folded on a phone (NarrowFold): long, and read rather than acted on.
         <NarrowFold testId="results-law" className={box} summary={<h3 className="inline">{headings.law}</h3>}>
-          {results.considerations.length ? (
-            <>
-              <h4 className="mt-2 text-sm font-semibold text-[#16302b]">{headings.considerations}</h4>
-              <ul className="mt-1 space-y-2">
-                {results.considerations.map((line) => (
-                  <li key={line.key} data-testid="results-consideration" data-key={line.key} className="text-sm">
-                    <span className="font-semibold text-[#16302b]">{line.name}</span>
-                    <span className="block text-[#24463d]"><TermsExplained text={line.text} court={RESULTS_COURT} /></span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
           {results.notes.length ? (
             <>
               <h4 className="mt-3 text-sm font-semibold text-[#16302b]">{headings.notes}</h4>
