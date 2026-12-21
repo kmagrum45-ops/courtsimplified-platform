@@ -1,0 +1,64 @@
+/**
+ * THE CASE CHECK OF A SAVED CASE (BIG TEST 1, item 3), server side: the case's saved documents, read once, and its recorded
+ * events (read by the route through serverAuth.ts getAuthenticatedOwnedCaseEvents, the one owned read), and caseCheckOf from
+ * its record. Used by the review route, for "Check my case file" and (with checkOnly) the Forms tab's
+ * "Missing information" and "To check before filing" and the case page's "Things to sort out", so all read the same documents,
+ * events and forms the same way.
+ *
+ * The step's forms are filled from the case exactly as the Forms tab fills them (FillFromCase.tsx useCaseFill: formContextOf
+ * over the saved checkpoint), so a blank box here is the blank box on the filled form.
+ */
+import { createClient } from "@supabase/supabase-js";
+import { evidenceDocumentOfRow, evidenceRecordOf, type EvidenceDocumentIn } from "../evidence/evidenceRecord";
+import { COURT_DECISION_TYPE } from "../../case-workspace/courtDecisionStore";
+import { caseFileOfMaster } from "../caseFile/caseFileOfMaster";
+import { formContextOf } from "../forms/formContext";
+import { readCheckpoint } from "../intakeCheckpoint";
+import type { CaseReviewFinding } from "./caseReview";
+import { caseCheckOf, type CaseCheck } from "./caseCheck";
+import type { CaseEventRow } from "../events/caseEventAdapter";
+
+/**
+ * The case's saved documents with the details the person confirmed, as the documents list reads them (the same table, the
+ * same filters). A court decision downloaded from CanLII is not the person's evidence and is left out, as every other view
+ * leaves it out. With no database configured, or on a read error, none: the check still runs on the rest of the record.
+ */
+export async function caseDocuments(userId: string, caseId: string): Promise<EvidenceDocumentIn[]> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return [];
+  // A service-role client bypasses RLS: the two .eq() clauses are what scope this read to the caller's own case.
+  const { data, error } = await createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
+    .from("workspace_documents")
+    .select("id,user_type,user_date,user_date_precision,user_date_end,user_label,exhibit_number,exhibit_suffix,amount,notes")
+    .eq("user_id", userId)
+    .eq("case_id", caseId)
+    .is("deleted_at", null);
+  // Anything but a list of rows (an error, a stand-in's single object) gives none: the check never fails on its documents.
+  if (error || !Array.isArray(data)) return [];
+  return data.filter((row) => row.user_type !== COURT_DECISION_TYPE).map(evidenceDocumentOfRow);
+}
+
+/** Form numbers a page may send: a few short form numbers ("7A", "9A", "13A", "8"), nothing else. */
+export function formNumbersOf(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string" && /^[0-9A-Za-z.]{1,6}$/.test(item)).slice(0, 12);
+}
+
+/**
+ * The check of one saved case: its record, its documents, its recorded events, the step's forms (their numbers, from the page)
+ * and the record's own findings (caseReview.ts deterministicFindings over the route's confirmed record). Pure.
+ */
+export function caseCheckOfCase(caseId: string, master: unknown, courtPath: string | null, documents: readonly EvidenceDocumentIn[], formNumbers: readonly string[], findings: readonly CaseReviewFinding[], events: readonly CaseEventRow[] = []): CaseCheck {
+  const held = (master && typeof master === "object" ? master : {}) as Record<string, unknown>;
+  const file = caseFileOfMaster(held, courtPath);
+  const court = courtPath ?? "";
+  const ctx = court === "small-claims" || court === "civil" || court === "family" ? formContextOf(readCheckpoint(held.intakeCheckpoint, court, caseId), held) : null;
+  return caseCheckOf({
+    file,
+    evidence: evidenceRecordOf(file, documents),
+    forms: { ctx, court, numbers: formNumbers },
+    findings,
+    events,
+  });
+}
