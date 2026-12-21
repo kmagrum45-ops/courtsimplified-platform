@@ -39,7 +39,8 @@ import { emptyCaseFile, type CaseFile } from "../../src/lib/case-system/caseFile
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { formBlanksOf } from "../../src/lib/case-system/forms/formBlanks";
 import { CASE_CHECK_WORDS, PREPARATION_WORDS, caseCheckedWords, preparationColour } from "../../src/lib/case-system/copy/caseWords";
-import { stepLimitationOf } from "../../src/lib/case-system/caseFile/stepDeadlines";
+import { isLimitationDeadline, stepLimitationOf } from "../../src/lib/case-system/caseFile/stepDeadlines";
+import { ALL_STAGES } from "../../src/lib/case-system/stage-map/stageMap";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
 import type { EvidenceRecord, EvidenceDocument } from "../../src/lib/case-system/evidence/evidenceRecord";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
@@ -213,6 +214,12 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   const noDate = { ...master, intakeAnswers: [], intakeCheckpoint: { ...master.intakeCheckpoint, sections: { ...master.intakeCheckpoint.sections, guided: {} } } };
   check("(bar) (d) with no confirmed date: applies, not counted", JSON.stringify(stepLimitationOf(noDate, "small-claims", STEP)) === JSON.stringify({ applies: true, counted: false }), JSON.stringify(stepLimitationOf(noDate, "small-claims", STEP)));
   check("(bar) (d) a Family step has no basic limitation deadline", stepLimitationOf(noDate, "family", "family:applicant:application-filed-not-served").applies === false);
+  // The site owner's words (21 Dec 2026) say "two-year": they stay true only while every limitation deadline the check counts
+  // is two years (Limitations Act, 2002, s. 4). A limitation deadline of another length fails here, before the words mislead.
+  check("(bar) (d) the limitation item's words are the site owner's, word for word", CASE_CHECK_WORDS.limitationNotCounted === "Your two-year deadline isn't counted yet. Confirm the date on Your case, together.");
+  const limitations = ALL_STAGES.flatMap((stage) => stage.deadlines.filter((deadline) => isLimitationDeadline(deadline.id)).map((deadline) => ({ stage: stage.id, deadline })));
+  const notTwoYears = limitations.filter(({ deadline }) => !(deadline.length.unit === "years" && deadline.length.count === 2));
+  check("(bar) (d) every limitation deadline the check counts is two years, so \"two-year\" is true (Small Claims and Civil)", limitations.length > 0 && notTwoYears.length === 0, JSON.stringify(notTwoYears.map(({ stage, deadline }) => `${stage}: ${deadline.id}`)));
   // The colours at their edges (under 40 orange, 40-79 yellow, 80-99 light green, 100 green).
   const edges = [[39, 100, "orange"], [40, 100, "yellow"], [79, 100, "yellow"], [80, 100, "light-green"], [99, 100, "light-green"], [100, 100, "green"], [12, 18, "yellow"]] as const;
   check("(bar) the colours at their edges", edges.every(([d, t, colour]) => preparationColour(d, t) === colour), JSON.stringify(edges.map(([d, t]) => preparationColour(d, t))));
