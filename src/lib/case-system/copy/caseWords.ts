@@ -35,6 +35,9 @@ export function timelineCountWords(counts: { keyDates: number; datedDocuments: n
   return datedDocuments !== null && steps !== null ? "Nothing recorded yet" : "What has happened so far, in order";
 }
 
+/** The fold under a law line's first sentence (site owner, 19 Dec 2026, BIG TEST 1 item 9: "then "Read more" folds"). */
+export const READ_MORE = "Read more";
+
 /**
  * THE CASE CHECK'S WORDS (BIG TEST 1, item 3): each item by name, from caseReview/caseCheck.ts caseCheckOf, the one owner of
  * "Check my case file", "Missing information" and "To check before filing". Plain facts about the record, never a grade.

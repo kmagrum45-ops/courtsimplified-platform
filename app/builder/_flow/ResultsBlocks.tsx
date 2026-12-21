@@ -27,6 +27,7 @@ import { groundsGroups } from "../../../src/lib/case-system/intake/claimGrounds"
 import { GROUNDS_PART_OF } from "../../../src/lib/case-system/copy/flowCopy";
 import { recordCannotProvide, recordDepthAnswer, recordLinkedDocuments, recordUnsure, withElements, type ElementStateMap } from "../../../src/lib/case-system/intake/depth/elementStateMap";
 import TermsExplained from "@/app/_components/TermsExplained";
+import ReadMore from "@/app/_components/ReadMore";
 // Page 2's lines are the Small Claims results (scResults builds Small Claims kinds only): its terms are explained in that court's words (F7).
 const RESULTS_COURT = "small-claims";
 
@@ -103,7 +104,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
     <li key={line.key} data-testid={testId} data-key={line.key} data-element={line.elementId} className={partOfAbove ? "ml-4 border-l-2 border-[#d8e6df] pl-3 text-sm" : "text-sm"}>
       {partOfAbove ? <span data-testid="results-part-of-ground" className="block text-xs font-semibold text-[#2f7d67]">{GROUNDS_PART_OF}</span> : null}
       <span className="font-semibold text-[#16302b]">{line.name}</span>
-      <span className="block text-[#24463d]"><TermsExplained text={line.text} court={RESULTS_COURT} /></span>
+      <span className="block text-[#24463d]"><ReadMore text={line.text} sourceUrl={line.sourceUrl} court={RESULTS_COURT} testId="results-read-more" /></span>
       <span className="mt-2 flex flex-wrap gap-2" role="group" aria-label={line.name}>
         {buttons.map(([words, value]) => (
           <button key={value} type="button" data-testid={`results-element-${value}`} aria-pressed={shownRecorded(line) === value} onClick={() => record_(line.elementId, value)}
@@ -133,7 +134,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
       {results.leading.map((line) => (
         <section key={line.key} data-testid="results-leading" data-key={line.key} className={box}>
           <h3 className="font-bold text-[#10231f]">{line.name}</h3>
-          <p className="mt-1 text-sm text-[#24463d]"><TermsExplained text={line.text} court={RESULTS_COURT} /></p>
+          <div className="mt-1 text-sm text-[#24463d]"><ReadMore text={line.text} sourceUrl={line.sourceUrl} court={RESULTS_COURT} testId="results-read-more" /></div>
         </section>
       ))}
       {/* The own claim's card (one card, drawn the same on the case page and the Forms page: app/_components/OwnClaimCard.tsx). */}
@@ -143,7 +144,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
           <h3 className="font-bold text-[#10231f]">{headings.deadlines}</h3>
           <ul className="mt-2 space-y-2">
             {results.deadlines.map((line) => (
-              <li key={line.key} data-testid="results-deadline" data-key={line.key} className="text-sm text-[#16302b]"><TermsExplained text={line.name || line.text} court={RESULTS_COURT} /></li>
+              <li key={line.key} data-testid="results-deadline" data-key={line.key} className="text-sm text-[#16302b]"><ReadMore text={line.text || line.name} lead={line.name} sourceUrl={line.sourceUrl} court={RESULTS_COURT} testId="results-read-more" /></li>
             ))}
           </ul>
         </section>
@@ -207,7 +208,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
             <>
               <h4 className="mt-3 text-sm font-semibold text-[#16302b]">{headings.notes}</h4>
               <ul className="mt-1 space-y-2">
-                {results.notes.map((line) => <li key={line.key} data-testid="results-note" data-key={line.key} className="text-sm text-[#24463d]"><TermsExplained text={line.text} court={RESULTS_COURT} /></li>)}
+                {results.notes.map((line) => <li key={line.key} data-testid="results-note" data-key={line.key} className="text-sm text-[#24463d]"><ReadMore text={line.text} sourceUrl={line.sourceUrl} court={RESULTS_COURT} testId="results-read-more" /></li>)}
               </ul>
             </>
           ) : null}
