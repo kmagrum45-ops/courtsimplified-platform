@@ -44,6 +44,10 @@
  *  28. E2 (round of 15 Dec 2026): the reading is asked for every piece of evidence the story names, the receipt or
  *      invoice of each cost it says was paid included, and never court papers; a list of every document T1 names, with
  *      the reading's long quote (three real readings, 17 Dec 2026), is kept whole.
+ *  31. T5 (owner's live story, 21 Dec 2026): a company's details told with "Its" ("Its address is ...") are the other
+ *      side's; a street with its unit after it ("85 Holland Avenue, Apartment 304") is a street; a city written beside a
+ *      court and also elsewhere in the sentence is not a court's place. Each with its refusal still standing: "it happened
+ *      at ..." names no one, a number with no street word is no street, a city only beside a court is a court's place.
  *
  * WHAT FAILURE THIS CATCHES: a fact on page 1 taken on the model's word: an invented amount or date, a quote the person
  * never wrote, a model's wording shown in place of the story's, or a value shown under a line it contradicts.
@@ -1284,6 +1288,33 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   const wholeOf = (quote: string) => { let rest = quote.trim(); while (rest) { const next = storySentences.find((line) => rest.startsWith(line)); if (!next) return false; rest = rest.slice(next.length).trim(); } return true; };
   const cut = checkedT4.kept.filter((entry) => !wholeOf(entry.quote)).map((entry) => `${entry.fact}: ${entry.quote}`);
   check("30. T4: every kept quote is whole story sentences", cut.length === 0, cut.join(" | "));
+}
+
+{
+  // 31. T5 (owner's live story, 21 Dec 2026; live run 50717188929): page 1 asked every one of the other side's details and
+  // the person's own street, and suggested no court office, because these checks refused what the reading read. Fails if
+  // any of them is refused again, or if a refusal they sit beside stops standing.
+  const T5_OWNER = "My name is TEST Sophie Tremblay. I live at 85 TEST Holland Avenue, Apartment 304, Ottawa, Ontario K1Y 0Y3. I am suing TEST Rideau Auto Care Inc., which carries on business as Rideau Auto Care. Its address is 1450 TEST Carling Avenue, Ottawa, Ontario K1Z 7L9. Its phone is 613-555-0193 and its email is service@rideauauto-test.example. I want to file at the Small Claims Court in Ottawa, because the shop is in Ottawa, I live in Ottawa, and the work was done in Ottawa.";
+  const whyT5 = (fact: string, value: string, quote: string, text = T5_OWNER): string => checkedStated([{ fact, value, quote }], text).rejected[0]?.why ?? "kept";
+  const ITS_ADDRESS = "Its address is 1450 TEST Carling Avenue, Ottawa, Ontario K1Z 7L9.";
+  const ITS_PHONE = "Its phone is 613-555-0193 and its email is service@rideauauto-test.example.";
+  for (const [fact, value, quote] of [["otherPartyStreet", "1450 TEST Carling Avenue", ITS_ADDRESS], ["otherPartyCity", "Ottawa", ITS_ADDRESS], ["otherPartyPostalCode", "K1Z 7L9", ITS_ADDRESS], ["otherPartyPhone", "613-555-0193", ITS_PHONE], ["otherPartyEmail", "service@rideauauto-test.example", ITS_PHONE]] as const) {
+    check(`31. T5: "${quote.slice(0, 15)}..." gives the other side's ${fact}`, whyT5(fact, value, quote) === "kept", whyT5(fact, value, quote));
+  }
+  const happenedAt = "It happened at 300 Bay Street in Toronto.";
+  check("31. \"it happened at ...\" still names no one", whyT5("otherPartyStreet", "300 Bay Street", happenedAt, `${T5_OWNER} ${happenedAt}`) === "names no one", whyT5("otherPartyStreet", "300 Bay Street", happenedAt, `${T5_OWNER} ${happenedAt}`));
+  const LIVE = "I live at 85 TEST Holland Avenue, Apartment 304, Ottawa, Ontario K1Y 0Y3.";
+  check("31. T5: a street with its apartment after it is the person's street", whyT5("yourStreet", "85 TEST Holland Avenue, Apartment 304", LIVE) === "kept", whyT5("yourStreet", "85 TEST Holland Avenue, Apartment 304", LIVE));
+  for (const street of ["12 King Street West, Unit 4", "200 Bay St., Suite 1200"]) {
+    const line = `I live at ${street}, Toronto.`;
+    check(`31. a unit after the street is a street ("${street}")`, whyT5("yourStreet", street, line, `${T5_OWNER} ${line}`) === "kept", whyT5("yourStreet", street, line, `${T5_OWNER} ${line}`));
+  }
+  const noStreet = "I live at 85, Apartment 304.";
+  check("31. a number and a unit with no street word is still no street", whyT5("yourStreet", "85, Apartment 304", noStreet, `${T5_OWNER} ${noStreet}`) === "not a street address", whyT5("yourStreet", "85, Apartment 304", noStreet, `${T5_OWNER} ${noStreet}`));
+  const FILE_AT = "I want to file at the Small Claims Court in Ottawa, because the shop is in Ottawa, I live in Ottawa, and the work was done in Ottawa.";
+  check("31. T5: a city beside the court and elsewhere in the sentence is where it happened", whyT5("whereHappened", "Ottawa", FILE_AT) === "kept", whyT5("whereHappened", "Ottawa", FILE_AT));
+  const onlyCourt = "I want to file at the Small Claims Court in Ottawa.";
+  check("31. a city written only beside a court is still a court's place", whyT5("whereHappened", "Ottawa", onlyCourt, `${T5_OWNER} ${onlyCourt}`) === "a court's place", whyT5("whereHappened", "Ottawa", onlyCourt, `${T5_OWNER} ${onlyCourt}`));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
