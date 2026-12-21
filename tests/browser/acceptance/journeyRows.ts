@@ -107,7 +107,7 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: "Form 7A", rule: "(l) checklist prefilled", doesNotApply: OLD_FLOW },
   { screen: "Form 7A checklist", rule: "(h) buttons work", doesNotApply: OLD_FLOW },
   { screen: "Case page", rule: "(one fact per line) the other party's address on its own line" },
-  { screen: "Case page", rule: "(E4) the step is yours: \"Your step:\", never \"Suggested step:\" with Yes / No", doesNotApply: onlyFor(["T1", "T2", "T3", "T4"], "T1, T2, T3 and T4 each hold a step; another story may be one whose person said \"not sure\" where the case is, which shows no step line") },
+  { screen: "Case page", rule: "(E4) the step is yours: \"Your step:\", never \"Suggested step:\" with Yes / No", doesNotApply: onlyFor(["T1", "T2", "T3", "T4", "T5"], "T1 to T5 each hold a step; another story may be one whose person said \"not sure\" where the case is, which shows no step line") },
   { screen: "Case page", rule: "(i) kept" },
   // T4 round item 5 (site owner, 20 Dec 2026): one rule for the limitation moment; T1, T3 and T4 are the owner's live rows.
   { screen: "Case page", rule: "(T4-5) the two years count from the act the claim is based on", doesNotApply: onlyFor(["T1", "T3", "T4"], "the owner named the moment for T1, T3 and T4") },
