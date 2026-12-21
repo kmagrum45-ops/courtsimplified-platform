@@ -230,6 +230,9 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   const buttons = todo.map((item) => preparationButtonWords(item));
   check("(bar) each item still to do has one button in the owner's words (Upload your signed quote)", buttons.includes("Upload your signed quote") && buttons.every((word) => !BANNED.test(word)), JSON.stringify(buttons));
   check("(bar) a blank box's button names the box and its form", todo.some((item) => item.kind === "form-blank" && preparationButtonWords(item) === PREPARATION_WORDS.fillIn(item.what!, item.form!)));
+  // Site owner, 19 Dec 2026, BIG TEST 1 item 9: "Each step shows one main button (the next thing to do). Everything else is a
+  // secondary link." The bar sits above every case page, so none of its buttons is a main (filled) one.
+  check("(bar) every button of the bar is secondary (outlined), never a filled main button", /data-testid="preparation-todo-button"/.test(bar) && !/text-white|bg-\[#2f7d67\]/.test(barText));
   const layout = read("app/cases/[id]/layout.tsx");
   const overview = read("app/cases/[id]/page.tsx");
   check("(bar) the case layout reads the check once and shares it; the small copy is on every case page but the Overview", (layout.match(/useCaseCheck\(/g) ?? []).length === 1 && /<CaseCheckContext\.Provider value=\{caseCheck\}>/.test(layout) && /pathname !== base && caseCheck\?\.check \? <PreparationBar [^>]*compact/.test(layout));
