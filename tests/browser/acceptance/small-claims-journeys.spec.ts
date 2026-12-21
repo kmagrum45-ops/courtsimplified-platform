@@ -1793,7 +1793,10 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
         const exhibit = line.match(/Exhibit \d+[A-Z]?\b/)?.[0];
         if (exhibit && !happened.includes(exhibit)) affidavit.push(`"${exhibit}" (dated) is not in What happened`);
       }
-      const runTogether = happened.match(/\bby (?:email|text message|phone call|letter|mail|courier)\s+[A-Z][^\n]{0,40}/i)?.[0];
+      // A headline is a capital after the way it was sent ("by email Smith Renovations ..."). Only the words "by email" are read
+      // in either case: with the whole pattern case-blind, [A-Z] took any letter, and T5's own sentence "by email and by
+      // registered mail asking them to pay" failed as a headline (live run 50717188929, 21 Dec 2026).
+      const runTogether = happened.match(/\b[Bb][Yy] (?:[Ee]mail|EMAIL|[Tt]ext message|[Pp]hone call|[Ll]etter|[Mm]ail|[Cc]ourier)\s+[A-Z][^\n]{0,40}/)?.[0];
       if (runTogether) affidavit.push(`a headline runs into its words: "${runTogether}"`);
     }
     if (/^Chronology$/i.test(title) && storyEventDayOf(run.journey.id)) {
