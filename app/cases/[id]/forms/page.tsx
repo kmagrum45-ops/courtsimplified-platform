@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import CaseFactsPanel from "../../_components/CaseFactsPanel";
+import { CASE_DETAILS_ANCHOR, CASE_DETAILS_LINK } from "@/src/lib/case-system/copy/caseWords";
 import NextStepPractical, { StepFormRow } from "../../../_components/NextStepPractical";
 import { stepsInOrder, stepTitleOf } from "@/src/lib/case-system/stage-map/stepsInOrder";
 import { FORMS_STEPS } from "@/src/lib/case-system/copy/flowCopy";
@@ -54,8 +54,9 @@ export default function CaseFormsSection() {
 
   return (
     <div className="space-y-6">
-      {/* What the case holds (side, other party, amount, court office, ...), the one panel the case page draws, above the forms. */}
-      <CaseFactsPanel />
+      {/* What the case holds lives on the Overview only; this tab links to it, never repeats it (site owner, 19 Dec 2026, BIG
+          TEST 1 item 9). */}
+      <p><Link data-testid="case-details-link" href={`/cases/${encodeURIComponent(caseRecord.id)}#${CASE_DETAILS_ANCHOR}`} className="text-sm font-semibold text-[#2f7d67] underline">{CASE_DETAILS_LINK}</Link></p>
       {/* A notice step has no form of its own but names the claim form that
           follows it (walkthrough 2026-10-14, SW: no step section, so the
           catalogue's Form 1A led). */}
