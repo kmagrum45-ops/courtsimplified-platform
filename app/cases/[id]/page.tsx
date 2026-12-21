@@ -36,7 +36,7 @@ import {
 import { readCaseDrafts } from "@/src/lib/case-system/drafts/caseDrafts";
 import { positionSavesSettled, savePositionQueued } from "../../builder/_components/positionSave";
 import { userWordsOf } from "@/src/lib/content-library/forms/formsInText";
-import { authHeaders, builderHref, useCaseHome } from "../_components/CaseHomeContext";
+import { authHeaders, builderHref, CaseCheckContext, useCaseHome } from "../_components/CaseHomeContext";
 import { caseStageOf, caseStageWords, chosenStepIn, noticeStepForCase, stepStoryText } from "@/src/lib/case-system/caseStep";
 import { stageRecordedFromAnswers, suggestionForSide } from "@/app/builder/_components/stageFromAnswers";
 import { sideOf, situationOfCase } from "@/src/lib/case-system/situation/situation";
@@ -53,10 +53,10 @@ import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { caseDeadlines, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import UpcomingDeadlines from "@/app/_components/UpcomingDeadlines";
 import { keyDatesOf } from "@/src/lib/case-system/caseRecord";
-import { casePracticalOf } from "../_components/casePractical";
 import { FillFromCaseContext } from "@/app/_components/FillFromCase";
 import type { CaseCheckFix } from "@/src/lib/case-system/caseReview/caseCheck";
-import { caseCheckHref, useCaseCheck } from "@/app/_components/useCaseCheck";
+import { caseCheckHref } from "@/app/_components/useCaseCheck";
+import PreparationBar from "@/app/_components/PreparationBar";
 import CaseCheckList from "@/app/_components/CaseCheckList";
 import { timelineCountWords } from "@/src/lib/case-system/copy/caseWords";
 
@@ -86,12 +86,15 @@ function asConfirmable(value: unknown): UniversalStage | null {
 }
 
 export default function CaseOverviewPage() {
-  const { caseRecord, position, courtPath, responding, reload, record, stepId } = useCaseHome();
+  const { caseRecord, position, courtPath, responding, reload, record } = useCaseHome();
   // The step's forms and where each item of the case check is fixed (BIG TEST 1, item 3): the forms the Forms tab fills
   // (casePractical.ts, the one owner), a box's own place (FillFromCase.tsx addHref), the Documents tab, a fact's Change.
   const fill = useContext(FillFromCaseContext);
-  const checkForms = (casePracticalOf({ master: caseRecord.master_result, courtPath, stepId, city: record.city, responding }).practical?.forms ?? []).map((form) => form.number);
-  const check = useCaseCheck(caseRecord.id, checkForms);
+  // The case layout's one check (CaseCheckContext; useCaseCheck over the step's forms, casePractical.ts), the same the preparation
+  // bar on every case page counts.
+  const caseCheck = useContext(CaseCheckContext);
+  const check = caseCheck?.check ?? null;
+  const checkForms = caseCheck?.checkForms ?? [];
   const checkFix = (fix: CaseCheckFix) => caseCheckHref(fix, caseRecord.id, builderHref(caseRecord, { openReview: true }), fill ? fill.addHref : null);
   const caseId = caseRecord.id;
   const base = `/cases/${encodeURIComponent(caseId)}`;
@@ -198,6 +201,8 @@ export default function CaseOverviewPage() {
 
   return (
     <div className="space-y-6">
+      {/* How prepared the case is, and what is still to do (site owner, 20 Dec 2026): the one check's own counts and items. */}
+      {check ? <PreparationBar check={check} fixHref={checkFix} /> : null}
       {events?.freshnessMessage ? (
         <section
           data-testid="analysis-freshness-banner"
@@ -341,7 +346,7 @@ export default function CaseOverviewPage() {
         {/* What the case still needs, by name, each with where to fix it, and what was checked: the one check (caseReview/
             caseCheck.ts caseCheckOf; BIG TEST 1 item 3 and Part 2 item 5, site owner 21 Dec 2026). Drawn only once it ran: never a
             "nothing needs sorting out" line that was not computed. */}
-        {check ? <CaseCheckList check={check} items={check.items} fixHref={checkFix} coveredTestId="case-to-sort-out-covered" noneTestId="case-to-sort-out-none" /> : null}
+        {check ? <CaseCheckList check={check} items={check.items.filter((item) => !check.preparation.todo.includes(item))} fixHref={checkFix} coveredTestId="case-to-sort-out-covered" noneTestId="case-to-sort-out-none" showNone={!check.preparation.todo.length} /> : null}
         {/* The key dates the Timeline card below counts, named in what the check read (E8). */}
         <CaseReviewPanel caseId={caseId} formNumbers={checkForms} fixHref={checkFix} checkShown />
       </section>
