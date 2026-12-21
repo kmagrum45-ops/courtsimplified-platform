@@ -15,6 +15,7 @@ import { partyBoxes } from "../partyBoxes";
 import { splitToBoxes } from "../textFit";
 import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, needsWording } from "../mapHelpers";
 import { FORM_BOX_WHY, alsoKnownAsByHand } from "../../copy/formBoxCopy";
+import { formatForCourt, isRealIsoDate } from "../../dates";
 
 const PDF_FILE = "docs/sources/forms/scr-7a-aug22-en-fil.pdf";
 
@@ -37,6 +38,11 @@ const reasonsAttached = (ctx: FormContext): AttachedSection[] => [{ title: "Form
 const plaintiff = (ctx: FormContext) => ctx.plaintiffs[0];
 const defendant = (ctx: FormContext) => ctx.defendants[0];
 const claimNumberBox = { kind: "blank" as const, why: "For the court office." };
+
+/** The interest answer the person confirmed (the story's, once "Yes, this is right"), or "". */
+const interestAnswer = (ctx: FormContext, id: "interestFrom" | "interestUnder"): string => ctx.file.answers?.[id]?.trim() ?? "";
+/** The story gives it: confirmed, or held from the story and waiting (its box then says so). */
+const interestGiven = (ctx: FormContext, id: "interestFrom" | "interestUnder"): boolean => Boolean(interestAnswer(ctx, id)) || Boolean(ctx.pendingAnswers?.includes(id));
 
 export const FORM_7A: FormMapDefinition = {
   id: "small-claims/7A",
@@ -88,8 +94,22 @@ export const FORM_7A: FormMapDefinition = {
 
     // ---- Page 3: how much, interest, dates and signatures
     "Principal amount claimed": { kind: "fill", fact: "amount", read: (ctx) => (ctx.amount === null ? null : formatAmountForForm(String(ctx.amount)).replace(/^\$/, "")), missing: { what: "the amount you are claiming", addAt: "amount" } },
-    "Start date for accruing prejudgement interest": needsWording(FORM_BOX_WHY.interestByHand),
-    "the Courts of Justice Act": needsWording(FORM_BOX_WHY.interestUnderByHand),
+    // From the story, only when it says so (site owner, 21 Dec 2026: "Yes, fill from the story"): the day the interest runs
+    // from, as the story wrote it, and the tick only for the Courts of Justice Act (readingStated.ts checks each quote).
+    // Read from the confirmed answers only (ctx.file): until "Yes, this is right" the box says "from your story, not yet
+    // confirmed" (formMap.ts, pendingAnswers). With nothing in the story, written by hand, as before.
+    "Start date for accruing prejudgement interest": {
+      kind: "fill", fact: 'answers["interestFrom"]', optional: true,
+      read: (ctx) => { const day = interestAnswer(ctx, "interestFrom"); return isRealIsoDate(day) ? formatForCourt(day) : null; },
+      missing: { what: "the day the interest you claim runs from", addAt: "story" },
+      blankWhen: (ctx) => (interestGiven(ctx, "interestFrom") ? null : FORM_BOX_WHY.interestByHand),
+    },
+    "the Courts of Justice Act": {
+      kind: "fill", fact: 'answers["interestUnder"]', optional: true,
+      read: (ctx) => (/courts of justice act/i.test(interestAnswer(ctx, "interestUnder")) ? true : null),
+      missing: { what: "what the interest you claim is claimed under", addAt: "story" },
+      blankWhen: (ctx) => (interestGiven(ctx, "interestUnder") ? null : FORM_BOX_WHY.interestUnderByHand),
+    },
     "an agreement at the rate of": needsWording(FORM_BOX_WHY.interestUnderByHand),
     "Percentage": needsWording(FORM_BOX_WHY.interestRateByHand),
     "Day and month prepared": { kind: "blank", why: "Written by hand on the day you sign." },
