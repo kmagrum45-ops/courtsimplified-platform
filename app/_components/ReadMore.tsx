@@ -6,6 +6,7 @@
  * sentence end found by sentences.ts, which knows "s. 10(1)" and "r. 8.02"), and lead + rest is the text. `lead`: a line that
  * leads with its own short name (a deadline), the whole text under "Read more". Checked by test:ui-faults.
  */
+import type { ReactNode } from "react";
 import TermsExplained from "./TermsExplained";
 import { SourceLink } from "./SourceLink";
 import { splitLead } from "../../src/lib/case-system/format/previewText";
@@ -25,23 +26,27 @@ export default function ReadMore({
   sourceUrl,
   court,
   testId = "read-more",
+  children,
 }: {
   text: string;
   lead?: string | null;
   sourceUrl?: string | null;
   court: string | null | undefined;
   testId?: string;
+  /** What else folds with the rest (the next-step card's rules for its sentences). */
+  children?: ReactNode;
 }) {
   const parts = readMoreParts(text, lead);
   const source = sourceUrl ? <SourceLink url={sourceUrl} className="font-semibold text-[#2f7d67] underline">{sourceLinkLabel(sourceUrl, text)}</SourceLink> : null;
   return (
     <>
-      <span data-testid={`${testId}-lead`} className="block"><TermsExplained text={parts.lead} court={court} /></span>
-      {parts.rest || source ? (
+      <span data-testid={`${testId}-lead`} className="block whitespace-pre-line"><TermsExplained text={parts.lead} court={court} /></span>
+      {parts.rest || source || children ? (
         <details data-testid={testId} className="mt-1">
           <summary className="cursor-pointer text-xs font-semibold text-[#2f7d67]">{READ_MORE}</summary>
-          {parts.rest ? <span className="mt-1 block"><TermsExplained text={parts.rest} court={court} /></span> : null}
+          {parts.rest ? <span className="mt-1 block whitespace-pre-line"><TermsExplained text={parts.rest} court={court} /></span> : null}
           {source ? <span className="mt-1 block text-xs">{source}</span> : null}
+          {children}
         </details>
       ) : null}
     </>
