@@ -49,7 +49,7 @@ import type { StoredCaseData } from "../../../builder/_components/builderTypes";
 import { caseRouteWrite } from "../../../builder/_components/positionSave";
 import { authHeaders, useCaseHome } from "../../_components/CaseHomeContext";
 import { WorkingButton } from "@/app/_components/Working";
-import { draftChanges, draftToShow, madeFromOf, type DraftChange } from "@/src/lib/case-system/drafts/draftFreshness";
+import { DRAFT_UPDATE_WORDS, draftChanges, draftToShow, draftUpdateOf, madeFromOf, updateChangesSomething, withMadePrints, type DraftChange, type DraftUpdate } from "@/src/lib/case-system/drafts/draftFreshness";
 import { COMMUNICATION_LOG_NAME, communicationTimeline, eventDayOf, sameCommunication, type CommunicationEntry } from "@/src/lib/case-workspace/communicationLog";
 
 type SaveState = "idle" | "saving" | "saved" | "failed";
@@ -197,9 +197,17 @@ export default function CaseDraftsSection() {
   }
 
   async function create(fresh: CaseDraft) {
+    // One Chronology per case (site owner, BIG TEST 1, Part 2, item 6): starting one when the case has one opens it, where
+    // "Update this draft" brings in what is new.
+    const chronology = fresh.kind === "chronology" ? drafts.find((existing) => existing.kind === "chronology") : undefined;
+    if (chronology) {
+      setOpenId(chronology.id);
+      return;
+    }
     // Made from the case: it keeps what the case said, so a later change is said on it (draftFreshness.ts; Chrome pass 2
-    // on #550, C.5). A blank or imported draft is not made from the case.
-    const draft = fresh.kind === "blank" || fresh.kind === "imported" ? fresh : { ...fresh, madeFrom: madeFromOf(caseFileOfMaster(master, courtPath)), edited: false };
+    // on #550, C.5), and each part keeps what it was made with, so an update keeps the person's changes (item 6). A blank
+    // or imported draft is not made from the case.
+    const draft = fresh.kind === "blank" || fresh.kind === "imported" ? fresh : { ...fresh, sections: withMadePrints(fresh.sections), madeFrom: madeFromOf(caseFileOfMaster(master, courtPath)), edited: false };
     if (await persist(draft)) {
       setDrafts((current) => [draft, ...current.filter((existing) => existing.id !== draft.id)]);
       setOpenId(draft.id);
@@ -283,12 +291,28 @@ export default function CaseDraftsSection() {
    * opening it (opening writes nothing); their first edit saves it. One they changed keeps their words.
    */
   const shownDraft = (draft: CaseDraft): CaseDraft => draftToShow(draft, fileNow, freshOf);
-  /** "Update this draft from your case": the person's own press, after they say yes to losing their changes. */
-  const updateFromCase = (draft: CaseDraft) => {
+  /** What "Update this draft" would do to this draft (draftFreshness.ts draftUpdateOf), or null for a draft not made from the case. */
+  const updateOf = (draft: CaseDraft): DraftUpdate | null => {
     const fresh = freshOf(draft);
-    if (!fresh || !window.confirm("Update this draft from your case? Your changes to this draft will be replaced.")) return;
-    const next: CaseDraft = { ...draft, sections: fresh.sections, madeFrom: madeFromOf(fileNow), edited: false };
+    return fresh ? draftUpdateOf(shownDraft(draft), fresh) : null;
+  };
+  /** Out of date: a fact it was made with changed, or the case has new documents, dates or answers for it. */
+  const outOfDate = (draft: CaseDraft): DraftChange[] | null => {
+    const changes = draftChanges(shownDraft(draft).madeFrom, fileNow);
+    const update = updateOf(draft);
+    return changes.length || (update && updateChangesSomething(update)) ? changes : null;
+  };
+  /**
+   * "Update this draft" (site owner, BIG TEST 1, Part 2, item 6): the person's own press. Their changes and checked parts are
+   * kept, the case's new items added, and what changed is shown (lastUpdate).
+   */
+  const [lastUpdate, setLastUpdate] = useState<{ draftId: string; update: DraftUpdate } | null>(null);
+  const updateFromCase = (draft: CaseDraft) => {
+    const update = updateOf(draft);
+    if (!update) return;
+    const next: CaseDraft = { ...draft, sections: update.sections as CaseDraft["sections"], madeFrom: madeFromOf(fileNow) };
     setDrafts((current) => current.map((existing) => (existing.id === next.id ? next : existing)));
+    setLastUpdate({ draftId: draft.id, update });
     void persist(next);
   };
 
@@ -296,8 +320,9 @@ export default function CaseDraftsSection() {
     return (
       <DraftEditor
         draft={shownDraft(open)}
-        changes={draftChanges(shownDraft(open).madeFrom, fileNow)}
+        changes={outOfDate(open)}
         onUpdate={freshOf(open) ? () => updateFromCase(open) : undefined}
+        lastUpdate={lastUpdate?.draftId === open.id ? lastUpdate.update : null}
         saveState={saveState}
         savedAt={savedAt}
         message={message}
@@ -442,7 +467,7 @@ export default function CaseDraftsSection() {
                       Updated {formatMomentForPerson(draft.updatedAt)} · {checked} of {draft.sections.length} part
                       {draft.sections.length === 1 ? "" : "s"} checked by you
                     </p>
-                    <DraftOutOfDate compact changes={draftChanges(shownDraft(draft).madeFrom, fileNow)} />
+                    <DraftOutOfDate compact changes={outOfDate(draft)} />
                   </button>
                 </li>
               );
@@ -480,15 +505,17 @@ function StartOption({
 }
 
 /**
- * "Your case changed after this draft was made" (Chrome pass 2 on #550, C.5; pass 3, CA-4; the site owner's words, 19 Nov 2026): each fact the draft was made with that
- * the case now says differently, with both. The draft is the person's own and is never rewritten here.
+ * The case changed since the draft was made (site owner, BIG TEST 1, Part 2, item 6, 19 Dec 2026: "Your case has changed
+ * since this draft was made (new documents, dates or answers)." with "Update this draft"; before, Chrome pass 2 on #550,
+ * C.5 and pass 3, CA-4): the owner's sentence, each fact the draft was made with that the case now says differently, with
+ * both, and the update button. null: nothing changed. Words by id (DRAFT_UPDATE_WORDS).
  */
-function DraftOutOfDate({ changes, compact = false, onUpdate }: { changes: DraftChange[]; compact?: boolean; onUpdate?: () => void }) {
-  if (!changes.length) return null;
-  if (compact) return <p data-testid="draft-out-of-date" className="mt-2 text-xs font-semibold text-[#8a4b12]">Your case changed after this draft was made.</p>;
+function DraftOutOfDate({ changes, compact = false, onUpdate }: { changes: DraftChange[] | null; compact?: boolean; onUpdate?: () => void }) {
+  if (!changes) return null;
+  if (compact) return <p data-testid="draft-out-of-date" className="mt-2 text-xs font-semibold text-[#8a4b12]">{DRAFT_UPDATE_WORDS.changed}</p>;
   return (
     <div data-testid="draft-out-of-date" role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-      <p className="font-semibold">Your case changed after this draft was made.</p>
+      <p className="font-semibold">{DRAFT_UPDATE_WORDS.changed}</p>
       <ul className="mt-2 list-disc pl-5">
         {changes.map((change) => (
           <li key={change.fact} data-testid="draft-out-of-date-fact" data-fact={change.fact}>
@@ -497,8 +524,23 @@ function DraftOutOfDate({ changes, compact = false, onUpdate }: { changes: Draft
           </li>
         ))}
       </ul>
-      <p className="mt-2">This draft keeps your words.</p>
-      {onUpdate ? <button type="button" data-testid="draft-update-from-case" onClick={onUpdate} className="mt-2 rounded-xl border border-amber-400 bg-white px-3 py-1 font-semibold text-amber-950">Update this draft from your case</button> : null}
+      {onUpdate ? <button type="button" data-testid="draft-update-from-case" onClick={onUpdate} className="mt-2 rounded-xl border border-amber-400 bg-white px-3 py-1 font-semibold text-amber-950">{DRAFT_UPDATE_WORDS.update}</button> : null}
+    </div>
+  );
+}
+
+/** What the update changed (item 6: "shows what changed"), each list by its name; nothing listed when nothing changed. */
+function DraftUpdated({ update }: { update: DraftUpdate }) {
+  const lists = ([["added", update.added], ["linesAdded", update.linesAdded], ["refreshed", update.refreshed], ["removed", update.removed], ["kept", update.kept]] as const).filter(([, names]) => names.length);
+  return (
+    <div data-testid="draft-updated" role="status" className="rounded-2xl border border-[#cfe3da] bg-[#f1f8f6] p-4 text-sm text-[#10231f]">
+      <p className="font-semibold">{updateChangesSomething(update) ? DRAFT_UPDATE_WORDS.updated : DRAFT_UPDATE_WORDS.nothing}</p>
+      {lists.map(([key, names]) => (
+        <div key={key} className="mt-2" data-testid={`draft-updated-${key}`}>
+          <p className="font-semibold">{DRAFT_UPDATE_WORDS[key]}</p>
+          <ul className="list-disc pl-5">{names.map((name, n) => <li key={n}>{name}</li>)}</ul>
+        </div>
+      ))}
     </div>
   );
 }
@@ -514,11 +556,14 @@ function DraftEditor({
   onDelete,
   onRetry,
   onUpdate,
+  lastUpdate,
 }: {
   draft: CaseDraft;
-  changes: DraftChange[];
-  /** "Update this draft from your case" (absent for a draft not made from the case). */
+  changes: DraftChange[] | null;
+  /** "Update this draft" (absent for a draft not made from the case). */
   onUpdate?: () => void;
+  /** What the last update of this draft changed, shown after the press. */
+  lastUpdate: DraftUpdate | null;
   saveState: SaveState;
   savedAt: string;
   message: string;
@@ -549,6 +594,7 @@ function DraftEditor({
       </div>
 
       <DraftOutOfDate changes={changes} onUpdate={onUpdate} />
+      {lastUpdate ? <DraftUpdated update={lastUpdate} /> : null}
 
       {saveState === "failed" ? (
         <p role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">

@@ -60,6 +60,13 @@ export type DraftSection = {
   text: string;
   /** The user has read this part and marked it as checked. Theirs to set. */
   reviewed: boolean;
+  /**
+   * A part made from the case: short fingerprints of what it was made with, and of each line (draftFreshness.ts
+   * withMadePrints), so an update keeps the person's changes and adds the case's new lines (BIG TEST 1, Part 2, item 6).
+   * Fingerprints only, never words. Absent on a part the person added.
+   */
+  made?: string;
+  madeLines?: string[];
 };
 
 export type CaseDraft = {
@@ -87,6 +94,9 @@ const text = (value: unknown, max: number): string | null =>
   typeof value === "string" && value.length <= max ? value : null;
 
 const ID = /^[A-Za-z0-9_-]{1,80}$/;
+/** A section's fingerprint (draftFreshness.ts): eight hex digits at most. */
+const PRINT = /^[0-9a-f]{1,8}$/;
+const MAX_MADE_LINES = 2_000;
 
 export function newId(prefix: string): string {
   const random =
@@ -121,7 +131,9 @@ export function validateDraft(raw: unknown, now: Date): DraftValidation {
     const body = text(section.text, MAX_SECTION_TEXT);
     if (heading === null) return { ok: false, error: `A heading can be up to ${MAX_HEADING_LENGTH} characters.` };
     if (body === null) return { ok: false, error: `One part is longer than ${MAX_SECTION_TEXT.toLocaleString()} characters.` };
-    sections.push({ id: sectionId, heading, text: body, reviewed: section.reviewed === true });
+    const made = typeof section.made === "string" && PRINT.test(section.made) ? section.made : undefined;
+    const madeLines = Array.isArray(section.madeLines) && section.madeLines.length <= MAX_MADE_LINES && section.madeLines.every((line) => typeof line === "string" && PRINT.test(line)) ? (section.madeLines as string[]) : undefined;
+    sections.push({ id: sectionId, heading, text: body, reviewed: section.reviewed === true, ...(made ? { made } : {}), ...(madeLines ? { madeLines } : {}) });
   }
 
   const createdAt = typeof input.createdAt === "string" && !Number.isNaN(Date.parse(input.createdAt))
