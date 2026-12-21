@@ -19,7 +19,7 @@
  * application, answer", "Role: plaintiff" in a text box, "Case stage: responding" in the review.
  */
 import { sideLabelOf } from "../../src/lib/case-system/caseFile/side";
-import { documentInWords, REVIEW_NOTHING_FOUND, reviewCoveredWords, roleInWords, stageInWords } from "../../src/lib/case-system/copy/caseWords";
+import { caseCheckedWords, documentInWords, REVIEW_NOTHING_FOUND, roleInWords, stageInWords } from "../../src/lib/case-system/copy/caseWords";
 import { reviewEntries } from "../../src/lib/case-system/intakeReview";
 import { situationAnswers, situationFromRaw } from "../../src/lib/case-system/situation/situation";
 import { FAMILY_FILED_OPTIONS, CIVIL_DOCUMENT_OPTIONS, SMALL_CLAIMS_FILED_OPTIONS } from "../../app/builder/_components/guidedFields";
@@ -84,22 +84,27 @@ check("the overview uses the one rule, with the step's words", /missingWords\(ca
   check("the overview, the form and the review show the one same label for a filed Plaintiff's Claim", Boolean(overviewWords) && overviewWords === formWords && formWords === reviewWords, `${overviewWords} | ${formWords} | ${reviewWords}`);
 }
 
-// "Check my case file" says what it read (owner's round of 18 Dec 2026, E8): counts with their own words, singular and plural,
-// none said as none, and the key dates only where the page counts them. It said only "Nothing to check right now".
+// "Check my case file" says what it read (owner's round of 18 Dec 2026, E8; BIG TEST 1, item 3: "Checked: 9 documents, 14 dates,
+// 25 Form 7A boxes…"): counts with their own words, singular and plural, none said as none, each form's boxes by form. It said
+// only "Nothing to check right now".
 {
-  const cases: Array<[{ documents: number; linkedItems: number }, number | null, string]> = [
-    [{ documents: 5, linkedItems: 4 }, 3, "Checked: 5 documents, linked to 4 checklist items; 3 key dates."],
-    [{ documents: 1, linkedItems: 1 }, 1, "Checked: 1 document, linked to 1 checklist item; 1 key date."],
-    [{ documents: 2, linkedItems: 0 }, 0, "Checked: 2 documents, not yet linked to a checklist item; no key dates yet."],
-    [{ documents: 0, linkedItems: 0 }, 2, "Checked: no documents yet; 2 key dates."],
-    [{ documents: 3, linkedItems: 2 }, null, "Checked: 3 documents, linked to 2 checklist items."],
+  const cases: Array<[Parameters<typeof caseCheckedWords>[0], string]> = [
+    [{ documents: 9, exhibits: 9, dates: 14, facts: 11, forms: [{ number: "7A", boxes: 25 }] }, "Checked: 9 documents, 9 exhibits, 14 dates, 11 facts, 25 Form 7A boxes."],
+    [{ documents: 1, exhibits: 1, dates: 1, facts: 1, forms: [{ number: "9A", boxes: 1 }] }, "Checked: 1 document, 1 exhibit, 1 date, 1 fact, 1 Form 9A box."],
+    [{ documents: 0, exhibits: 0, dates: 0, facts: 0, forms: [] }, "Checked: 0 documents, 0 exhibits, 0 dates, 0 facts."],
   ];
-  for (const [covered, keyDates, expected] of cases) {
-    const words = reviewCoveredWords(covered, keyDates);
+  for (const [checked, expected] of cases) {
+    const words = caseCheckedWords(checked);
     check(`what the check read: ${expected}`, words === expected, words);
   }
-  const panel = fs.readFileSync(path.join(path.resolve(import.meta.dirname, "..", ".."), "app/builder/_components/CaseReviewPanel.tsx"), "utf8");
-  check("the case-file check shows what it read and its nothing-found line from the shared words, never its own (E8)", /reviewCoveredWords\(covered, keyDates\)/.test(panel) && /REVIEW_NOTHING_FOUND/.test(panel) && !/Nothing to check right now/.test(panel));
+  const root = path.resolve(import.meta.dirname, "..", "..");
+  const panel = fs.readFileSync(path.join(root, "app/builder/_components/CaseReviewPanel.tsx"), "utf8");
+  const formsTab = fs.readFileSync(path.join(root, "app/forms/FormsWorkspace.tsx"), "utf8");
+  const casePage = fs.readFileSync(path.join(root, "app/cases/[id]/page.tsx"), "utf8");
+  // Every page draws the check with the one list (CaseCheckList.tsx, 21 Dec 2026), which words what was read and nothing found.
+  const list = fs.readFileSync(path.join(root, "app/_components/CaseCheckList.tsx"), "utf8");
+  check("the one list shows what was read and the nothing-found line from the shared words (E8, item 3)", /caseCheckedWords\(check\.checked\)/.test(list) && /REVIEW_NOTHING_FOUND/.test(list));
+  check("the case-file check, the Forms tab and Things to sort out draw the one list, never their own words (E8, item 3)", [panel, formsTab, casePage].every((code) => /<CaseCheckList /.test(code) && !/caseCheckedWords\(/.test(code)) && !/Nothing to check right now|flagged for you to check|needs sorting out right now/.test(panel + formsTab + casePage));
   check("the nothing-found line says what was looked for, not that there is nothing to check", /missing, unclear or mismatched/.test(REVIEW_NOTHING_FOUND));
 }
 

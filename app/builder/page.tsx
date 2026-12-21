@@ -66,6 +66,9 @@ import FamilyStatusTriage, {
 import CourtAssistantChat from "./_components/CourtAssistantChat";
 import IntelligenceOverviewPanel from "./_components/IntelligenceOverviewPanel";
 import CaseReviewPanel from "./_components/CaseReviewPanel";
+import { builderHref } from "../cases/_components/CaseHomeContext";
+import { addPlaceHref } from "../_components/FillFromCase";
+import { caseCheckHref } from "../_components/useCaseCheck";
 import EvidenceUploadCard from "./_components/EvidenceUploadCard";
 import ScopePreviewNotice from "./_components/ScopePreviewNotice";
 import ProcedureAuthorityDisplay from "./_components/ProcedureAuthorityDisplay";
@@ -2343,7 +2346,8 @@ function BuilderPageContent() {
               <IntelligenceOverviewPanel analysis={analysis} intake={caseData} confirmedStage={confirmedStage} stageWords={findStage(chosenStepIn(savedPosition, situation, courtPath) ?? "")?.title ?? null} caseId={savedCaseId()} claimKind={heldClaimKind} caseFile={builderCaseFile} recordedMunicipality={courtPath === "family" ? confirmedLocation?.city || null : null} />
             )}
             {confirmedStage ? <EvidenceUploadCard caseId={savedCaseId()} /> : null}
-            {confirmedStage ? <CaseReviewPanel caseId={savedCaseId()} /> : null}
+            {/* No step forms here (the Forms tab and the case page check them); each item links to its own place (BIG TEST 1, item 3). */}
+            {confirmedStage ? <CaseReviewPanel caseId={savedCaseId()} fixHref={(fix) => { const id = savedCaseId(); if (!id) return null; const review = builderHref({ id, court_path: courtPath }, { openReview: true }); return caseCheckHref(fix, id, review, (place) => addPlaceHref(review, place)); }} /> : null}
             {/*
               The Form 7A section on every Small Claims route (site owner, 30 Oct): the questions one
               at a time, the whole form, "Show my next step" and a saved case reopened. It reads the

@@ -5,7 +5,7 @@
  */
 
 import { isInScope } from "../policy/a2iScope";
-import { caseFileText, deterministicFindings, reviewCovered, type CaseReviewFinding, type ConfirmedCaseFile, type ReviewCovered } from "./caseReview";
+import { caseFileText, deterministicFindings, type CaseReviewFinding, type ConfirmedCaseFile } from "./caseReview";
 import { locateCaseReviewFindings } from "./caseReviewModel";
 
 /** A record longer than this is reviewed deterministically only. */
@@ -15,8 +15,6 @@ export type CaseReviewResult = {
   findings: CaseReviewFinding[];
   /** False when the AI half did not run or failed -- shown so nothing implies a full read happened. */
   aiRan: boolean;
-  /** What the check read, in counts (E8). */
-  covered: ReviewCovered;
 };
 
 export async function runCaseReview(
@@ -25,16 +23,15 @@ export async function runCaseReview(
   locate: typeof locateCaseReviewFindings = locateCaseReviewFindings,
 ): Promise<CaseReviewResult> {
   const fixed = deterministicFindings(file);
-  const covered = reviewCovered(file);
-  if (!isInScope("caseReviewGaps") || !apiKey) return { findings: fixed, aiRan: false, covered };
+  if (!isInScope("caseReviewGaps") || !apiKey) return { findings: fixed, aiRan: false };
 
   const text = caseFileText(file);
-  if (!text || text.length > MAX_REVIEW_TEXT_CHARS) return { findings: fixed, aiRan: false, covered };
+  if (!text || text.length > MAX_REVIEW_TEXT_CHARS) return { findings: fixed, aiRan: false };
 
   try {
     const located = await locate(file, apiKey);
-    return { findings: [...fixed, ...located], aiRan: true, covered };
+    return { findings: [...fixed, ...located], aiRan: true };
   } catch {
-    return { findings: fixed, aiRan: false, covered };
+    return { findings: fixed, aiRan: false };
   }
 }

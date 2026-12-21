@@ -27,7 +27,6 @@ import {
   caseFileFromMasterResult,
   caseFileText,
   deterministicFindings,
-  reviewCovered,
   type ConfirmedCaseFile,
 } from "../../src/lib/case-system/caseReview/caseReview";
 import type { EvidenceRecord } from "../../src/lib/case-system/evidence/evidenceRecord";
@@ -204,20 +203,6 @@ async function main(): Promise<void> {
     throw new Error("model down");
   });
   check("a model failure falls back to the deterministic findings, not an invented result", !failing.aiRan && failing.findings.length === fixed.length);
-
-  // ---- what the check read (owner's round of 18 Dec 2026, E8) ----
-  // "Check my case file" said only "Nothing to check right now". Every answer now says what it read: the documents and the
-  // checklist items they are linked to, counted from the same case file (two documents linked to the same item count it once).
-  const withDocuments: ConfirmedCaseFile = {
-    ...FILE,
-    evidence: { documents: [{ linkedTo: ["Receipt", "Photos"] }, { linkedTo: ["Receipt"] }, { linkedTo: [] }], items: [], told: "" } as unknown as EvidenceRecord,
-  };
-  const covered = reviewCovered(withDocuments);
-  check("what the check read: every document, and each linked checklist item once (E8)", covered.documents === 3 && covered.linkedItems === 2, JSON.stringify(covered));
-  check("what the check read: none recorded is counted as none, never left out (E8)", JSON.stringify(reviewCovered({ ...FILE, evidence: undefined })) === JSON.stringify({ documents: 0, linkedItems: 0 }));
-  for (const [name, result] of [["with the AI", withAi], ["with no model", noKey], ["after a model failure", failing]] as const) {
-    check(`every runner answer says what it read, ${name} (E8)`, JSON.stringify(result.covered) === JSON.stringify(reviewCovered(FILE)), JSON.stringify(result.covered));
-  }
 
   // ---- assembler ----
   const assembled = caseFileFromMasterResult(
