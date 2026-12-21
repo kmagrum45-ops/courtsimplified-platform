@@ -114,6 +114,11 @@ Added 21 Dec 2026 (item 1a, Part 2 item 5):
 Not covered yet (said, not hidden):
 - Part 2 item 5 "a document whose confirmed type doesn't match what the reading found": the document reading (Part 2 item 1) is
   not built (the analyse route answers 501) and needs OpenAI credit. Listed once that reading exists.
+- Part 2 item 5 "a document dated outside the events it is linked to": written and tested, but nothing links an event to an
+  uploaded document yet. case_events.related_document_id references the older case_documents table, not workspace_documents
+  (supabase/migrations/20260913120000_add_case_events.sql, case_events_related_document_id_fkey), and no code writes it
+  (grep related_document_id: only the select list and the adapter read it). The check starts listing once BIG TEST 1 item 4's
+  migration links events to the person's documents.
 - Part 2 item 5 "never ask for proof of something already shown by an uploaded document (check linked documents and the
   documents' read text first)": the linked part holds ((c) lists evidence only when no document is linked to it); the read text
   needs the same document reading.

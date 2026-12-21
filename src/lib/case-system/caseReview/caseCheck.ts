@@ -133,7 +133,8 @@ export function caseCheckOf({ file, evidence, forms, findings = [], events = [] 
     if (missing) add({ kind: "document-without-type-or-name", text: CASE_CHECK_WORDS.documentWithoutTypeOrName(doc.label, missing), fix: { place: "documents" } });
   }
   // A document dated outside the recorded events it is linked to: its day before the first linked event's or after the last's,
-  // each an exact day (an approximate date is a recollection, never compared: caseEventConsistency.ts).
+  // each an exact day (an approximate date is a recollection, never compared: caseEventConsistency.ts). Lists nothing yet:
+  // related_document_id references case_documents, not the person's uploads, and nothing writes it (BIG TEST 1 item 4 links them).
   const live = liveCaseEvents([...events]);
   for (const doc of evidence.documents) {
     if (!doc.date || doc.precision !== "day") continue;
