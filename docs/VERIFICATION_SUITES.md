@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-404 documented, 26 without a header.
+405 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -347,6 +347,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:status-triage` | **The family status triage records facts and concludes nothing.**<br>COSTS NOTHING. Pure function calls. |
 | `npm run test:step-forms-and-text` | **THE NEXT-STEP CARD SHOWS ONLY THE TEXT AND FORMS THAT FIT THE RECORDED ANSWERS: THE SMALL-CLAIMS-SIZED LEAVE RULE ONLY**<br>FOR $50,000 OR LESS, EVERY FORM THE STEP TEXT NAMES IN ITS FORMS LIST (OR LISTED FOR REVIEW), AND NO DIVORCE APPLICATION FOR SOMEONE NEVER MARRIED (Chrome check of production c38e69fd, 8 Nov 2026, B4). |
 | `npm run test:step-one-owner` | **THE STEP THE PERSON PICKED: ONE RULE (site owner's step fact, 5 Dec 2026; places list docs/status/places/fix-step-one-owner.md).**<br>Properties: 1. The rule is caseStep.ts chosenStepIn: the step page's step; else the start answers' step while it agrees with a stage confirmed since; else none. A start step that a later confirmed stage contradicts is dropped (a conference picked at the start, |
+| `npm run test:step-stages` | **EVERY STEP HAS EXACTLY ONE STAGE, AND "CHOOSE ANOTHER STEP" LISTS THEM BY SIDE, THEN STAGE IN COURT ORDER (site owner,**<br>19 Dec 2026, BIG TEST 1 item 9; 21 Dec 2026, decision 2). |
 | `npm run test:steps-in-order` | **THE FORMS TAB'S STEPS IN ORDER ARE READ FROM THE STAGE SEQUENCE, NEVER A LIST OF THEIR OWN (round of 10 Dec 2026, Part 4.2:**<br>"Your forms, step by step"). |
 | `npm run test:storage-keys` | **A browser-storage key may only be named in the registry.**<br>COSTS NOTHING. Pure source scanning. |
 | `npm run test:story-acknowledgement` | **THE READING'S ACKNOWLEDGEMENT (site owner, 9 Dec 2026, "LIST FOR AFTER #715"; design chosen 10 Dec 2026:**<br>understanding/acknowledgement.ts, the sentence in copy/acknowledgementCopy.ts, the field `acknowledgement` of understandCase.ts, shown by CaseUnderstandingCard.tsx for Civil and Family and by page 1, CaseQuestions.tsx, for Small Claims). |
