@@ -43,7 +43,8 @@ export const userOwned = {
   case_events: {
     parent: caseParent,
     extraParents: [
-      { column: "related_document_id", table: "case_documents" },
+      // An uploaded document since 20261221090000_one_events_record.sql (it pointed at case_documents before).
+      { column: "related_document_id", table: "workspace_documents" },
       { column: "supersedes_event_id", table: "case_events" },
     ],
   },
