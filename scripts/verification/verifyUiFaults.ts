@@ -23,6 +23,9 @@
  *   (h) the tenancy strip never says "suing in Small Claims Court" above the notice that the matter goes to a tribunal.
  *   (i) the Parties step's optional boxes open in two groups, each from its own link (round of 15 Dec 2026, E9): a party's
  *       phone and email never open the representative's eight boxes, and the words come from flowCopy.ts.
+ *   (j) one filled button per screen (site owner, 21 Dec 2026, decision 3): no pressed choice is filled; the Overview's one filled
+ *       control is "Go to your next step"; the next-step card, the bar, the strategy section, the Forms cards and the shared
+ *       suggestion draw none; page 2's results draw one (the live rule "(main) one filled button" counts each screen as drawn).
  *
  * What failure it catches: any of these coming back, or a new screen that does not follow them.
  */
@@ -374,6 +377,27 @@ check("(h) the situation line is not drawn while the tribunal notice is", /<Situ
   check("(i) the next-step card's step text folds through it, the rules for its sentences inside the fold, never shown whole", /<ReadMore text=\{shownLead\} court=\{court\}[^>]*>\s*\{leadRules\.length \? <SentenceRulesBox entries=\{leadRules\} \/> : null\}\s*<\/ReadMore>/.test(card) && !/<TermsExplained text=\{shownLead\}/.test(card));
   check("(i) the fold keeps a paragraph's line breaks and folds what it is given", /block whitespace-pre-line/.test(fold) && /\{children\}/.test(fold) && /parts\.rest \|\| source \|\| children/.test(fold));
   check("(i) the overview panel keeps no fold of its own",!/function LongText/.test(panel) && !/>Read more</.test(panel) && /<ReadMore /.test(panel));
+}
+
+// (j) One filled button per screen, the next thing to do (site owner, 21 Dec 2026, decision 3). The live run counts what each screen
+// shows (rules.ts "(main) one filled button"); here, the code's side: a pressed choice is never filled anywhere; the Overview's one
+// filled control is "Go to your next step"; the next-step card, the bar, the strategy section and the Forms cards draw none.
+{
+  const FILLED = /bg-\[#(?:2f7d67|10231f|16302b)\][^"`]*text-white|text-white[^"`]*bg-\[#(?:2f7d67|10231f|16302b)\]/g;
+  const appFiles = (dir: string): string[] => readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? appFiles(`${dir}/${entry.name}`) : /\.tsx$/.test(entry.name) ? [`${dir}/${entry.name}`] : []);
+  const pressedFilled = appFiles("app").filter((file) => /aria-pressed:bg-\[#(?:2f7d67|10231f|16302b)\]|aria-pressed:text-white/.test(read(file)));
+  check("(j) a pressed choice is tinted, never filled, on every screen", pressedFilled.length === 0, pressedFilled.join(", "));
+  const overview = read("app/cases/[id]/page.tsx");
+  const overviewFilled = overview.split("\n").filter((line) => new RegExp(FILLED.source).test(line));
+  check("(j) the Overview's one filled control is \"Go to your next step\"", overviewFilled.length === 1 && /data-testid="go-to-next-step"[^>]*>\{GO_TO_NEXT_STEP\}/.test(overviewFilled[0]), overviewFilled.join(" | "));
+  check("(j) its words are the owner's", read("src/lib/case-system/copy/caseWords.ts").includes(`export const GO_TO_NEXT_STEP = "Go to your next step";`));
+  for (const file of ["app/builder/_components/StageAnswerPanel.tsx", "app/_components/PreparationBar.tsx", "app/_components/StrategyPanel.tsx", "app/_components/CaseStrategySection.tsx", "app/forms/FormsWorkspace.tsx", "app/_components/UseSuggestion.tsx"]) {
+    const found = read(file).match(FILLED) ?? [];
+    check(`(j) ${file} draws no filled button (it shows on screens whose one filled button is another)`, found.length === 0, found.join(" | "));
+  }
+  const results = read("app/builder/_flow/ResultsBlocks.tsx").split("\n").filter((line) => new RegExp(FILLED.source).test(line));
+  check("(j) page 2's results: \"Open your case page\" is the one filled button (a chosen answer is tinted)", results.length === 1 && /data-testid="open-case-home"/.test(results[0]), results.join(" | "));
 }
 
 void standInChecks.then(() => {

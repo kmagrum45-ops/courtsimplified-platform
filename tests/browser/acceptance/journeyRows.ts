@@ -39,6 +39,7 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: "any screen", anyScreen: true, rule: "(sued) never spoken to as the one suing" },
   { screen: "any screen", anyScreen: true, rule: "(read) the screen's words were read" },
   { screen: "any screen", anyScreen: true, rule: "(band) no empty strip" },
+  { screen: "any screen", anyScreen: true, rule: "(main) one filled button" },
   { screen: "any screen", anyScreen: true, rule: "(e) console" },
   { screen: "any screen", anyScreen: true, rule: "(b) never asked" },
   { screen: "any screen", anyScreen: true, rule: "(a) once" },
@@ -95,6 +96,7 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: PAGE_TWO, rule: "(E9) the amount paid names the item: \"Amount paid for the car\"", doesNotApply: onlyFor(["T1"], "T1 is the used car bought privately, the kind with the owner's word for its item") },
   { screen: PAGE_TWO, rule: "(B3) a point the story says nothing about", doesNotApply: onlyFor(["T2"], "the owner's round of 18 Dec names T2's estimate point") },
   { screen: PAGE_TWO, rule: "(i) kept", doesNotApply: TWO_PAGES },
+  { screen: PAGE_TWO, rule: "(main) the one filled button is \"Yes, this is right\"", doesNotApply: TWO_PAGES },
   { screen: PAGE_TWO, rule: "(i) every answer on its line", doesNotApply: TWO_PAGES },
   { screen: PAGE_TWO, rule: "(one fact per line) the other party's address on its own line", doesNotApply: TWO_PAGES },
   { screen: PAGE_TWO, rule: "(E5) the demand's payment deadline is one of the story's events", doesNotApply: onlyFor(["T1"], "T1's story sets the demand's deadline (\"asking for $4,500 by September 30\")") },
@@ -107,6 +109,8 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: "Form 7A", rule: "(l) checklist prefilled", doesNotApply: OLD_FLOW },
   { screen: "Form 7A checklist", rule: "(h) buttons work", doesNotApply: OLD_FLOW },
   { screen: "Case page", rule: "(one fact per line) the other party's address on its own line" },
+  // Site owner, 21 Dec 2026, decision 3: the screen's one filled button, the next thing to do.
+  { screen: "Case page", rule: "(main) the one filled button is \"Go to your next step\"" },
   { screen: "Case page", rule: "(E4) the step is yours: \"Your step:\", never \"Suggested step:\" with Yes / No", doesNotApply: onlyFor(["T1", "T2", "T3", "T4", "T5"], "T1 to T5 each hold a step; another story may be one whose person said \"not sure\" where the case is, which shows no step line") },
   { screen: "Case page", rule: "(i) kept" },
   // T4 round item 5 (site owner, 20 Dec 2026): one rule for the limitation moment; T1, T3 and T4 are the owner's live rows.

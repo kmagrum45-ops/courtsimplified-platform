@@ -2427,17 +2427,17 @@ function BuilderPageContent() {
               ) : null}
               <div className="mt-4 flex flex-wrap gap-3">
                 {COURT_DOCUMENT_DRAFTING_ENABLED && !FORM_COMPLETION_PAUSED && courtPath === "civil" && savedCaseId() && offerOriginatingDraft ? (
-                  <button type="button" onClick={() => createCourtAreaWorkingDraft("civil")} className="rounded-xl bg-[#16302b] px-5 py-3 text-sm font-semibold text-white">
+                  <button type="button" onClick={() => createCourtAreaWorkingDraft("civil")} className="rounded-xl border border-[#2f7d67] bg-white px-5 py-3 text-sm font-semibold text-[#2f7d67]">
                     Create Statement of Claim draft (Form 14A)
                   </button>
                 ) : null}
                 {COURT_DOCUMENT_DRAFTING_ENABLED && !FORM_COMPLETION_PAUSED && courtPath === "family" && savedCaseId() && offerOriginatingDraft ? (
-                  <button type="button" onClick={() => createCourtAreaWorkingDraft("family")} className="rounded-xl bg-[#16302b] px-5 py-3 text-sm font-semibold text-white">
+                  <button type="button" onClick={() => createCourtAreaWorkingDraft("family")} className="rounded-xl border border-[#2f7d67] bg-white px-5 py-3 text-sm font-semibold text-[#2f7d67]">
                     Create Family Application draft (Form 8)
                   </button>
                 ) : null}
                 {COURT_DOCUMENT_DRAFTING_ENABLED && !FORM_COMPLETION_PAUSED && offerRespondingDraft && savedCaseId() && respondingDocumentTitle(courtPath) ? (
-                  <button type="button" data-testid="create-responding-draft" onClick={createRespondingDraft} className="rounded-xl bg-[#16302b] px-5 py-3 text-sm font-semibold text-white">
+                  <button type="button" data-testid="create-responding-draft" onClick={createRespondingDraft} className="rounded-xl border border-[#2f7d67] bg-white px-5 py-3 text-sm font-semibold text-[#2f7d67]">
                     Create {respondingDocumentTitle(courtPath)?.replace(/^Draft /, "")} draft
                   </button>
                 ) : null}

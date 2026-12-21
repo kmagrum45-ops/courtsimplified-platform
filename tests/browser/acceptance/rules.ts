@@ -341,7 +341,15 @@ export type SavedScreen = { step: string; screen: string; text: string; bodyWith
   /** The person confirmed or typed the other side's name on page 1 (rule (y) applies only then). */ otherPartyGiven?: boolean;
   /** At phone size (LIVE_VIEWPORT=phone): how far the page runs past the screen, and what is cut off at its edge. */ phone?: { overflowPx: number; cutOff: string[] };
   /** The save band's height when it shows no words (item 1, 4 Dec 2026); 0 when it shows words or takes no room. */ emptyBandPx?: number;
-  /** The day the page was captured, in Ontario (decision 2, 4 Dec 2026): a stage line is checked against the dates on the page as of that day. */ capturedOn?: string };
+  /** The day the page was captured, in Ontario (decision 2, 4 Dec 2026): a stage line is checked against the dates on the page as of that day. */ capturedOn?: string;
+  /** Every filled button or link on the screen as drawn (a solid dark or green fill with white words), by its words (site owner, 21 Dec
+   *  2026, decision 3: each screen has exactly one filled button, the next thing to do). */ filledButtons?: string[] };
+
+/** The problems with a screen's filled buttons: more than one at once (decision 3, 21 Dec 2026), or none measured. */
+export function oneFilledButton(filled: string[] | undefined): string[] {
+  if (filled === undefined) return [cannotRun("the page's buttons could not be measured")];
+  return filled.length > 1 ? [`${filled.length} filled buttons at once: ${filled.map((words) => `"${words}"`).join(", ")}`] : [];
+}
 
 /** The rules applied to one screen's text: (c), (f), (g), (j), (b) on its questions, (e). Live and offline alike. */
 export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
@@ -371,6 +379,9 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
   // Item 1 (4 Dec 2026): the save band takes no room when it shows nothing (an empty strip stood above page 2).
   // A screen whose words could not be read would pass every rule above on nothing (owner, 18 Dec 2026: a row that cannot run is
   // a FAIL, never a pass): (read) says so, and (band), measured with the words, fails with it.
+  // Site owner, 21 Dec 2026, decision 3: "Each screen has exactly one filled button: the next thing to do." Two or more filled at once
+  // fail; a screen that could not be measured is a FAIL, never a pass.
+  rows.push(row("(main) one filled button", oneFilledButton(saved.filledButtons)));
   rows.push(row("(read) the screen's words were read", saved.text.trim() ? [] : [cannotRun("the page's words could not be read, so this screen's rules read nothing")]));
   rows.push(row("(band) no empty strip", saved.emptyBandPx === undefined ? [cannotRun("the page could not be measured")] : saved.emptyBandPx > 1 ? [`the save band shows nothing but is ${saved.emptyBandPx}px tall`] : []));
   // A Yes / No / I'm not sure card is a question too, wherever it shows (cardsOn: a script defect in the baseline read

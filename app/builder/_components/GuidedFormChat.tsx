@@ -480,7 +480,7 @@ export default function GuidedFormChat({
                   // The answer it holds is marked, so changing it shows what it was (#471 re-test).
                   aria-pressed={shownValues[current.key] === option.value}
                   onClick={() => answer(option.value)}
-                  className="rounded-xl border border-[#d8e6df] px-4 py-2 text-left text-sm font-semibold text-[#16302b] hover:border-[#2f7d67] aria-pressed:bg-[#2f7d67] aria-pressed:text-white"
+                  className="rounded-xl border border-[#d8e6df] px-4 py-2 text-left text-sm font-semibold text-[#16302b] hover:border-[#2f7d67] aria-pressed:bg-[#e3efe9] aria-pressed:text-[#10231f]"
                 >
                   {option.label}
                 </button>

@@ -655,7 +655,7 @@ function ClaimKindChooser({ caseId, chosen, onChosen, saidNotSure = false }: { c
         {kinds.map((claimType) => <option key={claimType.id} value={claimType.id}>{claimType.name}</option>)}
       </select>
       <span className="mt-2 flex flex-wrap gap-2">
-        <WorkingButton data-testid="claim-kind-use" disabled={!pick || saving !== null} working={saving === "pick"} workingLabel="Saving…" onClick={() => void save(pick)} className="rounded-xl bg-[#2f7d67] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Use this</WorkingButton>
+        <WorkingButton data-testid="claim-kind-use" disabled={!pick || saving !== null} working={saving === "pick"} workingLabel="Saving…" onClick={() => void save(pick)} className="rounded-xl border border-[#2f7d67] bg-white text-[#2f7d67] px-4 py-2 text-sm font-semibold disabled:opacity-50">Use this</WorkingButton>
         <WorkingButton data-testid="claim-kind-not-sure" disabled={saving !== null} working={saving === "not-sure"} workingLabel="Saving…" onClick={() => void save("not-sure")} className="rounded-xl border border-[#d8e6df] px-4 py-2 text-sm font-semibold text-[#2f7d67]">I&apos;m not sure</WorkingButton>
       </span>
       {failed ? <span className="mt-1 block text-sm text-[#8a4b12]">That could not be saved just now. Please try again.</span> : null}

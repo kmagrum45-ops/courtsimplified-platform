@@ -1040,7 +1040,7 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
                             // the question's own Not sure, so it is never asked again (applicabilitySuggestions.ts answerOnOfferChoice).
                             onNo={() => { const value = answerOnOfferChoice(question.choices, pending.value, "no"); if (value !== undefined) void saveApplicability({ [group]: { [field]: value } }, { [question.field_path]: "You answered this when it was offered." }); }}
                             onUnsure={() => { const value = answerOnOfferChoice(question.choices, pending.value, "unsure"); if (value !== undefined) void saveApplicability({ [group]: { [field]: value } }, { [question.field_path]: "You answered this when it was offered." }); }}
-                            className="rounded-xl bg-[#2f7d67] px-4 py-2 text-left text-sm font-semibold text-white disabled:opacity-70"
+                            className="rounded-xl border border-[#2f7d67] bg-white text-[#2f7d67] px-4 py-2 text-left text-sm font-semibold disabled:opacity-70"
                             // Where the suggestion came from is drawn by the one control, so never without its buttons (PR #550 CI).
                             ask={<span className="mb-2 block font-normal text-[#2f7d67]">From your case: {pending.reason} Not saved yet.</span>}
                           />
@@ -1056,7 +1056,7 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
               </div>
             ) : null}
 
-            {applicabilityQuestions.length ? <button type="button" onClick={() => void saveApplicability()} disabled={applicabilitySaving} className="mt-5 rounded-full bg-[#2f7d67] px-5 py-3 text-sm font-bold text-white disabled:opacity-70">{applicabilitySaving ? "Saving..." : "Save confirmations"}</button> : null}
+            {applicabilityQuestions.length ? <button type="button" onClick={() => void saveApplicability()} disabled={applicabilitySaving} className="mt-5 rounded-full border border-[#2f7d67] bg-white text-[#2f7d67] px-5 py-3 text-sm font-bold disabled:opacity-70">{applicabilitySaving ? "Saving..." : "Save confirmations"}</button> : null}
             {applicabilityError ? <p className="mt-3 text-sm font-semibold text-red-700">{applicabilityError}</p> : null}
 
             {verifiedRecommendations.length ? (
@@ -1383,7 +1383,7 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
                     return (
                       <div className="mt-5 flex flex-wrap items-center gap-3" data-testid="official-form-links">
                         {official.pdf ? (
-                          <a href={official.pdf} target="_blank" rel="noreferrer" className="rounded-full bg-[#16302b] px-5 py-3 text-sm font-bold text-white">
+                          <a href={official.pdf} target="_blank" rel="noreferrer" className="rounded-full border border-[#2f7d67] bg-white text-[#2f7d67] px-5 py-3 text-sm font-bold">
                             Current official PDF
                           </a>
                         ) : null}
@@ -1408,7 +1408,7 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
 
                   <div className="mt-5 flex flex-wrap gap-3">
                     {form.pdf_path ? (
-                      <OpenOfficialFileButton url={getPublicUrl(form.pdf_path!)} className="rounded-full bg-[#2f7d67] px-5 py-3 text-sm font-bold text-white disabled:opacity-70">
+                      <OpenOfficialFileButton url={getPublicUrl(form.pdf_path!)} className="rounded-full border border-[#2f7d67] bg-white text-[#2f7d67] px-5 py-3 text-sm font-bold disabled:opacity-70">
                         Open PDF
                       </OpenOfficialFileButton>
                     ) : null}
@@ -1468,7 +1468,7 @@ function FormsPausedNotice() {
         <p className="mt-4 leading-7">{FORM_COMPLETION_PAUSED_MESSAGE}</p>
         <a
           href={OFFICIAL_COURT_FORMS_URL}
-          className="mt-6 inline-block rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white"
+          className="mt-6 inline-block rounded-xl border border-[#2f7d67] bg-white text-[#2f7d67] px-5 py-3 text-sm font-semibold"
         >
           Go to Ontario Court Forms
         </a>
