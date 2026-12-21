@@ -48,7 +48,7 @@ Worked out (6):
   `src/lib/case-system/openaiClient.ts` isServiceUnavailableError, beside isRateLimitError (:328).
 - `app/api/case/understand/route.ts`: no `request.signal` to the reading (the reading goes on when the page drops); keeps the
   result (above); new GET; `skipped: "unavailable"` carries the cause.
-- `src/lib/case-system/understanding/understandInput.ts:23` isUnderstandingBody and `understandRequest.ts` understandRequestBody:
+- `src/lib/case-system/understanding/understandInput.ts:23` isUnderstandingBody and `src/lib/case-system/understanding/understandRequest.ts` understandRequestBody:
   the body may carry the reading id (a UUID), nothing else new.
 
 Shown (4):
