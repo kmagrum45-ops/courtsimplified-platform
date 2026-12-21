@@ -240,7 +240,7 @@ export default function FamilyStatusTriage({ state, onChange, homeCity = "", sto
               onUse={() => record(suggestion.value)}
               // "Is a divorce sought?" has its own "not sure" answer: recorded as the triage's answer too.
               onUnsure={current.id === "divorce-sought" || current.id === "married-to-other-party" ? () => record("unsure") : undefined}
-              className="mt-2 rounded-full bg-[#2f7d67] px-4 py-2 text-sm font-semibold text-white"
+              className="mt-2 rounded-full border border-[#2f7d67] bg-white text-[#2f7d67] px-4 py-2 text-sm font-semibold"
               frame={{ testId: "triage-story-suggestion", className: "mt-4 rounded-xl border border-[#2f7d67] bg-white p-3", attrs: { "data-value": suggestion.value } }}
               ask={<span className="block text-sm text-[#10231f]">{IS_THIS_RIGHT_BEFORE}<strong>{suggestion.say}</strong>{IS_THIS_RIGHT_AFTER}</span>}
             />
@@ -297,7 +297,7 @@ export default function FamilyStatusTriage({ state, onChange, homeCity = "", sto
               what={`Ended: ${partialDateWords(ended.end)}`}
               note={`From your story: "${ended.quote}"`}
               onUse={() => setDateEnd(partialDateWords(ended.end))}
-              className="mt-2 rounded-full bg-[#2f7d67] px-4 py-2 text-sm font-semibold text-white"
+              className="mt-2 rounded-full border border-[#2f7d67] bg-white text-[#2f7d67] px-4 py-2 text-sm font-semibold"
             />
           ) : null}
           <div className="grid gap-3 sm:grid-cols-2">

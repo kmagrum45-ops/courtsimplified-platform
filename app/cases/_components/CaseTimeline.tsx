@@ -297,7 +297,7 @@ export default function CaseTimeline({
           <p className="text-sm text-amber-950">{data.freshnessMessage}</p>
           <Link
             href={updateHref}
-            className="mt-3 inline-block rounded-full bg-[#2f7d67] px-4 py-2 text-sm font-bold text-white"
+            className="mt-3 inline-block rounded-full border border-[#2f7d67] bg-white text-[#2f7d67] px-4 py-2 text-sm font-bold"
           >
             Update the analysis
           </Link>

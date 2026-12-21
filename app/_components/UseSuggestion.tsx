@@ -34,7 +34,7 @@ import { WorkingButton } from "./Working";
 
 const LOOK = "rounded-xl border border-[#2f7d67] bg-white px-4 py-2 text-left text-sm font-semibold text-[#2f7d67] disabled:opacity-50";
 const OTHER = "rounded-xl border border-[#d8e6df] bg-white px-4 py-2 text-left text-sm font-semibold text-[#16302b] disabled:opacity-50";
-const PRESSED = "aria-pressed:border-[#2f7d67] aria-pressed:bg-[#2f7d67] aria-pressed:text-white";
+const PRESSED = "aria-pressed:border-[#2f7d67] aria-pressed:bg-[#e3efe9] aria-pressed:text-[#10231f]";
 
 export type OfferChoice = "yes" | "no" | "unsure";
 

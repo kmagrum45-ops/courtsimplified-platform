@@ -59,7 +59,7 @@ import { caseCheckHref } from "@/app/_components/useCaseCheck";
 import PreparationBar from "@/app/_components/PreparationBar";
 import CaseStrategySection from "@/app/_components/CaseStrategySection";
 import CaseCheckList from "@/app/_components/CaseCheckList";
-import { timelineCountWords } from "@/src/lib/case-system/copy/caseWords";
+import { GO_TO_NEXT_STEP, timelineCountWords } from "@/src/lib/case-system/copy/caseWords";
 
 type EventsResponse = {
   events: Array<{
@@ -204,6 +204,11 @@ export default function CaseOverviewPage() {
     <div className="space-y-6">
       {/* How prepared the case is, and what is still to do (site owner, 20 Dec 2026): the one check's own counts and items. */}
       {check ? <PreparationBar check={check} fixHref={checkFix} /> : null}
+      {/* The screen's one filled button: the next thing to do (site owner, 21 Dec 2026, decision 3). Everything else on the
+          Overview is outlined or a link. Once the step is confirmed, it opens "Your next step" below. */}
+      {confirmed && courtPath ? (
+        <p><a data-testid="go-to-next-step" href="#next-heading" className="inline-block rounded-full bg-[#2f7d67] px-5 py-2.5 text-sm font-bold text-white">{GO_TO_NEXT_STEP}</a></p>
+      ) : null}
       {events?.freshnessMessage ? (
         <section
           data-testid="analysis-freshness-banner"
@@ -212,7 +217,7 @@ export default function CaseOverviewPage() {
           <p className="text-sm text-amber-950">{events.freshnessMessage}</p>
           <Link
             href={builderHref(caseRecord)}
-            className="mt-3 inline-block rounded-full bg-[#2f7d67] px-4 py-2 text-sm font-bold text-white"
+            className="mt-3 inline-block rounded-full border border-[#2f7d67] bg-white text-[#2f7d67] px-4 py-2 text-sm font-bold"
           >
             Update the analysis
           </Link>

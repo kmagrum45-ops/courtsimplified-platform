@@ -106,7 +106,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
       <span className="mt-2 flex flex-wrap gap-2" role="group" aria-label={line.name}>
         {buttons.map(([words, value]) => (
           <button key={value} type="button" data-testid={`results-element-${value}`} aria-pressed={shownRecorded(line) === value} onClick={() => record_(line.elementId, value)}
-            className={`rounded-xl px-4 py-2 text-sm font-semibold ${shownRecorded(line) === value ? "bg-[#2f7d67] text-white" : "border border-[#2f7d67] bg-white text-[#2f7d67]"}`}>{words}</button>
+            className={`rounded-xl px-4 py-2 text-sm font-semibold ${shownRecorded(line) === value ? "border border-[#2f7d67] bg-[#e3efe9] text-[#10231f]" : "border border-[#2f7d67] bg-white text-[#2f7d67]"}`}>{words}</button>
         ))}
       </span>
       {documents?.length ? (
@@ -271,7 +271,7 @@ function ElementDocuments({ linked, documents, editing, onOpen, onChoose, onSave
             </label>
           ))}
           <span className="mt-2 flex gap-2">
-            <button type="button" data-testid="results-element-link-save" onClick={() => onSave(editing)} className="rounded-xl bg-[#2f7d67] px-4 py-1.5 font-semibold text-white">{RESULTS_ELEMENT_LINK_SAVE}</button>
+            <button type="button" data-testid="results-element-link-save" onClick={() => onSave(editing)} className="rounded-xl border border-[#2f7d67] bg-white text-[#2f7d67] px-4 py-1.5 font-semibold">{RESULTS_ELEMENT_LINK_SAVE}</button>
             <button type="button" onClick={onCancel} className="rounded-xl border border-[#2f7d67] px-4 py-1.5 font-semibold text-[#2f7d67]">{RESULTS_ELEMENT_LINK_CANCEL}</button>
           </span>
         </fieldset>
