@@ -12,7 +12,16 @@
  *
  * The old Small Claims chat (GuidedSmallClaimsIntake.tsx) was removed 2 Dec 2026; its 4d build check went with it.
  *
- * WHAT FAILURE THIS CATCHES: one fact asked, or required, twice on the review.
+ *   5 (CA-4) a draft the person has not changed is shown from the case as it is now; one they changed keeps their words.
+ *   6 (BIG TEST 1, Part 2, item 6) drafts after changes: run on a made Chronology the person then changed, the update
+ *       (draftFreshness.ts draftUpdateOf) keeps their checked marks, their rewritten parts (adding the case's new lines at
+ *       the end) and their own parts where they put them; a part they never changed takes the case's words; a new item is
+ *       added in order; an item gone from the case goes only if never changed; once updated, nothing is out of date; a
+ *       draft saved before fingerprints loses no word; a saved draft keeps the fingerprints and refuses anything else in
+ *       their place; the notice is the owner's sentence; starting a second Chronology opens the first.
+ *
+ * WHAT FAILURE THIS CATCHES: one fact asked, or required, twice on the review; an update that wipes the person's words or
+ * ticks, a new document or date that never reaches a draft, a second Chronology per update.
  *
  * Run: npm run test:pass3-asked-twice
  */
@@ -23,7 +32,7 @@ import { readFileSync } from "node:fs";
 import { offeredOtherParty } from "../../src/lib/case-system/caseFile/storyOffers";
 import { storyPartyOffers, withNameParts } from "../../src/lib/case-system/parties/parties";
 import { withThisAnswer } from "../../src/lib/case-system/caseFile/chatTurnFacts";
-import { draftChanges, draftToShow, madeFromOf } from "../../src/lib/case-system/drafts/draftFreshness";
+import { DRAFT_UPDATE_WORDS, draftChanges, draftToShow, draftUpdateOf, madeFromOf, updateChangesSomething, withMadePrints, type MergeSection } from "../../src/lib/case-system/drafts/draftFreshness";
 import { validateDraft } from "../../src/lib/case-system/drafts/caseDrafts";
 import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
 import { mayShowQuestion } from "../../src/lib/case-system/caseFile/factStatus";
@@ -113,14 +122,48 @@ process.exitCode = failed ? 1 : 0;
   const untouched = draftToShow({ ...made, edited: false }, after, fresh);
   const edited = draftToShow({ ...made, edited: true }, after, fresh);
   const older = draftToShow({ ...made }, after, fresh);
-  check("5 (CA-4). a draft the person has not changed is shown from the case as it is now ($5,100), with nothing out of date", JSON.stringify(untouched.sections) === JSON.stringify(fresh().sections) && draftChanges(untouched.madeFrom, after).length === 0, JSON.stringify(untouched));
+  const words = (sections: { heading: string; text: string }[]) => JSON.stringify(sections.map(({ heading, text }) => ({ heading, text })));
+  check("5 (CA-4). a draft the person has not changed is shown from the case as it is now ($5,100), with nothing out of date", words(untouched.sections) === words(fresh().sections) && draftChanges(untouched.madeFrom, after).length === 0, JSON.stringify(untouched));
   check("5 (CA-4). a draft the person changed keeps their words and says what changed (amount)", JSON.stringify(edited.sections) === JSON.stringify(made.sections) && draftChanges(edited.madeFrom, after).some((change) => change.fact === "amount"), JSON.stringify(draftChanges(edited.madeFrom, after)));
   check("5 (CA-4). an older draft that does not say whether it was changed keeps its words (never rewritten)", JSON.stringify(older.sections) === JSON.stringify(made.sections));
   const kept = validateDraft({ id: "d1", title: "T", kind: "chronology", createdAt: "2026-11-19T00:00:00Z", sections: [{ id: "s1", heading: "H", text: "x", reviewed: false }], edited: false }, new Date());
   check("5 (CA-4). a saved draft keeps whether the person changed it", kept.ok && (kept as { draft: { edited?: boolean } }).draft.edited === false);
   const page = readFileSync("app/cases/[id]/drafts/page.tsx", "utf8");
   check("5 (CA-4). build check: an edit marks the draft changed, a draft made from the case starts unchanged, the page shows draftToShow, and the notice has the update button",
-    page.includes("const next: CaseDraft = { ...edit, edited: true };") && page.includes("madeFrom: madeFromOf(caseFileOfMaster(master, courtPath)), edited: false }") && page.includes("draft={shownDraft(open)}") && page.includes("Your case changed after this draft was made.") && page.includes("data-testid=\"draft-update-from-case\""));
+    page.includes("const next: CaseDraft = { ...edit, edited: true };") && page.includes("madeFrom: madeFromOf(caseFileOfMaster(master, courtPath)), edited: false }") && page.includes("draft={shownDraft(open)}") && page.includes("{DRAFT_UPDATE_WORDS.changed}") && page.includes("data-testid=\"draft-update-from-case\""));
+
+  /*
+   * 6 (BIG TEST 1, Part 2, item 6): "Updating keeps the person's own edits and checked parts, adds new items, and shows what
+   * changed. One Chronology per case." Asserted by running the merge on a made Chronology the person then changed.
+   */
+  const part = (id: string, heading: string, text: string): MergeSection => ({ id, heading, text, reviewed: false });
+  const madeChronology = withMadePrints([part("a", "March 2, 2026", "Contract signed"), part("b", "June 15, 2026", "Fence went up"), part("c", "July 1, 2026", "Email from Brightline")]);
+  // The person ticks the first, rewrites the second, adds a part of their own after it; the case later gains a document and
+  // changes the third's words, and the first is unchanged.
+  const theirs: MergeSection[] = [{ ...madeChronology[0], reviewed: true }, { ...madeChronology[1], text: "The fence went up, two metres onto my side." }, part("own", "My note", "Ask the neighbour."), madeChronology[2]];
+  const caseNow = { sections: [part("x", "March 2, 2026", "Contract signed"), part("y", "June 15, 2026", "Fence went up\nPhotos taken"), part("z", "July 1, 2026", "Email from Brightline (Exhibit 3)"), part("w", "July 2, 2026", "Demand letter")] };
+  const update = draftUpdateOf({ sections: theirs }, caseNow);
+  const byHeading = (heading: string) => update.sections.find((section) => section.heading === heading);
+  check("6 (item 6). an update keeps the person's checked mark", byHeading("March 2, 2026")?.reviewed === true, JSON.stringify(update.sections));
+  check("6 (item 6). a part the person rewrote keeps their words, with the case's new line added at its end", byHeading("June 15, 2026")?.text === "The fence went up, two metres onto my side.\nPhotos taken" && update.linesAdded.includes("June 15, 2026"), JSON.stringify(byHeading("June 15, 2026")));
+  check("6 (item 6). a part the person never changed takes the case's new words", byHeading("July 1, 2026")?.text === "Email from Brightline (Exhibit 3)" && update.refreshed.includes("July 1, 2026"));
+  check("6 (item 6). a new item from the case is added, in the case's order", update.sections.map((section) => section.heading).join("|") === "March 2, 2026|June 15, 2026|My note|July 1, 2026|July 2, 2026" && update.added.includes("July 2, 2026"), update.sections.map((section) => section.heading).join("|"));
+  check("6 (item 6). the person's own part stays where they put it", update.sections[2]?.id === "own");
+  check("6 (item 6). an item gone from the case goes only if the person never changed it", (() => {
+    const gone = draftUpdateOf({ sections: [madeChronology[0], { ...madeChronology[1], text: "Mine" }] }, { sections: [] });
+    return gone.removed.join() === "March 2, 2026" && gone.sections.map((section) => section.text).join() === "Mine";
+  })());
+  check("6 (item 6). once updated, the draft is not out of date any more (the same update changes nothing)", !updateChangesSomething(draftUpdateOf({ sections: update.sections }, caseNow)));
+  check("6 (item 6). a draft saved before fingerprints keeps every word, gaining only the case's new lines", (() => {
+    const older = draftUpdateOf({ sections: [part("o", "What happened", "1. I signed.\n2. Mine.")] }, { sections: [part("n", "What happened", "1. I signed.\n2. The fence went up.")] });
+    return older.sections.length === 1 && older.sections[0].text === "1. I signed.\n2. Mine.\n2. The fence went up.";
+  })());
+  const saved = validateDraft({ id: "d2", title: "T", kind: "chronology", createdAt: "2026-12-21T00:00:00Z", sections: [{ id: "s1", heading: "H", text: "x", reviewed: false, made: "1a2b3c4d", madeLines: ["deadbeef"] }, { id: "s2", heading: "H", text: "y", reviewed: false, made: "Contract signed", madeLines: ["Contract signed"] }] }, new Date());
+  const savedSections = saved.ok ? saved.draft.sections : [];
+  check("6 (item 6). a saved draft keeps a part's fingerprints, and drops words put where a fingerprint goes", savedSections[0]?.made === "1a2b3c4d" && savedSections[0]?.madeLines?.[0] === "deadbeef" && savedSections[1]?.made === undefined && savedSections[1]?.madeLines === undefined, JSON.stringify(savedSections));
+  check("6 (item 6). the notice is the owner's sentence, the button \"Update this draft\"", DRAFT_UPDATE_WORDS.changed === "Your case has changed since this draft was made (new documents, dates or answers)." && DRAFT_UPDATE_WORDS.update === "Update this draft");
+  check("6 (item 6). build check: starting a Chronology when the case has one opens it; the update merges (no replacing confirm)",
+    /const chronology = fresh\.kind === "chronology" \? drafts\.find\(\(existing\) => existing\.kind === "chronology"\)/.test(page) && page.includes("setOpenId(chronology.id);") && page.includes("draftUpdateOf(shownDraft(draft), fresh)") && !page.includes("Your changes to this draft will be replaced"));
   console.log(failed ? `\n${failed} check(s) failed` : "\nAll CA-4 checks passed");
   process.exitCode = failed ? 1 : 0;
 }

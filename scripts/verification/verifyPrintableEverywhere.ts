@@ -127,24 +127,24 @@ async function check(name: string, run: () => void | Promise<void>) {
     assert.ok(reread.getForm().getFields().filter((field): field is PDFTextField => field instanceof PDFTextField).every((field) => field.getText() === value));
   });
 
-  // The exhibit book has no court branch (exhibitBook.ts); it is built once per court so a future branch is covered.
+  // The exhibit book's cover follows the court (exhibitBookHeading); it is built once per court so each heading is covered.
   const bookDocument = (n: number, userLabel: string | null, originalName: string, notes: string | null = null): ExhibitBookDocument => ({ id: `d${n}`, exhibitNumber: n, exhibitSuffix: null, userLabel, originalName, notes, userType: null, userDate: "2026-03-14", mime: "application/msword" });
-  for (const court of ["Small Claims", "Civil", "Family"]) {
+  for (const [court, courtPath] of [["Small Claims", "small-claims"], ["Civil", "civil"], ["Family", "family"]] as const) {
     await check(`7. exhibit book (${court}): French names and titles print and read back; a narrow no-break space prints as a space`, async () => {
       const book = await buildExhibitBook(
-        { title: `Gagné c. Saint-Jérôme (${court})`, courtFileNumber: "SC-26-0001", courtName: null, plaintiff: "François-Xavier Gagné", defendant: "Élève Inc." },
+        { courtPath, courtOffice: "Saint-Jérôme", courtFileNumber: "SC-26-0001", side: "bringing", yourName: "François-Xavier Gagné", plaintiff: "François-Xavier Gagné", defendant: "Élève Inc." },
         [bookDocument(1, "Facture de l’œuvre, 1 200 €", "facture.docx"), bookDocument(2, null, "reçu-Jérôme.docx", "Reçu de Jérôme")],
         { preparedOn: "2026-11-16" },
       );
       const text = await pdfText(book.bytes);
-      for (const expected of ["François-Xavier Gagné", "Élève Inc.", `Gagné c. Saint-Jérôme (${court})`, "Facture de l’œuvre, 1 200 €", "Reçu de Jérôme"]) {
+      for (const expected of ["François-Xavier Gagné", "Élève Inc.", "Saint-Jérôme", "EXHIBIT BOOK OF THE ", "Facture de l’œuvre, 1 200 €", "Reçu de Jérôme"]) {
         assert.ok(text.includes(expected), `not printed: ${expected}`);
       }
     });
     await check(`8. exhibit book (${court}): a character no font here covers is refused, all at once, with the exhibit-book message`, async () => {
       let error: unknown;
       try {
-        await buildExhibitBook({ title: "王 v. 北", courtFileNumber: null, courtName: null, plaintiff: "Gagné", defendant: null }, [bookDocument(1, "收据", "x.docx")], { preparedOn: "2026-11-16" });
+        await buildExhibitBook({ courtPath, courtOffice: "王", courtFileNumber: null, plaintiff: "Gagné", defendant: "北" }, [bookDocument(1, "收据", "x.docx")], { preparedOn: "2026-11-16" });
       } catch (caught) { error = caught; }
       assert.ok(error instanceof UnprintableText, `not refused with UnprintableText: ${error instanceof Error ? error.name : String(error)}`);
       assert.deepEqual(error.characters, ["王", "北", "收", "据"]);
