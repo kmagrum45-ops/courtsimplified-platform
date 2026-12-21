@@ -39,6 +39,7 @@ import { bringsTheCase, respondsToTheCase } from "../caseFile/caseFile";
 import { practicalFor } from "../../content-library/nextStepPractical";
 import { filledFormFor } from "../forms/maps";
 import { sourceDisplayFor } from "../../content-library/sourceDisplay";
+import { sourceLinkLabel } from "../../content-library/sourceLinkLabel";
 import { shownWithoutServer, type SwitchStates } from "../policy/switches";
 
 export type SourcedLine = { key: string; name: string; text: string; sourceUrl: string | null; verifiedAt: string | null; alsoCites?: string[] };
@@ -47,7 +48,16 @@ export type SourcedLine = { key: string; name: string; text: string; sourceUrl: 
  * a file path of this repository ("docs/sources/grant-v-torstar-2009-SCC-61.pdf" was shown as a link), each with the day
  * it was checked. Every decision a shown line quotes is listed (Ryan v. Victoria (City) was quoted and not listed).
  */
-export type ResultSource = { url: string | null; citation: string | null; verifiedAt: string | null; /** A decision: the day its text was saved from the court's own site, or null. */ savedOn?: string | null };
+export type ResultSource = {
+  url: string | null;
+  /** A link's words: the law's name and the rule or section the citing line gives (sourceLinkLabel.ts), never its address (site
+   *  owner, 19 Dec 2026, BIG TEST 1 item 9: "titled links ... never bare web addresses"). */
+  title?: string;
+  citation: string | null;
+  verifiedAt: string | null;
+  /** A decision: the day its text was saved from the court's own site, or null. */
+  savedOn?: string | null;
+};
 /** A decision's citation as the catalogue writes it: neutral ("2008 SCC 27") or reported ("[1999] 1 S.C.R. 201"). */
 const DECISION_CITATION = /\b\d{4} (?:SCC|ONCA|ONSC|ONSCDC|ONCJ) \d+\b|\[\d{4}\] \d+ S\.C\.R\. \d+/g;
 /** The citation of a decision saved under docs/sources, read from its file name (docs/sources/README.md lists each). */
@@ -70,7 +80,7 @@ export function sourcesOf(lines: readonly SourcedLine[]): ResultSource[] {
   for (const line of lines) {
     for (const url of [line.sourceUrl, ...(line.alsoCites ?? [])]) {
       if (!url) continue;
-      if (isPublicLink(url)) add(url, { url, citation: null, verifiedAt: line.verifiedAt });
+      if (isPublicLink(url)) add(url, { url, title: sourceLinkLabel(url, line.text), citation: null, verifiedAt: line.verifiedAt });
       else { const citation = decisionCitationOfFile(url); if (citation) add(citation, decisionSource(citation)); }
     }
     for (const found of `${line.name} ${line.text}`.match(DECISION_CITATION) ?? []) add(found, decisionSource(found));
