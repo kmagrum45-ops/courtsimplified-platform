@@ -33,6 +33,22 @@ Shown titled already (no change): `app/builder/_components/IntelligenceOverviewP
   SourceLink (publicSourceUrl decides whether it can be a link).
 - test:source-link-labels: no page shows an address variable as a link's words; both places use the title.
 
+## Each source once (21 Dec, batch live run)
+
+The batch live run (50881388642, 50881392920) found page 2's Sources listing "Government of Ontario" twice (T1, T5) and
+"Limitations Act, 2002, s. 4" twice (T1): every ontario.ca page that is not a law got the one name, and the list was keyed by
+address, so a law's statute page and its .doc were two lines with the same words.
+
+- `src/lib/content-library/sourceLinkLabel.ts` `ontarioPageLabel`: an ontario.ca page is named by its own address's words
+  ("Government of Ontario, Suing someone small claims court"; a guide's section, "Government of Ontario guide, Making
+  claim"), never a title typed from memory. No title table covers these pages (`stage-map/citations.ts` SOURCE_NAMES names
+  five; the common ones, making-claim and suing-someone, are not among them).
+- `src/lib/case-system/results/scResults.ts` `sourcesOf`: a link is listed once per address and once per words shown,
+  so one law at one section is listed once, and one address once (keying by words alone listed a law once per section:
+  test:sc-results and test:sc-results-every-kind caught it).
+- `scripts/verification/verifySourceLinkLabels.ts`: the four-address case from T1 lists three lines, each different; two
+  ontario.ca pages get different names. Proven failing on the old code (it reproduces the live run's list).
+
 ## Not covered yet
 
 - Live rows: page 2's Sources and the parties note on T1-T5, owed when credit is back.

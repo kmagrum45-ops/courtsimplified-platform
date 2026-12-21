@@ -80,12 +80,18 @@ export function sourcesOf(lines: readonly SourcedLine[]): ResultSource[] {
   for (const line of lines) {
     for (const url of [line.sourceUrl, ...(line.alsoCites ?? [])]) {
       if (!url) continue;
-      if (isPublicLink(url)) add(url, { url, title: sourceLinkLabel(url, line.text), citation: null, verifiedAt: line.verifiedAt });
+      // Once per address and once per words shown: one law at one section is listed once whichever address cites it (its
+      // statute page, its .doc; batch live run, 21 Dec 2026: "Limitations Act, 2002, s. 4" twice), and one address once.
+      if (isPublicLink(url)) {
+        const title = sourceLinkLabel(url, line.text);
+        const byTitle = `title:${title.toLowerCase()}`;
+        if (!seen.has(url) && !seen.has(byTitle)) { const source = { url, title, citation: null, verifiedAt: line.verifiedAt }; seen.set(url, source); seen.set(byTitle, source); }
+      }
       else { const citation = decisionCitationOfFile(url); if (citation) add(citation, decisionSource(citation)); }
     }
     for (const found of `${line.name} ${line.text}`.match(DECISION_CITATION) ?? []) add(found, decisionSource(found));
   }
-  return [...seen.values()];
+  return [...new Set(seen.values())];
 }
 /**
  * "What the other side may raise" is opposing argument: on the page of the person suing only inside the strategy

@@ -56,6 +56,22 @@ export function pinpointIn(text: string | null | undefined, title: string): stri
   return match ? `${rules ? "r." : "s."} ${match[1].replace(/\s+/g, "")}` : null;
 }
 
+/**
+ * An ontario.ca page that is not a law, named by its own address's words, so two different pages never share one name
+ * (batch live run, 21 Dec 2026: page 2 listed "Government of Ontario" twice). Taken from the address, never typed from
+ * memory: "/page/suing-someone-small-claims-court" is "Government of Ontario, Suing someone small claims court"; a guide's
+ * section, "/document/guide-procedures-small-claims-court/making-claim", is "Government of Ontario guide, Making claim".
+ */
+export function ontarioPageLabel(url: string): string {
+  const words = (slug: string) => decodeURIComponent(slug).replace(/[-_]+/g, " ").replace(/\s+\d+$/, "").trim();
+  const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+  const path = /ontario\.ca\/([^?#]*)/i.exec(url)?.[1]?.replace(/\/+$/, "") ?? "";
+  const [kind, first, second] = path.split("/");
+  if (kind === "document" && second) return `Government of Ontario guide, ${capital(words(second))}`;
+  if ((kind === "page" || kind === "document") && first) return `Government of Ontario, ${capital(words(first))}`;
+  return "Government of Ontario";
+}
+
 export function sourceLinkLabel(url: string | null | undefined, nearbyText?: string | null): string {
   if (!url) return "Source";
   const id = elawsId(url);
@@ -66,6 +82,6 @@ export function sourceLinkLabel(url: string | null | undefined, nearbyText?: str
   }
   if (/ontariocourts\.ca/i.test(url)) return "Ontario courts guide";
   if (/laws-lois\.justice\.gc\.ca/i.test(url)) return "Justice Laws (federal)";
-  if (/ontario\.ca/i.test(url)) return "Government of Ontario";
+  if (/ontario\.ca/i.test(url)) return ontarioPageLabel(url);
   return "Source";
 }

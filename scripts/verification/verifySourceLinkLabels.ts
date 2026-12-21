@@ -50,6 +50,21 @@ check("the overview panel uses the label", readFileSync(path.resolve(__dirname, 
   const line = { key: "k", name: "Serving the claim", text: "Serve it under rule 8.02(a) personally.", sourceUrl: SCR, verifiedAt: "2026-12-01" };
   const [titled] = sourcesOf([line]);
   check("page 2's Sources: a link carries the law's name and the citing line's rule", titled?.url === SCR && titled?.title === "Rules of the Small Claims Court, r. 8.02(a)");
+  // Each source once in the list, by the words a reader sees (batch live run, 21 Dec 2026).
+  const lines = [
+    { ...line, key: "a", text: "Under s. 4 of the Limitations Act, 2002, two years.", sourceUrl: "https://www.ontario.ca/laws/statute/02l24" },
+    { ...line, key: "b", text: "Under s. 4 of the Limitations Act, 2002, two years.", sourceUrl: "https://www.ontario.ca/laws/docs/02l24_e.doc" },
+    { ...line, key: "c", text: "Start your claim.", sourceUrl: "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim" },
+    { ...line, key: "d", text: "Small Claims Court.", sourceUrl: "https://www.ontario.ca/page/suing-someone-small-claims-court" },
+  ];
+  const listed = sourcesOf(lines).map((source) => source.title ?? "");
+  check(`page 2's Sources: one law at one section is listed once, whichever of its addresses cites it (${JSON.stringify(listed)})`, listed.filter((title) => title === "Limitations Act, 2002, s. 4").length === 1);
+  check("page 2's Sources: no two lines show the same words", new Set(listed.map((title) => title.toLowerCase())).size === listed.length && listed.length === 3);
+  check("two different ontario.ca pages get different names, from their own addresses",
+    sourceLinkLabel("https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim") === "Government of Ontario guide, Making claim" &&
+    sourceLinkLabel("https://www.ontario.ca/page/suing-someone-small-claims-court#section-2") === "Government of Ontario, Suing someone small claims court" &&
+    sourceLinkLabel("https://www.ontario.ca/document/your-guide-employment-standards-act-0") === "Government of Ontario, Your guide employment standards act" &&
+    sourceLinkLabel("https://www.ontario.ca/locations/courts/") === "Government of Ontario");
   const results = readFileSync(path.join(APP, "builder/_flow/ResultsBlocks.tsx"), "utf8");
   const parties = readFileSync(path.join(APP, "_components/PartiesStep.tsx"), "utf8");
   check("page 2's Sources and the parties note show the title through SourceLink", /<SourceLink url=\{source\.url\}[^>]*>\{source\.title/.test(results) && /sourceLinkLabel\(parentOffer\.line\.sourceUrl, parentOffer\.line\.text\)/.test(parties));
