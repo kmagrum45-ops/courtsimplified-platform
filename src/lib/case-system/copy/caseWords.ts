@@ -19,6 +19,12 @@ import { optionWords } from "./rawKeys";
  *  "Preparing your case file…", never "Nothing recorded yet""). */
 export const CASE_FILE_PREPARING = "Preparing your case file…";
 
+/** The link from a tab to the case's facts, which live on the Overview only (site owner, 19 Dec 2026, BIG TEST 1 item 9: "Forms
+ *  and other tabs link to it ("Your case details") and never repeat it"). */
+export const CASE_DETAILS_LINK = "Your case details";
+/** The Overview's facts list's anchor, the link's target. */
+export const CASE_DETAILS_ANCHOR = "case-details";
+
 /**
  * The Overview's Timeline card (round of 10 Dec 2026, Part 1.3): what the Timeline tab lists. Its key dates
  * (caseRecord.ts keyDatesOf), the documents with a confirmed date ("From your documents", the documents payload's
