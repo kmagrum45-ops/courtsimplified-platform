@@ -106,10 +106,12 @@ export function caseDeadlines(master: unknown, courtPath: string | null, stepId:
  * "deadline:basic-limitation" deadlines, Small Claims and Civil; Family steps have none), and whether caseDeadlines counts it,
  * which it does only from dates the person confirmed. The deadline itself, its rule and its date stay the map's and the engine's.
  */
+/** A limitation deadline, as the case check and the preparation bar count it: the stage map's basic limitation deadlines. */
+export const isLimitationDeadline = (id: string) => /(^|:)basic-limitation/.test(id);
+
 export function stepLimitationOf(master: unknown, courtPath: string | null, stepId: string | null | undefined): { applies: boolean; counted: boolean } {
-  const isLimitation = (id: string) => /(^|:)basic-limitation/.test(id);
-  const applies = stepLimits(stepId).some((deadline) => isLimitation(deadline.id));
-  return { applies, counted: applies && caseDeadlines(master, courtPath, stepId).some((deadline) => isLimitation(deadline.id)) };
+  const applies = stepLimits(stepId).some((deadline) => isLimitationDeadline(deadline.id));
+  return { applies, counted: applies && caseDeadlines(master, courtPath, stepId).some((deadline) => isLimitationDeadline(deadline.id)) };
 }
 
 /**
