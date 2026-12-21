@@ -4,7 +4,6 @@ import TermsExplained from "@/app/_components/TermsExplained";
 import { courtOfSource } from "@/src/lib/content-library/glossary/termExplanations";
 import { formatForPerson } from "@/src/lib/case-system/dates";
 import { stepIsAnsweringPapers } from "@/src/lib/case-system/caseFile/sideOfStep";
-import { sideWordsOf } from "@/src/lib/case-system/parties/parties";
 import { periodUnit } from "../../../src/lib/content-library/periodWords";
 import { limitationWhat } from "../../../src/lib/case-system/results/scResults";
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
@@ -157,36 +156,6 @@ type Response =
   | { outcome: "needs-a-fact"; question: string; answer: RenderedAnswer | null }
   | { outcome: "unavailable"; message: string };
 
-// The court's own words for each side come from parties.ts sideWordsOf (the one function), never spelled here.
-const startsAs = (court: StagePathway) => sideWordsOf(court).starts.toLowerCase();
-const respondsAs = (court: StagePathway) => sideWordsOf(court).responds.toLowerCase();
-const GROUPS: Record<StagePathway, { side: string; label: string }[]> = {
-  "small-claims": [
-    { side: "before-filing", label: "Before a case is started" },
-    { side: "plaintiff", label: `I am bringing the claim (${startsAs("small-claims")})` },
-    { side: "defendant", label: `I am responding to a claim (${respondsAs("small-claims")})` },
-    { side: "both", label: "Either side — something went wrong" },
-  ],
-  civil: [
-    { side: "plaintiff", label: `I am suing (${startsAs("civil")})` },
-    { side: "defendant", label: `I am being sued (${respondsAs("civil")})` },
-    { side: "both", label: "Either side" },
-  ],
-  family: [
-    { side: "applicant", label: `I started the case (${startsAs("family")})` },
-    { side: "respondent", label: `The case was started against me (${respondsAs("family")})` },
-    { side: "both", label: "Either side" },
-  ],
-};
-
-/*
- * Before-filing stages are Small Claims ids with side "plaintiff"; they are
- * grouped by their id prefix so a reader who has filed nothing finds them.
- */
-function groupOf(stage: { id: string; side: string }): string {
-  return stage.id.startsWith("before-filing:") ? "before-filing" : stage.side;
-}
-
 // Moved to the library so server routes can use the same suggestion
 // (Phase 1: the Deadlines view counted nothing until a step was picked).
 export { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep";
@@ -198,23 +167,10 @@ import { ADD_EXACT_DATE, ADD_IT_LATER, DONT_KNOW_EXACT_DAY, HELD_ROUGH_DATE, HEL
 import { DATE_QUESTION_FACT, FACT_LABEL, factLabel } from "@/src/lib/case-system/copy/factLabels";
 import { useOfferChoices } from "@/app/_components/offerChoiceSave";
 import { exactDayKey } from "@/src/lib/case-system/caseFile/offerChoice";
-import { CHOOSE_ANOTHER_STEP, DATE_WAITS_FOR_CONFIRM, NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
+import { CHOOSE_ANOTHER_STEP, DATE_WAITS_FOR_CONFIRM, NOT_KNOWN_YET, stepGroupLabel } from "@/src/lib/case-system/copy/flowCopy";
+import { chooserGroupsOf } from "@/src/lib/case-system/stage-map/stepStages";
 import { storyNotesBelowHeldLines, storyNoteWithoutQuote } from "@/src/lib/case-system/flow/storyNotes";
 import { withoutOtherSidesStep } from "@/src/lib/content-library/sideOwnSentences";
-
-export function orderGroupsForReader<T extends { side: string; label: string }>(
-  groups: readonly T[],
-  responding: boolean,
-): T[] {
-  const own = responding ? ["defendant", "respondent"] : ["before-filing", "plaintiff", "applicant"];
-  return [
-    ...groups.filter((group) => own.includes(group.side)),
-    ...groups.filter((group) => group.side === "both"),
-    ...groups
-      .filter((group) => !own.includes(group.side) && group.side !== "both")
-      .map((group) => ({ ...group, label: `Other situations — ${group.label}` })),
-  ];
-}
 
 /**
  * The two years a month and day with no year can mean: the one nearest today
@@ -1555,7 +1511,7 @@ export default function StageAnswerPanel({
   // saved or the one suggested: shown, so nothing is changed for them silently (CLAUDE.md s. 4).
   const options = stagesForPathway(courtPath).filter((stage) => !(notMarried && MARRIED_ONLY_FAMILY_STEPS.has(stage.id) && stage.id !== initialStepId && stage.id !== suggestedStepId)).map((stage) => ({
     id: stage.id,
-    group: groupOf(stage),
+    side: stage.side,
     label: stage.userQuestion,
   }));
   const noticeFirst =
@@ -2000,23 +1956,24 @@ export default function StageAnswerPanel({
           className="mt-2 w-full rounded-2xl border border-[#d8e6df] px-4 py-3"
         >
           <option value="">Choose one…</option>
-          {orderGroupsForReader(GROUPS[courtPath], responding)
-            .filter(
-              (group) =>
-                showOtherSide ||
-                !confirmedStage ||
-                !group.label.startsWith("Other situations") ||
-                options.some((option) => option.group === group.side && option.id === stageId),
-            )
-            .map((group) => (
-            <optgroup key={group.side} label={group.label}>
-              {options.filter((option) => option.group === group.side).map((option) => (
+          {/* By side, then by stage in court order; offers and motions their own groups (site owner, 21 Dec 2026, decision 2:
+              stage-map/stepStages.ts, the one map; the names are flowCopy.ts STEP_GROUP_NAMES). The other side's steps show
+              with the toggle, before a step is confirmed, or when the step chosen is one of theirs. */}
+          {(() => {
+            const shown = chooserGroupsOf(courtPath, options, responding).filter(
+              (group) => group.mine || showOtherSide || !confirmedStage || group.options.some((option) => option.id === stageId),
+            );
+            const bothSides = shown.some((group) => !group.mine);
+            return shown.map((group) => (
+            <optgroup key={`${group.mine ? "mine" : "theirs"}:${group.group}`} label={stepGroupLabel(courtPath, group.group, group.mine, bothSides)}>
+              {group.options.map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.label}
                 </option>
               ))}
             </optgroup>
-          ))}
+            ));
+          })()}
         </select>
       </label>
       </>}

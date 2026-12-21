@@ -1168,6 +1168,8 @@ jobs:
 
       - name: Starting documents only for the starting side
         run: npm run test:responding-side
+      - name: Every step has exactly one stage; "Choose another step" by side, then stage in court order
+        run: npm run test:step-stages
 
       - name: Official forms watch parses and covers every form
         run: npm run test:official-forms

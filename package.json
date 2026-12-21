@@ -92,6 +92,7 @@
     "test:family-role": "node --import tsx scripts/verification/verifyFamilyRoleNormalizer.ts",
     "test:tidy-wording": "node --import tsx scripts/verification/verifyTidyWording.ts",
     "test:responding-side": "node --import tsx scripts/verification/verifyRespondingSide.ts",
+    "test:step-stages": "node --import tsx scripts/verification/verifyStepStages.ts",
     "test:official-forms": "node --import tsx scripts/verification/verifyOfficialForms.ts",
     "test:case-file-summary": "node --import tsx scripts/verification/verifyCaseFileSummaryComposer.ts",
     "test:case-position": "node --import tsx scripts/verification/verifyCasePosition.ts",
