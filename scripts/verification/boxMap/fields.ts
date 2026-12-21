@@ -208,7 +208,7 @@ export const PAGE_BOXES: readonly PageBox[] = [
   { pages: P1, label: /^asks$/, field: "caseFacts", detail: "question", who: "none", drawnBy: "the question engine (missingFacts.ts, page 1's questions)" },
   // ---- Procedure (code)
   { pages: ["overview", "caseFile", "nextStep"], label: /^(step|forms|fees|deadline)$/, field: "procedure", who: "none", drawnBy: "caseStep.ts stepOfCase; nextStepPractical.ts STEP_PRACTICAL; stepDeadlines.ts caseDeadlinesShown" },
-  { pages: ["caseFile"], label: /^(fee|key date|step recorded)$/, field: "procedure", who: "none", drawnBy: "casePractical.ts casePracticalOf; keyDateLines.ts; communicationLog.ts recordedSteps" },
+  { pages: ["caseFile"], label: /^(fee|key date|step recorded)$/, field: "procedure", who: "none", drawnBy: "casePractical.ts casePracticalOf; keyDateLines.ts; caseEventAdapter.ts eventsOldestFirst" },
   { pages: ["page2"], label: /^\d{4}-\d\d-\d\d$/, field: "events", who: "none", drawnBy: "caseFile/storyEvents.ts eventsAsLeft (CaseTogether.tsx \"What happened, in order\")" },
   { pages: ["caseFile"], label: /^story( \(continued\))?$/, field: "story", who: "none", drawnBy: "caseFile.ts storyWordsOfFile" },
 ];

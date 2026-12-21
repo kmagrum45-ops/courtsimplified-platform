@@ -73,8 +73,11 @@ export default function CaseTimelineSection() {
   const { caseRecord, courtPath, record, stepId } = useCaseHome();
   // A step picked in the start answers counts as chosen (conference audit, 2026-10-26).
   const situationStep = stepFromSituation(situationOfCase(caseRecord.master_result), courtPath);
-  // Steps can be recorded only for Small Claims (see CaseTimeline's canRecord).
+  // Court steps are suggested from the story only for Small Claims (the sourced vocabulary). Every court records events on
+  // the Timeline: outside Small Claims only "Something else that happened", where a contact with the other side lives
+  // (BIG TEST 1, item 4; case_events takes all three courts since 20261221090000_one_events_record.sql).
   const canRecord = courtPath === "small-claims";
+  const canRecordEvents = courtPath === "small-claims" || courtPath === "civil" || courtPath === "family";
   const [refresh, setRefresh] = useState(0);
   return (
     <div className="space-y-8">
@@ -98,7 +101,7 @@ export default function CaseTimelineSection() {
           key={refresh}
           caseId={caseRecord.id}
           updateHref={builderHref(caseRecord)}
-          canRecord={canRecord}
+          canRecord={canRecordEvents}
           confirmedStage={readCasePosition(caseRecord.master_result, courtPath).confirmedStage}
           stepTitle={(stepId && (caseStageLine(caseRecord.master_result, courtPath, stepId) ?? findStage(stepId)?.title)) || ""}
           court={courtPath}

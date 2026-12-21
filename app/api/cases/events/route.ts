@@ -49,6 +49,7 @@ import {
 import {
   CASE_EVENT_SELECT_COLUMNS,
   eventsForStory,
+  eventsOldestFirst,
   liveCaseEvents,
   type CaseEventRow,
 } from "../../../../src/lib/case-system/events/caseEventAdapter";
@@ -65,8 +66,10 @@ import {
 // Parsing and validation live in src/, not here: verifyCaseEvents checks them,
 // and a verification suite importing from app/api/ inverts the dependency.
 import {
+  REMOVED_BY_PERSON,
   UUID_PATTERN,
   parseEventRequest,
+  parseRemoval,
   text,
   type ParsedEvent,
 } from "../../../../src/lib/case-system/events/caseEventRequest";
@@ -74,6 +77,8 @@ import {
   getAuthenticatedOwnedCase,
   getAuthenticatedUser,
 } from "../../../../src/lib/supabase/serverAuth";
+import { COURT_DECISION_TYPE } from "../../../../src/lib/case-workspace/courtDecision";
+import { todayInOntario } from "../../../../src/lib/case-system/dates";
 
 const MAX_REQUEST_BYTES = 8_000;
 
@@ -94,6 +99,9 @@ const ALLOWED_KEYS = [
   "supersedesEventId",
   "acknowledgedCollision",
   "dryRun",
+  // A contact with the other side and its time (BIG TEST 1, item 4; caseEventRequest.ts parseEventRequest).
+  "occurredAtTime",
+  "contact",
 ];
 
 
@@ -221,9 +229,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "The selected case could not be found." }, { status: 404 });
   }
 
-  // court_path is CHECK-constrained to small-claims on the table. Refusing here
-  // too gives the user a sentence instead of a database error string.
-  if (ownedCase.court_path !== "small-claims") {
+  // The table takes all three courts (20261221090000_one_events_record.sql), but the court-step vocabulary is sourced
+  // from the Small Claims rules only: elsewhere only "Something else that happened" (which is where a contact with the
+  // other side lives) is recorded. Refusing here gives the user a sentence instead of a database error string.
+  const courtPath = ownedCase.court_path;
+  if (courtPath !== "small-claims" && !((courtPath === "civil" || courtPath === "family") && parsed.eventType === "other-user-described")) {
     return NextResponse.json(
       {
         error:
@@ -234,8 +244,29 @@ export async function POST(request: Request) {
     );
   }
 
+  // A contact cannot be dated after today (as the Communication log's own form refused).
+  if (parsed.contact && parsed.occurredAtNormalized && parsed.occurredAtNormalized > todayInOntario()) {
+    return NextResponse.json({ error: "The date cannot be after today." }, { status: 400 });
+  }
+
   const supabase = authenticatedClient(request);
   if (!supabase) return NextResponse.json({ error: "Authentication is required." }, { status: 401 });
+
+  // A linked document must be one of this case's own uploads, not deleted, and never an uploaded court decision (CLAUDE.md,
+  // CanLII terms: a decision stays out of the person's timeline). The table's key also refuses another person's document.
+  if (parsed.relatedDocumentId) {
+    const { data: document, error: documentError } = await supabase
+      .from("workspace_documents")
+      .select("id,user_type")
+      .eq("id", parsed.relatedDocumentId)
+      .eq("case_id", caseId)
+      .eq("user_id", user.id)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (documentError || !document || (document as { user_type?: string | null }).user_type === COURT_DECISION_TYPE) {
+      return NextResponse.json({ error: "That document could not be found." }, { status: 400 });
+    }
+  }
 
   const { data: existingRows, error: readError } = await supabase
     .from("case_events")
@@ -283,7 +314,7 @@ export async function POST(request: Request) {
       case_id: caseId,
       user_id: user.id,
       event_type: parsed.eventType,
-      court_path: "small-claims",
+      court_path: courtPath,
       title: parsed.title,
       description: parsed.description,
       occurred_at_raw: parsed.occurredAtRaw,
@@ -296,6 +327,13 @@ export async function POST(request: Request) {
       narrative_basis: parsed.narrativeBasis,
       related_document_id: parsed.relatedDocumentId,
       supersedes_event_id: parsed.supersedesEventId,
+      occurred_at_time: parsed.occurredAtTime,
+      contact_direction: parsed.contact?.direction ?? null,
+      contact_person: parsed.contact?.person ?? null,
+      contact_methods: parsed.contact?.methods ?? null,
+      contact_details: parsed.contact?.details ?? null,
+      contact_tracking_number: parsed.contact?.trackingNumber ?? null,
+      contact_answered: parsed.contact?.answered ?? null,
     })
     .select(CASE_EVENT_SELECT_COLUMNS)
     .maybeSingle();
@@ -320,7 +358,56 @@ export async function POST(request: Request) {
   return NextResponse.json({ status: "ok", event: inserted }, { status: 201 });
 }
 
-/** GET /api/cases/events?caseId=… — the case's live events, newest first. */
+/**
+ * PATCH /api/cases/events — Remove one event (BIG TEST 1, item 4: "Each entry has Change and Remove"). Body: { caseId,
+ * eventId, action: "remove" }. The row is withdrawn, not deleted: retracted_at and its reason are set, so the record of what
+ * the person was shown stays complete ("Show corrections and withdrawn entries"). Only a live event of this case, through
+ * the person's own token (RLS), and only those two columns.
+ */
+export async function PATCH(request: Request) {
+  const refused = await refuseUnlessSignedIn(request); if (refused) return refused;
+  if (Number(request.headers.get("content-length") || 0) > MAX_REQUEST_BYTES) {
+    return NextResponse.json({ error: "The request is too large." }, { status: 413 });
+  }
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "A valid request body is required." }, { status: 400 });
+  }
+  const removal = asRecord(body) ? parseRemoval(asRecord(body)!) : null;
+  if (!removal) return NextResponse.json({ error: "A valid selected case and event are required." }, { status: 400 });
+
+  const user = await getAuthenticatedUser(request);
+  if (!user) return NextResponse.json({ error: "Authentication is required." }, { status: 401 });
+  const ownedCase = await getAuthenticatedOwnedCase(request, user, removal.caseId, { masterKeys: [] });
+  if (!ownedCase) return NextResponse.json({ error: "The selected case could not be found." }, { status: 404 });
+
+  const supabase = authenticatedClient(request);
+  if (!supabase) return NextResponse.json({ error: "Authentication is required." }, { status: 401 });
+
+  const { data: rows, error: readError } = await supabase
+    .from("case_events")
+    .select(CASE_EVENT_SELECT_COLUMNS)
+    .eq("case_id", removal.caseId);
+  if (readError) return NextResponse.json({ error: "Could not read the case's events." }, { status: 500 });
+  if (!liveCaseEvents((rows || []) as unknown as CaseEventRow[]).some((row) => row.id === removal.eventId)) {
+    return NextResponse.json({ error: "That event could not be found on this case." }, { status: 404 });
+  }
+
+  const { error } = await supabase
+    .from("case_events")
+    .update({ retracted_at: new Date().toISOString(), retraction_reason: REMOVED_BY_PERSON })
+    .eq("id", removal.eventId)
+    .eq("case_id", removal.caseId)
+    .eq("user_id", user.id)
+    .is("retracted_at", null);
+  if (error) return NextResponse.json({ error: "That event could not be removed." }, { status: 400 });
+
+  return NextResponse.json({ status: "ok" });
+}
+
+/** GET /api/cases/events?caseId=… — the case's live events, oldest first (eventsOldestFirst). */
 async function getGuidance(request: Request) {
   const caseId = new URL(request.url).searchParams.get("caseId") || "";
   if (!UUID_PATTERN.test(caseId)) {
@@ -370,7 +457,8 @@ async function getGuidance(request: Request) {
   return NextResponse.json({
     // Superseded and retracted rows are returned too, under `all`, because the
     // user was shown things based on them and the record stays auditable.
-    events: liveCaseEvents(rows),
+    // Every list on every page is oldest first (BIG TEST 1, item 4): the one order, given here.
+    events: eventsOldestFirst(liveCaseEvents(rows)),
     all,
     stage,
     freshness,

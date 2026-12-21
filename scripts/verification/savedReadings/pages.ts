@@ -14,7 +14,7 @@
  *   deadline  the deadlines shown, with their counted-from day;
  *   caseFile  the Case file page (app/cases/[id]/case-file/page.tsx): the case page's own fact lines (the overview's), the
  *             step's fees (casePractical.ts casePracticalOf), the key dates (keyDateLines), the deadlines with the day each
- *             is counted from, the story (storyWordsOfFile) and the steps recorded (communicationLog.ts recordedSteps);
+ *             is counted from, the story (storyWordsOfFile) and the steps recorded (caseEventAdapter.ts eventsOldestFirst, as the events route gives them);
  *   drafts    the Drafts page (app/cases/[id]/drafts/page.tsx): each draft the page offers, made from the case
  *             (draftsOffered.ts, a stand-in: a copy of the page's own offering rules and builders), over the drafts' timeline
  *             (draftsOffered.ts draftTimelineOf, a copy of the page's), as plain text, each line "<draft>: <line>".
@@ -44,7 +44,7 @@ import { storyWordsOfFile, type CaseFile } from "../../../src/lib/case-system/ca
 import { casePracticalOf } from "../../../app/cases/_components/casePractical";
 import { keyDateLines } from "../../../app/cases/_components/keyDateLines";
 import { readCaseRecord } from "../../../src/lib/case-system/caseRecord";
-import { eventDayOf, recordedSteps } from "../../../src/lib/case-workspace/communicationLog";
+import { eventsOldestFirst } from "../../../src/lib/case-system/events/caseEventAdapter";
 import { draftTimelineOf, offeredDraftsOfCase } from "./draftsOffered";
 import { readCasePosition } from "../../../src/lib/case-system/casePosition";
 import { respondsToTheCase } from "../../../src/lib/case-system/caseFile/caseFile";
@@ -167,18 +167,19 @@ export function pageViews(story: SavedStory, reading: SavedReading | null): { bu
   const record = readCaseRecord(built.master, "small-claims");
   const responding = built.shown.side?.state === "answered" && built.shown.side.value === "responding";
   const fees = casePracticalOf({ master: built.master, courtPath: "small-claims", stepId: step, city: record.city, responding }).practical?.fees ?? [];
-  const rows = built.events.map(eventRowOf);
+  // Saved in this order: created_at keeps it, as the route's column does (two on one day stay in the order saved).
+  const rows = eventsOldestFirst(built.events.map(eventRowOf).map((row, index) => ({ ...row, occurred_at_normalized: typeof row.occurred_at_normalized === "string" ? row.occurred_at_normalized : null, created_at: String(index).padStart(6, "0") })));
   const caseFile = linesOf(
     overview,
     fees.map((fee) => `fee: ${fee.label}: ${fee.amount}`),
     keyDateLines(record).map((line) => `key date: ${line.shown}: ${line.label}`),
     deadlines.map((item) => `deadline: ${item.what} ${item.date}${item.countedFrom ? ` counted from ${valuesOf(item.countedFrom).join(" ")}` : ""}`),
     `story: ${storyWordsOfFile(built.shown)}`,
-    recordedSteps(rows, (row) => eventDayOf({ occurred_at_normalized: typeof row.occurred_at_normalized === "string" ? row.occurred_at_normalized : null }), []).map((item) => `step recorded: ${valuesOf(item).join(" ")}`),
+    rows.map(({ created_at: _saved, ...row }) => `step recorded: ${valuesOf(row).join(" ")}`),
   );
 
   // The Drafts page: each draft made from the case, over the drafts' timeline (the route lists events newest saved first).
-  const given = { timeline: draftTimelineOf([...rows].reverse(), []), intake: ((built.master.intakeData ?? {}) as Record<string, unknown>), now: new Date(`${CHECK_TODAY}T12:00:00`), documents: [] };
+  const given = { timeline: draftTimelineOf(rows, []), intake: ((built.master.intakeData ?? {}) as Record<string, unknown>), now: new Date(`${CHECK_TODAY}T12:00:00`), documents: [] };
   // What the case layout gives the page (app/cases/[id]/layout.tsx): the position's confirmed stage and the case file's side.
   const offeredTo = { courtPath: "small-claims" as const, master: built.master, confirmedStage: readCasePosition(built.master, "small-claims").confirmedStage, responding: respondsToTheCase(caseFileOfMaster(built.master, "small-claims")), stepId: step };
   const drafts = linesOf(

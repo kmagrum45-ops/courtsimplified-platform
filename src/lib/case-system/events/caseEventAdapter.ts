@@ -33,6 +33,7 @@ import type {
 
 import { type CaseEventType } from "./caseEventTypes";
 import { storySaysEachSentence } from "../caseFile/eventSentences";
+import { formatForCourt, formatForPerson, isRealIsoDate } from "../dates";
 
 /**
  * The columns `CaseEventRow` is made of, as a PostgREST select list.
@@ -45,7 +46,14 @@ export const CASE_EVENT_SELECT_COLUMNS =
   "occurred_at_raw,occurred_at_normalized,date_certainty," +
   "scheduled_for_raw,scheduled_for_normalized,scheduled_for_certainty," +
   "source,narrative_basis,related_document_id,supersedes_event_id," +
-  "retracted_at,created_at";
+  "retracted_at,created_at," +
+  // A contact with the other side (supabase/migrations/20261221090000_one_events_record.sql; BIG TEST 1, item 4).
+  "occurred_at_time,contact_direction,contact_person,contact_methods," +
+  "contact_details,contact_tracking_number,contact_answered";
+
+/** The ways a contact happened, as the table's CHECK lists them (20261221090000_one_events_record.sql). */
+export const CONTACT_METHODS = ["email", "text-message", "phone", "letter", "registered-mail", "in-person", "other"] as const;
+export type ContactMethod = (typeof CONTACT_METHODS)[number];
 
 /** A stored row, as selected from `case_events`. */
 export type CaseEventRow = {
@@ -67,7 +75,55 @@ export type CaseEventRow = {
   supersedes_event_id: string | null;
   retracted_at: string | null;
   created_at: string;
+  /** The time of day the person gave ("14:30"), or null. */
+  occurred_at_time?: string | null;
+  /** Set only on a contact with the other side: the Communication log is the live events where this is set. */
+  contact_direction?: "sent" | "received" | null;
+  contact_person?: string | null;
+  contact_methods?: ContactMethod[] | null;
+  /** The number or address used ("613-555-0188"), as the person wrote it. */
+  contact_details?: string | null;
+  contact_tracking_number?: string | null;
+  /** false only when the person said nobody answered; never inferred. */
+  contact_answered?: boolean | null;
 };
+
+/**
+ * "When, in your words", shown with an event when the person gave it (site owner, BIG TEST 1, item 4): the words they typed
+ * in the Timeline's "When, in your words", unless those words only write the picked day again ("March 3, 2026" beside
+ * March 3, 2026). Story events say their story's words on their own line ("From what you wrote"), so only the person's own
+ * entries (user-stated) show it. Null when there is nothing to add.
+ */
+export function whenInYourWords(event: Pick<CaseEventRow, "occurred_at_raw" | "occurred_at_normalized"> & { source: string }): string | null {
+  const words = event.occurred_at_raw?.trim();
+  if (!words || event.source !== "user-stated") return null;
+  // The day as the site writes it (the form fills these words in from the picked day when the person leaves them empty).
+  const day = event.occurred_at_normalized;
+  if (day && isRealIsoDate(day) && [day, formatForCourt(day, "day"), formatForPerson(day, "day")].includes(words)) return null;
+  return words;
+}
+
+/** The label "When, in your words" is shown under (the Timeline form's own label, by id). */
+export const WHEN_IN_YOUR_WORDS_LABEL = "When, in your words";
+
+/** Whether an event is a contact with the other side (one line of the Communication log). */
+export const isContact = (row: Pick<CaseEventRow, "contact_direction">): boolean => row.contact_direction === "sent" || row.contact_direction === "received";
+
+/**
+ * The one order of a case's events on every screen (site owner, BIG TEST 1, item 4: "Every list on every page is oldest
+ * first"): by the day each happened, then its time, then when it was saved; an event with no picked day goes last. This is
+ * the order of a list, not a fact about the case: reliableOccurredAt, not this, decides anything.
+ */
+export function eventsOldestFirst<E extends Pick<CaseEventRow, "occurred_at_normalized" | "created_at"> & { occurred_at_time?: string | null }>(events: readonly E[]): E[] {
+  const key = (event: E) => event.occurred_at_normalized ?? "";
+  return [...events].sort((a, b) => {
+    if (key(a) !== key(b)) return !key(a) ? 1 : !key(b) ? -1 : key(a) < key(b) ? -1 : 1;
+    const at = a.occurred_at_time ?? "~";
+    const bt = b.occurred_at_time ?? "~";
+    if (at !== bt) return at < bt ? -1 : 1;
+    return a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0;
+  });
+}
 
 /**
  * THE MAPPING TABLE.
