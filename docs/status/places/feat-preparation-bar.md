@@ -60,7 +60,8 @@ Changed (every site file):
   basic-limitation deadline, and whether caseDeadlines (confirmed dates only) counts it.
 - `src/lib/case-system/caseReview/caseCheckOfCase.ts:67`: passes it, for the step the layout picks (stepOfCase).
 - `src/lib/case-system/copy/caseWords.ts:70` PREPARATION_WORDS, `:84` preparationColour; CASE_CHECK_WORDS gains
-  evidenceToGather, limitationNotCounted, fixReview.
+  evidenceToGather, limitationNotCounted (the site owner's words of 21 Dec 2026: "Your two-year deadline isn't counted yet. Confirm the
+  date on Your case, together."), fixReview.
 - `app/_components/useCaseCheck.ts:16`: a refresh key; the "review" fix's link and words.
 - `app/cases/_components/CaseHomeContext.tsx:49` CaseCheckContext.
 - `app/cases/[id]/layout.tsx:211`: reads the check once (the Overview's own forms, casePractical.ts) and shares it; `:388`
