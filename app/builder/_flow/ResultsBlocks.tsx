@@ -217,7 +217,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
       <section data-testid="results-actions" className={box}>
         <h3 className="font-bold text-[#10231f]">{headings.next}</h3>
         <div className="mt-2 flex flex-wrap gap-3">
-          <button type="button" data-testid="open-case-home" onClick={onCasePage} className="rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white">{RESULTS_ACTIONS.casePage}</button>
+          <button type="button" data-testid="open-case-home" onClick={onCasePage} className="rounded-xl border border-[#2f7d67] bg-white px-5 py-3 text-sm font-semibold text-[#2f7d67]">{RESULTS_ACTIONS.casePage}</button>
           <button type="button" onClick={() => onCaseSection("documents")} className="rounded-xl border border-[#2f7d67] bg-white px-5 py-3 text-sm font-semibold text-[#2f7d67]">{RESULTS_ACTIONS.documents}</button>
           <button type="button" onClick={() => onCaseSection("forms")} className="rounded-xl border border-[#2f7d67] bg-white px-5 py-3 text-sm font-semibold text-[#2f7d67]">{RESULTS_ACTIONS.forms}</button>
           <a href={pageOneHref(at)} data-testid="results-change-answers" className="rounded-xl border border-[#2f7d67] bg-white px-5 py-3 text-sm font-semibold text-[#2f7d67]">{RESULTS_ACTIONS.change}</a>

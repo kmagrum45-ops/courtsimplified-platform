@@ -112,7 +112,7 @@ export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, e
       <p className="text-sm">{missing.length ? `${missing.length} box${missing.length === 1 ? "" : "es"} still need${missing.length === 1 ? "s" : ""} something from you (listed below).` : ALL_BOXES_FILLED}{" "}Check every box before you file it.</p>
       <div className="flex flex-wrap gap-2">
         {/* The site's own held button (Working.tsx): while the PDF is made it says so and is held (test:working-states). */}
-        <WorkingButton type="button" data-testid="filled-form-download" data-form={map.id} disabled={!caseId || busy !== null} working={busy === `${map.id}:1`} workingLabel="Making the PDF…" onClick={() => void download(map.id, 1, filledFileName(map))} className="rounded-full bg-[#2f7d67] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
+        <WorkingButton type="button" data-testid="filled-form-download" data-form={map.id} disabled={!caseId || busy !== null} working={busy === `${map.id}:1`} workingLabel="Making the PDF…" onClick={() => void download(map.id, 1, filledFileName(map))} className="rounded-full border border-[#2f7d67] bg-white px-4 py-2 text-sm font-semibold text-[#2f7d67] disabled:opacity-60">
           {filledButtonLabel(map)}
         </WorkingButton>
         {extra.map((item) => (
