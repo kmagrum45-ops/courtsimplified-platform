@@ -34,6 +34,8 @@ Stored (3):
   as /api/case/read writes casePicture); read only by that route's GET. A hand-over, never read by any screen: the page copies
   the reading into `home.understood` as before, and the page's next save (the whole master_result from the browser,
   `app/api/cases/route.ts:91`) drops it.
+  Listed in `src/lib/case-system/storage/storyDataRegistry.ts` as "analysis-gate" (handed over only for the reading id the page made
+  for the story in its box; test:story-data-registry).
 
 Worked out (6):
 
