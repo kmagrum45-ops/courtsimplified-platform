@@ -614,7 +614,8 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
           // Her claim was uploaded with no label and no type: named in the owner's words with its file name, the one place a file
           // name is shown with a suggestion (owner, 16 Dec 2026; it said "A document (what it is not given yet)").
           if (!seen["Claim number offered on page 1"].includes(`an uploaded document not labelled yet (${paper.name})`)) failed.push(`the claim-number suggestion does not name her unlabelled claim "an uploaded document not labelled yet (${paper.name})"`);
-          if (/what it is not given yet/i.test(seen["Claim number offered on page 1"])) failed.push("the claim-number suggestion still says \"A document (what it is not given yet)\"");
+          // Never the placeholder for a document with no name or type (now "Needs a name", BIG TEST 1 Part 2 item 2; before, "A document (what it is not given yet)").
+          if (/what it is not given yet|Needs a name/i.test(seen["Claim number offered on page 1"])) failed.push("the claim-number suggestion names her claim by the no-name placeholder, not her file's name");
           await offer.getByTestId("flow-claim-number-use").click();
           await expect(page.getByTestId(`flow-answer-${CLAIM_NUMBER_QUESTION}`)).toHaveValue(paper.number, { timeout: 30_000 }).catch(() => failed.push("\"Yes\" did not put the number in the box"));
           await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});

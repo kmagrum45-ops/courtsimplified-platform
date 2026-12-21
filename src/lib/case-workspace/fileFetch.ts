@@ -20,17 +20,34 @@ type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 /**
  * The file at the URL a link gives, fetched; one more try (asking for a fresh link) when the first
  * fails or returns anything but a file. `link` is called for each try, so an expiring link is renewed.
+ * A file that arrived comes with its response headers (the exhibit book's page count). A refusal the
+ * site worded itself (a JSON `error`, with its `detail`) comes back as `message`, to be said as it is;
+ * a 4xx refusal is not tried again, since asking again gets the same answer.
  */
-export async function fetchFileWithRetry(link: () => Promise<string | null>, init: RequestInit = {}, fetcher: Fetcher = fetch, tries = 2): Promise<{ ok: true; blob: Blob; url: string } | { ok: false }> {
+export async function fetchFileWithRetry(link: () => Promise<string | null>, init: RequestInit = {}, fetcher: Fetcher = fetch, tries = 2): Promise<{ ok: true; blob: Blob; url: string; headers: Headers } | { ok: false; message?: string }> {
+  let message: string | undefined;
   for (let attempt = 0; attempt < tries; attempt += 1) {
     const url = await link().catch(() => null);
     if (!url) continue;
     const response = await fetcher(url, init).catch(() => null);
-    if (!response?.ok) continue;
+    if (!response?.ok) {
+      message = (await siteRefusal(response)) ?? message;
+      if (response && response.status >= 400 && response.status < 500 && message) break;
+      continue;
+    }
     const blob = await response.blob().catch(() => null);
-    if (blob) return { ok: true, blob, url };
+    if (blob) return { ok: true, blob, url, headers: response.headers };
   }
-  return { ok: false };
+  return message ? { ok: false, message } : { ok: false };
+}
+
+/** The site's own words for a refusal (`{ error, detail }`), or undefined for anything else. */
+async function siteRefusal(response: Response | null): Promise<string | undefined> {
+  if (!response || !(response.headers?.get?.("content-type") ?? "").includes("application/json")) return undefined;
+  const body = (await response.json().catch(() => null)) as { error?: unknown; detail?: unknown } | null;
+  const error = typeof body?.error === "string" ? body.error.trim() : "";
+  const detail = typeof body?.detail === "string" ? body.detail.trim() : "";
+  return error ? (detail ? `${error} ${detail}` : error) : undefined;
 }
 
 /** The file's own name from a link that ends with it (fileLink.ts), else the fallback. */

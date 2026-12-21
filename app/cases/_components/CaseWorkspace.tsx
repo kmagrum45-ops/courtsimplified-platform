@@ -58,7 +58,8 @@ import { COURT_DECISION_TYPE, type DecisionDetails } from "../../../src/lib/case
 import type { TimelineStanding } from "../../../src/lib/case-workspace/timeline";
 import CourtDecisionPanel, { DecisionAttribution } from "./CourtDecisionPanel";
 import { FILE_DOWNLOAD_FAILED, FILE_OPEN_FAILED, fetchFileWithRetry, fileNameFromUrl, saveFile } from "@/src/lib/case-workspace/fileFetch";
-import { WorkingButton } from "@/app/_components/Working";
+import { EXHIBIT_BOOK_INDEX_HEADER, EXHIBIT_BOOK_PAGES_HEADER, EXHIBIT_BOOK_WORDS, exhibitBookPagesOf } from "@/src/lib/case-workspace/exhibitBookWords";
+import { WorkingButton, WorkingNote } from "@/app/_components/Working";
 import { saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
 import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
 import CountedFromLine from "@/app/_components/CountedFrom";
@@ -97,6 +98,8 @@ type DocumentView = {
   exhibitSuffix: string | null;
   originalName: string;
   label: string | null;
+  /** Its one name among the case's documents (evidenceRecord.ts documentNamesOf: unique, "Needs a name"), from the route. */
+  name?: string;
   type: string | null;
   date: string | null;
   datePrecision: "day" | "month" | "year";
@@ -535,8 +538,8 @@ function DocumentRow({
           {document.exhibitNumber !== null ? exhibitLabel(document.exhibitNumber, document.exhibitSuffix) : "—"}
         </th>
         <td className="px-3 py-2 text-sm">
-          {document.label?.trim() || document.originalName}
-          {document.label?.trim() ? (
+          {document.name || document.originalName}
+          {document.name && document.name !== document.originalName ? (
             <span className="block text-xs text-[#6b8078]">{document.originalName}</span>
           ) : null}
         </td>
@@ -721,7 +724,7 @@ function DocumentsTable({
                   }`}
                 >
                   <span className="block font-semibold">
-                    {document.decision?.caseName?.trim() || document.label?.trim() || document.originalName}
+                    {document.decision?.caseName?.trim() || document.name || document.originalName}
                   </span>
                   <DecisionAttribution details={document.decision} />
                 </button>
@@ -919,11 +922,11 @@ function DetailPanel({
     return (
       <aside
         data-keep-in-view={DOCUMENT_PANEL}
-        aria-label={`Details for ${document.decision?.caseName?.trim() || document.label?.trim() || document.originalName}`}
+        aria-label={`Details for ${document.decision?.caseName?.trim() || document.name || document.originalName}`}
         className="w-full shrink-0 rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm lg:w-80"
       >
         <h2 className="font-semibold text-[#10231f]">
-          {document.decision?.caseName?.trim() || document.label?.trim() || document.originalName}
+          {document.decision?.caseName?.trim() || document.name || document.originalName}
         </h2>
         <FileActions document={document} onOpen={onOpen} onRemove={onRemove} />
         <p className="mt-1 text-xs text-[#6b8078]">
@@ -950,11 +953,11 @@ function DetailPanel({
   return (
     <aside
       data-keep-in-view={DOCUMENT_PANEL}
-      aria-label={`Details for ${document.label?.trim() || document.originalName}`}
+      aria-label={`Details for ${document.name || document.originalName}`}
       className="w-full shrink-0 rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm lg:w-80"
     >
       <h2 className="font-semibold text-[#10231f]">
-        {document.label?.trim() || document.originalName}
+        {document.name || document.originalName}
       </h2>
       <FileActions document={document} onOpen={onOpen} onRemove={onRemove} />
 
@@ -1473,7 +1476,7 @@ function CommunicationsView({
             <select data-testid="communication-document" value={documentId} onChange={(event) => setDocumentId(event.target.value)} className={field}>
               <option value="">{words.noDocument}</option>
               {documents.map((document) => (
-                <option key={document.id} value={document.id}>{documentName({ exhibit: document.exhibitNumber !== null ? exhibitLabel(document.exhibitNumber, document.exhibitSuffix) : null, label: documentNameOf(document) })}</option>
+                <option key={document.id} value={document.id}>{documentName({ exhibit: document.exhibitNumber !== null ? exhibitLabel(document.exhibitNumber, document.exhibitSuffix) : null, label: document.name ?? documentNameOf(document) })}</option>
               ))}
             </select>
           </label>
@@ -1769,21 +1772,34 @@ function ExhibitNumbering({ caseId, onSaved, documentId }: {
 function ExhibitBookView({ caseId, index, onNumbered }: { caseId: string; index: ExhibitIndexEntry[]; onNumbered: () => void }) {
   const [building, setBuilding] = useState(false);
   const [failed, setFailed] = useState("");
+  /*
+   * The book once built (site owner, BIG TEST 1, Part 2, item 3: the building line, then the ready line with its page count,
+   * Open and Download, all in EXHIBIT_BOOK_WORDS; "After building, the site's index shows the same page numbers as the PDF").
+   * Kept in the page only; it is the person's evidence, so it is never cached anywhere else.
+   */
+  const [built, setBuilt] = useState<{ blob: Blob; url: string; pages: number; pageOf: Map<string, number> } | null>(null);
+  useEffect(() => () => { if (built) URL.revokeObjectURL(built.url); }, [built]);
 
-  const download = useCallback(async () => {
+  const build = useCallback(async () => {
     setBuilding(true);
     setFailed("");
+    setBuilt(null);
     try {
       const headers = await authHeaders();
       if (!headers) { setFailed("Please sign in again."); return; }
-      // Fetched before it is saved, tried once more, and a failure said here (fileFetch.ts; it was silent).
+      // Fetched before anything is offered, tried once more, and a failure said here (fileFetch.ts; it was silent).
       const fetched = await fetchFileWithRetry(async () => `/api/workspace/exhibit-book?caseId=${caseId}`, { headers });
-      if (!fetched.ok) { setFailed(FILE_DOWNLOAD_FAILED); return; }
-      saveFile(fetched.blob, "exhibit-book.pdf");
+      if (!fetched.ok) { setFailed(fetched.message ?? EXHIBIT_BOOK_WORDS.failed); return; }
+      const pages = Number(fetched.headers.get(EXHIBIT_BOOK_PAGES_HEADER) ?? "0");
+      setBuilt({ blob: fetched.blob, url: URL.createObjectURL(fetched.blob), pages, pageOf: exhibitBookPagesOf(fetched.headers.get(EXHIBIT_BOOK_INDEX_HEADER)) });
+    } catch {
+      setFailed(EXHIBIT_BOOK_WORDS.failed);
     } finally {
       setBuilding(false);
     }
   }, [caseId]);
+  // The index changed (numbering): the book built before no longer matches it.
+  useEffect(() => { setBuilt(null); }, [index]);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
@@ -1792,14 +1808,23 @@ function ExhibitBookView({ caseId, index, onNumbered }: { caseId: string; index:
           <h2 className="font-semibold text-[#10231f]">Exhibit book</h2>
           <button
             type="button"
-            onClick={() => void download()}
+            data-testid="exhibit-book-build"
+            onClick={() => void build()}
             disabled={building || index.length === 0}
             className="rounded-full bg-[#2FB8AC] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#259E94] disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2FB8AC]"
           >
-            {building ? "Building…" : "Build the book"}
+            {EXHIBIT_BOOK_WORDS.build}
           </button>
         </div>
+        <WorkingNote working={building}><span data-testid="exhibit-book-building">{EXHIBIT_BOOK_WORDS.building}</span></WorkingNote>
         {failed ? <p role="alert" data-testid="exhibit-book-failed" className="mt-2 text-sm font-semibold text-[#8a4b12]">{failed}</p> : null}
+        {built ? (
+          <div role="status" data-testid="exhibit-book-ready" data-pages={built.pages} className="mt-2 flex flex-wrap items-center gap-3 rounded-2xl bg-[#f1f8f6] px-4 py-3">
+            <p className="text-sm font-semibold text-[#10231f]">{EXHIBIT_BOOK_WORDS.ready(built.pages)}</p>
+            <a data-testid="exhibit-book-open" href={built.url} target="_blank" rel="noopener noreferrer" className="rounded-full border border-[#2FB8AC] px-3 py-1 text-sm font-semibold text-[#1f7f77] hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2FB8AC]">{EXHIBIT_BOOK_WORDS.open}</a>
+            <button type="button" data-testid="exhibit-book-download" onClick={() => saveFile(built.blob, "exhibit-book.pdf")} className="rounded-full bg-[#2FB8AC] px-3 py-1 text-sm font-semibold text-white hover:bg-[#259E94] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2FB8AC]">{EXHIBIT_BOOK_WORDS.download}</button>
+          </div>
+        ) : null}
 
         <p className="mt-1 text-sm text-[#6b8078]">
           Cover page and index. Page numbers are filled in when the book is built, from the
@@ -1834,7 +1859,7 @@ function ExhibitBookView({ caseId, index, onNumbered }: { caseId: string; index:
                   ) : null}
                 </td>
                 <td className="px-3 py-2 text-sm">{entry.displayDate ?? "—"}</td>
-                <td className="px-3 py-2 text-sm">{entry.page ?? "—"}</td>
+                <td className="px-3 py-2 text-sm" data-testid="exhibit-index-page">{built?.pageOf.get(entry.label) ?? entry.page ?? "—"}</td>
               </tr>
             ))}
           </tbody>
