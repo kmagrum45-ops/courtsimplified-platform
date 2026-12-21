@@ -52,9 +52,12 @@ export const STATED_FACTS = ["claimKind", "amount", "whenHappened", "wants", "ot
 // each with its quote (story b0: contract $6,000, deposit $2,000 paid); held as "$6,000" (withStoryStated).
 // "defenceFiledDate" (round of 10 Dec 2026, Part 2.1; T2 "I filed my defence on December 2." was asked again): held under its
 // date question (sc-date-defence-filed), so page 1 does not ask it; from the story until confirmed, it counts no deadline.
-export const STATED_EXTRAS = ["paymentHistory", "settlementEfforts", "completionDate", "responseFacts", "claimAgainst", "contractPrice", "amountPaid", "defenceFiledDate"] as const;
+// "interestFrom", "interestUnder" (site owner, 21 Dec 2026, Form 7A's interest boxes: "Yes, fill from the story"): the day
+// the interest claimed runs from, as the story writes it, and the law it is claimed under, only the Courts of Justice Act.
+// Held from the story until "Yes, this is right"; Form 7A reads them only then (form7A.ts).
+export const STATED_EXTRAS = ["paymentHistory", "settlementEfforts", "completionDate", "responseFacts", "claimAgainst", "contractPrice", "amountPaid", "defenceFiledDate", "interestFrom", "interestUnder"] as const;
 /** The stated extras that are days: a day is not a sentence, so it never shares or loses one (sentenceHeldElsewhere). */
-const DAY_EXTRAS: ReadonlySet<string> = new Set(["defenceFiledDate"]);
+const DAY_EXTRAS: ReadonlySet<string> = new Set(["defenceFiledDate", "interestFrom"]);
 /** The stated extras that are figures, held as money ("$6,000"), never as the words the reading wrote ("6000"). */
 const FIGURE_EXTRAS: ReadonlySet<string> = new Set(["contractPrice", "amountPaid"]);
 /** The id an extra's answer is kept under: its question's when a question asks it, else the fact's own. */
@@ -70,7 +73,7 @@ export const extraAnswerOf = (record: Pick<CaseFile, "answers">, fact: (typeof S
  * The defence's day and the conference's day (round of 10 Dec 2026, Part 2.1) are the reading's only too: the site owner's
  * design for Part 2 is the reading checked by code, never a new story pattern.
  */
-export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "paymentHistory", "settlementEfforts", "responseFacts", "contractPrice", "amountPaid", "otherPartyDescribed", "otherPartyStreet", "otherPartyCity", "whereHappened", "defenceFiledDate", "conferenceDate", "ownClaimParty", ...PARTY_READ_FACTS]);
+export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "paymentHistory", "settlementEfforts", "responseFacts", "contractPrice", "amountPaid", "otherPartyDescribed", "otherPartyStreet", "otherPartyCity", "whereHappened", "defenceFiledDate", "interestFrom", "interestUnder", "conferenceDate", "ownClaimParty", ...PARTY_READ_FACTS]);
 
 /**
  * WHAT THE STORY STATES, THE ONE READING FOR EVERY PAGE (3 Dec 2026), read from the case record: the checked AI reading's
@@ -192,7 +195,8 @@ export function sentenceHeldElsewhere(read: Partial<Record<string, { value: stri
   const normal = (value: string) => value.toLowerCase().replace(/[‘’]/g, "'").replace(/[.,;:!?\s]+/g, " ").trim();
   // A figure is not a sentence ("Amount paid: $2,000"): it never shares or loses a sentence (everywhere review of #713:
   // "2000" was dropped as held in "she gave me 2000 ...", and "500" would match any sentence with "1500" in it).
-  const candidates = STATED_EXTRAS.flatMap((fact) => { const found = read[fact]; const said = found && !FIGURE_EXTRAS.has(fact) && !DAY_EXTRAS.has(fact) ? normal(words(found.value)) : ""; return said && factApplies(fact, context) ? [{ fact, said }] : []; });
+  // Nor is a law's name ("Courts of Justice Act", the interest claimed under it, 21 Dec 2026): it never shares or loses one.
+  const candidates = STATED_EXTRAS.flatMap((fact) => { const found = read[fact]; const said = found && !FIGURE_EXTRAS.has(fact) && !DAY_EXTRAS.has(fact) && fact !== "interestUnder" ? normal(words(found.value)) : ""; return said && factApplies(fact, context) ? [{ fact, said }] : []; });
   const dropped = new Set<string>();
   for (const [index, one] of candidates.entries()) {
     for (const [other, two] of candidates.entries()) {

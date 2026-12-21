@@ -1449,5 +1449,23 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("33. T5: ... from the story, not yet confirmed, with the first piece's sentence as its source", record.evidence?.confirmed === false && record.evidence?.source?.kind === "story" && (record.evidence.source as { quote?: string }).quote === ESTIMATE, JSON.stringify(record.evidence));
 }
 
+// 34. Form 7A's interest (site owner, 21 Dec 2026: "Yes, fill from the story"): the day the interest runs from only as the
+// story writes it, beside the word interest; the law only the Courts of Justice Act, named in the quote.
+{
+  const t4 = journeys.find((journey) => journey.id === "T4");
+  const story = t4?.story ?? "";
+  const INTEREST = "I also want pre-judgment and post-judgment interest under the Courts of Justice Act starting from August 3, 2026, and my court costs.";
+  check("34. T4's story still writes its interest sentence (the checks below read it)", story.includes(INTEREST));
+  const kept = checkedStated([{ fact: "interestFrom", value: "2026-08-03", quote: INTEREST }, { fact: "interestUnder", value: "Courts of Justice Act", quote: INTEREST }], story);
+  check("34. T4: the interest day and the Courts of Justice Act are kept", kept.rejected.length === 0 && kept.kept.length === 2, JSON.stringify(kept.rejected));
+  const whyNot = (fact: string, value: string, quote: string, text = story) => checkedStated([{ fact, value, quote }], text).rejected[0]?.why ?? "kept";
+  check("34. an interest day the quote does not write is refused", whyNot("interestFrom", "2026-08-04", INTEREST) === "value not in the quote");
+  const EVENTS = "I first saw the problem on August 3, 2026.";
+  check("34. a day whose quote is not about interest is refused", whyNot("interestFrom", "2026-08-03", EVENTS, `${story} ${EVENTS}`) === "the quote names another moment");
+  check("34. a law other than the Courts of Justice Act is never kept as what interest is claimed under", whyNot("interestUnder", "the agreement", "I want interest under the agreement at 5% a year.", `${story} I want interest under the agreement at 5% a year.`) === "value not in the quote");
+  const NO_LAW = "I also want interest.";
+  check("34. interest with no law named keeps no law", whyNot("interestUnder", "Courts of Justice Act", NO_LAW, `${story} ${NO_LAW}`) === "value not in the quote");
+}
+
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\nThe facts the AI read are checked: every check passed.");

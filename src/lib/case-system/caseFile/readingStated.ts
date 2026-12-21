@@ -75,6 +75,10 @@ export const READ_FACTS = {
   // February 9 2027 at 1:30" were each asked again on page 1). Held from the story until the person confirms it, so neither
   // fills a form box nor counts a deadline before then (check 21; caseFile.ts confirmedOnly).
   defenceFiledDate: { type: "date", means: "the day a defence was filed in the case, as a full day (YYYY-MM-DD), only when the story gives that day; never the day papers were served, a deadline or a court date" },
+  // Form 7A's interest boxes (site owner, 21 Dec 2026: "Yes, fill from the story"): only when the story says it, the day as
+  // the story writes it and the law only when the story names the Courts of Justice Act.
+  interestFrom: { type: "date", means: "the day the person asks interest to run from, as a full day (YYYY-MM-DD), only when the story writes that day as the start of the interest it claims; never the day of the events unless the story says the interest runs from it" },
+  interestUnder: { type: "words", means: "only when the story asks for interest under a law it names: that law's name as the story writes it (for example \"Courts of Justice Act\")" },
   conferenceDate: { type: "date", means: "the day of a settlement conference, as a full day (YYYY-MM-DD), only when the story writes that day with its year; never a deadline or the day papers were served" },
   noticeToContractor: { type: "yes-no", means: "whether the person told the contractor about the problem and asked them to fix, finish or refund" },
   completionDate: { type: "date", means: "the date the work was to be finished by" },
@@ -461,6 +465,10 @@ const isoDaysIn = (text: string) => findDates(text).filter((date) => date.precis
 export const dateWrittenIn = (quote: string, iso: string): boolean => isoDaysIn(quote).includes(iso);
 /** A quote about a defence, and one about a settlement conference: checks on the reading's quote, never a story reader. */
 const DEFENCE_WORD = /\bdefen[cs]e\b/i;
+/** Form 7A's interest (site owner, 21 Dec 2026): the quote is about interest, and the only law ticked is the Courts of Justice Act. */
+const INTEREST_WORD = /\binterest\b/i;
+const COURTS_OF_JUSTICE_ACT = /^(?:the\s+)?Courts\s+of\s+Justice\s+Act(?:,?\s*R\.?S\.?O\.?\s*1990,?\s*c\.?\s*C\.?\s*43)?[.,]?$/i;
+const COURTS_OF_JUSTICE_ACT_IN = /\bCourts\s+of\s+Justice\s+Act\b/i;
 const SETTLEMENT_CONFERENCE_WORD = /\bsettlement conference\b/i;
 const DUE_WORD = /\b(?:due|deadline|by when|have until|has until)\b/i;
 /** The moment each of the step's other days is (fix list of 22 Dec 2026, item 5): its quote names it. */
@@ -1003,6 +1011,11 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
       // a quote that names that moment. The conference is a day the court set, so its day is written in the quote (with its
       // year), never worked out: valueInQuote's day within a month of a story day fits a defence filed "on December 2" in a
       // story dated November 2026, never a court date.
+      // Form 7A's interest (site owner, 21 Dec 2026): a quote about the interest claimed; the day written in it, never worked
+      // out; the law only the Courts of Justice Act, named in the quote.
+      if ((id === "interestFrom" || id === "interestUnder") && !INTEREST_WORD.test(said)) return "the quote names another moment";
+      if (id === "interestFrom" && !(isRealIsoDate(words) && dateWrittenIn(said, words))) return "value not in the quote";
+      if (id === "interestUnder" && !(COURTS_OF_JUSTICE_ACT.test(words.trim()) && COURTS_OF_JUSTICE_ACT_IN.test(said))) return "value not in the quote";
       if (id === "defenceFiledDate" || id === "conferenceDate") {
         if (!isRealIsoDate(words)) return "value not in the quote";
         if (!(id === "defenceFiledDate" ? DEFENCE_WORD : SETTLEMENT_CONFERENCE_WORD).test(said)) return "the quote names another moment";
