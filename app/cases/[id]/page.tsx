@@ -17,7 +17,7 @@ import { formatMomentForPerson } from "@/src/lib/case-system/dates";
 import { factStatus } from "@/src/lib/case-system/caseFile/factStatus";
 import { readStoredPicture, stepAndQuoteFromStory } from "@/src/lib/case-system/intake/caseReader";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 
 import StageConfirmation from "../../builder/_components/StageConfirmation";
 import StageAnswerPanel from "../../builder/_components/StageAnswerPanel";
@@ -53,6 +53,11 @@ import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { caseDeadlines, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import UpcomingDeadlines from "@/app/_components/UpcomingDeadlines";
 import { keyDatesOf } from "@/src/lib/case-system/caseRecord";
+import { casePracticalOf } from "../_components/casePractical";
+import { FillFromCaseContext } from "@/app/_components/FillFromCase";
+import type { CaseCheckFix } from "@/src/lib/case-system/caseReview/caseCheck";
+import { caseCheckHref, useCaseCheck } from "@/app/_components/useCaseCheck";
+import CaseCheckList from "@/app/_components/CaseCheckList";
 import { timelineCountWords } from "@/src/lib/case-system/copy/caseWords";
 
 type EventsResponse = {
@@ -81,7 +86,13 @@ function asConfirmable(value: unknown): UniversalStage | null {
 }
 
 export default function CaseOverviewPage() {
-  const { caseRecord, position, courtPath, responding, reload, record } = useCaseHome();
+  const { caseRecord, position, courtPath, responding, reload, record, stepId } = useCaseHome();
+  // The step's forms and where each item of the case check is fixed (BIG TEST 1, item 3): the forms the Forms tab fills
+  // (casePractical.ts, the one owner), a box's own place (FillFromCase.tsx addHref), the Documents tab, a fact's Change.
+  const fill = useContext(FillFromCaseContext);
+  const checkForms = (casePracticalOf({ master: caseRecord.master_result, courtPath, stepId, city: record.city, responding }).practical?.forms ?? []).map((form) => form.number);
+  const check = useCaseCheck(caseRecord.id, checkForms);
+  const checkFix = (fix: CaseCheckFix) => caseCheckHref(fix, caseRecord.id, builderHref(caseRecord, { openReview: true }), fill ? fill.addHref : null);
   const caseId = caseRecord.id;
   const base = `/cases/${encodeURIComponent(caseId)}`;
   const master = asRecord(caseRecord.master_result);
@@ -184,28 +195,6 @@ export default function CaseOverviewPage() {
   const hasIntakeSummary = Boolean(
     master.intakeAnalysis && intake && typeof intake.facts === "string" && typeof intake.goal === "string",
   );
-
-  const toSortOut: { text: string; href?: string; action?: string }[] = [];
-  for (const item of events?.inconsistencies ?? []) {
-    toSortOut.push({ text: item.observation, href: `${base}/timeline`, action: "Review your timeline" });
-  }
-  if (documents && documents.dateNeeded > 0) {
-    toSortOut.push({
-      text:
-        documents.dateNeeded === 1
-          ? "One of your documents has no confirmed date, so it is not in your timeline yet."
-          : `${documents.dateNeeded} of your documents have no confirmed date, so they are not in your timeline yet.`,
-      href: `${base}/documents`,
-      action: "Add the dates",
-    });
-  }
-  if (documents && documents.total === 0) {
-    toSortOut.push({
-      text: "No documents are saved to this case yet. Contracts, receipts, messages and photos can all be kept here.",
-      href: `${base}/documents`,
-      action: "Add documents",
-    });
-  }
 
   return (
     <div className="space-y-6">
@@ -349,30 +338,12 @@ export default function CaseOverviewPage() {
         <h2 id="sort-heading" className="text-xl font-bold text-[#10231f]">
           Things to sort out
         </h2>
-        {toSortOut.length ? (
-          <ul className="space-y-3">
-            {toSortOut.map((item) => (
-              <li
-                key={item.text}
-                data-testid="case-to-sort-out"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d8e6df] bg-white p-4"
-              >
-                <p className="max-w-3xl text-sm text-[#24463d]">{item.text}</p>
-                {item.href ? (
-                  <Link href={item.href} className="text-sm font-semibold text-[#2f7d67] underline">
-                    {item.action}
-                  </Link>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="rounded-2xl border border-[#d8e6df] bg-white p-4 text-sm text-[#4f685f]">
-            Nothing in your records needs sorting out right now.
-          </p>
-        )}
+        {/* What the case still needs, by name, each with where to fix it, and what was checked: the one check (caseReview/
+            caseCheck.ts caseCheckOf; BIG TEST 1 item 3 and Part 2 item 5, site owner 21 Dec 2026). Drawn only once it ran: never a
+            "nothing needs sorting out" line that was not computed. */}
+        {check ? <CaseCheckList check={check} items={check.items} fixHref={checkFix} coveredTestId="case-to-sort-out-covered" noneTestId="case-to-sort-out-none" /> : null}
         {/* The key dates the Timeline card below counts, named in what the check read (E8). */}
-        <CaseReviewPanel caseId={caseId} keyDates={keyDatesOf(record).length} />
+        <CaseReviewPanel caseId={caseId} formNumbers={checkForms} fixHref={checkFix} checkShown />
       </section>
 
       <section aria-labelledby="sections-heading">

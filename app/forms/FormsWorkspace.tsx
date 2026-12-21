@@ -56,6 +56,8 @@ import { openCaseFromAddress } from "@/src/lib/case-system/openCase";
 import { officialFormCount, oneRowPerForm } from "@/src/lib/content-library/forms/formCount";
 import { FillFromCaseButton, FillFromCaseContext, useCaseFill } from "../_components/FillFromCase";
 import FormBlanks from "../_components/FormBlanks";
+import { caseCheckHref, useCaseCheck } from "../_components/useCaseCheck";
+import CaseCheckList from "../_components/CaseCheckList";
 import { builderHref } from "../cases/_components/CaseHomeContext";
 import SideNeeded, { startQuestionHref } from "../_components/SideNeeded";
 import { knownSideOf } from "@/src/lib/case-system/caseFile/caseFile";
@@ -117,7 +119,6 @@ type MasterResult = {
   completedForms?: unknown[];
   receivedForms?: unknown[];
   notNeededNow?: unknown[];
-  risksAndGaps?: unknown[];
   guidance?: unknown[];
   summary?: unknown;
   proceduralStage?: string;
@@ -151,7 +152,6 @@ type UnifiedFormSignals = {
   requiredLabels: string[];
   recommendedLabels: string[];
   completedLabels: string[];
-  risksAndGaps: string[];
   guidance: string[];
 };
 
@@ -355,7 +355,6 @@ function extractUnifiedFormSignals(
     requiredLabels,
     recommendedLabels,
     completedLabels,
-    risksAndGaps: uniqueStrings(stringArray(masterResult?.risksAndGaps)),
     guidance: uniqueStrings(stringArray(masterResult?.guidance)),
   };
 }
@@ -445,6 +444,10 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
   // The case record, as the filled forms read it (FillFromCase.tsx useCaseFill, the reader the filled-form route uses): the filled
   // official form is offered on its card, for the side that files it (Chrome, 16 Nov 2026, row 24).
   const fill = useCaseFill(caseId, masterResult, path, builderHref({ id: caseId, court_path: path }, { openReview: true }));
+  // The case check (BIG TEST 1, item 3): one call, the one owner, for "Missing information" (its form boxes) and "To check before
+  // filing" (the rest). No step chosen: the panel says so and nothing is checked here.
+  const check = useCaseCheck(noStepHref ? null : caseId, leadForms.map((lead) => lead.number));
+  const toCheck = check ? check.items.filter((item) => item.kind !== "form-blank") : [];
   const filledCtx = fill?.ctx ?? null;
   // The person's side is not known (the case file, side.ts): no form is filled, and the person is asked the start question.
   const [serverSideNeeded, setServerSideNeeded] = useState(false);
@@ -1153,27 +1156,18 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
           ) : null}
 
           {/* What the step's forms still need, read from the filler (FormBlanks.tsx; round of 15 Dec 2026, B8). */}
-          <FormBlanks fill={fill} court={path} numbers={leadForms.map((lead) => lead.number)} noStepHref={noStepHref} />
+          <FormBlanks fill={fill} check={check} noStepHref={noStepHref} />
 
-          <div className="rounded-3xl border border-[#d8e6df] bg-white p-6 shadow-sm">
+          {/* What else the case check found (BIG TEST 1, item 3): by name, each with where to fix it, and what it checked. Drawn
+              only once the check ran: never a "nothing flagged" line that was not computed. */}
+          {check ? (
+          <div data-testid="forms-to-check" className="rounded-3xl border border-[#d8e6df] bg-white p-6 shadow-sm">
             <h2 className="text-xl font-bold text-[#10231f]">To check before filing</h2>
-            <div className="mt-4 space-y-2 text-sm">
-              {unifiedSignals.risksAndGaps.length ? (
-                unifiedSignals.risksAndGaps.slice(0, 6).map((item) => (
-                  <p
-                    key={item}
-                    className="rounded-2xl border border-[#f3d6a2] bg-[#fff7ed] px-4 py-3 text-[#7c4a03]"
-                  >
-                    {item}
-                  </p>
-                ))
-              ) : (
-                <p className="rounded-2xl border border-[#d8e6df] bg-[#f8fcfa] px-4 py-3 text-[#4f685f]">
-                  Nothing about these forms is flagged for you to check yet.
-                </p>
-              )}
+            <div className="mt-2">
+              <CaseCheckList check={check} items={toCheck} fixHref={(fix) => caseCheckHref(fix, caseId, builderHref({ id: caseId, court_path: path }, { openReview: true }), fill ? fill.addHref : null)} coveredTestId="forms-to-check-covered" noneTestId="forms-to-check-none" />
             </div>
           </div>
+          ) : null}
         </section>
 
         {unlinkedRecommendationLabels.length ? (

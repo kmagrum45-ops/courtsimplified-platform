@@ -47,12 +47,16 @@ export type EvidenceDocument = {
   id: string;
   /** What it is, in the person's words (their label), else its type's name; never the file name. */
   label: string;
+  /** Whether the person gave it a name (their label or a description): false when its name is only its type's, or none. */
+  named: boolean;
   /** The type's name ("Invoice or receipt"), when a type is set. */
   typeLabel: string | null;
   /** Its date or range in words ("September 9, 2026"), when set. */
   dateWords: string | null;
   /** The day it starts, for ordering and for the dates the case holds. */
   date: string | null;
+  /** How exact its date is ("day", "month", "year"): only a day is compared with another day (the case check). */
+  precision: DatePrecision;
   /** "1", "1A", when numbered. */
   exhibit: string | null;
   amount: number | null;
@@ -150,9 +154,11 @@ export function evidenceRecordOf(file: CaseFile | null | undefined, documents: r
     return {
       id: doc.id,
       label: names.get(doc.id) ?? documentNameOf(doc),
+      named: Boolean(text(doc.label) || describedAs(doc.notes)),
       typeLabel,
       dateWords: documentDateWords(doc.date ?? null, precision, doc.dateRangeEnd ?? null, format),
       date: doc.date ?? null,
+      precision,
       exhibit: typeof doc.exhibitNumber === "number" ? exhibitLabel(doc.exhibitNumber, doc.exhibitSuffix ?? null) : null,
       amount: amount !== null && Number.isFinite(amount) ? amount : null,
       linkedTo: items.filter((item) => item.documentIds.includes(doc.id)).map((item) => item.name),

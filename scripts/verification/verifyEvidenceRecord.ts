@@ -113,7 +113,8 @@ const STATES = {
 // 5. The readers call the owner.
 {
   const code = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
-  check("5. the review route loads the case's documents for the record", /caseFileFromMasterResult\(owned\.master_result, owned\.court_path, await caseDocuments\(/.test(code("app/api/case/review/route.ts")) && /evidenceDocumentOfRow/.test(code("app/api/case/review/route.ts")));
+  // The documents are read by caseCheckOfCase.ts caseDocuments (moved from the route for the case check, BIG TEST 1 item 3).
+  check("5. the review route loads the case's documents for the record", /const \[documents, events\] = await Promise\.all\(\[caseDocuments\(user\.id, caseId\), getAuthenticatedOwnedCaseEvents\(request, user, caseId\)\]\);/.test(code("app/api/case/review/route.ts")) && /caseFileFromMasterResult\(owned\.master_result, owned\.court_path, documents\)/.test(code("app/api/case/review/route.ts")) && /\.map\(evidenceDocumentOfRow\)/.test(code("src/lib/case-system/caseReview/caseCheckOfCase.ts")));
   check("5. the review reads the record", /evidenceRecordOf\(changedFile, documents\)/.test(code("src/lib/case-system/caseReview/caseReview.ts")) && /hasRecordedEvidence\(file\.evidence\)/.test(code("src/lib/case-system/caseReview/caseReview.ts")));
   check("5. its AI findings read the record", /documentCovers\(file\.evidence/.test(code("src/lib/case-system/caseReview/caseReviewModel.ts")) && /roughDateHeld\(/.test(code("src/lib/case-system/caseReview/caseReviewModel.ts")));
   check("5. the drafts read the record, never the intake's evidence copy", /evidenceLines\(evidenceRecordOf\(ctx\.file, given\.documents\)\)/.test(code("src/lib/case-system/drafts/recordDrafts.ts")) && !/given\.intake\.evidence/.test(code("src/lib/case-system/drafts/recordDrafts.ts")));
