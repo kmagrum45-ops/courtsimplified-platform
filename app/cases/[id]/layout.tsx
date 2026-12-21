@@ -53,6 +53,7 @@ import SafetyHalt from "@/app/_components/SafetyHalt";
 import { caseHalted } from "@/src/lib/case-system/intake/dangerWords";
 import {
   CaseHomeContext,
+  CaseCheckContext,
   COURT_LABELS,
   builderHref,
   caseTitle,
@@ -60,6 +61,10 @@ import {
   type CaseRecord,
 } from "../_components/CaseHomeContext";
 import { FillFromCaseContext, useCaseFill } from "../../_components/FillFromCase";
+import { casePracticalOf } from "../_components/casePractical";
+import { caseCheckHref, useCaseCheck } from "@/app/_components/useCaseCheck";
+import PreparationBar from "@/app/_components/PreparationBar";
+import type { CaseCheckFix } from "@/src/lib/case-system/caseReview/caseCheck";
 
 const SECTIONS = [
   { href: "", label: "Overview" },
@@ -200,6 +205,19 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
   // The case every tab fills forms from, read once (FillFromCase.tsx useCaseFill; round of 10 Dec 2026, Part 4.2): the step card's
   // "Fill in Form N from my case" on the Overview and the Forms tab.
   const fill = useCaseFill(caseRecord?.id, caseRecord?.master_result, caseRecord?.court_path, caseRecord ? builderHref(caseRecord, { openReview: true }) : "");
+  // The case check, read once for every case page (BIG TEST 1 item 9, the preparation bar; site owner, 20 Dec 2026): the step's
+  // forms the Forms tab fills (casePractical.ts), read again when the page shown or the case's last save changes.
+  // Worked out as the case home is above (the side, the step), from the case row.
+  const checkForms = useMemo(() => {
+    if (!caseRecord) return [];
+    const master = asRecord(caseRecord.master_result);
+    const courtPath = courtPathAsPathway(caseRecord.court_path);
+    const responding = respondsToTheCase(caseFileOfMaster(master, caseRecord.court_path));
+    const stepId = stepOfCase(master, courtPath);
+    return (casePracticalOf({ master, courtPath, stepId, city: readCaseRecord(master, caseRecord.court_path).city, responding }).practical?.forms ?? []).map((form) => form.number);
+  }, [caseRecord]);
+  const check = useCaseCheck(caseRecord?.id, checkForms, `${pathname ?? ""}|${caseRecord?.updated_at ?? ""}`);
+  const caseCheck = useMemo(() => caseRecord ? { check, checkForms, fixHref: (fix: CaseCheckFix) => caseCheckHref(fix, caseRecord.id, builderHref(caseRecord, { openReview: true }), fill ? fill.addHref : null) } : null, [caseRecord, check, checkForms, fill]);
 
   if (state === "loading" || caseRecord && caseRecord.id !== caseId) {
     return (
@@ -366,11 +384,15 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
               })}
             </ul>
           </nav>
+          {/* The small copy of the preparation bar, at the top of every case page but the Overview, which shows it in full. */}
+          {pathname !== base && caseCheck?.check ? <PreparationBar check={caseCheck.check} fixHref={caseCheck.fixHref} compact stillToDoHref={`${base}#still-to-do`} /> : null}
         </header>
 
-        <FillFromCaseContext.Provider value={fill}>
-          <div className="mt-6">{children}</div>
-        </FillFromCaseContext.Provider>
+        <CaseCheckContext.Provider value={caseCheck}>
+          <FillFromCaseContext.Provider value={fill}>
+            <div className="mt-6">{children}</div>
+          </FillFromCaseContext.Provider>
+        </CaseCheckContext.Provider>
 
         <div className="mt-10 print:hidden">
           <LegalInformationNotice />
