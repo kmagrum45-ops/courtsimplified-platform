@@ -100,6 +100,19 @@ documents" until their kinds have evidence categories read the same way.
 
 T4 (contractor) reads "Upload your signed contract or quote": no kind's example reads "signed quote".
 
+## Each item once on the Overview (21 Dec, batch live run)
+
+The batch live run (50881388642, 50881392920) showed every still-to-do item twice on the Case page: in the bar's "Still to do"
+and again in "Things to sort out". The page filtered with `check.preparation.todo.includes(item)`, but the check reaches it as
+JSON from `/api/case/review` (`app/_components/useCaseCheck.ts:25-31`), where `todo` and `items` are separate copies, so
+nothing matched.
+
+- `src/lib/case-system/caseReview/caseCheck.ts` `itemsNotInPreparation(check)`: the items whose id the bar does not list.
+- `app/cases/[id]/page.tsx` "Things to sort out" draws `itemsNotInPreparation(check)`.
+- `scripts/verification/verifyCaseCheck.ts`: runs it on the check after a JSON round trip (no item in both, none lost), and
+  the page check now requires the helper and no `todo.includes(` (it had pinned the broken filter). Proven failing on the
+  old page.
+
 ## Not covered yet
 
 - The rest of Part 5 (confirm page, facts in one place, one main button, "Read more", titled sources, strategy, what can

@@ -34,7 +34,7 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { caseCheckOf, preparationButtonWords, type CaseCheck } from "../../src/lib/case-system/caseReview/caseCheck";
+import { caseCheckOf, itemsNotInPreparation, preparationButtonWords, type CaseCheck } from "../../src/lib/case-system/caseReview/caseCheck";
 import { emptyCaseFile, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { formBlanksOf } from "../../src/lib/case-system/forms/formBlanks";
@@ -199,6 +199,10 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   check("(bar) (b) each fact 'Your case, together' shows counts, done only when confirmed", lines.length >= 2 && todo.filter((item) => item.kind === "not-yet-confirmed").length === lines.length - linesDone, JSON.stringify(lines.map((line) => [line.kind === "slot" ? line.fact : line.kind, Boolean(line.pending)])));
   check("(bar) (c) each blank box the check lists counts as not done", blanks.length > 0 && todo.filter((item) => item.kind === "form-blank").length === blanks.length);
   check("(bar) (d) a limitation deadline not counted from a confirmed date is still to do, once, with a place to confirm", todo.filter((item) => item.kind === "limitation-not-counted").length === 1 && JSON.stringify(todo.find((item) => item.kind === "limitation-not-counted")?.fix) === JSON.stringify({ place: "review" }));
+  // The Overview draws "Still to do" and "Things to sort out" from the check as the page receives it, through JSON.
+  const received = JSON.parse(JSON.stringify(result)) as CaseCheck;
+  const sortOut = itemsNotInPreparation(received);
+  check("(bar) the Overview's \"Things to sort out\", from the check as JSON, holds no item \"Still to do\" shows, and every other item", todo.length > 0 && !sortOut.some((item) => received.preparation.todo.some((each) => each.id === item.id)) && sortOut.length + received.preparation.todo.length === received.items.length, JSON.stringify({ todo: todo.length, sortOut: sortOut.length, items: received.items.length }));
   const counted = run({ applies: true, counted: true });
   check("(bar) (d) counted from a confirmed date: done, and the total is the same", counted.preparation.total === total && counted.preparation.done === done + 1);
   const none = run({ applies: false, counted: false });
@@ -284,7 +288,7 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   check("the panel draws the check with the one list, never its own", /<CaseCheckList /.test(panel) && !/data-testid="case-check-item"/.test(panel));
   const casePage = read("app/cases/[id]/page.tsx");
   check("the case page gives the panel the step's forms and where each item is fixed (caseCheckHref)", /<CaseReviewPanel caseId=\{caseId\} formNumbers=\{checkForms\} fixHref=\{checkFix\} checkShown \/>/.test(casePage) && /caseCheckHref\(/.test(casePage));
-  check("\"Things to sort out\" is the one check drawn by the one list (the items the bar's Still to do does not list), with no list of its own and no uncomputed nothing-to-sort line", /useContext\(CaseCheckContext\)/.test(casePage) && /<CaseCheckList check=\{check\} items=\{check\.items\.filter\(\(item\) => !check\.preparation\.todo\.includes\(item\)\)\}[^>]*showNone=\{!check\.preparation\.todo\.length\}/.test(casePage) && !/toSortOut/.test(casePage) && !/needs sorting out right now/.test(casePage));
+  check("\"Things to sort out\" is the one check drawn by the one list (the items the bar's Still to do does not list), with no list of its own and no uncomputed nothing-to-sort line", /useContext\(CaseCheckContext\)/.test(casePage) && /<CaseCheckList check=\{check\} items=\{itemsNotInPreparation\(check\)\}[^>]*showNone=\{!check\.preparation\.todo\.length\}/.test(casePage) && !/todo\.includes\(/.test(casePage) && !/toSortOut/.test(casePage) && !/needs sorting out right now/.test(casePage));
   const forms = read("app/forms/FormsWorkspace.tsx");
   check("the Forms tab reads the one check for Missing information and To check before filing, drawn by the one list", /useCaseCheck\(/.test(forms) && /<FormBlanks fill=\{fill\} check=\{check\}/.test(forms) && /caseCheckHref\(/.test(forms) && /<CaseCheckList /.test(forms) && !/data-testid="case-check-item"/.test(forms));
   check("the Forms tab reads no analysis list of risks and gaps, and keeps no uncomputed 'nothing flagged' line", !/risksAndGaps/.test(forms) && !/flagged for you to check/.test(forms));

@@ -200,6 +200,16 @@ export function caseCheckOf({ file, evidence, forms, findings = [], events = [],
 /** Each step form's boxes the filler reads (every box it fills or marks missing), for "Checked: ... 25 Form 7A boxes". */
 /** The one button of an item still to do on the preparation bar, in the owner's words ("Upload your signed quote", "Confirm
  *  your case details", "Fill in the interest start date on Form 7A"). */
+/**
+ * The check's items the preparation bar does not list in "Still to do", for the Overview's "Things to sort out", so each item shows
+ * once (batch live run, 21 Dec 2026). By id, never by object: the check reaches the page as JSON (/api/case/review), where
+ * `todo` and `items` are separate copies, and `todo.includes(item)` matched nothing, so every item showed twice.
+ */
+export function itemsNotInPreparation(check: CaseCheck): CaseCheckItem[] {
+  const todo = new Set(check.preparation.todo.map((item) => item.id));
+  return check.items.filter((item) => !todo.has(item.id));
+}
+
 export function preparationButtonWords(item: CaseCheckItem): string {
   // A checklist item is named for what must be shown ("The vehicle did not match how it was described"), never for a document,
   // so its button names the document to upload from the kind's own examples ("Upload your signed contract or quote"); with no
