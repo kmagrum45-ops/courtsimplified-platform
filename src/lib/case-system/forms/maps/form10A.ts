@@ -18,7 +18,7 @@
  * says their own claim is against (sc-own-claim-against): the person suing them (the case's other party, from
  * caseFile/otherParty.ts), or someone else they name, a person or a company (ownClaimPartyOf: the name and address are
  * Lane A's question, Part 3.7, proposed in docs/forms/facts-needed.md). Until they say, the boxes stay blank with "Whom
- * your claim is against is not answered yet." "Both" puts the person suing them in the boxes; the other goes on Form 1A
+ * your own claim is against is not answered yet." "Both" puts the person suing them in the boxes; the other goes on Form 1A
  * by hand.
  * Site owner, 1 Dec 2026 (correction to decision 2): the person's own claim's amount and what it is for are asked once
  * after their yes (sc-own-claim-amount, sc-own-claim-for), and fill the amount and reasons boxes, as typed.

@@ -236,7 +236,9 @@ export const OWN_CLAIM_CHECK_WITH_COURT = "Whether the $50,000 limit applies to 
 // {party}: whoever the claim is against, by name (parties/ownClaimParty.ts ownClaimAgainstOf; round of 15 Dec 2026, E7:
 // T2's claim is against Stoneline, not the plaintiff), or OWN_CLAIM_PARTY_UNNAMED while no name is held.
 export const OWN_CLAIM_ANSWER_FEE = "If {party} disputes your own claim, they answer it with a defence (Form {form}). The fee to file a defence";
-export const OWN_CLAIM_PARTY_UNNAMED = "the party your claim is against";
+// "your own claim", never "your claim", for the person being sued (site owner, 4 Dec 2026; rule (sued)): shown on page 2 before
+// its Yes since #919 confirms the other party's name there, after this answer (main runs 50695286728 and 50695289464, T2).
+export const OWN_CLAIM_PARTY_UNNAMED = "the party your own claim is against";
 /** "Your next step" on the Overview, above its cards, when the case has more than one deadline to come (UpcomingDeadlines.tsx; C1). */
 export const UPCOMING_DEADLINES_HEADING = "Your deadlines, soonest first";
 export const OWN_CLAIM_CARD_HEADING = "Your own claim (a defendant's claim)";
