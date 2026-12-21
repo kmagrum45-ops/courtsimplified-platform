@@ -26,17 +26,27 @@
  *      next-step card's page (the Overview's Deadline row, "Your next step"'s list: once a page), and no file but
  *      flowCopy.ts writes the words.
  *
+ *   6. ONE RULE FOR EVERY STORY (site owner, 20 Dec 2026, T4 round item 5): the events instruction asks for each event's
+ *      `act` and `approximate`; checkedEvents keeps only the rule's values; limitationEventOf picks the act's day (the sale,
+ *      the work finished, the earliest exact day unfinished work was due or stopped, never "around", the earlier of two) and
+ *      never a found-out day; the one setter holds it whichever day the reading gave: T1 August 15, 2026, T2 July 2026, T3
+ *      May 29, 2026, T4 May 14, 2026 (its reading of August 3 moved LATER to EARLIER, the day it was finished); laterStartOf
+ *      and countedFromOf give T4's August 3 as the later start, never counted; the owner's words with the deadline engine's
+ *      last day (T4: Monday, May 15, 2028, the engine moving the Sunday anniversary) and the later-start line exactly.
+ *
  * WHAT FAILURE THIS CATCHES: a deadline counted from a breakdown, a repair or a demand letter when the story's events hold
  * the earlier sale the claim is about; and the opposite error, a date moved to an event that is not part of the claim.
  * The live stability (ten real readings) is the billed eval scripts/eval/whenHappenedStability.ts, run by hand.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { READ_FACTS, checkedStated } from "../../src/lib/case-system/caseFile/readingStated";
-import { earlierClaimEvent, heldWordsOfEvent } from "../../src/lib/case-system/caseFile/limitationStart";
+import { earlierClaimEvent, heldWordsOfEvent, laterStartOf, limitationEventOf } from "../../src/lib/case-system/caseFile/limitationStart";
 import { checkedEvents, storyEventKey, type StoryEvent } from "../../src/lib/case-system/caseFile/storyEvents";
 import { countedFromOf } from "../../src/lib/case-system/caseFile/countedFrom";
-import { ifRightDeadline } from "../../src/lib/case-system/caseFile/stepDeadlines";
-import { COUNTED_FROM } from "../../src/lib/case-system/copy/flowCopy";
+import { ifRightDeadline, stepCountedFrom } from "../../src/lib/case-system/caseFile/stepDeadlines";
+import { COUNTED_FROM, LATER_START } from "../../src/lib/case-system/copy/flowCopy";
+import { countedFromWords, laterStartWords } from "../../app/_components/CountedFrom";
+import { DEADLINE_TEMPLATES } from "../../src/lib/case-system/deadlines/deadlineTemplates";
 import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { eventEntries } from "../../src/lib/case-system/understanding/understandCase";
 import { storyReadOf, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
@@ -55,18 +65,20 @@ const story = (id: string) => journeys.find((journey) => journey.id === id)?.sto
 const T1 = story("T1");
 const T2 = story("T2");
 const B1 = story("B1");
-check("the test stories are read from the journeys document", Boolean(T1 && T2 && B1));
+const T3 = story("T3");
+const T4 = story("T4");
+check("the test stories are read from the journeys document", Boolean(T1 && T2 && B1 && T3 && T4));
 
 // 1. The instruction.
 const means = READ_FACTS.whenHappened.means;
 check("1. When it happened is the act or omission, never a later consequence, never a range", /act or omission/.test(means) && /never a later consequence/i.test(means) && /never a range/i.test(means) && /never the day the person was served/.test(means));
 const sixWordRuns = (text: string) => { const w = text.toLowerCase().replace(/[^a-z0-9$ ]+/g, " ").split(/\s+/).filter(Boolean); return w.slice(0, Math.max(0, w.length - 5)).map((_, i) => w.slice(i, i + 6).join(" ")); };
 const meansWords = means.toLowerCase().replace(/[^a-z0-9$ ]+/g, " ").replace(/\s+/g, " ");
-const copied = [T1, T2, B1].flatMap(sixWordRuns).filter((run) => meansWords.includes(run));
-check("1. its examples are not the test stories (no six words in a row from T1, T2 or B1)", copied.length === 0, copied.slice(0, 3).join(" / "));
+const copied = [T1, T2, B1, T3, T4].flatMap(sixWordRuns).filter((run) => meansWords.includes(run));
+check("1. its examples are not the test stories (no six words in a row from T1, T2, B1, T3 or T4)", copied.length === 0, copied.slice(0, 3).join(" / "));
 check("1. no example points at a day money was due or not paid (run 48965862783)", !/money not paid|was due|not made|not paid/i.test(means));
 const prompt = readFileSync("src/lib/case-system/understanding/understandCase.ts", "utf8");
-check("1. the events instruction asks for claimBasis", /"claimBasis" is true only for the act or omission the claim is based on/.test(prompt) && /"claimBasis": boolean/.test(prompt));
+check("1. the events instruction asks for each event's act and its rough-day mark (20 Dec 2026)", /"act" says what the event is to the claim/.test(prompt) && /"act": "sale" \| "statement" \| "loan" \| "work-done" \| "work-due" \| "work-stopped" \| "damage" \| "payment-due" \| "found-out" \| ""/.test(prompt) && /"approximate": boolean/.test(prompt) && /"found-out" \(the first day the person saw or found out/.test(prompt));
 
 // 2. The mark kept.
 const entries = eventEntries([{ date: "2026-08-15", label: "Bought used car", quote: "q", claimBasis: true }, { date: "2026-09-05", label: "Car broke", quote: "q", claimBasis: "true" }, { date: "2026-09-06", label: "Car towed", quote: "q" }]);
@@ -178,6 +190,63 @@ function buildsTheWords(dir: string): string[] {
 }
 const ownWords = [...buildsTheWords("app"), ...buildsTheWords("src")];
 check("5. the words \"Counted from <day>: <event>\" are built once (flowCopy.ts COUNTED_FROM; the arrival note's own \"Counted from the day you gave\" is another sentence)", ownWords.length === 1 && ownWords[0] === "src/lib/case-system/copy/flowCopy.ts", ownWords.join(", "));
+
+// 6. One rule for every story (site owner, 20 Dec 2026, T4 round item 5).
+const actEntries = eventEntries([{ date: "2026-05-14", label: "Fence finished", quote: "q", act: "work-done" }, { date: "2026-05-19", label: "Stopped showing up", quote: "q", act: "work-stopped", approximate: true }, { date: "2026-08-03", label: "Fence fell", quote: "q", act: "the fall" }, { date: "2026-08-04", label: "Fence fell", quote: "q", act: "found-out", approximate: "yes" }]);
+check("6. eventEntries keeps an act from the rule's list only, and approximate only when exactly true", actEntries[0]?.act === "work-done" && actEntries[1]?.approximate === true && !("act" in actEntries[2]) && actEntries[3]?.act === "found-out" && !("approximate" in actEntries[3]), JSON.stringify(actEntries));
+const at = (date: string, label: string, quote: string, act: StoryEvent["act"], approximate?: true): StoryEvent => ({ date, label, quote, act, ...(approximate ? { approximate } : {}) });
+check("6. the earlier of two acts (a statement before the sale)", limitationEventOf([at("2026-08-15", "Car bought", "q", "sale"), at("2026-08-10", "Said never in an accident", "q", "statement")])?.date === "2026-08-10");
+check("6. never a found-out day, even earliest", limitationEventOf([at("2026-08-03", "Fence fell", "q", "found-out"), at("2026-09-01", "Paid", "q", "payment-due")])?.date === "2026-09-01");
+check("6. unfinished work: never an approximate day, never a month", limitationEventOf([at("2026-05-19", "Stopped showing up", "q", "work-stopped", true), at("2026-05", "Work due", "q", "work-due")]) === null);
+check("6. a month counts for work done (T2's patio in July)", limitationEventOf([at("2026-07", "Patio built", "q", "work-done")])?.date === "2026-07");
+check("6. never a demand, a filing or a service, even marked", limitationEventOf([at("2026-09-20", "Sent demand letter", "q", "payment-due")]) === null);
+check("6. no act marked gives nothing (the claimBasis rule then applies)", limitationEventOf(kept) === null);
+check("6. the later start: a found-out day after the counted day, never one on or before it", laterStartOf([at("2026-08-03", "Fence fell", "q", "found-out")], "2026-05-14")?.date === "2026-08-03" && laterStartOf([at("2026-05-14", "Saw it", "q", "found-out")], "2026-05-14") === null && laterStartOf([at("2026-08", "Saw it", "q", "found-out")], "2026-08-15") === null);
+
+// T3 and T4 as a reading gives their events, through checkedEvents and the one setter.
+const T3_DUE = "They were supposed to be finished by May 29.";
+const T3_STOPPED = "Around May 19 they stopped showing up.";
+const T3_LEFT = "On June 12 his crew came and took all their tools and the leftover flooring and left.";
+const T3_EVENTS = [
+  { date: "2026-03-03", label: "Contract signed for $32,000", quote: "We signed a contract on March 3 for $32,000 including HST.", act: "" },
+  { date: "2026-05-19", label: "They stopped showing up", quote: T3_STOPPED, act: "work-stopped", approximate: true },
+  { date: "2026-05-29", label: "Supposed to be finished", quote: T3_DUE, act: "work-due", approximate: false },
+  { date: "2026-06-12", label: "Crew took tools and left", quote: T3_LEFT, act: "work-stopped", approximate: false },
+];
+const t3Kept = checkedEvents(T3_EVENTS, T3);
+check("6. T3's events are kept with their marks (around May 19 approximate)", t3Kept.length === 4 && t3Kept.find((event) => event.date === "2026-05-19")?.approximate === true && t3Kept.find((event) => event.date === "2026-05-29")?.act === "work-due", JSON.stringify(t3Kept));
+const T3_SAID = "We signed a contract on March 3 for $32,000 including HST.";
+const t3 = held(T3, "Ottawa", STARTING, [{ fact: "whenHappened", value: "2026-03-03", quote: T3_SAID }], T3_EVENTS);
+check("6. T3 holds May 29, 2026 (the finish date passed; around May 19 is not exact, June 12 is later), with its words", t3.slot?.value === "2026-05-29" && quoteOf(t3.slot) === T3_DUE && t3.read?.value === "2026-05-29", JSON.stringify(t3.slot));
+
+const T4_DONE = "He finished the fence on May 14, 2026, and I paid the other $4,200 by e-transfer on May 15, 2026.";
+const T4_FELL = "On August 3, 2026, a 40-foot section of the fence leaned over and fell into my yard.";
+const T4_EVENTS = [
+  { date: "2026-04-06", label: "Signed written quote with Daniel Kovac", quote: "On April 6, 2026, I signed a written quote with Daniel Kovac to build a 120-foot cedar fence around my backyard at 27 TEST Cedar Lane for $8,400 including HST.", act: "" },
+  { date: "2026-05-14", label: "He finished the fence", quote: T4_DONE, act: "work-done" },
+  { date: "2026-08-03", label: "Fence section fell into yard", quote: T4_FELL, act: "found-out" },
+  { date: "2026-08-05", label: "Paid $250 to haul away section", quote: "On August 5, 2026, I paid TEST Barrie Junk Removal $250 to haul away the fallen section.", act: "" },
+];
+const t4 = held(T4, "Barrie", STARTING, [{ fact: "whenHappened", value: "2026-08-03", quote: T4_FELL }], T4_EVENTS);
+check("6. T4 read as August 3 (the day it fell) holds May 14, 2026 (the fence was finished), with its words, on every reader", t4.slot?.value === "2026-05-14" && quoteOf(t4.slot) === T4_DONE && t4.read?.value === "2026-05-14", JSON.stringify(t4.slot));
+const t4File = withStoryStated(caseFileOfMaster(savedCase(T4, "Barrie", STARTING), "small-claims"), { story: T4, reading: { facts: [], matterTitles: [], stated: [{ fact: "whenHappened", value: "2026-08-03", quote: T4_FELL }], missing: [], events: T4_EVENTS }, signedIn: true });
+const t4Counted = stepCountedFrom("plaintiff:claim-drafted-not-filed", t4File, null);
+// The owner wrote "your last day is Sunday, May 14, 2028" and asked that the weekday and any move off a weekend come from
+// the site's deadline owner, never by hand: the engine (deadlineEngine.ts, Legislation Act s. 88 (2) lists Sunday as a
+// holiday, s. 89 (1) runs a period ending on one to the next day that is not) counts the second anniversary, a Sunday, to
+// Monday, May 15, 2028. The line says the engine's day.
+check("6. T4's card counts from May 14, 2026, names the finished fence, carries August 3 as the later start and the engine's last day (Monday, May 15, 2028)", t4Counted?.day === "2026-05-14" && t4Counted.label === "He finished the fence" && t4Counted.laterStart?.day === "2026-08-03" && t4Counted.lastDay?.date === "2028-05-15", JSON.stringify(t4Counted));
+check("6. T4's line in the owner's words, the last day and its weekday the engine's",
+  t4Counted !== null && countedFromWords(t4Counted) === "Counted from Thursday, May 14, 2026 (He finished the fence) (from your story, not yet confirmed): your last day is Monday, May 15, 2028.", t4Counted ? countedFromWords(t4Counted) : "none");
+check("6. a statutory counted day an office is closed on is the last day counted, never THE last day (deadlineLineFor's rule)",
+  t4Counted !== null && countedFromWords({ ...t4Counted, lastDay: { date: "2028-05-13", statutory: true } }).endsWith("the last day counted is Saturday, May 13, 2028.") && countedFromWords({ ...t4Counted, lastDay: { date: "2028-05-13", statutory: false } }).endsWith("your last day is Saturday, May 13, 2028."));
+check("6. T4's later-start line, the owner's words with the day", t4Counted !== null && laterStartWords(t4Counted) === "Your story says you first saw the problem on Monday, August 3, 2026. If you can show you could not have known before then, the two years may start that day instead (Limitations Act, s. 4 and 5(1)). We count from the earlier date so you don't miss it.", t4Counted ? laterStartWords(t4Counted) : "none");
+check("6. the owner's words with an open last day", COUNTED_FROM("Saturday, August 15, 2026", "Bought used Honda Civic", true, { day: "Tuesday, August 15, 2028", closed: false }) === "Counted from Saturday, August 15, 2026 (Bought used Honda Civic): your last day is Tuesday, August 15, 2028." && LATER_START("x").startsWith("Your story says you first saw the problem on x."));
+check("6. the presumption sentence is the owner's of 20 Dec 2026", DEADLINE_TEMPLATES["presumed-discovery-from-injury"].text === "You have two years from the day you knew, or ought to have known, about your claim (Limitations Act, 2002, s. 4 and s. 5 (1)). The law presumes that is the day it happened, unless you can show otherwise (s. 5 (2)).");
+const t1Acts = held(T1, "Hamilton", STARTING, [LIVE], [{ ...T1_EVENTS[0], claimBasis: false, act: "sale" }, { ...T1_EVENTS[1], claimBasis: false, act: "found-out" }, ...T1_EVENTS.slice(2).map((event) => ({ ...event, act: "" }))]);
+check("6. T1 by the act marks holds the sale, August 15, 2026", t1Acts.slot?.value === "2026-08-15" && quoteOf(t1Acts.slot) === SALE, JSON.stringify(t1Acts.slot));
+const t2Acts = held(T2, "London", { where: "served", started: "them", court: "small-claims", papers: "small-claims-7A", receivedOn: "2026-11-13" }, [{ fact: "whenHappened", value: "July 2026", quote: PATIO }], [{ date: "2026-07", label: "Patio built", quote: PATIO, act: "work-done" }]);
+check("6. T2 by the act marks stays July 2026", typeof t2Acts.slot?.value === "string" && /July 2026|2026-07/.test(String(t2Acts.slot.value)), JSON.stringify(t2Acts.slot));
 
 console.log(failures ? `\n${failures} check(s) failed.` : "\nAll checks passed.");
 process.exit(failures ? 1 : 0);

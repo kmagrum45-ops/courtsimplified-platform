@@ -19,6 +19,7 @@
  */
 import { findDates, findDayMonthWithoutYear, formatForCourt, formatForPerson, isRealIsoDate, namesMonthWithoutYear } from "../dates";
 import { dateWrittenIn, eventDateRead, quoteInStory, sharesWordWith } from "./readingStated";
+import { EVENT_ACTS, type EventAct } from "./limitationStart";
 
 export type StoryEvent = {
   /** YYYY-MM-DD, or YYYY-MM when the story gives the month only. */
@@ -30,7 +31,22 @@ export type StoryEvent = {
   /** The reading marked it as the act or omission the claim is based on (the sale, the statement, the work, the damage):
    *  limitationStart.ts earlierClaimEvent reads it (site owner, 16 Dec 2026). Absent for every other event. */
   claimBasis?: true;
+  /** What the event is to the limitation moment (site owner, 20 Dec 2026): the kind of act or omission the claim is based
+   *  on, or "found-out", the day the person says they first found out (limitationStart.ts limitationEventOf, laterStartOf).
+   *  Absent for every other event, and on events read before 20 Dec 2026. */
+  act?: EventAct;
+  /** The story gives the day only roughly ("around May 19"): never the moment for unfinished work (owner, 20 Dec 2026). */
+  approximate?: true;
 };
+
+/** The event's limitation marks, kept only as the rule reads them: an act from the one list, `approximate` exactly true. */
+export function eventMarks(entry: { claimBasis?: unknown; act?: unknown; approximate?: unknown }): Pick<StoryEvent, "claimBasis" | "act" | "approximate"> {
+  return {
+    ...(entry.claimBasis === true ? { claimBasis: true as const } : {}),
+    ...(typeof entry.act === "string" && EVENT_ACTS.includes(entry.act) ? { act: entry.act as EventAct } : {}),
+    ...(entry.approximate === true ? { approximate: true as const } : {}),
+  };
+}
 
 /** A month the story gives without its day, as the reading writes it ("2026-09"). */
 const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
@@ -77,7 +93,7 @@ export function checkedEvents(events: unknown, story: string): StoryEvent[] {
   if (!text || !Array.isArray(events)) return [];
   const kept: StoryEvent[] = [];
   for (const entry of events) {
-    const { date, label, quote, claimBasis } = (entry ?? {}) as Record<string, unknown>;
+    const { date, label, quote } = (entry ?? {}) as Record<string, unknown>;
     if (typeof date !== "string" || typeof label !== "string" || typeof quote !== "string") continue;
     const day = date.trim();
     const words = label.trim().replace(/\s+/g, " ").replace(/[.;:]+$/, "");
@@ -90,7 +106,7 @@ export function checkedEvents(events: unknown, story: string): StoryEvent[] {
     const written = monthAndDayWritten(day, said, text) || (isRealIsoDate(day) && dateWrittenIn(said, day));
     if (!written && (writesADay(said) || !eventDateRead(dateWords(day), said, text))) continue;
     if (kept.some((event) => event.date === day && event.label.toLowerCase() === words.toLowerCase())) continue;
-    kept.push({ date: day, label: words.charAt(0).toUpperCase() + words.slice(1), quote: said, ...(claimBasis === true ? { claimBasis: true as const } : {}) });
+    kept.push({ date: day, label: words.charAt(0).toUpperCase() + words.slice(1), quote: said, ...eventMarks((entry ?? {}) as Record<string, unknown>) });
   }
   // In order: a month before the days in it, then by day (a stable sort keeps the story's order within a date).
   return kept.sort((a, b) => a.date.localeCompare(b.date));
@@ -154,8 +170,8 @@ export function eventsAsLeft(read: readonly StoryEvent[] | undefined, changed: u
       const change = changes[key] ?? {};
       const date = typeof change.date === "string" && isEventDate(change.date) ? change.date : event.date;
       const label = typeof change.label === "string" && change.label.trim() ? change.label.trim() : event.label;
-      // The reading's mark of the act the claim is based on stays with the event (countedFrom.ts names it).
-      return { key, date, label, quote: event.quote, ...(event.claimBasis === true ? { claimBasis: true as const } : {}) };
+      // The reading's marks of the act the claim is based on stay with the event (countedFrom.ts names it and its later start).
+      return { key, date, label, quote: event.quote, ...eventMarks(event) };
     })
     .filter((event) => !gone.has(event.key))
     .sort((a, b) => a.date.localeCompare(b.date));

@@ -613,6 +613,37 @@ const T4_GROUP_VALUES: Record<string, string[]> = {
  * Kovac / TEST Daniel, 112 TEST Bayfield Street, Barrie, L4M 3B5, 705-555-0187, email; court Barrie, 75 Mulcaster Street;
  * principal 7,150.00; Courts of Justice Act ticked; interest from August 3, 2026.
  */
+/**
+ * THE LIMITATION MOMENT, ONE RULE (site owner, 20 Dec 2026, T4 round item 5): "Live rows: T1 counts from the sale date; T3 from
+ * May 29, 2026; T4 from May 14, 2026 with the August 3 later-start line shown." Read from the one Counted from line under the
+ * two-year deadline (app/_components/CountedFrom.tsx: data-day, and its later-start line's data-day).
+ */
+const LIMITATION_MOMENT: Record<string, { day: string; later?: string }> = {
+  T1: { day: "2026-08-15" },
+  T3: { day: "2026-05-29" },
+  T4: { day: "2026-05-14", later: "2026-08-03" },
+};
+async function limitationMomentRows(page: Page, run: Run, step: string) {
+  const want = LIMITATION_MOMENT[run.journey.id];
+  if (!want) return;
+  const line = page.getByTestId("counted-from").first();
+  if (!(await line.isVisible().catch(() => false))) {
+    run.cannot(step, "Case page", "(T4-5) the two years count from the act the claim is based on", "the page shows no Counted from line under a two-year deadline");
+    if (want.later) run.cannot(step, "Case page", "(T4-5) a later day first found out is a later start, never counted", "the page shows no Counted from line");
+    return;
+  }
+  const day = await line.getAttribute("data-day").catch(() => null);
+  const words = ((await line.innerText().catch(() => "")) ?? "").replace(/\s+/g, " ").trim();
+  run.add(step, "Case page", `(T4-5) the two years count from the act the claim is based on (${want.day})`, day === want.day ? [] : [`counted from ${day ?? "no day"}: "${words.slice(0, 160)}"`]);
+  if (want.later) {
+    const later = page.getByTestId("later-start").first();
+    const laterDay = await later.getAttribute("data-day").catch(() => null);
+    const laterWords = ((await later.innerText().catch(() => "")) ?? "").replace(/\s+/g, " ").trim();
+    const right = laterDay === want.later && /^Your story says you first saw the problem on /.test(laterWords) && /We count from the earlier date so you don't miss it\.$/.test(laterWords);
+    run.add(step, "Case page", `(T4-5) a later day first found out is a later start, never counted (${want.later})`, right ? [] : [laterDay ? `the later-start line gives ${laterDay}: "${laterWords.slice(0, 160)}"` : "no later-start line under the Counted from line"]);
+  }
+}
+
 const T4_FORM_7A: [string, RegExp][] = [
   ["Plaintiff's last name or the company's name", /^Bell$/],
   ["First name of the Plaintiff", /^(?:TEST )?Marcus$/],
@@ -1286,6 +1317,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   const casePageFees = await feeLinesOn(page);
   const casePageOwnFees = await ownStepFeesOn(page);
   run.add(casePage.step, "Case page", "(one fact per line) the other party's address on its own line", await addressOwnLineProblems(page));
+  await limitationMomentRows(page, run, casePage.step);
   deadlinePages.push(await deadlineMarksOf(page, "Case page"));
   // "I don't know yet" is looked for by its line (shown as not known), not as the words typed.
   const words = run.given.filter((g) => g.where !== "unsure");

@@ -276,19 +276,17 @@ export const DEADLINE_TEMPLATES: Record<DeadlineTemplateId, DeadlineTemplate> = 
    * Page review, 2026-10-06: the site owner's own ice-slip story (13 January
    * 2025) never saw its last day to sue, 13 January 2027.
    *
-   * The words are the site owner's own, approved word for word on 12 Dec 2026 (round of 10 Dec, item 1.6;
-   * docs/status/needs-review-wording.md). They name s. 4, s. 5 (1) and s. 5 (2), each quoted in its citation. "and" joining
-   * "you first knew" and "a reasonable person ... first ought to have known" is deliberate (owner): s. 5 (1) takes the
-   * earlier of the two days, so the start moves later only if both are later. Do not change a word without the owner.
+   * The words are the site owner's own of 20 Dec 2026 (T4 round, item 5: "What the person sees"), replacing the sentence
+   * approved on 12 Dec 2026 (item 1.6), with the sections they rest on added in brackets so each is quoted in its citation
+   * (docs/status/needs-review-wording.md, section 19). Under the Counted from line, a later day the person first found out
+   * is the owner's separate line (flowCopy.ts LATER_START), shown only when the story gives one. Do not change a word
+   * without the owner.
    */
   "presumed-discovery-from-injury": {
     id: "presumed-discovery-from-injury",
     text:
-      "We count your two years from the day the thing your claim is about happened, because the law presumes you knew " +
-      "of your claim that day unless you prove otherwise (Limitations Act, 2002, s. 5 (2)). They start later only if, on " +
-      "a later day, you first knew, and a reasonable person in your situation first ought to have known, that the loss " +
-      "happened, that the other person caused it, and that a court case was the right way to fix it (s. 4 and s. 5 (1)); " +
-      "you would have to prove that.",
+      "You have two years from the day you knew, or ought to have known, about your claim (Limitations Act, 2002, s. 4 " +
+      "and s. 5 (1)). The law presumes that is the day it happened, unless you can show otherwise (s. 5 (2)).",
     cites: C.S_LIMITATIONS_5_2_PRESUMPTION,
     alsoCites: [C.S_LIMITATIONS_4_BASIC, C.S_LIMITATIONS_5_DISCOVERY],
   },
