@@ -87,7 +87,7 @@ export default function CaseReviewPanel({ caseId, formNumbers = [], fixHref, che
           type="button"
           onClick={() => void runReview()}
           disabled={loading}
-          className="mt-4 rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+          className="mt-4 rounded-xl border border-[#2f7d67] bg-white px-5 py-3 text-sm font-semibold text-[#2f7d67] disabled:opacity-50"
         >
           {loading ? "Checking..." : findings ? "Check again" : "Check my case file"}
         </button>
@@ -135,7 +135,7 @@ export default function CaseReviewPanel({ caseId, formNumbers = [], fixHref, che
                     <button
                       type="button"
                       onClick={() => setHidden((current) => ({ ...current, [finding.id]: "done" }))}
-                      className="rounded-full bg-[#2f7d67] px-4 py-1.5 text-xs font-bold text-white"
+                      className="rounded-full border border-[#2f7d67] bg-white px-4 py-1.5 text-xs font-bold text-[#2f7d67]"
                     >
                       Done
                     </button>

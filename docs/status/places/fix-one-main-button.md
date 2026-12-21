@@ -63,6 +63,23 @@ here: `.github/workflows/courtsimplified-ci.yml`, `SITE_MAP.md`, `app/_component
   the strategy section, the Forms cards and the shared suggestion draw none; page 2's results one. `verifyAcceptanceRules.ts`: the rule.
 - `scripts/verification/verifyCaseCheck.ts` (bar): no filled button in the bar (first commit).
 
+## Found by the batch live run (21 Dec 2026, 50881388642 desktop, 50881392920 phone)
+
+The first live run with every Part 5 PR together counted 2 or 3 filled buttons on the Overview and page 2 of every story. The
+list of files the check named missed these, each now outlined (`border border-[#2f7d67] bg-white`, green words):
+
+1. `app/builder/_components/CaseReviewPanel.tsx:90` "Check my case file" (Overview), and `:138` its "Done".
+2. `app/_components/CaseCheckList.tsx:54` "Done" (Overview).
+3. `app/builder/_flow/ResultsBlocks.tsx:218` and `app/builder/page.tsx:2450` "Open your case page" (page 2's "What you
+   can do next"; this PR had made it the one filled button of the results, wrongly: page 2's one is "Yes, this is right").
+4. `app/builder/_components/StageConfirmation.tsx:176` the step suggestion's Yes and `:240` "Use this" (Overview).
+5. `app/_components/FilledForm.tsx:115` the filled form's download (Overview and page 2).
+
+The check (`scripts/verification/verifyUiFaults.ts` (j)) now follows each screen through the components it draws ("<Name"),
+from `app/cases/[id]/page.tsx` (the Overview) and from page 2's `CaseTogether.tsx`, `StageAnswerPanel.tsx` and
+`ResultsBlocks.tsx`: every filled control found must be the screen's one. Proven failing on the code before (it lists 1-5).
+The live run names a filled button with no words by its test id or its opening tag (it saw one only as "BUTTON").
+
 ## Not covered yet
 
 - Live rows: "(main) one filled button" on every screen of T1-T5, and the two named rows, owed when credit is back.

@@ -30,7 +30,7 @@
  * What failure it catches: any of these coming back, or a new screen that does not follow them.
  */
 import { formatForPerson, formatMomentForPerson } from "../../src/lib/case-system/dates";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { readMoreParts } from "../../app/_components/ReadMore";
 import { continueNeeds, continueNeedsLine } from "../../src/lib/case-system/intakeReview";
@@ -396,8 +396,42 @@ check("(h) the situation line is not drawn while the tribunal notice is", /<Situ
     const found = read(file).match(FILLED) ?? [];
     check(`(j) ${file} draws no filled button (it shows on screens whose one filled button is another)`, found.length === 0, found.join(" | "));
   }
-  const results = read("app/builder/_flow/ResultsBlocks.tsx").split("\n").filter((line) => new RegExp(FILLED.source).test(line));
-  check("(j) page 2's results: \"Open your case page\" is the one filled button (a chosen answer is tinted)", results.length === 1 && /data-testid="open-case-home"/.test(results[0]), results.join(" | "));
+  // Every filled control a screen can draw, through what its page imports (app/ files only): the Overview's one is "Go to your
+  // next step", page 2's one is "Yes, this is right". The batch run of 21 Dec 2026 (50881388642) found "Check my case file",
+  // "Open your case page" and "Done" still filled, on components a file list here did not name, so the screens are followed
+  // through their imports: a new component with a filled button fails here.
+  const resolveImport = (from: string, spec: string): string | null => {
+    const base = spec.startsWith("@/") ? spec.slice(2) : spec.startsWith(".") ? path.posix.join(path.posix.dirname(from), spec) : null;
+    if (!base || !base.startsWith("app/")) return null;
+    for (const candidate of [`${base}.tsx`, `${base}/index.tsx`, base]) if (/\.tsx$/.test(candidate) && existsSync(path.join(ROOT, candidate))) return candidate;
+    return null;
+  };
+  // Only the components a file draws ("<Name"), never a file imported for a helper or a hook (IntakeRecovery, GuidedFormChat),
+  // whose buttons show on other screens.
+  const closure = (root: string): string[] => {
+    const seen = new Set<string>([root]);
+    const queue = [root];
+    while (queue.length) {
+      const file = queue.shift()!;
+      const text = read(file);
+      for (const match of text.matchAll(/import\s+(?:type\s+)?([\w$]+)?\s*,?\s*(?:\{([^}]*)\})?\s*from\s+["']([^"']+)["']/g)) {
+        const names = [match[1], ...(match[2] ?? "").split(",").map((part) => part.trim().split(/\s+as\s+/).pop()?.trim())].filter((name): name is string => Boolean(name) && /^[A-Z]/.test(name!));
+        if (!names.some((name) => new RegExp(`<${name}(?![\\w$])`).test(text))) continue;
+        const next = resolveImport(file, match[3]);
+        if (next && !seen.has(next)) { seen.add(next); queue.push(next); }
+      }
+    }
+    return [...seen];
+  };
+  const filledIn = (files: readonly string[]) => files.flatMap((file) => read(file).split("\n").map((line, index) => ({ file, line, index })).filter(({ line }) => new RegExp(FILLED.source).test(line)));
+  for (const [screen, roots, main] of [["the Overview", ["app/cases/[id]/page.tsx"], "go-to-next-step"], ["page 2 (\"Your case, together\", its step card and what you can do next)", ["app/builder/_flow/CaseTogether.tsx", "app/builder/_components/StageAnswerPanel.tsx", "app/builder/_flow/ResultsBlocks.tsx"], "story-confirm-yes"]] as const) {
+    const files = [...new Set(roots.flatMap(closure))];
+    const filled = filledIn(files);
+    const others = filled.filter(({ file, index }) => !read(file).split("\n").slice(Math.max(0, index - 4), index + 1).join(" ").includes(`data-testid="${main}"`));
+    check(`(j) ${screen}: every filled control drawn through its ${files.length} imported files is its one, [${main}]`, filled.length - others.length === 1 && others.length === 0, others.map(({ file, index }) => `${file}:${index + 1}`).join(", "));
+  }
+  const openCase = read("app/builder/page.tsx").split("\n").filter((line) => /data-testid="open-case-home"/.test(line));
+  check("(j) page 2's \"Open your case page\" (the builder's own copy) is outlined, not filled", openCase.length === 1 && !new RegExp(FILLED.source).test(openCase[0]), openCase.join(" | "));
 }
 
 void standInChecks.then(() => {

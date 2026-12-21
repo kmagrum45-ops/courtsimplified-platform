@@ -51,7 +51,7 @@ export default function CaseCheckList({
                 ) : null}
                 {onHide ? (
                   <div className="mt-3 flex gap-2">
-                    <button type="button" onClick={() => onHide(item.id, "done")} className="rounded-full bg-[#2f7d67] px-4 py-1.5 text-xs font-bold text-white">Done</button>
+                    <button type="button" onClick={() => onHide(item.id, "done")} className="rounded-full border border-[#2f7d67] bg-white px-4 py-1.5 text-xs font-bold text-[#2f7d67]">Done</button>
                     <button type="button" onClick={() => onHide(item.id, "not-relevant")} className="rounded-full border border-[#d8e6df] bg-white px-4 py-1.5 text-xs font-bold text-[#4d675f]">Not relevant</button>
                   </div>
                 ) : null}
