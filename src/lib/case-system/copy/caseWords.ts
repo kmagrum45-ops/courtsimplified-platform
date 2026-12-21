@@ -48,7 +48,9 @@ export const CASE_CHECK_WORDS = {
   /** A checklist item of the kind with no document linked, whatever the person answered (the preparation bar's (a)). */
   evidenceToGather: (name: string) => `${name}: no document is saved for it yet.`,
   /** The limitation deadline, not yet counted from a confirmed date (the preparation bar's (d)). */
-  limitationNotCounted: "Your limitation deadline is not counted yet: it needs a date you have confirmed.",
+  // Site owner's words, 21 Dec 2026. Every limitation deadline the check counts is two years (Limitations Act, 2002, s. 4;
+  // test:case-check asserts it, so the words stay true).
+  limitationNotCounted: "Your two-year deadline isn't counted yet. Confirm the date on Your case, together.",
   witnessNotAdded: (who: string) => `Your story names a witness (${who}), but no witness is added to your case yet.`,
   wordsForADate: (label: string) => `${label}: this is saved as words, not as a date.`,
   wordsForAnAmount: (label: string) => `${label}: this is saved as words, not as an amount.`,
