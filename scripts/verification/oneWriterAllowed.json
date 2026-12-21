@@ -218,6 +218,13 @@
   },
   {
     "kind": "update-master",
+    "file": "app/api/case/understand/route.ts",
+    "target": "updateMasterResult",
+    "count": 1,
+    "group": "G6"
+  },
+  {
+    "kind": "update-master",
     "file": "app/api/cases/drafts/route.ts",
     "target": "updateMasterResult",
     "count": 2,

@@ -1,13 +1,14 @@
 import { refuseUnlessSignedIn } from "@/src/lib/supabase/serverAuth";
 import { withRequestNames } from "@/src/lib/security/requestNames";
 import { NextResponse } from "next/server";
-import { getAuthenticatedOwnedCase, getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
+import { authenticatedCaseClient, getAuthenticatedOwnedCase, getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
+import { updateMasterResult } from "@/src/lib/case-system/updateCaseRecord";
 import { aiLimitResponse } from "@/src/lib/security/aiRouteGuard";
 
 import { checkedAnswerView } from "@/src/lib/case-system/retrieval/checkedAnswer";
 import { fileSourceRequests } from "@/src/lib/case-system/retrieval/sourceRequests";
 import { hasConfiguredServerAi } from "@/src/lib/case-system/intelligence/serverAiConfiguration";
-import { understandCase, understandInputOfSavedCase } from "@/src/lib/case-system/understanding/understandCase";
+import { understandCase, understandInputOfSavedCase, INTAKE_READING_TIME_MS } from "@/src/lib/case-system/understanding/understandCase";
 import { caseUnderstandingEnabled } from "@/src/lib/content-library/phaseScope";
 import { understandingInputError, isUnderstandingBody } from "@/src/lib/case-system/understanding/understandInput";
 import { caseHalted } from "@/src/lib/case-system/intake/dangerWords";
@@ -24,6 +25,12 @@ import { checkStoryBeforeAnalysis, haltedResponse } from "@/src/lib/case-system/
  * ({ caseId }), and the story, city, home answers, court and the nine facts
  * are read from that saved case through the one builder (rule R5, 7 Dec 2026;
  * understandCase.ts understandInputOfSavedCase), never from the request.
+ *
+ * THE READING IS KEPT FOR THE PAGE (site owner, 21 Dec 2026, after production case c0fcf711: the reading ended valid after
+ * 102.5 s, 20 s after page 1 had stopped waiting, and was thrown away). The reading goes on when the page's request drops (no
+ * request.signal), and its result is kept on the case under the page's reading id (master_result.intakeReading, one key,
+ * through updateMasterResult), so GET ?caseId=&readingId= hands it to the page, which fills itself in. A hand-over only: no
+ * screen reads it; the page copies the reading into its own home.understood, and its next save drops this key.
  */
 
 export const runtime = "nodejs";
@@ -57,7 +64,7 @@ async function postUnlabelled(request: Request) {
   // THE SERVER ENFORCES THE HALT (site owner, 8 Dec 2026, decision 3): a case with the halt marker or a danger result is not read.
   if (caseHalted(owned.master_result)) return haltedResponse();
   const input = understandInputOfSavedCase(owned.master_result);
-  if (!input) return NextResponse.json({ ok: true, skipped: "unavailable" });
+  if (!input) { await keepReading(request, user.id, body, { stopped: "unfinished" }); return NextResponse.json({ ok: true, skipped: "unavailable" }); }
   const inputError = understandingInputError(input.story, input.city ?? "", input.answers ?? []);
   if (inputError) return NextResponse.json({ ok: false, error: inputError }, { status: 400 });
   // The check runs again here, on the saved story, before it is read (decision 3: "if the check itself fails twice ... the
@@ -67,8 +74,14 @@ async function postUnlabelled(request: Request) {
   const safety = await checkStoryBeforeAnalysis(request, { court: input.chosenCourt ?? "not chosen", storyText: input.story, userId: user.id, caseId: body.caseId, aiAvailable: true });
   if (safety.classification === "immediate-danger") return haltedResponse();
 
-  const result = await understandCase(input, { signal: request.signal, intakeOnly: true });
-  if (result.status !== "understood") return NextResponse.json({ ok: true, skipped: "unavailable" });
+  // Page 1 waits up to 240 s (usualWait.ts READING_LAST_WAIT_MS); the one call may run to INTAKE_READING_TIME_MS (site owner, 20 Dec
+  // 2026). No request.signal: the reading goes on if the page's request drops, and is kept for the page (21 Dec 2026).
+  const result = await understandCase(input, { intakeOnly: true, understandMs: INTAKE_READING_TIME_MS });
+  if (result.status !== "understood") {
+    const stopped = result.cause === "service" ? "service" : "unfinished";
+    await keepReading(request, user.id, body, { stopped });
+    return NextResponse.json({ ok: true, skipped: "unavailable", ...(stopped === "service" ? { cause: "service" } : {}) });
+  }
 
   // Law the library does not hold yet becomes a source request, as on every
   // checked answer.
@@ -78,12 +91,40 @@ async function postUnlabelled(request: Request) {
       courtPath: court === "small-claims" || court === "family" ? court : "civil",
     }).catch(() => undefined);
   }
-  return NextResponse.json({
-    ok: true,
-    understanding: result.understanding,
-    answer: checkedAnswerView(result.answer),
-  });
+  const reading = { understanding: result.understanding, answer: checkedAnswerView(result.answer) };
+  await keepReading(request, user.id, body, reading);
+  return NextResponse.json({ ok: true, ...reading });
+}
+
+/** Keeps this reading's result on the case for GET, under the page's reading id; never stops the reply if it cannot. */
+async function keepReading(request: Request, userId: string, body: { caseId: string; readingId?: string }, outcome: Record<string, unknown>): Promise<void> {
+  if (!body.readingId) return;
+  const supabase = authenticatedCaseClient(request);
+  if (!supabase) return;
+  const kept = { readingId: body.readingId, at: new Date().toISOString(), ...outcome };
+  await updateMasterResult(supabase, { caseId: body.caseId, userId }, (current) => ({ ...current, intakeReading: kept })).catch(() => undefined);
+}
+
+/**
+ * The page asks for a reading it started (?caseId=&readingId=, both UUIDs) when its own request dropped: the kept result, or
+ * `pending` while the reading is still going (or was never kept). Only the case's owner; nothing is read again.
+ */
+async function getUnlabelled(request: Request) {
+  const refused = await refuseUnlessSignedIn(request); if (refused) return refused;
+  const params = new URL(request.url).searchParams;
+  const body = { caseId: params.get("caseId") ?? "", readingId: params.get("readingId") ?? "" };
+  if (!isUnderstandingBody(body)) return NextResponse.json({ ok: false, error: "A valid request is required." }, { status: 400 });
+  const user = await getAuthenticatedUser(request);
+  if (!user) return NextResponse.json({ ok: false, error: "Sign in to continue.", signInRequired: true }, { status: 401 });
+  const owned = await getAuthenticatedOwnedCase(request, user, body.caseId, { masterKeys: ["intakeReading"] }).catch(() => null);
+  if (!owned) return NextResponse.json({ ok: false, error: "The case could not be found." }, { status: 404 });
+  const kept = (owned.master_result as { intakeReading?: Record<string, unknown> }).intakeReading;
+  if (!kept || kept.readingId !== body.readingId) return NextResponse.json({ ok: true, pending: true });
+  if (kept.stopped === "service") return NextResponse.json({ ok: true, skipped: "unavailable", cause: "service" });
+  if (kept.stopped) return NextResponse.json({ ok: true, skipped: "unavailable" });
+  return NextResponse.json({ ok: true, understanding: kept.understanding, answer: kept.answer });
 }
 
 // Names never go to the model: every model call here labels the names the request carries (requestNames.ts).
 export const POST = withRequestNames(postUnlabelled);
+export const GET = getUnlabelled;

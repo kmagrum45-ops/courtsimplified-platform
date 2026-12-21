@@ -445,13 +445,14 @@ export const OPENING_YOUR_CASE = "Opening your case…";
  * still needed. The button's own label while it works. Display only.
  */
 /**
- * Page 1 when the AI reading failed or ran past its time (owner, 2 Dec 2026, item 2): the questions come from the story.
- * "slow" past page 1's own limit (READING_PROGRESS says the reading usually takes 40 to 50 seconds); "failed" on an error.
- * Never "longer than usual": that phrase is the next-step wait's (usualWait.ts, test:usual-wait-agrees).
+ * Page 1 when the reading did not come back (site owner, 21 Dec 2026, replacing the 2 Dec fallback that opened the questions
+ * from the story: "Never show an empty form as if it were the reading"). "unfinished": an error, or page 1's wait ended
+ * (app/_components/usualWait.ts READING_LAST_WAIT_MS, 240 s); "service": the AI service could not answer (no credit, a refused
+ * key, an outage: openaiClient.ts isServiceUnavailableError). Beside it, "Try again" (READING_TRY_AGAIN). The owner's words.
  */
-export const READING_FALLBACK = {
-  slow: "Reading your story is taking longer than expected, so these questions come from what you wrote. Your story is saved.",
-  failed: "Your story could not be read just now, so these questions come from what you wrote. Your story is saved.",
+export const READING_STOPPED = {
+  unfinished: "We couldn't finish reading your story. Your story is saved.",
+  service: "Our reading service isn't available right now. Your story is saved; please try again later.",
 } as const;
 /**
  * The reading's usual time (round of 10 Dec 2026, Part 2.6), measured on 12 Dec 2026 from pressing "Read my story" to
@@ -462,14 +463,30 @@ export const READING_FALLBACK = {
  * Measured again for the owner's round of 18 Dec 2026, E11: the last 20 readings in the live runs (T1 11, T2 9; 17 and 18 Dec,
  * from "reading your story" to "Here is what we understood"): 41.2 s at the fastest, 46.6 s at the median, 18 of 20 within
  * 48.8 s, the slowest 87.4 s. None took under 40 s, so "20 to 40" was wrong. The owner timed T1 at about 80 s and T2 at about
- * 44 s. "Up to a minute and a half" is page 1's own limit (HomeLocationGate.tsx READING_LIMIT_MS), after which the questions
- * open from the story.
+ * 44 s.
+ *
+ * Site owner, 20 Dec 2026 (T4's reading took 97 s and 86 s and was cut off at page 1's old 90 s limit): the owner's words
+ * below. "Up to two minutes for a long story" ends before page 1 says it is taking longer than usual (usualWait.ts
+ * READING_SLOW_AFTER_MS, 150 s); test:usual-wait-agrees reads both.
  */
 export const READING_PROGRESS = {
   button: "Reading your story…",
-  reading: "Reading your story. This usually takes 40 to 50 seconds, sometimes up to a minute and a half.",
-  saving: "Saving your case and listing what is still needed…",
+  reading: "Reading your story. This usually takes about a minute, and up to two minutes for a long story.",
 } as const;
+/**
+ * The progress line under the waiting line (site owner, 20 Dec 2026): it changes as the reading moves along. The reading is
+ * one model call with no steps of its own to report, so the line moves by time (app/_components/ReadingProgress.tsx, the
+ * second each line starts), each worded as still going, never as done; the last stays until the reading ends.
+ */
+export const READING_STEPS: readonly { from: number; words: string }[] = [
+  { from: 0, words: "Reading what happened…" },
+  { from: 20_000, words: "Finding the people and addresses…" },
+  { from: 45_000, words: "Putting your case together…" },
+];
+/** At page 1's slow time (usualWait.ts READING_SLOW_AFTER_MS, 150 s), the owner's words (20 Dec 2026); the page waits on. */
+export const READING_STILL_WORKING = "This is taking longer than usual. We're still working on it.";
+/** Beside the message when the reading did not come back (READING_STOPPED): runs it again on the saved story (site owner, 20 and 21 Dec 2026). */
+export const READING_TRY_AGAIN = "Try again";
 /** Page 2: a filled form, folded until the person opens it. */
 export const FORM_SUMMARY = (form: string) => `${form}, filled in from your case (open to see every box)`;
 /** A court page's one way into a case, worded for both sides (round of 15 Dec 2026, H1, the owner's words for Small Claims:
