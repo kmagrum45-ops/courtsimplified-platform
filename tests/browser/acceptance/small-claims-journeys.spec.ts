@@ -26,7 +26,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Locator, type Page, type Request, type TestInfo } from "@playwright/test";
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
-import { CASE_FILE_DETAIL_LABELS, COURT_OFFICE_TO_FILE, FLOW_ANSWER_LABELS, FORMS_STEPS, PARTY_KIND_WORDS, START_CONFLICT_ASK, TERM_GLOSSARY_LINK, TOGETHER_GROUPS, UNDERSTOOD_EXTRA_LABELS } from "../../../src/lib/case-system/copy/flowCopy";
+import { CASE_FILE_DETAIL_LABELS, COURT_OFFICE_TO_FILE, FLOW_ANSWER_LABELS, FORMS_STEPS, PARTY_KIND_WORDS, READING_PROGRESS, READING_STEPS, START_CONFLICT_ASK, TERM_GLOSSARY_LINK, TOGETHER_GROUPS, UNDERSTOOD_EXTRA_LABELS } from "../../../src/lib/case-system/copy/flowCopy";
 import { smallClaimsOfficeOf } from "../../../src/lib/case-system/caseFile/courtCity";
 import { ACK_EVEN_IF_REFUSED, SEXUAL_MISCONDUCT_AND_ASSAULT_SENTENCES } from "../../../src/lib/case-system/stage-map/limitationSentences";
 import termExplanations from "../../../src/lib/content-library/glossary/termExplanations.generated.json";
@@ -44,6 +44,7 @@ import { cannotRun, doesNotApplyTo, isRow, rowsNeverRun, unplannedRows, type Sto
 import { deadlineProblems, type DeadlineMarks, answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, keyFor, kindShownAs, NOT_SURE, offeredValue, carriedFromCaseProblems, OWN_TEST_DETAILS, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
 import { feeLinesProblems } from "./agreement";
 import { PHONE } from "./phone";
+import { READING_LAST_WAIT_MS } from "../../../app/_components/usualWait";
 
 /** Phone size (owner, 2 Dec 2026, item 5: "Run every story at a phone screen size as well as desktop"): LIVE_VIEWPORT=phone. The phone
  * itself is set once, for every spec, in playwright.config.ts (tests/browser/acceptance/phone.ts; site owner, 16 Dec 2026). */
@@ -574,6 +575,26 @@ async function storyKindShown(page: Page, run: Run) {
 }
 
 /**
+ * (W3) THE OWNER'S LIVE-RUN RULE (21 Dec 2026, after production case c0fcf711 showed "Reading your story is taking longer than
+ * expected, so these questions come from what you wrote" and an empty form): a run fails if page 1 ever shows the form
+ * without the reading — the message that the reading did not come back, the old banner's words — or an empty party section
+ * for a story that names the parties (every T story names the other side: a box asking the other side's name is empty).
+ */
+async function neverTheFormWithoutTheReading(page: Page, run: Run) {
+  const stopped = await page.getByTestId("reading-stopped").count().catch(() => 0);
+  const text = (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ");
+  const banner = /taking longer than expected|come from what you wrote/i.exec(text)?.[0] ?? "";
+  const step = page.getByTestId("parties-step").first();
+  const nameAsked = await step.locator("[data-party=other] [data-testid=parties-detail-ask]").evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute("data-detail") ?? "").filter((detail) => ["fullName", "firstName", "lastName", "companyName"].includes(detail))).catch(() => [] as string[]);
+  run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(W3) never the form without the reading: no fallback, no empty party section", [
+    ...(stopped ? ["page 1 shows the questions under the message that the reading did not come back"] : []),
+    ...(banner ? [`page 1 says "${banner}"`] : []),
+    ...(nameAsked.length ? [`the other side's name is asked empty (${[...new Set(nameAsked)].join(", ")}), though the story names them`] : []),
+  ]);
+}
+
+/**
  * (2) Page 1 asks only what the story did not answer (site owner's live test of 20 Dec 2026, T4, item 2): no value the story
  * gives is offered there with Yes / No / I'm not sure, and no "Your story also names". On T4, whose story gives every detail
  * of both parties, no box asks one of them and "a person or a company?" is not asked.
@@ -737,7 +758,7 @@ async function pageTwoBeforeYes(page: Page, run: Run, step: string, route: Route
 async function pageTwoYes(page: Page, run: Run, step: string, route: Route) {
   const yes = page.getByTestId("story-confirm-yes").first();
   // A page with nothing waiting shows no Yes: nothing to finish, the row passes (it is planned for every story).
-  if (!(await yes.isVisible().catch(() => false))) run.add(step, PAGE_TWO, "(y2) \"Yes, this is right\" finishes", []);
+  if (!(await yes.isVisible().catch(() => false))) run.add(step, PAGE_TWO, "(yes) \"Yes, this is right\" finishes", []);
   else {
     await press(run, yes);
     // (y2) The Yes finished before the run goes on, as a person waits for it (main runs 50695286728 and 50695289464: since
@@ -746,7 +767,7 @@ async function pageTwoYes(page: Page, run: Run, step: string, route: Route) {
     // error is said as it is.
     const done = await expect.poll(async () => (await page.getByTestId("story-confirmed").isVisible().catch(() => false)) || !(await yes.isVisible().catch(() => false)), { timeout: 60_000, intervals: [1_000] }).toBe(true).then(() => true, () => false);
     const saveError = (await page.getByTestId("together-parties-save-error").first().innerText().catch(() => "")).trim();
-    run.add(step, PAGE_TWO, "(y2) \"Yes, this is right\" finishes", done && !saveError ? [] : [saveError ? `the parties did not save: "${saveError.slice(0, 160)}"` : '60 seconds after "Yes, this is right", it has not finished (no "confirmed" line, the Yes still shown)']);
+    run.add(step, PAGE_TWO, "(yes) \"Yes, this is right\" finishes", done && !saveError ? [] : [saveError ? `the parties did not save: "${saveError.slice(0, 160)}"` : '60 seconds after "Yes, this is right", it has not finished (no "confirmed" line, the Yes still shown)']);
   }
   const pattern = run.journey.stated.otherParty;
   if (!pattern || route === "stop-and-review") return;
@@ -790,11 +811,32 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   // While the story is read, the line naming what is happening (finding 8), and how long the reading took, from the
   // press to the questions (the page's own time, not the model's alone).
   const readStarted = Date.now();
-  if (await page.getByTestId("read-progress").waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false)) await run.screen("Page 1: reading your story");
+  const waiting = await page.getByTestId("read-progress").waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false);
+  if (waiting) await run.screen("Page 1: reading your story");
+  // (W1) The owner's waiting line (20 Dec 2026), and under it a progress line from READING_STEPS (it moves by time).
+  const waitingNote = waiting ? (await page.getByTestId("read-progress-note").innerText().catch(() => "")).trim() : "";
+  const waitingStep = waiting ? (await page.getByTestId("read-progress-step").innerText().catch(() => "")).trim() : "";
+  run.add(`T${journey.id}-p1`, "Page 1: reading your story", "(W1) the waiting line: about a minute, up to two minutes for a long story, a progress line under it", [
+    ...(waiting ? [] : ["no waiting line showed within 5 seconds of \"Read my story\""]),
+    ...(waiting && waitingNote !== READING_PROGRESS.reading ? [`the waiting line says "${waitingNote}"`] : []),
+    ...(waiting && !READING_STEPS.some((step) => step.words === waitingStep) ? [`the progress line under it says "${waitingStep}"`] : []),
+  ]);
   // Every reading shows its card and it stays until Continue (round of 15 Dec 2026, E8): the story's person continues with
   // Small Claims, the court they chose.
   const card = page.getByTestId("case-understanding");
-  await run.waited(expect(card.or(page.getByTestId("case-questions")).first()).toBeVisible({ timeout: 180_000 }), "neither the \"Here is what we understood\" card nor page 1's questions showed after the story was read");
+  // Page 1 waits up to READING_LAST_WAIT_MS (240 s) for the reading (site owner, 20 Dec 2026), so this waits a little longer.
+  await run.waited(expect(card.or(page.getByTestId("case-questions")).first()).toBeVisible({ timeout: READING_LAST_WAIT_MS + 20_000 }), "neither the \"Here is what we understood\" card nor page 1's questions showed after the story was read");
+  // (W2) The reading came back inside page 1's wait: its card shows, not the message page 1 shows when the reading did not
+  // come back (T4's reading was cut off at the old 90 s on main runs 50704905045 and 50704908204; production case c0fcf711).
+  {
+    const cardShown = await card.isVisible().catch(() => false);
+    const readFor = Math.round((Date.now() - readStarted) / 1000);
+    const stoppedWhy = (await page.getByTestId("reading-stopped").count().catch(() => 0)) ? await page.getByTestId("reading-stopped").getAttribute("data-why").catch(() => "") : "";
+    run.add(`T${journey.id}-p1`, "Page 1: reading your story", "(W2) the reading finishes within page 1's wait (4 minutes): its card shows", [
+      ...(cardShown ? [] : [stoppedWhy ? `the reading did not come back: page 1 said so ("${stoppedWhy}") after ${readFor} s` : `no card after ${readFor} s`]),
+      ...(cardShown && readFor * 1000 > READING_LAST_WAIT_MS ? [`the card showed after ${readFor} s, past page 1's wait`] : []),
+    ]);
+  }
   if (await card.isVisible().catch(() => false)) {
     await run.screen("Page 1: Here is what we understood");
     // E1 (round of 18 Dec 2026: "one Continue button (T1 saw 'Continue with Small Claims' and 'Continue' together)"): while
@@ -823,6 +865,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   }
   run.add(`T${journey.id}-p1`, "Page 1", "reached", []);
   run.seen.readSeconds = Math.round((Date.now() - readStarted) / 1000);
+  await neverTheFormWithoutTheReading(page, run);
   await run.screen("Page 1: questions", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
   if (journey.id === "T1" || journey.id === "T2") await nameBeforeAccountEmail(page, run);
   if (journey.answers?.ownDetails) await fillOwnDetails(page, run);

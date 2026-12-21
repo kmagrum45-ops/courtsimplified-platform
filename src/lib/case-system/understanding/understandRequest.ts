@@ -28,8 +28,9 @@ export function cardAnswers(questions: readonly { id?: string; question: string 
 /**
  * The body the page posts to /api/case/understand: which saved case, and nothing else (rule R5, 7 Dec 2026). The route reads the story,
  * the city, the home answers, the court and the nine facts from that saved case on the server, through the one builder
- * (understandCase.ts understandInputOfSavedCase); a fact the browser holds is never sent.
+ * (understandCase.ts understandInputOfSavedCase); a fact the browser holds is never sent. The reading id names this reading, so
+ * the page can fetch its result from the route if the request drops (site owner, 21 Dec 2026).
  */
-export function understandRequestBody(input: { caseId: string }) {
-  return { caseId: input.caseId };
+export function understandRequestBody(input: { caseId: string; readingId?: string }) {
+  return { caseId: input.caseId, ...(input.readingId ? { readingId: input.readingId } : {}) };
 }

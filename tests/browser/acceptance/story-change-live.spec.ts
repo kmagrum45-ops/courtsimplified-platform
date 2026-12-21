@@ -68,7 +68,7 @@ test("the story changes after the first reading, live", async ({ page }, info) =
       await notice.getByTestId("acknowledgement-checkbox").check();
       await notice.getByTestId("acknowledgement-continue").click();
     }
-    await page.getByTestId("flow-question").first().waitFor({ state: "visible", timeout: 180_000 });
+    await page.getByTestId("flow-question").first().waitFor({ state: "visible", timeout: 260_000 }); // page 1 waits up to 240 s for the reading (usualWait.ts READING_LAST_WAIT_MS)
     // 2. The first open text question, answered in the person's own words.
     const first = (await rows(page)).find((row) => !row.saved && row.kind === "textarea");
     if (!first) throw new Error("page 1 asked no open text question to answer");
@@ -84,7 +84,7 @@ test("the story changes after the first reading, live", async ({ page }, info) =
     await story.fill(STORY.story + ADDED);
     await page.getByTestId("read-story").click();
     await page.waitForTimeout(2_000);
-    await waitedFor(failed, page.getByTestId("read-story").waitFor({ state: "detached", timeout: 180_000 }), `the changed story was still being read after 3 minutes`);
+    await waitedFor(failed, page.getByTestId("read-story").waitFor({ state: "detached", timeout: 260_000 }), `the changed story was still being read after page 1's wait (4 minutes, usualWait.ts READING_LAST_WAIT_MS)`);
     await page.waitForLoadState("networkidle", { timeout: 60_000 }).catch(() => {});
     const check = async (when: string) => {
       const now = await rows(page);

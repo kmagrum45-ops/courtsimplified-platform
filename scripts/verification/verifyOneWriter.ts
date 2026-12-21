@@ -167,6 +167,11 @@ export const OWNER_APPROVED_GROWTH: OwnerApprovedGrowth[] = [
   // an insert that never replaces a row (one save point became two: the list grows by one).
   { kind: "cases-write", file: "app/api/cases/route.ts", target: "update", count: 1, approved: "owner, 17 Dec 2026: case save split into update-or-insert" },
   { kind: "cases-write", file: "app/api/cases/route.ts", target: "insert", count: 1, approved: "owner, 17 Dec 2026: case save split into update-or-insert" },
+  // Owner, 21 Dec 2026 (URGENT, after production case c0fcf711: the reading ended valid 20 s after page 1 stopped waiting, and
+  // was thrown away): "The reading runs on the server and keeps going even if the page waits a long time; the page checks for
+  // the result and fills itself in when it arrives (no reload needed)." The finished reading is kept on the case for the page
+  // (master_result.intakeReading, one key, a hand-over no screen reads), as /api/case/read keeps casePicture (G6).
+  { kind: "update-master", file: "app/api/case/understand/route.ts", target: "updateMasterResult", count: 1, approved: "owner, 21 Dec 2026: the reading keeps going on the server and the page checks for the result" },
 ];
 
 /** The verdict, pure: the save points found, the allowed list, and the list it may not grow beyond. */

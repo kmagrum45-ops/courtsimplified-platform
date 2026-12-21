@@ -17,11 +17,17 @@ export function understandingInputError(story: string, city: string, answers: re
   return null;
 }
 
-/** The page's request: which saved case to read, only (rule R5, 7 Dec 2026: the route reads every fact from the saved case, never from the browser). */
-type Body = { caseId: string };
+/**
+ * The page's request: which saved case to read (rule R5, 7 Dec 2026: the route reads every fact from the saved case, never from
+ * the browser), and the page's own id for this reading, under which the route keeps the result for the page to fetch if its
+ * request drops (site owner, 21 Dec 2026). Both UUIDs; nothing else.
+ */
+type Body = { caseId: string; readingId?: string };
 
 export function isUnderstandingBody(value: unknown): value is Body {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const body = value as Record<string, unknown>;
-  return Object.keys(body).length === 1 && typeof body.caseId === "string" && UUID_PATTERN.test(body.caseId);
+  const keys = Object.keys(body);
+  return keys.every((key) => key === "caseId" || key === "readingId") && typeof body.caseId === "string" && UUID_PATTERN.test(body.caseId) &&
+    (body.readingId === undefined || (typeof body.readingId === "string" && UUID_PATTERN.test(body.readingId)));
 }

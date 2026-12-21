@@ -115,6 +115,9 @@
       },
     "owner-t4": {
       "ownerRule": "Site owner, live test of 20 Dec 2026, the \"fence\" story: \"T4 STORY (add as a live story; every row below is a live row).\" Parties TEST Marcus Bell (Barrie) v. TEST Daniel Kovac, carrying on business as TEST Kovac Fencing; court office Barrie. What the owner saw right: \"amount $7,150; what you want with interest from August 3, 2026 and costs; what was agreed incl. posts 4 feet deep; what was paid $4,200 + $4,200 = $8,400\". Gates: \"live runs T1, T2, T3 and T4, desktop and phone, 0 FAIL, every row PASS or FAIL.\""
+    },
+    "owner-t5": {
+      "ownerRule": "Site owner, 21 Dec 2026: \"NEW LIVE STORY T5 (the owner's story, exactly)\" and \"T5 expected after the reading: ... amount $8,895 = $1,460 + $6,850 + $165 + $420; interest under the Courts of Justice Act from September 30, 2026; costs\". Parties TEST Sophie Tremblay (also known as TEST Sophie Roy) v. TEST Rideau Auto Care Inc., carrying on business as Rideau Auto Care; court office Ottawa."
     }
   },
   "groups": {
@@ -1103,6 +1106,33 @@
           "side": "bringing",
           "otherParty": "Daniel Kovac",
           "amount": "$7,150"
+        }
+      }
+    },
+    "T5": {
+      "name": "Ottawa car repair, work never agreed to and a loose drain plug",
+      "groups": [
+        "plaintiff"
+      ],
+      "note": "From the site owner's message of 21 Dec 2026 (added 21 Dec 2026): the person suing, nothing filed, so the owner-approved plaintiff group, plus the claimed amount and the interest start the owner gave. The rest of the owner's T5 values (docs/acceptance/small-claims-journeys.md, Story T5) join this key with the PRs that build them, so this key fails only on a real regression.",
+      "show": [
+        {
+          "label": "the $8,895 claimed",
+          "pattern": "\\$8,895\\b",
+          "source": "owner-t5"
+        },
+        {
+          "label": "interest from September 30, 2026",
+          "pattern": "September 30, 2026",
+          "source": "owner-t5"
+        }
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). The values are the owner's of 21 Dec 2026.",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Rideau Auto Care",
+          "amount": "$8,895"
         }
       }
     }

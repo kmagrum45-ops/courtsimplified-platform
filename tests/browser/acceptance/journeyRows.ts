@@ -68,10 +68,13 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: PAGE_TWO, rule: "(y1) other party offered", doesNotApply: { to: "stories whose answer key names no other party, and the stop-and-review route", why: "there is no name to offer, or the route answers only what Show me my case waits for", when: (story) => !story.facts?.otherParty || STOP_ROUTE(story) } },
   { screen: PAGE_TWO, rule: "(y1) other party accepted", doesNotApply: { to: "stories whose answer key names no other party, and the stop-and-review route", why: "there is no name to accept", when: (story) => !story.facts?.otherParty || STOP_ROUTE(story) } },
   // Main runs 50695286728 and 50695289464: the run went on before page 2's Yes finished (T3, T4). Every story, every route.
-  { screen: PAGE_TWO, rule: "(y2) \"Yes, this is right\" finishes", doesNotApply: TWO_PAGES },
+  { screen: PAGE_TWO, rule: "(yes) \"Yes, this is right\" finishes", doesNotApply: TWO_PAGES },
   { screen: "Page 1: Here is what we understood", rule: "(e8) the card stays until Continue", doesNotApply: TWO_PAGES },
   { screen: "Page 1: Here is what we understood", rule: "(E1) one Continue: the card's, not the story form's beside it", doesNotApply: TWO_PAGES },
+  { screen: "Page 1: reading your story", rule: "(W1) the waiting line: about a minute, up to two minutes for a long story, a progress line under it", doesNotApply: TWO_PAGES },
+  { screen: "Page 1: reading your story", rule: "(W2) the reading finishes within page 1's wait (4 minutes): its card shows", doesNotApply: TWO_PAGES },
   { screen: "Page 1", rule: "reached", doesNotApply: TWO_PAGES },
+  { screen: "Page 1: questions", rule: "(W3) never the form without the reading: no fallback, no empty party section", doesNotApply: TWO_PAGES },
   { screen: "Page 1: questions", rule: "(v) not asked again", doesNotApply: { to: "the stop-and-review route", why: "it answers nothing but what Show me my case waits for", when: (story) => story.facts?.flow !== "v2" || STOP_ROUTE(story) } },
   { screen: "Page 1: questions", rule: "(H2) the office list folds", doesNotApply: { to: "stories where the person has started or been served (only someone starting a claim is asked where to file), and the stop-and-review route", why: "page 1 asks the office to file at only before anything is filed", when: (story) => story.facts?.flow !== "v2" || story.facts?.start !== "nothing-filed" || STOP_ROUTE(story) } },
   { screen: "Page 1: questions", rule: "(C3) the person sued chooses the court office from the official list", doesNotApply: { to: "every story but T2", why: "T2 is the story served with a claim whose page 1 asks where it was filed; other stories either choose where to file (H2) or hold the office from the story", when: (story) => story.id !== "T2" } },
@@ -104,7 +107,7 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: "Form 7A", rule: "(l) checklist prefilled", doesNotApply: OLD_FLOW },
   { screen: "Form 7A checklist", rule: "(h) buttons work", doesNotApply: OLD_FLOW },
   { screen: "Case page", rule: "(one fact per line) the other party's address on its own line" },
-  { screen: "Case page", rule: "(E4) the step is yours: \"Your step:\", never \"Suggested step:\" with Yes / No", doesNotApply: onlyFor(["T1", "T2", "T3", "T4"], "T1, T2, T3 and T4 each hold a step; another story may be one whose person said \"not sure\" where the case is, which shows no step line") },
+  { screen: "Case page", rule: "(E4) the step is yours: \"Your step:\", never \"Suggested step:\" with Yes / No", doesNotApply: onlyFor(["T1", "T2", "T3", "T4", "T5"], "T1 to T5 each hold a step; another story may be one whose person said \"not sure\" where the case is, which shows no step line") },
   { screen: "Case page", rule: "(i) kept" },
   // T4 round item 5 (site owner, 20 Dec 2026): one rule for the limitation moment; T1, T3 and T4 are the owner's live rows.
   { screen: "Case page", rule: "(T4-5) the two years count from the act the claim is based on", doesNotApply: onlyFor(["T1", "T3", "T4"], "the owner named the moment for T1, T3 and T4") },

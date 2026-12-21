@@ -170,7 +170,8 @@ export type UnderstandResult =
       /** Internal: the points the reasoning step drafted, before checking (for evals; never shown). */
       drafted?: { text: string; cites: string[] }[];
     }
-  | { status: "unavailable" };
+  /** No reading. `cause: "service"`: the AI service itself could not answer (openaiClient.ts isServiceUnavailableError). */
+  | { status: "unavailable"; cause?: "service" };
 
 export type UnderstandInput = {
   story: string;
@@ -208,6 +209,13 @@ export const MAX_KINDS = 5;
 export const UNDERSTAND_TIME_MS = 140_000;
 /** The checking that follows it. Together they stay inside Vercel's 300 s limit. */
 export const CHECK_TIME_MS = 140_000;
+/**
+ * Page 1's intake reading (app/api/case/understand, intakeOnly): one model call, no check after it, so it may use most of the
+ * route's 300 s. Page 1 waits up to 240 s for it (site owner, 20 Dec 2026; app/_components/usualWait.ts READING_LAST_WAIT_MS):
+ * at the 140 s above a slow reading ended on the server before the page stopped waiting. test:usual-wait-agrees checks
+ * that this is at least the page's wait and under the route's limit.
+ */
+export const INTAKE_READING_TIME_MS = 250_000;
 
 // ------------------------------------------------------------------ the prompt
 
@@ -783,10 +791,16 @@ export async function understandCase(input: UnderstandInput, deps: UnderstandDep
     if (tribunalFound && !tribunalFound.ended) return { status: "understood", understanding: tribunalFirstUnderstanding(tribunalFound, input.situation), answer: NO_CHECKED_ANSWER, drafted: [] };
     const tribunal = tribunalFound ? tribunalNoticeView(tribunalFound) : null;
 
-    const raw = await within(deps.reason ? deps.reason(story, input.chosenCourt) : reasonWithModel(story, input.chosenCourt, deps.signal, deps.understandMs, deps.intakeOnly), deps.understandMs ?? UNDERSTAND_TIME_MS, "");
+    // Why a call gave no text, kept so page 1 can say the service is unavailable (site owner, 21 Dec 2026).
+    let callFailure: unknown = null;
+    const call = deps.reason ? deps.reason(story, input.chosenCourt) : reasonWithModel(story, input.chosenCourt, deps.signal, deps.understandMs, deps.intakeOnly);
+    const raw = await within(call.catch((error: unknown) => { callFailure = error; return ""; }), deps.understandMs ?? UNDERSTAND_TIME_MS, "");
     deps.signal?.throwIfAborted();
     const parsed = raw ? parseUnderstanding(raw) : null;
-    if (!parsed) return { status: "unavailable" };
+    if (!parsed) {
+      const { isServiceUnavailableError } = await import("../openaiClient");
+      return isServiceUnavailableError(callFailure) ? { status: "unavailable", cause: "service" } : { status: "unavailable" };
+    }
     const { points } = parsed;
     // The person's side first, so the lien step is chosen from it and never from the model's reading (a suggestion).
     const situated = withFixedRegime(withSituation(parsed.understanding, input.situation), story);

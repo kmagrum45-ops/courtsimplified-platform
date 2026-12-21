@@ -243,18 +243,21 @@ check("8 page 1 gives the case file's side", /acknowledgementOfSections\([^;]*kn
 const cardCall = card.match(/acknowledgementText\([^;]*\);/)?.[0] ?? "";
 check("8 the card gives the person's own side (the case file's, through knownSideOf), never the suggested one", /knownSideOf\(file\)/.test(cardCall) && !/suggestedSide|suggestionFromAi/.test(cardCall), cardCall);
 const home = code(readFileSync("app/_components/HomeLocationGate.tsx", "utf8"));
-check("8 the home page keeps the first per story (every reading it sets passes keptAcknowledgement)", (home.match(/setUnderstood\(\{ understanding/g) ?? []).length === 1 && /const understanding = keptAcknowledgement\(result\.understanding/.test(home));
+// Every reading page 1 takes (the reply, or the reading the route kept when the request dropped, 21 Dec 2026) goes through
+// the one takeReading, whose one setUnderstood passes keptAcknowledgement.
+check("8 the home page keeps the first per story (every reading it sets passes keptAcknowledgement)", (home.match(/setUnderstood\(\{ understanding/g) ?? []).length === 1 && /const understanding = keptAcknowledgement\(reading,/.test(home));
 check("8 the home page carries a reading to a new case without its acknowledgement", /understood: \{ \.\.\.storedUnderstood, understanding: withoutAcknowledgement\(storedUnderstood\.understanding\) \}/.test(home) && !/understood: storedUnderstood[,\s}]/.test(home));
 const haltAt = home.indexOf("{safetyHalt ? null : (");
 const cardAt = home.indexOf("<CaseUnderstandingCard");
 check("8 the home page draws the card only while the safety halt is not showing", haltAt > -1 && cardAt > haltAt, `halt ${haltAt}, card ${cardAt}`);
 // E8 (round of 15 Dec 2026): "Here is what we understood" flashed for about a second, because page 1 opened the questions
 // at once when the reading agreed with Small Claims. PROPERTY: after a reading is shown, page 1 moves on only by a click (the
-// card's Continue, openIntake); the one goToIntake in continueToIntake is the reading that failed, with no card to show.
+// card's Continue, openIntake). Since 21 Dec 2026 a reading that did not come back opens nothing either (the site owner:
+// "Never show an empty form as if it were the reading"): continueToIntake's reading never calls goToIntake.
 const continueStart = home.indexOf("async function continueToIntake");
 const continueBody = home.slice(continueStart, home.indexOf("await requestRef.current.run(", continueStart));
 const movesOn = continueBody.match(/goToIntake\([^)]*\)/g) ?? [];
-check("8 E8: the card stays until Continue: after a reading, page 1 never opens the questions by itself", continueStart > -1 && movesOn.length === 1 && /readingFailedRef\.current\) \{ setReadingPhase\("saving"\); await goToIntake\(path, answers, false\)/.test(continueBody) && /onContinue=\{\(chosen, answers\) => openIntake\(`understanding:\$\{chosen\}`/.test(home), JSON.stringify(movesOn));
+check("8 E8: the card stays until Continue: after a reading, page 1 never opens the questions by itself", continueStart > -1 && movesOn.length === 0 && /onContinue=\{\(chosen, answers\) => openIntake\(`understanding:\$\{chosen\}`/.test(home), JSON.stringify(movesOn));
 
 void throughTheReading().then(() => {
   if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

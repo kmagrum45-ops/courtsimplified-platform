@@ -336,6 +336,23 @@ export function isRateLimitError(error: unknown): boolean {
 }
 
 /**
+ * The AI service itself could not answer (site owner, 21 Dec 2026: page 1 says "Our reading service isn't available right
+ * now" for this, and "We couldn't finish reading your story" for anything else): no credit or over quota (402, 429 with
+ * insufficient_quota), a refused key (401, 403), a rate limit (429), the service down (500, 502, 503, 504), or no connection
+ * to it. A timeout or our own abort is not the service: the reading may simply be long. Pure.
+ */
+export function isServiceUnavailableError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const name = (error as { name?: unknown }).name;
+  if (name === "AbortError" || name === "APIUserAbortError" || name === "APIConnectionTimeoutError") return false;
+  if (name === "APIConnectionError") return true;
+  const status = (error as { status?: unknown }).status;
+  if (typeof status === "number" && [401, 402, 403, 429, 500, 502, 503, 504].includes(status)) return true;
+  const code = (error as { code?: unknown }).code;
+  return code === "insufficient_quota" || isRateLimitError(error);
+}
+
+/**
  * Runs `work` with a hard ceiling, and ABORTS the underlying request when the
  * ceiling is hit.
  *

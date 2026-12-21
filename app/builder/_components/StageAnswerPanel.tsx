@@ -13,6 +13,7 @@ import { ifRightDeadline, stepCountedFrom } from "../../../src/lib/case-system/c
 import { togetherHref } from "../../../src/lib/case-system/flow/pageAddress";
 import IfRightDeadlineLine from "../../_components/IfRightDeadline";
 import CountedFromLine from "../../_components/CountedFrom";
+import ReadingProgress from "../../_components/ReadingProgress";
 import type { CountedFrom } from "../../../src/lib/case-system/caseFile/countedFrom";
 import { withTogetherLink } from "../../_components/TogetherLink";
 import { caseFileTimes, outrightStoryDay, slotText, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
@@ -197,7 +198,7 @@ import { ADD_EXACT_DATE, ADD_IT_LATER, DONT_KNOW_EXACT_DAY, HELD_ROUGH_DATE, HEL
 import { DATE_QUESTION_FACT, FACT_LABEL, factLabel } from "@/src/lib/case-system/copy/factLabels";
 import { useOfferChoices } from "@/app/_components/offerChoiceSave";
 import { exactDayKey } from "@/src/lib/case-system/caseFile/offerChoice";
-import { CHOOSE_ANOTHER_STEP, DATE_WAITS_FOR_CONFIRM, NOT_KNOWN_YET, READING_PROGRESS } from "@/src/lib/case-system/copy/flowCopy";
+import { CHOOSE_ANOTHER_STEP, DATE_WAITS_FOR_CONFIRM, NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
 import { storyNotesBelowHeldLines, storyNoteWithoutQuote } from "@/src/lib/case-system/flow/storyNotes";
 import { withoutOtherSidesStep } from "@/src/lib/content-library/sideOwnSentences";
 
@@ -1928,7 +1929,7 @@ export default function StageAnswerPanel({
       <h3 className="text-lg font-bold text-[#10231f]">What happens next at your exact step</h3>
       {readingStory && !stageId && !choosingStep ? (
         // The story is being read to place the case (cause A): said, never "Not known yet" first.
-        <p className="mt-4 text-sm text-[#4d675f]" data-testid="stage-reading-story" role="status">{READING_PROGRESS.reading}</p>
+        <ReadingProgress testId="stage-reading-story" className="mt-4 text-sm text-[#4d675f]" />
       ) : (stepNotSure || stepUnsureHere) && !stageId && !choosingStep ? (
         // Said "not sure" where the case is: the quiet line, never the question again (founder, 1 Nov).
         <p className="mt-4 text-sm text-[#4d675f]" data-testid="stage-not-answered-yet" data-fact="stage">

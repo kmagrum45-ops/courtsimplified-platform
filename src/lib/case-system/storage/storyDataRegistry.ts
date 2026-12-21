@@ -56,6 +56,7 @@ export const MASTER_RESULT_KEYS: Record<string, StoryDataEntry> = {
   updatedSubsystems: { storyData: "analysis-gate", note: "Which parts the last analysis updated." },
   familyStatus: { storyData: "analysis-gate", note: "Family triage saved with the analysis." },
   casePicture: { storyData: "analysis-gate", note: "The case reader's reading; cleared when the guidance input changes." },
+  intakeReading: { storyData: "analysis-gate", note: "Page 1's finished reading, kept by page 1's reading route under the reading id the page made when it was pressed (site owner, 21 Dec 2026), and handed over only for that id; a hand-over no screen reads: the page takes it into home.understood with the story it read, and its next save drops it." },
   position: { storyData: "analysis-gate", note: "The person's stage, step, dates and service; dates and service recorded for an earlier story are dropped on re-analysis (positionForStory)." },
   drafts: { storyData: "analysis-gate", note: "Drafts the person edits. Kept across a re-analysis (stale-story audit item 5, held for later)." },
   formApplicability: { storyData: "analysis-gate", note: "Forms page answers. Kept across a re-analysis (audit item 5, held for later)." },

@@ -88,6 +88,19 @@ export function masterFromPaths(row: Record<string, unknown>, masterKeys: readon
  * analysis, the intake, the reading and their copies) on every request. Left
  * out, the whole record is read as before.
  */
+/**
+ * A database client acting as the signed-in person (their own token, so row security applies), or null without one. For a
+ * route that writes one key of the person's own case through updateCaseRecord.ts updateMasterResult.
+ */
+export function authenticatedCaseClient(request: Request) {
+  const accessToken = readBearerToken(request);
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publicKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  return accessToken && supabaseUrl && publicKey
+    ? createClient(supabaseUrl, publicKey, { global: { headers: { Authorization: `Bearer ${accessToken}` } }, auth: { persistSession: false, autoRefreshToken: false } })
+    : null;
+}
+
 export async function getAuthenticatedOwnedCase(
   request: Request,
   user: User,

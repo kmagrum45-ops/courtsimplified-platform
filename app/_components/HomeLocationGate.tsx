@@ -46,7 +46,11 @@ import FirstUseAcknowledgement from "./FirstUseAcknowledgement";
 import { CaseQuestions } from "../builder/_flow/CaseQuestions";
 import { situationWithHeld } from "../../src/lib/case-system/caseFile/situationHeld";
 import { nextSituationQuestion } from "../../src/lib/case-system/situation/situation";
-import { PAGE_HEADINGS, READING_FALLBACK, READING_PROGRESS } from "../../src/lib/case-system/copy/flowCopy";
+import { PAGE_HEADINGS, READING_PROGRESS, READING_STOPPED, READING_TRY_AGAIN } from "../../src/lib/case-system/copy/flowCopy";
+// The longest the person waits for the reading (site owner, 20 Dec 2026: 150 s, then "taking longer than usual" on to 240 s,
+// then the message with "Try again"): usualWait.ts, the one home of the page's waits; ReadingProgress.tsx says the 150 s line.
+import { READING_LAST_WAIT_MS } from "./usualWait";
+import ReadingProgress from "./ReadingProgress";
 import { ensureSafetyChecked } from "../../src/lib/case-system/intake/clientSafetyCheck";
 import SafetyHalt from "./SafetyHalt";
 import SafetyCheckUnavailable from "../builder/_components/SafetyCheckUnavailable";
@@ -55,8 +59,6 @@ import { loadNoticeStatus, noticeOutstandingNow, useNoticeOutstanding } from "./
 import { notSwitchedOff } from "../../src/lib/case-system/policy/switches";
 import { questionAnchor } from "@/src/lib/case-system/flow/pageAddress";
 
-/** The longest the person waits for the AI reading before the questions open from the story (item 2; usually 40 to 50 s, READING_PROGRESS; the note's "up to a minute and a half" is this limit). */
-const READING_LIMIT_MS = 90_000;
 
 const pathLabels: Record<BuilderDraftCourtPath, string> = {
   family: "Family",
@@ -133,6 +135,36 @@ function asCourtPath(value: unknown): BuilderDraftCourtPath | null {
     : null;
 }
 
+/** What /api/case/understand answers, by POST or by GET (the kept reading, or `pending`). */
+type ReadingReply = Partial<UnderstandResponse> & { ok?: boolean; skipped?: string; cause?: string; halted?: boolean; pending?: boolean };
+
+/** How often page 1 asks for a reading whose request dropped. */
+const KEPT_READING_EVERY_MS = 5_000;
+
+/** The reading the route kept under this id, asked once: the reply, or `pending: true` while it is still going. */
+async function keptReadingOnce(caseId: string, readingId: string, token: string | undefined, signal?: AbortSignal): Promise<ReadingReply> {
+  const response = await fetch(`/api/case/understand?caseId=${encodeURIComponent(caseId)}&readingId=${encodeURIComponent(readingId)}`, {
+    signal, headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!response.ok) return { pending: true };
+  return (await response.json().catch(() => ({ pending: true }))) as ReadingReply;
+}
+
+/**
+ * Asks for the kept reading every few seconds until it is there (site owner, 21 Dec 2026: "the page checks for the result and
+ * fills itself in when it arrives"). Ends when the signal does: page 1's wait (usualWait.ts READING_LAST_WAIT_MS).
+ */
+async function keptReadingWhenReady(caseId: string, readingId: string, token: string | undefined, signal: AbortSignal): Promise<ReadingReply> {
+  for (;;) {
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(resolve, KEPT_READING_EVERY_MS);
+      signal.addEventListener("abort", () => { clearTimeout(timer); reject(new Error("page 1's wait ended")); }, { once: true });
+    });
+    const reply = await keptReadingOnce(caseId, readingId, token, signal).catch((error) => { if (signal.aborted) throw error; return { pending: true } as ReadingReply; });
+    if (!reply.pending) return reply;
+  }
+}
+
 export default function HomeLocationGate() {
   return <IntakeRecoveryBoundary><HomeLocationGateContent /></IntakeRecoveryBoundary>;
 }
@@ -186,7 +218,6 @@ function HomeLocationGateContent() {
   const [hydrated, setHydrated] = useState(false);
   const [checking, setChecking] = useState(false);
   // Which part of reading the story is running, for the progress line under the button (two pages; finding 8).
-  const [readingPhase, setReadingPhase] = useState<"reading" | "saving">("reading");
   // Which "go to the intake" button was pressed: it says so while the story is saved and the page moves on,
   // and none is pressed twice (fresh review, 28 Oct: they were not held at all).
   const [opening, setOpening] = useState<string | null>(null);
@@ -199,16 +230,15 @@ function HomeLocationGateContent() {
   const requestRef = useRef(new IntakeRequest());
   // A reading replaced by the person's own "Update with my answers" (its error is not shown).
   const supersededRef = useRef(false);
-  // THE READING FAILS OR IS SLOW (site owner, 2 Dec 2026, item 2): "the person never sees an error, a blank page or a lost
-  // story: the story is saved first, the rules reader asks the questions, and page 1 says plainly that the reading is taking
-  // longer". A reading that errors or runs past READING_LIMIT_MS sets this; the questions then open from the story.
-  const readingFailedRef = useRef(false);
+  // THE READING DID NOT COME BACK (site owner, 21 Dec 2026, replacing the questions-from-the-story fallback of 2 Dec, which
+  // showed an empty form after "taking longer than expected" while the reading was still finishing on the server): the
+  // story is saved, page 1 says so with "Try again", and never shows the questions without the reading. "service": the AI
+  // service could not answer (credit, key, an outage); "unfinished": an error, or page 1's wait (240 s) ended first.
   // Read and written through the one writer (caseWrite.ts writeAnswer), as continuedWith is (test:one-writer).
-  const storedFallback = recovery?.read("home", "readingFallback");
-  const readingFallback: "" | "slow" | "failed" = storedFallback === "slow" || storedFallback === "failed" ? storedFallback : "";
+  const storedStop = recovery?.read("home", "readingStopped");
+  const readingStopped: "" | "unfinished" | "service" = storedStop === "unfinished" || storedStop === "service" ? storedStop : "";
   // A failure to keep the line never stops the page (2 Dec 2026: an unmapped field threw here and left page 1 on "Reading your story...").
-  const setReadingFallback = (why: "" | "slow" | "failed") => { try { if (recovery) writeAnswer(recovery, "home", "readingFallback", why); } catch { /* the questions still open */ } };
-  const readingStartedRef = useRef(0);
+  const setReadingStopped = (why: "" | "unfinished" | "service") => { try { if (recovery) writeAnswer(recovery, "home", "readingStopped", why); } catch { /* the message still shows */ } };
   const [storedSuggestion, setSuggestion] = useIntakeState<CourtPathSuggestion | null>("home", "suggestion", null);
   const [storedUnderstood, setUnderstood] = useIntakeState<UnderstandResponse | null>("home", "understood", null);
   /*
@@ -392,7 +422,10 @@ function HomeLocationGateContent() {
     if (!CASE_UNDERSTANDING_ON || !path) return false;
     const inputError = understandingInputError(facts.trim(), city.trim(), answers);
     if (inputError) { setRequestError(inputError); return true; }
-    readingStartedRef.current = Date.now();
+    // This reading's id: the route keeps its result under it, so a request that drops is answered by asking for it (21 Dec 2026).
+    let readingId = "";
+    let readingCase = "";
+    let readingToken: string | undefined;
     try {
       return await requestRef.current.run(async (signal) => {
         await beforeIntakeAI(signal);
@@ -405,17 +438,33 @@ function HomeLocationGateContent() {
       // (beforeIntakeAI saves first). With no saved case there is nothing for it to read: the questions open from the story.
       const caseId = recovery?.getCaseId() ?? null;
       if (!caseId) {
-        if (twoPages) { readingFailedRef.current = true; setReadingFallback("failed"); return true; }
+        if (twoPages) { setReadingStopped("unfinished"); return true; }
         return false;
       }
-      const response = await fetch("/api/case/understand", {
-        signal,
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}) },
-        // Built in one place (understandRequest.ts), so test:understand-request checks what is sent against the route's own check.
-        body: JSON.stringify(understandRequestBody({ caseId })),
-      });
-      const result = (await response.json().catch(() => ({}))) as Partial<UnderstandResponse> & { ok?: boolean; skipped?: string; halted?: boolean };
+      readingId = crypto.randomUUID();
+      readingCase = caseId;
+      readingToken = session?.access_token;
+      let response: { ok: boolean; status: number };
+      let result: ReadingReply;
+      try {
+        const posted = await fetch("/api/case/understand", {
+          signal,
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}) },
+          // Built in one place (understandRequest.ts), so test:understand-request checks what is sent against the route's own check.
+          body: JSON.stringify(understandRequestBody({ caseId, readingId })),
+        });
+        // A gateway's answer (502, 503, 504) is the connection, not the reading: the reading goes on on the server.
+        if (posted.status >= 502) throw new Error("the request dropped");
+        response = posted;
+        result = (await posted.json().catch(() => ({}))) as ReadingReply;
+      } catch (dropped) {
+        if (signal.aborted) throw dropped;
+        // The request dropped (the connection, a phone gone to sleep): the reading goes on on the server and is kept there, so
+        // the page asks for it until its wait ends and fills itself in when it comes (site owner, 21 Dec 2026).
+        result = await keptReadingWhenReady(caseId, readingId, session?.access_token, signal);
+        response = { ok: true, status: 200 };
+      }
       // The server's own check (it runs again here, decision 3, 8 Dec 2026) found danger, or the case is halted: the safety page.
       if (result.halted === true) { setSafetyHalt(IMMEDIATE_DANGER_MESSAGE); setSafetyNotice(""); return true; }
       await validateIntakeResponse(signal);
@@ -424,31 +473,43 @@ function HomeLocationGateContent() {
       // court-path check below runs instead. Only "off" did, so a guest's first click
       // showed "Your update did not finish" on a 200 (PR #463 re-test, 2026-10-18).
       // The reading could not run on the server ("unavailable": the model failed): two pages open the questions from the story (item 2).
-      if (response.ok && result.skipped === "unavailable" && twoPages) { readingFailedRef.current = true; setReadingFallback("failed"); return true; }
+      // Never the questions without the reading (21 Dec 2026): the message, and "Try again".
+      if (response.ok && result.skipped === "unavailable" && twoPages) { setReadingStopped(result.cause === "service" ? "service" : "unfinished"); return true; }
       if (response.ok && typeof result.skipped === "string") return false;
       // A limit reached is said as it is, with when to come back (limitWords.ts).
       const limited = limitMessageOf(response.status, result);
       if (limited) { setRequestError(`${limited} Your answers are still here.`); return true; }
       if (!response.ok || !result.understanding || !result.answer) throw new Error("Your update could not be processed. Your answers are still here; please try again.");
-      setReadingFallback("");
-      // A newer reading of the same story keeps the first one's acknowledgement (acknowledgement.ts keptAcknowledgement): the
-      // person is acknowledged once per story, never again after each answer or "Check again" (site owner, 9 Dec 2026).
-      const understanding = keptAcknowledgement(result.understanding, storedUnderstood && readFrom ? { understanding: storedUnderstood.understanding, story: readFrom } : null, facts.trim());
-      setUnderstood({ understanding, answer: result.answer });
-      lastReadingRef.current = { understanding, answer: result.answer };
-      setReadFrom(facts.trim());
-      setUnderstoodAnswers(answers);
-      draftAnswersRef.current = [];
+      takeReading(result.understanding, result.answer, answers);
       return true;
-      }, READING_LIMIT_MS) ?? true;
+      }, READING_LAST_WAIT_MS) ?? true;
     } catch {
       // The reading the person's own click replaced is not a failure to tell them about.
       if (supersededRef.current) { supersededRef.current = false; return true; }
-      // Two pages: never an error (item 2). The story is saved and the questions open from what the person wrote.
-      if (twoPages) { readingFailedRef.current = true; setReadingFallback(Date.now() - readingStartedRef.current >= READING_LIMIT_MS - 1_000 ? "slow" : "failed"); return true; }
+      if (twoPages) {
+        // Page 1's wait ended (or the request failed): one last look for the reading the server may just have finished.
+        const late = readingId ? await keptReadingOnce(readingCase, readingId, readingToken).catch(() => null) : null;
+        if (late?.understanding && late.answer) { takeReading(late.understanding, late.answer, answers); return true; }
+        // Never the questions without the reading (21 Dec 2026): the message, and "Try again".
+        setReadingStopped(late?.skipped === "unavailable" && late.cause === "service" ? "service" : "unfinished");
+        return true;
+      }
       setRequestError("Your update did not finish. Your answers are still here; please try again.");
       return true;
     }
+  }
+
+  /** The reading, taken onto page 1: its card shows. */
+  function takeReading(reading: UnderstandResponse["understanding"], answer: UnderstandResponse["answer"], answers: { question: string; answer: string }[]) {
+    setReadingStopped("");
+    // A newer reading of the same story keeps the first one's acknowledgement (acknowledgement.ts keptAcknowledgement): the
+    // person is acknowledged once per story, never again after each answer or "Check again" (site owner, 9 Dec 2026).
+    const understanding = keptAcknowledgement(reading, storedUnderstood && readFrom ? { understanding: storedUnderstood.understanding, story: readFrom } : null, facts.trim());
+    setUnderstood({ understanding, answer });
+    lastReadingRef.current = { understanding, answer };
+    setReadFrom(facts.trim());
+    setUnderstoodAnswers(answers);
+    draftAnswersRef.current = [];
   }
 
   async function updateWithAnswers(answers: { question: string; answer: string }[]) {
@@ -466,6 +527,13 @@ function HomeLocationGateContent() {
     setChecking(false);
   }
 
+  // "Try again" on the message when the reading did not come back (site owner, 20 and 21 Dec 2026): the story stays (it is
+  // saved) and the reading runs again on it; when it comes back, its card shows, as on the first press.
+  function tryReadingAgain() {
+    setReadingStopped("");
+    void continueToIntake();
+  }
+
   async function continueToIntake() {
     // The halt offers no way on, from any control (owner's note 8 Dec 2026, item 2; the everywhere review of #706).
     if (safetyHalt) return;
@@ -473,7 +541,7 @@ function HomeLocationGateContent() {
     if (await noticeFirst()) return;
 
     setChecking(true);
-    setReadingPhase("reading");
+    setReadingStopped("");
     setRequestError("");
     setSuggestion(null);
 
@@ -499,11 +567,7 @@ function HomeLocationGateContent() {
     const drafts = draftAnswersRef.current;
     const answers = [...understoodAnswers.filter((old) => !drafts.some((item) => item.question === old.question)), ...drafts];
     lastReadingRef.current = null;
-    readingFailedRef.current = false;
     if (await understandStory(answers)) {
-      // Small Claims pages (no click on a reading's button): the reading's other party is NEVER written as an answer here. It stays a
-      // suggestion the Parties step offers once, with its source, for the person to confirm (R4; the reviewer's finding on #691, row 42).
-      if (twoPages && readingFailedRef.current) { setReadingPhase("saving"); await goToIntake(path, answers, false); setChecking(false); return; }
       // Page 1 (two pages): every reading shows its card, "Here is what we understood", and stays until the person moves on
       // with its Continue (round of 15 Dec 2026, E8: a reading that agreed with Small Claims opened the questions at once, so
       // the card flashed for about a second). The card's Continue opens the questions by the same path (openIntake).
@@ -903,10 +967,16 @@ function HomeLocationGateContent() {
               the way on (the notice, once accepted, carries on by itself), so this one is not drawn beside it. Nor while
               Small Claims page 1 shows the reading of the story in the box, whose "Continue with Small Claims" is the way on
               (round of 18 Dec 2026, E1: T1 saw it and "Continue" together); editing the story brings this one back. */}
-          {noticeShown || (questionsOpen && continuedWith === facts.trim()) || (twoPages && understood && !questionsOpen) ? null : <button type="button" data-testid="read-story" onClick={continueToIntake} disabled={!isOntarioReady || checking} className="mt-6 rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">{checking ? (twoPages ? READING_PROGRESS.button : "Reading your story and checking the law (this can take a minute or two)…") : twoPages ? (questionsOpen ? "Read my story again" : "Continue") : understood ? "Check again" : `Continue to ${pathLabels[path]} intake`}</button>}
-          {checking && twoPages ? <p data-testid="read-progress" data-phase={readingPhase} role="status" aria-live="polite" className="mt-2 text-sm text-[#24463d]">{READING_PROGRESS[readingPhase]}</p> : null}
+          {noticeShown || (questionsOpen && continuedWith === facts.trim()) || (twoPages && understood && !questionsOpen) || (twoPages && readingStopped && !checking) ? null : <button type="button" data-testid="read-story" onClick={continueToIntake} disabled={!isOntarioReady || checking} className="mt-6 rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">{checking ? (twoPages ? READING_PROGRESS.button : "Reading your story and checking the law (this can take a minute or two)…") : twoPages ? (questionsOpen ? "Read my story again" : "Continue") : understood ? "Check again" : `Continue to ${pathLabels[path]} intake`}</button>}
+          {checking && twoPages ? <ReadingProgress testId="read-progress" /> : null}
+          {/* The reading did not come back (21 Dec 2026): said, with "Try again" (the story is saved); never the questions without it. */}
+          {twoPages && readingStopped && !checking ? (
+            <div data-testid="reading-stopped" data-why={readingStopped} role="status" className="mt-4 rounded-xl border border-[#d9e6df] bg-[#f4f9f6] p-3 text-sm text-[#24463d]">
+              <p>{READING_STOPPED[readingStopped]}</p>
+              <button type="button" data-testid="reading-try-again" onClick={tryReadingAgain} disabled={!isOntarioReady} className="mt-2 rounded-xl border border-[#2f7d67] px-4 py-2 text-sm font-semibold text-[#2f7d67] disabled:cursor-not-allowed disabled:opacity-60">{READING_TRY_AGAIN}</button>
+            </div>
+          ) : null}
           {/* A button that cannot be pressed says why (item 12: a blank city gave no message). */}
-          {questionsOpen && readingFallback ? <p data-testid="reading-fallback" data-why={readingFallback} role="status" className="mt-4 rounded-xl border border-[#d9e6df] bg-[#f4f9f6] p-3 text-sm text-[#24463d]">{READING_FALLBACK[readingFallback]}</p> : null}
           {questionsOpen ? <CaseQuestions /> : null}
           </>)}
           {province === "Ontario" && !checking && !isOntarioReady ? <p data-testid="location-missing" role="status" className="mt-2 text-sm text-[#8a4b12]">{[situationOpen ? "Answer where you are with this" : "", !city.trim() ? "Add your city or municipality" : "", !facts.trim() ? "tell us what happened" : ""].filter(Boolean).join(" and ").replace(/^./, (c) => c.toUpperCase())} to continue.</p> : null}
