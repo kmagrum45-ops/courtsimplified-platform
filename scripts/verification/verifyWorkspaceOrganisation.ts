@@ -31,6 +31,12 @@
  *      save route uses it and writes only the signed-in owner's case; the screen has an
  *      Add control and keeps no copy of the form's words.
  *
+ *   6. A book that is silent, or whose cover is wrong for its court (site owner, BIG TEST 1, Part 2, item 3): every page
+ *      numbered "Page N of M", a tab page before each exhibit and its pages stamped (read back from the PDF above); each
+ *      court's heading and party words (Family "Applicant"/"Respondent", Civil without "Small Claims Court"); the title by
+ *      the person's side; the site says "Building your exhibit book…" then "Your exhibit book is ready (N pages)" with Open
+ *      and Download, and its index shows the PDF's own page numbers; "Untitled case" is printed nowhere.
+ *
  * COSTS NOTHING in money. Builds and re-reads a few small PDFs, so it takes a couple
  * of seconds.
  *
@@ -59,9 +65,10 @@ import {
   parseNewCommunication,
   type CommunicationRow,
 } from "../../src/lib/case-workspace/communicationLog";
-import { readFileSync as readSource } from "node:fs";
+import { readFileSync as readSource, readdirSync } from "node:fs";
 import path from "node:path";
-import { buildExhibitBook } from "../../src/lib/case-workspace/exhibitBook";
+import { buildExhibitBook, exhibitBookHeading, exhibitBookTitle } from "../../src/lib/case-workspace/exhibitBook";
+import { EXHIBIT_BOOK_WORDS, exhibitBookPagesHeader, exhibitBookPagesOf } from "../../src/lib/case-workspace/exhibitBookWords";
 import { formatForPerson } from "../../src/lib/case-system/dates";
 import type { ComputedDeadline } from "../../src/lib/content-library/computedDeadline";
 
@@ -662,11 +669,13 @@ async function main() {
 
     const book = await buildExhibitBook(
       {
-        title: "Okonkwo v. Tremblay",
+        courtPath: "small-claims",
+        courtOffice: "Ottawa",
         courtFileNumber: "SC-26-00004471-0000",
-        courtName: "Superior Court of Justice (Small Claims Court)",
         plaintiff: "Jonathan Okonkwo",
         defendant: "Marie Tremblay",
+        side: "bringing",
+        yourName: "Jonathan Okonkwo",
       },
       [
         {
@@ -738,41 +747,56 @@ async function main() {
     await loading.destroy();
 
     const expectedMarker: Record<string, string> = { "1": "ALPHA", "2": "BRAVO", "3": "CHARLIE" };
+    const expectedPages: Record<string, number> = { "1": 3, "2": 1, "3": 2 };
 
+    /*
+     * Site owner, BIG TEST 1, Part 2, item 3: "Before each document, a tab page reading "EXHIBIT <n>" with the exhibit's name
+     * and date; and "Exhibit <n>" stamped in the top right corner of every page of that document." The index gives the tab
+     * page (where the exhibit starts); the document's own first page follows it. A file that cannot be placed keeps its tab,
+     * for the printed copy, and says it is supplied separately.
+     */
     for (const entry of book.index) {
       const marker = expectedMarker[entry.label];
 
+      if (entry.page === null) {
+        problems.push(`exhibit ${entry.label} has no page number: every exhibit has its tab page`);
+        continue;
+      }
+      const tab = pageText[entry.page - 1] ?? "";
+      if (!tab.includes(`EXHIBIT ${entry.label}`) || !tab.includes(entry.description)) {
+        problems.push(`THE INDEX IS WRONG: it says exhibit ${entry.label} starts on page ${entry.page}, and that page is not its tab page: ${JSON.stringify(tab.slice(0, 60))}`);
+      }
+
       if (!marker) {
-        // Exhibit 4, the .docx: indexed, no page, and told to the reader.
-        if (entry.page !== null) {
-          problems.push(`exhibit ${entry.label} cannot be merged but was given page ${entry.page}`);
-        }
+        // Exhibit 4, the .docx: its tab page, and told to the reader.
         if (entry.suppliedSeparately === null) {
           problems.push(`exhibit ${entry.label} was silently left out with no explanation`);
         }
         continue;
       }
 
-      if (entry.page === null) {
-        problems.push(`exhibit ${entry.label} is in the book but has no page number`);
-        continue;
+      const first = pageText[entry.page] ?? "";
+      if (!first.includes(`${marker} page 1`)) {
+        problems.push(`exhibit ${entry.label}'s tab page (${entry.page}) is not followed by its first page: ${JSON.stringify(first.slice(0, 40))}`);
       }
-
-      const text = pageText[entry.page - 1] ?? "";
-      if (!text.includes(marker)) {
-        problems.push(
-          `THE INDEX IS WRONG: it says exhibit ${entry.label} is on page ${entry.page}, ` +
-            `and page ${entry.page} actually contains ${JSON.stringify(text.slice(0, 40))}. ` +
-            `Every reference to this exhibit would send a reader to the wrong document.`,
-        );
-      }
-      if (!/page 1\b/.test(text)) {
-        problems.push(
-          `the index points at page ${entry.page} for exhibit ${entry.label}, but that is ` +
-            `not the exhibit's FIRST page`,
-        );
+      for (let n = 0; n < expectedPages[entry.label]; n += 1) {
+        const text = pageText[entry.page + n] ?? "";
+        if (!text.includes(`${marker} page ${n + 1}`) || !text.includes(`Exhibit ${entry.label}`)) {
+          problems.push(`page ${entry.page + n + 1} (exhibit ${entry.label}, its page ${n + 1}) does not carry the stamp "Exhibit ${entry.label}"`);
+        }
       }
     }
+
+    // "Number every page in the footer ("Page N of M"), cover included."
+    if (book.pageCount !== pageText.length) problems.push(`the book reports ${book.pageCount} pages; the PDF has ${pageText.length}`);
+    pageText.forEach((text, n) => {
+      if (!text.includes(`Page ${n + 1} of ${pageText.length}`)) problems.push(`page ${n + 1} does not print "Page ${n + 1} of ${pageText.length}"`);
+    });
+    // The cover: court, office, file number, parties by side, whose book, never "Untitled case".
+    for (const expected of ["ONTARIO", "Superior Court of Justice", "Small Claims Court", "Ottawa", "Claim No.: SC-26-00004471-0000", "BETWEEN: Jonathan Okonkwo", "Plaintiff(s)", "- and -", "Marie Tremblay", "Defendant(s)", "EXHIBIT BOOK OF THE PLAINTIFF, Jonathan Okonkwo", "Prepared September 27, 2026"]) {
+      if (!pageText[0].includes(expected)) problems.push(`the cover does not print ${JSON.stringify(expected)}`);
+    }
+    if (pageText.some((text) => /Untitled case/i.test(text))) problems.push(`the book prints "Untitled case"`);
 
     if (book.index.length !== 4) {
       problems.push(`expected 4 index entries, got ${book.index.length}`);
@@ -789,13 +813,64 @@ async function main() {
 
     if (problems.length === 0) {
       pass(
-        `the exhibit book's index points at the right first page for all 3 merged ` +
-          `exhibits, verified by reading the finished ${book.pageCount}-page PDF back, ` +
-          `and the unmergeable one is indexed with an explanation`,
+        `the exhibit book's index points at each exhibit's tab page, followed by its first page, ` +
+          `every exhibit page stamped and every page numbered "Page N of M", verified by reading the finished ` +
+          `${book.pageCount}-page PDF back; the cover carries court, office, file number, parties and whose book; ` +
+          `the unmergeable one keeps its tab with an explanation`,
       );
     } else {
       fail("the exhibit book's index does not match its pages", problems.join("\n"));
     }
+  }
+
+  // ---- 6. each court's cover, the site's words, and the page numbers it shows ----
+  {
+    const problems: string[] = [];
+    const sc = exhibitBookHeading("small-claims");
+    const civil = exhibitBookHeading("civil");
+    const family = exhibitBookHeading("family");
+    if (sc.lines.join(" / ") !== "ONTARIO / Superior Court of Justice / Small Claims Court" || sc.fileNumber !== "Claim No.") problems.push(`Small Claims heading: ${sc.lines.join(" / ")}, ${sc.fileNumber}`);
+    if (civil.lines.join(" / ") !== "ONTARIO / Superior Court of Justice" || civil.lines.includes("Small Claims Court")) problems.push(`Civil heading: ${civil.lines.join(" / ")}`);
+    if (family.lines.some((line) => /Superior Court|Small Claims/.test(line))) problems.push(`Family heading names a court the case does not hold: ${family.lines.join(" / ")}`);
+    const familyWords = { starts: "Applicant", responds: "Respondent" };
+    if (exhibitBookTitle({ courtPath: "family", side: "responding", yourName: "Dana Roy" }) !== "EXHIBIT BOOK OF THE RESPONDENT, Dana Roy") problems.push("the Family respondent's title");
+    if (exhibitBookTitle({ courtPath: "small-claims", side: "bringing", yourName: "Jonathan Okonkwo" }) !== "EXHIBIT BOOK OF THE PLAINTIFF, Jonathan Okonkwo") problems.push("the plaintiff's title");
+    if (exhibitBookTitle({ courtPath: "small-claims", side: null, yourName: "X" }) !== "EXHIBIT BOOK") problems.push("a title guessing the side");
+
+    // A Family book, built and read back: its cover's own words.
+    const familyBook = await buildExhibitBook(
+      { courtPath: "family", courtOffice: null, courtFileNumber: null, plaintiff: "Alex Roy", defendant: "Dana Roy", sideWords: familyWords, side: "responding", yourName: "Dana Roy" },
+      [{ id: "f1", exhibitNumber: 1, exhibitSuffix: null, userLabel: "Bank statement", originalName: "b.docx", userType: null, userDate: "2026-02-01", mime: "application/msword", bytes: new Uint8Array([1]) }],
+      { preparedOn: "2026-12-21" },
+    );
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const loading = pdfjs.getDocument({ data: familyBook.bytes, disableFontFace: true, useSystemFonts: false, verbosity: pdfjs.VerbosityLevel.ERRORS });
+    const read = await loading.promise;
+    const cover = (await (await read.getPage(1)).getTextContent()).items.map((item) => ("str" in item ? item.str : "")).join(" ");
+    await loading.destroy();
+    for (const expected of ["ONTARIO", "Court File No.: ________", "BETWEEN: Alex Roy", "Applicant(s)", "Dana Roy", "Respondent(s)", "EXHIBIT BOOK OF THE RESPONDENT, Dana Roy", "Prepared December 21, 2026", `Page 1 of ${familyBook.pageCount}`]) {
+      if (!cover.includes(expected)) problems.push(`the Family cover does not print ${JSON.stringify(expected)}`);
+    }
+    if (/Plaintiff|Defendant|Small Claims/.test(cover)) problems.push("the Family cover prints another court's words");
+
+    // The page numbers the site shows after building are the PDF's own (the route's header, read back by the screen).
+    const pages = exhibitBookPagesOf(exhibitBookPagesHeader([{ label: "1", page: 3 }, { label: "4A", page: 12 }, { label: "5", page: null }]));
+    if (pages.get("1") !== 3 || pages.get("4A") !== 12 || pages.has("5")) problems.push(`the page-number header does not round trip: ${JSON.stringify([...pages])}`);
+
+    const root = path.resolve(__dirname, "../..");
+    const screen = readSource(path.join(root, "app/cases/_components/CaseWorkspace.tsx"), "utf8");
+    const route = readSource(path.join(root, "app/api/workspace/exhibit-book/route.ts"), "utf8");
+    if (!/EXHIBIT_BOOK_WORDS\.building/.test(screen) || !/EXHIBIT_BOOK_WORDS\.ready\(built\.pages\)/.test(screen) || !/EXHIBIT_BOOK_WORDS\.open/.test(screen) || !/EXHIBIT_BOOK_WORDS\.download/.test(screen)) problems.push("the screen does not say building, then ready with Open and Download");
+    if (!/fetched\.message \?\? EXHIBIT_BOOK_WORDS\.failed/.test(screen)) problems.push("a failed build is not said in words");
+    if (!/built\?\.pageOf\.get\(entry\.label\) \?\? entry\.page/.test(screen)) problems.push("the site's index does not show the built PDF's page numbers");
+    if (!/\[EXHIBIT_BOOK_PAGES_HEADER\]: String\(book\.pageCount\)/.test(route) || !/\[EXHIBIT_BOOK_INDEX_HEADER\]: exhibitBookPagesHeader\(book\.index\)/.test(route)) problems.push("the route does not send the page count and the index's pages");
+    for (const word of [EXHIBIT_BOOK_WORDS.building, EXHIBIT_BOOK_WORDS.failed, "Your exhibit book is ready"]) if (screen.includes(word)) problems.push(`the screen keeps its own copy of "${word}"`);
+    const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? (entry.name === "node_modules" ? [] : walk(path.join(dir, entry.name))) : /\.(ts|tsx)$/.test(entry.name) ? [path.join(dir, entry.name)] : []));
+    const untitled = [...walk(path.join(root, "app")), ...walk(path.join(root, "src"))].filter((file) => /["'`]Untitled case/.test(readSource(file, "utf8")));
+    if (untitled.length) problems.push(`"Untitled case" is still written in: ${untitled.map((file) => path.relative(root, file)).join(", ")}`);
+
+    if (problems.length === 0) pass("each court's cover (Small Claims, Civil, Family) prints its own heading and party words and the title by side; the site says building, then ready with its page count, Open and Download, and shows the PDF's page numbers; no \"Untitled case\"");
+    else fail("the exhibit book's cover or the site's words about it", problems.join("\n"));
   }
 }
 

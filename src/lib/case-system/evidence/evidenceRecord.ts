@@ -92,7 +92,33 @@ function describedAs(notes: unknown): string {
  */
 export function documentNameOf(doc: { label?: string | null; notes?: string | null; type?: string | null }): string {
   const typeLabel = doc.type ? documentTypeById(doc.type)?.label ?? null : null;
-  return text(doc.label) || describedAs(doc.notes) || typeLabel || "A document (what it is not given yet)";
+  return text(doc.label) || describedAs(doc.notes) || typeLabel || NEEDS_A_NAME;
+}
+
+/**
+ * A document with no confirmed name or type (site owner, BIG TEST 1, Part 2, item 2: "If a document has no confirmed name or
+ * type, the index shows "Needs a name" and "Check my case file" lists it"). The one wording, everywhere a name is shown.
+ */
+export const NEEDS_A_NAME = "Needs a name";
+
+/**
+ * EVERY DOCUMENT'S NAME, UNIQUE (site owner, BIG TEST 1, Part 2, item 2: "Two exhibits never show the same name; if they
+ * would, add the date"): each document's one name (documentNameOf), and where two of the case's documents would share a
+ * name, each of them with its date ("Photo (June 15, 2026)"). "Needs a name" is never made unique: it is a gap, not a name.
+ * Computed over every document of the case, and the added date always in the court's words, so a name reads the same on
+ * every screen and in every printed page. Keyed by document id.
+ */
+export function documentNamesOf(documents: readonly EvidenceDocumentIn[]): Map<string, string> {
+  const base = new Map(documents.map((doc) => [doc.id, documentNameOf(doc)]));
+  const count = new Map<string, number>();
+  for (const name of base.values()) count.set(name.toLowerCase(), (count.get(name.toLowerCase()) ?? 0) + 1);
+  return new Map(documents.map((doc) => {
+    const name = base.get(doc.id)!;
+    if (name === NEEDS_A_NAME || (count.get(name.toLowerCase()) ?? 0) < 2) return [doc.id, name];
+    const precision = (doc.datePrecision === "month" || doc.datePrecision === "year" ? doc.datePrecision : "day") as DatePrecision;
+    const day = documentDateWords(doc.date ?? null, precision, doc.dateRangeEnd ?? null, formatForCourt);
+    return [doc.id, day ? `${name} (${day})` : name];
+  }));
 }
 
 /** A document's name with its exhibit number, as every list writes it ("Exhibit 3: Emails with Grace"). */
@@ -116,13 +142,14 @@ export function evidenceRecordOf(file: CaseFile | null | undefined, documents: r
   const docs = documents ?? [];
   const existing = new Set(docs.map((doc) => doc.id));
   const items = file ? itemsOf(file, existing) : [];
+  const names = documentNamesOf(docs);
   const shaped = docs.map((doc): EvidenceDocument => {
     const typeLabel = doc.type ? documentTypeById(doc.type)?.label ?? null : null;
     const precision = (doc.datePrecision === "month" || doc.datePrecision === "year" ? doc.datePrecision : "day") as DatePrecision;
     const amount = doc.amount === null || doc.amount === undefined || doc.amount === "" ? null : Number(doc.amount);
     return {
       id: doc.id,
-      label: documentNameOf(doc),
+      label: names.get(doc.id) ?? documentNameOf(doc),
       typeLabel,
       dateWords: documentDateWords(doc.date ?? null, precision, doc.dateRangeEnd ?? null, format),
       date: doc.date ?? null,

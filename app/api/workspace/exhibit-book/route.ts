@@ -1,6 +1,7 @@
 import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
 import { sideWordsOf } from "@/src/lib/case-system/parties/parties";
-import { documentNameOf } from "@/src/lib/case-system/evidence/evidenceRecord";
+import { documentNamesOf, evidenceDocumentOfRow } from "@/src/lib/case-system/evidence/evidenceRecord";
+import { courtCityOf } from "@/src/lib/case-system/caseFile/courtCity";
 import { otherPartyOf } from "@/src/lib/case-system/caseFile/otherParty";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { claimNumberOf } from "@/src/lib/case-system/caseFile/claimNumber";
@@ -53,6 +54,10 @@ import {
 } from "@/src/lib/case-workspace/exhibitNumbering";
 import {
   buildExhibitBook,
+  EXHIBIT_BOOK_INDEX_HEADER,
+  EXHIBIT_BOOK_PAGES_HEADER,
+  exhibitBookPagesHeader,
+  type ExhibitBookCase,
   type ExhibitBookDocument,
 } from "@/src/lib/case-workspace/exhibitBook";
 import type { DatePrecision } from "@/src/lib/case-system/dates";
@@ -133,8 +138,7 @@ async function getGuidance(req: NextRequest) {
       .select(COLUMNS)
       .eq("user_id", user.id)
       .eq("case_id", caseId)
-      .is("deleted_at", null)
-      .not("exhibit_number", "is", null);
+      .is("deleted_at", null);
 
     if (error) {
       console.error("exhibit book read error:", safeError(error));
@@ -143,7 +147,14 @@ async function getGuidance(req: NextRequest) {
 
     // A court decision from CanLII is kept with the case for the person's own
     // research; it is not their evidence and never goes in the book (2026-10-07).
-    const rows = ((data ?? []) as unknown as Row[]).filter((row) => row.user_type !== COURT_DECISION_TYPE);
+    const evidence = ((data ?? []) as unknown as Row[]).filter((row) => row.user_type !== COURT_DECISION_TYPE);
+    /*
+     * Every document's one name among ALL the case's documents (evidenceRecord.ts documentNamesOf; site owner, BIG TEST 1,
+     * Part 2, item 2: "Two exhibits never show the same name; if they would, add the date"), so the book's names are the
+     * names every other screen shows. Only the numbered ones go in the book.
+     */
+    const names = documentNamesOf(evidence.map(evidenceDocumentOfRow));
+    const rows = evidence.filter((row) => row.exhibit_number !== null);
 
     if (rows.length === 0) {
       return refuse(
@@ -153,7 +164,6 @@ async function getGuidance(req: NextRequest) {
       );
     }
 
-    const master = (ownedCase.master_result ?? {}) as { persistedRecord?: { title?: string } };
     /*
      * Names and file number from the one case record (2026-10-12). They used to
      * come from `caseContext`, which nothing writes, so the cover was always
@@ -167,18 +177,21 @@ async function getGuidance(req: NextRequest) {
     const held = caseFileOfMaster(ownedCase.master_result, ownedCase.court_path);
     const them = otherPartyOf(held, record.otherParty).words || null;
 
-    const caseDetails = {
-      title: master.persistedRecord?.title ?? "Untitled case",
+    /*
+     * The cover (site owner, BIG TEST 1, Part 2, item 3): the court's heading from its court (exhibitBookHeading), the court
+     * office the case holds (courtCity.ts; none is guessed), the file number once held, the parties by side, and whose book
+     * it is. No case title is printed, so a placeholder title can never reach the book.
+     */
+    const caseDetails: ExhibitBookCase = {
+      courtPath: ownedCase.court_path ?? null,
+      courtOffice: courtCityOf(held) || null,
       // Small Claims: the claim number's one owner (caseFile/claimNumber.ts, B2); Civil: its own form field.
       courtFileNumber: (ownedCase.court_path === "small-claims" ? claimNumberOf(held).words : record.courtFileNumber) || null,
-      /*
-       * Not invented. A case with no recorded court name gets no court line on the
-       * cover rather than a guess at which court it is in.
-       */
-      courtName: null,
       plaintiff: side === "bringing" ? you : side === "responding" ? them : null,
       defendant: side === "bringing" ? them : side === "responding" ? you : null,
       sideWords: sideWordsOf(ownedCase.court_path),
+      side,
+      yourName: you,
     };
 
     const documents: ExhibitBookDocument[] = rows.map((row) => ({
@@ -192,6 +205,7 @@ async function getGuidance(req: NextRequest) {
       userDate: row.user_date,
       userDatePrecision: row.user_date_precision ?? "day",
       userDateEnd: row.user_date_end ?? null,
+      name: names.get(row.id),
       mime: row.mime,
     }));
 
@@ -239,6 +253,13 @@ async function getGuidance(req: NextRequest) {
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": 'attachment; filename="exhibit-book.pdf"',
+        /*
+         * What the site says once it is built (site owner: "Your exhibit book is ready (N pages)" ... "After building, the
+         * site's index shows the same page numbers as the PDF"): the page count, and each exhibit's label with its page
+         * (exhibitBookPagesHeader). Labels and numbers only: nothing of the person's in a header.
+         */
+        [EXHIBIT_BOOK_PAGES_HEADER]: String(book.pageCount),
+        [EXHIBIT_BOOK_INDEX_HEADER]: exhibitBookPagesHeader(book.index),
         /*
          * The book contains the user's evidence. No cache, anywhere, ever — a shared
          * computer is the exposure DATA_FLOW_INVENTORY §4.3 is about.
@@ -300,8 +321,9 @@ async function postGuidance(req: NextRequest) {
 
     const mode = body.mode === "renumber-from-one" ? "renumber-from-one" : body.mode === "your-order" ? "your-order" : "add-new";
     const rowsById = new Map(((data ?? []) as unknown as Row[]).map((row) => [row.id, row]));
-    // The one name of a document (evidenceRecord.ts documentNameOf; A3): never its file name.
-    const nameOf = (id: string) => { const row = rowsById.get(id); return row ? documentNameOf({ label: row.user_label, notes: row.notes, type: row.user_type }) : ""; };
+    // The one name of a document among the case's documents (evidenceRecord.ts documentNamesOf; A3): never its file name.
+    const names = documentNamesOf(((data ?? []) as unknown as Row[]).filter((row) => row.user_type !== COURT_DECISION_TYPE).map(evidenceDocumentOfRow));
+    const nameOf = (id: string) => (rowsById.has(id) ? names.get(id) ?? "" : "");
 
     // Numbering from 1 beside a document that keeps its number but lost its date would print two of one number.
     if (mode !== "add-new") {
