@@ -115,7 +115,8 @@ const POINTS: [string, RegExp][] = [
   ["app/_components/NextStepPractical.tsx", /<TermsExplained text=\{line\.say\} court=\{court\} \/>/],
   ["app/builder/_components/StageAnswerPanel.tsx", /<TermsExplained text=\{rule\.quote\} court=\{courtOfSource\(rule\.sourceId\)\} quoted \/>/],
   ["app/builder/_components/StageAnswerPanel.tsx", /<TermsExplained text=\{text\} court=\{court\} \/>/],
-  ["app/builder/_components/StageAnswerPanel.tsx", /<TermsExplained text=\{shownLead\} court=\{court\} \/>/],
+  // The card's step text folds through the one fold, which draws it through TermsExplained (BIG TEST 1 item 9).
+  ["app/builder/_components/StageAnswerPanel.tsx", /<ReadMore text=\{shownLead\} court=\{court\}/],
   ["app/builder/_components/StageAnswerPanel.tsx", /<TermsExplained text=\{courtWords\(line\.statement, court\)\} court=\{court\} \/>/],
   ["app/builder/_components/StageAnswerPanel.tsx", /<TermsExplained text=\{courtWords\(deadline\.qualifier, court\)\} court=\{court\} \/>/],
   ["app/forms/guide/FormGuideList.tsx", /<TermsExplained text=\{item\.summary\} court=\{court\} \/>/],

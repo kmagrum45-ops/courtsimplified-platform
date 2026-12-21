@@ -370,7 +370,10 @@ check("(h) the situation line is not drawn while the tribunal notice is", /<Situ
   const pageTwo = readFileSync("app/builder/_flow/ResultsBlocks.tsx", "utf8");
   check("(i) page 2's checklist items, law notes and deadlines fold through it", (pageTwo.match(/<ReadMore /g) ?? []).length >= 3 && !/<TermsExplained text=\{line\.text\}/.test(pageTwo));
   const panel = readFileSync("app/builder/_components/IntelligenceOverviewPanel.tsx", "utf8");
-  check("(i) the overview panel keeps no fold of its own", !/function LongText/.test(panel) && !/>Read more</.test(panel) && /<ReadMore /.test(panel));
+  const card = readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8");
+  check("(i) the next-step card's step text folds through it, the rules for its sentences inside the fold, never shown whole", /<ReadMore text=\{shownLead\} court=\{court\}[^>]*>\s*\{leadRules\.length \? <SentenceRulesBox entries=\{leadRules\} \/> : null\}\s*<\/ReadMore>/.test(card) && !/<TermsExplained text=\{shownLead\}/.test(card));
+  check("(i) the fold keeps a paragraph's line breaks and folds what it is given", /block whitespace-pre-line/.test(fold) && /\{children\}/.test(fold) && /parts\.rest \|\| source \|\| children/.test(fold));
+  check("(i) the overview panel keeps no fold of its own",!/function LongText/.test(panel) && !/>Read more</.test(panel) && /<ReadMore /.test(panel));
 }
 
 void standInChecks.then(() => {
