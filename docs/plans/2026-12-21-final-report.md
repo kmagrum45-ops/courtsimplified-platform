@@ -13,38 +13,41 @@ Nothing below is merged. Every item is NOT PROVEN live: the live runs are owed w
 | feat/one-events-record | 1b: the code using it | local commit 165e3c702, not pushed | waits for #927 to be applied (its browser tests run on staging) |
 | #928 | 1c: exhibit names and the exhibit book | success | |
 | #929 | 1c: drafts that update | success | |
-| #930 | 1d: preparation bar (on #926) | success | |
+| #930 | 1d: preparation bar (on #926); owner's limitation sentence and approved words (21 Dec) | success (0c8e0ee0f) | |
 | #931 | 1d: titled source links (from main) | success | |
 | #932 | 1d: "What the other side may raise" only in the strategy section (on #930) | success | |
 | #933 | 1d: "Read more" folds, page 2 + analysis card (on #932) | success | |
 | #934 | 1d: "Read more" on the next-step card (on #933) | success | |
 | #935 | 1d: facts list on the Overview only; Forms tab links "Your case details" (from main) | success | |
-| #936 | 1d: one main button: the bar's buttons secondary (on #934) | success | |
+| #936 | 1d: one filled button per screen, "Go to your next step" on the Overview, the live rule "(main) one filled button" (on #934; owner decision 3) | pushed after #930's change, in turn | |
+| #937 | 1d: "Choose another step" by side, then stage in court order; the step-to-stage map, test:step-stages (from main; owner decision 2) | success | 41 placement calls listed in the PR for the owner |
+| (after #924, #925) | the next-step card leaves page 2; the exact day stays on "Your case, together" in the fact's line (owner decision 1) | not started | waits for #924 and #925 to merge |
 
 Places lists: `docs/status/places/<branch-with-dashes>.md` on each branch.
 
+#932, #933, #934 and #936 were pushed again with #930's change merged forward, one CI run at a time.
+
+Owed, found while building #936: the preparation bar's live rows (T4 orange with "Upload your signed quote"; T3's evidence counted done after
+linking; the line wherever the bar is) are not yet written as rows of the journey spec, so a live run would not check them. They
+are the next PR, stacked on #936. The new "(main) one filled button" rows are written and planned.
+
 ## Part 5 bullets
 
-- Confirm page only, then the Overview: NEEDS OWNER. Grouping and the one "Yes, this is right" exist. Moving the next-step card
-  off page 2 conflicts with 8 Dec decision 1 (page 2 is the one page asking the exact day, StageAnswerPanel asksExactDay) and
-  changes the flow #924/#925 own.
+- Confirm page only, then the Overview: owner decision 1 (21 Dec): the exact day stays on "Your case, together" in the fact's line; only the
+  next-step card moves (the Overview already draws it, under "Your next step"), as its own PR after #924 and #925 merge.
 - Facts list in one place: #935.
-- One main button: #936 (the bar). Not done, needs the screens: UseSuggestion's filled "Yes" beside "Count my deadline" (the
-  shared suggestion control), the Overview's "Update the analysis".
+- One main button: #936 (owner decision 3). The intake screens' own filled buttons are next, from the live rule's list.
 - "Read more": #933, #934. The Overview's deadlines show a date and a short name only (nothing to fold).
 - Titled sources: #931.
 - Preparation bar: #930.
 - Strategy only in its section: #932.
 - "What can happen next" lists every step: ALREADY MET in code (WhatComesNext movesForWords), no change.
-- "Choose another step" grouped by side and stage: NEEDS OWNER. No step-to-stage mapping exists, and the group names would be
-  new words on screen.
+- "Choose another step" grouped by side and stage: #937 (owner decision 2).
 
-## Words not yet approved (shown only after the owner says yes)
+## Words
 
-- #930: "Nothing to count yet.", "Everything counted here is done.", "Fill in … on Form N", "…: no document is saved for it
-  yet.", "Your limitation deadline is not counted yet: it needs a date you have confirmed."
-- #932: "Case strategy (beta)".
-- #935: none beyond the owner's "Your case details".
+All approved by the owner on 21 Dec (decision 4). The limitation item reads "Your two-year deadline isn't counted yet. Confirm the
+date on Your case, together." (#930; test:case-check holds that every limitation deadline it counts is two years).
 
 ## Family plan
 
