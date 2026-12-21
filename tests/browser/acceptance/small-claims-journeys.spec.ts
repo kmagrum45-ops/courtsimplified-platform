@@ -736,7 +736,18 @@ async function pageTwoBeforeYes(page: Page, run: Run, step: string, route: Route
  */
 async function pageTwoYes(page: Page, run: Run, step: string, route: Route) {
   const yes = page.getByTestId("story-confirm-yes").first();
-  if (await yes.isVisible().catch(() => false)) await press(run, yes);
+  // A page with nothing waiting shows no Yes: nothing to finish, the row passes (it is planned for every story).
+  if (!(await yes.isVisible().catch(() => false))) run.add(step, PAGE_TWO, "(y2) \"Yes, this is right\" finishes", []);
+  else {
+    await press(run, yes);
+    // (y2) The Yes finished before the run goes on, as a person waits for it (main runs 50695286728 and 50695289464: since
+    // #919 it saves the parties, then the events; T3 and T4 went to the case page at once, aborting the events' save, and the
+    // case page read every fact "not yet confirmed"). Finished: its "confirmed" line, or no Yes left. The parties save's own
+    // error is said as it is.
+    const done = await expect.poll(async () => (await page.getByTestId("story-confirmed").isVisible().catch(() => false)) || !(await yes.isVisible().catch(() => false)), { timeout: 60_000, intervals: [1_000] }).toBe(true).then(() => true, () => false);
+    const saveError = (await page.getByTestId("together-parties-save-error").first().innerText().catch(() => "")).trim();
+    run.add(step, PAGE_TWO, "(y2) \"Yes, this is right\" finishes", done && !saveError ? [] : [saveError ? `the parties did not save: "${saveError.slice(0, 160)}"` : '60 seconds after "Yes, this is right", it has not finished (no "confirmed" line, the Yes still shown)']);
+  }
   const pattern = run.journey.stated.otherParty;
   if (!pattern || route === "stop-and-review") return;
   const named = new RegExp(pattern, "i");
@@ -744,7 +755,13 @@ async function pageTwoYes(page: Page, run: Run, step: string, route: Route) {
   const held = await expect.poll(async () => (await name.getAttribute("data-suggested").catch(() => "yes")) === null && named.test(await name.innerText().catch(() => "")), { timeout: 30_000, intervals: [1_000] }).toBe(true).then(() => true, () => false);
   const words = (await name.innerText().catch(() => "")).trim();
   run.add(step, PAGE_TWO, "(y1) other party accepted", held ? [] : [`30 seconds after "Yes, this is right", the other side's line reads "${words || "nothing"}"${(await name.getAttribute("data-suggested").catch(() => null)) ? ", still waiting" : ""}`]);
-  if (held) run.given.push({ what: "The other party", value: named.exec(words)?.[0] ?? pattern, where: "chat-yes", facts: ["otherParty"] });
+  if (held) {
+    const value = named.exec(words)?.[0] ?? pattern;
+    run.given.push({ what: "The other party", value, where: "chat-yes", facts: ["otherParty"] });
+    // Whom the own claim is against, answered "The person suing me" on page 1 before this Yes confirmed the name (since #919),
+    // shows as that name from now on (E7).
+    for (const given of run.given) if (/suing me/i.test(given.value)) given.shownAs = [...new Set([...(given.shownAs ?? []), value])];
+  }
 }
 
 /**

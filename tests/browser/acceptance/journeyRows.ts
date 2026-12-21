@@ -67,6 +67,8 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: PAGE_TWO, rule: "(T4-6) each source quote is the whole sentence that shows the value", doesNotApply: onlyFor(["T4"], "the owner's item 6 is read on T4: \"told first\" must quote \"I texted Daniel the same day with photos.\"") },
   { screen: PAGE_TWO, rule: "(y1) other party offered", doesNotApply: { to: "stories whose answer key names no other party, and the stop-and-review route", why: "there is no name to offer, or the route answers only what Show me my case waits for", when: (story) => !story.facts?.otherParty || STOP_ROUTE(story) } },
   { screen: PAGE_TWO, rule: "(y1) other party accepted", doesNotApply: { to: "stories whose answer key names no other party, and the stop-and-review route", why: "there is no name to accept", when: (story) => !story.facts?.otherParty || STOP_ROUTE(story) } },
+  // Main runs 50695286728 and 50695289464: the run went on before page 2's Yes finished (T3, T4). Every story, every route.
+  { screen: PAGE_TWO, rule: "(y2) \"Yes, this is right\" finishes", doesNotApply: TWO_PAGES },
   { screen: "Page 1: Here is what we understood", rule: "(e8) the card stays until Continue", doesNotApply: TWO_PAGES },
   { screen: "Page 1: Here is what we understood", rule: "(E1) one Continue: the card's, not the story form's beside it", doesNotApply: TWO_PAGES },
   { screen: "Page 1", rule: "reached", doesNotApply: TWO_PAGES },
