@@ -62,7 +62,7 @@ import { documentTypeById } from "@/src/lib/case-workspace/documentTypes";
 import { fileWasRead, readingStateOf, stillReading } from "@/src/lib/case-workspace/readStatus";
 import { claimNumberIn } from "@/src/lib/case-system/caseFile/claimNumber";
 import { conferenceDayIn } from "@/src/lib/case-system/caseFile/conferenceNotice";
-import { documentLine, documentName, documentNameOf, evidenceDocumentOfRow, evidenceRecordOf } from "@/src/lib/case-system/evidence/evidenceRecord";
+import { documentLine, documentName, documentNamesOf, evidenceDocumentOfRow, evidenceRecordOf } from "@/src/lib/case-system/evidence/evidenceRecord";
 import { otherPartyOf } from "@/src/lib/case-system/caseFile/otherParty";
 import { ownPartyLines } from "@/src/lib/case-system/caseFile/storyLines";
 import { heldOwnClaimPartyName } from "@/src/lib/case-system/parties/ownClaimParty";
@@ -278,6 +278,13 @@ async function getOrganisation(req: NextRequest) {
      */
     const decisionRows = allDocuments.filter((row) => row.user_type === COURT_DECISION_TYPE);
     const documents = allDocuments.filter((row) => row.user_type !== COURT_DECISION_TYPE);
+    /*
+     * Every document's one name among ALL the case's documents (evidenceRecord.ts documentNamesOf; site owner, BIG TEST 1,
+     * Part 2, item 2: unique, the date added where two would match, "Needs a name" for none), for every view below, so a
+     * document is never named among only some of its case's documents.
+     */
+    const uniqueNames = documentNamesOf(documents.map(evidenceDocumentOfRow));
+    const shownDocuments = new Map(evidenceRecordOf(null, documents.map(evidenceDocumentOfRow), formatForPerson).documents.map((doc) => [doc.id, doc]));
 
     // ---- claim-number: what the case's court papers give as the claim number (round of 15 Dec 2026, B2) ----
     /*
@@ -303,7 +310,7 @@ async function getOrganisation(req: NextRequest) {
         for (const row of textRows ?? []) if (row.extracted_text) texts.set(row.document_id, row.extracted_text);
       }
       const unlabelled = new Set(read.filter((row) => !(row.user_label ?? "").trim() && !row.user_type).map((row) => row.id));
-      const named = new Map(evidenceRecordOf(null, read.map(evidenceDocumentOfRow), formatForPerson).documents.map((doc) => [doc.id, unlabelled.has(doc.id) ? UNLABELLED_UPLOAD_NAME(read.find((row) => row.id === doc.id)?.original_name ?? "") : documentLine(doc)]));
+      const named = new Map(read.map((row) => [row.id, unlabelled.has(row.id) ? UNLABELLED_UPLOAD_NAME(row.original_name ?? "") : shownDocuments.has(row.id) ? documentLine(shownDocuments.get(row.id)!) : ""]));
       const seen = new Set<string>();
       const suggestions: { value: string; words: string; document: string; day?: string; time?: string | null }[] = [];
       const readFrom = view === "conference-date" ? conferenceDayIn : claimNumberIn;
@@ -365,6 +372,7 @@ async function getOrganisation(req: NextRequest) {
           exhibitSuffix: row.exhibit_suffix,
           originalName: row.original_name,
           label: row.user_label,
+          name: uniqueNames.get(row.id) ?? "",
           type: row.user_type,
           date: row.user_date,
           datePrecision: row.user_date_precision ?? "day",
@@ -495,7 +503,7 @@ async function getOrganisation(req: NextRequest) {
         userDate: row.user_date,
         userDatePrecision: row.user_date_precision ?? "day",
         userDateEnd: row.user_date_end ?? null,
-        name: documentNameOf({ label: row.user_label, notes: row.notes, type: row.user_type }),
+        name: uniqueNames.get(row.id) ?? "",
         userType: null,
         exhibitNumber: row.exhibit_number,
         exhibitSuffix: row.exhibit_suffix,
@@ -543,7 +551,8 @@ async function getOrganisation(req: NextRequest) {
           .eq("case_id", caseId)
           .in("id", attachedIds);
         // By exhibit and name (round of 18 Dec 2026, D5: "Exhibit 3: Emails with Grace"), never the file name.
-        for (const document of evidenceRecordOf(null, (attached ?? []).map(evidenceDocumentOfRow)).documents) names.set(document.id, documentName(document));
+        // Named among all the case's documents (uniqueNames); a document deleted since is named among those attached.
+        for (const document of evidenceRecordOf(null, (attached ?? []).map(evidenceDocumentOfRow)).documents) names.set(document.id, documentName(shownDocuments.get(document.id) ?? document));
       }
 
       const log = buildCommunicationLog(
@@ -569,12 +578,7 @@ async function getOrganisation(req: NextRequest) {
 
     if (view === "exhibits") {
       const numberable = documents.map(toNumberable);
-      const byId = new Map(documents.map((row) => [row.id, row]));
-
-      const describe = (id: string) => {
-        const row = byId.get(id);
-        return row ? documentNameOf({ label: row.user_label, notes: row.notes, type: row.user_type }) : "";
-      };
+      const describe = (id: string) => uniqueNames.get(id) ?? "";
 
       const proposal = proposeNumbering(numberable);
       const renumber = proposeRenumberFromOne(numberable);
