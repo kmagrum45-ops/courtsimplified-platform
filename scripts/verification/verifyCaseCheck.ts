@@ -42,7 +42,9 @@ import { CASE_CHECK_WORDS, PREPARATION_WORDS, caseCheckedWords, preparationColou
 import { isLimitationDeadline, stepLimitationOf } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { ALL_STAGES } from "../../src/lib/case-system/stage-map/stageMap";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
-import type { EvidenceRecord, EvidenceDocument } from "../../src/lib/case-system/evidence/evidenceRecord";
+import { evidenceRecordOf, type EvidenceRecord, type EvidenceDocument } from "../../src/lib/case-system/evidence/evidenceRecord";
+import { evidenceExampleOf } from "../../src/lib/case-system/results/scResults";
+import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import type { CaseReviewFinding } from "../../src/lib/case-system/caseReview/caseReview";
 import type { CaseEventRow } from "../../src/lib/case-system/events/caseEventAdapter";
@@ -184,7 +186,7 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
     { elementId: "e2", name: "Photos of the damage", answer: "have", documentIds: ["1"] },
     { elementId: "e3", name: "Text messages", answer: "have", documentIds: [] },
   ];
-  const run = (limitation?: { applies: boolean; counted: boolean }) => caseCheckOf({ file, evidence: evidence([doc("1", "2026-03-01")], items), forms: { ctx, court: "small-claims", numbers: ["9A"] }, limitation });
+  const run = (limitation?: { applies: boolean; counted: boolean }) => caseCheckOf({ file, evidence: evidence([doc("1", "2026-03-01")], items), forms: { ctx, court: "small-claims", numbers: ["9A"] }, limitation, evidenceExample: (id) => (id === "e1" ? "signed quote" : null) });
   const result = run({ applies: true, counted: false });
   const { done, total, todo } = result.preparation;
   const lines = reviewLines(file);
@@ -236,6 +238,31 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   check("(bar) the line is under the bar wherever the bar is (full and small copy)", (bar.match(/PREPARATION_WORDS\.line/g) ?? []).length === 1 && !/compact \?[^:]*PREPARATION_WORDS\.line/.test(bar));
   const buttons = todo.map((item) => preparationButtonWords(item));
   check("(bar) each item still to do has one button in the owner's words (Upload your signed quote)", buttons.includes("Upload your signed quote") && buttons.every((word) => !BANNED.test(word)), JSON.stringify(buttons));
+  check("(bar) an item with no example to upload says where documents go, never \"Upload your\" and its own name", todo.some((item) => item.what === "Text messages" && preparationButtonWords(item) === CASE_CHECK_WORDS.fixDocuments));
+  // Every Small Claims kind, as the server builds it (caseCheckOfCase): a checklist item is named for what must be shown, so its
+  // button names one of its element's own evidence examples, or where documents go. Caught on 21 Dec: "Upload your the vehicle
+  // did not match how it was described", from the item's name.
+  // The checklist as page 2 saves it: one row per element, named for it (evidenceRecord.ts itemsOf reads elementStates).
+  const withChecklist = (kind: (typeof CLAIM_TYPES)[number]) => fileWith({ claimKind: answered(kind.id) }, { elementStates: Object.fromEntries(kind.plaintiffElements.map((element) => [element.id, { elementName: element.name }])) } as Partial<CaseFile>);
+  const kindProblems: string[] = [];
+  let named = 0;
+  for (const type of CLAIM_TYPES.filter((each) => each.courtArea === "small-claims")) {
+    const kindFile = withChecklist(type);
+    const record = evidenceRecordOf(kindFile, []);
+    const check1 = caseCheckOf({ file: kindFile, evidence: record, evidenceExample: (id) => evidenceExampleOf(kindFile, id) });
+    for (const item of check1.preparation.todo.filter((each) => each.kind === "evidence-without-document")) {
+      const words = preparationButtonWords(item);
+      const element = type.plaintiffElements.find((each) => each.name === item.what);
+      const examples = (element?.evidenceCategories ?? []).flatMap((category) => category.examples);
+      if (words === CASE_CHECK_WORDS.fixDocuments) continue;
+      named += 1;
+      if (!examples.some((example) => words === PREPARATION_WORDS.upload(example))) kindProblems.push(`${type.id}: "${words}"`);
+    }
+  }
+  check(`(bar) every Small Claims kind: each evidence button names one of its element's own examples, or where documents go (${named} named)`, named > 0 && kindProblems.length === 0, kindProblems.slice(0, 5).join(" | "));
+  const contractFile = withChecklist(CLAIM_TYPES.find((each) => each.id === "sc-claim-contractor-poor-or-incomplete-work")!);
+  const contractButtons = caseCheckOf({ file: contractFile, evidence: evidenceRecordOf(contractFile, []), evidenceExample: (id) => evidenceExampleOf(contractFile, id) }).preparation.todo.map((item) => preparationButtonWords(item));
+  check("(bar) a contractor's case asks for the signed contract or quote (T4)", contractButtons.includes("Upload your signed contract or quote"), JSON.stringify(contractButtons));
   check("(bar) a blank box's button names the box and its form", todo.some((item) => item.kind === "form-blank" && preparationButtonWords(item) === PREPARATION_WORDS.fillIn(item.what!, item.form!)));
   const layout = read("app/cases/[id]/layout.tsx");
   const overview = read("app/cases/[id]/page.tsx");

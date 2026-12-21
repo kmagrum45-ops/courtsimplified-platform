@@ -81,11 +81,30 @@ Removed copies: the Overview's own useCaseCheck call (the check is read once, in
 Overlap said, not hidden: a fact confirmed on page 2 and a form box it fills are separate items, as the owner's (b) and (c)
 are; form boxes name their facts in words, not by slot id, so there is no exact way to match them.
 
+## The evidence button (21 Dec)
+
+A checklist item is named for what must be shown ("The vehicle did not match how it was described"), never for a
+document, so "Upload your " + its name read "Upload your the vehicle did not match how it was described". Every place
+the evidence button's words are made or read:
+
+1. `src/lib/case-system/results/scResults.ts` evidenceExampleOf (new): the first example of the element's first evidence
+   category, filtered and worded as page 2 shows them (evidenceForRecord's storyFit filters, confirmedKindOf, viewForSide).
+2. `src/lib/case-system/caseReview/caseCheck.ts` CaseCheckItem.upload, CaseCheckInput.evidenceExample, (c) sets upload,
+   preparationButtonWords uses it, else CASE_CHECK_WORDS.fixDocuments ("Go to your documents").
+3. `src/lib/case-system/caseReview/caseCheckOfCase.ts`: the one caller of caseCheckOf (the review route,
+   `app/api/case/review/route.ts:56`), passes evidenceExampleOf.
+4. `app/_components/PreparationBar.tsx:59`: shows preparationButtonWords; unchanged.
+
+Civil and Family kinds: confirmedKindOf reads Small Claims kinds only, so their evidence buttons say "Go to your
+documents" until their kinds have evidence categories read the same way.
+
+T4 (contractor) reads "Upload your signed contract or quote": no kind's example reads "signed quote".
+
 ## Not covered yet
 
 - The rest of Part 5 (confirm page, facts in one place, one main button, "Read more", titled sources, strategy, what can
   happen next, choose another step): later PRs.
-- Live rows (T4 orange with "Upload your signed quote"; T3 evidence done after linking): owed when credit is back.
+- Live rows (T4 orange with "Upload your signed contract or quote"; T3 evidence done after linking): owed when credit is back.
 
 ## Owner
 
@@ -95,4 +114,6 @@ are; form boxes name their facts in words, not by slot id, so there is no exact 
 
 grep -rn "caseCheckOf|useCaseCheck|CaseCheckList|checkOnly" app src; grep -rn "How prepared|How ready|readiness|Readiness"
 app src (no bar exists); grep -rn "basic-limitation" src/lib/case-system (the limitation deadline's ids); grep -rn "export
-function reviewLines" src; grep -n "strong|weak" scripts/verification/verifyCaseCheck.ts (the ban check, `:139`).
+function reviewLines" src; grep -n "strong|weak" scripts/verification/verifyCaseCheck.ts (the ban check, `:139`). 21 Dec: grep -rn
+"PREPARATION_WORDS.upload|preparationButtonWords|caseCheckOf\(|caseCheckOfCase\(" src app tests scripts; grep -rn "Signed
+contract or quote|signed quote" src/lib/case-system/intake.
