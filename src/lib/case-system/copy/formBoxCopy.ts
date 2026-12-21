@@ -29,8 +29,9 @@ export const FORM_BOX_WHY = {
   othersOnYourSideNotHeld: "Whether anyone else on your side makes this claim with you is not held in the case record yet. If they do, tick the box by hand and attach Form 1A.",
   onlyWhenYouAreTheDefendant: "Filled from the case record only when it says you are the defendant.",
   // Form 10A's "Defendant by Defendant's Claim" (site owner, 11 Dec 2026: filled from whom the person says their own claim is against).
-  ownClaimAgainstNotAnswered: "Whom your claim is against is not answered yet.",
-  ownClaimPartyNotHeld: "The name and address of the person or company your claim is against are not held in the case record yet. Fill them in by hand.",
+  // "your own claim" for the person being sued (site owner, 4 Dec 2026; rule (sued)).
+  ownClaimAgainstNotAnswered: "Whom your own claim is against is not answered yet.",
+  ownClaimPartyNotHeld: "The name and address of the person or company your own claim is against are not held in the case record yet. Fill them in by hand.",
   ownClaimAlsoAgainstAnother: "Your claim is also against someone other than the person suing you. Tick this box by hand and attach Form 1A with their details.",
   ownClaimReasonsNotHeld: "The reasons for your own claim are not held in the case record yet. Write them in your own words.",
   ownClaimAmountNotHeld: "How much your own claim is for is not held in the case record yet. Fill it in by hand.",
