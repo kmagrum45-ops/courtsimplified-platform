@@ -255,6 +255,12 @@ export function contactValuesIn(words: string): { kind: ContactKind; value: stri
 }
 const YOU_NAME_RE = /\b[Mm]y (?:full |legal )?name is ([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){0,3})/u;
 const SUING_RE = /\b(?:I am|I'm|we are|we're) (?:suing|making a claim against|claiming against)\s+(.+)$/i;
+/**
+ * The person's own address in a sentence of its own ("I live at 27 TEST Cedar Lane, Barrie, Ontario L4N 2K9."; "My address
+ * is ..."). T4, the owner's live story of 20 Dec 2026: read only in the "My name is" sentence, the city came from the AI
+ * reading or not at all, so page 2 did not ask "Barrie" against the start's "Ottawa" (live runs of 21 Dec 2026).
+ */
+const YOUR_ADDRESS_RE = /^(?:I|We)\s+(?:live|reside|am living|are living)\s+at\b|\b[Mm]y\s+(?:home\s+|mailing\s+|street\s+)?address\s+is\b/;
 const SAME_ADDRESS_RE = /\bat the same address\b/i;
 
 /** The story's sentences, kept whole ("Ltd., 100 Sample Road" and "ON K1A 0A1" are not ends of sentences). */
@@ -366,6 +372,10 @@ function allStoryOffers(story: string): PartyOffer[] {
       ]));
       continue;
     }
+    // The person's own address in a sentence of its own, read as the "My name is" sentence's is (addressIn); the sentence
+    // is still read for "I am suing" after it, whose address is the other side's.
+    const yours = YOUR_ADDRESS_RE.test(sentence.trim()) ? addressIn(sentence.split(SUING_RE)[0]) : null;
+    if (yours) offers.push(...offersOf("you", addressDetails(yours)));
     const suing = SUING_RE.exec(sentence);
     if (!suing) continue;
     let previous: Address | null = null;

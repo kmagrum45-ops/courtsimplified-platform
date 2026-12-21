@@ -54,6 +54,30 @@ Callers of the intake reading (2): `app/api/case/understand/route.ts:79` (page 1
 `grep -rn "intakeOnly\|intakeUserPrompt\|reasonWithModel\|userMessage("`, `grep -n "quote" understandCase.ts`,
 `grep -rn "storySentences\|sentences(" src/lib/case-system`, `grep -rn "storySentences" scripts`.
 
+## The person's own address in "I live at ..." (T4's city question, 21 Dec 2026)
+
+The fact: the person's own street, city, province and postal code when the story gives them in their own sentence ("I live
+at 27 TEST Cedar Lane, Barrie, Ontario L4N 2K9."), so page 2 asks which city is right when the start says another one.
+Live runs 50844908117 (desktop) and 50844913453 (phone) on this branch, and 50820660314 (desktop) before it: page 2 never
+asked, and Form 7A said "Ottawa", because the code read an address only in the "My name is ..." sentence, so the city came
+from the AI reading or not at all (probe: the conflict shows only when the reading gives the city).
+
+Every place:
+1. `src/lib/case-system/parties/parties.ts` allStoryOffers: the code's reading of the story's party sentences (the
+   "My name is" sentence, the intro, "I am suing"). Changed: a first-person address sentence (YOUR_ADDRESS_RE) gives the
+   person's address offers, with the same addressIn as the other two.
+2. `parties.ts` storyPartyOffers: the reading first, then these code offers for a detail the reading did not give;
+   unchanged.
+3. `parties.ts` startConflicts and `otherPartySuggestion.ts` partiesToConfirmOf: the city question on page 2, from the
+   offers against the record without the start's city; unchanged.
+4. Shown: page 2 "Your case, together" (the person's address lines and the city question), the Parties step offers, and
+   every form box that reads the parties record (Form 7A "Plaintiff's City/Town"): all through storyPartyOffers.
+
+Owner: `parties.ts` storyPartyOffers (the one source of party offers, test:offers-one-source).
+
+How searched: grep -rn "allStoryOffers\|addressIn(" src app; grep -rn "startConflicts\|withoutStartHeld" src app scripts
+(no suite tested the conflict before this).
+
 ## Also changed
 
 - `scripts/eval/whenHappenedStability.ts`: T5 added (held day 2026-09-16, the owner's 21 Dec words); the default stories are
