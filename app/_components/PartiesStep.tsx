@@ -22,6 +22,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { supabase } from "../../src/lib/supabase/client";
 import { ALSO_KNOWN_AS_LABEL, CHILD_PARENT_NAME_HINT, PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PARTY_MORE_LINKS, PERSON_OR_COMPANY, RESULTS_VERIFIED } from "../../src/lib/case-system/copy/flowCopy";
 import { parentAsk } from "../../src/lib/case-system/results/scResults";
+import { SourceLink } from "./SourceLink";
+import { sourceLinkLabel } from "../../src/lib/content-library/sourceLinkLabel";
 import { PARTY_IS_MINOR_ANSWER, PARTY_IS_MINOR_OFFER } from "../../src/lib/case-system/caseFile/readingStated";
 import { storyNotesForPage } from "../../src/lib/case-system/flow/storyNotes";
 import { flowCaseFileOf } from "../../src/lib/case-system/flow/flowCaseFile";
@@ -344,7 +346,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
             {parentOffer && !parentOffer.confirmed && party.id === firstOther?.id ? (
               <UseSuggestion offer={{ key: PARTY_IS_MINOR_OFFER, fact: null }} frame={{ testId: "parties-child-parent", className: "text-sm text-[#24463d]" }} testId="parties-child-yes" noTestId="parties-child-no" unsureTestId="parties-child-unsure"
                 ask={CHILD_PARENT_NAME_HINT}
-                note={parentOffer.line.sourceUrl ? <><a href={parentOffer.line.sourceUrl} target="_blank" rel="noreferrer" className="underline">{parentOffer.line.sourceUrl}</a>{parentOffer.line.verifiedAt ? ` (${RESULTS_VERIFIED(parentOffer.line.verifiedAt)})` : ""}</> : null}
+                note={parentOffer.line.sourceUrl ? <><SourceLink url={parentOffer.line.sourceUrl} className="underline">{sourceLinkLabel(parentOffer.line.sourceUrl, parentOffer.line.text)}</SourceLink>{parentOffer.line.verifiedAt ? ` (${RESULTS_VERIFIED(parentOffer.line.verifiedAt)})` : ""}</> : null}
                 onUse={() => writeAnswer(recovery, "builder", "initialAnswers", { ...heldAnswers(recovery.read("builder", "initialAnswers")), [PARTY_IS_MINOR_ANSWER]: "Yes" })} />
             ) : null}
             {confirmOnPageTwo ? null : own.map((offer) => (

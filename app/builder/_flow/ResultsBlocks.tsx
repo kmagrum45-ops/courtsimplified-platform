@@ -12,6 +12,8 @@ import { formatForPerson } from "../../../src/lib/case-system/dates";
 import { authHeaders } from "../../cases/_components/CaseHomeContext";
 import { COURT_DECISION_TYPE } from "../../../src/lib/case-workspace/courtDecision";
 import { linkedCount, linkedNow, recordedNow, scResults, type ElementLine } from "../../../src/lib/case-system/results/scResults";
+import { SourceLink } from "../../_components/SourceLink";
+import { sourceLinkLabel } from "../../../src/lib/content-library/sourceLinkLabel";
 import { documentLine, evidenceDocumentOfRow, evidenceRecordOf } from "../../../src/lib/case-system/evidence/evidenceRecord";
 import { checkedAdvice } from "../../../src/lib/case-system/results/lawAdvice";
 import { RESULTS_ACTIONS, RESULTS_DECISION_SAVED, RESULTS_DECISION_SOURCE, RESULTS_ELEMENT_ADD_DOCUMENTS, RESULTS_ELEMENT_DONT, RESULTS_ELEMENT_HAVE, RESULTS_ELEMENT_LINK, RESULTS_ELEMENT_LINK_CANCEL, RESULTS_ELEMENT_LINK_COUNT, RESULTS_ELEMENT_LINK_SAVE, RESULTS_ELEMENT_LINKED, RESULTS_ELEMENT_NO_DOCUMENTS, RESULTS_ELEMENT_UNSURE, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
@@ -237,7 +239,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
             {/* A public link, or a decision by its citation: never a file path (scResults.ts sourcesOf). */}
             {results.sources.map((source) => (
               <li key={source.url ?? source.citation} data-testid="results-source" className="text-xs text-[#4d675f]">
-                {source.url ? <a href={source.url} target="_blank" rel="noreferrer" className="underline">{source.url}</a> : RESULTS_DECISION_SOURCE(source.citation ?? "")}
+                {source.url ? <SourceLink url={source.url} className="underline">{source.title ?? sourceLinkLabel(source.url)}</SourceLink> : RESULTS_DECISION_SOURCE(source.citation ?? "")}
                 {/* A link: the day it was checked. A decision: the day its text was saved from the court's own site, or no
                     date when that is not recorded (never the quoting line's date; owner, 3 Dec 2026). */}
                 {source.url ? (source.verifiedAt ? ` (${RESULTS_VERIFIED(source.verifiedAt)})` : "") : source.savedOn ? ` (${RESULTS_DECISION_SAVED(source.savedOn)})` : ""}
