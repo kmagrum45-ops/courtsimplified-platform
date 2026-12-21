@@ -16,6 +16,12 @@
  *      dated outside the recorded events linked to it is listed, both days exact (an approximate event day is never compared,
  *      a document linked to no event never is); each oddity between the recorded events (the Timeline's notices) is listed,
  *      fixed on the Timeline; the exhibits are counted in what was checked;
+ *  10. (the preparation bar; site owner, 20 Dec 2026) the check counts done and total from its own items, each once, equal
+ *      weight: (a) every checklist item of the kind (done: a document linked), (b) every fact "Your case, together" shows
+ *      (done: confirmed), (c) the step forms' boxes the person fills (done: filled; a fact in several boxes once), (d) the
+ *      limitation deadline where the step has one (done: counted from a confirmed date); "Still to do" is exactly the check's
+ *      items of those kinds; the colours at their edges; the bar's words never grade (only the owner's own line names winning);
+ *      the case layout reads the check once and the Overview and the small copy on every case page read that one result;
  *   and in the source: every page that shows a check gets it from this owner (the review route, the case page's "Things to
  *   sort out", the builder's panel, the Forms tab) and draws it with the one list (CaseCheckList.tsx), the check alone (checkOnly) answers before any model call, and no page keeps an uncomputed
  *   "nothing flagged" line or the analysis list (risksAndGaps) the Forms tab used to show.
@@ -28,11 +34,13 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { caseCheckOf, type CaseCheck } from "../../src/lib/case-system/caseReview/caseCheck";
+import { caseCheckOf, preparationButtonWords, type CaseCheck } from "../../src/lib/case-system/caseReview/caseCheck";
 import { emptyCaseFile, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { formBlanksOf } from "../../src/lib/case-system/forms/formBlanks";
-import { caseCheckedWords } from "../../src/lib/case-system/copy/caseWords";
+import { CASE_CHECK_WORDS, PREPARATION_WORDS, caseCheckedWords, preparationColour } from "../../src/lib/case-system/copy/caseWords";
+import { stepLimitationOf } from "../../src/lib/case-system/caseFile/stepDeadlines";
+import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
 import type { EvidenceRecord, EvidenceDocument } from "../../src/lib/case-system/evidence/evidenceRecord";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import type { CaseReviewFinding } from "../../src/lib/case-system/caseReview/caseReview";
@@ -74,7 +82,7 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   check("(a) the side not known: no form is filled, so no box is listed and none is counted", !kinds(unknownSide).includes("form-blank") && unknownSide.checked.forms.length === 0);
 }
 
-// 2. (c) Evidence the person has, with and without a document.
+// 2. (c) Each checklist item with no document (the person said they have it, or anything else), and one with a document.
 {
   const items: EvidenceRecord["items"] = [
     { elementId: "e1", name: "The written contract", answer: "have", documentIds: [] },
@@ -83,7 +91,8 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   ];
   const result = caseCheckOf({ file: emptyCaseFile(), evidence: evidence([doc("1", "2026-03-01")], items) });
   const listed = result.items.filter((item) => item.kind === "evidence-without-document");
-  check("(c) evidence they have with no document is listed by its name, and fixed on the documents", listed.length === 1 && listed[0].text.includes("The written contract") && JSON.stringify(listed[0].fix) === JSON.stringify({ place: "documents" }), JSON.stringify(listed));
+  check("(c) evidence they have with no document is listed by its name, and fixed on the documents", listed[0]?.text === CASE_CHECK_WORDS.evidenceWithoutDocument("The written contract") && listed[0].what === "The written contract" && JSON.stringify(listed[0].fix) === JSON.stringify({ place: "documents" }), JSON.stringify(listed));
+  check("(c) any other checklist item with no document is listed by its name too (the bar's (a)); one with a document is not", listed.length === 2 && listed[1].text === CASE_CHECK_WORDS.evidenceToGather("Text messages") && !listed.some((item) => item.what === "Photos of the damage"), JSON.stringify(listed));
 }
 
 // 3. (d) A witness the story names.
@@ -160,6 +169,73 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   check("each oddity between the recorded events is listed in the Timeline's own words and source, fixed on the Timeline", expected.length > 0 && timeline.length === expected.length && timeline.every((item, i) => item.text === expected[i].observation && item.source?.sourceName === expected[i].rule && JSON.stringify(item.fix) === JSON.stringify({ place: "timeline" })), JSON.stringify(timeline));
 }
 
+// 10. The preparation bar (site owner, 20 Dec 2026): counted from the check's own items, each once, equal weight.
+{
+  const ID = "00000000-0000-4000-8000-000000000904";
+  const you = { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "Test", lastName: "Defendant" }, unsure: [] };
+  const checkpoint = { version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { where: "served", court: "small-claims" } }, caseFile: { parties: { version: 1, declined: [], list: [you] } } } } as unknown as Checkpoint;
+  const ctx = formContextOf(checkpoint);
+  // As the case file holds a fact read from the story (caseFile.ts markStoryPending): page 1's answer, at the story's value,
+  // with its storyPending mark until the person's yes.
+  const file = fileWith({ amount: answered("$9,700"), whenHappened: { ...answered("2026-03-14"), source: { kind: "answer", question: "review:when" }, storyPending: { value: "2026-03-14", quote: "on March 14" } } });
+  const items: EvidenceRecord["items"] = [
+    { elementId: "e1", name: "Signed quote", answer: null, documentIds: [] },
+    { elementId: "e2", name: "Photos of the damage", answer: "have", documentIds: ["1"] },
+    { elementId: "e3", name: "Text messages", answer: "have", documentIds: [] },
+  ];
+  const run = (limitation?: { applies: boolean; counted: boolean }) => caseCheckOf({ file, evidence: evidence([doc("1", "2026-03-01")], items), forms: { ctx, court: "small-claims", numbers: ["9A"] }, limitation });
+  const result = run({ applies: true, counted: false });
+  const { done, total, todo } = result.preparation;
+  const lines = reviewLines(file);
+  const blanks = formBlanksOf(ctx, "small-claims", ["9A"]).flatMap(({ blanks: each }) => each);
+  const evidenceDone = items.filter((item) => item.documentIds.length).length;
+  const linesDone = lines.filter((line) => !line.pending).length;
+  check("(bar) Still to do is exactly the check's items of the four kinds, in the check's order", JSON.stringify(todo.map((item) => item.id)) === JSON.stringify(result.items.filter((item) => ["evidence-without-document", "not-yet-confirmed", "form-blank", "limitation-not-counted"].includes(item.kind)).map((item) => item.id)), JSON.stringify(todo.map((item) => item.kind)));
+  check("(bar) every item counted once: done + still to do = total", done + todo.length === total && total > 0, JSON.stringify({ done, todo: todo.length, total }));
+  check("(bar) (a) each checklist item counts, done only with a document linked", todo.filter((item) => item.kind === "evidence-without-document").length === items.length - evidenceDone);
+  check("(bar) (b) each fact 'Your case, together' shows counts, done only when confirmed", lines.length >= 2 && todo.filter((item) => item.kind === "not-yet-confirmed").length === lines.length - linesDone, JSON.stringify(lines.map((line) => [line.kind === "slot" ? line.fact : line.kind, Boolean(line.pending)])));
+  check("(bar) (c) each blank box the check lists counts as not done", blanks.length > 0 && todo.filter((item) => item.kind === "form-blank").length === blanks.length);
+  check("(bar) (d) a limitation deadline not counted from a confirmed date is still to do, once, with a place to confirm", todo.filter((item) => item.kind === "limitation-not-counted").length === 1 && JSON.stringify(todo.find((item) => item.kind === "limitation-not-counted")?.fix) === JSON.stringify({ place: "review" }));
+  const counted = run({ applies: true, counted: true });
+  check("(bar) (d) counted from a confirmed date: done, and the total is the same", counted.preparation.total === total && counted.preparation.done === done + 1);
+  const none = run({ applies: false, counted: false });
+  check("(bar) (d) a step with no limitation deadline (Family's) adds nothing", none.preparation.total === total - 1 && !none.preparation.todo.some((item) => item.kind === "limitation-not-counted"));
+  check("(bar) nothing to count: 0 of 0, orange, no item", caseCheckOf({ file: emptyCaseFile(), evidence: evidence([]) }).preparation.total === 0 && preparationColour(0, 0) === "orange");
+  // The limitation deadline itself is the stage map's and the engine's (stepDeadlines.ts): counted from a confirmed date only.
+  const master = {
+    courtPath: "small-claims",
+    position: { stepId: null, dateAnswers: {}, service: {}, confirmedStage: "starting-case", confirmedStageFrom: "answers" },
+    intakeAnswers: [{ questionId: "sc-orient-when-happened", answerText: "March 3, 2026" }],
+    intakeCheckpoint: { version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: "Synthetic: I hired a deck builder in March 2026. They never finished it.", location: { province: "Ontario", city: "Kingston" } }, situation: { record: { court: "small-claims", filed: "nothing", where: "starting", courtFrom: "choice" } }, builder: { step: "guided" }, guided: { facts: { timelineText: "March 3, 2026" }, earlierAnswers: [{ questionId: "sc-orient-when-happened", answerText: "March 3, 2026" }], answeredIds: ["sc-orient-when-happened"] } } },
+  };
+  const STEP = "plaintiff:claim-drafted-not-filed";
+  check("(bar) (d) the step's limitation deadline, counted from the confirmed date: applies and counted", JSON.stringify(stepLimitationOf(master, "small-claims", STEP)) === JSON.stringify({ applies: true, counted: true }), JSON.stringify(stepLimitationOf(master, "small-claims", STEP)));
+  const noDate = { ...master, intakeAnswers: [], intakeCheckpoint: { ...master.intakeCheckpoint, sections: { ...master.intakeCheckpoint.sections, guided: {} } } };
+  check("(bar) (d) with no confirmed date: applies, not counted", JSON.stringify(stepLimitationOf(noDate, "small-claims", STEP)) === JSON.stringify({ applies: true, counted: false }), JSON.stringify(stepLimitationOf(noDate, "small-claims", STEP)));
+  check("(bar) (d) a Family step has no basic limitation deadline", stepLimitationOf(noDate, "family", "family:applicant:application-filed-not-served").applies === false);
+  // The colours at their edges (under 40 orange, 40-79 yellow, 80-99 light green, 100 green).
+  const edges = [[39, 100, "orange"], [40, 100, "yellow"], [79, 100, "yellow"], [80, 100, "light-green"], [99, 100, "light-green"], [100, 100, "green"], [12, 18, "yellow"]] as const;
+  check("(bar) the colours at their edges", edges.every(([d, t, colour]) => preparationColour(d, t) === colour), JSON.stringify(edges.map(([d, t]) => preparationColour(d, t))));
+  // Never a grade near the bar: the bar's words, each item's button and the component's own text. The owner's line, which says
+  // the bar is not about winning, is the one exception, word for word.
+  const BANNED = /\b(strong|weak|likely|unlikely|chance|win|lose|risk|score)\b/i;
+  check("(bar) the owner's label and line, word for word", PREPARATION_WORDS.label === "How prepared your case is" && PREPARATION_WORDS.line === "This shows what you have gathered and filled in, not whether you will win.");
+  const words = Object.entries(PREPARATION_WORDS).filter(([key]) => key !== "line").map(([, value]) => (typeof value === "function" ? (value as (...args: unknown[]) => string)("Signed quote", "7A") : value) as string);
+  check("(bar) no word of the bar grades the case", words.every((word) => !BANNED.test(word)), words.filter((word) => BANNED.test(word)).join(" | "));
+  const bar = read("app/_components/PreparationBar.tsx");
+  const barText = bar.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+  const ownWords = barText.match(/["'`][A-Z][a-z]+ [a-z][^"'`]*["'`]|>\s*[A-Z][a-z]+ [a-z][^<{]*</g) ?? [];
+  check("(bar) the component words nothing itself: no grading word, no sentence of its own, every word from PREPARATION_WORDS", !BANNED.test(barText) && ownWords.length === 0 && /PREPARATION_WORDS\.line/.test(bar), JSON.stringify(ownWords));
+  check("(bar) the line is under the bar wherever the bar is (full and small copy)", (bar.match(/PREPARATION_WORDS\.line/g) ?? []).length === 1 && !/compact \?[^:]*PREPARATION_WORDS\.line/.test(bar));
+  const buttons = todo.map((item) => preparationButtonWords(item));
+  check("(bar) each item still to do has one button in the owner's words (Upload your signed quote)", buttons.includes("Upload your signed quote") && buttons.every((word) => !BANNED.test(word)), JSON.stringify(buttons));
+  check("(bar) a blank box's button names the box and its form", todo.some((item) => item.kind === "form-blank" && preparationButtonWords(item) === PREPARATION_WORDS.fillIn(item.what!, item.form!)));
+  const layout = read("app/cases/[id]/layout.tsx");
+  const overview = read("app/cases/[id]/page.tsx");
+  check("(bar) the case layout reads the check once and shares it; the small copy is on every case page but the Overview", (layout.match(/useCaseCheck\(/g) ?? []).length === 1 && /<CaseCheckContext\.Provider value=\{caseCheck\}>/.test(layout) && /pathname !== base && caseCheck\?\.check \? <PreparationBar [^>]*compact/.test(layout));
+  check("(bar) the Overview draws the full bar and its lists from the layout's one check, never its own", !/useCaseCheck\(/.test(overview) && /useContext\(CaseCheckContext\)/.test(overview) && /<PreparationBar check=\{check\} fixHref=\{checkFix\} \/>/.test(overview));
+}
+
 // The one owner, in the source.
 {
   const of = read("src/lib/case-system/caseReview/caseCheckOfCase.ts");
@@ -174,7 +250,7 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   check("the panel draws the check with the one list, never its own", /<CaseCheckList /.test(panel) && !/data-testid="case-check-item"/.test(panel));
   const casePage = read("app/cases/[id]/page.tsx");
   check("the case page gives the panel the step's forms and where each item is fixed (caseCheckHref)", /<CaseReviewPanel caseId=\{caseId\} formNumbers=\{checkForms\} fixHref=\{checkFix\} checkShown \/>/.test(casePage) && /caseCheckHref\(/.test(casePage));
-  check("\"Things to sort out\" is the one check drawn by the one list, with no list of its own and no uncomputed nothing-to-sort line", /useCaseCheck\(caseRecord\.id, checkForms\)/.test(casePage) && /<CaseCheckList check=\{check\} items=\{check\.items\}/.test(casePage) && !/toSortOut/.test(casePage) && !/needs sorting out right now/.test(casePage));
+  check("\"Things to sort out\" is the one check drawn by the one list (the items the bar's Still to do does not list), with no list of its own and no uncomputed nothing-to-sort line", /useContext\(CaseCheckContext\)/.test(casePage) && /<CaseCheckList check=\{check\} items=\{check\.items\.filter\(\(item\) => !check\.preparation\.todo\.includes\(item\)\)\}[^>]*showNone=\{!check\.preparation\.todo\.length\}/.test(casePage) && !/toSortOut/.test(casePage) && !/needs sorting out right now/.test(casePage));
   const forms = read("app/forms/FormsWorkspace.tsx");
   check("the Forms tab reads the one check for Missing information and To check before filing, drawn by the one list", /useCaseCheck\(/.test(forms) && /<FormBlanks fill=\{fill\} check=\{check\}/.test(forms) && /caseCheckHref\(/.test(forms) && /<CaseCheckList /.test(forms) && !/data-testid="case-check-item"/.test(forms));
   check("the Forms tab reads no analysis list of risks and gaps, and keeps no uncomputed 'nothing flagged' line", !/risksAndGaps/.test(forms) && !/flagged for you to check/.test(forms));

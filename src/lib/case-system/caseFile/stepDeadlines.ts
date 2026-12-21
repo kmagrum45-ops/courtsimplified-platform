@@ -101,6 +101,18 @@ export function caseDeadlines(master: unknown, courtPath: string | null, stepId:
 }
 
 /**
+ * THE STEP'S LIMITATION DEADLINE, FOR THE PREPARATION BAR (site owner, 20 Dec 2026: "(d) the limitation deadline: done = counted
+ * from a confirmed date"): whether the step carries the basic two-year limitation (the stage map's own
+ * "deadline:basic-limitation" deadlines, Small Claims and Civil; Family steps have none), and whether caseDeadlines counts it,
+ * which it does only from dates the person confirmed. The deadline itself, its rule and its date stay the map's and the engine's.
+ */
+export function stepLimitationOf(master: unknown, courtPath: string | null, stepId: string | null | undefined): { applies: boolean; counted: boolean } {
+  const isLimitation = (id: string) => /(^|:)basic-limitation/.test(id);
+  const applies = stepLimits(stepId).some((deadline) => isLimitation(deadline.id));
+  return { applies, counted: applies && caseDeadlines(master, courtPath, stepId).some((deadline) => isLimitation(deadline.id)) };
+}
+
+/**
  * THE OWN CLAIM'S DEADLINE ON THE PAGES THAT LIST DEADLINES (round of 10 Dec 2026, Part 3.7: "its deadline counted from
  * the defence filed date (T2: Dec 22 2026), shown on the Overview and the Timeline"). Counted once, by ownClaimStep (the
  * results card's own count: only after the person's yes, only from a confirmed day the defence was filed); never when the

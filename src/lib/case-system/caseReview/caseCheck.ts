@@ -32,6 +32,7 @@ import { SLOT_FACTS } from "../caseFile/slotFacts";
 import { witnessIn } from "../caseFile/storyFacts";
 import { peopleOf } from "../parties/parties";
 import { storyPendingFacts, type CaseFile, type SlotFact } from "../caseFile/caseFile";
+import { reviewLines } from "../flow/reviewLines";
 import { fitsFactType, factTypeOf } from "../caseFile/factTypes";
 import { factLabel } from "../copy/factLabels";
 import { formBlanksOf } from "../forms/formBlanks";
@@ -42,10 +43,10 @@ import type { CaseReviewFinding } from "./caseReview";
 import { findCaseEventInconsistencies } from "../events/caseEventConsistency";
 import { liveCaseEvents, reliableOccurredAt, type CaseEventRow } from "../events/caseEventAdapter";
 import { formatForCourt } from "../dates";
-import { CASE_CHECK_WORDS } from "../copy/caseWords";
+import { CASE_CHECK_WORDS, PREPARATION_WORDS } from "../copy/caseWords";
 
 /** Where an item is fixed: a form box's own place (the filler's), the documents, or the fact's own question. */
-export type CaseCheckFix = { place: AddPlace; fact: string } | { place: "documents" } | { place: "timeline" } | { place: "fact"; fact: SlotFact };
+export type CaseCheckFix = { place: AddPlace; fact: string } | { place: "documents" } | { place: "timeline" } | { place: "fact"; fact: SlotFact } | { place: "review" };
 
 export type CaseCheckKind =
   | "form-blank"
@@ -59,6 +60,7 @@ export type CaseCheckKind =
   | "document-outside-events"
   | "no-documents"
   | "timeline"
+  | "limitation-not-counted"
   | "record";
 
 export type CaseCheckItem = {
@@ -78,7 +80,15 @@ export type CaseCheckItem = {
 /** What was checked, in counts. */
 export type CaseChecked = { documents: number; exhibits: number; dates: number; facts: number; forms: { number: string; boxes: number }[] };
 
-export type CaseCheck = { items: CaseCheckItem[]; checked: CaseChecked };
+/**
+ * THE PREPARATION BAR (site owner, 20 Dec 2026): one list per case, each item once, equal weight: (a) each checklist evidence
+ * item of the kind (done: a document linked), (b) each fact "Your case, together" shows (done: confirmed), (c) each box of the
+ * step's forms the person must fill (done: filled), (d) the limitation deadline (done: counted from a confirmed date). The items
+ * not done are the check's own items (`todo`), so the bar's "Still to do" and "Check my case file" never disagree.
+ */
+export type CasePreparation = { done: number; total: number; todo: CaseCheckItem[] };
+
+export type CaseCheck = { items: CaseCheckItem[]; checked: CaseChecked; preparation: CasePreparation };
 
 export type CaseCheckInput = {
   file: CaseFile;
@@ -89,11 +99,13 @@ export type CaseCheckInput = {
   findings?: readonly CaseReviewFinding[];
   /** The case's recorded events (the Timeline's rows), when the caller read them: their oddities, and the documents linked to them. */
   events?: readonly CaseEventRow[];
+  /** The step's limitation deadline (stepDeadlines.ts stepLimitationOf), when the caller has the saved case: (d). */
+  limitation?: { applies: boolean; counted: boolean };
 };
 
 const held = (file: CaseFile, fact: SlotFact) => file[fact]?.state === "answered" && !file[fact]?.removed;
 
-export function caseCheckOf({ file, evidence, forms, findings = [], events = [] }: CaseCheckInput): CaseCheck {
+export function caseCheckOf({ file, evidence, forms, findings = [], events = [], limitation }: CaseCheckInput): CaseCheck {
   const items: CaseCheckItem[] = [];
   const add = (item: Omit<CaseCheckItem, "id">) => items.push({ ...item, id: `${item.kind}:${items.length}` });
 
@@ -103,9 +115,10 @@ export function caseCheckOf({ file, evidence, forms, findings = [], events = [] 
     for (const blank of blanks) add({ kind: "form-blank", form: map.number, what: blank.what, text: CASE_CHECK_WORDS.formBlank(map.number, blank.what), fix: { place: blank.addAt, fact: blank.fact } });
   }
 
-  // (c) Evidence the person has, with no document saved for it.
+  // (c) Each checklist item of the kind with no document linked (the preparation bar's (a), 20 Dec 2026): one the person said
+  // they have says so; any other, that no document is saved for it yet.
   for (const item of evidence.items) {
-    if (item.answer === "have" && !item.documentIds.length) add({ kind: "evidence-without-document", text: CASE_CHECK_WORDS.evidenceWithoutDocument(item.name), fix: { place: "documents" } });
+    if (!item.documentIds.length) add({ kind: "evidence-without-document", what: item.name, text: item.answer === "have" ? CASE_CHECK_WORDS.evidenceWithoutDocument(item.name) : CASE_CHECK_WORDS.evidenceToGather(item.name), fix: { place: "documents" } });
   }
 
   // (d) A witness the story names, while no witness or expert is added: added where the parties are (CasePeople, PartiesStep).
@@ -121,8 +134,19 @@ export function caseCheckOf({ file, evidence, forms, findings = [], events = [] 
     add({ kind: type === "date" ? "words-for-a-date" : "words-for-an-amount", text: type === "date" ? CASE_CHECK_WORDS.wordsForADate(factLabel(fact, file)) : CASE_CHECK_WORDS.wordsForAnAmount(factLabel(fact, file)), fix: { place: "fact", fact } });
   }
 
-  // (f) Read from the story, not yet confirmed.
-  for (const fact of storyPendingFacts(file)) add({ kind: "not-yet-confirmed", text: CASE_CHECK_WORDS.notYetConfirmed(factLabel(fact, file)), fix: { place: "fact", fact } });
+  // (f) Read from the story, not yet confirmed: each line "Your case, together" shows (flow/reviewLines.ts, the page's own list;
+  // the preparation bar's (b)), and any other fact read from the story that waits for its yes (storyPendingFacts), each once, a
+  // fact at its own Change.
+  const lines = reviewLines(file);
+  const onPage = new Set(lines.flatMap((line) => (line.kind === "slot" ? [line.fact] : [])));
+  const facts: { pending: boolean; label: string; fix: CaseCheckFix }[] = [
+    ...lines.map((line) => ({ pending: Boolean(line.pending), label: line.kind === "slot" ? factLabel(line.fact, file) : line.label, fix: line.kind === "slot" ? { place: "fact" as const, fact: line.fact } : { place: "review" as const } })),
+    ...storyPendingFacts(file).filter((fact) => !onPage.has(fact)).map((fact) => ({ pending: true, label: factLabel(fact, file), fix: { place: "fact" as const, fact } })),
+  ];
+  for (const fact of facts.filter((each) => each.pending)) add({ kind: "not-yet-confirmed", text: CASE_CHECK_WORDS.notYetConfirmed(fact.label), fix: fact.fix });
+
+  // (d) of the bar: the limitation deadline, not yet counted from a confirmed date.
+  if (limitation?.applies && !limitation.counted) add({ kind: "limitation-not-counted", text: CASE_CHECK_WORDS.limitationNotCounted, fix: { place: "review" } });
 
   // The documents: none at all, or one with no date.
   if (!evidence.documents.length) add({ kind: "no-documents", text: CASE_CHECK_WORDS.noDocuments, fix: { place: "documents" } });
@@ -152,17 +176,45 @@ export function caseCheckOf({ file, evidence, forms, findings = [], events = [] 
   // The record's own gaps, worded and sourced as the review always worded them.
   for (const finding of findings) if (!finding.aiLocated) add({ kind: "record", text: finding.text, fix: null, ...(finding.source ? { source: finding.source } : {}) });
 
+  // The preparation bar: each item once, equal weight, counted from the same items as above.
+  const boxes = forms ? formBoxesOf(forms.ctx, forms.court, forms.numbers) : [];
+  const todo = items.filter((item) => item.kind === "evidence-without-document" || item.kind === "not-yet-confirmed" || item.kind === "form-blank" || item.kind === "limitation-not-counted");
+  const total = evidence.items.length + facts.length + (forms?.ctx ? formsToFillOf(forms.ctx, filled) : 0) + (limitation?.applies ? 1 : 0);
+  const preparation: CasePreparation = { done: Math.max(0, total - todo.length), total, todo };
+
   const checked: CaseChecked = {
     documents: evidence.documents.length,
     exhibits: evidence.documents.filter((doc) => doc.exhibit).length,
     dates: dateFacts.filter((fact) => held(file, fact)).length + evidence.documents.filter((doc) => doc.date).length,
     facts: SLOT_FACTS.filter((fact) => held(file, fact)).length,
-    forms: forms ? formBoxesOf(forms.ctx, forms.court, forms.numbers) : [],
+    forms: boxes,
   };
-  return { items, checked };
+  return { items, checked, preparation };
 }
 
 /** Each step form's boxes the filler reads (every box it fills or marks missing), for "Checked: ... 25 Form 7A boxes". */
+/** The one button of an item still to do on the preparation bar, in the owner's words ("Upload your signed quote", "Confirm
+ *  your case details", "Fill in the interest start date on Form 7A"). */
+export function preparationButtonWords(item: CaseCheckItem): string {
+  if (item.kind === "evidence-without-document" && item.what) return PREPARATION_WORDS.upload(item.what);
+  if (item.kind === "form-blank" && item.what && item.form) return PREPARATION_WORDS.fillIn(item.what, item.form);
+  return PREPARATION_WORDS.confirm;
+}
+
+/**
+ * The form boxes the person must fill, for the bar's (c): each blank once, as the check lists it (formBlanksOf: one per thing
+ * missing), and each fact the forms already hold once, however many boxes print it. Boxes the person does not fill (by hand, not
+ * used, or waiting on a fact read from the story, which is the bar's (b)) are not counted.
+ */
+function formsToFillOf(ctx: FormContext, filled: ReturnType<typeof formBlanksOf>): number {
+  return filled.reduce((sum, { map, blanks }) => {
+    const missing = new Set(blanks.map((blank) => blank.fact));
+    const held = new Set<string>();
+    for (const result of fillForm(map, ctx)) if ((result.state === "filled" || result.state === "not-given") && !missing.has(result.fact)) held.add(result.fact);
+    return sum + blanks.length + held.size;
+  }, 0);
+}
+
 function formBoxesOf(ctx: FormContext | null | undefined, court: string, numbers: readonly string[]): CaseChecked["forms"] {
   if (!ctx?.sideKnown) return [];
   const seen = new Set<string>();

@@ -17,6 +17,9 @@ import { readCheckpoint } from "../intakeCheckpoint";
 import type { CaseReviewFinding } from "./caseReview";
 import { caseCheckOf, type CaseCheck } from "./caseCheck";
 import type { CaseEventRow } from "../events/caseEventAdapter";
+import { stepLimitationOf } from "../caseFile/stepDeadlines";
+import { stepOfCase } from "../caseStep";
+import { courtPathAsPathway } from "../casePosition";
 
 /**
  * The case's saved documents with the details the person confirmed, as the documents list reads them (the same table, the
@@ -60,5 +63,7 @@ export function caseCheckOfCase(caseId: string, master: unknown, courtPath: stri
     forms: { ctx, court, numbers: formNumbers },
     findings,
     events,
+    // The step's limitation deadline, counted (or not) from confirmed dates, as the Overview's step card counts it.
+    limitation: stepLimitationOf(held, courtPath, stepOfCase(held, courtPathAsPathway(courtPath))),
   });
 }
