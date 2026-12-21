@@ -135,5 +135,30 @@ const STREET_HELD: Parties = { version: 1, list: [you, { id: "o1", side: "other"
   check("6. Form 9A: the person's own name (not from the story) is filled, never waiting", box(results, "Last name or name of company for defendant")?.state === "filled" || !waits(box(results, "Last name or name of company for defendant")), show(box(results, "Last name or name of company for defendant")));
 }
 
+// 7. Form 7A's interest boxes (site owner, 21 Dec 2026: "Yes, fill from the story"): the day and the Courts of Justice Act
+// tick wait while the story's values are held ("from your story, not yet confirmed"), fill once confirmed, and with nothing
+// in the story stay to be written by hand.
+{
+  const INTEREST = "I also want pre-judgment and post-judgment interest under the Courts of Justice Act starting from August 3, 2026, and my court costs.";
+  const answers = { interestFrom: "2026-08-03", interestUnder: "Courts of Justice Act" };
+  const held = { interestFrom: { value: answers.interestFrom, quote: INTEREST }, interestUnder: { value: answers.interestUnder, quote: INTEREST } };
+  const interestBoxes = (builder: Record<string, unknown> | null) => {
+    const sections = { ...sectionsOf("plaintiff", NONE), ...(builder ? { builder } : {}) };
+    const file = caseFileOfMaster({ courtPath: "small-claims", intakeCheckpoint: { version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections } as unknown as Checkpoint }, "small-claims");
+    const results = fillForm(filledFormFor("small-claims", "7A", true)!, formContextOfFile(file, [], { sections, signedIn: true }));
+    return { from: box(results, "Start date for accruing prejudgement interest"), under: box(results, "the Courts of Justice Act") };
+  };
+  const waiting = interestBoxes({ initialAnswers: answers, storyHeld: held });
+  check("7. Form 7A: the interest day and the Courts of Justice Act tick wait while the story's values are not confirmed", waits(waiting.from) && waits(waiting.under), `${show(waiting.from)} ${show(waiting.under)}`);
+  const confirmed = interestBoxes({ initialAnswers: answers });
+  check("7. Form 7A: once confirmed, the interest day is filled as the story wrote it and the Courts of Justice Act is ticked",
+    confirmed.from?.state === "filled" && confirmed.from.value === "August 3, 2026" && confirmed.under?.state === "filled" && confirmed.under.value === true, `${show(confirmed.from)} ${show(confirmed.under)}`);
+  const otherLaw = interestBoxes({ initialAnswers: { interestUnder: "an agreement" } });
+  check("7. Form 7A: the tick is only for the Courts of Justice Act (another answer ticks nothing)", otherLaw.under?.state !== "filled", show(otherLaw.under));
+  const none = interestBoxes(null);
+  check("7. Form 7A: with nothing in the story, both interest boxes are written by hand, as before",
+    none.from?.state === "blank" && none.from.why === FORM_BOX_WHY.interestByHand && none.under?.state === "blank" && none.under.why === FORM_BOX_WHY.interestUnderByHand, `${show(none.from)} ${show(none.under)}`);
+}
+
 console.log(failed ? `\n${failed} check(s) failed.` : "\nA story value not yet confirmed waits in every box and draft line: every check passed.");
 process.exit(failed ? 1 : 0);

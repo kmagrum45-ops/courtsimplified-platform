@@ -52,6 +52,8 @@ export const FACT_MEANINGS: Readonly<Record<CaseFact, string>> = {
   otherPartyKind: "whether the other side is a person or a company, as the story makes clear",
   otherPartyDescribed: "who the other side is, in the story's own words, when the story gives no name",
   contractPrice: "the price agreed for the work or goods, as a figure",
+  interestFrom: "the day the interest claimed runs from",
+  interestUnder: "the law the interest is claimed under",
   amountPaid: "money already paid toward it (a deposit or part payment), as a figure",
   responseFacts: "which facts in the claim the person being sued agrees and disagrees with",
   admission: "any part of the claim the person being sued accepts owing",
