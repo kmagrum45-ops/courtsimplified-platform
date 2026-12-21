@@ -1,5 +1,7 @@
 /**
- * THE EARLIER EVENT THE CLAIM IS BASED ON (site owner, 16 Dec 2026, step 3 of the limitation-date order).
+ * THE EARLIER EVENT THE CLAIM IS BASED ON (site owner, 16 Dec 2026, step 3 of the limitation-date order), for a reading
+ * that marks no event's `act` (a case read before 20 Dec 2026 keeps its `claimBasis` marks); limitationEventOf below is the
+ * rule for every reading since.
  *
  * "When it happened" is the day the general two-year limit is counted from: Limitations Act, 2002, s. 5 (2) presumes a
  * person knew of their claim "on the day the act or omission on which the claim is based took place". On main run
@@ -54,6 +56,57 @@ export function earlierClaimEvent(held: string | null | undefined, events: reado
     return last !== null && last < first;
   });
   return [...earlier].sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
+}
+
+/**
+ * THE LIMITATION MOMENT: ONE RULE FOR EVERY STORY (site owner, 20 Dec 2026, T4 round item 5; replaces T4's August 3 and
+ * refines Big Test 1 item 2). "The limitation moment is the day of the act or omission the claim is based on. The site
+ * counts the two years from that day. A later day the person says they first found out is shown only as a possible later
+ * start (s. 4, s. 5(1)) that they would have to prove; it is never the counting date." (Limitations Act, 2002, s. 5 (2),
+ * docs/sources/corpus/limitations-act-2002.txt line 131: "on the day the act or omission on which the claim is based took
+ * place, unless the contrary is proved".)
+ *
+ * What the act or omission is, by what the claim is based on (the reading marks each event's `act`, checkedEvents keeps
+ * only these values):
+ *   - "sale" (a sale, or "statement", something said at a sale): the day of the sale. T1: August 15, 2026.
+ *   - "work-done" (work done badly): the day it was done or handed over. T4: May 14, 2026.
+ *   - "work-due" / "work-stopped" (work not finished or abandoned): the earliest firm day it was due and not done, or the
+ *     day the contractor stopped or left, whichever is earlier, and only an exact day (never "around"; never a month).
+ *     T3: May 29, 2026 (its "around May 19" is not exact; June 12 is later).
+ *   - "damage": the day it happened. "payment-due" (money not paid): the day payment was due. "loan": the day of the loan.
+ * When two dates qualify, the earlier one. "found-out" is never the moment: it is laterStartOf's.
+ */
+export const CLAIM_ACTS = ["sale", "statement", "loan", "work-done", "work-due", "work-stopped", "damage", "payment-due"] as const;
+export type ClaimAct = (typeof CLAIM_ACTS)[number];
+/** Every value an event's `act` may hold: the acts, and the day the person first found out (the later-start line only). */
+export const EVENT_ACTS: readonly string[] = [...CLAIM_ACTS, "found-out"];
+export type EventAct = ClaimAct | "found-out";
+
+/** Unfinished work counts only from an exact day (owner: "whichever is earlier and is an exact date (not 'around')"). */
+const EXACT_ONLY: ReadonlySet<string> = new Set(["work-due", "work-stopped"]);
+
+/** Whether an event can be the moment: an act (not found-out), not a court step or a demand, exact where the rule asks. */
+function qualifies(event: StoryEvent): boolean {
+  if (!event.act || event.act === "found-out") return false;
+  if (SERVED_WORDS.test(event.quote) || PROCEDURAL.test(event.label)) return false;
+  return !EXACT_ONLY.has(event.act) || (isRealIsoDate(event.date) && event.approximate !== true);
+}
+
+/** The event the two years count from by the owner's rule, or null when the reading marked no act (the earliest wins). */
+export function limitationEventOf(events: readonly StoryEvent[] | null | undefined): StoryEvent | null {
+  const acts = (events ?? []).filter(qualifies);
+  return [...acts].sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
+}
+
+/**
+ * The possible later start: the earliest event marked as the day the person first found out that falls after the counted
+ * day (a month counts only when it begins after it), or null. Shown, never counted (s. 4, s. 5 (1): they would have to
+ * prove it).
+ */
+export function laterStartOf(events: readonly StoryEvent[] | null | undefined, counted: string | null | undefined): StoryEvent | null {
+  if (!counted || !isRealIsoDate(counted)) return null;
+  const later = (events ?? []).filter((event) => event.act === "found-out" && (isRealIsoDate(event.date) ? event.date : `${event.date}-01`) > counted);
+  return [...later].sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
 }
 
 /** The words "When it happened" holds for an event's day: the day itself ("2026-08-15"), or its month ("July 2026"). */

@@ -106,6 +106,9 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: "Case page", rule: "(one fact per line) the other party's address on its own line" },
   { screen: "Case page", rule: "(E4) the step is yours: \"Your step:\", never \"Suggested step:\" with Yes / No", doesNotApply: onlyFor(["T1", "T2", "T3", "T4"], "T1, T2, T3 and T4 each hold a step; another story may be one whose person said \"not sure\" where the case is, which shows no step line") },
   { screen: "Case page", rule: "(i) kept" },
+  // T4 round item 5 (site owner, 20 Dec 2026): one rule for the limitation moment; T1, T3 and T4 are the owner's live rows.
+  { screen: "Case page", rule: "(T4-5) the two years count from the act the claim is based on", doesNotApply: onlyFor(["T1", "T3", "T4"], "the owner named the moment for T1, T3 and T4") },
+  { screen: "Case page", rule: "(T4-5) a later day first found out is a later start, never counted", doesNotApply: onlyFor(["T4"], "the owner named T4's August 3 later start") },
   { screen: "Case page", rule: "(i) every answer on its line" },
   { screen: "Case page", rule: "(w) next step shown" },
   { screen: "Case page", rule: "(3.5) shows ", doesNotApply: { to: "stories whose answer key lists no part wording to show (owner, 14 Dec)", why: "nothing to look for", when: (story) => !story.facts?.partShows } },

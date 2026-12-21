@@ -44,6 +44,10 @@ const EXPECTED: Record<string, { day: string; latest: string; eventDays?: string
   T1: { day: "2026-08-15", latest: "2026-08-15", eventDays: ["2026-09-30"] },
   T2: { day: "2026-07", latest: "2026-07-31" },
   B1: { day: "2026-07-13", latest: "2026-07-13" },
+  // One rule for every story (site owner, 20 Dec 2026, T4 round item 5): T3 from the finish date that passed, T4 from the day
+  // the fence was finished, its August 3 (the day it fell) a later start only. Run with --ids T1,T2,B1,T3,T4.
+  T3: { day: "2026-05-29", latest: "2026-05-29" },
+  T4: { day: "2026-05-14", latest: "2026-05-14" },
 };
 
 const arg = (name: string) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
@@ -58,6 +62,8 @@ function journeys(): Journey[] {
 type Run = { run: number; shown: string | null; iso: string | null; precision: string | null; raw: string | null; rejected: string | null; start: string | null; startFrom: string | null; events: string[]; given?: string[]; error?: string };
 
 const ID = "11111111-1111-4111-8111-111111111111";
+/** Each run's seconds, "<story>:<run>". */
+const seconds = new Map<string, number>();
 
 /** The saved case the live run has when page 1 asks for the reading: the story, the city and the start answers (startAnswersOf). */
 function savedCaseOf(journey: Journey) {
@@ -75,7 +81,11 @@ async function readOnce(journey: Journey, run: number): Promise<Run> {
   try {
     const input = understandInputOfSavedCase(savedCaseOf(journey), "small-claims");
     if (!input) throw new Error("the saved case gives the reading nothing to read");
+    const began = Date.now();
     const result = await understandCase(input, { intakeOnly: true });
+    // Page 1 waits 90 s for the reading (HomeLocationGate.tsx READING_LIMIT_MS): T4's ran past it on main runs 50695286728
+    // and 50695289464, so each run's time is recorded.
+    seconds.set(`${journey.id}:${run}`, Math.round((Date.now() - began) / 1000));
     if (result.status !== "understood") return { run, shown: null, iso: null, precision: null, raw: null, rejected: null, start: null, startFrom: null, events: [], error: result.status };
     const stated = result.understanding.stated ?? [];
     const raw = stated.find((entry) => entry.fact === "whenHappened") ?? null;
@@ -96,7 +106,7 @@ async function readOnce(journey: Journey, run: number): Promise<Run> {
       rejected: check.rejected.find((entry) => entry.fact === "whenHappened")?.why ?? null,
       start: held ? lastDayOf(held.iso, held.precision) : null,
       startFrom: heldValue ? `${heldValue} | "${slot?.source?.kind === "story" ? slot.source.quote : ""}"` : null,
-      events: events.map((event) => `${event.date}${event.claimBasis ? " [basis]" : ""} ${event.label} | "${event.quote}"`),
+      events: events.map((event) => `${event.date}${event.claimBasis ? " [basis]" : ""}${event.act ? ` [${event.act}${event.approximate ? ", approximate" : ""}]` : ""} ${event.label} | "${event.quote}"`),
       // What the reading itself returned, before page 2's checks keep or drop each one (to tell "never given" from "dropped").
       given: (Array.isArray(result.understanding.events) ? result.understanding.events : []).map((event) => { const e = (event ?? {}) as Record<string, unknown>; return `${String(e.date)} ${String(e.label)} | "${String(e.quote)}"`; }),
     };
@@ -127,7 +137,7 @@ async function main() {
     for (let run = 1; run <= runs; run++) {
       const one = await readOnce(journey, run);
       results[journey.id].push(one);
-      console.log(`${journey.id} run ${run}: reading ${one.shown ?? "none"} (${one.iso ?? "-"}) held ${one.start ?? "-"} events ${one.events.map((event) => event.slice(0, 10)).join(",") || "none"}${one.error ? ` ERROR ${one.error}` : ""}`);
+      console.log(`${journey.id} run ${run} (${seconds.get(`${journey.id}:${run}`) ?? "-"} s): reading ${one.shown ?? "none"} (${one.iso ?? "-"}) held ${one.start ?? "-"} events ${one.events.map((event) => event.slice(0, 10)).join(",") || "none"}${one.error ? ` ERROR ${one.error}` : ""}`);
     }
   }));
   const lines: string[] = ["# When it happened: stability of the reading", "", `Runs per story: ${runs}.`, ""];

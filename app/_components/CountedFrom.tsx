@@ -7,11 +7,24 @@
  */
 import { formatForPerson } from "../../src/lib/case-system/dates";
 import type { CountedFrom } from "../../src/lib/case-system/caseFile/countedFrom";
-import { COUNTED_FROM } from "../../src/lib/case-system/copy/flowCopy";
+import { COUNTED_FROM, LATER_START } from "../../src/lib/case-system/copy/flowCopy";
+import { nextWeekdayOpen } from "../../src/lib/content-library/nextStepPractical";
 
-/** The line's words (a check, and a line inside a sentence of plain text). */
+/**
+ * The line's words (a check, and a line inside a sentence of plain text). With the deadline's last day (site owner, 20 Dec
+ * 2026): its weekday from dates.ts, and a statutory counted day an office keeping weekday hours is closed on said as the
+ * last day counted, by the deadline owner's own test (nextStepPractical.ts nextWeekdayOpen, as deadlineLineFor).
+ */
 export function countedFromWords(found: CountedFrom): string {
-  return COUNTED_FROM(formatForPerson(found.day), found.label, found.confirmed);
+  const last = found.lastDay ? { day: formatForPerson(found.lastDay.date), closed: found.lastDay.statutory && nextWeekdayOpen(found.lastDay.date) !== found.lastDay.date } : null;
+  return COUNTED_FROM(formatForPerson(found.day), found.label, found.confirmed, last);
+}
+
+/** The later-start line's words, or "" (site owner, 20 Dec 2026): a later day the person first found out, never counted. */
+export function laterStartWords(found: CountedFrom): string {
+  if (!found.laterStart) return "";
+  const day = found.laterStart.day;
+  return LATER_START(/^\d{4}-\d{2}$/.test(day) ? formatForPerson(`${day}-01`, "month") : formatForPerson(day));
 }
 
 export default function CountedFromLine({ found, className }: { found: CountedFrom | null | undefined; className?: string }) {
@@ -19,6 +32,11 @@ export default function CountedFromLine({ found, className }: { found: CountedFr
   return (
     <span data-testid="counted-from" data-day={found.day} data-confirmed={found.confirmed ? "yes" : "no"} className={className ?? "block font-normal text-[#16302b]"}>
       {countedFromWords(found)}
+      {found.laterStart ? (
+        <span data-testid="later-start" data-day={found.laterStart.day} className="mt-1 block">
+          {laterStartWords(found)}
+        </span>
+      ) : null}
     </span>
   );
 }

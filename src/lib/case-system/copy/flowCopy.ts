@@ -114,8 +114,21 @@ export const IF_STORY_DATE_WHEN = (daysAway: number): string => (daysAway === 0 
  * 2026, wording approved: "Counted from August 15, 2026: Bought used Honda Civic (from your story, not yet confirmed)";
  * after "Yes, this is right" without the brackets). The event is caseFile/countedFrom.ts countedFromOf's.
  */
-export const COUNTED_FROM = (day: string, label: string, confirmed: boolean): string =>
-  `Counted from ${day}: ${label}${confirmed ? "" : ` ${STORY_NOT_CONFIRMED("")}`}`;
+export const COUNTED_FROM = (day: string, label: string, confirmed: boolean, last?: { day: string; closed: boolean } | null): string =>
+  last
+    ? // With the deadline's last day (site owner, 20 Dec 2026, T4 item 5: "Counted from May 14, 2026 (the fence was finished):
+      // your last day is Sunday, May 14, 2028."). A statutory counted day on a closed day is never called THE last day
+      // (nextStepPractical.ts deadlineLineFor): there it is the last day counted, and the card's closed-day line follows.
+      `Counted from ${day} (${label})${confirmed ? "" : ` ${STORY_NOT_CONFIRMED("")}`}: ${last.closed ? "the last day counted is" : "your last day is"} ${last.day}.`
+    : `Counted from ${day}: ${label}${confirmed ? "" : ` ${STORY_NOT_CONFIRMED("")}`}`;
+/**
+ * Under the Counted from line, when the person's story gives a later day they first found out (site owner, 20 Dec 2026, T4
+ * round item 5, word for word with the day): a possible later start they would have to prove, never the counting date
+ * (Limitations Act, 2002, s. 4 and s. 5 (1); docs/sources/corpus/limitations-act-2002.txt lines 110-127). The day is
+ * caseFile/countedFrom.ts laterStart's.
+ */
+export const LATER_START = (day: string): string =>
+  `Your story says you first saw the problem on ${day}. If you can show you could not have known before then, the two years may start that day instead (Limitations Act, s. 4 and 5(1)). We count from the earlier date so you don't miss it.`;
 /**
  * The municipal 10-day notice's injury day, read from the story (check 21, site owner 11 Dec 2026: the notice "keeps its
  * urgent warning but says 'If <day> is right' too"). The counted standing follows it, in the deadline engine's own words.

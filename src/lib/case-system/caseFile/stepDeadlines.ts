@@ -71,9 +71,10 @@ export function countedStepDeadlines(stepId: string | null | undefined, dateAnsw
  * happened gets the story event on that day (`eventOn`: countedFrom.ts, which reads the case file as shown; this file
  * never does, and the count never reads it). Set only when there is an event to name; nothing else changes.
  */
-export function withCountedFrom<T extends CountedDeadline>(list: T[], eventOn: (day: string) => CountedFrom | null): T[] {
+export function withCountedFrom<T extends CountedDeadline>(list: T[], eventOn: (day: string, deadline: T) => CountedFrom | null): T[] {
   return list.map((entry) => {
-    const found = entry.fromDay ? eventOn(entry.fromDay) : null;
+    // The deadline itself goes with the day, so the line can say its last day (site owner, 20 Dec 2026, T4 item 5).
+    const found = entry.fromDay ? eventOn(entry.fromDay, entry) : null;
     return found ? { ...entry, countedFrom: found } : entry;
   });
 }
@@ -85,7 +86,7 @@ export function withCountedFrom<T extends CountedDeadline>(list: T[], eventOn: (
 export function stepCountedFrom(stepId: string | null | undefined, file: CaseFile | null | undefined, dateAnswers: Record<string, string> | null | undefined, notices?: NoticeWords | null): CountedFrom | null {
   if (!file) return null;
   const presumed = countedStepDeadlines(stepId, fileDateAnswers(file, dateAnswers), todayInOntario(), notices).find((entry) => entry.fromDay);
-  return presumed?.fromDay ? countedFromOf(file, presumed.fromDay) : null;
+  return presumed?.fromDay ? countedFromOf(file, presumed.fromDay, presumed) : null;
 }
 
 /**
@@ -96,7 +97,7 @@ export function stepCountedFrom(stepId: string | null | undefined, file: CaseFil
  */
 export function caseDeadlines(master: unknown, courtPath: string | null, stepId: string | null | undefined): CountedDeadline[] {
   const counted = countedStepDeadlines(stepId, caseDateAnswers(master, courtPath), todayInOntario(), caseNoticeWords(master, courtPath));
-  return withCountedFrom(counted, (day) => caseCountedFromOf(master, courtPath, day));
+  return withCountedFrom(counted, (day, deadline) => caseCountedFromOf(master, courtPath, day, deadline));
 }
 
 /**
@@ -186,7 +187,7 @@ export function caseTimelineDeadlines(master: unknown, courtPath: string | null,
   const kept = readCasePosition(record, court).datesFromStory ?? [];
   const countedList = countedStepDeadlines(stepId, answers, today, notices);
   const counted = new Set(countedList.map((entry) => entry.id));
-  const presumed = withCountedFrom(countedList.filter((entry) => entry.fromDay), (day) => caseCountedFromOf(master, courtPath, day)).find((entry) => entry.countedFrom);
+  const presumed = withCountedFrom(countedList.filter((entry) => entry.fromDay), (day, deadline) => caseCountedFromOf(master, courtPath, day, deadline)).find((entry) => entry.countedFrom);
   const computed = limits.length && Object.keys(answers).length
     ? computedDeadlinesFor(limits, markStoryDates(caseDatesFrom(answers), answers, kept), "workspace").filter((entry) => counted.has(entry.deadlineId))
     : [];

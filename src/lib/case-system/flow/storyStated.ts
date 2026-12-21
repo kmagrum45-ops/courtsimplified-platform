@@ -35,7 +35,7 @@ import { isAdviceId } from "../results/lawAdvice";
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 import { stepAsksDateQuestion } from "../caseFile/stepAsks";
 import { checkedEvents } from "../caseFile/storyEvents";
-import { earlierClaimEvent, heldWordsOfEvent } from "../caseFile/limitationStart";
+import { earlierClaimEvent, limitationEventOf, heldWordsOfEvent } from "../caseFile/limitationStart";
 
 /** The facts the Understood step can hold from the story, in the order it shows them. */
 // "defenceFiled" (site owner, 1 Dec 2026, finding 4): a story that says no defence was filed, or the other side was noted in
@@ -231,8 +231,15 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   // claim's basis is in the events, its day and its story words are held with the kept facts, so every reader (storyReadOf,
   // the slot, the deadline) has the one day. The day only moves earlier (limitationStart.ts earlierClaimEvent). Worked out
   // before the kept facts are set, so they are set once.
+  //
+  // Since 20 Dec 2026 (site owner, T4 round item 5: one rule for every story), the reading marks what each event is to the
+  // claim (`act`) and the day is the act's by the owner's rule (limitationStart.ts limitationEventOf: the sale, the work
+  // finished, the earliest exact day unfinished work was due or stopped, the damage, the payment due; the earlier of two),
+  // whichever day the reading gave: T4's reading of August 3 (the day the fence fell) holds May 14, 2026, the day it was
+  // finished. A reading that marks no act keeps the earlier-only rule on claimBasis.
   const heldWhen = storyReadOf({ ...next, ...(checked.length ? { readStated: kept } : {}), storyText: story }).whenHappened;
-  const earlier = heldWhen ? earlierClaimEvent(words(heldWhen.value), events) : null;
+  const moment = limitationEventOf(events);
+  const earlier = moment ?? (heldWhen ? earlierClaimEvent(words(heldWhen.value), events) : null);
   if (checked.length || earlier) next.readStated = earlier ? { ...kept, whenHappened: { value: heldWordsOfEvent(earlier), quote: earlier.quote } } : kept;
   // The facts it said are missing or unclear, kept by id. A fact the story states is never asked (owner): the list never
   // removes a value a reader found in the story (a live run showed the reading calling a stated $950 unclear).
