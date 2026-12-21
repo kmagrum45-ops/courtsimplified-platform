@@ -347,7 +347,7 @@ check("(g) page 2 draws no empty notice box above \"Your case, together\"", /\{c
 const caseLayouts = tsx.filter((file) => file.startsWith("app/cases/") && /General official forms catalogue/.test(read(file)));
 check("(g) the case page has no stray \"General legal information · General official forms catalogue\" line", caseLayouts.length === 0, caseLayouts.join(", "));
 const results = read("app/builder/_flow/ResultsBlocks.tsx");
-check("(g) \"no entry for your situation\" only when no law is shown below it", /const lawBelow = results\.considerations\.length > 0 \|\| results\.notes\.length > 0;/.test(results) && /\{results\.claimTypeId && \(advice\.kept\.length \|\| !lawBelow\) \?/.test(results));
+check("(g) \"no entry for your situation\" only when no law is shown below it", /const lawBelow = results\.notes\.length > 0;/.test(results) && /\{results\.claimTypeId && \(advice\.kept\.length \|\| !lawBelow\) \?/.test(results));
 // Folded on a phone: what is read, never what holds the step's form, fee or deadline, or a button the page needs pressed.
 const folded = [...results.matchAll(/<NarrowFold testId="([^"]+)"/g)].map((match) => match[1]);
 check(`(g) page 2's long reading sections fold on a phone (${folded.join(", ")})`, folded.includes("results-law") && folded.includes("results-sources") && !/<NarrowFold[^>]*>[\s\S]{0,200}(?:NextStepPractical|results-element-have|results-checklist)/.test(results) && /open=\{!narrow\}/.test(read("app/_components/NarrowFold.tsx")));

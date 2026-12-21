@@ -7,7 +7,6 @@ import { SourceLink } from "@/app/_components/SourceLink";
 import { useState } from "react";
 import AppliedLawPanel from "../../_components/AppliedLawPanel";
 import CheckedAnswerPanel from "../../_components/CheckedAnswerPanel";
-import StrategyPanel from "../../_components/StrategyPanel";
 import ResearchPanel from "../../_components/ResearchPanel";
 import {
   filingFactsFromDocuments,
@@ -57,7 +56,6 @@ import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/cas
 import { partyNames } from "../../../src/lib/case-system/parties/parties";
 import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
 import { hidesMarriedOnly, withoutMarriedOnlyLaw } from "../../../src/lib/case-system/family/marriedOnly";
-import { useFeatureOn } from "../../_components/useFeatureOn";
 import TermsExplained from "@/app/_components/TermsExplained";
 
 type Props = {
@@ -154,8 +152,6 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
   // The person's No on the proposed kind (the one offer handler, offerChoice.ts): the proposal is set aside and the kind
   // is asked once, plainly, with the chooser (site owner, 14 Nov 2026, decision 2).
   const offers = useOfferChoices();
-  // The strategy card shows only once the strategy switch is on for this visitor ("owner": after the server says so).
-  const strategyOn = useFeatureOn("strategy");
   const caseStage = (confirmedStage || analysis.caseStage) as typeof analysis.caseStage;
   const role = textField(intake, "yourRole");
   // Only selections that record an actual filing. The Small Claims intake
@@ -481,16 +477,8 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
       {/* 2026-10-05: the provisions the analysis rests on, found by meaning-based retrieval and quote-checked. Verbatim text only; see AppliedLawPanel. */}
       {/* 2026-10-07: the person's situation answered in plain words, each statement checked against the official text quoted with it (retrieval/checkedAnswer.ts). */}
       {analysis.checkedAnswer && analysis.checkedAnswer.status !== "unavailable" && <Card title="Your situation, answered"><CheckedAnswerPanel answer={analysis.checkedAnswer} /></Card>}
-      {strategyOn && intake?.facts ? (
-        <Card title="Case strategy (beta)">
-          <StrategyPanel
-            story={facts}
-            courtPath={analysis.courtPath}
-            side={sideHeld ?? ""}
-            caseId={caseId}
-          />
-        </Card>
-      ) : null}
+      {/* The strategy card is not here: the case page's strategy section is its one place (CaseStrategySection.tsx; site owner,
+          19 Dec 2026, BIG TEST 1 item 9), never the builder's results. */}
       {/* 2026-10-26 (Charter re-test): the rules that matter most for the claim lead, named once with the question each answers; their words are in "What we looked into" below. Law the research did not show follows, quoted (2026-10-06: never the same passage quoted twice). */}
       {lawBehind.lines.length + lawBehind.quoted.length > 0 && <Card title="The law behind this">
         {lawBehind.lines.length > 0 && <ul data-testid="law-behind-lines" className="space-y-2">{lawBehind.lines.map((line) => <li key={line.id} data-testid="law-behind-line"><a className="font-semibold text-[#2f7d67] underline" href={line.sourceUrl} target="_blank" rel="noreferrer">{line.name}</a>{line.checkedOn ? <span className="text-xs text-[#6b8078]"> (checked {line.checkedOn})</span> : null}<span className="block text-sm text-[#4f685f]">For: {line.answers}</span></li>)}</ul>}

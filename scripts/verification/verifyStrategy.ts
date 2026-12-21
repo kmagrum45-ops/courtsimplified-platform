@@ -5,7 +5,9 @@
  *   - the strategy switch (policy/switches.ts; one switch since 11 Dec 2026 for
  *     the route, the panel and "What the other side may raise") not turning
  *     strategy off, or strategy staying on with checked answers off; and the
- *     panel asking anything but that switch;
+ *     panel asking anything but that switch; the strategy section not being
+ *     its one place (site owner, 19 Dec 2026: the other side's points and the
+ *     panel on page 2 or the builder's results);
  *   - the route answering someone not signed in, or a malformed request;
  *   - a seat missing (what must be proven, the other side, the court, the
  *     steps), or a seat's question that does not forbid grading the case;
@@ -50,12 +52,22 @@ async function main() {
   const panel = readFileSync(path.join(ROOT, "app/_components/StrategyPanel.tsx"), "utf8");
   // Shown only once the switch is on for this visitor (useFeatureOn: "owner" waits for the server), on the panel and on
   // the card around it (review, 11 Dec 2026: the card had shown to every visitor while "owner").
-  const card = readFileSync(path.join(ROOT, "app/builder/_components/IntelligenceOverviewPanel.tsx"), "utf8");
+  // The one place (site owner, 19 Dec 2026, BIG TEST 1 item 9: "Strategy, including "What the other side may say", only
+  // inside the strategy section behind its switch ... Remove it from page 2"): the case page's strategy section.
+  const section = readFileSync(path.join(ROOT, "app/_components/CaseStrategySection.tsx"), "utf8");
   check(
-    "the page shows it, and its card, only when the strategy switch is on for this visitor",
+    "the panel and its section show only when the strategy switch is on for this visitor",
     panel.includes('const strategyOn = useFeatureOn("strategy");') && panel.includes("if (!strategyOn) return null;") && !/process\.env/.test(panel) &&
-      card.includes('const strategyOn = useFeatureOn("strategy");') && card.includes("{strategyOn && intake?.facts ? ("),
+      section.includes('const strategyOn = useFeatureOn("strategy");') && /if \(!strategyOn[^)]*\) return null;/.test(section),
   );
+  const casePage = readFileSync(path.join(ROOT, "app/cases/[id]/page.tsx"), "utf8");
+  check("the case page draws the strategy section, outside any analysis", /<CaseStrategySection caseFile=\{shownFile\}/.test(casePage));
+  check("the section sets out the other side's points for the person suing only, then the panel", /results && !results\.responding \? results\.considerations : \[\]/.test(section) && /<StrategyPanel /.test(section));
+  const drawsPanel = ["app/builder/_components/IntelligenceOverviewPanel.tsx", "app/builder/page.tsx", "app/builder/_flow/ResultsBlocks.tsx", "app/builder/_flow/CaseTogether.tsx", "app/cases/[id]/page.tsx"]
+    .filter((file) => /<StrategyPanel\b/.test(readFileSync(path.join(ROOT, file), "utf8")));
+  check(`the strategy panel is drawn nowhere but the section${drawsPanel.length ? ` (${drawsPanel.join(", ")})` : ""}`, drawsPanel.length === 0);
+  const pageTwo = readFileSync(path.join(ROOT, "app/builder/_flow/ResultsBlocks.tsx"), "utf8");
+  check("page 2 never draws what the other side may raise", !/results\.considerations/.test(pageTwo) && !/headings\.considerations\}<\/h4>\s*<ul className="mt-1/.test(pageTwo));
 
   console.log("\n2. Every seat, each forbidding any grading");
   for (const side of ["plaintiff", "defendant"] as const) {
