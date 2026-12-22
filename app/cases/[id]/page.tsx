@@ -59,7 +59,7 @@ import { caseCheckHref } from "@/app/_components/useCaseCheck";
 import PreparationBar from "@/app/_components/PreparationBar";
 import CaseStrategySection from "@/app/_components/CaseStrategySection";
 import CaseCheckList from "@/app/_components/CaseCheckList";
-import { timelineCountWords } from "@/src/lib/case-system/copy/caseWords";
+import { timelineCountWords, CASE_DETAILS_ANCHOR } from "@/src/lib/case-system/copy/caseWords";
 
 type EventsResponse = {
   events: Array<{
@@ -222,8 +222,11 @@ export default function CaseOverviewPage() {
       {/* Shown once, when the story first names threats, fear or violence (SafetyNotice.tsx). */}
       <SafetyNotice story={record.story ?? ""} />
 
-      {/* The case file (caseFile.ts): everything the person has told us, each asked once. */}
-      <CaseFactsPanel />
+      {/* The case file (caseFile.ts): everything the person has told us, each asked once. The one place it is listed: the other
+          tabs link here ("Your case details", CASE_DETAILS_ANCHOR; BIG TEST 1 item 9). */}
+      <div id={CASE_DETAILS_ANCHOR} className="scroll-mt-6">
+        <CaseFactsPanel />
+      </div>
 
       <section aria-labelledby="where-heading" className="space-y-3">
         <h2 id="where-heading" className="text-xl font-bold text-[#10231f]">
