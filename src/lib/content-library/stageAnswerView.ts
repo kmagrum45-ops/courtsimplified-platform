@@ -38,6 +38,31 @@ import { stageRulesText } from "./stageRules";
 import { SCOPE_CONFIDENCE_FLOOR } from "../case-system/stage-map/resolveCasePosition";
 import type { CaseDates } from "../case-system/deadlines/deadlineEvents";
 import { computedDeadlinesFor, computedDeadlineProse, type ComputedDeadline } from "./computedDeadline";
+import { isLimitationDeadline } from "./periodWords";
+import { periodOpening } from "./stageAnswers";
+import { LIMITATION_NOT_COUNTED } from "../case-system/copy/caseWords";
+import type { StageDeadline } from "../case-system/stage-map/stageMap";
+
+/**
+ * THE TWO-YEAR LIMITATION IN THE FULL ANSWER, ONE SENTENCE (site owner's fix list of 22 Dec 2026, item 4: "Delete "2 years
+ * after the day the claim was discovered"; every place shows the counted date from the one owner or links to it"). The
+ * "Your deadline" section's limitation paragraph opens "You have 2 years after the day the claim was discovered. The last
+ * day is the anniversary of that day ..." (renderDeadlineSection, via periodOpening). That opening is replaced here by the
+ * deadline's name and, not counted, the owner's sentence (periodWords.ts, the card and page 2 say the same); counted, the
+ * engine's sentence (presumed from the day it happened) follows under "How that was counted". The verified exceptions
+ * after the opening are kept word for word. The published text itself is not edited: its promotion gate pins it to
+ * renderDeadlineSection.
+ */
+export function withOneLimitationSentence(text: string, deadlines: readonly StageDeadline[], computed: readonly Pick<ComputedDeadline, "deadlineId">[]): string {
+  return deadlines
+    .filter((deadline) => isLimitationDeadline(deadline.id) && deadline.length.count > 0 && deadline.direction !== "before")
+    .reduce((out, deadline) => {
+      const opening = periodOpening(deadline);
+      if (!out.includes(opening)) return out;
+      const counted = computed.some((item) => item.deadlineId === deadline.id);
+      return out.replace(opening, counted ? `${deadline.what}.` : `${deadline.what}. ${LIMITATION_NOT_COUNTED}`);
+    }, text);
+}
 
 export type RenderedSection = {
   heading: string;
@@ -281,7 +306,8 @@ function renderPublishedBlock(
       continue;
     }
 
-    const filled = needed.length > 0 ? fillSlots(approved, facts) : approved;
+    const slotted = needed.length > 0 ? fillSlots(approved, facts) : approved;
+    const filled = field === "yourDeadline" && stage ? withOneLimitationSentence(slotted, stage.deadlines, computed) : slotted;
 
     /*
      * *** THE COMPUTED DATE GOES HERE, AND NOWHERE ELSE ***
@@ -410,7 +436,8 @@ export function renderStageRulesOnly(stageId: string, dates: CaseDates = {}): Re
   const deadlines = text.deadlines ? assertApprovedUserContent(text.deadlines, `${context}:deadlines`) : null;
   if (deadlines) {
     const prose = computed.length > 0 ? computedDeadlineProse(computed, context) : "";
-    sections.push({ heading: "Your deadline", text: prose ? `${deadlines}\n\n${prose}` : deadlines });
+    const shown = withOneLimitationSentence(deadlines, stage.deadlines, computed);
+    sections.push({ heading: "Your deadline", text: prose ? `${shown}\n\n${prose}` : shown });
   }
   const rules = text.rules ? assertApprovedUserContent(text.rules, `${context}:rules`) : null;
   if (rules) sections.push({ heading: "The rules for this step", text: rules });

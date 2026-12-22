@@ -22,6 +22,7 @@ import { stageLineWords } from "../stage-map/timeRanOut";
 import { isRealIsoDate, todayInOntario } from "../dates";
 import { ISSUE_DEADLINE, ownClaimStep } from "../results/ownClaimStep";
 import { caseCountedFromOf, countedFromOf, type CountedFrom } from "./countedFrom";
+import { isLimitationDeadline } from "../../content-library/periodWords";
 
 /**
  * `passed`: has the day gone by, today being Ontario's? limitPassedState, the one test the next-step card uses.
@@ -107,7 +108,7 @@ export function caseDeadlines(master: unknown, courtPath: string | null, stepId:
  * which it does only from dates the person confirmed. The deadline itself, its rule and its date stay the map's and the engine's.
  */
 /** A limitation deadline, as the case check and the preparation bar count it: the stage map's basic limitation deadlines. */
-export const isLimitationDeadline = (id: string) => /(^|:)basic-limitation/.test(id);
+export { isLimitationDeadline };
 
 export function stepLimitationOf(master: unknown, courtPath: string | null, stepId: string | null | undefined): { applies: boolean; counted: boolean } {
   const applies = stepLimits(stepId).some((deadline) => isLimitationDeadline(deadline.id));

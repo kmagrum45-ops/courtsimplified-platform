@@ -40,6 +40,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
+import { CASE_CHECK_WORDS } from "../../src/lib/case-system/copy/caseWords";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { DEADLINE_LINE_ITEMS } from "../../src/lib/case-system/applicability/catalogueConditions.generated";
 import { DEADLINE_DECISIONS } from "../../src/lib/case-system/results/deadlineLines";
@@ -103,7 +104,8 @@ check("6 the two-year limitation period shows once, for every confirmed kind", n
 check("6 every snow-and-ice notice line opens with \"If snow or ice was involved:\", and no other line does", snowUnopened.length === 0, snowUnopened.join(", "));
 check("6 eight kept items are snow-and-ice notices", Object.values(DEADLINE_DECISIONS).filter((d) => d.keep && d.snowIce).length === 8);
 const limitationOnly = limitationLine(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" }));
-check("6 with no date held, the limitation line is the card's own period words", Boolean(limitationOnly && /^The general deadline to start a court case\. 2 years after the day the claim was discovered\.$/.test(limitationOnly.name)), limitationOnly?.name);
+// The owner's fix list of 22 Dec 2026, item 4: never the period from discovery; the owner's "isn't counted yet" sentence.
+check("6 with no date held, the limitation line says it isn't counted yet, never the period from discovery", Boolean(limitationOnly && limitationOnly.name.startsWith("The general deadline to start a court case. ") && limitationOnly.name.includes(CASE_CHECK_WORDS.limitationNotCounted) && !/claim was discovered/.test(limitationOnly.name)), limitationOnly?.name ?? "no line");
 // 7. Each statement keeps its own citation; " -- " drawn as a dash by the one
 // place in the root layout, the stored text untouched (acceptance run of 28 Nov 2026).
 {
