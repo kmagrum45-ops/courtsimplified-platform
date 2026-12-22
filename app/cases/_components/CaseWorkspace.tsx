@@ -425,7 +425,7 @@ export default function CaseWorkspace({
                   type="button"
                   onClick={() => setSection(entry.id)}
                   aria-current={section === entry.id ? "page" : undefined}
-                  className={`rounded-full px-4 py-2 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2FB8AC] ${
+                  className={`whitespace-nowrap rounded-full px-4 py-2 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2FB8AC] ${
                     section === entry.id
                       ? "bg-[#e3efe9] font-semibold text-[#10231f]"
                       : "border border-[#d8e6df] bg-white text-[#24463d] hover:border-[#2f7d67]"

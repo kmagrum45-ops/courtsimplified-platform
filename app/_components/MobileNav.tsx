@@ -13,14 +13,14 @@ type NavLink = { href: string; label: string };
  * counterpart: a toggle button plus a full-width panel using the same link
  * list.
  *
- * lg, not md (#465 re-test A): with "Signed in as" and Log out added, the
+ * xl (22 Dec 2026, fix list item 1: menu words broke in two at 1280 px), after lg, not md (#465 re-test A): with "Signed in as" and Log out added, the
  * desktop row overflowed at about 855px and every page scrolled sideways.
  */
 export default function MobileNav({ navLinks }: { navLinks: NavLink[] }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="lg:hidden">
+    <div className="xl:hidden">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
