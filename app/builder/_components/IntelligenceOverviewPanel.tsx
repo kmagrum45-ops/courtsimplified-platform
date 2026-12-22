@@ -26,7 +26,7 @@ import { storyNamesPresentDanger } from "../../../src/lib/case-system/intake/dan
 import { parseRecordedAmount } from "../../../src/lib/case-system/format/recordedAmount";
 import { JURISDICTION_ROUTES } from "../../../src/lib/case-system/intake/jurisdictionRoutes";
 import { routesForConfirmedClaimType } from "../../../src/lib/case-system/intake/jurisdictionRouteRelevance";
-import { splitLead } from "../../../src/lib/case-system/format/previewText";
+import ReadMore from "../../_components/ReadMore";
 import {
   DEFAULT_PROCEEDING_ROUTES,
   SETTING_ASIDE_DEFAULT,
@@ -105,23 +105,6 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
   return <section className="rounded-2xl border border-[#d8e6df] bg-white p-5"><h2 className="text-lg font-bold text-[#16302b]">{title}</h2><div className="mt-3 text-sm leading-7 text-[#24463d]">{children}</div></section>;
 }
 
-/**
- * Long general-information text: a sentence-bounded lead, the rest behind
- * "Read more". Nothing is removed or reworded -- see splitLead.
- */
-function LongText({ text }: { text: string }) {
-  const { lead, rest } = splitLead(text);
-  if (!rest) return <>{text}</>;
-  return (
-    <>
-      {lead}{" "}
-      <details className="inline">
-        <summary className="inline cursor-pointer font-semibold text-[#2f7d67]">Read more</summary>
-        <span className="block mt-1">{rest}</span>
-      </details>
-    </>
-  );
-}
 
 /** `parts`: items that are part of the ground just above them, marked so (F2; owner, 18 Dec 2026). */
 function SourcedList({ items, parts = [] }: { items: SourcedListItem[]; parts?: SourcedListItem[] }) {
@@ -130,8 +113,8 @@ function SourcedList({ items, parts = [] }: { items: SourcedListItem[]; parts?: 
       {items.map((item) => (
         <li key={item.text} className={parts.includes(item) ? "ml-4" : undefined}>
           {parts.includes(item) ? <span className="block text-xs font-semibold text-[#2f7d67]">{GROUNDS_PART_OF}</span> : null}
-          <LongText text={item.text} />
-          {item.sourceUrl ? <> (<a className="font-semibold text-[#2f7d67] underline" href={publicSourceUrl(item.sourceUrl)} target="_blank" rel="noreferrer">{sourceLinkLabel(item.sourceUrl, item.text)}</a>)</> : null}
+          {/* One plain sentence, then "Read more" with the rest and the titled source (ReadMore.tsx, the one fold). */}
+          <ReadMore text={item.text} sourceUrl={item.sourceUrl} court={null} />
         </li>
       ))}
     </ul>
@@ -564,7 +547,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
             {jurisdictionRoutes.map((route) => (
               <li key={route.id}>
                 <p className="font-semibold text-[#10231f]">{route.matterDescription}</p>
-                <p className="mt-1"><LongText text={route.whyNotSmallClaims} /></p>
+                <div className="mt-1"><ReadMore text={route.whyNotSmallClaims} court={null} /></div>
                 <p className="mt-1">
                   <span className="font-semibold">Generally goes to:</span> {route.destinationForum}.{" "}
                   {route.whereItGoes}

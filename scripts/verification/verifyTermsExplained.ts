@@ -128,7 +128,12 @@ const POINTS: [string, RegExp][] = [
   ...KIND_PAGE_TEXTS.map((text): [string, RegExp] => ["app/claims/[id]/page.tsx", new RegExp(`<TermsExplained text=\\{ok\\(${text.replace(/\./g, "\\.")}, "[a-zA-Z]+"\\)\\} court=\\{court\\} />`)]),
   // Phase 2: page 2's lines and the step titles.
   ["app/builder/_flow/ResultsBlocks.tsx", /<TermsExplained text=\{line\.says\} court=\{RESULTS_COURT\} \/>/],
-  ["app/builder/_flow/ResultsBlocks.tsx", /<TermsExplained text=\{line\.name \|\| line\.text\} court=\{RESULTS_COURT\} \/>/],
+  // Page 2's checklist items, law notes and deadlines fold through the one fold (ReadMore.tsx; site owner, 19 Dec 2026, BIG
+  // TEST 1 item 9), which draws its first sentence and its rest through TermsExplained.
+  ["app/builder/_flow/ResultsBlocks.tsx", /<ReadMore text=\{line\.text \|\| line\.name\} lead=\{line\.name\} sourceUrl=\{line\.sourceUrl\} court=\{RESULTS_COURT\}/],
+  ["app/builder/_flow/ResultsBlocks.tsx", /<ReadMore text=\{line\.text\} sourceUrl=\{line\.sourceUrl\} court=\{RESULTS_COURT\}/],
+  ["app/_components/ReadMore.tsx", /<TermsExplained text=\{parts\.lead\} court=\{court\} \/>/],
+  ["app/_components/ReadMore.tsx", /<TermsExplained text=\{parts\.rest\} court=\{court\} \/>/],
   ["app/builder/_components/StageAnswerPanel.tsx", /<TermsExplained\s+text=\{\(result\?\.outcome === "rendered" && result\.nextStep \? stepTitleFor/],
   ["app/cases/[id]/forms/page.tsx", /<TermsExplained text=\{stepTitleOf\(id\)\} court=\{courtPath\} \/>/],
   ["app/cases/[id]/forms/page.tsx", /<TermsExplained text=\{currentTitle\} court=\{courtPath\} \/>/],

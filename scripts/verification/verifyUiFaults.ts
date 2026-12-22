@@ -29,6 +29,7 @@
 import { formatForPerson, formatMomentForPerson } from "../../src/lib/case-system/dates";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { readMoreParts } from "../../app/_components/ReadMore";
 import { continueNeeds, continueNeedsLine } from "../../src/lib/case-system/intakeReview";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import { otherPartyFromUnderstanding } from "../../src/lib/case-system/caseFile/understoodOtherParty";
@@ -354,6 +355,23 @@ check(`(g) page 2's long reading sections fold on a phone (${folded.join(", ")})
 
 // (h) The tenancy strip: never "suing in Small Claims Court" above the notice that the matter goes to a tribunal.
 check("(h) the situation line is not drawn while the tribunal notice is", /<SituationInline court="small-claims" courtElsewhere=\{suggestion\?\.kind === "out-of-scope"\} \/>/.test(home) && /\{courtElsewhere \? null : <SituationLine /.test(read("app/_components/IntakeRecovery.tsx")));
+
+// (i) Long law text: one plain sentence first, then "Read more" with the rest and the source (site owner, 19 Dec 2026, BIG
+// TEST 1 item 9). One fold (ReadMore.tsx): nothing reworded or removed, the split at a sentence end the one splitter finds.
+{
+  const law = "Under s. 10(1) of the Consumer Protection Act, 2002, the supplier shall not charge more than 10 per cent above the estimate. See r. 8.02 (a). The court may award costs.";
+  const folded = readMoreParts(law);
+  check("(i) the fold leads with the first sentence only, an abbreviation never cutting it", folded.lead === "Under s. 10(1) of the Consumer Protection Act, 2002, the supplier shall not charge more than 10 per cent above the estimate.");
+  check("(i) nothing is reworded or removed: the lead and the rest are the text", `${folded.lead} ${folded.rest}` === law);
+  check("(i) one sentence: nothing to fold", readMoreParts("The claim must be served within six months.").rest === "");
+  check("(i) a line with its own short name leads with it, its whole text under Read more", JSON.stringify(readMoreParts("Serve it within six months of issue.", "Deadline to serve the claim")) === JSON.stringify({ lead: "Deadline to serve the claim", rest: "Serve it within six months of issue." }));
+  const fold = readFileSync("app/_components/ReadMore.tsx", "utf8");
+  check("(i) the fold's words are by id, and its source is titled", /\{READ_MORE\}/.test(fold) && /sourceLinkLabel\(sourceUrl, text\)/.test(fold) && /<SourceLink /.test(fold));
+  const pageTwo = readFileSync("app/builder/_flow/ResultsBlocks.tsx", "utf8");
+  check("(i) page 2's checklist items, law notes and deadlines fold through it", (pageTwo.match(/<ReadMore /g) ?? []).length >= 3 && !/<TermsExplained text=\{line\.text\}/.test(pageTwo));
+  const panel = readFileSync("app/builder/_components/IntelligenceOverviewPanel.tsx", "utf8");
+  check("(i) the overview panel keeps no fold of its own", !/function LongText/.test(panel) && !/>Read more</.test(panel) && /<ReadMore /.test(panel));
+}
 
 void standInChecks.then(() => {
   console.log(failed ? `\n${failed} check(s) FAILED.` : "\nAll screen-fault checks passed.");
