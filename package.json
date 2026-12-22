@@ -498,6 +498,7 @@
     "test:one-loader": "node --import tsx scripts/verification/verifyOneLoader.ts",
     "test:one-province": "node --import tsx scripts/verification/verifyOneProvince.ts",
     "test:not-filed-before-filing": "node --import tsx scripts/verification/verifyNotFiledBeforeFiling.ts",
+    "test:oldest-first": "node --import tsx scripts/verification/verifyOldestFirst.ts",
     "test:tab-copy": "node --import tsx scripts/verification/verifyTabCopy.ts",
     "test:decision-saves": "node --import tsx scripts/verification/verifyDecisionSaves.ts",
     "docs:decision-saves": "node --import tsx scripts/content/writeDecisionSaves.ts",

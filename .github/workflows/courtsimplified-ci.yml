@@ -807,6 +807,9 @@ jobs:
       - name: Library text under the heading it answers (fix list 22 Dec, item 11)
         run: npm run test:library-headings
 
+      - name: Every list of the case's events is oldest first (fix list 22 Dec, item 12)
+        run: npm run test:oldest-first
+
       - name: The tab keeps only what it has not saved, one copy per case (Phase 1 (b))
         run: npm run test:tab-copy
 
