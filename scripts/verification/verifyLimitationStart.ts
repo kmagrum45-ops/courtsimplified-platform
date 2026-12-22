@@ -201,6 +201,11 @@ check("6. unfinished work: never an approximate day, never a month", limitationE
 check("6. a month counts for work done (T2's patio in July)", limitationEventOf([at("2026-07", "Patio built", "q", "work-done")])?.date === "2026-07");
 check("6. never a demand, a filing or a service, even marked", limitationEventOf([at("2026-09-20", "Sent demand letter", "q", "payment-due")]) === null);
 check("6. no act marked gives nothing (the claimBasis rule then applies)", limitationEventOf(kept) === null);
+// CI run 50948505627 (21 Dec 2026), T5 runs 5, 7 and 9: the demand letter's pay-by day marked payment-due under a label
+// with no "demand" in it was held instead of September 16. Never the moment, whatever the label; a real due day still is.
+const T5_DEMAND = "On Tuesday, October 20, 2026, I sent Rideau Auto Care a demand letter by email and by registered mail asking them to pay me $8,895 by November 6, 2026.";
+check("6. never the day the person's own demand asks to be paid by, whatever its label (T5)", limitationEventOf([at("2026-11-06", "Payment deadline", T5_DEMAND, "payment-due")]) === null);
+check("6. a payment due day in a sentence with no demand is still the moment", limitationEventOf([at("2026-06-01", "Loan repayment due", "He agreed to pay me back by June 1, 2026.", "payment-due")])?.date === "2026-06-01");
 check("6. the later start: a found-out day after the counted day, never one on or before it", laterStartOf([at("2026-08-03", "Fence fell", "q", "found-out")], "2026-05-14")?.date === "2026-08-03" && laterStartOf([at("2026-05-14", "Saw it", "q", "found-out")], "2026-05-14") === null && laterStartOf([at("2026-08", "Saw it", "q", "found-out")], "2026-08-15") === null);
 
 // T3 and T4 as a reading gives their events, through checkedEvents and the one setter.

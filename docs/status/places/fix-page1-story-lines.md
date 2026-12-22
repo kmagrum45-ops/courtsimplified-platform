@@ -90,3 +90,25 @@ How searched: `grep -rn "otherPartyBusinessName"` over src, app, scripts, tests 
 storyStated.ts, verifyOneConfirmation.ts, verifyReadingStated.ts); `grep -rn "PARTY_READ_FACTS\|READ_FACT_DETAILS"` (storyStated.ts,
 otherPartySuggestion.ts); `grep -n -i "also known\|alsoKnownAs"` over src/lib/case-system/forms/maps (form7A.ts, form9A.ts and
 the forms that already read `alsoKnownAs`).
+
+## Part 3: the limitation moment is never a demand letter's pay-by day (found by this PR's CI)
+
+CI run 50948505627 (the paid ten readings): T5 held "When it happened" 2026-11-06 in runs 5, 7 and 9, instead of
+2026-09-16 (main's last two runs: 2026-09-16 in 20 of 20). The reading's own "When it happened" was 2026-09-16 in all ten; the
+held day is limitationStart.ts limitationEventOf's, the earliest event the reading marks as the act. Holding November 6 means
+the only event marked was the demand letter's pay-by day ("asking them to pay me $8,895 by November 6, 2026"), marked
+`payment-due` under a label without the word "demand" (the existing refusal reads only the label). The fact list is in the
+prompt every one of the five calls gets (understandCase.ts:869), so this PR's two new facts changed the events call's prompt
+too; the drift starting with this PR fits that, and is not proven by one run.
+
+**The fact:** the day the two-year limit counts from (the limitation moment).
+
+| Place | file:line | Change |
+|---|---|---|
+| The one rule | src/lib/case-system/caseFile/limitationStart.ts qualifies | a `payment-due` event whose sentence is the person's own demand (DEMAND_SENTENCE) is never the moment; the reading's own day then applies (earlierClaimEvent), as for a story with no act marked |
+| The one setter | src/lib/case-system/flow/storyStated.ts (withStoryStated, heldWhen / limitationEventOf) | none |
+| Shown | CountedFrom.tsx, the deadline engine's readers | none: they read the held day |
+| Check | scripts/verification/verifyLimitationStart.ts check 6 | new: T5's demand sentence marked payment-due is never the moment; a due day in a sentence with no demand still is |
+
+How searched: `grep -rn "limitationEventOf"` (storyStated.ts, countedFrom.ts, verifyLimitationStart.ts); the demand refusal
+already in PROCEDURAL (label only) and earlierClaimEvent.
