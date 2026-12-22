@@ -122,6 +122,7 @@ export const READ_FACTS = {
   // (parties.ts storyPartyOffers). The values reach the model only as labels (item 1a); it copies a label, and the one AI
   // client puts the real value back before the check reads it.
   yourName: { type: "name", means: "the person's own name (the person telling the story, who is using the site), only when the story writes it, exactly as written (a label in square brackets such as [you] or [name 1] is a name: copy it exactly); for a business the person runs as a company, its legal name" },
+  yourOtherName: { type: "name", means: "another name the person telling the story goes by or does business under, only when the story writes it, exactly as written: a married, former or other name they use (\"I also go by ...\"), or the name of a business they run themselves that is not a corporation (\"I run a small landscaping business, ...\"); never the name given for yourName (a label in square brackets such as [name 1] is a name: copy it exactly)" },
   yourKind: { type: "choice", means: "whether the person telling the story is \"person\" (an individual) or \"company\" (a corporation or business bringing or defending the case itself), only when the story says so (for example \"I am an individual, not a business\"); the quote shows it" },
   yourStreet: { type: "words", means: "the person's own street address, only when the story gives it: the number and the street exactly as written, with a unit if given (a label in square brackets such as [street address 1] is a street address: copy it exactly)" },
   yourCity: { type: "words", means: "the city or town of the person's own address, only when the story says where they live, as written" },
@@ -131,7 +132,7 @@ export const READ_FACTS = {
   yourEmail: { type: "words", means: "the person's own email address, only when the story writes it (a label in square brackets such as [email address 1] is an email address: copy it exactly)" },
   yourOver18: { type: "yes-no", means: "whether the person telling the story is 18 or over: Yes only when the story says so (\"I am over 18\", \"I am an adult\", an age of 18 or more); No only when it says they are under 18 or gives an age under 18" },
   yourRepresentative: { type: "words", means: "who represents the person (a lawyer or licensed paralegal), by name as written, only when the story says; \"none\" when the story says they have no lawyer or representative" },
-  otherPartyBusinessName: { type: "name", means: "when the other side is a person who runs a business under another name (\"carrying on business as\", \"operating as\", \"runs a business under the name\"), that business name exactly as written (a label in square brackets is a name: copy it exactly); never the person's own name, and never when the other side is itself a company" },
+  otherPartyBusinessName: { type: "name", means: "another name the other side goes by or does business under, only when the story writes it, exactly as written: a person's business name (\"carrying on business as\", \"operating as\", \"runs a business under the name\") or other name, or a company's trading name written apart from its legal name (a corporation \"that runs a shop under the name ...\": that name); never the name given for otherParty (a label in square brackets is a name: copy it exactly)" },
   otherPartyProvince: { type: "words", means: "the province or territory of the other side's address, only when the story writes it, as written" },
   otherPartyPostalCode: { type: "words", means: "the postal code of the other side's address, only when the story writes it (a label in square brackets such as [postal code 1] is a postal code: copy it exactly)" },
   otherPartyPhone: { type: "words", means: "the other side's phone number, only when the story writes it (a label in square brackets such as [phone number 1] is a phone number: copy it exactly)" },
@@ -200,6 +201,9 @@ export function readFactsCatalogue(): string {
 const normal = (text: string) => text.replace(/[‘’‛]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim().toLowerCase();
 /** The person speaking of themselves: "I", "we", "my", "our" (and "me", "us"). */
 const FIRST_PERSON = /\b(?:i|we|my|our|me|us)\b/i;
+/** The person's own other name: a sentence where they say what they go by or the business they run (21 Dec 2026). */
+const OWN_OTHER_NAME_WORDS = /\b(?:go(?:es)? by|known as|called|name|business|operat\w*|run|runs|trade|trading)\b/i;
+const ownOtherNameIn = (quote: string): boolean => sentences(quote).some((sentence) => FIRST_PERSON.test(sentence) && OWN_OTHER_NAME_WORDS.test(sentence));
 /** Words naming a newspaper or a broadcast (radio, television, a station). */
 const MEDIUM = /\b(?:newspapers?|broadcast\w*|radio|television|tv|station)\b/i;
 /** A denial word ("not", "never", "yet to", "haven't"), followed within three words by what it denies. */
@@ -620,8 +624,10 @@ function exactSpan(story: string, words: string): string {
   return words.trim();
 }
 
-/** A street address: a number (with a letter or a range, "88", "12B", "10-12"), then the street's words. */
-const STREET_ADDRESS = /^(?:(?:unit|apt\.?|suite)\s*\w+\s*,?\s*)?\d+[A-Za-z]?(?:-\d+)?,?\s+\p{L}[\p{L}'’.-]*(?:\s+[\p{L}\d][\p{L}\d'’.-]*){0,6}$/iu;
+/** A street address: a number (with a letter or a range, "88", "12B", "10-12"), then the street's words; a unit before the
+ *  number or after the street ("Unit 4, 12 King St", "85 Holland Avenue, Apartment 304": T5, owner's live story of 21 Dec
+ *  2026, whose own street was refused). */
+const STREET_ADDRESS = /^(?:(?:unit|apt\.?|apartment|suite)\s*\w+\s*,?\s*)?\d+[A-Za-z]?(?:-\d+)?,?\s+\p{L}[\p{L}'’.-]*(?:\s+[\p{L}\d][\p{L}\d'’.-]*){0,6}(?:,?\s+(?:unit|apt\.?|apartment|suite)\s*#?\s*\w+)?$/iu;
 /**
  * A street's own word: an address has one ("88 Barton Street East", "12 Elm Ave"). Without it a number and words is any
  * phrase ("2 days and never came back", "2017 Honda Civic"; review of 13 Dec 2026).
@@ -633,16 +639,23 @@ const NOT_A_CITY = /^(?:ontario|quebec|québec|british columbia|alberta|saskatch
 const COURT_WORD = String.raw`(?:court(?:house|room)?s?|tribunal|registry)`;
 function besideCourt(city: string, sentence: string): boolean {
   const name = normal(city).replace(/[.,]+$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const words = normal(sentence);
   // Up to three words between, either way ("the Toronto Small Claims Court", "the court in Brampton").
-  return new RegExp(String.raw`${COURT_WORD}[^\p{L}]+(?:\p{L}+[^\p{L}]+){0,3}${name}|${name}[^\p{L}]+(?:\p{L}+[^\p{L}]+){0,3}${COURT_WORD}`, "iu").test(normal(sentence));
+  const beside = new RegExp(String.raw`${COURT_WORD}[^\p{L}]+(?:\p{L}+[^\p{L}]+){0,3}${name}|${name}[^\p{L}]+(?:\p{L}+[^\p{L}]+){0,3}${COURT_WORD}`, "giu");
+  // Every place the sentence writes the city is beside a court: one elsewhere is not a court's place ("I want to file at the
+  // Small Claims Court in Ottawa, because the shop is in Ottawa": T5, owner's live story of 21 Dec 2026, refused).
+  const all = words.match(new RegExp(String.raw`(?<!\p{L})${name}(?!\p{L})`, "giu"))?.length ?? 0;
+  const byCourt = words.match(beside)?.length ?? 0;
+  return byCourt > 0 && byCourt >= all;
 }
 /** The person, as one word ("I", "my", "we", "us"); "US" in capitals is a name ("US Steel"). */
 const PERSON_WORD = /^(?:i|me|my|mine|myself|we|our|ours|us)$/i;
 /**
  * The other side, as one word: a pronoun, or what the person calls them ("my landlord lives at ..."). Never a court
- * role ("defendant", "respondent"): which side that is depends on who is speaking (test:side-one-owner).
+ * role ("defendant", "respondent"): which side that is depends on who is speaking (test:side-one-owner). "Its" for a company
+ * ("Its address is ...": T5, owner's live story of 21 Dec 2026), never "it" ("it happened at ..." names no one).
  */
-const OTHER_SIDE_WORD = /^(?:he|she|they|him|her|them|his|hers|their|theirs|landlord|landlady|tenant|contractor|employer|neighbour|neighbor|ex|husband|wife|spouse|partner|company|business|seller|buyer|mechanic|builder|roofer|plumber|electrician|owner|friend|brother|sister|father|mother|son|daughter|cousin|uncle|aunt|boss|supplier|store|shop|dealer|dealership|roommate|guy|man|woman)$/i;
+const OTHER_SIDE_WORD = /^(?:he|she|they|him|her|them|his|hers|its|their|theirs|landlord|landlady|tenant|contractor|employer|neighbour|neighbor|ex|husband|wife|spouse|partner|company|business|seller|buyer|mechanic|builder|roofer|plumber|electrician|owner|friend|brother|sister|father|mother|son|daughter|cousin|uncle|aunt|boss|supplier|store|shop|dealer|dealership|roommate|guy|man|woman)$/i;
 /** What a person may own: "my company", "our store" is the person's own, not the other side. */
 const OWNABLE_WORD = /^(?:company|business|store|shop|dealer|dealership)$/i;
 /** A word with its punctuation and its ending taken off: "I've", "I'm", "we'd" are "I" and "we"; "landlord's" is "landlord". */
@@ -774,6 +787,7 @@ function partyDetailWhy(id: string, value: string, quote: string): StatedRejecti
   if (OWN_DETAILS.has(id) && whyNotOtherSide(value, quote) !== "the person's own address") return "the other side's detail";
   if (OTHER_DETAILS.has(id)) { const whose = whyNotOtherSide(value, quote); if (whose) return whose; }
   if (id === "yourName" && !FIRST_PERSON.test(quote)) return "the other side's detail";
+  if (id === "yourOtherName" && !ownOtherNameIn(quote)) return "the other side's detail";
   if (id === "yourKind") {
     const kind = value.trim().toLowerCase();
     if (!FIRST_PERSON.test(quote) || !(kind === "person" ? OWN_PERSON.test(quote) : kind === "company" ? OWN_COMPANY.test(quote) : false)) return "the quote does not show the answer";
@@ -838,6 +852,9 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     const { fact, value } = (entry ?? {}) as Record<string, unknown>;
     return (fact === "otherParty" || fact === "otherPartyBusinessName") && typeof value === "string" && value.trim() && whole.includes(normal(value)) ? value.trim().split(/\s+/) : [];
   });
+  // Each party's own name as the reading gives it, so its other name is never the same name again (21 Dec 2026).
+  const ownNameOf = (wanted: string): string => { const found = (Array.isArray(stated) ? stated : []).find((entry) => ((entry ?? {}) as Record<string, unknown>).fact === wanted) as Record<string, unknown> | undefined; return typeof found?.value === "string" ? normal(found.value) : ""; };
+  const sameAsOwnName: Record<string, string> = { yourOtherName: ownNameOf("yourName"), otherPartyBusinessName: ownNameOf("otherParty") };
   for (const entry of Array.isArray(stated) ? stated : []) {
     const { fact, value, quote } = (entry ?? {}) as Record<string, unknown>;
     const id = typeof fact === "string" ? fact : "";
@@ -863,6 +880,7 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
       const partyDetail = (PARTY_READ_FACTS as readonly string[]).includes(id);
       if (!(partyDetail && READ_FACTS[id as ReadFact].type === "words") && !valueInQuote(READ_FACTS[id as ReadFact].type, words, said, story, id === "whenHappened")) return "value not in the quote";
       if (partyDetail) { const why = partyDetailWhy(id, words, said); if (why) return why; }
+      if (sameAsOwnName[id] && normal(words) === sameAsOwnName[id]) return "fact already read";
       // A value whose own words or quote say the opposite of its line (E1, round of 15 Dec 2026): "What was paid" never holds
       // what was not paid ("he never paid"), "Evidence you have" never what the person does not have.
       if (saysTheOpposite(id, given) || saysTheOpposite(id, said)) return "says the opposite of its line";

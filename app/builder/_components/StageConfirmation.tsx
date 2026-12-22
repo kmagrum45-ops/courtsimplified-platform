@@ -173,7 +173,7 @@ export default function StageConfirmation({
             onUse={() => onConfirm(suggestedStage)}
             onNo={() => setChanging(true)}
             onUnsure={() => onConfirm("not-sure")}
-            className="rounded-xl bg-[#2f7d67] px-5 py-2 text-sm font-semibold text-white"
+            className="rounded-xl border border-[#2f7d67] bg-white px-5 py-2 text-sm font-semibold text-[#2f7d67]"
             // No "From what you told us" without what they told us (#469 re-test): the suggestion is the analysis's, and
             // its basis is quoted when there is one. Drawn by the one control, so never without its buttons (PR #550 CI).
             ask={<span className="mb-3 block text-sm leading-6 text-[#16302b]">Suggested for your case: <strong className="text-[#10231f]">{labelFor(suggestedStage, pathway)}</strong>.</span>}
@@ -237,7 +237,7 @@ export default function StageConfirmation({
           setChanging(false);
           onConfirm(choice);
         }}
-        className="mt-4 rounded-xl bg-[#2f7d67] px-5 py-3 font-semibold text-white disabled:opacity-50"
+        className="mt-4 rounded-xl border border-[#2f7d67] bg-white px-5 py-3 font-semibold text-[#2f7d67] disabled:opacity-50"
       >
         Use this
       </button>

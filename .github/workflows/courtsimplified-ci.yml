@@ -176,6 +176,8 @@ jobs:
         run: npm run test:understood-stable
       - name: The filled official form is reachable wherever its form is (every kind of claim, the 7A section and the Forms tab)
         run: npm run test:filled-form-reachable
+      - name: The case check is one owner, computed by code (BIG TEST 1, item 3)
+        run: npm run test:case-check
       - name: The Forms tab's steps in order are read from the stage sequence (every step, both sides; joined by its moves)
         run: npm run test:steps-in-order
       - name: The person bringing a Small Claims case chooses the court office from the official list, with both bases of r. 6.01 (1) suggested, and it fills the forms' court boxes

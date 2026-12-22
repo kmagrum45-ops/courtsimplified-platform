@@ -38,7 +38,7 @@
  * its official source and quote (s. 2). Never throws.
  */
 
-import { sentences as sharedSentences } from "../sentences";
+import { sentences as sharedSentences, wholeSentences } from "../sentences";
 import { acknowledgementOf, type StoryAcknowledgement } from "./acknowledgement";
 import { ACKNOWLEDGEMENT_WITH_PHRASE } from "../copy/acknowledgementCopy";
 import { checkedAnswer, type CheckedAnswer, type CheckedAnswerDeps } from "../retrieval/checkedAnswer";
@@ -882,7 +882,72 @@ function intakeUserPrompt(story: string, chosenCourt?: RetrievalCourt | null): s
   // Today's date, so a date the story fixes from another ("the day before", "last Tuesday") can be worked out (owner's
   // note of 9 Dec 2026: the reading understands the story as a person does; the intake message had no date). The second
   // return that followed here could never run and is deleted.
-  return `INITIAL INTAKE. TODAY: ${todayInOntario()}\nTHEIR WORDS:\n${story}\nTheir provisional court choice: ${chosenCourt ?? "unknown"}\n\nTHE SITE'S SMALL CLAIMS KINDS OF CLAIM (choose "kinds" from this list):\n${kindCatalogue()}\n\nTHE SITE'S FACT LIST ("stated" facts, by id):\n${readFactsCatalogue()}`;
+  return `INITIAL INTAKE. TODAY: ${todayInOntario()}\nTHEIR WORDS, one numbered sentence a line:\n${numberedLines(wholeSentences(story))}\nTheir provisional court choice: ${chosenCourt ?? "unknown"}\n\nTHE SITE'S SMALL CLAIMS KINDS OF CLAIM (choose "kinds" from this list):\n${kindCatalogue()}\n\nTHE SITE'S FACT LIST ("stated" facts, by id):\n${readFactsCatalogue()}`;
+}
+
+/** Sentences as the intake reading sees them: one a line, numbered from 1 (from wholeSentences, the one splitter). Pure. */
+export function numberedLines(lines: string[]): string {
+  return lines.map((sentence, index) => `[${index + 1}] ${sentence}`).join("\n");
+}
+
+/** A fact of the site's fact list about a party's own details (their name, kind, address, phone, email, age, representative). */
+export const isPartyFact = (fact: string): boolean => /^(?:your|otherParty)/.test(fact) || fact === "ownClaimParty" || fact === "partyIsMinor";
+
+/**
+ * STAGE 1, THE FAST READING (site owner, 21 Dec 2026): page 1's reading is five calls at once, each returning only its own
+ * keys (and, for stated and missing, only its own facts), merged in code, so the slowest call writes about a fifth of the
+ * reply: the time goes on writing it, about 60 tokens a second. Measured before, one call: T4 90 s and 101 s, 5,852 and 6,544
+ * tokens out. Three calls: 19.5 s; four: T4 19.2 s, T5 17.3 s, the slowest writing stated, 1,106 tokens, so stated is split
+ * by the fact list: the parties' details, and the rest.
+ */
+export const INTAKE_PARTS: readonly { keys: readonly string[]; facts?: (fact: string) => boolean }[] = [
+  { keys: ["stated", "missing"], facts: isPartyFact },
+  { keys: ["stated", "missing"], facts: (fact) => !isPartyFact(fact) },
+  { keys: ["events"] },
+  { keys: ["acknowledgementPhrase", "summary", "side", "stage", "matters", "kinds", "asksForPrediction", "step"] },
+  { keys: ["facts", "people", "questions", "advice", "gaps", "points"] },
+];
+
+/** Each part's own keys from its reply, together (two parts' lists of one key joined): one reply as the single call gave it. Pure. */
+export function mergedIntakeParts(replies: readonly string[]): string {
+  const merged: Record<string, unknown> = {};
+  replies.forEach((reply, index) => {
+    const parsed = JSON.parse(reply) as Record<string, unknown>;
+    for (const key of INTAKE_PARTS[index]?.keys ?? []) {
+      if (!(key in parsed)) continue;
+      const before = merged[key];
+      merged[key] = Array.isArray(before) && Array.isArray(parsed[key]) ? [...before, ...(parsed[key] as unknown[])] : parsed[key];
+    }
+  });
+  return JSON.stringify(merged);
+}
+
+/** The fields whose entries carry a quote of the story. */
+const QUOTED_FIELDS = ["summary", "stated", "events", "people"] as const;
+
+/**
+ * NO QUOTES WRITTEN BY THE AI (site owner, 21 Dec 2026): the intake reading gives each entry the numbers of the story's
+ * sentences that say it ("s"), and code puts back the story's own sentences as its quote: one sentence, or a run of at most
+ * three in a row (a quote is one stretch of the story, readingStated.ts quoteInStory); otherwise the first. Before
+ * parseUnderstanding, so every check after it reads quotes as before, now always whole sentences. Pure.
+ */
+export function withSentenceQuotes(reply: string, sentences: readonly string[]): string {
+  const parsed = JSON.parse(reply) as Record<string, unknown>;
+  for (const field of QUOTED_FIELDS) {
+    const entries = parsed[field];
+    if (!Array.isArray(entries)) continue;
+    parsed[field] = entries.map((entry) => {
+      if (!entry || typeof entry !== "object") return entry;
+      const { s, ...rest } = entry as Record<string, unknown>;
+      const numbers = (Array.isArray(s) ? s : [s]).filter((n): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= sentences.length);
+      if (!numbers.length) return rest;
+      const sorted = [...new Set(numbers)].sort((a, b) => a - b);
+      const run = sorted[sorted.length - 1] - sorted[0] < 3 ? sorted : [sorted[0]];
+      const from = run[0], to = run[run.length - 1];
+      return { ...rest, quote: sentences.slice(from - 1, to).join(" ") };
+    });
+  }
+  return JSON.stringify(parsed);
 }
 
 /**
@@ -893,6 +958,15 @@ export function userMessage({ story, chosenCourt, intakeOnly = false }: { story:
   return intakeOnly ? intakeUserPrompt(story, chosenCourt) : reasonUserPrompt(story, chosenCourt);
 }
 
+/** Page 1's reading only: facts, kinds and initial questions; no procedure and no law. */
+const INTAKE_ONLY = "\nINITIAL INTAKE ONLY: restate factual circumstances, suggest court/case categories and ask only essential initial questions. Do not generate procedural steps, forms, deadlines, evidence guidance or legal points. Return step:null and points:[]; omit procedural recommendations from every field, including questions and why explanations.";
+
+/** What one part of the intake reading returns: only its keys, and sentence numbers in place of quotes (Stage 1, 21 Dec 2026). */
+function intakePartRule(part: (typeof INTAKE_PARTS)[number]): string {
+  const facts = part.facts ? readFactsCatalogue().split("\n").map((line) => line.slice(0, line.indexOf(":"))).filter(part.facts) : [];
+  return `\nSENTENCE NUMBERS, NOT QUOTES: their words come one numbered sentence a line. Wherever this asks for "quote", write "s": the numbers of the sentences that say it (for example "s": [4] or "s": [4, 5]), never the words themselves.\nTHIS REPLY: return a JSON object with ONLY these keys: ${part.keys.map((key) => `"${key}"`).join(", ")}. Leave out every other key.${facts.length ? `\nIn "stated" and "missing" use ONLY these fact ids (the other ids are read separately): ${facts.join(", ")}.` : ""}`;
+}
+
 export async function reasonWithModel(story: string, chosenCourt?: RetrievalCourt | null, signal?: AbortSignal, timeoutMs = UNDERSTAND_TIME_MS, intakeOnly = false): Promise<string> {
   const { withAiCallContext } = await import("../../audit/aiCallLog");
   const { createOpenAIClient, withAbortableTimeout } = await import("../openaiClient");
@@ -900,11 +974,25 @@ export async function reasonWithModel(story: string, chosenCourt?: RetrievalCour
   // Audited as the court-path check it replaces at the front door.
   return withAiCallContext({ callType: "court-path-classifier" }, async () => {
     const client = createOpenAIClient();
+    if (intakeOnly) {
+      // Stage 1 (site owner, 21 Dec 2026): three calls at once at the standard tier, the lowest effort the model accepts
+      // (aiModels.ts turns "none" into "low" for a model that always reasons), each with only its keys; numbers, not quotes.
+      const replies = await Promise.all(INTAKE_PARTS.map((part) => withAbortableTimeout((timeoutSignal) => client.chat.completions.create({
+        ...modelParams("standard", { effort: process.env.AI_EFFORT_INTAKE || "none" }),
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: UNDERSTAND_SYSTEM_PROMPT + INTAKE_ONLY + intakePartRule(part) },
+          { role: "user", content: userMessage({ story, chosenCourt, intakeOnly }) },
+        ],
+      }, { signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal }), timeoutMs).then((response) => response?.choices[0]?.message?.content ?? "")));
+      if (replies.some((reply) => !reply)) return "";
+      return withSentenceQuotes(mergedIntakeParts(replies), wholeSentences(story));
+    }
     const response = await withAbortableTimeout((timeoutSignal) => client.chat.completions.create({
       ...modelParams("deep", { effort: process.env.AI_EFFORT_UNDERSTAND || "medium" }),
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: UNDERSTAND_SYSTEM_PROMPT + (intakeOnly ? "\nINITIAL INTAKE ONLY: restate factual circumstances, suggest court/case categories and ask only essential initial questions. Do not generate procedural steps, forms, deadlines, evidence guidance or legal points. Return step:null and points:[]; omit procedural recommendations from every field, including questions and why explanations." : "") },
+        { role: "system", content: UNDERSTAND_SYSTEM_PROMPT },
         { role: "user", content: userMessage({ story, chosenCourt, intakeOnly }) },
       ],
     }, { signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal }), timeoutMs);

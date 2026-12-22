@@ -23,12 +23,16 @@
  *   (h) the tenancy strip never says "suing in Small Claims Court" above the notice that the matter goes to a tribunal.
  *   (i) the Parties step's optional boxes open in two groups, each from its own link (round of 15 Dec 2026, E9): a party's
  *       phone and email never open the representative's eight boxes, and the words come from flowCopy.ts.
+ *   (j) one filled button per screen (site owner, 21 Dec 2026, decision 3): no pressed choice is filled; the Overview's one filled
+ *       control is "Go to your next step"; the next-step card, the bar, the strategy section, the Forms cards and the shared
+ *       suggestion draw none; page 2's results draw one (the live rule "(main) one filled button" counts each screen as drawn).
  *
  * What failure it catches: any of these coming back, or a new screen that does not follow them.
  */
 import { formatForPerson, formatMomentForPerson } from "../../src/lib/case-system/dates";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { readMoreParts } from "../../app/_components/ReadMore";
 import { continueNeeds, continueNeedsLine } from "../../src/lib/case-system/intakeReview";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import { otherPartyFromUnderstanding } from "../../src/lib/case-system/caseFile/understoodOtherParty";
@@ -347,13 +351,88 @@ check("(g) page 2 draws no empty notice box above \"Your case, together\"", /\{c
 const caseLayouts = tsx.filter((file) => file.startsWith("app/cases/") && /General official forms catalogue/.test(read(file)));
 check("(g) the case page has no stray \"General legal information · General official forms catalogue\" line", caseLayouts.length === 0, caseLayouts.join(", "));
 const results = read("app/builder/_flow/ResultsBlocks.tsx");
-check("(g) \"no entry for your situation\" only when no law is shown below it", /const lawBelow = results\.considerations\.length > 0 \|\| results\.notes\.length > 0;/.test(results) && /\{results\.claimTypeId && \(advice\.kept\.length \|\| !lawBelow\) \?/.test(results));
+check("(g) \"no entry for your situation\" only when no law is shown below it", /const lawBelow = results\.notes\.length > 0;/.test(results) && /\{results\.claimTypeId && \(advice\.kept\.length \|\| !lawBelow\) \?/.test(results));
 // Folded on a phone: what is read, never what holds the step's form, fee or deadline, or a button the page needs pressed.
 const folded = [...results.matchAll(/<NarrowFold testId="([^"]+)"/g)].map((match) => match[1]);
 check(`(g) page 2's long reading sections fold on a phone (${folded.join(", ")})`, folded.includes("results-law") && folded.includes("results-sources") && !/<NarrowFold[^>]*>[\s\S]{0,200}(?:NextStepPractical|results-element-have|results-checklist)/.test(results) && /open=\{!narrow\}/.test(read("app/_components/NarrowFold.tsx")));
 
 // (h) The tenancy strip: never "suing in Small Claims Court" above the notice that the matter goes to a tribunal.
 check("(h) the situation line is not drawn while the tribunal notice is", /<SituationInline court="small-claims" courtElsewhere=\{suggestion\?\.kind === "out-of-scope"\} \/>/.test(home) && /\{courtElsewhere \? null : <SituationLine /.test(read("app/_components/IntakeRecovery.tsx")));
+
+// (i) Long law text: one plain sentence first, then "Read more" with the rest and the source (site owner, 19 Dec 2026, BIG
+// TEST 1 item 9). One fold (ReadMore.tsx): nothing reworded or removed, the split at a sentence end the one splitter finds.
+{
+  const law = "Under s. 10(1) of the Consumer Protection Act, 2002, the supplier shall not charge more than 10 per cent above the estimate. See r. 8.02 (a). The court may award costs.";
+  const folded = readMoreParts(law);
+  check("(i) the fold leads with the first sentence only, an abbreviation never cutting it", folded.lead === "Under s. 10(1) of the Consumer Protection Act, 2002, the supplier shall not charge more than 10 per cent above the estimate.");
+  check("(i) nothing is reworded or removed: the lead and the rest are the text", `${folded.lead} ${folded.rest}` === law);
+  check("(i) one sentence: nothing to fold", readMoreParts("The claim must be served within six months.").rest === "");
+  check("(i) a line with its own short name leads with it, its whole text under Read more", JSON.stringify(readMoreParts("Serve it within six months of issue.", "Deadline to serve the claim")) === JSON.stringify({ lead: "Deadline to serve the claim", rest: "Serve it within six months of issue." }));
+  const fold = readFileSync("app/_components/ReadMore.tsx", "utf8");
+  check("(i) the fold's words are by id, and its source is titled", /\{READ_MORE\}/.test(fold) && /sourceLinkLabel\(sourceUrl, text\)/.test(fold) && /<SourceLink /.test(fold));
+  const pageTwo = readFileSync("app/builder/_flow/ResultsBlocks.tsx", "utf8");
+  check("(i) page 2's checklist items, law notes and deadlines fold through it", (pageTwo.match(/<ReadMore /g) ?? []).length >= 3 && !/<TermsExplained text=\{line\.text\}/.test(pageTwo));
+  const panel = readFileSync("app/builder/_components/IntelligenceOverviewPanel.tsx", "utf8");
+  const card = readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8");
+  check("(i) the next-step card's step text folds through it, the rules for its sentences inside the fold, never shown whole", /<ReadMore text=\{shownLead\} court=\{court\}[^>]*>\s*\{leadRules\.length \? <SentenceRulesBox entries=\{leadRules\} \/> : null\}\s*<\/ReadMore>/.test(card) && !/<TermsExplained text=\{shownLead\}/.test(card));
+  check("(i) the fold keeps a paragraph's line breaks and folds what it is given", /block whitespace-pre-line/.test(fold) && /\{children\}/.test(fold) && /parts\.rest \|\| source \|\| children/.test(fold));
+  check("(i) the overview panel keeps no fold of its own",!/function LongText/.test(panel) && !/>Read more</.test(panel) && /<ReadMore /.test(panel));
+}
+
+// (j) One filled button per screen, the next thing to do (site owner, 21 Dec 2026, decision 3). The live run counts what each screen
+// shows (rules.ts "(main) one filled button"); here, the code's side: a pressed choice is never filled anywhere; the Overview's one
+// filled control is "Go to your next step"; the next-step card, the bar, the strategy section and the Forms cards draw none.
+{
+  const FILLED = /bg-\[#(?:2f7d67|10231f|16302b)\][^"`]*text-white|text-white[^"`]*bg-\[#(?:2f7d67|10231f|16302b)\]/g;
+  const appFiles = (dir: string): string[] => readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? appFiles(`${dir}/${entry.name}`) : /\.tsx$/.test(entry.name) ? [`${dir}/${entry.name}`] : []);
+  const pressedFilled = appFiles("app").filter((file) => /aria-pressed:bg-\[#(?:2f7d67|10231f|16302b)\]|aria-pressed:text-white/.test(read(file)));
+  check("(j) a pressed choice is tinted, never filled, on every screen", pressedFilled.length === 0, pressedFilled.join(", "));
+  const overview = read("app/cases/[id]/page.tsx");
+  const overviewFilled = overview.split("\n").filter((line) => new RegExp(FILLED.source).test(line));
+  check("(j) the Overview's one filled control is \"Go to your next step\"", overviewFilled.length === 1 && /data-testid="go-to-next-step"[^>]*>\{GO_TO_NEXT_STEP\}/.test(overviewFilled[0]), overviewFilled.join(" | "));
+  check("(j) its words are the owner's", read("src/lib/case-system/copy/caseWords.ts").includes(`export const GO_TO_NEXT_STEP = "Go to your next step";`));
+  for (const file of ["app/builder/_components/StageAnswerPanel.tsx", "app/_components/PreparationBar.tsx", "app/_components/StrategyPanel.tsx", "app/_components/CaseStrategySection.tsx", "app/forms/FormsWorkspace.tsx", "app/_components/UseSuggestion.tsx"]) {
+    const found = read(file).match(FILLED) ?? [];
+    check(`(j) ${file} draws no filled button (it shows on screens whose one filled button is another)`, found.length === 0, found.join(" | "));
+  }
+  // Every filled control a screen can draw, through what its page imports (app/ files only): the Overview's one is "Go to your
+  // next step", page 2's one is "Yes, this is right". The batch run of 21 Dec 2026 (50881388642) found "Check my case file",
+  // "Open your case page" and "Done" still filled, on components a file list here did not name, so the screens are followed
+  // through their imports: a new component with a filled button fails here.
+  const resolveImport = (from: string, spec: string): string | null => {
+    const base = spec.startsWith("@/") ? spec.slice(2) : spec.startsWith(".") ? path.posix.join(path.posix.dirname(from), spec) : null;
+    if (!base || !base.startsWith("app/")) return null;
+    for (const candidate of [`${base}.tsx`, `${base}/index.tsx`, base]) if (/\.tsx$/.test(candidate) && existsSync(path.join(ROOT, candidate))) return candidate;
+    return null;
+  };
+  // Only the components a file draws ("<Name"), never a file imported for a helper or a hook (IntakeRecovery, GuidedFormChat),
+  // whose buttons show on other screens.
+  const closure = (root: string): string[] => {
+    const seen = new Set<string>([root]);
+    const queue = [root];
+    while (queue.length) {
+      const file = queue.shift()!;
+      const text = read(file);
+      for (const match of text.matchAll(/import\s+(?:type\s+)?([\w$]+)?\s*,?\s*(?:\{([^}]*)\})?\s*from\s+["']([^"']+)["']/g)) {
+        const names = [match[1], ...(match[2] ?? "").split(",").map((part) => part.trim().split(/\s+as\s+/).pop()?.trim())].filter((name): name is string => Boolean(name) && /^[A-Z]/.test(name!));
+        if (!names.some((name) => new RegExp(`<${name}(?![\\w$])`).test(text))) continue;
+        const next = resolveImport(file, match[3]);
+        if (next && !seen.has(next)) { seen.add(next); queue.push(next); }
+      }
+    }
+    return [...seen];
+  };
+  const filledIn = (files: readonly string[]) => files.flatMap((file) => read(file).split("\n").map((line, index) => ({ file, line, index })).filter(({ line }) => new RegExp(FILLED.source).test(line)));
+  for (const [screen, roots, main] of [["the Overview", ["app/cases/[id]/page.tsx"], "go-to-next-step"], ["page 2 (\"Your case, together\", its step card and what you can do next)", ["app/builder/_flow/CaseTogether.tsx", "app/builder/_components/StageAnswerPanel.tsx", "app/builder/_flow/ResultsBlocks.tsx"], "story-confirm-yes"]] as const) {
+    const files = [...new Set(roots.flatMap(closure))];
+    const filled = filledIn(files);
+    const others = filled.filter(({ file, index }) => !read(file).split("\n").slice(Math.max(0, index - 4), index + 1).join(" ").includes(`data-testid="${main}"`));
+    check(`(j) ${screen}: every filled control drawn through its ${files.length} imported files is its one, [${main}]`, filled.length - others.length === 1 && others.length === 0, others.map(({ file, index }) => `${file}:${index + 1}`).join(", "));
+  }
+  const openCase = read("app/builder/page.tsx").split("\n").filter((line) => /data-testid="open-case-home"/.test(line));
+  check("(j) page 2's \"Open your case page\" (the builder's own copy) is outlined, not filled", openCase.length === 1 && !new RegExp(FILLED.source).test(openCase[0]), openCase.join(" | "));
+}
 
 void standInChecks.then(() => {
   console.log(failed ? `\n${failed} check(s) FAILED.` : "\nAll screen-fault checks passed.");

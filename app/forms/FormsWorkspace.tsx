@@ -56,6 +56,8 @@ import { openCaseFromAddress } from "@/src/lib/case-system/openCase";
 import { officialFormCount, oneRowPerForm } from "@/src/lib/content-library/forms/formCount";
 import { FillFromCaseButton, FillFromCaseContext, useCaseFill } from "../_components/FillFromCase";
 import FormBlanks from "../_components/FormBlanks";
+import { caseCheckHref, useCaseCheck } from "../_components/useCaseCheck";
+import CaseCheckList from "../_components/CaseCheckList";
 import { builderHref } from "../cases/_components/CaseHomeContext";
 import SideNeeded, { startQuestionHref } from "../_components/SideNeeded";
 import { knownSideOf } from "@/src/lib/case-system/caseFile/caseFile";
@@ -117,7 +119,6 @@ type MasterResult = {
   completedForms?: unknown[];
   receivedForms?: unknown[];
   notNeededNow?: unknown[];
-  risksAndGaps?: unknown[];
   guidance?: unknown[];
   summary?: unknown;
   proceduralStage?: string;
@@ -151,7 +152,6 @@ type UnifiedFormSignals = {
   requiredLabels: string[];
   recommendedLabels: string[];
   completedLabels: string[];
-  risksAndGaps: string[];
   guidance: string[];
 };
 
@@ -355,7 +355,6 @@ function extractUnifiedFormSignals(
     requiredLabels,
     recommendedLabels,
     completedLabels,
-    risksAndGaps: uniqueStrings(stringArray(masterResult?.risksAndGaps)),
     guidance: uniqueStrings(stringArray(masterResult?.guidance)),
   };
 }
@@ -445,6 +444,10 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
   // The case record, as the filled forms read it (FillFromCase.tsx useCaseFill, the reader the filled-form route uses): the filled
   // official form is offered on its card, for the side that files it (Chrome, 16 Nov 2026, row 24).
   const fill = useCaseFill(caseId, masterResult, path, builderHref({ id: caseId, court_path: path }, { openReview: true }));
+  // The case check (BIG TEST 1, item 3): one call, the one owner, for "Missing information" (its form boxes) and "To check before
+  // filing" (the rest). No step chosen: the panel says so and nothing is checked here.
+  const check = useCaseCheck(noStepHref ? null : caseId, leadForms.map((lead) => lead.number));
+  const toCheck = check ? check.items.filter((item) => item.kind !== "form-blank") : [];
   const filledCtx = fill?.ctx ?? null;
   // The person's side is not known (the case file, side.ts): no form is filled, and the person is asked the start question.
   const [serverSideNeeded, setServerSideNeeded] = useState(false);
@@ -1037,7 +1040,7 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
                             // the question's own Not sure, so it is never asked again (applicabilitySuggestions.ts answerOnOfferChoice).
                             onNo={() => { const value = answerOnOfferChoice(question.choices, pending.value, "no"); if (value !== undefined) void saveApplicability({ [group]: { [field]: value } }, { [question.field_path]: "You answered this when it was offered." }); }}
                             onUnsure={() => { const value = answerOnOfferChoice(question.choices, pending.value, "unsure"); if (value !== undefined) void saveApplicability({ [group]: { [field]: value } }, { [question.field_path]: "You answered this when it was offered." }); }}
-                            className="rounded-xl bg-[#2f7d67] px-4 py-2 text-left text-sm font-semibold text-white disabled:opacity-70"
+                            className="rounded-xl border border-[#2f7d67] bg-white text-[#2f7d67] px-4 py-2 text-left text-sm font-semibold disabled:opacity-70"
                             // Where the suggestion came from is drawn by the one control, so never without its buttons (PR #550 CI).
                             ask={<span className="mb-2 block font-normal text-[#2f7d67]">From your case: {pending.reason} Not saved yet.</span>}
                           />
@@ -1053,7 +1056,7 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
               </div>
             ) : null}
 
-            {applicabilityQuestions.length ? <button type="button" onClick={() => void saveApplicability()} disabled={applicabilitySaving} className="mt-5 rounded-full bg-[#2f7d67] px-5 py-3 text-sm font-bold text-white disabled:opacity-70">{applicabilitySaving ? "Saving..." : "Save confirmations"}</button> : null}
+            {applicabilityQuestions.length ? <button type="button" onClick={() => void saveApplicability()} disabled={applicabilitySaving} className="mt-5 rounded-full border border-[#2f7d67] bg-white text-[#2f7d67] px-5 py-3 text-sm font-bold disabled:opacity-70">{applicabilitySaving ? "Saving..." : "Save confirmations"}</button> : null}
             {applicabilityError ? <p className="mt-3 text-sm font-semibold text-red-700">{applicabilityError}</p> : null}
 
             {verifiedRecommendations.length ? (
@@ -1153,27 +1156,18 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
           ) : null}
 
           {/* What the step's forms still need, read from the filler (FormBlanks.tsx; round of 15 Dec 2026, B8). */}
-          <FormBlanks fill={fill} court={path} numbers={leadForms.map((lead) => lead.number)} noStepHref={noStepHref} />
+          <FormBlanks fill={fill} check={check} noStepHref={noStepHref} />
 
-          <div className="rounded-3xl border border-[#d8e6df] bg-white p-6 shadow-sm">
+          {/* What else the case check found (BIG TEST 1, item 3): by name, each with where to fix it, and what it checked. Drawn
+              only once the check ran: never a "nothing flagged" line that was not computed. */}
+          {check ? (
+          <div data-testid="forms-to-check" className="rounded-3xl border border-[#d8e6df] bg-white p-6 shadow-sm">
             <h2 className="text-xl font-bold text-[#10231f]">To check before filing</h2>
-            <div className="mt-4 space-y-2 text-sm">
-              {unifiedSignals.risksAndGaps.length ? (
-                unifiedSignals.risksAndGaps.slice(0, 6).map((item) => (
-                  <p
-                    key={item}
-                    className="rounded-2xl border border-[#f3d6a2] bg-[#fff7ed] px-4 py-3 text-[#7c4a03]"
-                  >
-                    {item}
-                  </p>
-                ))
-              ) : (
-                <p className="rounded-2xl border border-[#d8e6df] bg-[#f8fcfa] px-4 py-3 text-[#4f685f]">
-                  Nothing about these forms is flagged for you to check yet.
-                </p>
-              )}
+            <div className="mt-2">
+              <CaseCheckList check={check} items={toCheck} fixHref={(fix) => caseCheckHref(fix, caseId, builderHref({ id: caseId, court_path: path }, { openReview: true }), fill ? fill.addHref : null)} coveredTestId="forms-to-check-covered" noneTestId="forms-to-check-none" />
             </div>
           </div>
+          ) : null}
         </section>
 
         {unlinkedRecommendationLabels.length ? (
@@ -1389,7 +1383,7 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
                     return (
                       <div className="mt-5 flex flex-wrap items-center gap-3" data-testid="official-form-links">
                         {official.pdf ? (
-                          <a href={official.pdf} target="_blank" rel="noreferrer" className="rounded-full bg-[#16302b] px-5 py-3 text-sm font-bold text-white">
+                          <a href={official.pdf} target="_blank" rel="noreferrer" className="rounded-full border border-[#2f7d67] bg-white text-[#2f7d67] px-5 py-3 text-sm font-bold">
                             Current official PDF
                           </a>
                         ) : null}
@@ -1414,7 +1408,7 @@ function FormsPageContent({ caseId: caseIdProp, courtPath: courtPathProp, embedd
 
                   <div className="mt-5 flex flex-wrap gap-3">
                     {form.pdf_path ? (
-                      <OpenOfficialFileButton url={getPublicUrl(form.pdf_path!)} className="rounded-full bg-[#2f7d67] px-5 py-3 text-sm font-bold text-white disabled:opacity-70">
+                      <OpenOfficialFileButton url={getPublicUrl(form.pdf_path!)} className="rounded-full border border-[#2f7d67] bg-white text-[#2f7d67] px-5 py-3 text-sm font-bold disabled:opacity-70">
                         Open PDF
                       </OpenOfficialFileButton>
                     ) : null}
@@ -1474,7 +1468,7 @@ function FormsPausedNotice() {
         <p className="mt-4 leading-7">{FORM_COMPLETION_PAUSED_MESSAGE}</p>
         <a
           href={OFFICIAL_COURT_FORMS_URL}
-          className="mt-6 inline-block rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white"
+          className="mt-6 inline-block rounded-xl border border-[#2f7d67] bg-white text-[#2f7d67] px-5 py-3 text-sm font-semibold"
         >
           Go to Ontario Court Forms
         </a>

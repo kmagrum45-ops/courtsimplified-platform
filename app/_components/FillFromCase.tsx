@@ -34,13 +34,18 @@ export const FillFromCaseContext = createContext<CaseFill | null>(null);
 
 /** The case's form context, read once: the same reader as the filled-form route (formContextOf). `review` is the builder's
  *  review for this case (CaseHomeContext builderHref with openReview), where a missing fact is added. */
+/** Where a missing fact is added, in its one place on the builder: the parties, the amount or the story (`review`: the builder's review link). */
+export function addPlaceHref(review: string, place: AddPlace): string {
+  return place === "parties" ? `${review}#parties` : place === "amount" ? `${review}&change=amount` : `${review}#story`;
+}
+
 export function useCaseFill(caseId: string | null | undefined, master: unknown, path: string | null | undefined, review: string): CaseFill | null {
   return useMemo(() => {
     if (!caseId || !master || (path !== "small-claims" && path !== "family" && path !== "civil")) return null;
     const held = master as Record<string, unknown>;
     const ctx = formContextOf(readCheckpoint(held.intakeCheckpoint, path, caseId), held);
     // A missing fact is added in its one place on the builder: the parties, the amount or the story.
-    const addHref = (place: AddPlace) => (place === "parties" ? `${review}#parties` : place === "amount" ? `${review}&change=amount` : `${review}#story`);
+    const addHref = (place: AddPlace) => addPlaceHref(review, place);
     return { ctx, caseId, addHref };
   }, [caseId, master, path, review]);
 }

@@ -28,7 +28,7 @@
 import fs, { readFileSync } from "node:fs";
 import path from "node:path";
 import type { CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
-import { documentName, documentNameOf, documentCovers, evidenceLines, evidenceRecordOf, hasRecordedEvidence, roughDateHeld, type EvidenceDocumentIn } from "../../src/lib/case-system/evidence/evidenceRecord";
+import { NEEDS_A_NAME, documentName, documentNameOf, documentNamesOf, documentCovers, evidenceLines, evidenceRecordOf, hasRecordedEvidence, roughDateHeld, type EvidenceDocumentIn } from "../../src/lib/case-system/evidence/evidenceRecord";
 import { caseFileText, deterministicFindings, type ConfirmedCaseFile } from "../../src/lib/case-system/caseReview/caseReview";
 import { caseReviewRequest, validateCaseReviewOutput } from "../../src/lib/case-system/caseReview/caseReviewModel";
 import { claimDraftOfRecord, yourStoryOfRecord } from "../../src/lib/case-system/drafts/recordDrafts";
@@ -113,7 +113,8 @@ const STATES = {
 // 5. The readers call the owner.
 {
   const code = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
-  check("5. the review route loads the case's documents for the record", /caseFileFromMasterResult\(owned\.master_result, owned\.court_path, await caseDocuments\(/.test(code("app/api/case/review/route.ts")) && /evidenceDocumentOfRow/.test(code("app/api/case/review/route.ts")));
+  // The documents are read by caseCheckOfCase.ts caseDocuments (moved from the route for the case check, BIG TEST 1 item 3).
+  check("5. the review route loads the case's documents for the record", /const \[documents, events\] = await Promise\.all\(\[caseDocuments\(user\.id, caseId\), getAuthenticatedOwnedCaseEvents\(request, user, caseId\)\]\);/.test(code("app/api/case/review/route.ts")) && /caseFileFromMasterResult\(owned\.master_result, owned\.court_path, documents\)/.test(code("app/api/case/review/route.ts")) && /\.map\(evidenceDocumentOfRow\)/.test(code("src/lib/case-system/caseReview/caseCheckOfCase.ts")));
   check("5. the review reads the record", /evidenceRecordOf\(changedFile, documents\)/.test(code("src/lib/case-system/caseReview/caseReview.ts")) && /hasRecordedEvidence\(file\.evidence\)/.test(code("src/lib/case-system/caseReview/caseReview.ts")));
   check("5. its AI findings read the record", /documentCovers\(file\.evidence/.test(code("src/lib/case-system/caseReview/caseReviewModel.ts")) && /roughDateHeld\(/.test(code("src/lib/case-system/caseReview/caseReviewModel.ts")));
   check("5. the drafts read the record, never the intake's evidence copy", /evidenceLines\(evidenceRecordOf\(ctx\.file, given\.documents\)\)/.test(code("src/lib/case-system/drafts/recordDrafts.ts")) && !/given\.intake\.evidence/.test(code("src/lib/case-system/drafts/recordDrafts.ts")));
@@ -146,11 +147,34 @@ const STATES = {
   check("7. with no label, the first sentence of its description (never the type alone)", documentNameOf({ label: " ", notes: "Contract with Grace Whitfield. Signed at her house.", type: "contract-agreement" }) === "Contract with Grace Whitfield");
   check("7. with neither, its type's name", documentNameOf({ label: null, notes: null, type: "contract-agreement" }) === "Contract or agreement");
   check("7. with an exhibit number: \"Exhibit 3: Emails with Grace\"", documentName({ exhibit: "3", label: "Emails with Grace" }) === "Exhibit 3: Emails with Grace");
+  // BIG TEST 1, Part 2, item 2: "If a document has no confirmed name or type, the index shows "Needs a name""; "Two exhibits
+  // never show the same name; if they would, add the date."
+  check("7. with no label, description or type: \"Needs a name\"", documentNameOf({ label: null, notes: null, type: null }) === NEEDS_A_NAME && NEEDS_A_NAME === "Needs a name");
+  {
+    const names = documentNamesOf([
+      { id: "p1", label: null, type: "photo-or-video", date: "2026-06-15" },
+      { id: "p2", label: null, type: "photo-or-video", date: "2026-06-16" },
+      { id: "c", label: "The contract", type: "contract-agreement", date: "2026-03-01" },
+      { id: "e1", label: "Email", type: null, date: "2026-07-01", datePrecision: "month" },
+      { id: "e2", label: "email", type: null, date: null },
+      { id: "n1", label: null, type: null, date: "2026-06-15" },
+      { id: "n2", label: null, type: null, date: "2026-06-16" },
+    ]);
+    const all = [...names.values()];
+    const real = all.filter((name) => name !== NEEDS_A_NAME);
+    check("7. no two of a case's documents share a name: two of one name each carry their date, in the court's words",
+      new Set(real.map((name) => name.toLowerCase())).size === real.length && names.get("p1") !== names.get("p2") && /June 15, 2026/.test(names.get("p1") ?? "") && !/Monday|Tuesday/.test(names.get("p1") ?? ""), JSON.stringify(all));
+    check("7. a name no other document has is left as it is", names.get("c") === "The contract", names.get("c"));
+    check("7. a duplicate with no date keeps its name (nothing to tell it by); one with a month gets the month", names.get("e2") === "email" && /July 2026/.test(names.get("e1") ?? ""), JSON.stringify([names.get("e1"), names.get("e2")]));
+    check("7. \"Needs a name\" is a gap, never made into a name with a date", names.get("n1") === NEEDS_A_NAME && names.get("n2") === NEEDS_A_NAME);
+    check("7. the record (every screen's list) gives those same names", evidenceRecordOf(null, [{ id: "p1", label: null, type: "photo-or-video", date: "2026-06-15" }, { id: "p2", label: null, type: "photo-or-video", date: "2026-06-16" }]).documents.map((doc) => doc.label).join("|") === [names.get("p1"), names.get("p2")].join("|"));
+  }
   const root = process.cwd();
   const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? (entry.name === "node_modules" ? [] : walk(path.join(dir, entry.name))) : /\.(ts|tsx)$/.test(entry.name) ? [path.join(dir, entry.name)] : []));
-  // Declared: the Documents tab's own upload list and its details title, where the file name tells two uploads apart (the
-  // one place a file name is shown, owner 16 Dec 2026). A court decision is named by its case name first and is not a document.
-  const declared: Record<string, number> = { "app/cases/_components/CaseWorkspace.tsx": 3 };
+  // Declared: none. The Documents tab's list and details title name a document by its one name (documentNamesOf) and keep
+  // the file name beneath it, where it tells two uploads apart (owner 16 Dec 2026; BIG TEST 1, Part 2, item 2). A court
+  // decision is named by its case name first and is not a document. This list only shrinks.
+  const declared: Record<string, number> = {};
   const fallback = /(?:user_?[lL]abel|\.label)\b[^\n;]{0,40}\|\|\s*[^\n;]{0,30}(?:original_name|originalName)\b/;
   const found = [...walk(path.join(root, "app")), ...walk(path.join(root, "src"))].map((file) => ({ file: path.relative(root, file).split(path.sep).join("/"), count: readFileSync(file, "utf8").split("\n").filter((line) => fallback.test(line) && !/decision\?\.caseName/.test(line)).length })).filter((entry) => entry.count > 0);
   const copies = found.filter((entry) => entry.count > (declared[entry.file] ?? 0)).map((entry) => `${entry.file} (${entry.count}, declared ${declared[entry.file] ?? 0})`);

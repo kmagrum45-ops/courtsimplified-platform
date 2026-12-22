@@ -47,6 +47,8 @@ import { formatForCourt, todayInOntario, type DatePrecision } from "../case-syst
 import { documentDateWords } from "./documentDate";
 import { documentTypeById } from "./documentTypes";
 import { printableValues } from "../case-system/forms/printableText";
+import { partyLabelsOf } from "../case-system/parties/partyLabels";
+export { EXHIBIT_BOOK_WORDS, EXHIBIT_BOOK_INDEX_HEADER, EXHIBIT_BOOK_PAGES_HEADER, exhibitBookPagesHeader, exhibitBookPagesOf } from "./exhibitBookWords";
 
 export type ExhibitBookDocument = {
   id: string;
@@ -62,6 +64,11 @@ export type ExhibitBookDocument = {
   userDatePrecision?: DatePrecision;
   /** The last day of a range (documentDate.ts). */
   userDateEnd?: string | null;
+  /**
+   * The document's one name among the case's documents (evidenceRecord.ts documentNamesOf: unique, "Needs a name"), as
+   * every other screen shows it. Without it, the document's own name (documentNameOf).
+   */
+  name?: string;
   mime: string;
   /**
    * The file itself, for a document that can be placed in the book. Omitted for an
@@ -71,14 +78,19 @@ export type ExhibitBookDocument = {
 };
 
 export type ExhibitBookCase = {
-  /** As the user has recorded it. Not generated, and not "improved". */
-  title: string;
+  /** The case's court, for the cover's heading and the file number's name (exhibitBookHeading). */
+  courtPath: string | null;
+  /** The court office's city the case holds (caseFile/courtCity.ts courtCityOf), or null: never guessed. */
+  courtOffice: string | null;
   courtFileNumber: string | null;
-  courtName: string | null;
   plaintiff: string | null;
   defendant: string | null;
   /** The court's words for each side (parties.ts sideWordsOf): Family's applicant and respondent. */
   sideWords?: { starts: string; responds: string };
+  /** Whose book it is: the person's side, for the title ("EXHIBIT BOOK OF THE PLAINTIFF, <name>"); null when not recorded. */
+  side?: "bringing" | "responding" | null;
+  /** The person's own name, for the title. */
+  yourName?: string | null;
 };
 
 export type ExhibitIndexEntry = {
@@ -109,6 +121,7 @@ const MERGEABLE_IMAGES = new Set(["image/jpeg", "image/png"]);
 
 /** The one name of a document (evidenceRecord.ts documentNameOf; A3): the label, the description or the type, never the file name. */
 function describe(document: ExhibitBookDocument): string {
+  if (document.name) return document.name;
   return documentNameOf({ label: document.userLabel, notes: document.notes, type: document.userType });
 }
 
@@ -172,23 +185,59 @@ function drawWrapped(
   return y;
 }
 
+/**
+ * The cover's heading for a court, top to bottom (site owner, BIG TEST 1, Part 2, item 3: "ONTARIO / Superior Court of
+ * Justice / Small Claims Court" ... "Civil: "Superior Court of Justice" without "Small Claims Court""), and what the court's
+ * file number is called. Family: "ONTARIO" alone, because the case holds no name of its family court yet and a court line
+ * is never guessed.
+ */
+export function exhibitBookHeading(courtPath: string | null): { lines: string[]; fileNumber: string } {
+  if (courtPath === "small-claims") return { lines: ["ONTARIO", "Superior Court of Justice", "Small Claims Court"], fileNumber: "Claim No." };
+  if (courtPath === "civil") return { lines: ["ONTARIO", "Superior Court of Justice"], fileNumber: "Court File No." };
+  return { lines: ["ONTARIO"], fileNumber: "Court File No." };
+}
+
+/**
+ * The book's title by whose book it is: "EXHIBIT BOOK OF THE PLAINTIFF, <name>" (or the defendant, applicant ...): the person's
+ * side in their court's words from the one owner (parties/partyLabels.ts partyLabelsOf); no side recorded, no role guessed.
+ */
+export function exhibitBookTitle(caseDetails: Pick<ExhibitBookCase, "courtPath" | "side" | "yourName">): string {
+  if (!caseDetails.side) return "EXHIBIT BOOK";
+  const role = partyLabelsOf(caseDetails.courtPath, caseDetails.side).yours;
+  const name = caseDetails.yourName?.trim();
+  return `EXHIBIT BOOK OF THE ${role.toUpperCase()}${name ? `, ${name}` : ""}`;
+}
+
+/** The footer every page carries, cover included ("Page N of M"). */
+export const pageFooter = (page: number, of: number): string => `Page ${page} of ${of}`;
+/** The mark in the top right corner of every page of an exhibit, and its tab page's heading. */
+export const exhibitStamp = (label: string): string => `Exhibit ${label}`;
+export const exhibitTab = (label: string): string => `EXHIBIT ${label}`;
+
 export async function buildExhibitBook(
   caseDetails: ExhibitBookCase,
   documents: readonly ExhibitBookDocument[],
   options: { preparedOn?: string } = {},
 ): Promise<ExhibitBook> {
   /*
-   * The person's words the book prints (the case details and each document's description) go through the one printing
-   * gate first, all at once, so a refusal names every character (printableText.ts; site owner, 16 Nov 2026). pdf-lib's
-   * Helvetica prints French; a character it cannot (Chinese, for example) stops the book with UnprintableText, which
-   * the route turns into the exhibit-book message, instead of a raw encoding error midway through.
+   * The person's words the book prints (the case details and each document's name) go through the one printing gate first,
+   * all at once, so a refusal names every character (printableText.ts; site owner, 16 Nov 2026). pdf-lib's Helvetica prints
+   * French; a character it cannot (Chinese, for example) stops the book with UnprintableText, which the route turns into the
+   * exhibit-book message, instead of a raw encoding error midway through.
    */
   const printed = printableValues(
-    Object.fromEntries([...Object.entries(caseDetails), ...documents.map((document, n) => [`document ${n}`, describe(document)])]) as Record<string, string | null>,
+    {
+      courtOffice: caseDetails.courtOffice,
+      courtFileNumber: caseDetails.courtFileNumber,
+      plaintiff: caseDetails.plaintiff,
+      defendant: caseDetails.defendant,
+      yourName: caseDetails.yourName ?? null,
+      ...Object.fromEntries(documents.map((document, n) => [`document ${n}`, describe(document)])),
+    } as Record<string, string | null>,
     "pages",
   );
-  caseDetails = { title: printed.title ?? "", courtFileNumber: printed.courtFileNumber, courtName: printed.courtName, plaintiff: printed.plaintiff, defendant: printed.defendant };
-  documents = documents.map((document, n) => ({ ...document, userLabel: printed[`document ${n}`] }));
+  caseDetails = { ...caseDetails, courtOffice: printed.courtOffice, courtFileNumber: printed.courtFileNumber, plaintiff: printed.plaintiff, defendant: printed.defendant, yourName: printed.yourName };
+  documents = documents.map((document, n) => ({ ...document, name: printed[`document ${n}`] ?? describe(document) }));
 
   const pdf = await PDFDocument.create();
 
@@ -205,81 +254,49 @@ export async function buildExhibitBook(
     return (a.exhibitSuffix ?? "").localeCompare(b.exhibitSuffix ?? "");
   });
 
-  // ---- 1. the cover ----
+  // ---- 1. the cover (site owner, BIG TEST 1, Part 2, item 3) ----
 
   const cover = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
   let y = PAGE_HEIGHT - MARGIN;
+  const heading = exhibitBookHeading(caseDetails.courtPath);
+  const centred = (page: PDFPage, text: string, at: number, size: number, font: PDFFont) =>
+    page.drawText(text, { x: (page.getSize().width - font.widthOfTextAtSize(text, size)) / 2, y: at, size, font });
 
-  if (caseDetails.courtName) {
-    cover.drawText(caseDetails.courtName.toUpperCase(), {
-      x: MARGIN,
-      y,
-      size: 11,
-      font: bold,
-    });
-    y -= 28;
-  }
-
-  if (caseDetails.courtFileNumber) {
-    cover.drawText(`Court File No. ${caseDetails.courtFileNumber}`, {
-      x: MARGIN,
-      y,
-      size: 11,
-      font: regular,
-    });
-    y -= 36;
-  }
-
-  if (caseDetails.plaintiff || caseDetails.defendant) {
-    y = drawWrapped(cover, `BETWEEN: ${caseDetails.plaintiff ?? ""}`.trim(), {
-      x: MARGIN,
-      y,
-      size: 11,
-      font: regular,
-      maxWidth: PAGE_WIDTH - MARGIN * 2,
-    });
-    y -= 6;
-    cover.drawText(caseDetails.sideWords?.starts ?? "Plaintiff", { x: PAGE_WIDTH - MARGIN - 60, y: y + 15, size: 10, font: regular });
-    y -= 14;
-    cover.drawText("- and -", { x: MARGIN, y, size: 10, font: regular });
-    y -= 20;
-    y = drawWrapped(cover, caseDetails.defendant ?? "", {
-      x: MARGIN,
-      y,
-      size: 11,
-      font: regular,
-      maxWidth: PAGE_WIDTH - MARGIN * 2,
-    });
-    cover.drawText(caseDetails.sideWords?.responds ?? "Defendant", { x: PAGE_WIDTH - MARGIN - 62, y: y + 15, size: 10, font: regular });
-    y -= 40;
-  }
-
-  cover.drawLine({
-    start: { x: MARGIN, y },
-    end: { x: PAGE_WIDTH - MARGIN, y },
-    thickness: 1,
-    color: rgb(0, 0, 0),
+  heading.lines.forEach((line, n) => {
+    centred(cover, line, y, n === 0 ? 13 : 12, n === 0 ? bold : regular);
+    y -= 18;
   });
-  y -= 42;
+  if (caseDetails.courtOffice) {
+    centred(cover, caseDetails.courtOffice, y, 11, regular);
+    y -= 18;
+  }
+  y -= 14;
 
-  cover.drawText("EXHIBIT BOOK", { x: MARGIN, y, size: 20, font: bold });
-  y -= 30;
+  // The file number once held; a line to write it on until then.
+  cover.drawText(`${heading.fileNumber}: ${caseDetails.courtFileNumber || "________"}`, { x: MARGIN, y, size: 11, font: regular });
+  y -= 36;
 
-  y = drawWrapped(cover, caseDetails.title, {
-    x: MARGIN,
-    y,
-    size: 12,
-    font: regular,
-    maxWidth: PAGE_WIDTH - MARGIN * 2,
-  });
+  // The court's words for each side (parties.ts sideWordsOf, passed by the route); Small Claims' when not given.
+  const words = caseDetails.sideWords?.starts ? caseDetails.sideWords : { starts: "Plaintiff", responds: "Defendant" };
+  y = drawWrapped(cover, `BETWEEN: ${caseDetails.plaintiff ?? ""}`.trim(), { x: MARGIN, y, size: 11, font: regular, maxWidth: PAGE_WIDTH - MARGIN * 2 - 90 });
+  cover.drawText(`${words.starts}(s)`, { x: PAGE_WIDTH - MARGIN - regular.widthOfTextAtSize(`${words.starts}(s)`, 10), y: y + 15, size: 10, font: regular });
+  y -= 14;
+  centred(cover, "- and -", y, 10, regular);
+  y -= 22;
+  y = drawWrapped(cover, caseDetails.defendant ?? "", { x: MARGIN, y, size: 11, font: regular, maxWidth: PAGE_WIDTH - MARGIN * 2 - 90 });
+  cover.drawText(`${words.responds}(s)`, { x: PAGE_WIDTH - MARGIN - regular.widthOfTextAtSize(`${words.responds}(s)`, 10), y: y + 15, size: 10, font: regular });
+  y -= 40;
+
+  cover.drawLine({ start: { x: MARGIN, y }, end: { x: PAGE_WIDTH - MARGIN, y }, thickness: 1, color: rgb(0, 0, 0) });
+  y -= 48;
+
+  for (const line of wrapLines(exhibitBookTitle(caseDetails), (candidate) => bold.widthOfTextAtSize(candidate, 16), PAGE_WIDTH - MARGIN * 2)) {
+    centred(cover, line, y, 16, bold);
+    y -= 22;
+  }
 
   const preparedOn = options.preparedOn ?? todayInOntario();
-  cover.drawText(`Prepared ${formatForCourt(preparedOn, "day")}`, {
-    x: MARGIN,
-    y: MARGIN,
-    size: 10,
-    font: regular,
-  });
+  cover.drawText(`Prepared ${formatForCourt(preparedOn, "day")}`, { x: MARGIN, y: MARGIN + 18, size: 10, font: regular });
 
   /*
    * *** THE INDEX PAGES ARE RESERVED NOW AND WRITTEN LAST ***
@@ -300,33 +317,60 @@ export async function buildExhibitBook(
     indexPages.push(pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]));
   }
 
-  // ---- 2. the documents, recording where each one really starts ----
+  // ---- 2. each exhibit: its tab page, then its pages; where each really starts is recorded ----
 
   const index: ExhibitIndexEntry[] = [];
+  // The pages of each exhibit's document (0-based), for the corner stamp drawn at the end.
+  const stamped: { label: string; from: number; to: number }[] = [];
 
   for (const document of ordered) {
     const cannotPlace = reasonCannotPlace(document.mime);
     const label = exhibitLabel(document.exhibitNumber, document.exhibitSuffix);
+    const displayDate = documentDateWords(document.userDate, document.userDatePrecision ?? "day", document.userDateEnd);
 
     const entry: ExhibitIndexEntry = {
       label,
-      description: describe(document),
+      description: document.name ?? describe(document),
       typeLabel: document.userType ? documentTypeById(document.userType)?.label ?? null : null,
-      displayDate: documentDateWords(document.userDate, document.userDatePrecision ?? "day", document.userDateEnd),
+      displayDate,
       page: null,
       suppliedSeparately: cannotPlace,
     };
 
-    if (cannotPlace !== null || !document.bytes) {
+    if (!document.bytes && cannotPlace === null) {
+      // An index-only build (the preview): no pages, so no page numbers.
       index.push(entry);
       continue;
     }
 
     /*
-     * pdf-lib page indices are 0-based and the reader counts from 1. The page
-     * recorded is the one the exhibit's first page lands on, taken AFTER it has been
-     * added, from the document's own count.
+     * THE TAB PAGE (site owner: "Before each document, a tab page reading "EXHIBIT <n>" with the exhibit's name and date").
+     * The exhibit starts here, so this is the page the index gives. A document that cannot be placed still gets its tab, so
+     * the printed copy can go behind it.
      */
+    const tab = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+    entry.page = pdf.getPageCount();
+    let tabY = PAGE_HEIGHT / 2 + 60;
+    centred(tab, exhibitTab(label), tabY, 32, bold);
+    tabY -= 40;
+    for (const line of wrapLines(entry.description, (candidate) => regular.widthOfTextAtSize(candidate, 13), PAGE_WIDTH - MARGIN * 2)) {
+      centred(tab, line, tabY, 13, regular);
+      tabY -= 18;
+    }
+    if (displayDate) {
+      centred(tab, displayDate, tabY, 12, regular);
+      tabY -= 18;
+    }
+
+    if (cannotPlace !== null || !document.bytes) {
+      if (cannotPlace) for (const line of wrapLines(cannotPlace, (candidate) => regular.widthOfTextAtSize(candidate, 10), PAGE_WIDTH - MARGIN * 2)) {
+        centred(tab, line, tabY - 10, 10, regular);
+        tabY -= 14;
+      }
+      index.push(entry);
+      continue;
+    }
+
     const pageBefore = pdf.getPageCount();
 
     try {
@@ -354,12 +398,11 @@ export async function buildExhibitBook(
       }
 
       if (pdf.getPageCount() > pageBefore) {
-        entry.page = pageBefore + 1;
+        stamped.push({ label, from: pageBefore, to: pdf.getPageCount() - 1 });
       } else {
         /*
          * A source PDF with zero pages. It loaded without error and contributed
-         * nothing, so it is marked as separate rather than indexed at a page that
-         * holds a different exhibit.
+         * nothing, so it is marked as separate; its tab page stays, for the printed copy.
          */
         entry.suppliedSeparately =
           "Supplied separately — CourtSimplified could not read any pages from this file.";
@@ -367,7 +410,7 @@ export async function buildExhibitBook(
     } catch {
       /*
        * An encrypted or damaged PDF, or an image pdf-lib will not decode. The
-       * exhibit keeps its number and is marked separate. The parser's message is not
+       * exhibit keeps its number and its tab page and is marked separate. The parser's message is not
        * passed through: it can quote bytes from the user's document.
        */
       entry.suppliedSeparately =
@@ -398,12 +441,8 @@ export async function buildExhibitBook(
 
     page.drawText(entry.label, { x: MARGIN, y: rowY, size: 10, font: bold });
 
-    const description =
-      entry.typeLabel && !entry.description.toLowerCase().includes(entry.typeLabel.toLowerCase())
-        ? `${entry.description} (${entry.typeLabel})`
-        : entry.description;
-
-    drawWrapped(page, description, {
+    // Its one name (site owner: "Index: exhibit number, confirmed name, date, page"), never only its type.
+    drawWrapped(page, entry.description, {
       x: MARGIN + 60,
       y: rowY,
       size: 9,
@@ -439,6 +478,28 @@ export async function buildExhibitBook(
         color: rgb(0.35, 0.35, 0.35),
       });
     }
+  });
+
+  // ---- 4. the marks: "Exhibit <n>" in the top right corner of each exhibit's pages, "Page N of M" on every page ----
+
+  const pages = pdf.getPages();
+  for (const run of stamped) {
+    const stamp = exhibitStamp(run.label);
+    const width = bold.widthOfTextAtSize(stamp, 10);
+    for (let n = run.from; n <= run.to; n += 1) {
+      const page = pages[n];
+      const { width: pageWidth, height: pageHeight } = page.getSize();
+      // On a white box, so the mark reads on any page.
+      page.drawRectangle({ x: pageWidth - width - 30, y: pageHeight - 30, width: width + 12, height: 16, color: rgb(1, 1, 1), borderColor: rgb(0, 0, 0), borderWidth: 0.75 });
+      page.drawText(stamp, { x: pageWidth - width - 24, y: pageHeight - 25.5, size: 10, font: bold });
+    }
+  }
+  pages.forEach((page, n) => {
+    const footer = pageFooter(n + 1, totalPages);
+    const { width: pageWidth } = page.getSize();
+    const width = regular.widthOfTextAtSize(footer, 9);
+    page.drawRectangle({ x: (pageWidth - width) / 2 - 4, y: 14, width: width + 8, height: 13, color: rgb(1, 1, 1) });
+    page.drawText(footer, { x: (pageWidth - width) / 2, y: 17, size: 9, font: regular });
   });
 
   return {

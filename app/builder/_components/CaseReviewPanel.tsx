@@ -4,9 +4,10 @@ import { useState } from "react";
 
 import { supabase } from "../../../src/lib/supabase/client";
 import type { CaseReviewFinding } from "../../../src/lib/case-system/caseReview/caseReview";
+import CaseCheckList from "../../_components/CaseCheckList";
 import { publicSourceUrl } from "../../../src/lib/content-library/publicSourceUrl";
-import type { ReviewCovered } from "../../../src/lib/case-system/caseReview/caseReview";
-import { REVIEW_NOTHING_FOUND, reviewCoveredWords } from "../../../src/lib/case-system/copy/caseWords";
+import type { CaseCheck, CaseCheckFix } from "../../../src/lib/case-system/caseReview/caseCheck";
+import { REVIEW_NOTHING_FOUND } from "../../../src/lib/case-system/copy/caseWords";
 
 /**
  * Case review panel. Shows what the review found in the user's own record and
@@ -20,10 +21,17 @@ import { REVIEW_NOTHING_FOUND, reviewCoveredWords } from "../../../src/lib/case-
  * `keyDates`: the case's key dates as the page counts them (the case page's Timeline card, caseRecord.ts keyDatesOf), named in
  * what the check read (E8); absent where the page holds no record (the builder).
  */
-export default function CaseReviewPanel({ caseId, keyDates = null }: { caseId: string | null; keyDates?: number | null }) {
+/**
+ * `formNumbers`: the step's forms (casePractical.ts leadForms), whose blank boxes the check lists (BIG TEST 1, item 3).
+ * `fixHref`: where each item is fixed on this page's case (the builder's parties, amount, story or the fact's own Change;
+ * the Documents tab); without it the items are listed with no link.
+ * `checkShown`: the page already lists the check's items (the case page's "Things to sort out"), so this panel adds only what the
+ * AI review located.
+ */
+export default function CaseReviewPanel({ caseId, formNumbers = [], fixHref, checkShown = false }: { caseId: string | null; formNumbers?: readonly string[]; fixHref?: (fix: CaseCheckFix) => string | null; checkShown?: boolean }) {
   const [findings, setFindings] = useState<CaseReviewFinding[] | null>(null);
   const [aiRan, setAiRan] = useState(false);
-  const [covered, setCovered] = useState<ReviewCovered | null>(null);
+  const [check, setCheck] = useState<CaseCheck | null>(null);
   const [hidden, setHidden] = useState<Record<string, "done" | "not-relevant">>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -42,16 +50,17 @@ export default function CaseReviewPanel({ caseId, keyDates = null }: { caseId: s
           "Content-Type": "application/json",
           ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
         },
-        body: JSON.stringify({ caseId }),
+        body: JSON.stringify({ caseId, forms: formNumbers }),
       });
       const json = await response.json();
       if (!response.ok || !json.ok) {
         setError(json.error || "The review could not run right now.");
         return;
       }
-      setFindings(json.result.findings as CaseReviewFinding[]);
+      // The record's own gaps are in the check (caseCheck.ts); the review adds only what the AI located.
+      setFindings((json.result.findings as CaseReviewFinding[]).filter((finding) => finding.aiLocated));
       setAiRan(json.result.aiRan === true);
-      setCovered((json.result.covered as ReviewCovered | undefined) ?? null);
+      setCheck((json.check as CaseCheck | undefined) ?? null);
       setHidden({});
     } catch {
       setError("The review could not run right now.");
@@ -61,6 +70,7 @@ export default function CaseReviewPanel({ caseId, keyDates = null }: { caseId: s
   }
 
   const visible = (findings || []).filter((finding) => !hidden[finding.id]);
+  const items = (check?.items ?? []).filter((item) => !hidden[item.id]);
 
   return (
     <section data-testid="case-review" className="rounded-3xl border border-[#d8e6df] bg-white p-6">
@@ -77,7 +87,7 @@ export default function CaseReviewPanel({ caseId, keyDates = null }: { caseId: s
           type="button"
           onClick={() => void runReview()}
           disabled={loading}
-          className="mt-4 rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+          className="mt-4 rounded-xl border border-[#2f7d67] bg-white px-5 py-3 text-sm font-semibold text-[#2f7d67] disabled:opacity-50"
         >
           {loading ? "Checking..." : findings ? "Check again" : "Check my case file"}
         </button>
@@ -92,11 +102,16 @@ export default function CaseReviewPanel({ caseId, keyDates = null }: { caseId: s
               Only the basic checks ran this time; the full read of your story wasn&apos;t available.
             </p>
           ) : null}
-          {/* What the check read, with the findings or alone (round of 18 Dec 2026, E8). */}
-          {covered ? <p data-testid="case-review-covered" className="mb-3 text-sm text-[#16302b]">{reviewCoveredWords(covered, keyDates)}</p> : null}
-          {visible.length === 0 ? (
+          {/* What the check read and found (BIG TEST 1, item 3), drawn by the one list (CaseCheckList.tsx); not here where the page
+              lists the check above this panel (the case page's "Things to sort out"). */}
+          {check && !checkShown ? (
+            <div className="mb-3">
+              <CaseCheckList check={check} items={items} fixHref={fixHref} coveredTestId="case-review-covered" noneTestId="case-review-nothing-found" showNone={false} onHide={(id, how) => setHidden((current) => ({ ...current, [id]: how }))} />
+            </div>
+          ) : null}
+          {visible.length === 0 ? (items.length ? null : (
             <p data-testid="case-review-nothing-found" className="text-sm text-[#4d675f]">{REVIEW_NOTHING_FOUND}</p>
-          ) : (
+          )) : (
             <ul className="space-y-3">
               {visible.map((finding) => (
                 <li key={finding.id} className="rounded-2xl border border-[#d8e6df] p-4 text-sm text-[#16302b]">
@@ -120,7 +135,7 @@ export default function CaseReviewPanel({ caseId, keyDates = null }: { caseId: s
                     <button
                       type="button"
                       onClick={() => setHidden((current) => ({ ...current, [finding.id]: "done" }))}
-                      className="rounded-full bg-[#2f7d67] px-4 py-1.5 text-xs font-bold text-white"
+                      className="rounded-full border border-[#2f7d67] bg-white px-4 py-1.5 text-xs font-bold text-[#2f7d67]"
                     >
                       Done
                     </button>

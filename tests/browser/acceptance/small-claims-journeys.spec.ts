@@ -26,7 +26,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Locator, type Page, type Request, type TestInfo } from "@playwright/test";
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
-import { CASE_FILE_DETAIL_LABELS, COURT_OFFICE_TO_FILE, FLOW_ANSWER_LABELS, FORMS_STEPS, PARTY_KIND_WORDS, READING_PROGRESS, READING_STEPS, START_CONFLICT_ASK, TERM_GLOSSARY_LINK, TOGETHER_GROUPS, UNDERSTOOD_EXTRA_LABELS } from "../../../src/lib/case-system/copy/flowCopy";
+import { STORY_CONFIRM_YES, CASE_FILE_DETAIL_LABELS, COURT_OFFICE_TO_FILE, FLOW_ANSWER_LABELS, FORMS_STEPS, PARTY_KIND_WORDS, READING_PROGRESS, READING_STEPS, START_CONFLICT_ASK, TERM_GLOSSARY_LINK, TOGETHER_GROUPS, UNDERSTOOD_EXTRA_LABELS } from "../../../src/lib/case-system/copy/flowCopy";
+import { GO_TO_NEXT_STEP } from "../../../src/lib/case-system/copy/caseWords";
 import { smallClaimsOfficeOf } from "../../../src/lib/case-system/caseFile/courtCity";
 import { ACK_EVEN_IF_REFUSED, SEXUAL_MISCONDUCT_AND_ASSAULT_SENTENCES } from "../../../src/lib/case-system/stage-map/limitationSentences";
 import termExplanations from "../../../src/lib/content-library/glossary/termExplanations.generated.json";
@@ -335,9 +336,20 @@ class Run {
       const facts = [...document.querySelectorAll("[data-fact]")].map((e) => ({ fact: e.getAttribute("data-fact") ?? "", testid: e.getAttribute("data-testid") ?? undefined, claim: e.getAttribute("data-claim") ?? undefined, slot: e.getAttribute("data-slot") ?? undefined, ...(e.hasAttribute("data-party-name") ? { partyName: true } : {}), text: textOf(e).slice(0, 400) })).filter((e) => e.fact && e.text);
       const cards = [...document.querySelectorAll('article[data-catalogue-form]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
       const ownClaimForms = [...document.querySelectorAll('[data-testid="forms-tab-filled"][data-form="small-claims/10A"], [data-testid="together-form"][data-form="small-claims/10A"][open]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
-      return { body, footer, emptyFields, fieldValues, lines, facts, overflowPx, cutOff, emptyBandPx, cards, ownClaimForms };
-    }).catch(() => ({ body: "", footer: "", emptyFields: [] as string[], fieldValues: [] as string[], cards: [] as string[], ownClaimForms: [] as string[], lines: [] as { fact: string; text: string }[], facts: [] as { fact: string; testid?: string; claim?: string; slot?: string; text: string }[], overflowPx: 0, cutOff: [] as string[], emptyBandPx: 0 }));
-    const saved: SavedScreen = { step, screen, cards: read.cards, ownClaimForms: read.ownClaimForms, text: read.body, bodyWithoutFooter: read.footer && read.body.includes(read.footer) ? read.body.replace(read.footer, "") : read.body, questions, emptyFields: read.emptyFields, console: this.console.splice(0), fieldValues: read.fieldValues, flow: FLOW, lines: read.lines, facts: read.facts, otherPartyGiven: this.given.some((g) => g.what === "The other party"), emptyBandPx: read.emptyBandPx, ...(captureOnly ? { agreementOnly: true } : {}), capturedOn: todayInOntario(), ...(PHONE ? { phone: { overflowPx: read.overflowPx, cutOff: read.cutOff } } : {}) };
+      // Every filled button or link as drawn (site owner, 21 Dec 2026, decision 3: one per screen): seen on the screen, with a solid dark
+      // or green fill and white words. A pressed choice is tinted, so it is not one; a closed fold's buttons have no box.
+      const channels = (colour: string) => (colour.match(/[\d.]+/g) ?? []).map(Number);
+      const filledButtons = [...document.querySelectorAll("button, a[href], [role=button]")].filter((e) => {
+        const box = e.getBoundingClientRect();
+        if (box.width <= 0 || box.height <= 0) return false;
+        const style = getComputedStyle(e as HTMLElement);
+        const [r, g, b, a = 1] = channels(style.backgroundColor);
+        const [fr, fg, fb] = channels(style.color);
+        return r !== undefined && a >= 0.5 && 0.299 * r + 0.587 * g + 0.114 * b < 140 && fr > 230 && fg > 230 && fb > 230;
+      }).map((e) => ((e as HTMLElement).innerText || e.getAttribute("aria-label") || (e.getAttribute("data-testid") ? `[${e.getAttribute("data-testid")}]` : "") || e.outerHTML.slice(0, 120)).replace(/\s+/g, " ").trim().slice(0, 120));
+      return { body, footer, emptyFields, fieldValues, lines, facts, overflowPx, cutOff, emptyBandPx, cards, ownClaimForms, filledButtons };
+    }).catch(() => ({ filledButtons: undefined as string[] | undefined, body: "", footer: "", emptyFields: [] as string[], fieldValues: [] as string[], cards: [] as string[], ownClaimForms: [] as string[], lines: [] as { fact: string; text: string }[], facts: [] as { fact: string; testid?: string; claim?: string; slot?: string; text: string }[], overflowPx: 0, cutOff: [] as string[], emptyBandPx: 0 }));
+    const saved: SavedScreen = { step, screen, cards: read.cards, ownClaimForms: read.ownClaimForms, text: read.body, bodyWithoutFooter: read.footer && read.body.includes(read.footer) ? read.body.replace(read.footer, "") : read.body, questions, emptyFields: read.emptyFields, console: this.console.splice(0), fieldValues: read.fieldValues, flow: FLOW, lines: read.lines, facts: read.facts, otherPartyGiven: this.given.some((g) => g.what === "The other party"), emptyBandPx: read.emptyBandPx, filledButtons: read.filledButtons, ...(captureOnly ? { agreementOnly: true } : {}), capturedOn: todayInOntario(), ...(PHONE ? { phone: { overflowPx: read.overflowPx, cutOff: read.cutOff } } : {}) };
     this.screens.push(saved);
     this.marks.push({ screen, at: Date.now() * 1000 });
     // A page captured only for the agreement check (agreement.ts) and the counter has no rule rows of its own.
@@ -387,6 +399,9 @@ async function typeOwnBusinessName(page: Page, run: Run, value: string) {
   const you = page.locator("[data-testid=parties-party][data-party=you]").first();
   const kind = you.locator("[data-testid=parties-kind-person]").first();
   if (await kind.isVisible().catch(() => false)) { await kind.click(); await page.waitForTimeout(600); }
+  // The story's own business name is a line on page 1 (owner, 21 Dec 2026): Change opens its box, as a person would.
+  const change = you.locator("[data-testid=parties-detail-story][data-detail=alsoKnownAs] [data-testid=parties-story-change]").first();
+  if (await change.isVisible().catch(() => false)) { await change.click(); await page.waitForTimeout(600); }
   const box = page.locator('input[data-testid="parties-input-alsoKnownAs"][aria-label*="(you):"]').first();
   const typed = await box.fill(value, { timeout: 15_000 }).then(() => box.press("Tab")).then(() => true, () => false);
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
@@ -595,6 +610,67 @@ async function neverTheFormWithoutTheReading(page: Page, run: Run) {
 }
 
 /**
+ * What each T story's own words give, by party (read from the stories in docs/acceptance/small-claims-journeys.md, never from
+ * the code under test): "name" is the name boxes, "kind" is "a person or a company?", "alsoKnownAs" a business or other name.
+ * T1: Jordan Pell ("a guy named"), "88 Barton Street East in Hamilton". T2: Grace Whitfield; the person's own business, "Ruiz
+ * Landscaping". T3: "a company called Brightline Renovations". T4 and T5: every detail of both sides, T4's "TEST Kovac
+ * Fencing", T5's "TEST Sophie Roy" (the married name) and "Rideau Auto Care" (the shop's name), T5's street with its apartment.
+ */
+const STORY_GIVES: Record<string, { you?: string[]; other?: string[] }> = {
+  T1: { other: ["name", "kind", "street", "city"] },
+  T2: { you: ["alsoKnownAs"], other: ["name", "kind"] },
+  T3: { other: ["name", "kind"] },
+  T4: { you: ["name", "kind", "street", "city", "province", "postalCode", "phone", "email"], other: ["name", "kind", "alsoKnownAs", "street", "city", "province", "postalCode", "phone", "email"] },
+  T5: { you: ["name", "kind", "alsoKnownAs", "street", "city", "province", "postalCode", "phone", "email"], other: ["name", "kind", "alsoKnownAs", "street", "city", "province", "postalCode", "phone", "email"] },
+};
+const NAME_BOXES = ["fullName", "firstName", "lastName", "companyName"];
+
+/**
+ * (p1-lines) THE OWNER'S DECISION OF 21 DEC 2026, after the live T5 test (page 1's entries looked empty): page 1 shows each value
+ * the story gives as a line, "<label>: <value> (from your story, not yet confirmed)", and never an empty box asking for a
+ * detail the story gave (name, street with its unit, city, province, postal code, phone, email, person or company, business
+ * name). Read as soon as page 1 shows, before the script types anything. Fails on an empty box asking for one of the story's
+ * details, on "a person or a company?" asked where the story says which, and on a detail the story gives that page 1 shows
+ * nowhere (no line, nothing held).
+ */
+async function pageOneShowsTheStory(page: Page, run: Run) {
+  const gives = STORY_GIVES[run.journey.id];
+  const step = page.getByTestId("parties-step").first();
+  if (!gives) return;
+  if (!(await step.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false))) {
+    run.cannot(`T${run.journey.id}-p1`, "Page 1: questions", "(p1-lines) page 1 shows each detail the story gives as a line, never an empty box asking for it", "page 1 showed no Parties step");
+    return;
+  }
+  await page.waitForTimeout(1_500);
+  const problems: string[] = [];
+  for (const side of ["you", "other"] as const) {
+    const details = gives[side] ?? [];
+    if (!details.length) continue;
+    const entry = step.locator(`[data-testid=parties-party][data-party=${side}]`).first();
+    const who = side === "you" ? "your entry" : "the other side's entry";
+    if (!(await entry.isVisible().catch(() => false))) { problems.push(`page 1 shows no ${who}`); continue; }
+    const read = await entry.evaluate((node) => ({
+      asked: [...node.querySelectorAll("[data-testid=parties-detail-ask]")].map((box) => ({ detail: box.getAttribute("data-detail") ?? "", empty: !((box.querySelector("input") as HTMLInputElement | null)?.value ?? "").trim() })),
+      shown: [...node.querySelectorAll("[data-testid=parties-detail-story], [data-testid=parties-detail-held]")].map((line) => line.getAttribute("data-detail") ?? ""),
+      kindAsked: Boolean(node.querySelector("[data-testid=parties-kind]")),
+      kindShown: Boolean(node.querySelector("[data-testid=parties-kind-from-story]")),
+    })).catch(() => null);
+    if (!read) { problems.push(`${who} could not be read`); continue; }
+    for (const detail of details) {
+      const boxes = detail === "name" ? NAME_BOXES : [detail];
+      if (detail === "kind") {
+        if (read.kindAsked) problems.push(`${who} asks "a person or a company?", though the story says which`);
+        continue;
+      }
+      const emptyAsk = read.asked.filter((box) => boxes.includes(box.detail) && box.empty).map((box) => box.detail);
+      if (emptyAsk.length) problems.push(`${who} shows an empty box asking for ${[...new Set(emptyAsk)].join(", ")}, which the story gives`);
+      else if (!read.shown.some((shown) => boxes.includes(shown))) problems.push(`${who} shows no line for ${detail === "name" ? "the name" : detail}, which the story gives`);
+    }
+  }
+  run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(p1-lines) page 1 shows each detail the story gives as a line, never an empty box asking for it", problems);
+}
+
+/**
  * (2) Page 1 asks only what the story did not answer (site owner's live test of 20 Dec 2026, T4, item 2): no value the story
  * gives is offered there with Yes / No / I'm not sure, and no "Your story also names". On T4, whose story gives every detail
  * of both parties, no box asks one of them and "a person or a company?" is not asked.
@@ -694,6 +770,14 @@ const T4_FORM_7A: [string, RegExp][] = [
  * one Yes and no per-line choice; and the story's "Barrie" against the start's "Ottawa", asked in the owner's words, answered
  * "Barrie" as a person would.
  */
+/** The screen's one filled button is `words` (site owner, 21 Dec 2026, decision 3: Overview "Go to your next step"; "Your case, together"
+ *  "Yes, this is right"), read from the screen as captured at `step`. */
+function onlyFilledButton(run: Run, step: string, words: string): string[] {
+  const filled = run.screens.find((saved) => saved.step === step)?.filledButtons;
+  if (filled === undefined) return [cannotRun("the page's buttons could not be measured")];
+  return filled.length === 1 && filled[0] === words ? [] : [`filled: ${filled.length ? filled.map((each) => `"${each}"`).join(", ") : "none"}`];
+}
+
 async function pageTwoBeforeYes(page: Page, run: Run, step: string, route: Route) {
   const pattern = run.journey.stated.otherParty;
   if (pattern && route !== "stop-and-review") {
@@ -866,6 +950,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   run.add(`T${journey.id}-p1`, "Page 1", "reached", []);
   run.seen.readSeconds = Math.round((Date.now() - readStarted) / 1000);
   await neverTheFormWithoutTheReading(page, run);
+  await pageOneShowsTheStory(page, run);
   await run.screen("Page 1: questions", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
   if (journey.id === "T1" || journey.id === "T2") await nameBeforeAccountEmail(page, run);
   if (journey.answers?.ownDetails) await fillOwnDetails(page, run);
@@ -1231,14 +1316,12 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     run.add(together.step, PAGE_TWO, "(3.5) the story fit settles", fitState === "reading" ? ["the story fit was still reading after 60 seconds"] : []);
     // B1, the owner's live check: the call answers for a signed-in case with a kind (the evidence list is the fitted one).
     if (id === "B1") run.add(together.step, PAGE_TWO, "(3.5) the story fit is made", fitState === "fitted" ? [] : [`the page shows "${fitState || "no state"}", not a fitted list`]);
-    // (B1, owner's round of 18 Dec 2026) A point the story's own words raise is never filtered out: T1's seller "says sold
-    // as is", so the private-sale point stays. (B3) Nothing in T2's story is about an estimate, so the fit drops that point.
+    // (B3, owner's round of 18 Dec 2026) Nothing in T2's story is about an estimate, so the fit drops that point. (B1, T1's
+    // "sold as is", is read on the Case page: "What the other side may raise" is only in its strategy section, #932.)
     // The page's whole text, folded parts included: on a phone "The law for this kind of claim" is folded, so the screen's
     // visible text has no point under it (T1 reruns 50391130007 desktop PASS, 50391134302 phone: the fold's text was absent).
     // B3 is the stricter for it: the estimate point must not be on the page at all, folded or not.
     const pageTwoText = await page.evaluate(() => document.body.textContent ?? "").catch(() => "");
-    const kindShown = (await page.getByTestId("results-element").count()) > 0;
-    if (id === "T1") run.add(together.step, PAGE_TWO, "(B1) the point T1's story raises (\"sold as is\") stays after the fit", !kindShown ? ["page 2 shows no kind's checklist, so the point cannot be read"] : /The seller says a private sale carries no promise about condition/.test(pageTwoText) ? [] : [`the private-sale point is not on page 2 (story fit: ${fitState || "no state"})`]);
     if (id === "T2") run.add(together.step, PAGE_TWO, "(B3) a point the story says nothing about (an estimate) is not shown", /more money is owed than the estimate/.test(pageTwoText) ? [`"The contractor says more money is owed than the estimate" is on page 2 (story fit: ${fitState || "no state"})`] : []);
     // (E9, round of 18 Dec 2026: "'Amount paid' → 'Amount paid for the car' (the kind's own word for the item)") T1's kind is
     // the used car bought privately: the amount paid's line names the car.
@@ -1268,7 +1351,6 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     run.cannot(together.step, PAGE_TWO, "(3.5) the story fit settles", why);
     run.cannot(together.step, PAGE_TWO, "(3.5) the story fit is made", why);
     run.cannot(together.step, PAGE_TWO, "(3.5) a failed story fit shows the full list", why);
-    run.cannot(together.step, PAGE_TWO, "(B1) the point T1's story raises (\"sold as is\") stays after the fit", why);
     run.cannot(together.step, PAGE_TWO, "(B3) a point the story says nothing about (an estimate) is not shown", why);
   }
   if (v2) {
@@ -1285,6 +1367,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
       const deadlineDay = formatForPerson("2026-09-30");
       run.add(together.step, PAGE_TWO, "(E5) the demand's payment deadline is one of the story's events", together.text.split("\n").some((line) => line.trim().startsWith(`${deadlineDay}:`)) ? [] : [`"What happened, in order" lists nothing on ${deadlineDay}`]);
     }
+    run.add(together.step, PAGE_TWO, "(main) the one filled button is \"Yes, this is right\"", onlyFilledButton(run, together.step, STORY_CONFIRM_YES));
     await pageTwoBeforeYes(page, run, together.step, route);
     if (storyEventDayOf(id)) run.add(together.step, PAGE_TWO, "(C4) the story's dated events, confirmed by Yes, this is right", await confirmStoryEvents(run, page, storyEventDayOf(id)));
     await pageTwoYes(page, run, together.step, route);
@@ -1377,12 +1460,22 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   const casePageFees = await feeLinesOn(page);
   const casePageOwnFees = await ownStepFeesOn(page);
   run.add(casePage.step, "Case page", "(one fact per line) the other party's address on its own line", await addressOwnLineProblems(page));
+  run.add(casePage.step, "Case page", "(main) the one filled button is \"Go to your next step\"", onlyFilledButton(run, casePage.step, GO_TO_NEXT_STEP));
   await limitationMomentRows(page, run, casePage.step);
   deadlinePages.push(await deadlineMarksOf(page, "Case page"));
   // "I don't know yet" is looked for by its line (shown as not known), not as the words typed.
   const words = run.given.filter((g) => g.where !== "unsure");
   run.add(casePage.step, "Case page", "(i) kept", keptProblems(words, casePage.text));
   run.add(casePage.step, "Case page", "(i) every answer on its line", answersShownProblems(run.given, casePage.lines, false));
+  // (B1, owner's round of 18 Dec 2026) A point the story's own words raise is never filtered out: T1's seller says "sold as
+  // is", so the point named for it stays after the story fit. "What the other side may raise" is only in the Case page's
+  // strategy section (#932; BIG TEST 1 item 9), drawn from the same fitted list (scResults reads the saved fit).
+  if (id === "T1") {
+    const otherSide = await page.getByTestId("case-strategy-other-side").allInnerTexts().catch(() => [] as string[]);
+    run.add(casePage.step, "Case page", "(B1) the point T1's story raises (\"sold as is\") stays after the fit", !otherSide.length
+      ? ["the Case page's strategy section lists no point the other side may raise"]
+      : otherSide.some((text) => /The seller says the vehicle was sold ["\u201c]as is["\u201d]/.test(text)) ? [] : [`the "sold as is" point is not in the strategy section (it lists: ${otherSide.map((text) => text.split("\n")[0]).join("; ").slice(0, 200)})`]);
+  }
   // (w) The case page reads the same state as the results step (Chrome on #580 (J): "Your next step has not been shown
   // yet" on every case page after it had been shown).
   run.add(casePage.step, "Case page", "(w) next step shown", /has not been shown yet/i.test(casePage.text) ? ["says \"Your next step has not been shown yet\" after it was shown"] : []);
@@ -1793,7 +1886,10 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
         const exhibit = line.match(/Exhibit \d+[A-Z]?\b/)?.[0];
         if (exhibit && !happened.includes(exhibit)) affidavit.push(`"${exhibit}" (dated) is not in What happened`);
       }
-      const runTogether = happened.match(/\bby (?:email|text message|phone call|letter|mail|courier)\s+[A-Z][^\n]{0,40}/i)?.[0];
+      // A headline is a capital after the way it was sent ("by email Smith Renovations ..."). Only the words "by email" are read
+      // in either case: with the whole pattern case-blind, [A-Z] took any letter, and T5's own sentence "by email and by
+      // registered mail asking them to pay" failed as a headline (live run 50717188929, 21 Dec 2026).
+      const runTogether = happened.match(/\b[Bb][Yy] (?:[Ee]mail|EMAIL|[Tt]ext message|[Pp]hone call|[Ll]etter|[Mm]ail|[Cc]ourier)\s+[A-Z][^\n]{0,40}/)?.[0];
       if (runTogether) affidavit.push(`a headline runs into its words: "${runTogether}"`);
     }
     if (/^Chronology$/i.test(title) && storyEventDayOf(run.journey.id)) {

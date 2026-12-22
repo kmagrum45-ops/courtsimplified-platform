@@ -4,6 +4,7 @@ import type { CaseRecord as FactRecord } from "@/src/lib/case-system/caseRecord"
 import { createContext, useContext } from "react";
 
 import type { CasePosition } from "@/src/lib/case-system/casePosition";
+import type { CaseCheck, CaseCheckFix } from "@/src/lib/case-system/caseReview/caseCheck";
 import { caseTitleFromIntake, isGeneratedTitle } from "@/src/lib/case-system/caseTitle";
 import { caseFileOfMaster, otherPartyOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { storyLines } from "@/src/lib/case-system/caseFile/storyLines";
@@ -39,6 +40,13 @@ export type CaseHome = {
 };
 
 export const CaseHomeContext = createContext<CaseHome | null>(null);
+
+/**
+ * The case check, read once by the case layout for every case page (caseReview/caseCheck.ts caseCheckOf, through useCaseCheck):
+ * the preparation bar at the top of each page, and the Overview's bar, "Still to do" and "Things to sort out", from one result.
+ * null while it loads or when it could not run.
+ */
+export const CaseCheckContext = createContext<{ check: CaseCheck | null; checkForms: string[]; fixHref: (fix: CaseCheckFix) => string | null } | null>(null);
 
 export function useCaseHome(): CaseHome {
   const value = useContext(CaseHomeContext);

@@ -168,6 +168,7 @@ import { DATE_QUESTION_FACT, FACT_LABEL, factLabel } from "@/src/lib/case-system
 import { useOfferChoices } from "@/app/_components/offerChoiceSave";
 import { exactDayKey } from "@/src/lib/case-system/caseFile/offerChoice";
 import { CHOOSE_ANOTHER_STEP, DATE_WAITS_FOR_CONFIRM, NOT_KNOWN_YET, stepGroupLabel } from "@/src/lib/case-system/copy/flowCopy";
+import ReadMore from "@/app/_components/ReadMore";
 import { chooserGroupsOf } from "@/src/lib/case-system/stage-map/stepStages";
 import { storyNotesBelowHeldLines, storyNoteWithoutQuote } from "@/src/lib/case-system/flow/storyNotes";
 import { withoutOtherSidesStep } from "@/src/lib/content-library/sideOwnSentences";
@@ -613,6 +614,8 @@ export function NextStepCard({
   // (Form 18B, delivered within that time) is not shown on this card (Jason, 2026-10-24). On
   // this screen only: the published library and the full answer keep their text.
   const shownLead = courtWords(leadFormWords(firstParagraph, { timeRanOut: Boolean(ranOut), userWords }), court);
+  // The rules for the step text's sentences, folded with it (ReadMore.tsx).
+  const leadRules = shownLead ? (answer.sentenceRules ?? []).filter((entry) => !isLeaveSentence(entry.sentence) && shownLead.includes(courtWords(entry.sentence, court))) : [];
   const deadlineItem = (deadline: NextStepSummary["deadlines"][number]) => {
     // limitPassedState decides "passed"; deadlineLineFor decides the words, so
     // a statutory counted day on a closed day is never called THE last day
@@ -853,8 +856,15 @@ export function NextStepCard({
           </ul>
         </details>
       ) : null}
-      {shownLead ? <p className="mt-3 whitespace-pre-line text-sm leading-6 text-[#2b4640]"><TermsExplained text={shownLead} court={court} /></p> : null}
-      {shownLead ? <SentenceRulesBox entries={(answer.sentenceRules ?? []).filter((entry) => !isLeaveSentence(entry.sentence) && shownLead.includes(courtWords(entry.sentence, court)))} /> : null}
+      {/* The step's text: its first sentence, then "Read more" with the rest and the rules for its sentences (ReadMore.tsx, the one
+          fold; site owner, 19 Dec 2026, BIG TEST 1 item 9). */}
+      {shownLead ? (
+        <div className="mt-3 text-sm leading-6 text-[#2b4640]">
+          <ReadMore text={shownLead} court={court} testId="next-step-read-more">
+            {leadRules.length ? <SentenceRulesBox entries={leadRules} /> : null}
+          </ReadMore>
+        </div>
+      ) : null}
       {/* The form, fee, filing and service for this step (Phase 2); the forms
           the answer's text names are the fallback for a step with none recorded. */}
       {practical ? <NextStepPractical stepId={stepId} court={court} city={city} courtCity={courtCity} courtCityBelongs={courtCityBelongs} responding={responding} story={userWords} noticeStepId={noticeStepId} deadline={filingDeadline.filing} serveBy={filingDeadline.serving} divisionalOnly={filingDeadline.divisionalOnly} today={today} timeRanOut={Boolean(ranOut)} notMarried={notMarried} sideKnown={sideKnown} served={served} /> : null}
@@ -2164,7 +2174,7 @@ export default function StageAnswerPanel({
                             const dropped = { ...rejected, [question.id]: true };
                             setRejected(dropped);
                           }}
-                          className="rounded-xl bg-[#2f7d67] px-4 py-2 text-sm font-semibold text-white"
+                          className="rounded-xl border border-[#2f7d67] bg-white text-[#2f7d67] px-4 py-2 text-sm font-semibold"
                         />
                       ) : null}
                       <button
@@ -2354,7 +2364,7 @@ export default function StageAnswerPanel({
               disabled={dateStatus === "saving"}
               aria-busy={dateStatus === "saving"}
               onClick={() => void countDeadline(dateDraft)}
-              className="rounded-xl bg-[#2f7d67] px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
+              className="rounded-xl border border-[#2f7d67] bg-white text-[#2f7d67] px-5 py-2 text-sm font-semibold disabled:opacity-60"
             >
               {/* It says it is working, not only greys out (Charter re-test 27 Oct). */}
               {dateStatus === "saving" ? "Counting your deadline…" : "Count my deadline"}
@@ -2427,7 +2437,7 @@ export default function StageAnswerPanel({
             type="button"
             disabled={!municipality.trim()}
             onClick={() => void load(stageId, { municipality })}
-            className="mt-3 rounded-xl bg-[#2f7d67] px-5 py-3 font-semibold text-white disabled:opacity-50"
+            className="mt-3 rounded-xl border border-[#2f7d67] bg-white text-[#2f7d67] px-5 py-3 font-semibold disabled:opacity-50"
           >
             Show the steps for that place
           </button>

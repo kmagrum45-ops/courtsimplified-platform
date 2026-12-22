@@ -66,6 +66,9 @@ import FamilyStatusTriage, {
 import CourtAssistantChat from "./_components/CourtAssistantChat";
 import IntelligenceOverviewPanel from "./_components/IntelligenceOverviewPanel";
 import CaseReviewPanel from "./_components/CaseReviewPanel";
+import { builderHref } from "../cases/_components/CaseHomeContext";
+import { addPlaceHref } from "../_components/FillFromCase";
+import { caseCheckHref } from "../_components/useCaseCheck";
 import EvidenceUploadCard from "./_components/EvidenceUploadCard";
 import ScopePreviewNotice from "./_components/ScopePreviewNotice";
 import ProcedureAuthorityDisplay from "./_components/ProcedureAuthorityDisplay";
@@ -2343,7 +2346,8 @@ function BuilderPageContent() {
               <IntelligenceOverviewPanel analysis={analysis} intake={caseData} confirmedStage={confirmedStage} stageWords={findStage(chosenStepIn(savedPosition, situation, courtPath) ?? "")?.title ?? null} caseId={savedCaseId()} claimKind={heldClaimKind} caseFile={builderCaseFile} recordedMunicipality={courtPath === "family" ? confirmedLocation?.city || null : null} />
             )}
             {confirmedStage ? <EvidenceUploadCard caseId={savedCaseId()} /> : null}
-            {confirmedStage ? <CaseReviewPanel caseId={savedCaseId()} /> : null}
+            {/* No step forms here (the Forms tab and the case page check them); each item links to its own place (BIG TEST 1, item 3). */}
+            {confirmedStage ? <CaseReviewPanel caseId={savedCaseId()} fixHref={(fix) => { const id = savedCaseId(); if (!id) return null; const review = builderHref({ id, court_path: courtPath }, { openReview: true }); return caseCheckHref(fix, id, review, (place) => addPlaceHref(review, place)); }} /> : null}
             {/*
               The Form 7A section on every Small Claims route (site owner, 30 Oct): the questions one
               at a time, the whole form, "Show my next step" and a saved case reopened. It reads the
@@ -2423,17 +2427,17 @@ function BuilderPageContent() {
               ) : null}
               <div className="mt-4 flex flex-wrap gap-3">
                 {COURT_DOCUMENT_DRAFTING_ENABLED && !FORM_COMPLETION_PAUSED && courtPath === "civil" && savedCaseId() && offerOriginatingDraft ? (
-                  <button type="button" onClick={() => createCourtAreaWorkingDraft("civil")} className="rounded-xl bg-[#16302b] px-5 py-3 text-sm font-semibold text-white">
+                  <button type="button" onClick={() => createCourtAreaWorkingDraft("civil")} className="rounded-xl border border-[#2f7d67] bg-white px-5 py-3 text-sm font-semibold text-[#2f7d67]">
                     Create Statement of Claim draft (Form 14A)
                   </button>
                 ) : null}
                 {COURT_DOCUMENT_DRAFTING_ENABLED && !FORM_COMPLETION_PAUSED && courtPath === "family" && savedCaseId() && offerOriginatingDraft ? (
-                  <button type="button" onClick={() => createCourtAreaWorkingDraft("family")} className="rounded-xl bg-[#16302b] px-5 py-3 text-sm font-semibold text-white">
+                  <button type="button" onClick={() => createCourtAreaWorkingDraft("family")} className="rounded-xl border border-[#2f7d67] bg-white px-5 py-3 text-sm font-semibold text-[#2f7d67]">
                     Create Family Application draft (Form 8)
                   </button>
                 ) : null}
                 {COURT_DOCUMENT_DRAFTING_ENABLED && !FORM_COMPLETION_PAUSED && offerRespondingDraft && savedCaseId() && respondingDocumentTitle(courtPath) ? (
-                  <button type="button" data-testid="create-responding-draft" onClick={createRespondingDraft} className="rounded-xl bg-[#16302b] px-5 py-3 text-sm font-semibold text-white">
+                  <button type="button" data-testid="create-responding-draft" onClick={createRespondingDraft} className="rounded-xl border border-[#2f7d67] bg-white px-5 py-3 text-sm font-semibold text-[#2f7d67]">
                     Create {respondingDocumentTitle(courtPath)?.replace(/^Draft /, "")} draft
                   </button>
                 ) : null}
@@ -2443,7 +2447,7 @@ function BuilderPageContent() {
                   (2026-10-04). "Organize evidence" went to /evidence, which
                   read browser storage nothing writes and was always empty.
                 */}
-                <button type="button" data-testid="open-case-home" onClick={goToDashboardCase} disabled={savingMaster || !savedCaseId()} className="rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">Open your case page</button>
+                <button type="button" data-testid="open-case-home" onClick={goToDashboardCase} disabled={savingMaster || !savedCaseId()} className="rounded-xl border border-[#2f7d67] bg-white px-5 py-3 text-sm font-semibold text-[#2f7d67] disabled:opacity-50">Open your case page</button>
                 <button type="button" onClick={() => goToCaseSection("documents")} disabled={savingMaster || !savedCaseId()} className="rounded-xl border border-[#2f7d67] bg-white px-5 py-3 text-sm font-semibold text-[#2f7d67] disabled:opacity-50">Add documents and evidence</button>
                 <button type="button" onClick={() => goToCaseSection("forms")} disabled={savingMaster || !savedCaseId()} className="rounded-xl border border-[#2f7d67] bg-white px-5 py-3 text-sm font-semibold text-[#2f7d67] disabled:opacity-50">Check official forms</button>
               </div>

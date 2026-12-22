@@ -30,7 +30,7 @@
  */
 import assert from "node:assert/strict";
 import { caseFileOf, followAnswer, CASE_FILE_SECTION, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
-import { readParties, detailStatus, detailsToAsk, partyName, peopleOf, personAbout, personAddress, personName, personTitleLine, storyPartyOffers, storyWithoutPartyDetails, type CasePerson, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
+import { readParties, detailStatus, detailsToAsk, partyName, peopleOf, personAbout, personAddress, personName, personTitleLine, storyPartyOffers, storyWithoutPartyDetails, startConflicts, withoutStartHeld, type CasePerson, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
 import { partiesRecordOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
 import { readFileSync } from "node:fs";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
@@ -179,6 +179,26 @@ check("8. witnesses, experts and contact people (BIG TEST 1, item 6): read back,
   // that builds { version: 1, list, declined } without them would erase the list on its next save.
   const builders = ["app/_components/PartiesStep.tsx", "src/lib/case-system/parties/otherPartySuggestion.ts"].map((file) => readFileSync(file, "utf8"));
   for (const [index, text] of builders.entries()) assert.ok(/version: 1, list[^\n]*people/.test(text), `builder ${index} does not carry the people`);
+});
+
+// T4, the owner's live story of 20 Dec 2026: the person's own address in "I live at ..." is read by code, so page 2 asks the
+// story's city against the start's with no AI reading at all (live runs of 21 Dec 2026: page 2 never asked, Form 7A said
+// "Ottawa"). Then: an address after "I am suing" stays the other side's.
+check("the person's own address in \"I live at ...\" is read, and page 2 asks its city against the start's", () => {
+  const story = "My name is TEST Marcus Bell. I live at 27 TEST Cedar Lane, Barrie, Ontario L4N 2K9. I am suing TEST Daniel Kovac.";
+  const record = { version: 1, list: [{ id: "you", you: true, side: "yours", details: { city: "ottawa", province: "ON" }, unsure: [], heldElsewhere: ["city", "province"] }], declined: [] } as unknown as PartiesRecord;
+  const yours = (offers: readonly { party: string; detail: string; value: string }[]) => Object.fromEntries(offers.filter((offer) => offer.party === "you").map((offer) => [offer.detail, offer.value]));
+  const offered = yours(storyPartyOffers(story, withoutStartHeld(record)));
+  assert.equal(offered.street, "27 TEST Cedar Lane", JSON.stringify(offered));
+  assert.equal(offered.city, "Barrie", JSON.stringify(offered));
+  assert.equal(offered.postalCode, "L4N 2K9", JSON.stringify(offered));
+  const conflicts = startConflicts(record, storyPartyOffers(story, withoutStartHeld(record)));
+  assert.deepEqual(conflicts.map((conflict) => [conflict.detail, conflict.story.value, conflict.start]), [["city", "Barrie", "ottawa"]]);
+  assert.equal(yours(storyPartyOffers("My address is 12 TEST Elm Street, Kingston, Ontario K7L 1A1.", withoutStartHeld(record))).city, "Kingston", "\"My address is\" was not read");
+  const both = storyPartyOffers("I live at 27 TEST Cedar Lane, Barrie, Ontario L4N 2K9 and I am suing TEST Dana Roe, 4 TEST Oak Road, Orillia, Ontario L3V 1A1.", withoutStartHeld(record));
+  assert.equal(yours(both).city, "Barrie", "the person's address before \"I am suing\" was not read");
+  assert.ok(!both.some((offer) => offer.party === "you" && offer.value === "Orillia"), "the other side's city was offered as the person's");
+  assert.ok(!yours(storyPartyOffers("He lives at 4 TEST Oak Road, Orillia, Ontario L3V 1A1.", withoutStartHeld(record))).city, "the other side's \"He lives at\" was read as the person's");
 });
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

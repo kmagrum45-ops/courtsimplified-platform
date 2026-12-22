@@ -18,6 +18,8 @@
  *   (e) a draft made from the case keeps what the case said (drafts/draftFreshness.ts madeFrom), and the drafts page says
  *       what changed since: the amount changed after a Form 7A draft was made (Chrome pass 2, C.5); where the case is
  *       never makes a draft out of date; an older draft reads unchanged.
+ *   (f) the case's facts list is drawn on screen on the Overview only (the Case file tab prints it, D2); the Forms tab and
+ *       any other tab link to it, "Your case details" (site owner, 19 Dec 2026, BIG TEST 1 item 9).
  *   Lost pay also reads Chrome pass 2's S1 word for word (the $450 in the sentence after the time off).
  *
  * What failure it catches: a screen that shows a copy of a fact the record has since changed, or only part of it.
@@ -154,8 +156,26 @@ check("(d) S6: the case title falls back to the story's other party (CaseHomeCon
   const page = read("app/cases/[id]/drafts/page.tsx");
   // Updated 19 Nov 2026 with the code (Chrome pass 3, CA-4): the same properties, read from the page as it is now (a draft
   // made from the case also starts unchanged; the open draft and its card read the draft as shown).
-  check("(e) the drafts page records madeFrom on every draft made from the case (not a blank or imported one)", /const draft = fresh\.kind === "blank" \|\| fresh\.kind === "imported" \? fresh : \{ \.\.\.fresh, madeFrom: madeFromOf\(caseFileOfMaster\(master, courtPath\)\), edited: false \};/.test(page));
-  check("(e) the open draft and its card say when the case changed since", /<DraftOutOfDate changes=\{changes\} onUpdate=\{onUpdate\} \/>/.test(page) && /changes=\{draftChanges\(shownDraft\(open\)\.madeFrom, fileNow\)\}/.test(page) && /<DraftOutOfDate compact changes=\{draftChanges\(shownDraft\(draft\)\.madeFrom, fileNow\)\}/.test(page) && /const fileNow = caseFileOfMaster\(master, courtPath\);/.test(page));
+  // Updated 21 Dec 2026 (BIG TEST 1, Part 2, item 6): a made draft also keeps each part's fingerprints (withMadePrints), and
+  // "out of date" is one function (outOfDate: a changed fact, or new documents, dates or answers) the open draft and its card
+  // both read. Behaviour of the merge: test:pass3-asked-twice check 6.
+  check("(e) the drafts page records madeFrom on every draft made from the case (not a blank or imported one)", /const draft = fresh\.kind === "blank" \|\| fresh\.kind === "imported" \? fresh : \{ \.\.\.fresh, sections: withMadePrints\(fresh\.sections\), madeFrom: madeFromOf\(caseFileOfMaster\(master, courtPath\)\), edited: false \};/.test(page));
+  check("(e) the open draft and its card say when the case changed since", /<DraftOutOfDate changes=\{changes\} onUpdate=\{onUpdate\} \/>/.test(page) && /changes=\{outOfDate\(open\)\}/.test(page) && /<DraftOutOfDate compact changes=\{outOfDate\(draft\)\}/.test(page) && /const changes = draftChanges\(shownDraft\(draft\)\.madeFrom, fileNow\);/.test(page) && /const fileNow = caseFileOfMaster\(master, courtPath\);/.test(page));
+}
+
+// (f) The facts list lives in one place, the Overview; the other tabs link to it (site owner, 19 Dec 2026, BIG TEST 1 item 9:
+// "Forms and other tabs link to it ("Your case details") and never repeat it"). The property: every screen that draws
+// CaseFactsPanel is the Overview or the printed Case file (D2, round of 15 Dec 2026), whichever tabs exist now or later.
+{
+  const appFiles = (dir: string): string[] => readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? appFiles(`${dir}/${entry.name}`) : /\.tsx$/.test(entry.name) ? [`${dir}/${entry.name}`] : []);
+  const drawers = appFiles("app").filter((file) => /<CaseFactsPanel[\s/>]/.test(read(file)));
+  const onScreen = drawers.filter((file) => file !== "app/cases/[id]/page.tsx" && !/<CaseFactsPanel printed \/>/.test(read(file)));
+  check("(f) only the Overview draws the facts list on screen (the Case file tab prints it)", drawers.includes("app/cases/[id]/page.tsx") && onScreen.length === 0, onScreen.join(", "));
+  const words = read("src/lib/case-system/copy/caseWords.ts");
+  check("(f) the link's words are \"Your case details\", in the one copy file", /export const CASE_DETAILS_LINK = "Your case details";/.test(words));
+  check("(f) the Overview's facts list carries the link's anchor", /<div id=\{CASE_DETAILS_ANCHOR\}[^>]*>\s*<CaseFactsPanel \/>/.test(read("app/cases/[id]/page.tsx")));
+  check("(f) the Forms tab links to the Overview's facts list", /href=\{`\/cases\/\$\{encodeURIComponent\(caseRecord\.id\)\}#\$\{CASE_DETAILS_ANCHOR\}`\}[^>]*>\{CASE_DETAILS_LINK\}<\/Link>/.test(read("app/cases/[id]/forms/page.tsx")));
 }
 
 console.log(failed ? `\n${failed} check(s) FAILED.` : "\nAll stale-copy checks passed.");
