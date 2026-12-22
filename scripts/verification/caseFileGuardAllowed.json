@@ -596,14 +596,6 @@
     "scanFound": true
   },
   {
-    "row": 18,
-    "fact": "stage",
-    "pattern": "st.persistedRecord",
-    "file": "app/api/workspace/exhibit-book/route.ts",
-    "reason": "Found by the guard's scan beside inventory row 18 (the same store or reader, in a file the inventory did not name): stage/status :: app/builder/page.tsx:933-939 (master_result.persistedRecord.stage)",
-    "scanFound": true
-  },
-  {
     "row": 11,
     "fact": "many",
     "pattern": "dt.readCaseRecord",

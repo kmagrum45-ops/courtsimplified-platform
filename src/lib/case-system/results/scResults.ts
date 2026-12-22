@@ -39,6 +39,7 @@ import { bringsTheCase, respondsToTheCase } from "../caseFile/caseFile";
 import { practicalFor } from "../../content-library/nextStepPractical";
 import { filledFormFor } from "../forms/maps";
 import { sourceDisplayFor } from "../../content-library/sourceDisplay";
+import { sourceLinkLabel } from "../../content-library/sourceLinkLabel";
 import { shownWithoutServer, type SwitchStates } from "../policy/switches";
 
 export type SourcedLine = { key: string; name: string; text: string; sourceUrl: string | null; verifiedAt: string | null; alsoCites?: string[] };
@@ -47,7 +48,16 @@ export type SourcedLine = { key: string; name: string; text: string; sourceUrl: 
  * a file path of this repository ("docs/sources/grant-v-torstar-2009-SCC-61.pdf" was shown as a link), each with the day
  * it was checked. Every decision a shown line quotes is listed (Ryan v. Victoria (City) was quoted and not listed).
  */
-export type ResultSource = { url: string | null; citation: string | null; verifiedAt: string | null; /** A decision: the day its text was saved from the court's own site, or null. */ savedOn?: string | null };
+export type ResultSource = {
+  url: string | null;
+  /** A link's words: the law's name and the rule or section the citing line gives (sourceLinkLabel.ts), never its address (site
+   *  owner, 19 Dec 2026, BIG TEST 1 item 9: "titled links ... never bare web addresses"). */
+  title?: string;
+  citation: string | null;
+  verifiedAt: string | null;
+  /** A decision: the day its text was saved from the court's own site, or null. */
+  savedOn?: string | null;
+};
 /** A decision's citation as the catalogue writes it: neutral ("2008 SCC 27") or reported ("[1999] 1 S.C.R. 201"). */
 const DECISION_CITATION = /\b\d{4} (?:SCC|ONCA|ONSC|ONSCDC|ONCJ) \d+\b|\[\d{4}\] \d+ S\.C\.R\. \d+/g;
 /** The citation of a decision saved under docs/sources, read from its file name (docs/sources/README.md lists each). */
@@ -70,12 +80,18 @@ export function sourcesOf(lines: readonly SourcedLine[]): ResultSource[] {
   for (const line of lines) {
     for (const url of [line.sourceUrl, ...(line.alsoCites ?? [])]) {
       if (!url) continue;
-      if (isPublicLink(url)) add(url, { url, citation: null, verifiedAt: line.verifiedAt });
+      // Once per address and once per words shown: one law at one section is listed once whichever address cites it (its
+      // statute page, its .doc; batch live run, 21 Dec 2026: "Limitations Act, 2002, s. 4" twice), and one address once.
+      if (isPublicLink(url)) {
+        const title = sourceLinkLabel(url, line.text);
+        const byTitle = `title:${title.toLowerCase()}`;
+        if (!seen.has(url) && !seen.has(byTitle)) { const source = { url, title, citation: null, verifiedAt: line.verifiedAt }; seen.set(url, source); seen.set(byTitle, source); }
+      }
       else { const citation = decisionCitationOfFile(url); if (citation) add(citation, decisionSource(citation)); }
     }
     for (const found of `${line.name} ${line.text}`.match(DECISION_CITATION) ?? []) add(found, decisionSource(found));
   }
-  return [...seen.values()];
+  return [...new Set(seen.values())];
 }
 /**
  * "What the other side may raise" is opposing argument: on the page of the person suing only inside the strategy
@@ -271,6 +287,29 @@ export function evidenceForRecord(record: CaseFile | null | undefined, answers: 
     seen.add(key);
     return fitsStory(fit, evidenceKey(category.name));
   }).map((category) => ({ ...category, name: say(category.name), why: say(category.why), examples: category.examples.filter((example) => fitsStory(fit, exampleKey(category.name, example))).map(say) }));
+}
+
+/**
+ * The document to upload for one checklist item (the preparation bar's "Upload your …", site owner, 20 Dec 2026): the first
+ * example of the item's element's first evidence category, as page 2 shows them (only those that fit the story, worded for
+ * the part of the kind the story names; evidenceForRecord's own filters). Null when the element is not the kind's, or no
+ * category or example of it fits: the button then says where documents go, never a sentence of its own.
+ */
+export function evidenceExampleOf(record: CaseFile | null | undefined, elementId: string): string | null {
+  const id = confirmedKindOf(record);
+  const held = id ? CLAIM_TYPES.find((each) => each.id === id) : null;
+  if (!record || !held) return null;
+  const { shown: type } = viewForSide(record, held);
+  const element = type.plaintiffElements.find((each) => each.id === elementId);
+  if (!element) return null;
+  const fit = storyFitFor(record, type.id);
+  const say = storyFitWording(record, type.id);
+  for (const category of element.evidenceCategories ?? []) {
+    if (!fitsStory(fit, evidenceKey(category.name))) continue;
+    const example = category.examples.find((each) => fitsStory(fit, exampleKey(category.name, each)));
+    if (example) return say(example);
+  }
+  return null;
 }
 
 export function scResults(record: CaseFile | null | undefined, answers: ApplicabilityAnswers = readingAnswersOf(record) as ApplicabilityAnswers, claimTypeId: string | null = confirmedKindOf(record), stepId: string | null = null): ScResults {
