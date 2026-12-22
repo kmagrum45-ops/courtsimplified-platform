@@ -142,8 +142,23 @@ export const READ_FACTS = {
   // The other side's own estimate or quote in the story (site owner, 20 Dec 2026, BIG TEST 1 item 7): page 1 asks the s. 10
   // estimate question only then (missingFacts.ts). Never another business's estimate (T3's Ridgeback), never a fixed price.
   estimateFromOtherSide: { type: "yes-no", means: "whether the story says the other side (the business or person the case is against) gave the person an estimate or quote of the price before doing the work, or billed more than it quoted: Yes only when the story's own words say so about the other side; never for another business's estimate or quote (for example a second contractor hired to finish or fix the work), and never for a fixed or agreed contract price" },
+  // Page 1 never asks what the reading holds (fix list of 22 Dec 2026, item 5): each page-1 question has a fact the reading
+  // reads (caseFile/pageOneReading.ts). These are the facts page 1 asked that no reading fact answered. T5: "gave me a
+  // written estimate of $680 ... they charged me $2,140" answers the s. 10 question, and it was asked.
+  estimateExceeded: { type: "yes-no", means: "whether the story says the other side (the business or person the case is against) gave the person an estimate of the price before doing the work and then charged more than that estimate: Yes only when the story's own words give both (\"gave me a written estimate of $680 ... they charged me $2,140\"); No only when it says the bill was the same as or less than the estimate; never for another business's estimate, and never for a fixed or agreed contract price" },
+  claimServed: { type: "yes-no", means: "for a person whose claim is already filed: whether they have formally served it on the other side: Yes only when the story says they served it (\"I served him with the claim\", an affidavit of service); No only when it says it has not been served yet" },
+  outcome: { type: "words", means: "only for a person being sued: what they want to happen with the claim against them (the claim dismissed, to pay only part of it, time to pay), in their words; never the amount the other side claims" },
+  admission: { type: "words", means: "only for a person being sued: the part of the claim they say they accept they owe, in their words, or their words saying they owe none of it" },
+  ownClaimConnection: { type: "words", means: "only for a person being sued who has a claim of their own: how that claim is connected to the claim against them, in their words" },
+  courtFileNumber: { type: "words", means: "the claim number (court file number) of a claim already issued, exactly as the story writes it, with its digits" },
+  courtDate: { type: "date", means: "the day the trial is set for, only as the story writes it (a day the court set; YYYY-MM-DD)" },
+  defenceServedDate: { type: "date", means: "the day the defence was served, only as the story writes it (YYYY-MM-DD)" },
+  motionHearingDate: { type: "date", means: "the day a motion is to be heard, only as the story writes it (a day the court set; YYYY-MM-DD)" },
+  orderMadeDate: { type: "date", means: "the day the court made an order in the case, only as the story writes it (YYYY-MM-DD)" },
+  dismissalNoticeDate: { type: "date", means: "the day the person received the court's notice that the case may be dismissed, only as the story writes it (YYYY-MM-DD)" },
+  learnedOfJudgmentDate: { type: "date", means: "the day the person learned of a judgment against them, only as the story writes it (YYYY-MM-DD)" },
   // (The facts are the registry's, plus the applicability facts the catalogue's conditions read: catalogueConditions.ts.)
-} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "partyIsMinor" | "bankruptcy" | "estimateFromOtherSide" | "rightCourtLocation" | "otherPartyStreet" | "otherPartyCity" | "ownClaimParty" | "whereHappened" | PartyReadFact, { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
+} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "partyIsMinor" | "bankruptcy" | "estimateFromOtherSide" | "rightCourtLocation" | "otherPartyStreet" | "otherPartyCity" | "ownClaimParty" | "whereHappened" | "defenceServedDate" | "motionHearingDate" | "orderMadeDate" | "dismissalNoticeDate" | "learnedOfJudgmentDate" | PartyReadFact, { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
@@ -267,6 +282,23 @@ const ANOTHER_BUSINESS = /\b(?:another|other|different|second|new)\s+(?:contract
 const FIXED_PRICE = /\b(?:fixed[- ]price|flat (?:fee|price|rate)|contract price|signed a contract|agreed (?:a |on a |the )?price)\b/i;
 /** No estimate given: "he never gave me an estimate", "no quote", "without a quote". */
 const ESTIMATE_DENIED = /\b(?:no|never|not|didn't|did not|without)\b[^.]{0,30}\b(?:estimate|quote|quotation)\b/i;
+/** An estimate or quote named (the s. 10 answer, fix list of 22 Dec 2026, item 5). */
+const ESTIMATE_WORD = /\b(?:estimate[sd]?|quote[sd]?|quotation)\b/i;
+/** A charge named: "charged me", "billed", "the invoice". */
+const CHARGE_WORD = /\b(?:charg(?:e|ed|es|ing)|bill(?:ed|s)?|invoic(?:e|ed|es))\b/i;
+/** A charge said to be over: "charged me more than", "billed over", "an extra". */
+const CHARGED_OVER = /\b(?:charg\w*|bill\w*|invoic\w*)\b[^.]{0,60}\b(?:more than|higher than|over|above|exceed\w*|extra)\b/i;
+/** A charge said not to be over: "charged exactly the estimate", "billed less than the quote". */
+const CHARGED_NOT_OVER = /\b(?:charg\w*|bill\w*|invoic\w*)\b[^.]{0,60}\b(?:the same as|exactly|less than|no more than|within)\b/i;
+/** Whether a later dollar figure in the quote is above its first one ("an estimate of $680 ... charged me $2,140"). */
+function laterFigureAbove(quote: string): boolean {
+  const figures = [...quote.matchAll(/\$\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/g)].map((found) => amountNumber(found[1]) ?? 0);
+  return figures.length >= 2 && Math.max(...figures.slice(1)) > figures[0];
+}
+/** The person served their own claim: "I served him", "we had it served", "served the defendant", an affidavit of service. */
+const OWN_SERVICE = /\b(?:I|we)\s+(?:have\s+|had\s+|already\s+)?(?:served|had (?:it|the claim) served)\b|\bserved\s+(?:him|her|them|the other side|the other party|it on)\b|\baffidavit of service\b/i;
+/** Not served yet: "I haven't served him yet", "it has not been served". */
+const NOT_SERVED = /\b(?:not|haven't|hasn't|have not|has not|never)\s+(?:yet\s+)?(?:been\s+)?served\b/i;
 /** A bankruptcy denied: "he is not bankrupt", "never went bankrupt", "no bankruptcy". */
 const BANKRUPTCY_DENIED = /\b(?:not|never|no|isn't|wasn't|hasn't|didn't|hadn't)\b[^.]{0,30}\b(?:bankrupt\w*|insolven\w*)/i;
 
@@ -303,6 +335,19 @@ const YES_NO_SHOWN: Record<string, { yes: (quote: string, named: readonly string
   estimateFromOtherSide: {
     yes: (quote) => ESTIMATE_OR_OVER.test(quote) && !ANOTHER_BUSINESS.test(quote) && !FIXED_PRICE.test(quote) && !ESTIMATE_DENIED.test(quote),
     no: (quote) => FIXED_PRICE.test(quote) || ESTIMATE_DENIED.test(quote),
+  },
+  // The s. 10 question's answer (fix list of 22 Dec 2026, item 5): the other side's estimate and a charge over it, both in
+  // the quote (a word saying more, or a later figure above the first), never another business's, a fixed price or an
+  // estimate denied. "No" only when the quote says the charge was the same as or less than the estimate.
+  estimateExceeded: {
+    yes: (quote) => ESTIMATE_WORD.test(quote) && CHARGE_WORD.test(quote) && (CHARGED_OVER.test(quote) || laterFigureAbove(quote)) && !ANOTHER_BUSINESS.test(quote) && !FIXED_PRICE.test(quote) && !ESTIMATE_DENIED.test(quote),
+    no: (quote) => ESTIMATE_WORD.test(quote) && CHARGED_NOT_OVER.test(quote),
+  },
+  // The person's own claim served on the other side (the same item): the person served it, or an affidavit of service;
+  // "No" only when the quote says it is not served yet.
+  claimServed: {
+    yes: (quote) => OWN_SERVICE.test(quote) && !NOT_SERVED.test(quote),
+    no: (quote) => NOT_SERVED.test(quote),
   },
   // A bankruptcy (F4): the quote names one and does not deny it; "No" only when the quote says there was none ("he has never
   // been bankrupt"). With nothing read the short sentence shows, as with a "No".
@@ -410,6 +455,15 @@ export const dateWrittenIn = (quote: string, iso: string): boolean => isoDaysIn(
 const DEFENCE_WORD = /\bdefen[cs]e\b/i;
 const SETTLEMENT_CONFERENCE_WORD = /\bsettlement conference\b/i;
 const DUE_WORD = /\b(?:due|deadline|by when|have until|has until)\b/i;
+/** The moment each of the step's other days is (fix list of 22 Dec 2026, item 5): its quote names it. */
+const MOMENT_OF = {
+  courtDate: /\btrial\b/i,
+  defenceServedDate: /\bdefen[cs]e\b[^.]{0,80}\bserved\b|\bserved\b[^.]{0,80}\bdefen[cs]e\b/i,
+  motionHearingDate: /\bmotion\b/i,
+  orderMadeDate: /\border(?:ed)?\b/i,
+  dismissalNoticeDate: /\bdismiss\w*/i,
+  learnedOfJudgmentDate: /\bjudgm?ent\b/i,
+} as const;
 /**
  * Whether a value read from the story carries a day its quote does not write: the value itself as a date, or a full date
  * inside its words ("A contract signed on November 2, 2026, …" from "we signed a contract the day before"). Shown "worked
@@ -922,6 +976,14 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
         // and my defence is due December 3": review of 13 Dec 2026). Refused: the day it was filed is not that sentence's.
         if (id === "defenceFiledDate" && (SERVED_WORDS.test(said) || DUE_WORD.test(said))) return "the quote names another moment";
       }
+      // The step's other days (fix list of 22 Dec 2026, item 5): a full day the quote writes, in a quote that names that
+      // moment (a trial, a motion, an order, a notice of dismissal, a judgment learned of, the defence served).
+      if (id in MOMENT_OF) {
+        if (!isRealIsoDate(words) || !dateWrittenIn(said, words)) return "value not in the quote";
+        if (!MOMENT_OF[id as keyof typeof MOMENT_OF].test(said)) return "the quote names another moment";
+      }
+      // A claim number as the story writes it, with its digits.
+      if (id === "courtFileNumber" && !(/\d/.test(words) && normal(said).includes(normal(words)))) return "value not in the quote";
       return null;
     };
     const why = refusal(said);
