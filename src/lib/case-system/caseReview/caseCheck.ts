@@ -75,6 +75,8 @@ export type CaseCheckItem = {
   fix: CaseCheckFix | null;
   /** A deterministic finding's source, shown with it. */
   source?: CaseReviewFinding["source"];
+  /** For a checklist item with no document: the document to upload, from the kind's evidence examples (evidenceExample). */
+  upload?: string;
 };
 
 /** What was checked, in counts. */
@@ -101,11 +103,13 @@ export type CaseCheckInput = {
   events?: readonly CaseEventRow[];
   /** The step's limitation deadline (stepDeadlines.ts stepLimitationOf), when the caller has the saved case: (d). */
   limitation?: { applies: boolean; counted: boolean };
+  /** The document to upload for a checklist item (results/scResults.ts evidenceExampleOf), when the caller has the case file. */
+  evidenceExample?: (elementId: string) => string | null;
 };
 
 const held = (file: CaseFile, fact: SlotFact) => file[fact]?.state === "answered" && !file[fact]?.removed;
 
-export function caseCheckOf({ file, evidence, forms, findings = [], events = [], limitation }: CaseCheckInput): CaseCheck {
+export function caseCheckOf({ file, evidence, forms, findings = [], events = [], limitation, evidenceExample }: CaseCheckInput): CaseCheck {
   const items: CaseCheckItem[] = [];
   const add = (item: Omit<CaseCheckItem, "id">) => items.push({ ...item, id: `${item.kind}:${items.length}` });
 
@@ -118,7 +122,8 @@ export function caseCheckOf({ file, evidence, forms, findings = [], events = [],
   // (c) Each checklist item of the kind with no document linked (the preparation bar's (a), 20 Dec 2026): one the person said
   // they have says so; any other, that no document is saved for it yet.
   for (const item of evidence.items) {
-    if (!item.documentIds.length) add({ kind: "evidence-without-document", what: item.name, text: item.answer === "have" ? CASE_CHECK_WORDS.evidenceWithoutDocument(item.name) : CASE_CHECK_WORDS.evidenceToGather(item.name), fix: { place: "documents" } });
+    const upload = evidenceExample?.(item.elementId) ?? undefined;
+    if (!item.documentIds.length) add({ kind: "evidence-without-document", what: item.name, ...(upload ? { upload } : {}), text: item.answer === "have" ? CASE_CHECK_WORDS.evidenceWithoutDocument(item.name) : CASE_CHECK_WORDS.evidenceToGather(item.name), fix: { place: "documents" } });
   }
 
   // (d) A witness the story names, while no witness or expert is added: added where the parties are (CasePeople, PartiesStep).
@@ -195,8 +200,21 @@ export function caseCheckOf({ file, evidence, forms, findings = [], events = [],
 /** Each step form's boxes the filler reads (every box it fills or marks missing), for "Checked: ... 25 Form 7A boxes". */
 /** The one button of an item still to do on the preparation bar, in the owner's words ("Upload your signed quote", "Confirm
  *  your case details", "Fill in the interest start date on Form 7A"). */
+/**
+ * The check's items the preparation bar does not list in "Still to do", for the Overview's "Things to sort out", so each item shows
+ * once (batch live run, 21 Dec 2026). By id, never by object: the check reaches the page as JSON (/api/case/review), where
+ * `todo` and `items` are separate copies, and `todo.includes(item)` matched nothing, so every item showed twice.
+ */
+export function itemsNotInPreparation(check: CaseCheck): CaseCheckItem[] {
+  const todo = new Set(check.preparation.todo.map((item) => item.id));
+  return check.items.filter((item) => !todo.has(item.id));
+}
+
 export function preparationButtonWords(item: CaseCheckItem): string {
-  if (item.kind === "evidence-without-document" && item.what) return PREPARATION_WORDS.upload(item.what);
+  // A checklist item is named for what must be shown ("The vehicle did not match how it was described"), never for a document,
+  // so its button names the document to upload from the kind's own examples ("Upload your signed contract or quote"); with no
+  // example, where documents go.
+  if (item.kind === "evidence-without-document") return item.upload ? PREPARATION_WORDS.upload(item.upload) : CASE_CHECK_WORDS.fixDocuments;
   if (item.kind === "form-blank" && item.what && item.form) return PREPARATION_WORDS.fillIn(item.what, item.form);
   return PREPARATION_WORDS.confirm;
 }
