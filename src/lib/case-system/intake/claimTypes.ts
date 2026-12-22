@@ -624,7 +624,7 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
           "occurrences involved.\" This part of the checklist is about the work or service that was " +
           "done, or the money that was advanced, and the records that show it.",
         sourceUrl: "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
-        verifiedAt: "2026-09-30",
+        verifiedAt: "2026-12-22",
         evidenceCategories: [
           {
             name: "Proof the work or service happened",
@@ -2075,7 +2075,7 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
         name: "The amount claimed reflects the injury or damage",
         plainExplanation: GUIDE_AMOUNT_EXPLANATION,
         sourceUrl: "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
-        verifiedAt: "2026-09-30",
+        verifiedAt: "2026-12-22",
         evidenceCategories: [
           {
             name: "Cost documentation",
@@ -2989,7 +2989,7 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
         name: "The amount claimed reflects the overcharge or repair loss",
         plainExplanation: GUIDE_AMOUNT_EXPLANATION,
         sourceUrl: "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
-        verifiedAt: "2026-09-30",
+        verifiedAt: "2026-12-22",
         evidenceCategories: [
           {
             name: "Cost documentation",
