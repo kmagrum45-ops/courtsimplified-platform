@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-405 documented, 26 without a header.
+406 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -205,6 +205,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:law-exam` | **The law exam's answer keys rest on the law, word for word.**<br>WHAT THIS CATCHES: an answer key written from memory. Every question in scripts/eval/lawExam/questions/ cites the official text saved in this repository, and every quote must appear in that text -- the same check the site's own quotes pass (quoteMatch.ts). A k |
 | `npm run test:law-map` | **test:law-map -- the law map (docs/law-map/) stays well-formed and never**<br>judges a case (CLAUDE.md s. 2, "Draft from knowledge; publish only what is verified", 2026-10-13). |
 | `npm run test:legal-changes-20261121` | **THE APPROVED LEGAL WORDING CHANGES OF 2026-11-21 (THE LEGAL REVIEW, 125 CHANGES) ARE ON THE SITE, WORD FOR WORD, IN**<br>THE STAGES NAMED, EACH WITH ITS QUOTE FROM THE SAVED OFFICIAL TEXT. |
+| `npm run test:library-headings` | **LIBRARY TEXT UNDER THE RIGHT HEADING (site owner's fix list of 22 Dec 2026, item 11; places list**<br>docs/status/places/fix-library-under-right-heading.md). T5's run 50957001914 showed "The amount claimed reflects the overcharge or repair loss" explained with "Small Claims Court's jurisdiction covers claims for money, up to $50,000". |
 | `npm run test:limitation-sentences` | **F4 (SITE OWNER, 17 DEC 2026): THE LIMITATION TEXT'S SEXUAL-ASSAULT EXAMPLE, "MADE TO WHOM" AND s. 13 (8), CHOSEN FOR THE**<br>PERSON IN ONE PLACE. |
 | `npm run test:limitation-start` | **"WHEN IT HAPPENED" IS NEVER LATER THAN THE ACT THE CLAIM IS BASED ON (site owner, 16 Dec 2026; caseFile/limitationStart.ts).**<br>The general two-year limit is counted from "When it happened" (Limitations Act, 2002, s. 5 (2): "the day the act or omission on which the claim is based took place"). On main run 49915045826 T1's reading gave the breakdown, September 5, 2026, instead of the sa |
 | `npm run test:live-rows-never-skip` | **A LIVE-RUN ROW THAT CANNOT RUN IS A FAIL, NEVER A SKIP (site owner, round of 18 Dec 2026), checked without a browser.**<br>What it checks: 1. No live spec (tests/browser/acceptance/*-live.spec.ts and small-claims-journeys.spec.ts) skips a test: no test.skip, test.fixme or describe.skip. A story that cannot run fails, saying why. 2. The journeys spec: every row it adds (run.add, ru |

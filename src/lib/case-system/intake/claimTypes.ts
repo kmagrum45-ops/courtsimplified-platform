@@ -568,6 +568,21 @@ export type ClaimType = {
   status: "draft" | "reviewed";
 };
 
+/**
+ * THE AMOUNT CLAIMED, UNDER ITS OWN HEADING (site owner's fix list of 22 Dec 2026, item 11: "Library text under the wrong
+ * heading"). Two "the amount claimed reflects ..." elements (dog bite, vehicle repair) were explained by the court's $50,000
+ * limit alone, which answers a different heading ("falls within Small Claims Court's jurisdiction"); T5 showed it on page
+ * 2. Their explanation is now the guide's words that every other amount element already carries beside the limit
+ * (loss-amount-goods, loss-amount-services and about 90 more): docs/sources/corpus/guide-making-a-claim.txt lines 60 and
+ * 61 ("Calculate and explain the amount of money and any interest you are claiming." / "Attach a copy of supporting
+ * documents to the claim."). test:library-headings keeps the limit alone out from under any heading not about it.
+ */
+const GUIDE_AMOUNT_EXPLANATION =
+  "Ontario's Small Claims Court guide says the reasons for a claim " +
+  "should \"calculate and explain the amount of money and any interest you are claiming\", with " +
+  "copies of supporting documents attached to the claim. This part of the checklist is about " +
+  "the amount claimed and how it is calculated.";
+
 const CORE_CLAIM_TYPES: ClaimType[] = [
   {
     id: "sc-claim-unpaid-debt-services",
@@ -603,9 +618,8 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
         id: "services-or-money-provided",
         name: "Services were provided, or money was loaned or is owed",
         plainExplanation:
-          "Ontario's Small Claims Court guide says the court \"can handle any action for the payment of " +
-          "money or the recovery of personal property where the amount claimed does not exceed $50,000, " +
-          "excluding interest and costs such as court fees\", and that the reasons for a claim should " +
+          // The court's $50,000 limit, which answered another heading, is left out (fix list 22 Dec 2026, item 11).
+          "Ontario's Small Claims Court guide says the reasons for a claim should " +
           "\"give a full explanation of what happened, including the dates and places and nature of the " +
           "occurrences involved.\" This part of the checklist is about the work or service that was " +
           "done, or the money that was advanced, and the records that show it.",
@@ -2059,9 +2073,7 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
       {
         id: "loss-amount-dog-bite",
         name: "The amount claimed reflects the injury or damage",
-        plainExplanation:
-          "Small Claims Court's jurisdiction covers claims for money, up to $50,000, not counting " +
-          "interest and costs.",
+        plainExplanation: GUIDE_AMOUNT_EXPLANATION,
         sourceUrl: "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
         verifiedAt: "2026-09-30",
         evidenceCategories: [
@@ -2975,9 +2987,7 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
       {
         id: "amount-claimed-repair",
         name: "The amount claimed reflects the overcharge or repair loss",
-        plainExplanation:
-          "Small Claims Court's jurisdiction covers claims for money, up to $50,000, not counting " +
-          "interest and costs.",
+        plainExplanation: GUIDE_AMOUNT_EXPLANATION,
         sourceUrl: "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
         verifiedAt: "2026-09-30",
         evidenceCategories: [

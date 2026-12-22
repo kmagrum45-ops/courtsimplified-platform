@@ -790,6 +790,9 @@ jobs:
       - name: Every page reads a case through the one loader (Phase 1 (a))
         run: npm run test:one-loader
 
+      - name: Library text under the heading it answers (fix list 22 Dec, item 11)
+        run: npm run test:library-headings
+
       - name: The tab keeps only what it has not saved, one copy per case (Phase 1 (b))
         run: npm run test:tab-copy
 
