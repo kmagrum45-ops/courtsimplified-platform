@@ -54,7 +54,10 @@ export const READ_FACTS = {
   // repair's invoice, the tow's receipt and the demand letter; T2 listed only the email. The old wording ("the evidence
   // the person says they have") kept only what the story says the person HAS, so a document named by what it was for
   // was dropped.
-  evidence: { type: "words", means: "every piece of evidence the story names, as one list in the story's order: each document, receipt, invoice, bill, contract, letter, email, text message, photo, video, record and witness, including one the story names only by what it was for or what it showed (the demand letter sent, the written warning given, a warranty), and the receipt or invoice for each cost the story says was paid (\"I had it towed, that was $150\" gives the tow receipt; \"the garage replaced the engine for $3,000\" gives the repair invoice); never court papers served on or by the person (a claim, a defence, a notice from the court)" },
+  // Fix list of 22 Dec 2026, item 6c: one entry for each piece, each with its own sentence. As one list it had one quote,
+  // and a quote is one stretch of the story (understandCase.ts withSentenceQuotes), so T5's page 2 held only the demand
+  // letter. checkedStated keeps each entry; withStoryStated holds them in the one slot.
+  evidence: { type: "words", means: "every piece of evidence the story names, as one \"evidence\" entry for each piece, in the story's order, each with the sentence that names it (its value: that piece in a few words, such as \"the written estimate of $680\"): each document, receipt, invoice, bill, contract, letter, email, text message, photo, video, record and witness, including one the story names only by what it was for or what it showed (the demand letter sent, the written warning given, a warranty), and the receipt or invoice for each cost the story says was paid (\"I had it towed, that was $150\" gives the tow receipt; \"the garage replaced the engine for $3,000\" gives the repair invoice); never court papers served on or by the person (a claim, a defence, a notice from the court)" },
   paymentHistory: { type: "words", means: "what has been paid, and what has not" },
   // B0, site owner's answer 4 (8 Dec 2026): the paid and agreed figures as figures, each with its quote (story b0: a
   // contract "for the amount of 6000", a deposit "she gave me 2000"); the amount owed is `amount`.
@@ -167,6 +170,10 @@ export type StatedRejection = { fact: string; why: "not a fact the reading reads
 /** Page 1's question for the newspaper or broadcast fact (its one id: missingFacts.ts FLOW_QUESTIONS, questionBank.ts). */
 export const NEWSPAPER_QUESTION = "sc-defamation-newspaper-or-broadcast";
 export type StatedCheck = { kept: StatedEntry[]; rejected: StatedRejection[] };
+/** The most pieces of evidence kept from one reading (one "evidence" entry each; fix list of 22 Dec 2026, item 6c). */
+export const MAX_EVIDENCE_ITEMS = 12;
+/** Between the pieces of evidence held as the one "Evidence you have" value (withStoryStated). */
+export const EVIDENCE_JOIN = "; ";
 
 /** The reading's "missing" ids that are facts of the list, once each (anything else is dropped). */
 export function readFactIds(ids: unknown): ReadFact[] {
@@ -1016,7 +1023,12 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     };
     const why = refusal(said);
     if (why) { rejected.push({ fact: id, why }); continue; }
-    if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
+    // Evidence comes one entry for each piece (fix list of 22 Dec 2026, item 6c): each is checked on its own above, the
+    // same piece twice is refused, and at most MAX_EVIDENCE_ITEMS are kept. Every other fact is read once.
+    if (id === "evidence") {
+      const pieces = kept.filter((item) => item.fact === "evidence");
+      if (pieces.some((item) => normal(item.value) === normal(words)) || pieces.length >= MAX_EVIDENCE_ITEMS) { rejected.push({ fact: id, why: "fact already read" }); continue; }
+    } else if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     kept.push({ fact: id as ReadFact, value: words, quote: shownQuote(id as ReadFact, said, story, (narrower) => refusal(narrower) === null) });
   }
   return { kept, rejected };

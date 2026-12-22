@@ -52,6 +52,9 @@
  *      "Ruiz Landscaping") and a company's trading name (T5's "Rideau Auto Care" beside "TEST Rideau Auto Care Inc.") are
  *      kept and offered as "Also known as"; the person's other name only from their own sentence, and neither the party's
  *      own name again.
+ *  33. "Your evidence" lists every document or record the story names (fix list of 22 Dec 2026, item 6c): one "evidence"
+ *      entry for each piece, each with its own sentence, each checked on its own (the same piece twice kept once, a piece
+ *      not in its sentence refused, at most 12); the page's record holds all nine of T5's pieces, in the story's order.
  *
  * WHAT FAILURE THIS CATCHES: a fact on page 1 taken on the model's word: an invented amount or date, a quote the person
  * never wrote, a model's wording shown in place of the story's, or a value shown under a line it contradicts.
@@ -71,7 +74,7 @@ import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
 import { COURT_OFFICE_QUESTION, courtOfficeOf } from "../../src/lib/case-system/caseFile/courtCity";
 import { fullDayIn } from "../../src/lib/case-system/casePosition";
 import { storyAnswerKey, storyHeldOf } from "../../src/lib/case-system/flow/storyAnswers";
-import { dateWorkedOut, dateWrittenIn, PARTY_IS_MINOR_ANSWER, PARTY_IS_MINOR_OFFER } from "../../src/lib/case-system/caseFile/readingStated";
+import { dateWorkedOut, dateWrittenIn, EVIDENCE_JOIN, MAX_EVIDENCE_ITEMS, PARTY_IS_MINOR_ANSWER, PARTY_IS_MINOR_OFFER } from "../../src/lib/case-system/caseFile/readingStated";
 import { storyNotesBelowHeldLines, storyNotesForPage, storyNoteWithoutQuote } from "../../src/lib/case-system/flow/storyNotes";
 import { storyDayWaiting } from "../../src/lib/case-system/caseFile/factStatus";
 import { storyReadOf } from "../../src/lib/case-system/caseFile/missingFacts";
@@ -1386,6 +1389,62 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   const aka = (party: string) => offered.find((item) => item.party === party && item.detail === "alsoKnownAs")?.value;
   check("32. T5: the person is offered \"Also known as: TEST Sophie Roy\"", aka("you") === "TEST Sophie Roy", String(aka("you")));
   check("32. T5: the company is offered \"Also known as: Rideau Auto Care\"", aka("other:1") === "Rideau Auto Care", String(aka("other:1")));
+}
+
+// 33. "Your evidence" lists every document or record the story names (owner's fix list of 22 Dec 2026, item 6c; T5's run
+// 50957001914 held one sentence, the demand letter). The reading gives one "evidence" entry for each piece, each with its
+// own sentence (a quote is one stretch of the story: understandCase.ts withSentenceQuotes); each is checked on its own, and
+// the kept pieces are the one "Evidence you have" value, in the story's order.
+{
+  check("33. the reading is asked for one \"evidence\" entry for each piece, each with its own sentence", /one "evidence" entry for each piece/.test(READ_FACTS.evidence.means) && /each with the sentence that names it/.test(READ_FACTS.evidence.means));
+  const ESTIMATE = "Kevin O'Brien gave me a written estimate of $680 including HST for front and rear brakes.";
+  const PAID = "I said I had not agreed to it, but they would not give me my car back unless I paid, so I paid the full $2,140 by credit card that day under protest.";
+  const TOW = "TEST Capital Towing towed the car to TEST Barrhaven Honda for $165, which I paid that day.";
+  const RENTAL = "I rented a car from TEST Ottawa Car Rentals from October 1 to October 14, 2026, for $420 in total.";
+  const DIAGNOSIS = "On Tuesday, October 6, 2026, TEST Barrhaven Honda gave me a written diagnosis signed by their technician, TEST Priya Shah.";
+  const ENGINE = "They quoted $6,850 including HST to replace the engine, and I paid them that amount when the work was done on October 14, 2026.";
+  const DEMAND = "On Tuesday, October 20, 2026, I sent Rideau Auto Care a demand letter by email and by registered mail asking them to pay me $8,895 by November 6, 2026.";
+  const POST = "Canada Post shows the letter was delivered on Friday, October 23, 2026.";
+  const REPLY = "On Monday, October 26, 2026, Kevin O'Brien emailed me back saying the shop was not responsible and would not pay anything.";
+  const STORY_T5 = [
+    "My name is TEST Sophie Tremblay. I am suing TEST Rideau Auto Care Inc.",
+    `On Monday, September 14, 2026, I brought my 2019 Honda Civic to Rideau Auto Care for a brake job. ${ESTIMATE} I did not agree to any other work. When I picked up the car on Wednesday, September 16, 2026, they charged me $2,140 including HST. ${PAID}`,
+    `On Wednesday, September 30, 2026, while I was driving on Highway 417, the oil light came on and the engine seized. ${TOW} ${RENTAL}`,
+    `${DIAGNOSIS} It says the oil drain plug was left loose after the oil change on September 16, all the oil leaked out, and the engine was destroyed. ${ENGINE}`,
+    `${DEMAND} ${POST} ${REPLY}`,
+  ].join("\n");
+  // The owner's T5 list, one entry each (given out of order, as a reading may).
+  const PIECES = [
+    { fact: "evidence", value: "the $6,850 engine invoice", quote: ENGINE },
+    { fact: "evidence", value: "the written estimate of $680", quote: ESTIMATE },
+    { fact: "evidence", value: "the $2,140 invoice and credit card record", quote: PAID },
+    { fact: "evidence", value: "the $165 tow receipt", quote: TOW },
+    { fact: "evidence", value: "the $420 rental receipt", quote: RENTAL },
+    { fact: "evidence", value: "the written diagnosis signed by TEST Priya Shah", quote: DIAGNOSIS },
+    { fact: "evidence", value: "the demand letter", quote: DEMAND },
+    { fact: "evidence", value: "Canada Post's delivery record", quote: POST },
+    { fact: "evidence", value: "Kevin O'Brien's email of October 26, 2026", quote: REPLY },
+  ];
+  const checked = checkedStated(PIECES, STORY_T5);
+  check("33. T5: every piece the story names is kept, each by its own sentence (9 of 9)", checked.kept.filter((entry) => entry.fact === "evidence").length === 9, JSON.stringify(checked.rejected));
+  const twice = checkedStated([PIECES[1], { ...PIECES[1] }], STORY_T5);
+  check("33. the same piece twice is kept once", twice.kept.length === 1 && twice.rejected.some((item) => item.why === "fact already read"), JSON.stringify(twice));
+  const wrongSentence = checkedStated([{ fact: "evidence", value: "the bill of sale", quote: TOW }], STORY_T5);
+  check("33. a piece whose words are not in its own sentence is refused", wrongSentence.kept.length === 0 && wrongSentence.rejected[0]?.why === "value not in the quote", JSON.stringify(wrongSentence));
+  const many = checkedStated(Array.from({ length: MAX_EVIDENCE_ITEMS + 3 }, (_, index) => ({ fact: "evidence", value: `the ${index + 1}th receipt of $165`, quote: TOW })), STORY_T5);
+  check(`33. at most ${MAX_EVIDENCE_ITEMS} pieces are kept`, many.kept.length === MAX_EVIDENCE_ITEMS, String(many.kept.length));
+  // Through the page's record (withStoryStated, signed in): the one "Evidence you have" slot holds every piece, in the
+  // story's order, with the first piece's sentence as its source.
+  const sections = { story: { text: STORY_T5 }, home: { readFrom: STORY_T5, understood: { understanding: { stated: PIECES, kinds: [] } } } };
+  const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000633", courtPath: "small-claims", revision: "r", sections } as unknown as Checkpoint);
+  const record = withStoryStated(base, { story: STORY_T5, reading: readingOfSections(sections, STORY_T5), signedIn: true });
+  const held = String(record.evidence?.value ?? "");
+  const order = ["written estimate", "$2,140 invoice", "$165 tow receipt", "$420 rental receipt", "written diagnosis", "$6,850 engine invoice", "demand letter", "Canada Post", "Kevin O'Brien's email"];
+  const at = order.map((piece) => held.indexOf(piece));
+  check("33. T5: \"Evidence you have\" holds every piece", at.every((index) => index >= 0), held);
+  check("33. T5: ... in the story's order", at.every((index, n) => n === 0 || index > at[n - 1]), held);
+  check("33. T5: ... one piece apart from the next", held.split(EVIDENCE_JOIN).length === 9, held);
+  check("33. T5: ... from the story, not yet confirmed, with the first piece's sentence as its source", record.evidence?.confirmed === false && record.evidence?.source?.kind === "story" && (record.evidence.source as { quote?: string }).quote === ESTIMATE, JSON.stringify(record.evidence));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
