@@ -78,6 +78,9 @@ export type FillBox = {
   missing: { what: string; addAt: AddPlace };
   /** Not asked: filled when given, otherwise left empty and said to be not given (never counted as missing). */
   optional?: true;
+  /** A court office box (the office's name, address or phone; mapHelpers.ts): never one the person fills, so never counted on
+   *  the preparation bar (site owner, 22 Dec 2026, item 9: "never count ... court-office or clerk boxes"). */
+  courtOffice?: true;
   /** When this box is not used for this case (a company has no first name): the reason, and the box stays blank. */
   blankWhen?: (ctx: FormContext) => string | null;
   /** The heading printed above the box on the PDF, as printed: tells apart boxes sharing a label (boxLabel.ts; owner, 16 Dec 2026). */

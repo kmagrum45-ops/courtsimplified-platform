@@ -214,7 +214,10 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
     const courtPath = courtPathAsPathway(caseRecord.court_path);
     const responding = respondsToTheCase(caseFileOfMaster(master, caseRecord.court_path));
     const stepId = stepOfCase(master, courtPath);
-    return (casePracticalOf({ master, courtPath, stepId, city: readCaseRecord(master, caseRecord.court_path).city, responding }).practical?.forms ?? []).map((form) => form.number);
+    // The current step's forms in the case's own court only (site owner, 22 Dec 2026, item 9: "count only what applies to the
+    // person's CURRENT step and side"): a step that names the other court's form ("civil:14A" beside Form 7A) never has that
+    // form's boxes counted under this court's form of the same number.
+    return (casePracticalOf({ master, courtPath, stepId, city: readCaseRecord(master, caseRecord.court_path).city, responding }).practical?.forms ?? []).filter((form) => form.court === caseRecord.court_path).map((form) => form.number);
   }, [caseRecord]);
   const check = useCaseCheck(caseRecord?.id, checkForms, `${pathname ?? ""}|${caseRecord?.updated_at ?? ""}`);
   const caseCheck = useMemo(() => caseRecord ? { check, checkForms, fixHref: (fix: CaseCheckFix) => caseCheckHref(fix, caseRecord.id, builderHref(caseRecord, { openReview: true }), fill ? fill.addHref : null) } : null, [caseRecord, check, checkForms, fill]);

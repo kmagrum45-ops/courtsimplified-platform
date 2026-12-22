@@ -3,9 +3,19 @@
 This branch merges the fix list's branches into one PR (site owner, 22 Dec 2026: "one PR from test/fix-list-22dec-all, so
 CI's paid checks run once"). Each item's own places list is copied below, under its item, so every changed site file is
 named here. Item 13 (docs only: docs/law-map/sc-steps-fee-file-serve-2026-12-22.md) and the T5 documents fixture change no
-site file. Item 9 (the preparation bar) is listed when it is built.
+site file. Item 9 (the preparation bar) was built on this branch after the merge; its places are listed first under each heading.
 
 ## The fact
+
+### Item 9 (built on this branch): the preparation bar counts only the current step and side
+
+Site owner, 22 Dec 2026: "count only what applies to the person's CURRENT step and side: (a) facts on "Your case, together"
+confirmed; (b) the evidence items the kind's checklist needs, done when a document is linked; (c) boxes the person must fill by
+hand on the current step's forms; (d) the limitation deadline counted from a confirmed date. Never count later steps' forms,
+court-office or clerk boxes, or optional boxes." Before, the bar counted facts waiting elsewhere, every checklist answer the case
+held (and no line never answered), optional and representative boxes marked "not given" as done, the court office's name,
+address and phone boxes, the ticks and continuation boxes the site works out, and any form number the step named in another
+court. T5 on the last live run (22 Dec, desktop, run 50957001914): "52 of 55 done".
 
 ### Item 1 (docs/status/places/fix-menu-never-breaks.md)
 
@@ -157,6 +167,21 @@ current step's forms first, then the next steps'), one line each with Open; the 
 folded behind "All court forms".
 
 ## Every place
+
+### Item 9 (docs: this list; check: test:case-check section 11)
+
+Worked out (the one owner, 1): src/lib/case-system/caseReview/caseCheck.ts:126 caseCheckOf, its `counted` list
+(caseCheck.ts:157 evidence, :186 facts, :194 limitation, :230 boxes) and "Still to do" (:235, the check's own items for the
+ones not done); the boxes by caseCheck.ts:277 barBoxesOf (replaces formsToFillOf, deleted).
+Its inputs (3): src/lib/case-system/caseReview/caseCheckOfCase.ts:67 (the Overview's checklist for the step and side, from
+scResults, Small Claims only; Civil and Family keep the checklist answers the case holds); app/cases/[id]/layout.tsx:211
+checkForms (the current step's forms of the case's own court); the court office mark, src/lib/case-system/forms/formMap.ts:83
+`courtOffice`, set on every court office box by src/lib/case-system/forms/mapHelpers.ts:48 and :65 (83 boxes on the form maps).
+Shown (3): app/_components/PreparationBar.tsx:43 (the bar, full on the Overview and small on every case page, now with
+data-parts and data-counted for the live run); app/cases/[id]/page.tsx:207 (the full bar) and :368 ("Things to sort out",
+the check's items not on the bar, itemsNotInPreparation). The route that returns it: app/api/case/review/route.ts:56.
+Not the bar (left as it is): app/forms/FormsWorkspace.tsx:449, the Forms tab's own check for "Missing information" with the
+Forms tab's lead forms (an "After the notice" form and the optional Form 10A included): its `preparation` is not drawn.
 
 ### Item 1 (docs/status/places/fix-menu-never-breaks.md)
 
@@ -572,6 +597,14 @@ Given to the AI: none.
 
 ## How searched
 
+### Item 9
+
+grep "preparation" and ".preparation" over app/ and src/ (the readers: PreparationBar.tsx, page.tsx, caseCheck.ts
+itemsNotInPreparation; the other hits are other engines' own word "preparation"); grep "caseCheckOf(", "caseCheckOfCase(",
+"useCaseCheck(" (layout, FormsWorkspace); grep the court office facts across forms/ (only mapHelpers.ts makes them) and
+"optional: true"; the words on screen "How prepared your case is", "of", "done", "Still to do" (copy/caseWords.ts
+PREPARATION_WORDS, one owner).
+
 ### Item 1 (docs/status/places/fix-menu-never-breaks.md)
 
 `grep -rn "navLinks|aria-label=\"Primary\"|<nav" app src --include=*.tsx`; the menu's words ("Courthouses", "Glossary");
@@ -656,6 +689,11 @@ every `.sort(` in `src/lib/case-workspace/`, `src/lib/case-system/evidence/`, th
   "boxes still need".
 
 ## Owner
+
+### Item 9
+
+caseCheck.ts caseCheckOf (its `preparation.counted`), one function for the bar, "Still to do", "Things to sort out" and
+"Check my case file".
 
 ### Item 1 (docs/status/places/fix-menu-never-breaks.md)
 

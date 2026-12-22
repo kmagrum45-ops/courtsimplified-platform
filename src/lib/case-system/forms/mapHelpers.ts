@@ -45,6 +45,7 @@ export const needsWording = (why: string, needsFact?: string): BlankBox => ({ ..
  */
 export const courtOfficeNameBox = (notHeld: string): BoxEntry => ({
   kind: "fill",
+  courtOffice: true,
   fact: "the court office (caseFile/courtCity.ts courtOfficeOf)",
   read: (ctx) => courtOfficeOf(ctx.file).words || null,
   missing: { what: "the court office the claim was issued at", addAt: "story" },
@@ -61,6 +62,7 @@ export const courtOfficeNameBox = (notHeld: string): BoxEntry => ({
 const officeOfCase = (ctx: FormContext) => heldSmallClaimsOffice(ctx.file);
 const courtOfficeDetail = (part: "address" | "phone", notHeld: string): BoxEntry => ({
   kind: "fill",
+  courtOffice: true,
   fact: `the court office's ${part} (caseFile/courtCity.ts smallClaimsOfficeOf, the courts' own location page)`,
   read: (ctx) => {
     const office = officeOfCase(ctx);
