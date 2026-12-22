@@ -558,16 +558,21 @@ export const FORMS_STEPS = {
   heading: "Your forms, step by step",
   intro: "The court's steps for your side, in order, with the forms for each. Your step now is marked.",
   current: "Your step now",
-  earlier: (count: number) => `Earlier steps (${count})`,
   next: "Steps that usually come next",
   /** The steps after those, judgment and enforcement among them, folded (round of 15 Dec 2026, F6, the owner's words). */
   later: "Later steps",
   openEnded: "What comes after this depends on what happens in your case.",
   noForm: "No form is listed for you at this step.",
-  /** A form already listed above, at the person's step or an earlier step ahead (live run of #794, story 11). */
-  listedAbove: (number: string) => `Form ${number} (listed above)`,
   /** The full catalogue below the steps, on the case's Forms tab (the owner's words). */
   otherForm: "A different form",
+  /** One line per form (site owner, fix list of 22 Dec 2026, item 3: "Form 7A: Plaintiff's Claim, 25 boxes filled, 3 to fill
+   *  by hand"), the counts only for a form the case fills (forms/boxCounts.ts). */
+  line: (number: string, title: string, counts: { filled: number; byHand: number } | null) =>
+    `Form ${number}${title ? `: ${title}` : ""}${counts ? `, ${counts.filled} box${counts.filled === 1 ? "" : "es"} filled, ${counts.byHand} to fill by hand` : ""}`,
+  open: "Open",
+  close: "Close",
+  /** The whole court catalogue, folded at the bottom of the Forms tab (owner's answer of 22 Dec 2026). */
+  all: "All court forms",
 } as const;
 /** A case page: the one button that opens a form filled from the case (FillFromCase.tsx; round of 10 Dec 2026, Part 4.2, the owner's words). */
 export const FILL_FROM_CASE = (number: string) => `Fill in Form ${number} from my case`;

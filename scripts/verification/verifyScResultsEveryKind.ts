@@ -230,7 +230,7 @@ for (const [side, situation] of Object.entries(SIDES)) {
   // The card is one component (app/_components/OwnClaimCard.tsx; site owner, 15 Dec 2026), given the step and the city by page 2.
   const blocks = read("app/builder/_flow/ResultsBlocks.tsx"), card = read("app/_components/OwnClaimCard.tsx"), page = read("app/builder/page.tsx"), panel = read("app/builder/_components/StageAnswerPanel.tsx");
   check("own claim: the page passes the step the card above shows, and the city, to the results blocks", /onStepShown=\{setScV2ShownStep\}/.test(page) && /<ResultsBlocks[^>]*shownStepId=\{scV2Stage \? scV2ShownStep : null\}[^>]*city=/.test(page) && /onStepShown\?\.\(stageId \|\| null\)/.test(panel));
-  check("own claim: its card is drawn with the city and leaves out what the card above says", /<OwnClaimCard record=\{record\} shownStepId=\{shownStepId\} city=\{city\}/.test(blocks) && /ownClaimStep\(record, todayInOntario\(\), shownStepId, city\)/.test(card) && /<NextStepPractical stepId=\{ownClaim\.stepId\}[^>]*city=\{city\}[^>]*leaveOut=\{ownClaim\.leaveOut\}/.test(card));
+  check("own claim: its card is drawn with the city and leaves out what the card above says", /<OwnClaimCard record=\{record\} shownStepId=\{shownStepId\} city=\{city\}/.test(blocks) && /ownClaimStep\(record, todayInOntario\(\), shownStepId, city\)/.test(card) && /<NextStepPractical stepId=\{ownClaim\.stepId\}[^>]*city=\{city\}[^>]*leaveOut=\{\[\.\.\.ownClaim\.leaveOut, \.\.\.alsoLeaveOut\]\}/.test(card));
 }
 
 const gone = Object.keys(KNOWN).filter((key) => !stillKnown.has(key));

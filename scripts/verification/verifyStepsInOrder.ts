@@ -18,7 +18,16 @@
  *      NOT_JUDGMENT_STEPS with a reason);
  * and, reading the source: the Forms tab draws the order from stepsInOrder and each step's forms from practicalFor, other
  * steps' forms carry data-other-step (never data-fact), and the person's own step keeps the section the acceptance harness
- * reads (forms-for-next-step).
+ * reads (forms-for-next-step);
+ *   8. (fix list of 22 Dec 2026, item 3) one line per form, one open at a time: every form on the Forms tab is drawn by the one
+ *      line (CaseFormLines.tsx FormLine), listed once, never the old row (StepFormRow); the step's card (NextStepPractical) and
+ *      the own claim's card stay for the fee, filing and service (site owner, 7 and 15 Dec 2026), each with the listed forms
+ *      left out; the lines share one open form (OneFormOpen); the whole catalogue is folded
+ *      behind "All court forms"; the line says the owner's words ("Form 7A: Plaintiff's Claim, 25 boxes filled, 3 to fill by
+ *      hand") with counts from the one filler (boxCounts over fillForm: every box counted once, the optional ones in neither).
+ *   9. (site owner, 22 Dec 2026) the Forms tab's ONE header line: side, other party, amount and court office from their one owner
+ *      (caseFile/formsHeader.ts) over the confirmed case file, a part not held left out, linking to the Overview; never a list
+ *      of facts.
  *
  * What failure it catches: a step list written by hand beside the map, an order that skips or invents a move, the other side's
  * steps shown as the person's past, or other steps' forms counted as the person's own by the agreement check.
@@ -28,6 +37,14 @@ import path from "node:path";
 import { ALL_STAGES } from "../../src/lib/case-system/stage-map/stageMap";
 import { FINAL_STEPS, USUAL_NEXT, movesFrom } from "../../src/lib/case-system/stage-map/stageSequence";
 import { JUDGMENT_AND_ENFORCEMENT, NOT_JUDGMENT_STEPS, SOON_AHEAD, mainLine, stepsInOrder } from "../../src/lib/case-system/stage-map/stepsInOrder";
+import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
+import { fillForm } from "../../src/lib/case-system/forms/formMap";
+import { boxCounts } from "../../src/lib/case-system/forms/boxCounts";
+import { formContextOf } from "../../src/lib/case-system/forms/formContext";
+import { FORMS_STEPS } from "../../src/lib/case-system/copy/flowCopy";
+import { CASE_DETAILS_LINK, FORMS_HEADER } from "../../src/lib/case-system/copy/caseWords";
+import { formsHeaderOf } from "../../src/lib/case-system/caseFile/formsHeader";
+import { emptyCaseFile, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
@@ -78,10 +95,57 @@ check("a step the map does not have gives no order (nothing made up)", stepsInOr
 // The Forms tab.
 const tab = read("app/cases/[id]/forms/page.tsx");
 check("the Forms tab reads the order from stepsInOrder, with each step's forms from practicalFor", /stepsInOrder\(stepId, responding\)/.test(tab) && /practicalFor\(id, /.test(tab));
-check("other steps' forms carry data-other-step, never data-fact (the agreement check reads only the person's own step)", /marks=\{\{ "data-other-step": "form" \}\}/.test(tab) && !/marks=\{\{ "data-fact"/.test(tab));
+const otherStepCode = tab.slice(tab.indexOf("const otherStep = "), tab.indexOf("<OneFormOpen>"));
+check("other steps' forms carry data-other-step, never data-fact (the agreement check reads only the person's own step)", /marks=\{\{ "data-other-step": "form" \}\}/.test(otherStepCode) && !/"data-fact"/.test(otherStepCode) && (tab.match(/marks=\{\{ "data-fact": "form" \}\}/g) ?? []).length === 1 && /ownForms\.map\(\(form\) => <FormLine [^>]*marks=\{\{ "data-fact": "form" \}\}/.test(tab));
 check("the person's own step keeps the section the acceptance harness reads (forms-for-next-step)", /data-testid="forms-for-next-step"/.test(tab));
 check("the Forms tab writes no step id of its own (the order is the map's)", !/"(before-filing|plaintiff|defendant|both|civil|family):[a-z-]+"/.test(tab));
-check("every step's form is drawn with the one row (StepFormRow), on the card and the steps in order", /<StepFormRow\b/.test(tab) && /<StepFormRow\b/.test(read("app/_components/NextStepPractical.tsx")));
+// 8. One line per form, one open at a time (fix list of 22 Dec 2026, item 3).
+check("8. every form on the Forms tab is drawn by the one line (FormLine), never the old row", /<FormLine\b/.test(tab) && !/<StepFormRow\b/.test(tab));
+// The fee, filing and service stay on the Forms tab (site owner, 7 and 15 Dec 2026), from the cards, with the forms the lines
+// list left out, so no form is listed twice.
+const cards = [...tab.matchAll(/<(NextStepPractical|OwnClaimCard)\b[\s\S]*?\/>/g)];
+check("8. the step's card and the own claim's card are drawn once each, with the listed forms left out", cards.length === 2 && cards.filter((card) => card[1] === "NextStepPractical" && /leaveOut=\{listedKeys\}/.test(card[0])).length === 1 && cards.filter((card) => card[1] === "OwnClaimCard" && /alsoLeaveOut=\{listedKeys\}/.test(card[0])).length === 1 && /const listedKeys = \[\.\.\.listed\]\.map\(\(key\) => `form:\$\{key\}`\);/.test(tab), cards.map((card) => card[0].slice(0, 80)).join(" | "));
+check("8. a form is listed once on the Forms tab (one line per form)", (tab.match(/firstTime\(/g) ?? []).length >= 3 && !/listedAbove/.test(tab));
+const lines = read("app/cases/_components/CaseFormLines.tsx");
+check("8. the lines share one open form: opening one closes the other", /<OneFormOpen>/.test(tab) && /shared\.open === key/.test(lines) && /shared\.setOpen\(isOpen \? null : key\)/.test(lines));
+check("8. the whole catalogue is folded at the bottom behind \"All court forms\"", /<details data-testid="forms-all"[^>]*>\s*<summary[^>]*>\{FORMS_STEPS\.all\}<\/summary>[\s\S]*<FormsWorkspace\b/.test(tab) && FORMS_STEPS.all === "All court forms");
+check("8. the line says the owner's words", FORMS_STEPS.line("7A", "Plaintiff's Claim", { filled: 25, byHand: 3 }) === "Form 7A: Plaintiff's Claim, 25 boxes filled, 3 to fill by hand" && FORMS_STEPS.line("9A", "Defence", { filled: 1, byHand: 0 }) === "Form 9A: Defence, 1 box filled, 0 to fill by hand" && FORMS_STEPS.line("15A", "Notice of Motion", null) === "Form 15A: Notice of Motion");
+check("8. the line's counts come from the one filler, for a form the case fills", /boxCounts\(map, fill\.ctx\)/.test(lines) && /fillableMap\(fill\?\.ctx, form\.court, form\.number\)/.test(lines));
+{
+  const ctx = formContextOf(null);
+  const wrong = FORM_MAPS.flatMap((map) => {
+    const results = fillForm(map, ctx);
+    const counts = boxCounts(map, ctx);
+    const optional = results.filter((result) => result.state === "not-given").length;
+    return counts.filled + counts.byHand + optional === results.length && counts.filled === results.filter((result) => result.state === "filled").length ? [] : [`${map.id}: ${JSON.stringify(counts)} of ${results.length}`];
+  });
+  check(`8. every box of every mapped form (${FORM_MAPS.length}) is counted once: filled, to fill by hand, or optional (neither)`, wrong.length === 0, wrong.join("; "));
+}
+
+// 9. The Forms tab's one header line (site owner, 22 Dec 2026): side, other party, amount and court office as ONE line linking to
+// the Overview, each part from its one owner over the confirmed case file, a part not held left out; never a list of facts.
+{
+  const filled = (side: "bringing" | "responding", party: string, amount: string): CaseFile => {
+    const file = emptyCaseFile();
+    return {
+      ...file,
+      side: { ...file.side, state: "answered", value: side },
+      amount: amount ? { ...file.amount, state: "answered", value: amount } : file.amount,
+      otherParty: party ? { ...file.otherParty, state: "answered", value: party } : file.otherParty,
+    } as CaseFile;
+  };
+  const suing = formsHeaderOf(filled("bringing", "TEST Rideau Auto Care Inc.", "$8,895"), "Ottawa");
+  check("9. the header's parts come from the case file: side, the other party's name, the amount, the court office", JSON.stringify(suing) === JSON.stringify({ side: "bringing", party: "TEST Rideau Auto Care Inc.", amount: "$8,895", office: "Ottawa" }), JSON.stringify(suing));
+  const said = `${FORMS_HEADER.suing} ${suing.party} ${FORMS_HEADER.for} ${suing.amount}${FORMS_HEADER.sep}${suing.office} ${FORMS_HEADER.office}${FORMS_HEADER.sep}${CASE_DETAILS_LINK}`;
+  check("9. its words are the owner's line", said === "You're suing TEST Rideau Auto Care Inc. for $8,895 · Ottawa court office · Your case details", said);
+  const sued = formsHeaderOf(filled("responding", "", ""), "");
+  check("9. a part the case does not hold is left out (no name, no amount, no office: nothing invented)", JSON.stringify(sued) === JSON.stringify({ side: "responding", party: "", amount: "", office: "" }), JSON.stringify(sued));
+  const nothing = formsHeaderOf(emptyCaseFile(), "");
+  check("9. an empty case gives no part (the line is the link alone)", nothing.side === null && !nothing.party && !nothing.amount && !nothing.office, JSON.stringify(nothing));
+  const line = tab.slice(tab.indexOf('data-testid="forms-case-line"'), tab.indexOf("</p>", tab.indexOf('data-testid="forms-case-line"')));
+  check("9. the tab draws the header once, from formsHeaderOf over the cards' case file and office, with the link inside it", (tab.match(/data-testid="forms-case-line"/g) ?? []).length === 1 && /const header = formsHeaderOf\(caseFile, courtCity\);/.test(tab) && /data-testid="case-details-link"/.test(line) && /FORMS_HEADER\.suing/.test(line) && /FORMS_HEADER\.suedBy/.test(line) && /data-fact="side"/.test(line) && /data-fact="otherParty"/.test(line) && /amountAttrs\("own"\)/.test(line) && /data-fact="courtOffice"/.test(line));
+  check("9. the tab draws no list of facts (the full list is the Overview's)", !/<CaseFilePanel\b|<CaseFactsPanel\b|<dl\b|NOT_KNOWN_YET/.test(tab));
+}
 
 // 7. What usually comes next, and what folds (round of 15 Dec 2026, F6): "show the next one or two steps; judgment and
 // enforcement steps fold ('Later steps') so a person being sued isn't shown 'Judgment being enforced against the debtor'

@@ -934,7 +934,11 @@ console.log("\n9. The case's Forms tab: the step's forms lead the catalogue (wal
   const formsPage = (readFileSync(path.join(ROOT, "app", "cases", "[id]", "forms", "page.tsx"), "utf8") + "\n" + readFileSync(path.join(ROOT, "app/cases/_components/casePractical.ts"), "utf8"));
   const workspace = readFileSync(path.join(ROOT, "app", "forms", "FormsWorkspace.tsx"), "utf8");
   check("the Forms tab passes the step's lead forms to the catalogue", /<FormsWorkspace\b[^>]*leadForms=\{practical\?\.leadForms/.test(formsPage));
-  check("and shows the step section for a notice step too (afterNotice)", /practical\.afterNotice\.length > 0/.test(formsPage));
+  // Since the Forms tab became one line per form (fix list of 22 Dec 2026, item 3) the step section is drawn for every step, not
+  // only one with forms, and the step's card inside it shows a notice step's after-notice lines.
+  const stepSection = formsPage.slice(formsPage.indexOf('data-testid="forms-for-next-step"'), formsPage.indexOf('data-testid="forms-steps-next"'));
+  const card = readFileSync(path.join(ROOT, "app/_components/NextStepPractical.tsx"), "utf8");
+  check("and shows the step section for a notice step too (afterNotice)", stepSection.length > 0 && /<NextStepPractical\b/.test(stepSection) && !/practical\?*\.forms\.length > 0 \|\|/.test(formsPage) && /view\.afterNotice\.length > 0/.test(card));
   check("the catalogue orders what it shows with leadFormsFirst", /leadFormsFirst\(kept,/.test(workspace) && /return leadFormsFirst/.test(workspace));
 }
 
