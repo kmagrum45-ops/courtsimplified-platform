@@ -56,7 +56,7 @@ export default function PreparationBar({
                   return (
                     <li key={item.id} data-testid="preparation-todo" data-kind={item.kind} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#d8e6df] bg-[#f8fcfa] px-4 py-3 text-sm text-[#16302b]">
                       <span>{item.text}</span>
-                      {href ? <a data-testid="preparation-todo-button" href={href} className="rounded-full bg-[#2f7d67] px-4 py-1.5 text-xs font-bold text-white">{preparationButtonWords(item)}</a> : null}
+                      {href ? <a data-testid="preparation-todo-button" href={href} className="rounded-full border border-[#2f7d67] bg-white px-4 py-1.5 text-xs font-bold text-[#2f7d67]">{preparationButtonWords(item)}</a> : null}
                     </li>
                   );
                 })}

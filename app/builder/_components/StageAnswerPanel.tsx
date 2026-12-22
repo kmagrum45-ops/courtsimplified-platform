@@ -2217,7 +2217,7 @@ export default function StageAnswerPanel({
                             const dropped = { ...rejected, [question.id]: true };
                             setRejected(dropped);
                           }}
-                          className="rounded-xl bg-[#2f7d67] px-4 py-2 text-sm font-semibold text-white"
+                          className="rounded-xl border border-[#2f7d67] bg-white text-[#2f7d67] px-4 py-2 text-sm font-semibold"
                         />
                       ) : null}
                       <button
@@ -2407,7 +2407,7 @@ export default function StageAnswerPanel({
               disabled={dateStatus === "saving"}
               aria-busy={dateStatus === "saving"}
               onClick={() => void countDeadline(dateDraft)}
-              className="rounded-xl bg-[#2f7d67] px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
+              className="rounded-xl border border-[#2f7d67] bg-white text-[#2f7d67] px-5 py-2 text-sm font-semibold disabled:opacity-60"
             >
               {/* It says it is working, not only greys out (Charter re-test 27 Oct). */}
               {dateStatus === "saving" ? "Counting your deadline…" : "Count my deadline"}
@@ -2480,7 +2480,7 @@ export default function StageAnswerPanel({
             type="button"
             disabled={!municipality.trim()}
             onClick={() => void load(stageId, { municipality })}
-            className="mt-3 rounded-xl bg-[#2f7d67] px-5 py-3 font-semibold text-white disabled:opacity-50"
+            className="mt-3 rounded-xl border border-[#2f7d67] bg-white text-[#2f7d67] px-5 py-3 font-semibold disabled:opacity-50"
           >
             Show the steps for that place
           </button>

@@ -292,8 +292,8 @@ export function CaseQuestions() {
               <li key={field} id={questionAnchor(field)} data-testid="flow-question" data-question-id={field} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
                 <p className="text-sm font-semibold text-[#16302b]">{OWN_CLAIM_QUESTION}</p>
                 <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={OWN_CLAIM_QUESTION}>
-                  {FLOW_YES_NO.map((choice) => <button key={choice} type="button" data-testid={`own-claim-${choice === "Yes" ? "yes" : "no"}`} aria-pressed={chosen === choice} onClick={() => type(field, choice, true)} className="rounded-xl border border-[#2f7d67] px-4 py-2 text-sm font-semibold text-[#2f7d67] aria-pressed:bg-[#2f7d67] aria-pressed:text-white">{choice}</button>)}
-                  <button type="button" data-testid="own-claim-unsure" aria-pressed={chosen === "unsure"} onClick={() => notSure(field)} className="rounded-xl border border-[#2f7d67] px-4 py-2 text-sm font-semibold text-[#2f7d67] aria-pressed:bg-[#2f7d67] aria-pressed:text-white">{OFFER_CHOICES.unsure}</button>
+                  {FLOW_YES_NO.map((choice) => <button key={choice} type="button" data-testid={`own-claim-${choice === "Yes" ? "yes" : "no"}`} aria-pressed={chosen === choice} onClick={() => type(field, choice, true)} className="rounded-xl border border-[#2f7d67] px-4 py-2 text-sm font-semibold text-[#2f7d67] aria-pressed:bg-[#e3efe9] aria-pressed:text-[#10231f]">{choice}</button>)}
+                  <button type="button" data-testid="own-claim-unsure" aria-pressed={chosen === "unsure"} onClick={() => notSure(field)} className="rounded-xl border border-[#2f7d67] px-4 py-2 text-sm font-semibold text-[#2f7d67] aria-pressed:bg-[#e3efe9] aria-pressed:text-[#10231f]">{OFFER_CHOICES.unsure}</button>
                 </div>
                 {status}
               </li>

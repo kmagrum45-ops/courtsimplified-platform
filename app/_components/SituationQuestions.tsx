@@ -90,7 +90,7 @@ export default function SituationQuestions({ situation, onChange, chosenCourt, h
 
   const choice = (label: string, answer: SituationQuestion, value: string, chosen: boolean) => (
     <button key={value} type="button" data-testid="situation-option" data-value={value} aria-pressed={chosen} onClick={() => save(answer, value)}
-      className="rounded-2xl border border-[#cde7dc] px-4 py-3 text-left font-semibold text-[#16302b] aria-pressed:bg-[#2f7d67] aria-pressed:text-white">
+      className="rounded-2xl border border-[#cde7dc] px-4 py-3 text-left font-semibold text-[#16302b] aria-pressed:bg-[#e3efe9] aria-pressed:text-[#10231f]">
       {label}
     </button>
   );
@@ -174,8 +174,8 @@ function PapersQuestion({ chosenCourt, picked, onPick }: { chosenCourt: Situatio
       ? <div className="mt-4 grid gap-4 md:grid-cols-2">{elsewhere.map((page) => <PaperCard key={paperId(page)} page={page} picked={picked === paperId(page)} onPick={onPick} />)}</div>
       : <button type="button" data-testid="situation-papers-other-courts" onClick={() => setOthers(true)} className="mt-4 text-sm font-semibold text-[#2f7d67] underline">None of these: show papers from other courts</button>)}
     <div className="mt-4 flex flex-wrap gap-3">
-      <button type="button" data-testid="situation-option" data-value="other" aria-pressed={picked === "other"} onClick={() => onPick("other")} className="rounded-2xl border px-4 py-3 aria-pressed:bg-[#2f7d67] aria-pressed:text-white">Something else</button>
-      <button type="button" data-testid="situation-option" data-value="not-sure" aria-pressed={picked === "not-sure"} onClick={() => onPick("not-sure")} className="rounded-2xl border px-4 py-3 aria-pressed:bg-[#2f7d67] aria-pressed:text-white">I&apos;m not sure</button>
+      <button type="button" data-testid="situation-option" data-value="other" aria-pressed={picked === "other"} onClick={() => onPick("other")} className="rounded-2xl border px-4 py-3 aria-pressed:bg-[#e3efe9] aria-pressed:text-[#10231f]">Something else</button>
+      <button type="button" data-testid="situation-option" data-value="not-sure" aria-pressed={picked === "not-sure"} onClick={() => onPick("not-sure")} className="rounded-2xl border px-4 py-3 aria-pressed:bg-[#e3efe9] aria-pressed:text-[#10231f]">I&apos;m not sure</button>
     </div>
   </>;
 }
@@ -201,7 +201,7 @@ function CourtQuestion({ situation, chosenCourt, onPick }: { situation: Situatio
     <div className="mt-4 grid gap-3 md:grid-cols-3">
       {(["small-claims", "civil", "family"] as SituationCourt[]).map((court) => (
         <button key={court} type="button" data-testid="situation-option" data-value={court} aria-pressed={situation.court === court} onClick={() => onPick(court)}
-          className="rounded-2xl border border-[#cde7dc] px-4 py-3 text-left font-semibold aria-pressed:bg-[#2f7d67] aria-pressed:text-white">
+          className="rounded-2xl border border-[#cde7dc] px-4 py-3 text-left font-semibold aria-pressed:bg-[#e3efe9] aria-pressed:text-[#10231f]">
           {AREA_NAME[court]}{court === papersCourt ? " (what your papers show)" : court === chosenCourt ? " (where you started)" : ""}
         </button>
       ))}
@@ -249,7 +249,7 @@ function StageQuestion({ situation, onPick }: { situation: Situation; onPick: (v
   const steps = stageChoices(situation);
   const option = (id: string, label: string) => (
     <button key={id} type="button" data-testid="situation-option" data-value={id} aria-pressed={situation.stage === id} onClick={() => onPick(id)}
-      className="rounded-2xl border border-[#cde7dc] bg-white px-4 py-3 text-left text-sm font-semibold text-[#16302b] aria-pressed:bg-[#2f7d67] aria-pressed:text-white">
+      className="rounded-2xl border border-[#cde7dc] bg-white px-4 py-3 text-left text-sm font-semibold text-[#16302b] aria-pressed:bg-[#e3efe9] aria-pressed:text-[#10231f]">
       {label}
     </button>
   );

@@ -65,7 +65,7 @@ export function OwnClaimPartyBoxes({ valueOf, type, box, fromStory }: {
       ) : null}
       <div role="group" aria-label={PERSON_OR_COMPANY(OWN_CLAIM_PARTY_HEADING)} className="mt-2 flex flex-wrap gap-2 text-sm">
         {(["person", "company"] as const).map((choice) => (
-          <button key={choice} type="button" data-testid={`own-claim-party-kind-${choice}`} aria-pressed={kind === choice} onClick={() => type(ownClaimPartyId("kind"), choice, true)} className="rounded-xl border border-[#2f7d67] px-3 py-1 font-semibold text-[#2f7d67] aria-pressed:bg-[#2f7d67] aria-pressed:text-white">{PARTY_KIND_WORDS[choice]}</button>
+          <button key={choice} type="button" data-testid={`own-claim-party-kind-${choice}`} aria-pressed={kind === choice} onClick={() => type(ownClaimPartyId("kind"), choice, true)} className="rounded-xl border border-[#2f7d67] px-3 py-1 font-semibold text-[#2f7d67] aria-pressed:bg-[#e3efe9] aria-pressed:text-[#10231f]">{PARTY_KIND_WORDS[choice]}</button>
         ))}
       </div>
       {names.map(input)}

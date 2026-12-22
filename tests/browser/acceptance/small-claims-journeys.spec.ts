@@ -26,7 +26,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Locator, type Page, type Request, type TestInfo } from "@playwright/test";
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
-import { CASE_FILE_DETAIL_LABELS, COURT_OFFICE_TO_FILE, FLOW_ANSWER_LABELS, FORMS_STEPS, PARTY_KIND_WORDS, READING_PROGRESS, READING_STEPS, START_CONFLICT_ASK, TERM_GLOSSARY_LINK, TOGETHER_GROUPS, UNDERSTOOD_EXTRA_LABELS } from "../../../src/lib/case-system/copy/flowCopy";
+import { STORY_CONFIRM_YES, CASE_FILE_DETAIL_LABELS, COURT_OFFICE_TO_FILE, FLOW_ANSWER_LABELS, FORMS_STEPS, PARTY_KIND_WORDS, READING_PROGRESS, READING_STEPS, START_CONFLICT_ASK, TERM_GLOSSARY_LINK, TOGETHER_GROUPS, UNDERSTOOD_EXTRA_LABELS } from "../../../src/lib/case-system/copy/flowCopy";
+import { GO_TO_NEXT_STEP } from "../../../src/lib/case-system/copy/caseWords";
 import { smallClaimsOfficeOf } from "../../../src/lib/case-system/caseFile/courtCity";
 import { ACK_EVEN_IF_REFUSED, SEXUAL_MISCONDUCT_AND_ASSAULT_SENTENCES } from "../../../src/lib/case-system/stage-map/limitationSentences";
 import termExplanations from "../../../src/lib/content-library/glossary/termExplanations.generated.json";
@@ -335,9 +336,20 @@ class Run {
       const facts = [...document.querySelectorAll("[data-fact]")].map((e) => ({ fact: e.getAttribute("data-fact") ?? "", testid: e.getAttribute("data-testid") ?? undefined, claim: e.getAttribute("data-claim") ?? undefined, slot: e.getAttribute("data-slot") ?? undefined, ...(e.hasAttribute("data-party-name") ? { partyName: true } : {}), text: textOf(e).slice(0, 400) })).filter((e) => e.fact && e.text);
       const cards = [...document.querySelectorAll('article[data-catalogue-form]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
       const ownClaimForms = [...document.querySelectorAll('[data-testid="forms-tab-filled"][data-form="small-claims/10A"], [data-testid="together-form"][data-form="small-claims/10A"][open]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
-      return { body, footer, emptyFields, fieldValues, lines, facts, overflowPx, cutOff, emptyBandPx, cards, ownClaimForms };
-    }).catch(() => ({ body: "", footer: "", emptyFields: [] as string[], fieldValues: [] as string[], cards: [] as string[], ownClaimForms: [] as string[], lines: [] as { fact: string; text: string }[], facts: [] as { fact: string; testid?: string; claim?: string; slot?: string; text: string }[], overflowPx: 0, cutOff: [] as string[], emptyBandPx: 0 }));
-    const saved: SavedScreen = { step, screen, cards: read.cards, ownClaimForms: read.ownClaimForms, text: read.body, bodyWithoutFooter: read.footer && read.body.includes(read.footer) ? read.body.replace(read.footer, "") : read.body, questions, emptyFields: read.emptyFields, console: this.console.splice(0), fieldValues: read.fieldValues, flow: FLOW, lines: read.lines, facts: read.facts, otherPartyGiven: this.given.some((g) => g.what === "The other party"), emptyBandPx: read.emptyBandPx, ...(captureOnly ? { agreementOnly: true } : {}), capturedOn: todayInOntario(), ...(PHONE ? { phone: { overflowPx: read.overflowPx, cutOff: read.cutOff } } : {}) };
+      // Every filled button or link as drawn (site owner, 21 Dec 2026, decision 3: one per screen): seen on the screen, with a solid dark
+      // or green fill and white words. A pressed choice is tinted, so it is not one; a closed fold's buttons have no box.
+      const channels = (colour: string) => (colour.match(/[\d.]+/g) ?? []).map(Number);
+      const filledButtons = [...document.querySelectorAll("button, a[href], [role=button]")].filter((e) => {
+        const box = e.getBoundingClientRect();
+        if (box.width <= 0 || box.height <= 0) return false;
+        const style = getComputedStyle(e as HTMLElement);
+        const [r, g, b, a = 1] = channels(style.backgroundColor);
+        const [fr, fg, fb] = channels(style.color);
+        return r !== undefined && a >= 0.5 && 0.299 * r + 0.587 * g + 0.114 * b < 140 && fr > 230 && fg > 230 && fb > 230;
+      }).map((e) => ((e as HTMLElement).innerText || e.getAttribute("aria-label") || (e.getAttribute("data-testid") ? `[${e.getAttribute("data-testid")}]` : "") || e.outerHTML.slice(0, 120)).replace(/\s+/g, " ").trim().slice(0, 120));
+      return { body, footer, emptyFields, fieldValues, lines, facts, overflowPx, cutOff, emptyBandPx, cards, ownClaimForms, filledButtons };
+    }).catch(() => ({ filledButtons: undefined as string[] | undefined, body: "", footer: "", emptyFields: [] as string[], fieldValues: [] as string[], cards: [] as string[], ownClaimForms: [] as string[], lines: [] as { fact: string; text: string }[], facts: [] as { fact: string; testid?: string; claim?: string; slot?: string; text: string }[], overflowPx: 0, cutOff: [] as string[], emptyBandPx: 0 }));
+    const saved: SavedScreen = { step, screen, cards: read.cards, ownClaimForms: read.ownClaimForms, text: read.body, bodyWithoutFooter: read.footer && read.body.includes(read.footer) ? read.body.replace(read.footer, "") : read.body, questions, emptyFields: read.emptyFields, console: this.console.splice(0), fieldValues: read.fieldValues, flow: FLOW, lines: read.lines, facts: read.facts, otherPartyGiven: this.given.some((g) => g.what === "The other party"), emptyBandPx: read.emptyBandPx, filledButtons: read.filledButtons, ...(captureOnly ? { agreementOnly: true } : {}), capturedOn: todayInOntario(), ...(PHONE ? { phone: { overflowPx: read.overflowPx, cutOff: read.cutOff } } : {}) };
     this.screens.push(saved);
     this.marks.push({ screen, at: Date.now() * 1000 });
     // A page captured only for the agreement check (agreement.ts) and the counter has no rule rows of its own.
@@ -758,6 +770,14 @@ const T4_FORM_7A: [string, RegExp][] = [
  * one Yes and no per-line choice; and the story's "Barrie" against the start's "Ottawa", asked in the owner's words, answered
  * "Barrie" as a person would.
  */
+/** The screen's one filled button is `words` (site owner, 21 Dec 2026, decision 3: Overview "Go to your next step"; "Your case, together"
+ *  "Yes, this is right"), read from the screen as captured at `step`. */
+function onlyFilledButton(run: Run, step: string, words: string): string[] {
+  const filled = run.screens.find((saved) => saved.step === step)?.filledButtons;
+  if (filled === undefined) return [cannotRun("the page's buttons could not be measured")];
+  return filled.length === 1 && filled[0] === words ? [] : [`filled: ${filled.length ? filled.map((each) => `"${each}"`).join(", ") : "none"}`];
+}
+
 async function pageTwoBeforeYes(page: Page, run: Run, step: string, route: Route) {
   const pattern = run.journey.stated.otherParty;
   if (pattern && route !== "stop-and-review") {
@@ -1347,6 +1367,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
       const deadlineDay = formatForPerson("2026-09-30");
       run.add(together.step, PAGE_TWO, "(E5) the demand's payment deadline is one of the story's events", together.text.split("\n").some((line) => line.trim().startsWith(`${deadlineDay}:`)) ? [] : [`"What happened, in order" lists nothing on ${deadlineDay}`]);
     }
+    run.add(together.step, PAGE_TWO, "(main) the one filled button is \"Yes, this is right\"", onlyFilledButton(run, together.step, STORY_CONFIRM_YES));
     await pageTwoBeforeYes(page, run, together.step, route);
     if (storyEventDayOf(id)) run.add(together.step, PAGE_TWO, "(C4) the story's dated events, confirmed by Yes, this is right", await confirmStoryEvents(run, page, storyEventDayOf(id)));
     await pageTwoYes(page, run, together.step, route);
@@ -1439,6 +1460,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   const casePageFees = await feeLinesOn(page);
   const casePageOwnFees = await ownStepFeesOn(page);
   run.add(casePage.step, "Case page", "(one fact per line) the other party's address on its own line", await addressOwnLineProblems(page));
+  run.add(casePage.step, "Case page", "(main) the one filled button is \"Go to your next step\"", onlyFilledButton(run, casePage.step, GO_TO_NEXT_STEP));
   await limitationMomentRows(page, run, casePage.step);
   deadlinePages.push(await deadlineMarksOf(page, "Case page"));
   // "I don't know yet" is looked for by its line (shown as not known), not as the words typed.
