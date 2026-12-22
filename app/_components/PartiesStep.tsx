@@ -24,6 +24,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { supabase } from "../../src/lib/supabase/client";
 import { ALSO_KNOWN_AS_LABEL, CHILD_PARENT_NAME_HINT, PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PARTY_MORE_LINKS, PERSON_OR_COMPANY, RESULTS_VERIFIED } from "../../src/lib/case-system/copy/flowCopy";
 import { parentAsk } from "../../src/lib/case-system/results/scResults";
+import { missingForLink } from "../../src/lib/case-system/parties/partyMore";
 import { SourceLink } from "./SourceLink";
 import { sourceLinkLabel } from "../../src/lib/content-library/sourceLinkLabel";
 import { PARTY_IS_MINOR_ANSWER, PARTY_IS_MINOR_OFFER } from "../../src/lib/case-system/caseFile/readingStated";
@@ -373,6 +374,10 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
         // Each group open when a detail of it is held, or its own link was pressed.
         const groupOpen = (group: OptionalGroup) => optionalOf(party, group).some((detail) => detailStatus(party, detail) === "known") || Boolean(showOptional[`${party.id}:${group}`]);
         const groups = (Object.keys(OPTIONAL_GROUPS) as OptionalGroup[]).filter((group) => optionalOf(party, group).length > 0);
+        // A link offers only what is missing: neither held nor given by the story (partyMore.ts; owner fix list 22 Dec 2026, item
+        // 10: T5 showed the story's phone and email, then "Add a phone number or email"). The representative is missing until named.
+        const fromStory = own.flatMap((offer) => Object.keys(boxesOfOffer(offer)));
+        const linkMissing = (group: OptionalGroup) => missingForLink(party, group === "representative" ? ["repName"] : optionalOf(party, group), fromStory);
         return (
           <article key={party.id} data-testid="parties-party" data-party={party.you ? "you" : party.side} data-party-id={party.id}
             // The first other party's entry is the box "Change" beside their name or "Their address" opens (pageAddress.ts
@@ -435,9 +440,9 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
             {/* The card's links, apart from each other (full review of 3 Dec 2026, I: "(if you have them)Remove this
                 defendant" ran together, two inline buttons with nothing between them). */}
             <div data-testid="parties-links" className="flex flex-wrap gap-x-6 gap-y-2">
-              {groups.map((group) => (groupOpen(group)
+              {groups.map((group) => (groupOpen(group) || !linkMissing(group).length
                 ? null
-                : <button key={group} type="button" data-testid="parties-optional-open" data-group={group} className="text-left text-sm text-[#2f7d67] underline" onClick={() => setShowOptional((current) => ({ ...current, [`${party.id}:${group}`]: true }))}>{PARTY_MORE_LINKS[group](party.you === true, party.kind === "company")}</button>))}
+                : <button key={group} type="button" data-testid="parties-optional-open" data-group={group} className="text-left text-sm text-[#2f7d67] underline" onClick={() => setShowOptional((current) => ({ ...current, [`${party.id}:${group}`]: true }))}>{group === "contact" ? PARTY_MORE_LINKS.contact(linkMissing(group)) : PARTY_MORE_LINKS.representative(party.you === true)}</button>))}
               {!party.you ? <button type="button" data-testid="parties-remove" className="text-left text-sm text-[#8a4b12] underline" onClick={() => save((current) => ({ ...current, list: current.list.filter((other) => other.id !== party.id) }))}>Remove this {sideWord(party).toLowerCase()}</button> : null}
             </div>
           </article>
