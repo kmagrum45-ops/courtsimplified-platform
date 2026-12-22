@@ -18,7 +18,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { answersShownProblems, DOC, expectedRuns, journeysOf, missingRuns, keptProblems, labelsStableProblems, carriedFromCaseProblems, OWN_TEST_DETAILS, prefilledProblems, QUICK_SECONDS, screenRows, understoodLabels, type Given, type Row, type SavedScreen } from "./rules";
+import { answersShownProblems, DOC, expectedRuns, runStoriesOf, missingRuns, keptProblems, labelsStableProblems, carriedFromCaseProblems, OWN_TEST_DETAILS, prefilledProblems, QUICK_SECONDS, screenRows, understoodLabels, type Given, type Row, type SavedScreen } from "./rules";
 
 const EXPECT_ALL = "--expect-every-story";
 const expectAll = process.argv.includes(EXPECT_ALL);
@@ -27,7 +27,8 @@ const outAt = args.indexOf("--out");
 const out = outAt >= 0 ? args[outAt + 1] : (args.length === 2 && args[1].endsWith(".md") ? args[1] : undefined);
 const folders = args.filter((a, i) => a !== "--out" && i !== outAt + 1 && !(a === out));
 if (!folders.length) { console.error("usage: reevaluate.ts <results folder> [<more folders>] [--out <table.md>]"); process.exit(2); }
-const journeys = journeysOf(fs.readFileSync(DOC, "utf8"));
+// The run's stories: the doc's and a fresh story given to this run only (rules.ts runStoriesOf).
+const journeys = runStoriesOf(fs.readFileSync(DOC, "utf8"));
 const filesIn = (folder: string, name: RegExp): string[] => fs.readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((f) => name.test(path.basename(f))).map((f) => path.join(folder, f));
 
 type Saved = { journey: string; route?: string; screens: SavedScreen[] };

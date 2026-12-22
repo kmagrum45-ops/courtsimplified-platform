@@ -20,6 +20,23 @@ export function journeysOf(markdown: string): Journey[] {
   return [...markdown.matchAll(/```json\n([\s\S]*?)\n```/g)].map((match) => JSON.parse(match[1]) as Journey);
 }
 
+/**
+ * The stories one live run plays: the doc's, and a FRESH story given to this run only (site owner, 22 Dec 2026: the fresh
+ * story F-1, "never seen by the site ... do not add it to the test set until after this run"). The acceptance workflow's
+ * `fresh_story` input reaches the run as FRESH_STORY, a story block shaped as the doc's own (id, name, city, start, story,
+ * stated, neverShown); it is never written to the doc or any file in the repository, so no check is tuned against it. Its id
+ * may not be one of the doc's. The spec and its report (reevaluate.ts, liveTable.ts) read the stories here; the offline
+ * checks read the doc alone (journeysOf). Checked by test:replay-every-story.
+ */
+export function runStoriesOf(markdown: string, fresh: string | undefined = process.env.FRESH_STORY): Journey[] {
+  const doc = journeysOf(markdown);
+  if (!fresh?.trim()) return doc;
+  const story = JSON.parse(fresh) as Journey;
+  if (!story.id || !story.story || !story.start || typeof story.stated !== "object" || !Array.isArray(story.neverShown)) throw new Error("FRESH_STORY: a story block needs id, story, start, stated and neverShown, as the doc's own");
+  if (doc.some((each) => each.id === story.id)) throw new Error(`FRESH_STORY: id "${story.id}" is already a story of the doc`);
+  return [...doc, story];
+}
+
 /** Strings no screen may show, for every story (the doc's rule (c)). The last seven are raw errors and internal names
  *  (site owner, 27 Nov 2026, item D): a timeout's own message must never reach the person. */
 export const NEVER_SHOWN_ANYWHERE = ["Not given", " -- ", "signal timed out", "AbortError", "Error:", "undefined", "[object", "null", "elementStateMap",

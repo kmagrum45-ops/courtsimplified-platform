@@ -10,6 +10,9 @@
  *      every run is saved (a folder of stand-in saved screens, built here);
  *   4. the replay workflow's report runs it with that flag and the new flow's switch;
  *   5. every run is selected by exactly one of the workflow's shards (a story no shard selects never runs).
+ *   6. a fresh story given to one run only (the acceptance workflow's fresh_story input, FRESH_STORY; site owner, 22 Dec 2026,
+ *      F-1, never committed) is played once after the doc's stories and counted in the run's reports; one with a doc story's id
+ *      or not shaped as the doc's own is refused; it reaches the run only as an environment variable.
  * Failure it exists to catch: a replay table that reads "0 FAIL" because a story was never recorded.
  */
 import { execFileSync } from "node:child_process";
@@ -17,7 +20,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import YAML from "yaml";
-import { DOC, expectedRuns, journeysOf, missingRuns, storyGroups } from "../../tests/browser/acceptance/rules";
+import { DOC, expectedRuns, journeysOf, missingRuns, runStoriesOf, storyGroups } from "../../tests/browser/acceptance/rules";
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -76,6 +79,26 @@ check("5 every run of every story is in exactly one shard", spread.every((run) =
 check("5 the spec still names its runs this way (the titles above)", /test\(`acceptance: Small Claims \$\{group\.map\(\(j\) => `story \$\{j\.id\} \(\$\{j\.name\}\)`\)\.join\(" then "\)\}/.test(spec));
 // Self-test: a story no grep matches is found.
 check("5 self-test: a run no shard selects is found", !shards.some((shard) => new RegExp(shard.grep).test("acceptance: Small Claims story 99 (made up)")));
+
+// 6. A fresh story given to one run only, never committed (site owner, 22 Dec 2026: fresh story F-1, "do not add it to the
+// test set until after this run"): the run plays it beside the doc's stories and counts it like them.
+{
+  const docText = read(DOC);
+  const fresh = JSON.stringify({ id: "F-test", name: "made up", city: "Ottawa", start: "nothing-filed", story: "Synthetic: a made-up fresh story.", stated: {}, neverShown: [] });
+  const withFresh = runStoriesOf(docText, fresh);
+  check("6 a fresh story is played once, after the doc's stories, which stay as they are", withFresh.length === journeys.length + 1 && withFresh[withFresh.length - 1].id === "F-test" && JSON.stringify(withFresh.slice(0, -1)) === JSON.stringify(journeys));
+  check("6 with no fresh story the run plays the doc's stories alone", JSON.stringify(runStoriesOf(docText, "")) === JSON.stringify(journeys) && JSON.stringify(runStoriesOf(docText, undefined)) === JSON.stringify(journeys));
+  const refused = (value: string) => { try { runStoriesOf(docText, value); return false; } catch { return true; } };
+  check("6 a fresh story with a doc story's id, or not shaped as the doc's own, is refused", refused(JSON.stringify({ ...JSON.parse(fresh), id: journeys[0].id })) && refused(JSON.stringify({ id: "F-x" })));
+  check("6 every report of the run counts the fresh story (its expected runs include it)", expectedRuns(withFresh, "v2").some((run) => run.journey === "F-test"));
+  const acceptance = read(".github/workflows/courtsimplified-acceptance.yml");
+  const parsed = YAML.parse(acceptance) as { on?: { workflow_dispatch?: { inputs?: Record<string, unknown> } }; jobs: Record<string, { env?: Record<string, string>; steps?: { run?: string }[] }> };
+  const inputs = (parsed.on ?? (parsed as unknown as Record<string, { workflow_dispatch?: { inputs?: Record<string, unknown> } }>)["true"])?.workflow_dispatch?.inputs ?? {};
+  const job = Object.values(parsed.jobs).find((each) => each.env && "FRESH_STORY" in each.env);
+  check("6 the acceptance workflow takes the fresh story as an input and hands it over only as FRESH_STORY, never in a run: line", "fresh_story" in inputs && job?.env?.FRESH_STORY === "${{ inputs.fresh_story }}" && !Object.values(parsed.jobs).some((each) => (each.steps ?? []).some((step) => (step.run ?? "").includes("inputs.fresh_story"))));
+  const readers = ["tests/browser/acceptance/small-claims-journeys.spec.ts", "tests/browser/acceptance/reevaluate.ts", "tests/browser/acceptance/liveTable.ts"].filter((file) => !/runStoriesOf\(fs\.readFileSync\(/.test(read(file)));
+  check("6 the spec and its two reports read the run's stories through runStoriesOf", readers.length === 0, readers.join(", "));
+}
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nThe replay counts every story: every check passed.");

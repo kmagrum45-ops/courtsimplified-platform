@@ -15,14 +15,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import { writeAgreement, type StoryKey } from "./agreement";
-import { answerKey, DOC, expectedRuns, journeysOf, keyFor, missingRuns, PAGE_ONE_ALL_ASKED, screenRows, storyLabel, type SavedScreen } from "./rules";
+import { answerKey, DOC, expectedRuns, runStoriesOf, keyFor, missingRuns, PAGE_ONE_ALL_ASKED, screenRows, storyLabel, type SavedScreen } from "./rules";
 import { checkedStated, READ_FACTS } from "../../../src/lib/case-system/caseFile/readingStated";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => { const at = args.indexOf(name); return at >= 0 ? args[at + 1] : ""; };
 const [runDir, outDir] = args.filter((arg, index) => !arg.startsWith("--") && !(index > 0 && args[index - 1].startsWith("--")));
 if (!runDir || !outDir) { console.error("usage: liveTable.ts <run folder> <out folder> --preview <url> --commit <sha>"); process.exit(2); }
-const journeys = journeysOf(fs.readFileSync(DOC, "utf8"));
+// The run's stories: the doc's and a fresh story given to this run only (rules.ts runStoriesOf).
+const journeys = runStoriesOf(fs.readFileSync(DOC, "utf8"));
 const files = fs.readdirSync(runDir, { recursive: true, encoding: "utf8" }).map((file) => path.join(runDir, file));
 const cell = (text: string) => text.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
 

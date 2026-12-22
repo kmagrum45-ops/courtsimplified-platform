@@ -56,6 +56,10 @@ on:
         type: choice
         options: [as-file, all-off]
         default: "as-file"
+      fresh_story:
+        description: "A story run once and never committed (a story block shaped as the doc's own, as JSON); name its id in stories to run it alone"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -87,6 +91,9 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SUPABASE_SERVICE_ROLE_KEY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       STORIES: ${{ inputs.stories }}
+      # A story given to this run only, never committed (site owner, 22 Dec 2026, fresh story F-1): a story block shaped as the
+      # doc's own, read by tests/browser/acceptance/rules.ts runStoriesOf. It reaches the run only through this variable.
+      FRESH_STORY: ${{ inputs.fresh_story }}
       # Full runs (all stories, desktop and phone, and the other live specs) use target=build, the site built here, never a
       # Vercel preview (site owner, 11 Dec 2026: the Vercel plan's included usage was used up until Jan 4). The preview is
       # checked before merge by a short run only: stories T1,T2,B1,1 desktop, and live_spec=other-courts with stories=family.

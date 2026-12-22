@@ -42,7 +42,7 @@ import { chooseOffers } from "../harness/offers";
 import { factsAskedTwice, factsOfAsk, recordAsks } from "../harness/askOnce";
 import { CHANGE_ADDRESS, JOURNEY_ROWS, PAGE_TWO } from "./journeyRows";
 import { cannotRun, doesNotApplyTo, isRow, rowsNeverRun, unplannedRows, type StoryOf } from "./rowLedger";
-import { deadlineProblems, type DeadlineMarks, answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, keyFor, kindShownAs, NOT_SURE, offeredValue, carriedFromCaseProblems, OWN_TEST_DETAILS, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
+import { deadlineProblems, type DeadlineMarks, answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, runStoriesOf, keptProblems, keyFor, kindShownAs, NOT_SURE, offeredValue, carriedFromCaseProblems, OWN_TEST_DETAILS, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
 import { feeLinesProblems } from "./agreement";
 import { PHONE } from "./phone";
 import { READING_LAST_WAIT_MS } from "../../../app/_components/usualWait";
@@ -1985,7 +1985,8 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
 
 /** The stated facts a page may not ask again once the story has given them (the Parties offer of the other party is how the name is taken, so it is not one). */
 const STORY_STATED_FACTS = ["amount", "whenHappened", "servedDate", "wants", "evidence"];
-const ALL = journeysOf(fs.readFileSync(path.join(process.cwd(), DOC), "utf8"));
+// The doc's stories and a fresh story given to this run only (rules.ts runStoriesOf; site owner, 22 Dec 2026, F-1).
+const ALL = runStoriesOf(fs.readFileSync(path.join(process.cwd(), DOC), "utf8"));
 const ONLY = (process.env.STORIES ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const chosen = ALL.filter((j) => !ONLY.length || ONLY.includes(j.id));
 // The runs and their accounts: one copy, in rules.ts (the report fails any run that saved no screens).
