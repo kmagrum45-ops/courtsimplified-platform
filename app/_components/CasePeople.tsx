@@ -27,6 +27,8 @@ const BOXES: Record<PersonRole, PersonDetail[]> = {
   witness: ["fullName", "street", "city", "province", "postalCode", "phone", "email"],
   expert: ["fullName", "organisation", "title", "street", "city", "province", "postalCode", "phone", "email"],
   contact: ["fullName", "title", "phone", "email"],
+  // A business or person also involved (fix list 22 Dec, item 6b): its name, organisation and how to reach it.
+  involved: ["fullName", "organisation", "street", "city", "province", "postalCode", "phone", "email"],
 };
 
 const newId = () => `w-${Math.random().toString(36).slice(2, 10)}`;

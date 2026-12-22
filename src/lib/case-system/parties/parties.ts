@@ -56,7 +56,10 @@ export type Party = {
  * Holloway, President of Brightline Renovations Inc.). Held apart from `list`, so a witness is never put in a plaintiff's or
  * defendant's boxes. The person adds each one; a name in the story is never a decision to call that person.
  */
-export const PERSON_ROLES = ["witness", "expert", "contact"] as const;
+// "involved": a person or business that was part of what happened, such as a tow company or a car rental, without seeing or
+// hearing what the case is about (site owner's fix list of 22 Dec 2026, item 6b: "businesses that provided a service are
+// \"others involved\", not witnesses"; T5 listed TEST Capital Towing as a witness).
+export const PERSON_ROLES = ["witness", "expert", "contact", "involved"] as const;
 export type PersonRole = (typeof PERSON_ROLES)[number];
 export const PERSON_DETAILS = ["fullName", "organisation", "title", "street", "city", "province", "postalCode", "phone", "email"] as const;
 export type PersonDetail = (typeof PERSON_DETAILS)[number];

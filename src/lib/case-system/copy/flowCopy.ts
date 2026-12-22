@@ -246,13 +246,15 @@ export const CASE_PEOPLE = {
   heading: "Witnesses and other people",
   // The people the story names are confirmed on page 2 with everything else (T4 round of 20 Dec 2026, item 3; our own words).
   intro: "People who are not parties but can help with your case. The people your story names are on “Your case, together” to confirm. Add anyone else here.",
-  role: { witness: "Witness", expert: "Expert", contact: "Contact person at a company" },
+  // "involved" (fix list of 22 Dec 2026, item 6b; our own words around the owner's "others involved", listed for the owner).
+  role: { witness: "Witness", expert: "Expert", contact: "Contact person at a company", involved: "Also involved" },
   roleHint: {
     witness: "Someone who saw or heard what happened.",
     expert: "Someone who inspected, estimated or reported on something, such as a contractor who wrote an estimate.",
     contact: "The person you dealt with at a company you are suing or being sued by.",
+    involved: "A person or business that was part of what happened, such as a tow company or a car rental, but did not see or hear it.",
   },
-  add: { witness: "Add a witness", expert: "Add an expert", contact: "Add a contact person" },
+  add: { witness: "Add a witness", expert: "Add an expert", contact: "Add a contact person", involved: "Add someone else involved" },
   labels: {
     fullName: "Name", organisation: "Company or organisation", title: "Their job or title",
     street: PARTY_DETAIL_LABELS.street, city: PARTY_DETAIL_LABELS.city, province: PARTY_DETAIL_LABELS.province, postalCode: PARTY_DETAIL_LABELS.postalCode,
