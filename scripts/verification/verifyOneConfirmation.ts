@@ -11,7 +11,9 @@
  *   4. The person's own name line shows the story's name, waiting, never "Your name: Not known yet".
  *   5. The one Yes (withAllConfirmed) makes all of it the person's, and nothing is left to confirm after; the choice
  *      between the story and the start (withStartChoice) settles the city either way.
- *   6. Page 1 offers no story value one line at a time, and page 2 draws no per-line suggestion (the places they were).
+ *   6. Page 1 offers no story value with Yes / No / I'm not sure: it shows each one as a plain line, "(from your story, not
+ *      yet confirmed)" with Change, in its party's entry, and each person the story names in the people list (site owner,
+ *      21 Dec 2026, replacing the 20 Dec rule that hid them); page 2 draws no per-line suggestion (the places they were).
  *
  * The failure it exists to catch: a story value asked or offered on page 1 again, a group a line falls into by accident, the
  * start's city silently winning over the story's, or a Yes that leaves part of the story unconfirmed.
@@ -132,7 +134,13 @@ check("5. choosing the start's city keeps it (Ottawa), and the story's is never 
 const source = (path: string) => readFileSync(path, "utf8");
 check("6. page 1's Parties step confirms on page 2 (CaseQuestions passes confirmOnPageTwo)", /<PartiesStep\b[^>]*\bconfirmOnPageTwo\b/.test(source("app/builder/_flow/CaseQuestions.tsx")));
 const step = source("app/_components/PartiesStep.tsx");
-check("6. with confirmOnPageTwo, no story offer is drawn in a party's entry", step.includes("{confirmOnPageTwo ? null : own.map((offer) => ("));
+// The branch page 1 draws for a party's story values: from "{confirmOnPageTwo ?" to the review panel's ": own.map(".
+const pageOneBranch = (() => { const start = step.indexOf("{confirmOnPageTwo ? "); const end = start < 0 ? -1 : step.indexOf(") : own.map((offer) => (", start); return start < 0 || end < 0 ? "" : step.slice(start, end); })();
+check("6. with confirmOnPageTwo, each story value is drawn in its party's entry as a line with the owner's words and Change", Boolean(pageOneBranch) && pageOneBranch.includes("parties-detail-story") && pageOneBranch.includes("storyNoteWithoutQuote({ quote: \"\" })") && pageOneBranch.includes("parties-story-change"));
+check("6. with confirmOnPageTwo, no story value is offered with Yes / No / I'm not sure", Boolean(pageOneBranch) && !/UseSuggestion|parties-offer-(yes|no|unsure)/.test(pageOneBranch));
+check("6. without confirmOnPageTwo (the review panel), the story values keep their three choices", step.includes(") : own.map((offer) => (\n              <UseSuggestion "));
+check("6. page 1's people list shows the people the story names (page 2's own list), only with confirmOnPageTwo", /<CasePeople\b[^>]*fromStory=\{confirmOnPageTwo \? storyPeople : \[\]\}/.test(step) && /const storyPeople = [^;\n]*partiesToConfirmOf\([^;\n]*\)\.people\b/.test(step));
+check("6. the people list draws them as lines with the owner's words and no buttons", (() => { const people = source("app/_components/CasePeople.tsx"); const start = people.indexOf("{fromStory.map("); const end = people.indexOf("</article>", start); const block = start < 0 || end < 0 ? "" : people.slice(start, end); return block.includes("storyNoteWithoutQuote({ quote: \"\" })") && !block.includes("<button"); })());
 check("6. with confirmOnPageTwo, \"Your story also names\" is not drawn", step.includes("{unheldOffers.length && !confirmOnPageTwo ? ("));
 const together = source("app/builder/_flow/CaseTogether.tsx");
 check("6. page 2 draws no per-line suggestion (no UseSuggestion, no OtherPartySuggestion of its own)", !/<UseSuggestion\b|<OtherPartySuggestion\b/.test(together));

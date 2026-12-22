@@ -54,7 +54,7 @@ import { caseDeadlines, caseStageLine } from "@/src/lib/case-system/caseFile/ste
 import UpcomingDeadlines from "@/app/_components/UpcomingDeadlines";
 import { keyDatesOf } from "@/src/lib/case-system/caseRecord";
 import { FillFromCaseContext } from "@/app/_components/FillFromCase";
-import type { CaseCheckFix } from "@/src/lib/case-system/caseReview/caseCheck";
+import { itemsNotInPreparation, type CaseCheckFix } from "@/src/lib/case-system/caseReview/caseCheck";
 import { caseCheckHref } from "@/app/_components/useCaseCheck";
 import PreparationBar from "@/app/_components/PreparationBar";
 import CaseStrategySection from "@/app/_components/CaseStrategySection";
@@ -352,7 +352,7 @@ export default function CaseOverviewPage() {
         {/* What the case still needs, by name, each with where to fix it, and what was checked: the one check (caseReview/
             caseCheck.ts caseCheckOf; BIG TEST 1 item 3 and Part 2 item 5, site owner 21 Dec 2026). Drawn only once it ran: never a
             "nothing needs sorting out" line that was not computed. */}
-        {check ? <CaseCheckList check={check} items={check.items.filter((item) => !check.preparation.todo.includes(item))} fixHref={checkFix} coveredTestId="case-to-sort-out-covered" noneTestId="case-to-sort-out-none" showNone={!check.preparation.todo.length} /> : null}
+        {check ? <CaseCheckList check={check} items={itemsNotInPreparation(check)} fixHref={checkFix} coveredTestId="case-to-sort-out-covered" noneTestId="case-to-sort-out-none" showNone={!check.preparation.todo.length} /> : null}
         {/* The key dates the Timeline card below counts, named in what the check read (E8). */}
         <CaseReviewPanel caseId={caseId} formNumbers={checkForms} fixHref={checkFix} checkShown />
       </section>
