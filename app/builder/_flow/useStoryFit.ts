@@ -2,10 +2,10 @@
 
 /**
  * THE STORY FIT ON THE PAGE (site owner, 14 Dec 2026, round 3.5). Page 2 asks /api/case/story-fit once per case, story and
- * kind (useStoryFitRead, mounted once, in ResultsBlocks), and writes what it returns into the case file through the one
+ * kind (useStoryFitRead, mounted once, in page 2's WhatWeHave), and writes what it returns into the case file through the one
  * writer (writeAnswer, flow.storyFit: not a fact value, fieldFacts.ts), with the kind and the story it was read for, and
  * saves it with the case at once (recovery.flush), so the case page and a later visit read the same fit. Every
- * page 2 block, the case page and the kind's name then read it from the case file (results/storyFit.ts storyFitOf) and
+ * Overview block, the case page and the kind's name then read it from the case file (results/storyFit.ts storyFitOf) and
  * nowhere else.
  *
  * While it reads, and whenever there is no fit (a guest, the switch off, the call failed or timed out), every item shows,

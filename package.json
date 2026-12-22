@@ -495,6 +495,7 @@
     "test:never-ask-what-reading-holds": "tsx scripts/verification/verifyNeverAskWhatReadingHolds.ts",
     "test:add-only-missing": "node --import tsx scripts/verification/verifyAddOnlyMissing.ts",
     "test:library-headings": "tsx scripts/verification/verifyLibraryHeadings.ts",
+    "test:page-two-facts-only": "node --import tsx scripts/verification/verifyPageTwoFactsOnly.ts",
     "test:one-loader": "node --import tsx scripts/verification/verifyOneLoader.ts",
     "test:one-province": "node --import tsx scripts/verification/verifyOneProvince.ts",
     "test:not-filed-before-filing": "node --import tsx scripts/verification/verifyNotFiledBeforeFiling.ts",

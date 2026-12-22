@@ -30,6 +30,16 @@ async function noBanner(page: Page, where: string) {
   expect(await page.locator("body").innerText(), `${where}: one tab never reads "Another tab changed this intake"`).not.toMatch(BANNER);
 }
 
+/**
+ * Page 2 is the facts and one button (fix list of 22 Dec 2026, items 2 and 3): "Yes, this is right" while anything waits,
+ * then, folded, "Go to your next step", which opens the case page. Pressed at once after Yes, as a person in a hurry does.
+ */
+async function goToNextStep(page: Page) {
+  const yes = page.getByTestId("story-confirm-yes").first();
+  if (await yes.isVisible().catch(() => false)) await yes.click();
+  await page.getByTestId("together-next-step").click({ timeout: 120_000 });
+}
+
 async function answerAllUnsure(page: Page) {
   for (let round = 0; round < 30; round += 1) {
     const open = page.locator("[data-testid=flow-question]:not(:has([data-testid^=answer-saved-])):not(:has([data-testid^=answer-unsure-]))").first();
@@ -79,10 +89,18 @@ test("one tab: Back, Forward and reload between the two pages never show 'Anothe
     await expect(page.getByTestId("together-heading")).toBeVisible({ timeout: 120_000 });
     await noBanner(page, "page 2 after a reload");
 
+    // An edit on page 2, then "Yes, this is right" and "Go to your next step" at once (the saves and the next page racing):
+    // the edit is kept. Before the Yes, as page 2 folds its list once confirmed (fix list of 22 Dec 2026, item 3).
+    const wants = page.locator("[data-testid=flow-review-line][data-fact~=wants] [data-testid=change-answer-open]").first();
+    await expect(wants, "page 2 lists what the person wants, with Change (the story says it)").toBeVisible({ timeout: 30_000 });
+    await wants.click();
+    await page.locator("[data-testid=flow-review-line][data-fact~=wants] [data-testid=change-answer-text]").fill("My $4,500 back, and my court costs");
+    await page.locator("[data-testid=flow-review-line][data-fact~=wants] [data-testid=change-answer-save]").click();
     // The canary's own moves: on to the case page and My cases, then Back to the pages (one tab throughout).
-    await page.getByTestId("open-case-home").click();
+    await goToNextStep(page);
     await page.waitForURL(/\/cases\//, { timeout: 120_000 });
     await noBanner(page, "the case page");
+    await expect(page.locator("[data-testid=case-file-line][data-fact~=wants]").first(), "the edit made just before leaving is kept").toContainText(/court costs/, { timeout: 60_000 });
     // My cases by the header's link, the click a person makes (as address-opens-chosen-case does). A typed address here (a full
     // load), then Back twice, reached page 2's address and then showed the case page on CI's own server, twice; on Vercel it
     // reached page 2 four times out of four (3 Dec 2026; cause NOT PROVEN, noted in docs/status/lane-a.md).
@@ -106,21 +124,6 @@ test("one tab: Back, Forward and reload between the two pages never show 'Anothe
     await page.getByTestId("show-my-case-confirm").click();
     await expect(page.getByTestId("together-heading"), "\"Show me my case\" works after the case page and My cases").toBeVisible({ timeout: 120_000 });
     await noBanner(page, "page 2 at the end");
-
-    // An edit on page 2, then a link pressed at once (the save and the next page racing), then Back: still one tab.
-    const wants = page.locator("[data-testid=flow-review-line][data-fact~=wants] [data-testid=change-answer-open]").first();
-    await expect(wants, "page 2 lists what the person wants, with Change (the story says it)").toBeVisible({ timeout: 30_000 });
-    {
-      await wants.click();
-      await page.locator("[data-testid=flow-review-line][data-fact~=wants] [data-testid=change-answer-text]").fill("My $4,500 back, and my court costs");
-      await page.locator("[data-testid=flow-review-line][data-fact~=wants] [data-testid=change-answer-save]").click();
-      await page.getByTestId("open-case-home").click();
-      await page.waitForURL(/\/cases\//, { timeout: 120_000 });
-      await page.goBack();
-      await expect(page.getByTestId("together-heading")).toBeVisible({ timeout: 120_000 });
-      await noBanner(page, "page 2 after an edit, a link at once, and Back");
-      expect(await page.locator("[data-testid=flow-review-line][data-fact~=wants]").innerText(), "the edit made just before leaving is kept").toMatch(/court costs/);
-    }
 
     // My cases' own link to this case (the builder with the case id): it opens page 1 of the same case, with no banner, and
     // the button still works.

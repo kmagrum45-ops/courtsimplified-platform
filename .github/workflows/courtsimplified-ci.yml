@@ -810,6 +810,9 @@ jobs:
       - name: Every list of the case's events is oldest first (fix list 22 Dec, item 12)
         run: npm run test:oldest-first
 
+      - name: Page 2 is the facts and one button; the rest lives on the Overview (fix list 22 Dec, items 2 and 3)
+        run: npm run test:page-two-facts-only
+
       - name: The tab keeps only what it has not saved, one copy per case (Phase 1 (b))
         run: npm run test:tab-copy
 

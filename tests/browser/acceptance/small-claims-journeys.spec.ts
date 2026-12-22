@@ -1292,37 +1292,14 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   run.add(`T${id}-next`, "Next step", "reached", reached ? [] : ["the next-step overview never showed"]);
   run.add(`T${id}-next`, "Next step", "(m) quick", !clicked ? ["\"Show my next step\" was not shown"] : !reached ? ["never reached"] : run.seen.nextSeconds > QUICK_SECONDS ? [`${run.seen.nextSeconds} seconds (over ${QUICK_SECONDS})`] : []);
   if (!reached) return;
-  // A date the case holds (the day the claim was served) is counted when the person presses "Count my deadline", which
-  // confirms it as the day of service (by mail it would count from a later day, r. 8.07). The person presses it; so does
-  // the run, before page 2 is read against the answer key (2 Dec 2026: story 5's last day was never shown otherwise).
-  if (v2) {
-    // A case going whose person was not sure where it is: page 2 reads the story to place it, and says so; the person waits
-    // for the step, and so does the run (cause A, 3 Dec 2026).
-    await run.waited(page.getByTestId("stage-reading-story").waitFor({ state: "hidden", timeout: 90_000 }), "page 2 was still reading the story after 90 seconds");
-    const count = page.getByRole("button", { name: "Count my deadline" }).first();
-    if (await count.isVisible().catch(() => false)) {
-      await press(run, count);
-      await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
-      await page.waitForTimeout(1_500);
-    }
-  }
-  // The story fit (site owner, 14 Dec 2026, round 3.5): page 2 asks once which library items fit the story; the person sees
-  // the full list until it answers, and so the run reads page 2 once it has settled (data-story-fit: reading, fitted, full).
-  const storyFit = async () => (await page.getByTestId("together-forms").first().getAttribute("data-story-fit").catch(() => null)) ?? "";
+  // The story fit (site owner, 14 Dec 2026, round 3.5): page 2 asks once which library items fit the story and stores the
+  // answer; the lists it fits are on the case page, under the next-step card, since the fix list of 22 Dec 2026 (items 2 and
+  // 3). Page 2 says "reading" until the call answers, then "settled" (together-have data-story-fit).
+  const storyFit = async () => (await page.getByTestId("together-have").first().getAttribute("data-story-fit").catch(() => null)) ?? "";
   if (v2) await run.waited(expect.poll(storyFit, { timeout: 60_000, intervals: [1_000] }).not.toBe("reading"), "page 2's story fit was still reading after 60 seconds");
   const together = await run.screen(v2 ? PAGE_TWO : "Next step", v2 ? await page.getByTestId("flow-review-line").allInnerTexts().catch(() => []) : []);
-  if (v2 && (await page.getByTestId("together-forms").count()) > 0) {
-    const fitState = await storyFit();
-    run.add(together.step, PAGE_TWO, "(3.5) the story fit settles", fitState === "reading" ? ["the story fit was still reading after 60 seconds"] : []);
-    // B1, the owner's live check: the call answers for a signed-in case with a kind (the evidence list is the fitted one).
-    if (id === "B1") run.add(together.step, PAGE_TWO, "(3.5) the story fit is made", fitState === "fitted" ? [] : [`the page shows "${fitState || "no state"}", not a fitted list`]);
-    // (B3, owner's round of 18 Dec 2026) Nothing in T2's story is about an estimate, so the fit drops that point. (B1, T1's
-    // "sold as is", is read on the Case page: "What the other side may raise" is only in its strategy section, #932.)
-    // The page's whole text, folded parts included: on a phone "The law for this kind of claim" is folded, so the screen's
-    // visible text has no point under it (T1 reruns 50391130007 desktop PASS, 50391134302 phone: the fold's text was absent).
-    // B3 is the stricter for it: the estimate point must not be on the page at all, folded or not.
-    const pageTwoText = await page.evaluate(() => document.body.textContent ?? "").catch(() => "");
-    if (id === "T2") run.add(together.step, PAGE_TWO, "(B3) a point the story says nothing about (an estimate) is not shown", /more money is owed than the estimate/.test(pageTwoText) ? [`"The contractor says more money is owed than the estimate" is on page 2 (story fit: ${fitState || "no state"})`] : []);
+  if (v2 && (await page.getByTestId("together-have").count()) > 0) {
+    run.add(together.step, PAGE_TWO, "(3.5) the story fit settles", (await storyFit()) === "reading" ? ["the story fit was still reading after 60 seconds"] : []);
     // (E9, round of 18 Dec 2026: "'Amount paid' → 'Amount paid for the car' (the kind's own word for the item)") T1's kind is
     // the used car bought privately: the amount paid's line names the car.
     if (id === "T1") {
@@ -1331,28 +1308,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
       const paid = together.text.split("\n").map((line) => line.replace(/\s+/g, " ").trim()).find((line) => /^(?:Amount paid|Paid by|Paid to)\b/i.test(line));
       run.add(together.step, PAGE_TWO, "(E9) the amount paid names the item: \"Amount paid for the car\"", !paid ? [cannotRun("page 2 shows no amount paid line")] : paid.toLowerCase().startsWith("amount paid for the car") || /^Paid (?:by|to)\b/i.test(paid) ? [] : [`the line reads "${paid.slice(0, 80)}"`]);
     }
-    // The forced failure (the stop-and-review play: its story-fit call fails, above): the full list, never an empty one.
-    // Only a case with a kind has a library list (its core elements show); with no kind there is nothing to fit, nothing is
-    // asked and no evidence list shows, which is right (live run 49350887038: story 8 by stop-and-review, "Kind of claim: Not
-    // known yet"). So with a kind the call must have been made, failed, and left every evidence item showing.
-    if (route === "stop-and-review") {
-      const hasKind = (await page.getByTestId("results-element").count()) > 0;
-      const shownCategories = await page.getByTestId("evidence-category").count();
-      run.add(together.step, PAGE_TWO, "(3.5) a failed story fit shows the full list", fitState !== "full"
-        ? [`state "${fitState || "none"}", not the full list`]
-        : hasKind && fitAsked === 0 ? ["the case has a kind but the story fit was never asked"]
-        : hasKind && shownCategories === 0 ? ["the case has a kind but no evidence items show"]
-        : []);
-    }
-  } else if (v2) {
-    // No evidence list on page 2: each row that reads it still runs, as a FAIL saying so (owner, 18 Dec 2026). A row the plan
-    // lists as not applying to this story adds nothing (Run.cannot).
-    const why = "page 2 showed no evidence list (together-forms), so the story fit cannot be read";
-    run.cannot(together.step, PAGE_TWO, "(3.5) the story fit settles", why);
-    run.cannot(together.step, PAGE_TWO, "(3.5) the story fit is made", why);
-    run.cannot(together.step, PAGE_TWO, "(3.5) a failed story fit shows the full list", why);
-    run.cannot(together.step, PAGE_TWO, "(B3) a point the story says nothing about (an estimate) is not shown", why);
-  }
+  } else if (v2) run.cannot(together.step, PAGE_TWO, "(3.5) the story fit settles", "page 2 showed no facts list (together-have), so the story fit cannot be read");
   if (v2) {
     // (i) on page 2, where the old review's lines now are: every answer given, on the line of its fact (Chrome on #580 (A), (B)).
     run.add(together.step, PAGE_TWO, "(i) kept", keptProblems(run.given.filter((g) => g.where === "typed" || g.where === "chat-yes"), together.text));
@@ -1373,49 +1329,10 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     await pageTwoYes(page, run, together.step, route);
     const termsTwo = await termExplainedProblems(page);
     run.add(together.step, PAGE_TWO, `(F7) a legal term opens the glossary's own words beside it (${termsTwo.count} on the page)`, termsTwo.problems);
-    // (F2, owner 17 and 18 Dec 2026) "What you will need to show", grouped exactly as the one owner groups it for the page's
-    // kind and side (claimGrounds.ts): the grounds under their line, each part right after its ground, then "You need these
-    // whichever ground you use.", then "Other points that may come up"; the person being sued sees no line.
-    const grounds = await groundsShown(page);
-    if (!grounds) run.cannot(together.step, PAGE_TWO, "(F2) the separate grounds, as the one owner groups them", "page 2 has no \"What you will need to show\" section to read");
-    else run.add(together.step, PAGE_TWO, `(F2) the separate grounds, as the one owner groups them (kind ${grounds.kind || "none"}, ${grounds.grouped ? "grouped" : "one list"})`, grounds.problems);
   }
-  const pageTwoFacts = v2 ? await practicalFacts(page) : { forms: [], fees: [] };
-  // (fee) Page 2's fee lines, for the same-fee-on-every-page row after the Forms page (site owner, 15 Dec 2026).
-  const pageTwoFees = await feeLinesOn(page);
   // (D) Page 2's deadlines, for the one-deadline check after the case pages.
   const deadlinePages: DeadlineMarks[] = [await deadlineMarksOf(page, v2 ? PAGE_TWO : "Next step")];
   const overviewUrl = page.url();
-  let pressedKey: string | null = null;
-  // (h) in the new flow (Chrome on #580 (K)): the checklist with "I have this" / "I don't have this" must be there, so
-  // rules (h) and (l) can be applied. It was skipped in the new flow, so a step with no checklist passed.
-  if (v2) {
-    const have = page.getByRole("button", { name: "I have this", exact: true });
-    const kindChosen = run.given.some((given) => given.what === "Kind of claim");
-    run.add(`T${id}-7a`, "Next step", "(h) checklist, or the line asking for the kind", checklistOrKindLine({ kindChosen, checklistShown: await have.first().isVisible().catch(() => false), text: await page.locator("body").innerText().catch(() => "") }));
-    // (A4) T2, being sued over a patio, had one checklist item and nowhere to link her contract (round of 15 Dec 2026): the
-    // kind's points she may raise are on the checklist, under their heading, each with the three buttons.
-    if (id === "T2") {
-      const points = page.getByTestId("results-checklist").getByTestId("results-raise");
-      const count = await points.count();
-      const names = (await points.locator("span.font-semibold").allInnerTexts().catch(() => [])).map((name) => name.trim());
-      const problems: string[] = [];
-      if (!(await page.getByTestId("results-raise-heading").isVisible().catch(() => false))) problems.push("no \"What you may be able to raise\" heading on the checklist");
-      if (!count) problems.push("no point to raise on the checklist");
-      for (let index = 0; index < count; index++) {
-        const buttons = await points.nth(index).getByRole("button").allInnerTexts().catch((): string[] => []);
-        for (const words of ["I have this", "I don't have this", "I'm not sure"]) if (!buttons.includes(words)) problems.push(`"${names[index] ?? index}" has no "${words}" button`);
-      }
-      run.add(together.step, `${PAGE_TWO}: points to raise: ${names.join(" | ") || "none"}`, "(A4) the person being sued's points to raise are on the checklist, each with I have this / I don't have this / I'm not sure", problems);
-    }
-    // Pressed here, checked after the reload below (Chrome on #580 (K): saved and kept after a reload).
-    const first = page.getByTestId("results-element").filter({ has: page.getByTestId("results-element-have") }).first();
-    if (await first.isVisible().catch(() => false)) {
-      pressedKey = await first.getAttribute("data-key");
-      await first.getByTestId("results-element-have").click();
-      await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
-    }
-  }
   // 6. Form 7A: (d) the count, (l) what the story covers, (h) the two buttons on every item.
   const section = page.getByTestId("statement-of-claim-surface").first();
   if (!v2 && (await section.isVisible({ timeout: 60_000 }).catch(() => false))) {
@@ -1456,9 +1373,101 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   }
   await page.goto(`/cases/${caseId}`);
   await run.waited(page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }), "the case page never showed");
+  // The next-step card, the step's results and the evidence list are the case page's since the fix list of 22 Dec 2026 (items
+  // 2 and 3): the step is read, the deadline counted, and the story fit's lists settle here, before the screen is read.
+  if (v2) {
+    // A case going whose person was not sure where it is: the step card reads the story to place it, and says so; the person
+    // waits for the step, and so does the run (cause A, 3 Dec 2026).
+    await run.waited(page.getByTestId("stage-reading-story").waitFor({ state: "hidden", timeout: 90_000 }), "the case page was still reading the story after 90 seconds");
+    // A date the case holds (the day the claim was served) is counted when the person presses "Count my deadline", which
+    // confirms it as the day of service (by mail it would count from a later day, r. 8.07). The person presses it; so does
+    // the run, before the case page is read (2 Dec 2026: story 5's last day was never shown otherwise).
+    const count = page.getByRole("button", { name: "Count my deadline" }).first();
+    if (await count.isVisible().catch(() => false)) {
+      await press(run, count);
+      await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+      await page.waitForTimeout(1_500);
+    }
+  }
+  // The evidence list says "fitted" when the story fit page 2 stored is read, "full" when there is none (evidence-guidance); it
+  // is drawn with the step card, so the run waits for the card. A case with no kind has no evidence list, which is right.
+  const fitOnCase = async () => (await page.getByTestId("evidence-guidance").first().getAttribute("data-story-fit").catch(() => null)) ?? "";
+  if (v2) await run.waited(page.getByTestId("stage-answer-panel").first().waitFor({ state: "visible", timeout: 90_000 }), "the case page never showed its next-step card");
+  // The step's forms and fees as the case page's step card shows them, for the Forms tab rows (F) and the fee row below.
+  const caseFacts = v2 ? await practicalFacts(page) : { forms: [], fees: [] };
   const casePage = await run.screen("Case page");
   const casePageFees = await feeLinesOn(page);
   const casePageOwnFees = await ownStepFeesOn(page);
+  // The fitted lists, on the case page under the step card (fix list of 22 Dec 2026, items 2 and 3; rows of round 3.5 and
+  // the owner's rounds of 15, 17 and 18 Dec 2026).
+  if (v2 && (await page.getByTestId("evidence-guidance").count()) > 0) {
+    const fitState = await fitOnCase();
+    // B1, the owner's live check: the call answers for a signed-in case with a kind (the evidence list is the fitted one).
+    if (id === "B1") run.add(casePage.step, "Case page", "(3.5) the story fit is made", fitState === "fitted" ? [] : [`the page shows "${fitState || "no state"}", not a fitted list`]);
+    // (B3, owner's round of 18 Dec 2026) Nothing in T2's story is about an estimate, so the fit drops that point. (B1, T1's
+    // "sold as is", is read on the Case page: "What the other side may raise" is only in its strategy section, #932.)
+    // The page's whole text, folded parts included: on a phone "The law for this kind of claim" is folded, so the screen's
+    // visible text has no point under it (T1 reruns 50391130007 desktop PASS, 50391134302 phone: the fold's text was absent).
+    // B3 is the stricter for it: the estimate point must not be on the page at all, folded or not.
+    const caseText = await page.evaluate(() => document.body.textContent ?? "").catch(() => "");
+    if (id === "T2") run.add(casePage.step, "Case page", "(B3) a point the story says nothing about (an estimate) is not shown", /more money is owed than the estimate/.test(caseText) ? [`"The contractor says more money is owed than the estimate" is on the case page (story fit: ${fitState || "no state"})`] : []);
+    // The forced failure (the stop-and-review play: its story-fit call fails, above): the full list, never an empty one.
+    // Only a case with a kind has a library list (its core elements show); with no kind there is nothing to fit, nothing is
+    // asked and no evidence list shows, which is right (live run 49350887038: story 8 by stop-and-review, "Kind of claim: Not
+    // known yet"). So with a kind the call must have been made, failed, and left every evidence item showing.
+    if (route === "stop-and-review") {
+      const hasKind = (await page.getByTestId("results-element").count()) > 0;
+      const shownCategories = await page.getByTestId("evidence-category").count();
+      run.add(casePage.step, "Case page", "(3.5) a failed story fit shows the full list", fitState !== "full"
+        ? [`state "${fitState || "none"}", not the full list`]
+        : hasKind && fitAsked === 0 ? ["the case has a kind but the story fit was never asked"]
+        : hasKind && shownCategories === 0 ? ["the case has a kind but no evidence items show"]
+        : []);
+    }
+  } else if (v2) {
+    const why = "the case page showed no evidence list (evidence-guidance), so the story fit cannot be read";
+    run.cannot(casePage.step, "Case page", "(3.5) the story fit is made", why);
+    run.cannot(casePage.step, "Case page", "(3.5) a failed story fit shows the full list", why);
+    run.cannot(casePage.step, "Case page", "(B3) a point the story says nothing about (an estimate) is not shown", why);
+  }
+  if (v2) {
+    // (F2, owner 17 and 18 Dec 2026) "What you will need to show", grouped exactly as the one owner groups it for the page's
+    // kind and side (claimGrounds.ts): the grounds under their line, each part right after its ground, then "You need these
+    // whichever ground you use.", then "Other points that may come up"; the person being sued sees no line.
+    const grounds = await groundsShown(page);
+    if (!grounds) run.cannot(casePage.step, "Case page", "(F2) the separate grounds, as the one owner groups them", "the case page has no \"What you will need to show\" section to read");
+    else run.add(casePage.step, "Case page", `(F2) the separate grounds, as the one owner groups them (kind ${grounds.kind || "none"}, ${grounds.grouped ? "grouped" : "one list"})`, grounds.problems);
+  }
+  let pressedKey: string | null = null;
+  // (h) in the new flow (Chrome on #580 (K)): the checklist with "I have this" / "I don't have this" must be there, so
+  // rules (h) and (l) can be applied. It was skipped in the new flow, so a step with no checklist passed.
+  if (v2) {
+    const have = page.getByRole("button", { name: "I have this", exact: true });
+    const kindChosen = run.given.some((given) => given.what === "Kind of claim");
+    run.add(casePage.step, "Case page", "(h) checklist, or the line asking for the kind", checklistOrKindLine({ kindChosen, checklistShown: await have.first().isVisible().catch(() => false), text: await page.locator("body").innerText().catch(() => "") }));
+    // (A4) T2, being sued over a patio, had one checklist item and nowhere to link her contract (round of 15 Dec 2026): the
+    // kind's points she may raise are on the checklist, under their heading, each with the three buttons.
+    if (id === "T2") {
+      const points = page.getByTestId("results-checklist").getByTestId("results-raise");
+      const count = await points.count();
+      const names = (await points.locator("span.font-semibold").allInnerTexts().catch(() => [])).map((name) => name.trim());
+      const problems: string[] = [];
+      if (!(await page.getByTestId("results-raise-heading").isVisible().catch(() => false))) problems.push("no \"What you may be able to raise\" heading on the checklist");
+      if (!count) problems.push("no point to raise on the checklist");
+      for (let index = 0; index < count; index++) {
+        const buttons = await points.nth(index).getByRole("button").allInnerTexts().catch((): string[] => []);
+        for (const words of ["I have this", "I don't have this", "I'm not sure"]) if (!buttons.includes(words)) problems.push(`"${names[index] ?? index}" has no "${words}" button`);
+      }
+      run.add(casePage.step, `Case page: points to raise: ${names.join(" | ") || "none"}`, "(A4) the person being sued's points to raise are on the checklist, each with I have this / I don't have this / I'm not sure", problems);
+    }
+    // Pressed here, checked after the reload below (Chrome on #580 (K): saved and kept after a reload).
+    const first = page.getByTestId("results-element").filter({ has: page.getByTestId("results-element-have") }).first();
+    if (await first.isVisible().catch(() => false)) {
+      pressedKey = await first.getAttribute("data-key");
+      await first.getByTestId("results-element-have").click();
+      await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+    }
+  }
   run.add(casePage.step, "Case page", "(one fact per line) the other party's address on its own line", await addressOwnLineProblems(page));
   run.add(casePage.step, "Case page", "(main) the one filled button is \"Go to your next step\"", onlyFilledButton(run, casePage.step, GO_TO_NEXT_STEP));
   await limitationMomentRows(page, run, casePage.step);
@@ -1534,9 +1543,10 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   await page.waitForTimeout(1_500);
   const formsPage = await run.screen("Forms page", [], true);
   deadlinePages.push(await deadlineMarksOf(page, "Forms page"));
-  // (fee) Every fee page 2 shows is on the case page and the Forms page, the same amount (site owner, 15 Dec 2026: T2's
-  // "Filing a defendant's claim: $108" was on page 2 only; agreement.ts feeLinesProblems).
-  run.add(formsPage.step, "Forms page", "(fee) page 2's fees, the same on the case page and the Forms page", feeLinesProblems(pageTwoFees, { "the case page": casePageFees, "the Forms page": await feeLinesOn(page) }));
+  // (fee) Every fee the case page shows is on the Forms page, the same amount (site owner, 15 Dec 2026: T2's "Filing a
+  // defendant's claim: $108" was on page 2 only; agreement.ts feeLinesProblems). Page 2 shows no fee since the fix list of
+  // 22 Dec 2026 (items 2 and 3): the step card is the case page's.
+  run.add(formsPage.step, "Forms page", "(fee) the case page's fees, the same on the Forms page", feeLinesProblems(casePageFees, { "the Forms page": await feeLinesOn(page) }, "the case page"));
   await page.goBack().catch(() => {});
   await run.waited(page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }), "the case page never came back after Back");
   await run.screen("After Back", [], true);
@@ -1546,13 +1556,19 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   const reloaded = await run.screen("Case page after a reload");
   run.add(reloaded.step, "Case page after a reload", "(i) kept", keptProblems(words, reloaded.text));
   run.add(reloaded.step, "Case page after a reload", "(i) every answer on its line", answersShownProblems(run.given, reloaded.lines, false));
-  // 8b. The Forms tab: the same forms and fees as page 2 (rule (F)), and the same again after a reload.
+  // (h) "I have this", pressed on the case page's checklist, is still pressed after the reload (Chrome on #580 (K)).
+  if (v2 && pressedKey) {
+    const pressedAfter = page.locator(`[data-testid="results-element"][data-key="${pressedKey}"] [data-testid="results-element-have"]`).first();
+    const kept = await expect.poll(async () => await pressedAfter.getAttribute("aria-pressed").catch(() => null), { timeout: 30_000, intervals: [1_000] }).toBe("true").then(() => true, () => false);
+    run.add(reloaded.step, "Case page after a reload", "(h) checklist kept after a reload", kept ? [] : [`"I have this" was pressed on ${pressedKey} and is not shown pressed after the reload`]);
+  } else if (v2) run.cannot(reloaded.step, "Case page after a reload", "(h) checklist kept after a reload", "the case page had no checklist item with \"I have this\" to press, so keeping it after a reload cannot be checked");
+  // 8b. The Forms tab: the same forms and fees as the case page's step card (rule (F)), and the same again after a reload.
   if (v2) {
     await page.goto(`/cases/${caseId}/forms`);
     await run.waited(page.getByTestId("forms-for-next-step").first().waitFor({ state: "visible", timeout: 60_000 }), "the Forms tab never showed the forms for the next step");
     const formsTab = await run.screen("Forms tab check");
     const onTab = await practicalFacts(page, "forms-for-next-step");
-    run.add(formsTab.step, "Forms tab check", "(F) the step's forms and fee, as on page 2", formsPageProblems(pageTwoFacts, onTab));
+    run.add(formsTab.step, "Forms tab check", "(F) the step's forms and fee, as on the case page's step card", formsPageProblems(caseFacts, onTab));
     // (H) the catalogue under the card is open too, not the confirm-your-information gate (the Forms tab's own gate, FormsWorkspace).
     run.add(formsTab.step, "Forms tab check", "(H) the Forms tab's catalogue is not gated", (await page.getByTestId("forms-intake-gate").count()) > 0 ? ["the Forms tab shows its own intake gate (forms-intake-gate) after page 2 was shown"] : []);
     // (F6, round of 15 Dec 2026: "show the next one or two steps; judgment and enforcement steps fold ('Later steps')")
@@ -1574,7 +1590,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     await page.reload();
     await run.waited(page.getByTestId("forms-for-next-step").first().waitFor({ state: "visible", timeout: 60_000 }), "the Forms tab never showed the forms for the next step after the reload");
     const formsReloaded = await run.screen("Forms tab check after a reload");
-    run.add(formsReloaded.step, "Forms tab check after a reload", "(F) the step's forms and fee, as on page 2", formsPageProblems(pageTwoFacts, await practicalFacts(page, "forms-for-next-step")));
+    run.add(formsReloaded.step, "Forms tab check after a reload", "(F) the step's forms and fee, as on the case page's step card", formsPageProblems(caseFacts, await practicalFacts(page, "forms-for-next-step")));
     // (G) An answer saved on the Forms tab ("Saved to your case") is still answered after a reload (Chrome, 5 Nov: it came back as "Select an answer").
     const savedAfter = (formsReloaded.text.match(/Saved to your case/g) ?? []).length;
     const unansweredAfter = (formsReloaded.text.match(/Select an answer/g) ?? []).length;
@@ -1779,14 +1795,9 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     const answered = run.given.filter((g) => g.where !== "chat-yes").map((g) => g.what.replace(/^I (?:have|don't have) this: /, ""));
     const reloadedOverview = await run.screen("Next step after a reload");
     run.add(reloadedOverview.step, "Next step after a reload", "(i) kept", answered.filter((label) => back.some((row) => row.split("\n")[0].trim() === label)).map((label) => `"${label}" is back on "still to add"`));
-    if (v2 && pressedKey) {
-      const pressed = await page.locator(`[data-testid="results-element"][data-key="${pressedKey}"] [data-testid="results-element-have"]`).getAttribute("aria-pressed").catch(() => null);
-      run.add(reloadedOverview.step, "Next step after a reload", "(h) checklist kept after a reload", pressed === "true" ? [] : [`"I have this" was pressed on ${pressedKey} and is not shown pressed after the reload`]);
-    } else if (v2) run.cannot(reloadedOverview.step, "Next step after a reload", "(h) checklist kept after a reload", "page 2 had no checklist item with \"I have this\" to press, so keeping it after a reload cannot be checked");
   } else {
     const why = "the next-step page did not come back after the reload";
     run.cannot(`T${id}-reload`, "Next step after a reload", "(i) kept", why);
-    run.cannot(`T${id}-reload`, "Next step after a reload", "(h) checklist kept after a reload", why);
   }
   // (E2, owner's round of 18 Dec 2026: "'Change' on 'Their address' opens in place (T1 jumped to the top of page 1)") Change on
   // page 2's "Their address" lands on the other party's own entry on page 1, on screen. Last, as it leaves page 2. Only where
