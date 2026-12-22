@@ -14,7 +14,7 @@ export async function recordInitialUnknowns(page: Page) {
     await unknowns.first().check();
     // One tick settles exactly the ticked box: one more box is ticked, never another ticked for the person (site owner's
     // ticked-box rule). The unticked list shrinks by that one; any other box that leaves must ask the same fact as the
-    // ticked one (never ask twice; e.g. Small Claims' outcome and counterclaim both ask "outcome", 057db2c3). Any other
+    // ticked one (never ask twice; factsOfQuestion.ts: two questions of one fact are one question, 057db2c3). Any other
     // box leaving fails, as before (PR #550 CI, stage-rule: 2 unticked became 0 after one tick).
     await expect.poll(() => ticked.count(), { message: "one tick ticks exactly one box" }).toBe(before + 1);
     await expect.poll(() => unknowns.count(), { message: "the ticked box leaves the unticked list" }).toBeLessThanOrEqual(count - 1);

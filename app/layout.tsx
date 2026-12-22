@@ -78,18 +78,21 @@ export default function RootLayout({
                 <span className="text-[#2FB8AC]">Court</span>Simplified
               </Link>
 
-              <nav aria-label="Primary" className="hidden items-center gap-6 lg:flex">
+              {/* A menu word is never broken in two (site owner, 22 Dec 2026, fix list item 1: "Hom e", "Guide s" at 1280 px,
+                  signed in). The whole row shows only from 1280 px, where it fits on one line; the signed-in email joins it
+                  only from 1536 px; below 1280 px the menu button (MobileNav) holds it. tests/browser/header-account.spec.ts. */}
+              <nav aria-label="Primary" className="hidden items-center gap-6 xl:flex">
                 {navLinks.map((link) => (
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="text-sm font-medium text-[#4B5563] transition hover:text-[#2FB8AC]"
+                    className="whitespace-nowrap text-sm font-medium text-[#4B5563] transition hover:text-[#2FB8AC]"
                   >
                     {link.label}
                   </Link>
                 ))}
 
-                <AuthNavAction account emailClassName="hidden xl:inline" className="rounded-full bg-[#2FB8AC] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#239B91]" />
+                <AuthNavAction account emailClassName="hidden 2xl:inline" className="whitespace-nowrap rounded-full bg-[#2FB8AC] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#239B91]" />
               </nav>
 
               <MobileNav navLinks={navLinks} />
@@ -125,13 +128,13 @@ export default function RootLayout({
                   <Link
                     key={`footer-${link.href}`}
                     href={link.href}
-                    className="transition hover:text-[#2FB8AC]"
+                    className="whitespace-nowrap transition hover:text-[#2FB8AC]"
                   >
                     {link.label}
                   </Link>
                 ))}
 
-                <AuthNavAction className="font-semibold transition hover:text-[#2FB8AC]" />
+                <AuthNavAction className="whitespace-nowrap font-semibold transition hover:text-[#2FB8AC]" />
 
                 {/* Feedback on every page: the shared footer is the only footer, and every page (builder and case pages
                     included) renders inside it. A mailto to the privacy page's contact address; nothing stored here. */}

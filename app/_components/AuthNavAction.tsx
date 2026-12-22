@@ -67,12 +67,12 @@ export default function AuthNavAction({ className, account = false, emailClassNa
   return (
     <>
       {email ? (
-        <span data-testid="signed-in-as" title={email} className={`max-w-[16rem] truncate text-sm text-[#4B5563] ${emailClassName}`}>
+        <span data-testid="signed-in-as" title={email} className={`max-w-[12rem] truncate text-sm text-[#4B5563] ${emailClassName}`}>
           Signed in as {email}
         </span>
       ) : null}
       {workspace}
-      <WorkingButton data-testid="header-log-out" working={leaving} workingLabel="Logging out…" onClick={() => void logOut()} className="text-sm font-semibold text-[#2f7d67] underline">
+      <WorkingButton data-testid="header-log-out" working={leaving} workingLabel="Logging out…" onClick={() => void logOut()} className="whitespace-nowrap text-sm font-semibold text-[#2f7d67] underline">
         Log out
       </WorkingButton>
     </>
