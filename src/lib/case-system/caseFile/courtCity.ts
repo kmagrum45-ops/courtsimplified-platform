@@ -16,6 +16,7 @@ import { COURT_LOCATIONS } from "../../content-library/courts/courtLocations";
 import { isUnsureAnswer } from "./unsureAnswer";
 import type { CaseFile } from "./caseFile";
 import { storyReadOf } from "../flow/storyStated";
+import { choosesOfficeToFile, contextOfFile } from "./factRegistry";
 
 /** The Questions page's question for the court office (its answer is the one source). */
 export const COURT_OFFICE_QUESTION = "sc-court-office";
@@ -119,9 +120,11 @@ export function heldSmallClaimsOffice(file: OfficeFile | null | undefined): Smal
 /**
  * The office the next-step card shows for a step: on the filed-in-the-wrong-place step, where the claim belongs when the
  * reading stated it (`belongs`); otherwise, and on that step when no belongs-in city was stated, where it was filed. So the
- * card never says "not recorded" while the case page names the recorded office.
+ * card never says "not recorded" while the case page names the recorded office. `willFile`: nothing is filed yet and the person
+ * is bringing the case (factRegistry.ts choosesOfficeToFile, the one owner), so the card says where they will file, never
+ * "the claim is filed in" (owner's fix list of 22 Dec 2026, item 8).
  */
-export function stepOfficeOf(file: (OfficeFile & { readStated?: Partial<Record<string, { value: string }>> }) | null | undefined, stepId: string): { city: string; belongs: boolean } {
+export function stepOfficeOf(file: (OfficeFile & { readStated?: Partial<Record<string, { value: string }>> }) | null | undefined, stepId: string): { city: string; belongs: boolean; willFile: boolean } {
   const belongs = stepId === WRONG_PLACE_STEP ? rightCourtCityOf(file) : "";
-  return belongs ? { city: belongs, belongs: true } : { city: courtCityOf(file), belongs: false };
+  return belongs ? { city: belongs, belongs: true, willFile: false } : { city: courtCityOf(file), belongs: false, willFile: stepId !== WRONG_PLACE_STEP && choosesOfficeToFile(contextOfFile(file)) };
 }

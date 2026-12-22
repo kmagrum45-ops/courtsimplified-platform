@@ -95,6 +95,7 @@ export default function NextStepPractical({
   leaveOut = [],
   courtCity = "",
   courtCityBelongs = false,
+  courtCityWillFile = false,
   otherStep = false,
   served = null,
 }: {
@@ -105,6 +106,8 @@ export default function NextStepPractical({
   otherStep?: boolean;
   /** The court city is where the claim belongs (filed in the wrong place), not where it was filed. */
   courtCityBelongs?: boolean;
+  /** Small Claims: nothing filed yet and the person is bringing the case (courtCity.ts stepOfficeOf willFile): "You will file your claim in". */
+  courtCityWillFile?: boolean;
   /** Small Claims: the city of the court office the claim is filed at (caseFile/courtCity.ts), "" when not known (finding 5). */
   courtCity?: string;
   /** What another card on the same page already shows (practicalKeys): left out here, so nothing is said twice. */
@@ -257,7 +260,7 @@ export default function NextStepPractical({
             // civilCourtOfficesFor).
             <div data-testid="next-step-court-office" className="mt-2">
               {court === "small-claims" ? (
-                <p>{(courtCityBelongs ? CARD_TEXT.officeBelongsIn : CARD_TEXT.officeFiledAt).replace("{city}", view.courtOffices.city)}</p>
+                <p>{(courtCityBelongs ? CARD_TEXT.officeBelongsIn : courtCityWillFile ? CARD_TEXT.officeWillFile : CARD_TEXT.officeFiledAt).replace("{city}", view.courtOffices.city)}</p>
               ) : (
                 <p>
                   If your case is in {view.courtOffices.city}, the {court === "family" ? "family" : "civil"}{" "}

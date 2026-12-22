@@ -93,6 +93,7 @@ export default function CaseFormsSection() {
             city={city}
             courtCity={courtCity}
             courtCityBelongs={office.belongs}
+            courtCityWillFile={office.willFile}
             served={served}
             responding={responding}
             story={userWords}

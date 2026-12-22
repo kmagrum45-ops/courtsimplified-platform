@@ -34,7 +34,7 @@ export type CasePractical = {
   notMarried: boolean;
   sideKnown: boolean;
   timeRanOut: boolean;
-  office: { city: string; belongs: boolean };
+  office: { city: string; belongs: boolean; willFile: boolean };
   courtCity: string;
   served: ServedParties | null;
 };
@@ -58,7 +58,7 @@ export function casePracticalOf(input: { master: unknown; courtPath: StagePathwa
   );
   // Small Claims: the step's court office (caseFile/courtCity.ts stepOfficeOf, the owner the case page's card uses too) picks the
   // filing portal and the offices listed (round of 10 Dec 2026, Part 3.4).
-  const office = stepId ? stepOfficeOf(caseFile, stepId) : { city: "", belongs: false };
+  const office = stepId ? stepOfficeOf(caseFile, stepId) : { city: "", belongs: false, willFile: false };
   const courtCity = office.city;
   // Who the papers are served on, so only the ways to serve them are shown (Part 3.3; the Overview's card does the same).
   const served = servedPartiesOf(caseFile);
