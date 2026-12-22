@@ -51,6 +51,10 @@ export const GO_TO_NEXT_STEP = "Go to your next step";
  * THE CASE CHECK'S WORDS (BIG TEST 1, item 3): each item by name, from caseReview/caseCheck.ts caseCheckOf, the one owner of
  * "Check my case file", "Missing information" and "To check before filing". Plain facts about the record, never a grade.
  */
+/** The two-year limitation deadline, not yet counted from a confirmed date: site owner's words, 21 Dec 2026. The preparation
+ * bar's (d), and every place that shows the deadline uncounted (periodWords.ts; owner's fix list of 22 Dec 2026, item 4). */
+export const LIMITATION_NOT_COUNTED = "Your two-year deadline isn't counted yet. Confirm the date on Your case, together.";
+
 export const CASE_CHECK_WORDS = {
   formBlank: (form: string, what: string) => `Form ${form}: ${what}.`,
   evidenceWithoutDocument: (name: string) => `${name}: you said you have this, but no document is saved for it yet.`,
@@ -59,7 +63,7 @@ export const CASE_CHECK_WORDS = {
   /** The limitation deadline, not yet counted from a confirmed date (the preparation bar's (d)). */
   // Site owner's words, 21 Dec 2026. Every limitation deadline the check counts is two years (Limitations Act, 2002, s. 4;
   // test:case-check asserts it, so the words stay true).
-  limitationNotCounted: "Your two-year deadline isn't counted yet. Confirm the date on Your case, together.",
+  limitationNotCounted: LIMITATION_NOT_COUNTED,
   witnessNotAdded: (who: string) => `Your story names a witness (${who}), but no witness is added to your case yet.`,
   wordsForADate: (label: string) => `${label}: this is saved as words, not as a date.`,
   wordsForAnAmount: (label: string) => `${label}: this is saved as words, not as an amount.`,

@@ -4,7 +4,7 @@ import TermsExplained from "@/app/_components/TermsExplained";
 import { courtOfSource } from "@/src/lib/content-library/glossary/termExplanations";
 import { formatForPerson } from "@/src/lib/case-system/dates";
 import { stepIsAnsweringPapers } from "@/src/lib/case-system/caseFile/sideOfStep";
-import { periodUnit } from "../../../src/lib/content-library/periodWords";
+import { isLimitationDeadline, periodRest } from "../../../src/lib/content-library/periodWords";
 import { limitationWhat } from "../../../src/lib/case-system/results/scResults";
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
 import { dayOfSlot, questionStatus, storyDayWaiting } from "../../../src/lib/case-system/caseFile/factStatus";
@@ -602,7 +602,6 @@ export function NextStepCard({
         amount: parseRecordedAmount(recordedAmount),
       }), stepId)
     : "";
-  const unit = periodUnit; // the one copy of a period's words (periodWords.ts), shared with the results step
   const mayApply = {
     deadlines: conditional.deadlines.filter((item) => !notClaimed.deadlines.includes(item) && !changeMip.deadlines.includes(item)),
     periods: conditional.periods.filter((item) => !notClaimed.periods.includes(item) && !changeMip.periods.includes(item)),
@@ -642,8 +641,10 @@ export function NextStepCard({
   };
   const periodItem = (period: NextStepSummary["periods"][number]) => (
     <li key={period.what} data-testid="next-step-period">
-      <span className="font-semibold">{period.what}.</span> {unit(period.count, period.unit)} after {period.countFrom}.
-      {askedForDates ? (period.threshold ? ` ${THRESHOLD_ASK}` : " Give the date below and we will count the last day for you.") : ""}
+      {/* The one copy of a period's words (periodWords.ts), shared with the results step: the limitation says it isn't counted
+          yet and where to confirm the date, never "2 years after the day the claim was discovered" (fix list 22 Dec, item 4). */}
+      <span className="font-semibold">{period.what}.</span> {periodRest(period)}
+      {askedForDates && !(period.id && isLimitationDeadline(period.id)) ? (period.threshold ? ` ${THRESHOLD_ASK}` : " Give the date below and we will count the last day for you.") : ""}
       <LimitRule rule={period.rule} />
       <SideRules item={period} />
     </li>

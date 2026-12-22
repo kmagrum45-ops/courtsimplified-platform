@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-405 documented, 26 without a header.
+406 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -255,6 +255,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:one-asker` | **THE ONE ASKER (site owner, 23 Nov 2026; Chrome's test of #561, comment 7117157779: 32 repeated questions while the C9**<br>check counted 1). |
 | `npm run test:one-case-record` | **ONE CASE RECORD FOR A SAVED CASE: ITS STORY, AND WHAT EVERY SCREEN SHOWS (Part 1.4, round of 10 Dec 2026).**<br>The site owner's finding: "Case file: 'What happened, in your words: … Not recorded.' while the story is saved; no amount, no claim number. Read the one case record." The Case file page read the story from an older intake field (userStory(intakeData)) and buil |
 | `npm run test:one-confirmation` | **test:one-confirmation — ONE CONFIRMATION OF WHAT THE STORY GIVES (site owner's live test of 20 Dec 2026, T4, items 2 and 3).**<br>What it checks, on T4's own story (Marcus Bell v. Daniel Kovac, the city box "ottawa", the story "Barrie"): 1. A typed place is shown in proper case ("ottawa" → "Ottawa"), through the one reader of the start's city (locationOf). 2. Every fact page 2 can list h |
+| `npm run test:one-deadline-sentence` | **ONE SENTENCE FOR THE TWO-YEAR DEADLINE (site owner's fix list of 22 Dec 2026, item 4; places list**<br>docs/status/places/fix-one-deadline-sentence.md). T5's run 50957001914 showed page 2's Deadlines box saying "The general deadline to start a court case. 2 years after the day the claim was discovered." while the Overview counted the same deadline as September  |
 | `npm run test:one-deadline-source` | **THE CASE PAGE AND THE CASE FILE PAGE SHOW THE SAME DEADLINES, FROM ONE SOURCE (Chrome check of #544, 6 Nov 2026, F4).**<br>Chrome, Small Claims: the case page's next step said "Based on the date you gave us, the last day for this is Friday 3 March 2028" and "Saved to your case"; the case file page said "Deadlines worked out from your dates: None yet". The next-step card counts the |
 | `npm run test:one-decider` | **RULE 0: ONE PLACE DECIDES, READS, LABELS AND WRITES EACH FACT; NOTHING OLD SITS BESIDE THE NEW (site owner, 19 Nov 2026).**<br>"When the new way of deciding a question, reading a fact, labelling a source or writing an answer is in, the old one is deleted in the same change. No fallback, no second copy." The sweep of 19 Nov 2026 (the PR's report, part 1) found the places below. This su |
 | `npm run test:one-loader` | **ONE LOADER OF A PERSON'S CASE (site owner, 3 Dec 2026: Phase 1 (a) of docs/status/one-record-audit.md on status/lane-a).**<br>What it asserts, with no network: 1. src/lib/case-system/loadCase.ts loadOwnedCase waits for this case's saves on their way (positionSavesSettled), reads by id AND owner, and tries a failed read again; 2. PROPERTY: no code outside app/api reads ONE case by its |
