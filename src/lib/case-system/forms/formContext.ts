@@ -11,14 +11,15 @@ import { partiesByRole, partyOfOffer, storySentences, storyWithoutPartyDetails, 
 import { partiesRecordOf, storyPartyOffersOf } from "../parties/otherPartySuggestion";
 import { otherPartyOf } from "../caseFile/otherParty";
 import { personWordsOnly } from "../personWords";
+import { provinceCode } from "../parties/province";
 import type { Checkpoint } from "../intakeCheckpoint";
 import type { FormContext, StoryWait } from "./formMap";
 
-/** A party's address on one line, as given (street, city, province, postal code). */
+/** A party's address on one line, as given (street, city, province, postal code); the province as its code (province.ts). */
 export function addressLine(party: { details: Partial<Record<string, string>> } | undefined): string {
   if (!party) return "";
   const { street, city, province, postalCode } = party.details;
-  return [street, [city, province].filter(Boolean).join(" "), postalCode].map((part) => (part ?? "").trim()).filter(Boolean).join(", ");
+  return [street, [city, province ? provinceCode(province) : ""].filter(Boolean).join(" "), postalCode].map((part) => (part ?? "").trim()).filter(Boolean).join(", ");
 }
 
 /** The amount the record holds, if answered. */

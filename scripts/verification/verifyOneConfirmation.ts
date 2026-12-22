@@ -91,7 +91,8 @@ const file = fileOf(sections);
 const toConfirm = partiesToConfirmOf(file, sections, true, "small-claims");
 const offered = (party: string, detail: string) => toConfirm.offers.find((offer) => offer.party === party && offer.detail === detail)?.value;
 const wantYou: [string, string][] = [["fullName", "TEST Marcus Bell"], ["street", "27 TEST Cedar Lane"], ["postalCode", "L4N 2K9"], ["phone", "705-555-0134"], ["email", "marcus.bell@test-mail.example"]];
-const wantOther: [string, string][] = [["fullName", "TEST Daniel Kovac"], ["alsoKnownAs", "TEST Kovac Fencing"], ["street", "112 TEST Bayfield Street"], ["city", "Barrie"], ["province", "Ontario"], ["postalCode", "L4M 3B5"], ["phone", "705-555-0187"], ["email", "dan@kovacfencing-test.example"]];
+// The reading's "Ontario" is offered as its code "ON" (parties/province.ts; owner fix list 22 Dec 2026, item 7).
+const wantOther: [string, string][] = [["fullName", "TEST Daniel Kovac"], ["alsoKnownAs", "TEST Kovac Fencing"], ["street", "112 TEST Bayfield Street"], ["city", "Barrie"], ["province", "ON"], ["postalCode", "L4M 3B5"], ["phone", "705-555-0187"], ["email", "dan@kovacfencing-test.example"]];
 const missing = (party: string, want: [string, string][]) => want.filter(([detail, value]) => offered(party, detail) !== value).map(([detail, value]) => `${detail}: ${offered(party, detail) ?? "none"} (wanted ${value})`);
 check("3. page 2 confirms every one of the person's details the story gives", missing("you", wantYou).length === 0, missing("you", wantYou).join("; "));
 check("3. page 2 confirms every one of the other side's details the story gives", missing("other:1", wantOther).length === 0, missing("other:1", wantOther).join("; "));

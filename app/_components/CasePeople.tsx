@@ -18,6 +18,7 @@
  */
 import { useState } from "react";
 import { afterPointer } from "./afterPointer";
+import { ProvincePicker } from "./ProvincePicker";
 import { CASE_PEOPLE } from "../../src/lib/case-system/copy/flowCopy";
 import { storyNoteWithoutQuote } from "../../src/lib/case-system/flow/storyNotes";
 import { PERSON_ROLES, personName, type CasePerson, type PartiesRecord, type PersonDetail, type PersonRole, type ReadPerson } from "../../src/lib/case-system/parties/parties";
@@ -67,19 +68,24 @@ export default function CasePeople({ people, save, fromStory = [] }: {
     return (
       <label key={key} className="block text-sm" data-testid="case-person-ask" data-detail={detail}>
         <span className="font-semibold">{label}</span>
-        <input type={detail === "email" ? "email" : "text"} aria-label={`${CASE_PEOPLE.role[person.role]}: ${label}`} data-testid={`case-person-input-${detail}`} className="mt-1 w-full rounded border p-2"
-          value={drafts[key] ?? ""} autoFocus={drafts[key] !== undefined && held !== ""}
-          onChange={(event) => { const value = event.target.value; setDrafts((current) => ({ ...current, [key]: value })); }}
-          // The save waits for the click that took the focus (afterPointer), so a button below never moves under it.
-          onBlur={() => afterPointer(() => {
+        {(() => {
+          const onValue = (value: string) => setDrafts((current) => ({ ...current, [key]: value }));
+          // The save; each box runs it after the click that took the focus (afterPointer), so a button below never moves under it.
+          const onDone = () => {
             const draft = drafts[key];
             if (draft === undefined) return;
             const typed = draft.trim();
             // Typed: saved. Emptied while it showed the saved words: taken away. Unchanged: nothing.
             if (typed !== held) setDetail(person.id, detail, typed);
             drop(key);
-          })}
-          onKeyDown={(event) => { if (event.key === "Enter") (event.target as HTMLInputElement).blur(); }} />
+          };
+          // A province is chosen from the one picker (owner fix list 22 Dec 2026, item 7).
+          if (detail === "province") return <ProvincePicker testId={`case-person-input-${detail}`} label={`${CASE_PEOPLE.role[person.role]}: ${label}`} className="mt-1 w-full rounded border p-2" value={drafts[key] ?? ""} autoFocus={drafts[key] !== undefined && held !== ""} onValue={onValue} onDone={onDone} />;
+          return <input type={detail === "email" ? "email" : "text"} aria-label={`${CASE_PEOPLE.role[person.role]}: ${label}`} data-testid={`case-person-input-${detail}`} className="mt-1 w-full rounded border p-2"
+            value={drafts[key] ?? ""} autoFocus={drafts[key] !== undefined && held !== ""}
+            onChange={(event) => onValue(event.target.value)} onBlur={() => afterPointer(onDone)}
+            onKeyDown={(event) => { if (event.key === "Enter") (event.target as HTMLInputElement).blur(); }} />;
+        })()}
       </label>
     );
   };

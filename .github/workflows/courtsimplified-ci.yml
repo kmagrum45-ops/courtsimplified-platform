@@ -795,6 +795,9 @@ jobs:
       - name: One sentence for the two-year deadline (fix list 22 Dec, item 4)
         run: npm run test:one-deadline-sentence
 
+      - name: A party's province is one picker, one stored value, printed one way (fix list 22 Dec, item 7)
+        run: npm run test:one-province
+
       - name: The tab keeps only what it has not saved, one copy per case (Phase 1 (b))
         run: npm run test:tab-copy
 

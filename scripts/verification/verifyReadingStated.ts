@@ -1304,8 +1304,9 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   const details = readPartyDetails(fileT4, heldT4, true);
   const offeredT4 = storyPartyOffers(T4, { version: 1, list: [{ id: "you", you: true, side: "yours", details: {}, unsure: [] }], declined: [] }, { value: "TEST Daniel Kovac", quote: SUING }, { readDetails: details });
   const offer = (party: string, detail: string) => offeredT4.find((item) => item.party === party && item.detail === detail)?.value;
-  const expectYou: [string, string][] = [["fullName", "TEST Marcus Bell"], ["street", "27 TEST Cedar Lane"], ["city", "Barrie"], ["province", "Ontario"], ["postalCode", "L4N 2K9"], ["phone", "705-555-0134"], ["email", "marcus.bell@test-mail.example"]];
-  const expectOther: [string, string][] = [["fullName", "TEST Daniel Kovac"], ["alsoKnownAs", "TEST Kovac Fencing"], ["street", "112 TEST Bayfield Street"], ["city", "Barrie"], ["province", "Ontario"], ["postalCode", "L4M 3B5"], ["phone", "705-555-0187"], ["email", "dan@kovacfencing-test.example"]];
+  // The reading's "Ontario" is offered as its code "ON" (parties/province.ts; owner fix list 22 Dec 2026, item 7).
+  const expectYou: [string, string][] = [["fullName", "TEST Marcus Bell"], ["street", "27 TEST Cedar Lane"], ["city", "Barrie"], ["province", "ON"], ["postalCode", "L4N 2K9"], ["phone", "705-555-0134"], ["email", "marcus.bell@test-mail.example"]];
+  const expectOther: [string, string][] = [["fullName", "TEST Daniel Kovac"], ["alsoKnownAs", "TEST Kovac Fencing"], ["street", "112 TEST Bayfield Street"], ["city", "Barrie"], ["province", "ON"], ["postalCode", "L4M 3B5"], ["phone", "705-555-0187"], ["email", "dan@kovacfencing-test.example"]];
   const wrongYou = expectYou.filter(([detail, value]) => offer("you", detail) !== value).map(([detail, value]) => `${detail}: ${offer("you", detail)} (wanted ${value})`);
   const wrongOther = expectOther.filter(([detail, value]) => offer("other:1", detail) !== value).map(([detail, value]) => `${detail}: ${offer("other:1", detail)} (wanted ${value})`);
   check("29. T4: the Parties step offers every one of the person's details from the reading", wrongYou.length === 0, wrongYou.join("; "));

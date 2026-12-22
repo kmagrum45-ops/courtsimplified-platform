@@ -20,6 +20,7 @@ import { otherPartyOf } from "../caseFile/otherParty";
 import { offeredOtherParty, readingFactsOf } from "../caseFile/storyOffers";
 import { readingOfSections, storyReadOf, withStoryStated } from "../flow/storyStated";
 import { READ_FACT_DETAILS } from "../caseFile/partyReadFacts";
+import { provinceCode } from "./province";
 import { heldOwnClaimPartyName, sameParty } from "./ownClaimParty";
 import { partyOfOffer, startConflicts, withoutStartHeld, storyPartyOffers, withStartLocation, type ReadPerson, type StartConflict, type GivenElsewhere, type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer, type ReadDetails } from "./parties";
 
@@ -67,7 +68,7 @@ export function readPartyDetails(file: CaseFile, sections: Record<string, unknow
     const entry = read[fact];
     return entry && typeof entry.value === "string" && entry.value.trim() && !/^none$/i.test(entry.value.trim()) ? { value: entry.value.trim(), quote: entry.quote } : undefined;
   };
-  const details = (facts: Partial<Record<string, PartyDetail>>): ReadDetails => Object.fromEntries(Object.entries(facts).flatMap(([fact, detail]) => { const value = one(fact); return value && detail ? [[detail, value]] : []; }));
+  const details = (facts: Partial<Record<string, PartyDetail>>): ReadDetails => Object.fromEntries(Object.entries(facts).flatMap(([fact, detail]) => { const value = one(fact); return value && detail ? [[detail, detail === "province" ? { ...value, value: provinceCode(value.value) } : value]] : []; }));
   const kindRead = one("yourKind")?.value.toLowerCase();
   const yourKind: PartyKind | undefined = kindRead === "person" || kindRead === "company" ? kindRead : undefined;
   const you = details(READ_FACT_DETAILS.you);

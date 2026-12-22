@@ -430,7 +430,7 @@ async function provinceChangeOpens(page: Page, run: Run) {
     return;
   }
   await press(run, change);
-  const box = you.locator('input[data-testid="parties-input-province"]').first();
+  const box = you.locator('[data-testid="parties-input-province"]').first();
   const came = await run.waited(box.waitFor({ state: "visible", timeout: 15_000 }), "the province box never opened after Change");
   await page.waitForTimeout(800);
   const still = came && (await box.isVisible().catch(() => false));

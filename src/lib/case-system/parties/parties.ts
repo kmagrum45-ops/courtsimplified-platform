@@ -19,6 +19,7 @@
  * Pure: no React, no network, no model. States no law.
  */
 import { wholeSentences } from "../sentences";
+import { PROVINCE_IN_ADDRESS, isOntario, provinceCode } from "./province";
 import { isOntarioCity, isPlaceName, partyDetailFits } from "../caseFile/factTypes";
 
 export const PARTY_DETAILS = [
@@ -108,7 +109,7 @@ export function personTitleLine(person: CasePerson): string {
 /** A person's address on one line, "street, city, province postal code", or "" while none is given. */
 export function personAddress(person: CasePerson): string {
   const { street, city, province, postalCode } = person.details;
-  return joined([street, city, joined([province, postalCode], " ")], ", ");
+  return joined([street, city, joined([province ? provinceCode(province) : undefined, postalCode], " ")], ", ");
 }
 
 export const MAX_PARTIES = 40;
@@ -138,7 +139,7 @@ export function readParties(raw: unknown): PartiesRecord | null {
     const details: Partial<Record<PartyDetail, string>> = {};
     for (const [key, value] of Object.entries(object(party.details))) {
       if (!isDetail(key) || typeof value !== "string" || value.length > MAX_DETAIL) return null;
-      if (value.trim()) details[key] = value;
+      if (value.trim()) details[key] = key === "province" || key === "repProvince" ? provinceCode(value) : value;
     }
     const unsure = party.unsure === undefined ? [] : party.unsure;
     if (!Array.isArray(unsure) || !unsure.every(isDetail)) return null;
@@ -166,7 +167,7 @@ function readPeople(raw: unknown): CasePerson[] | null {
     const details: Partial<Record<PersonDetail, string>> = {};
     for (const [key, value] of Object.entries(object(person.details))) {
       if (!isPersonDetail(key) || typeof value !== "string" || value.length > MAX_DETAIL) return null;
-      if (value.trim()) details[key] = value;
+      if (value.trim()) details[key] = key === "province" ? provinceCode(value) : value;
     }
     people.push({ id: person.id, role: person.role as PersonRole, details });
   }
@@ -228,7 +229,7 @@ export type PartyOffer = {
 // #550, S2, 19 Nov 2026: the defendant's Gatineau address, typed as an answer, was not carried to the Parties step).
 const STREET = String.raw`\d+[A-Za-z]?(?:-\d+)?\s+(?:(?:[A-Z][\p{L}'.-]*\s+){0,4}(?:Street|St\.?|Road|Rd\.?|Avenue|Ave\.?|Boulevard|Blvd\.?|Drive|Dr\.?|Lane|Ln\.?|Way|Court|Ct\.?|Crescent|Cres\.?|Place|Pl\.?|Terrace|Parkway|Highway|Hwy\.?)|(?:[Rr]ue|[Cc]hemin|[Cc]h\.|[Bb]oulevard|[Bb]oul\.|[Aa]venue|[Aa]v\.|[Rr]oute|[Rr]ang|[Mm]ontée|[Cc]ôte|[Pp]lace|[Pp]romenade)\s+(?:(?:de|du|des|de la|de l'|de l’|la|le|les|l'|l’|d'|d’)\s*)?[\p{L}'’.-]+(?:\s+[\p{Lu}][\p{L}'’.-]*){0,3})`;
 /** Every province and territory as an address writes it; the province is kept as written (Ontario as ON). */
-const PROVINCE = String.raw`ON|Ont\.?|Ontario|QC|Qc|Que\.?|Québec|Quebec|AB|Alta\.?|Alberta|BC|B\.C\.|British Columbia|MB|Man\.?|Manitoba|NB|New Brunswick|NL|Newfoundland and Labrador|NS|Nova Scotia|PE|PEI|Prince Edward Island|SK|Sask\.?|Saskatchewan|NT|Northwest Territories|NU|Nunavut|YT|Yukon`;
+const PROVINCE = PROVINCE_IN_ADDRESS;
 /** A Canadian postal code ("L4N 2K9", "K1A0B1"). */
 const POSTAL_CODE = String.raw`[A-Z]\d[A-Z]\s?\d[A-Z]\d`;
 const ADDRESS_RE = new RegExp(String.raw`(${STREET})(?:\s*,\s*(?:(?:Unit|Apt\.?|Suite|app\.?|bureau)\s*\w+)\s*)?\s*,\s*([\p{Lu}][\p{L}'.-]*(?:\s+[\p{Lu}][\p{L}'.-]*){0,3})\s*,?\s+(${PROVINCE})(?![\p{L}])\.?\s*,?\s*(${POSTAL_CODE})?`, "u");
@@ -273,13 +274,7 @@ export function storySentences(story: string): string[] {
 }
 
 type Address = { street: string; city: string; province: string; postalCode?: string; quote: string };
-/** A province as an address writes it, as its two-letter code (the form's province box): "Quebec", "Qc", "Que." are QC. */
-function provinceCode(written: string): string {
-  const word = written.trim().replace(/\.$/, "").toLowerCase();
-  const codes: [RegExp, string][] = [[/^(?:on|ont|ontario)$/, "ON"], [/^(?:qc|que|québec|quebec)$/, "QC"], [/^(?:ab|alta|alberta)$/, "AB"], [/^(?:bc|b\.c|british columbia)$/, "BC"], [/^(?:mb|man|manitoba)$/, "MB"], [/^(?:nb|new brunswick)$/, "NB"], [/^(?:nl|newfoundland and labrador)$/, "NL"], [/^(?:ns|nova scotia)$/, "NS"], [/^(?:pe|pei|prince edward island)$/, "PE"], [/^(?:sk|sask|saskatchewan)$/, "SK"], [/^(?:nt|northwest territories)$/, "NT"], [/^(?:nu|nunavut)$/, "NU"], [/^(?:yt|yukon)$/, "YT"]];
-  return codes.find(([pattern]) => pattern.test(word))?.[1] ?? written.trim();
-}
-
+// A province is written as its code by the one owner (province.ts provinceCode; owner fix list 22 Dec 2026, item 7).
 function addressIn(text: string): Address | null {
   const match = ADDRESS_RE.exec(text);
   if (!match) return null;
@@ -480,7 +475,7 @@ function provinceAnsweredForStartCity(given: GivenElsewhere): { value: string; a
   const cityWithProvince = new RegExp(String.raw`${city.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\s*,?\s+(${PROVINCE})(?![\p{L}])`, "u");
   for (const item of given.answered ?? []) {
     const match = cityWithProvince.exec(item.answer);
-    if (match && !/^(?:ON|Ont\.?|Ontario)$/i.test(match[1])) return { value: provinceCode(match[1]), answer: item.answer.trim() };
+    if (match && !isOntario(match[1])) return { value: provinceCode(match[1]), answer: item.answer.trim() };
   }
   return null;
 }
@@ -498,7 +493,7 @@ export function withStartLocation(list: readonly Party[], given: GivenElsewhere)
   const city = given.location?.city?.trim();
   if (!city) return [...list];
   const startProvince = given.location?.province?.trim();
-  const ontario = !startProvince || /^(?:ontario|on)$/i.test(startProvince);
+  const ontario = !startProvince || isOntario(startProvince);
   return list.map((party) => {
     if (!party.you) return party;
     const fill: Partial<Record<PartyDetail, string>> = {};

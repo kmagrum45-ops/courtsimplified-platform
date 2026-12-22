@@ -7,6 +7,7 @@
  * Pure. States no law.
  */
 import { isCompanyName, type Party } from "../parties/parties";
+import { provinceCode } from "../parties/province";
 
 const clean = (value: unknown): string => (typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "");
 
@@ -33,7 +34,7 @@ export function partiesFromOldShapes(old: OldPartyShapes): Party[] {
     const city = box("yourCity");
     const province = box("yourProvince");
     if (city) you.details.city = city;
-    if (province) you.details.province = province;
+    if (province) you.details.province = provinceCode(province);
   }
   const postal = box("yourPostalCode");
   const phone = box("yourPhone");

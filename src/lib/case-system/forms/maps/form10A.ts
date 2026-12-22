@@ -40,6 +40,7 @@ import { PARTY_DETAILS, type Party, type PartyDetail } from "../../parties/parti
 import { QUESTION_BANK } from "../../intake/questionBank";
 import { splitToBoxes } from "../textFit";
 import { formatAmountForForm } from "../../format/recordedAmount";
+import { provinceCode } from "../../parties/province";
 
 const PDF_FILE = "docs/sources/forms/scr-10a-aug22-fil-en.pdf";
 
@@ -95,7 +96,7 @@ export function ownClaimPartyOf(ctx: FormContext): Party | undefined {
   const details: Partial<Record<PartyDetail, string>> = {};
   for (const key of PARTY_DETAILS) {
     const value = (answers[`${OWN_CLAIM_PARTY_ID}${key}`] ?? "").trim();
-    if (value) details[key] = value;
+    if (value) details[key] = key === "province" ? provinceCode(value) : value;
   }
   if (!details.companyName && !details.lastName && !details.fullName) return undefined;
   const kind = answers[`${OWN_CLAIM_PARTY_ID}kind`] === "company" || (details.companyName && !details.lastName) ? "company" : "person";
