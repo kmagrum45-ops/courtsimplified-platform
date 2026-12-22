@@ -341,7 +341,7 @@ The rule (CLAUDE.md s. 2a): the AI reads the story and picks a step id. Code own
 - Read by (fetch): `StageAnswerPanel.tsx:1586`, `app/cases/[id]/forms/page.tsx:54`, `app/cases/[id]/case-file/page.tsx:98`.
 
 **`app/builder/_components/StageAnswerPanel.tsx`** (2154 lines)
-- Owns: the "Your next step" card and the "Where is your case?" step list. It chooses the step (:1395), asks the step's dates, saves the position (`positionSave.ts`), and shows the counted deadlines, the time-ran-out link, `NextStepPractical`, `WhatComesNext` and `GetHelp`.
+- Owns: the "Your next step" card and the "Where is your case?" step list. The step list is grouped by `stage-map/stepStages.ts` (every step in exactly one stage group, `chooserGroupsOf`: the person's own steps by stage in court order, then the other side's with the toggle; offers and motions their own groups) with the owner's names from `flowCopy.ts STEP_GROUP_NAMES` (21 Dec 2026, decision 2; `npm run test:step-stages`). It chooses the step (:1395), asks the step's dates, saves the position (`positionSave.ts`), and shows the counted deadlines, the time-ran-out link, `NextStepPractical`, `WhatComesNext` and `GetHelp`.
 - Reads: `stageMap.ts`, `casePosition.ts`, `serviceEffectiveDate.ts`, `deadlineEvents.ts`, `computedDeadline.ts`, `nextStepPractical.ts`, `caseReader.ts`, `suggestedStep.ts`, `citations.ts`.
 - Read by: `app/builder/page.tsx`, `app/cases/[id]/page.tsx:272`, `app/cases/[id]/timeline/page.tsx`.
 

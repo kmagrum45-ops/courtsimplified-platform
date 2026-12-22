@@ -22,6 +22,63 @@ export const UNDERSTOOD_NOTHING = "We did not find anything in your story to che
 export const NOT_KNOWN_YET = "Not known yet";
 /** The way to another step, beside a step already shown (page 2's card and page 1's start question; round of 10 Dec 2026, 3.8). */
 export const CHOOSE_ANOTHER_STEP = "Not right? Choose another step";
+
+/** "Choose another step": the person's own steps, then the other side's (site owner, 21 Dec 2026, decision 2). */
+export const YOUR_STEPS = "Your steps";
+export const OTHER_SIDES_STEPS = "The other side's steps";
+
+/**
+ * The stage groups' names, the court's terms, each court in court order (site owner, 21 Dec 2026, decision 2, approved word
+ * for word). Which step is in which group: stage-map/stepStages.ts.
+ */
+export const STEP_GROUP_NAMES = {
+  "small-claims": {
+    "before-start": "Before you start",
+    starting: "Starting a claim",
+    serving: "Serving the claim",
+    defence: "Defence or default",
+    "settlement-conference": "Settlement conference",
+    trial: "Trial",
+    "after-judgment": "After judgment (collecting or paying)",
+    offers: "Offers to settle",
+    motions: "Motions",
+  },
+  family: {
+    "before-start": "Before you start",
+    starting: "Starting a case",
+    serving: "Serving the documents",
+    answering: "Answering the case",
+    "case-conference": "Case conference",
+    "settlement-conference": "Settlement conference",
+    "trial-management-conference": "Trial management conference",
+    trial: "Trial",
+    "after-order": "After the order (enforcing or changing it)",
+    offers: "Offers to settle",
+    motions: "Motions",
+  },
+  civil: {
+    "before-start": "Before you start",
+    starting: "Starting a claim",
+    serving: "Serving the claim",
+    defence: "Statement of defence or default",
+    discovery: "Documents and discovery",
+    mediation: "Mediation",
+    pretrial: "Pre-trial conference",
+    trial: "Trial",
+    "after-judgment": "After judgment (enforcement)",
+    offers: "Offers to settle",
+    motions: "Motions",
+  },
+} as const;
+
+/**
+ * An optgroup's label: the stage's name; while the other side's steps are listed too, after "Your steps" or "The other side's
+ * steps", so the two never read alike.
+ */
+export function stepGroupLabel(court: keyof typeof STEP_GROUP_NAMES, group: string, mine: boolean, bothSides: boolean): string {
+  const name = (STEP_GROUP_NAMES[court] as Record<string, string>)[group] ?? group;
+  return !bothSides ? name : `${mine ? YOUR_STEPS : OTHER_SIDES_STEPS}: ${name}`;
+}
 /** The example words in a date question's box, on the Questions page and the review (a rough date is fine; 30 Nov 2026, rule (v)). */
 export const DATE_BOX_EXAMPLE = "For example: August 2026, or 2026-08-15";
 /** The Case page's confirmed screen when the next step is built from the record (flow/stepFromRecord.ts; 30 Nov 2026, rule

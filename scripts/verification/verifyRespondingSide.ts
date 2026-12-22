@@ -35,7 +35,8 @@ import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfM
 import { MOTION_TO_CHANGE_START_SAY, motionToChangeStartRules } from "../../app/builder/_components/motionToChange";
 import { filingFactsFromDocuments } from "../../src/lib/case-system/intelligence/answeredQuestions";
 import { deriveCaseStage } from "../../src/lib/case-system/intake/caseStageDerivation";
-import { orderGroupsForReader, suggestedStageFor, yearChoices } from "../../app/builder/_components/StageAnswerPanel";
+import { suggestedStageFor, yearChoices } from "../../app/builder/_components/StageAnswerPanel";
+import { chooserGroupsOf } from "../../src/lib/case-system/stage-map/stepStages";
 import { stepNamedInStory } from "../../src/lib/case-system/stage-map/suggestedStep";
 import { ALL_STAGES, findStage } from "../../src/lib/case-system/stage-map/stageMap";
 
@@ -129,10 +130,11 @@ check("a served defendant is shown the defence step", suggestedStageFor("small-c
   check("every suggested step exists", suggestions.every((id) => !id || all.has(id)), suggestions.filter((id) => id && !all.has(id)).join(", "));
 }
 {
-  const groups = [{ side: "plaintiff", label: "P" }, { side: "defendant", label: "D" }, { side: "both", label: "B" }];
-  check("a defendant sees their own questions first", orderGroupsForReader(groups, true)[0].side === "defendant");
-  check("a plaintiff sees their own questions first", orderGroupsForReader(groups, false)[0].side === "plaintiff");
-  check("no question group is dropped", orderGroupsForReader(groups, true).length === groups.length);
+  // "Choose another step" (stage-map/stepStages.ts chooserGroupsOf; site owner, 21 Dec 2026): the person's own steps first.
+  const options = [{ id: "plaintiff:trial-date-set", side: "plaintiff" }, { id: "defendant:trial-date-set", side: "defendant" }, { id: "both:offer-to-settle", side: "both" }];
+  check("a defendant sees their own steps first", chooserGroupsOf("small-claims", options, true)[0].options[0].side === "defendant");
+  check("a plaintiff sees their own steps first", chooserGroupsOf("small-claims", options, false)[0].options[0].side === "plaintiff");
+  check("no step is dropped", chooserGroupsOf("small-claims", options, true).flatMap((group) => group.options).length === options.length);
 }
 {
   // A case already under way is not offered a new claim draft (walkthrough,
