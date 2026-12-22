@@ -527,7 +527,8 @@ export function withFixedRegime(understanding: CaseUnderstanding, story: string)
 }
 
 /**
- * The reading's stated facts as it wrote them: strings only, at most 60 (T4 round of 20 Dec 2026: T4's story gives about
+ * The reading's stated facts as it wrote them: strings only, at most 80 (60 until the fix list of 22 Dec 2026, item 6c: each
+ * piece of evidence is now its own entry, up to 12) (T4 round of 20 Dec 2026: T4's story gives about
  * 40 facts once every party detail is read), each checked on page 1 (caseFile/readingStated.ts).
  * (The part of a combined kind is no longer one of them: the story fit reads it, results/storyFit.ts, 14 Dec 2026.) Pure.
  */
@@ -537,7 +538,7 @@ export function statedEntries(stated: unknown): { fact: string; value: string; q
     const { fact, value, quote } = (entry ?? {}) as Record<string, unknown>;
     return typeof fact === "string" && typeof value === "string" && typeof quote === "string" ? [{ fact: fact.slice(0, 60), value: value.slice(0, 400), quote: quote.slice(0, 600) }] : [];
   });
-  return all.slice(0, 60);
+  return all.slice(0, 80);
 }
 
 /** One person the story names who is not a party, as the model wrote them (strings only). */

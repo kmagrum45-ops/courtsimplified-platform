@@ -30,7 +30,7 @@ import { CLAIM_TYPES, type ClaimType } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
 import { sentences } from "../sentences";
 import { PARTY_READ_FACTS } from "../caseFile/partyReadFacts";
-import { PARTY_IS_MINOR_OFFER, checkedPeople, checkedStated, heldValueOf, namedAsBusiness, readFactIds } from "../caseFile/readingStated";
+import { EVIDENCE_JOIN, PARTY_IS_MINOR_OFFER, checkedPeople, checkedStated, heldValueOf, namedAsBusiness, readFactIds, type StatedEntry } from "../caseFile/readingStated";
 import { isAdviceId } from "../results/lawAdvice";
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 import { stepAsksDateQuestion } from "../caseFile/stepAsks";
@@ -146,6 +146,14 @@ function sentenceOfAmounts(story: string): string {
  * its figure. Never a sentence that does not hold the value: a signed-in reading's amount carries the reading's own label
  * ("Amount claimed: $12,500") and was shown as quoted from the story's first sentence (28 Nov 2026). "" when none does.
  */
+/** The pieces of evidence in the order the story names them (by where each one's sentence is), the reading's order kept for
+ *  pieces in one sentence (fix list of 22 Dec 2026, item 6c). */
+function evidenceInStoryOrder(pieces: readonly StatedEntry[], story: string): StatedEntry[] {
+  const plain = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
+  const whole = plain(story);
+  return pieces.map((entry, index) => ({ entry, index, at: whole.indexOf(plain(entry.quote)) })).sort((a, b) => a.at - b.at || a.index - b.index).map(({ entry }) => entry);
+}
+
 function storyWords(story: string, quote: string, value: string): string {
   if (quote && story.includes(quote)) return quote;
   const year = /(?:^|\D)(\d{4})(?:\D|$)/.exec(value)?.[1];
@@ -217,7 +225,11 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   const minorSetAside = minorChoice === "no" || minorChoice === "unsure";
   const checked = (reading?.stated?.length ? checkedStated(reading.stated, story).kept : []).filter((entry) => !(minorSetAside && entry.fact === "partyIsMinor"));
   // Each fact the reading kept, in its own words with its quote as the source (heldValueOf).
-  const kept = Object.fromEntries(checked.map((entry) => [entry.fact, { value: heldValueOf(entry, story), quote: entry.quote }]));
+  // The pieces of evidence, one entry each (fix list of 22 Dec 2026, item 6c), are held as the one "Evidence you have" value,
+  // in the story's order, with the first piece's quote as its source: one fact, stored once.
+  const pieces = evidenceInStoryOrder(checked.filter((entry) => entry.fact === "evidence"), story);
+  const kept = Object.fromEntries(checked.filter((entry) => entry.fact !== "evidence").map((entry) => [entry.fact, { value: heldValueOf(entry, story), quote: entry.quote }]));
+  if (pieces.length) kept.evidence = { value: pieces.map((entry) => heldValueOf(entry, story)).join(EVIDENCE_JOIN), quote: pieces[0].quote };
   // The story's dated events the reading gave, kept only when checkedEvents finds each quote in the story, its date in or
   // worked out from the quote, and its label in the quote's words (C4; caseFile/storyEvents.ts). Page 2 offers them once.
   const events = checkedEvents(reading?.events, story);
