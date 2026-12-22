@@ -163,7 +163,7 @@ are the owner's to approve before they are used.
 
 ## 7. The work, in order, after approval
 
-- **A. Measure (free).** The 48-step table of section 4.2; for each core story, one screenshot walk-through listed
+- **A. Measure (free).** First results: `docs/status/task-a-2026-12-22.md`. The 48-step table of section 4.2; for each core story, one screenshot walk-through listed
   screen by screen against section 4.1. The result is the one list of what is wrong.
 - **B. Testing at low cost.** The live run already has a recorded-reading switch (`ACCEPTANCE_AI=record|replay`,
   owner, 28 Nov 2026). Use it for development checks only, labelled "replay, not proof" (section 5).
