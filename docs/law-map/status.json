@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-02",
+  "generated": "2026-12-22",
   "areas": [
     {
       "area": "civil",
@@ -76,14 +76,14 @@
     {
       "area": "small-claims",
       "title": "Small Claims Court",
-      "total": 274,
-      "matches": 274,
+      "total": 276,
+      "matches": 276,
       "elsewhere": 0,
       "differs": 0,
       "not-saved": 0,
       "lead": 0,
-      "inSite": 157,
-      "reviewed": 274
+      "inSite": 159,
+      "reviewed": 276
     },
     {
       "area": "victims-and-criminal",
