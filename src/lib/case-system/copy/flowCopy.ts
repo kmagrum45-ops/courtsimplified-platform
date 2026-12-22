@@ -279,9 +279,17 @@ export const ALSO_KNOWN_AS_LABEL = { you: "Business name or other name you use",
  * The Parties step's two links to the optional boxes (round of 15 Dec 2026, E9: "separate 'Add phone and email' from 'Add a
  * representative'"), by whose entry it is and, for the second name, whether it is a company (a company has none). The
  * person's own phone and email are always asked, so their first link is the second name alone. UI words; they state no law.
+ * The contact link names only the details still missing, neither held nor given by the story (owner's fix list of 22 Dec
+ * 2026, item 10; parties/partyMore.ts missingForLink): "Add an email (if you have one)"; the same details missing give the
+ * approved words of 15 Dec ("Add a phone number or email (if you have them)").
  */
 export const PARTY_MORE_LINKS = {
-  contact: (you: boolean, company: boolean): string => (you ? "Add a second name (if you have one)" : company ? "Add a phone number or email (if you have them)" : "Add a phone number, email or second name (if you have them)"),
+  contact: (missing: readonly string[]): string => {
+    const words = (["phone", "email", "secondName"] as const).filter((detail) => missing.includes(detail)).map((detail) => ({ phone: "phone number", email: "email", secondName: "second name" })[detail]);
+    if (!words.length) return "";
+    const listed = words.length === 1 ? words[0] : `${words.slice(0, -1).join(", ")} or ${words[words.length - 1]}`;
+    return `Add ${/^[aeiou]/.test(listed) ? "an" : "a"} ${listed} (if you have ${words.length === 1 ? "one" : "them"})`;
+  },
   representative: (you: boolean): string => (you ? "Add your representative (if you have one)" : "Add their representative (if they have one)"),
 } as const;
 /** A party's two kinds, as the buttons and the held line say them. */
