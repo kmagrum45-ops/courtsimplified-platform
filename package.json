@@ -491,6 +491,7 @@
     "test:if-right-deadline": "node --import tsx scripts/verification/verifyIfRightDeadline.ts",
     "test:story-acknowledgement": "node --import tsx scripts/verification/verifyStoryAcknowledgement.ts",
     "test:law-advice": "node --import tsx scripts/verification/verifyLawAdvice.ts",
+    "test:never-ask-what-reading-holds": "tsx scripts/verification/verifyNeverAskWhatReadingHolds.ts",
     "test:one-loader": "node --import tsx scripts/verification/verifyOneLoader.ts",
     "test:tab-copy": "node --import tsx scripts/verification/verifyTabCopy.ts",
     "test:decision-saves": "node --import tsx scripts/verification/verifyDecisionSaves.ts",

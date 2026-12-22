@@ -345,6 +345,20 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     { fact: "otherPartyOver18", value: "Yes", quote: "I am over 18 and he broke my fence.", kept: false },
     { fact: "otherPartyOver18", value: "No", quote: "He is under 18, the boy next door.", kept: true },
     { fact: "otherPartyOver18", value: "No", quote: "He is over 18.", kept: false },
+    // Charged over the other side's estimate (fix list of 22 Dec 2026, item 5): both the estimate and a higher charge in the
+    // quote; never another business's estimate, a fixed price or an estimate the story says was never given.
+    { fact: "estimateExceeded", value: "Yes", quote: "They gave me a written estimate of $680 and then charged me $2,140.", kept: true },
+    { fact: "estimateExceeded", value: "Yes", quote: "Another mechanic gave me an estimate of $6,850 and charged me $7,000.", kept: false },
+    { fact: "estimateExceeded", value: "Yes", quote: "He never gave me a quote and charged me $2,000.", kept: false },
+    { fact: "estimateExceeded", value: "Yes", quote: "I paid the invoice by credit card.", kept: false },
+    { fact: "estimateExceeded", value: "No", quote: "They gave me a quote of $500 and charged exactly the quote.", kept: true },
+    { fact: "estimateExceeded", value: "No", quote: "They gave me a written estimate of $680 and then charged me $2,140.", kept: false },
+    // The person's own filed claim served (item 5): their own service said, or the story saying it is not served yet.
+    { fact: "claimServed", value: "Yes", quote: "I served him with the claim on November 3.", kept: true },
+    { fact: "claimServed", value: "Yes", quote: "I filed the claim at the courthouse.", kept: false },
+    { fact: "claimServed", value: "Yes", quote: "The claim has not been served yet.", kept: false },
+    { fact: "claimServed", value: "No", quote: "I filed the claim but it has not been served yet.", kept: true },
+    { fact: "claimServed", value: "No", quote: "I served him with the claim on November 3.", kept: false },
   ];
   for (const item of CASES) {
     const result = why(item.quote, { fact: item.fact, value: item.value, quote: item.quote });

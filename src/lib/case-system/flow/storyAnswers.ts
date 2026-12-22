@@ -20,8 +20,11 @@
  */
 import type { CaseFile } from "../caseFile/caseFile";
 import { FLOW_QUESTIONS, missingFacts, storyReadOf } from "../caseFile/missingFacts";
-import { COURT_OFFICE_QUESTION, courtCityIn } from "../caseFile/courtCity";
-import { factsOfQuestion } from "../caseFile/factsOfQuestion";
+import { courtCityIn } from "../caseFile/courtCity";
+import { PAGE_ONE_READING, type HeldAs } from "../caseFile/pageOneReading";
+import { dateQuestionsForStep } from "../casePosition";
+import { otherPartyOf } from "../caseFile/otherParty";
+import { QUESTION_BANK } from "../intake/questionBank";
 import { slotStatus } from "../caseFile/factStatus";
 import { extraAnswerId, smallClaimsKinds, STATED_EXTRAS, type StatedFact } from "./storyStated";
 import { dateWorkedOut, otherReadingOf } from "../caseFile/readingStated";
@@ -67,25 +70,44 @@ export function storyAnswers(record: CaseFile | null | undefined, held: Readonly
   const kind = kindRead(record);
   const kindHeld = ["known", "settled"].includes(slotStatus(record.claimKind));
   if (kind && !kindHeld && held[KIND_QUESTION] === undefined) out[KIND_QUESTION] = kind;
-  // The contractor told first (site owner's decision, 2 Dec 2026, "hold it from the story"): when the story says the person
-  // asked the contractor to finish, fix, refund or pay back, and the question applies to this case (it is on page 1's list).
+  // Every other question page 1 is asking that a reading fact answers (fix list of 22 Dec 2026, item 5; the one map,
+  // caseFile/pageOneReading.ts): held as the story answers it, under the question asked, so it is not asked. Before this,
+  // only the contractor told first, the newspaper or broadcast and the court office were held (2 Dec 2026), and T5's s. 10
+  // estimate question was asked though the story answers it.
   const story = (record.storyText || record.savedStory || "").trim();
-  // Each yes/no fact the story answers, as the story answers it (a "No" stays "No"; it was written as "Yes" whatever the
-  // story said until 2 Dec 2026), when its question is on page 1's list.
-  const read = story ? storyReadOf(record) : {};
-  const asking = missingFacts(record, "questions");
-  for (const [fact, question] of [["noticeToContractor", NOTICE_QUESTION], ["publishedInNewspaperOrBroadcast", storyAnswerKey("publishedInNewspaperOrBroadcast")]] as const) {
-    const found = (read as Partial<Record<string, { value: string | string[] }>>)[fact];
-    const value = Array.isArray(found?.value) ? found?.value[0] : found?.value;
-    const answer = /^no$/i.test(String(value ?? "").trim()) ? "No" : found ? "Yes" : null;
-    if (answer && held[question] === undefined && asking.some((item) => item.field === question)) out[question] = answer;
+  if (!story) return out;
+  const read = storyReadOf(record) as Partial<Record<string, { value: string | string[]; quote: string }>>;
+  for (const { question, fact, held: as } of readingQuestionsAsked(record)) {
+    if (held[question] !== undefined || out[question] !== undefined) continue;
+    const found = read[fact];
+    const answer = found ? heldAnswerOf(as, found.value, record, read) : null;
+    if (answer) out[question] = answer;
   }
-  // Where the claim is filed (finding 5, 2 Dec 2026): the city the AI reading stated, kept by readingStated.ts only when it is
-  // a saved Small Claims court city written in its quote. Held as the court office question's answer, so it is never asked.
-  const office = story ? storyReadOf(record)[factsOfQuestion(COURT_OFFICE_QUESTION)[0] ?? ""] : undefined;
-  const city = office ? courtCityIn(Array.isArray(office.value) ? office.value.join(" ") : office.value) : null;
-  if (city && held[COURT_OFFICE_QUESTION] === undefined && missingFacts(record, "questions").some((item) => item.field === COURT_OFFICE_QUESTION)) out[COURT_OFFICE_QUESTION] = city;
   return out;
+}
+
+/** The questions page 1 is asking now (its list, and the step's date questions) that a reading fact answers (the map). */
+function readingQuestionsAsked(record: CaseFile): { question: string; fact: string; held: HeldAs }[] {
+  const asked = new Set([...missingFacts(record, "questions").map((item) => item.field), ...dateQuestionsForStep(record.stage?.value as string | undefined).map((item) => item.id)]);
+  return Object.entries(PAGE_ONE_READING).flatMap(([question, answer]) => (answer.by === "reading" && asked.has(question) ? [{ question, fact: answer.fact, held: answer.held }] : []));
+}
+
+/**
+ * A reading fact as its question's answer: a yes/no as the story answers it (a "No" stays "No"); a court office as the saved
+ * court city it names; whom the own claim is against as "Someone else" when the story names someone other than the other
+ * side (parties/ownClaimParty.ts ownClaimPartyFromStory is the name's owner); the rest as read. Null when it gives none.
+ */
+function heldAnswerOf(as: HeldAs, value: string | string[], record: CaseFile, read: Partial<Record<string, { value: string | string[] }>>): string | null {
+  const words = (Array.isArray(value) ? value.join(", ") : value).trim();
+  if (!words) return null;
+  if (as === "yes-no") return /^no$/i.test(words) ? "No" : "Yes";
+  if (as === "office") return courtCityIn(words);
+  if (as === "own-claim-party") {
+    const otherSide = [...otherPartyOf(record).names, ...(typeof read.otherParty?.value === "string" ? [read.otherParty.value] : [])];
+    const someoneElse = QUESTION_BANK.find((question) => question.id === "sc-own-claim-against")?.choices?.[1];
+    return someoneElse && !otherSide.some((name) => name.trim().toLowerCase() === words.toLowerCase()) ? someoneElse : null;
+  }
+  return words;
 }
 
 /** The mark on one answer held from the story (builder.storyHeld): the value as held, its quote, a worked-out date. */
@@ -102,9 +124,8 @@ export function storyHeldOf(record: CaseFile | null | undefined, added: Readonly
   const quotes = new Map<string, string>();
   for (const item of missingFacts(record, "reading")) if (item.quote) quotes.set(storyAnswerKey(item.field), item.quote);
   const read = (record.storyText || record.savedStory || "").trim() ? (storyReadOf(record) as Partial<Record<string, { quote: string }>>) : {};
-  quotes.set(NOTICE_QUESTION, read.noticeToContractor?.quote ?? "");
-  quotes.set(storyAnswerKey("publishedInNewspaperOrBroadcast"), read.publishedInNewspaperOrBroadcast?.quote ?? "");
-  quotes.set(COURT_OFFICE_QUESTION, read[factsOfQuestion(COURT_OFFICE_QUESTION)[0] ?? ""]?.quote ?? "");
+  // Each question held from a reading fact (the one map, caseFile/pageOneReading.ts), with that fact's quote.
+  for (const [question, answer] of Object.entries(PAGE_ONE_READING)) if (answer.by === "reading" && !quotes.has(question)) quotes.set(question, read[answer.fact]?.quote ?? "");
   quotes.set(KIND_QUESTION, record.claimKindQuote ?? "");
   const out: Record<string, StoryHeldMark> = {};
   for (const [key, value] of Object.entries(added)) {
