@@ -492,6 +492,7 @@
     "test:story-acknowledgement": "node --import tsx scripts/verification/verifyStoryAcknowledgement.ts",
     "test:law-advice": "node --import tsx scripts/verification/verifyLawAdvice.ts",
     "test:one-loader": "node --import tsx scripts/verification/verifyOneLoader.ts",
+    "test:oldest-first": "node --import tsx scripts/verification/verifyOldestFirst.ts",
     "test:tab-copy": "node --import tsx scripts/verification/verifyTabCopy.ts",
     "test:decision-saves": "node --import tsx scripts/verification/verifyDecisionSaves.ts",
     "docs:decision-saves": "node --import tsx scripts/content/writeDecisionSaves.ts",
