@@ -60,7 +60,7 @@ const walk = (dir: string) => {
 walk("app");
 // Each drawing of the card with a court office: willFile from stepOfficeOf, or the person sued (`responding` given bare:
 // the own claim's card, OwnClaimCard.tsx, where the claim being defended is the one filed).
-const drawings = files.flatMap((file) => (fs.readFileSync(path.join(root, file), "utf8").match(/<NextStepPractical\b[^>]*?(?:\/>|>)/gs) ?? []).map((tag) => ({ file, tag })));
+const drawings = files.flatMap((file) => (fs.readFileSync(path.join(root, file), "utf8").match(/<NextStepPractical\b[^>]*?(?:\/>|>)/g) ?? []).map((tag) => ({ file, tag })));
 const withOffice = drawings.filter(({ tag }) => /courtCity=\{/.test(tag));
 const withoutWillFile = withOffice.filter(({ tag }) => !/courtCityWillFile=\{/.test(tag) && !/\sresponding\s/.test(tag));
 check("3. every drawing of the card with a court office passes willFile, or is the person sued's", withOffice.length >= 3 && !withoutWillFile.length, `with an office: ${withOffice.map((item) => item.file).join(", ")}; without willFile: ${withoutWillFile.map((item) => item.file).join(", ")}`);
