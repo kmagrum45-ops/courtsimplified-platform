@@ -457,7 +457,7 @@ export function asSentences(items: readonly string[]): string {
 /** A save that failed says what failed, never only "please retry" (site owner, 1 Dec 2026, finding 1). */
 export const SAVE_FAILED = (what: string) => `Your case could not be saved: ${what} Your answers are still on this page.`;
 /** Page 2's sections. */
-export const TOGETHER_HEADINGS = { have: "What we have", next: "Your next step", forms: "Your forms" } as const;
+export const TOGETHER_HEADINGS = { have: "What we have" } as const;
 export const TOGETHER_INTRO = "Everything your case holds now. Change any line here; it saves at once.";
 /**
  * Page 2's groups, in the site owner's order and words (live test of 20 Dec 2026, T4, item 3): one confirmation, grouped, with
@@ -488,6 +488,10 @@ export const STORY_EVENTS_COPY = {
   saving: "Saving…",
   failed: "This could not be saved. Try again.",
 } as const;
+/** A checklist answer or a document's links on the Overview that failed to save: the same approved words. */
+export const RESULTS_ELEMENT_NOT_SAVED = STORY_EVENTS_COPY.failed;
+/** While a checklist answer saves (its buttons are held): the site's usual note, the events list's own. */
+export const RESULTS_ELEMENT_SAVING = STORY_EVENTS_COPY.saving;
 /** Page 2, when an answer it needs is still missing: the way to that question on page 1. */
 export const ADD_ON_PAGE_ONE = "Add it";
 /** Page 2, opened before "Show me my case" was pressed (the case is not confirmed yet). */
@@ -544,8 +548,6 @@ export const READING_STEPS: readonly { from: number; words: string }[] = [
 export const READING_STILL_WORKING = "This is taking longer than usual. We're still working on it.";
 /** Beside the message when the reading did not come back (READING_STOPPED): runs it again on the saved story (site owner, 20 and 21 Dec 2026). */
 export const READING_TRY_AGAIN = "Try again";
-/** Page 2: a filled form, folded until the person opens it. */
-export const FORM_SUMMARY = (form: string) => `${form}, filled in from your case (open to see every box)`;
 /** A court page's one way into a case, worded for both sides (round of 15 Dec 2026, H1, the owner's words for Small Claims:
  *  "Start or respond to a Small Claims case"; the same for Civil and Family). */
 export const COURT_PAGE_START = {

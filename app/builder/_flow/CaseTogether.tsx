@@ -1,13 +1,15 @@
 "use client";
 
 /**
- * PAGE 2, "YOUR CASE, TOGETHER" (site owner, 1 Dec 2026: the Small Claims flow is two pages): its own sections, drawn by the
- * builder's results address above and around the next-step card and the catalogue's blocks (ResultsBlocks):
+ * PAGE 2, "YOUR CASE, TOGETHER" (site owner, 1 Dec 2026: the Small Claims flow is two pages): the facts to confirm and one
+ * button, nothing else (site owner, fix list of 22 Dec 2026, items 2 and 3: the next-step card, the checklist, the law for
+ * the case and the evidence moved to the Overview; the filled forms are the Forms tab's):
  *   - What we have: every line the case holds (flow/reviewLines.ts, the old Review step's one function), each editable in
  *     place through the one change path (ChangeAnswer.tsx, or the answer's own box), "Not known yet" for what the person
- *     does not know, with their own name and address (the parties);
- *   - Your forms: Form 7A, or 9A for the person being sued, and 10A after their yes, filled from the record; a box still
- *     missing links to the question on page 1 it names (pageAddress.ts), never My cases.
+ *     does not know, with their own name and address (the parties); a date held to the month asks its exact day in its own
+ *     line (site owner, 21 Dec 2026, decision 1), once, until given or declined (offerChoice.ts exactDayKey);
+ *   - once nothing waits for "Yes" and no day is asked, the list folds away: "Confirmed", and one filled button, "Go to
+ *     your next step", to the Overview, which holds the facts from then on (owner's answer of 22 Dec 2026).
  * The one review page (site owner, 9 Dec 2026): every fact read from the story shows here, none folded, marked "from your
  * story, not yet confirmed" with its quote (a worked-out date "worked out from"), each with Change; one "Yes, this is
  * right" below them all makes them the person's answers (it clears builder.storyHeld). Until then none fills a form box
@@ -17,15 +19,13 @@
  * useKeepConfirmed, was deleted with round 0.3's leftovers, 10 Dec 2026). A save that fails says what failed. Layout only:
  * what to show comes from the record.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useFlowRecord } from "./useFlowRecord";
 import StoryEvents, { useStoryEvents } from "./StoryEvents";
 import { WorkingNote } from "../../_components/Working";
 import ChangeAnswer from "../../_components/ChangeAnswer";
 import DocumentGivesMore from "../../_components/DocumentGivesMore";
 import { factLabel } from "../../../src/lib/case-system/copy/factLabels";
-import FilledForm7A from "../../_components/FilledForm7A";
-import FilledForm from "../../_components/FilledForm";
 import { OtherPartyAddressLine, usePartiesSave, usePartiesToConfirm, WaitingChange } from "../../_components/OtherPartySuggestion";
 import { withAllConfirmed, withOfferDeclined, withStartChoice, type PartyOffer } from "../../../src/lib/case-system/parties/parties";
 import { readPersonKey } from "../../../src/lib/case-system/parties/otherPartySuggestion";
@@ -35,24 +35,24 @@ import { addressLine } from "../../../src/lib/case-system/forms/formContext";
 import { holdOpenEdit, saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
 import { useIntakeConfirmed } from "../../_components/IntakeRecovery";
 import { writeAnswer } from "../../_components/caseWrite";
-import { askedQuestionsOf, knownSideOf, type CaseFile, type StoryPending } from "../../../src/lib/case-system/caseFile/caseFile";
+import { dayNotGiven, knownSideOf, type CaseFile, type SlotFact, type StoryPending } from "../../../src/lib/case-system/caseFile/caseFile";
+import { exactDayKey } from "../../../src/lib/case-system/caseFile/offerChoice";
+import { useOfferChoices } from "../../_components/offerChoiceSave";
+import { useStoryFitRead } from "./useStoryFit";
+import { ADD_EXACT_DATE, DONT_KNOW_EXACT_DAY, EXACT_DAY_ASK } from "../../../src/lib/case-system/copy/askCopy";
+import { CASE_DETAILS_ANCHOR, CASE_DETAILS_LINK, GO_TO_NEXT_STEP } from "../../../src/lib/case-system/copy/caseWords";
 import { formatForPerson } from "../../../src/lib/case-system/dates";
 import { twoReadingsOf } from "../../../src/lib/case-system/caseFile/readingStated";
 import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
 import { otherPartyContactLines, ownPartyLines, type HeldExtraLine } from "../../../src/lib/case-system/caseFile/storyLines";
 import { dateSlotOf } from "../../../src/lib/case-system/caseFile/dateSlots";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
-import { formContextOfFile } from "../../../src/lib/case-system/forms/formContext";
-import { FORM_9A } from "../../../src/lib/case-system/forms/maps/form9A";
-import { FORM_10A } from "../../../src/lib/case-system/forms/maps/form10A";
-import { evidenceForRecord, flowFormsOfStep, ownClaimOf } from "../../../src/lib/case-system/results/scResults";
-import { storyFitOf } from "../../../src/lib/case-system/results/storyFit";
 import { reviewGroupOf, reviewLines, type ReviewLine } from "../../../src/lib/case-system/flow/reviewLines";
 import { togetherBySentence } from "../../../src/lib/case-system/flow/oncePerScreen";
 import { extraAnswerId, type STATED_EXTRAS } from "../../../src/lib/case-system/flow/storyStated";
 import { pageOneHref, questionOfFormFact, OTHER_PARTY_QUESTION } from "../../../src/lib/case-system/flow/pageAddress";
 import {
-  BACK_TO_PAGE_ONE, EVIDENCE_GENERAL, FORM_SUMMARY, EVIDENCE_HEADING, LABELS_TOGETHER, NOT_KNOWN_YET, REVIEW_CHANGE, REVIEW_CHANGE_SAVE,
+  BACK_TO_PAGE_ONE, LABELS_TOGETHER, NOT_KNOWN_YET, REVIEW_CHANGE, REVIEW_CHANGE_SAVE,
   CASE_PEOPLE, OWN_DETAIL_LABELS, PARTY_DETAIL_LABELS, START_CONFLICT_ASK, TOGETHER_GROUPS, type TogetherGroup,
   STORY_CONFIRM_ASK, STORY_CONFIRM_YES, STORY_CONFIRMED, STORY_EVENTS_COPY, TOGETHER_HEADINGS, TOGETHER_INTRO, TOGETHER_NOT_CONFIRMED, TWO_READINGS_CHOOSE,
 } from "../../../src/lib/case-system/copy/flowCopy";
@@ -153,8 +153,14 @@ export function TogetherHeading({ children }: { children: string }) {
  * else (site owner, 16 Dec 2026), quoting through this page's notes so a sentence quoted above is never quoted again
  * (rules (f) and (p): the first live run of C4, 49852803678, quoted T1's first sentence twice).
  */
-export function WhatWeHave({ courtPath }: { courtPath?: string } = {}) {
-  const { record, recovery } = useFlowRecord();
+export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** "Go to your next step": the case's Overview. */ onNextStep?: () => void } = {}) {
+  const { record, recovery, storyFitReading } = useFlowRecord();
+  // Which of the kind's evidence examples and items fit the story: asked here, once per case, story and kind, and saved with
+  // the case, so the Overview's blocks read it (useStoryFit.ts; site owner, 14 Dec 2026, round 3.5).
+  useStoryFitRead(record, recovery);
+  // A date held to the month asks its exact day in its own line, until given or declined (exactDayKey, by the fact).
+  const offerChoices = useOfferChoices();
+  const asksDay = (fact: SlotFact) => Boolean(record) && dayNotGiven(record![fact]) && offerChoices.choiceOf(exactDayKey(fact)) === null;
   const [error, setError] = useState("");
   const confirmedOnce = useIntakeConfirmed();
   const at = { caseId: recovery?.getCaseId() ?? null, flowId: recovery?.flowId ?? null };
@@ -196,6 +202,11 @@ export function WhatWeHave({ courtPath }: { courtPath?: string } = {}) {
     if (partiesWait && !(await saveParties((current) => withAllConfirmed(current, shownOffers, toConfirm.people, newId)))) return;
     if (!storyEvents || (await storyEvents.save())) setStoryConfirmedNow(true);
   };
+  // Nothing left to confirm or answer here: the list folds away and the Overview holds the facts from then on (owner's
+  // answer of 22 Dec 2026). Only once the saved events have loaded, so it never folds before it knows.
+  const daysAsked = lines.some((line) => line.kind === "slot" && asksDay(line.fact));
+  const folded = Boolean(record) && confirmedOnce && !waiting && !daysAsked && (!storyEvents || storyEvents.known) && !error && !partiesError;
+  const caseId = recovery?.getCaseId() ?? null;
   // This page's story notes: each sentence of the story quoted once, in the order the lines are shown (flow/storyNotes.ts).
   const notes = storyNotesForPage();
   // One review line (or lines that share a sentence), with its Change in place.
@@ -217,6 +228,13 @@ export function WhatWeHave({ courtPath }: { courtPath?: string } = {}) {
       {/* A fact the start answers gave (the day the papers were served: "situation:received") is changed with the start
           questions on page 1, as the case page changes it there (CaseFilePanel situationHref), never in a second box here. */}
       {line.kind === "slot" && record && fromStartAnswers(record[line.fact]) ? <a data-testid={`flow-review-change-${line.fact}`} href={pageOneHref(at)} className="text-sm font-semibold text-[#2f7d67] underline">{REVIEW_CHANGE}</a>
+        : line.kind === "slot" && asksDay(line.fact) ? (
+          <span data-testid="flow-review-exact-day" data-fact={line.fact} className="block text-sm text-[#16302b]">
+            {EXACT_DAY_ASK}
+            <ChangeAnswer fact={line.fact} court="small-claims" current={line.value} openLabel={ADD_EXACT_DATE} />{" "}
+            <button type="button" data-testid="flow-review-exact-day-decline" onClick={() => void offerChoices.record({ key: exactDayKey(line.fact), fact: null }, "unsure")} className="font-semibold text-[#2f7d67] underline">{DONT_KNOW_EXACT_DAY}</button>
+          </span>
+        )
         : line.kind === "slot" ? <ChangeAnswer fact={line.fact} court="small-claims" current={line.notKnown ? "" : line.value} adding={line.notAnswered} />
         : line.kind === "answer" ? <WordsChange answerId={line.fact} label={line.label} current={line.notKnown ? "" : line.words} testId={line.fact} />
         : <WordsChange answerId={extraAnswerId(line.fact as (typeof STATED_EXTRAS)[number])} label={line.label} current={line.words} testId={line.fact} />}
@@ -224,8 +242,18 @@ export function WhatWeHave({ courtPath }: { courtPath?: string } = {}) {
       {record && group.some((each) => each.kind === "slot" && each.fact === "conferenceDate") && typeof record.conferenceDate.value === "string" ? <DocumentGivesMore held={record.conferenceDate.value} /> : null}
     </div>
   ); };
+  // data-story-fit: "reading" while the story fit is asked (useStoryFit.ts), so a check reads the Overview once it is saved.
+  if (folded) return (
+    <section data-testid="together-have" data-folded="yes" data-story-fit={storyFitReading ? "reading" : "settled"} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
+      <p role="status" data-testid="story-confirmed" className="text-sm text-[#2f7d67]">{STORY_CONFIRMED}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-4">
+        <button type="button" data-testid="together-next-step" onClick={onNextStep} className="rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white">{GO_TO_NEXT_STEP}</button>
+        {caseId ? <a data-testid="case-details-link" href={`/cases/${encodeURIComponent(caseId)}#${CASE_DETAILS_ANCHOR}`} className="text-sm font-semibold text-[#2f7d67] underline">{CASE_DETAILS_LINK}</a> : null}
+      </div>
+    </section>
+  );
   return (
-    <section data-testid="together-have" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
+    <section data-testid="together-have" data-story-fit={storyFitReading ? "reading" : "settled"} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
       <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.have}</h3>
       <p className="mt-1 text-sm text-[#4d675f]">{TOGETHER_INTRO}</p>
       {!confirmedOnce ? (
@@ -353,65 +381,6 @@ export function WhatWeHave({ courtPath }: { courtPath?: string } = {}) {
       ) : storyConfirmedNow ? <p role="status" data-testid="story-confirmed" className="mt-3 text-sm text-[#2f7d67]">{STORY_CONFIRMED}</p> : null}
       {error ? <p role="alert" data-testid="together-save-error" className="mt-2 text-sm text-red-800">{error}</p> : null}
       {partiesError ? <p role="alert" data-testid="together-parties-save-error" className="mt-2 text-sm text-red-800">{partiesError}</p> : null}
-    </section>
-  );
-}
-
-/** Your forms: the side's form filled from the record, Form 10A after a yes, and the evidence people often gather. */
-export function TogetherForms({ shownStepId = null }: { shownStepId?: string | null }) {
-  const { record, recovery, storyFitReading } = useFlowRecord();
-  // The checkpoint's sections too: a party detail the story gives and the person has not confirmed waits, as on the Forms
-  // tab (owner, 14 Dec 2026).
-  const ctx = useMemo(() => {
-    if (!record) return null;
-    const checkpoint = recovery?.getReview().checkpoint;
-    return formContextOfFile(record, askedQuestionsOf(checkpoint), { sections: checkpoint?.sections as Record<string, unknown> | undefined, signedIn: Boolean(recovery?.ownerId) });
-  }, [record, recovery]);
-  const evidence = evidenceForRecord(record, {}, shownStepId);
-  const at = { caseId: recovery?.getCaseId() ?? null, flowId: recovery?.flowId ?? null };
-  const addHref = (place: "parties" | "amount" | "story", fact: string) => pageOneHref(at, questionOfFormFact(place, fact));
-  if (!ctx) return null;
-  return (
-    // data-story-fit: "reading" while the story fit is asked (useStoryFit.ts), then "fitted" when the case holds a fit for
-    // its kind and story, else "full" (every item, rule 3).
-    <section data-testid="together-forms" data-story-fit={storyFitReading ? "reading" : storyFitOf(record) ? "fitted" : "full"} className="space-y-3">
-      <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.forms}</h3>
-      {/* Each form folded, opened on request: its boxes repeat what "What we have" already shows above, so the page says
-          each fact once (acceptance rules (f) and (p)); everything in it is one click away. */}
-      {flowFormsOfStep(record, shownStepId).map((formId) => (
-        <details key={formId} data-testid="together-form" data-fact="form" data-form={formId} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
-          <summary className="cursor-pointer font-semibold text-[#2f7d67]">{FORM_SUMMARY(formId === "small-claims/9A" ? "Form 9A" : "Form 7A")}</summary>
-          <div className="mt-3">
-            {formId === "small-claims/9A"
-              ? <FilledForm map={FORM_9A} ctx={ctx} caseId={recovery?.getCaseId() ?? null} flowId={recovery?.flowId ?? null} addHref={addHref} testId="filled-form-9a" />
-              : <FilledForm7A ctx={ctx} caseId={recovery?.getCaseId() ?? null} flowId={recovery?.flowId ?? null} addHref={addHref} />}
-          </div>
-        </details>
-      ))}
-      {/* The Defendant's Claim is another, optional step's form, not the case's form: data-other-step, never data-fact
-          (fix/own-claim-card-tags; run 47978080971 read page 2's form as 10A in stories 5, 10, 12, 13, 14, 17, 24). */}
-      {ownClaimOf(record) === "yes" ? (
-        <details data-testid="together-form" data-other-step="form" data-form="small-claims/10A" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
-          <summary className="cursor-pointer font-semibold text-[#2f7d67]">{FORM_SUMMARY("Form 10A")}</summary>
-          <div className="mt-3 space-y-2">
-            <FilledForm map={FORM_10A} ctx={ctx} caseId={recovery?.getCaseId() ?? null} flowId={recovery?.flowId ?? null} addHref={addHref} testId="filled-form-10a" />
-          </div>
-        </details>
-      ) : null}
-      {evidence.length ? (
-        <section data-testid="evidence-guidance" className="rounded-2xl border border-[#d8e6df] bg-white p-4">
-          <h4 className="font-bold text-[#10231f]">{EVIDENCE_HEADING}</h4>
-          <p className="mt-1 text-xs text-[#4d675f]">{EVIDENCE_GENERAL}</p>
-          <ul className="mt-3 space-y-2">
-            {evidence.map((category) => (
-              <li key={category.name} data-testid="evidence-category" className="text-sm">
-                <span className="font-semibold text-[#16302b]">{category.name}</span>: {category.why}
-                {category.examples.length ? <span className="block text-xs text-[#4d675f]">{category.examples.join(" · ")}</span> : null}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
     </section>
   );
 }

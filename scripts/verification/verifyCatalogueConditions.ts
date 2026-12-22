@@ -132,8 +132,9 @@ const evidenceNames = (step: string | null) => evidenceForRecord(t2, {}, step).m
 check("8i. the evidence people often gather drops the past step's (\"Your dates\", \"How the papers arrived\") after the Defence, and keeps them before", ["Your dates", "How the papers arrived"].every((name) => evidenceNames(BEFORE[0]).includes(name) && !evidenceNames("defendant:defence-filed").includes(name)));
 // Both pages that draw the items give the owner the step their card shows.
 const RESULTS_BLOCKS = readFileSync("app/builder/_flow/ResultsBlocks.tsx", "utf8");
-const CASE_TOGETHER = readFileSync("app/builder/_flow/CaseTogether.tsx", "utf8");
-check("8j. page 2's results and the evidence list pass the step the card shows to the one owner", /scResults\([^)]*\bshownStepId\b[^)]*\)/.test(RESULTS_BLOCKS) && /evidenceForRecord\([^)]*\bshownStepId\b[^)]*\)/.test(CASE_TOGETHER));
+const OVERVIEW = readFileSync("app/cases/[id]/page.tsx", "utf8");
+// On the Overview, under its next-step card, since the fix list of 22 Dec 2026 (items 2 and 3).
+check("8j. the results and the evidence list pass the step the card shows to the one owner", /scResults\([^)]*\bshownStepId\b[^)]*\)/.test(RESULTS_BLOCKS) && /evidenceForRecord\([^)]*\bshownStepId\b[^)]*\)/.test(RESULTS_BLOCKS) && /<ResultsBlocks [^>]*shownStepId=\{shownStepId\}/.test(OVERVIEW) && /<EvidenceOftenGathered [^>]*shownStepId=\{shownStepId\}/.test(OVERVIEW));
 
 console.log(`\n${NEEDS_OWN_RULE.length} items need their own rule (kept on the default until written).`);
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }

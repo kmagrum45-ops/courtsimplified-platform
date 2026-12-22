@@ -176,7 +176,7 @@ check("7. T1's September 30 payment deadline, returned with the story's words, i
 const page = read("app/builder/page.tsx");
 const together = read("app/builder/_flow/CaseTogether.tsx");
 const surface = read("app/builder/_flow/StoryEvents.tsx");
-check("7. page 2 gives \"What we have\" its court, and draws the events only there", /<WhatWeHave courtPath=\{courtPath\} \/>/.test(page) && !/<StoryEvents/.test(page) && /const storyEvents = useStoryEvents\(courtPath\)/.test(together));
+check("7. page 2 gives \"What we have\" its court, and draws the events only there", /<WhatWeHave courtPath=\{courtPath\}[^>]*\/>/.test(page) && !/<StoryEvents/.test(page) && /const storyEvents = useStoryEvents\(courtPath\)/.test(together));
 // 8: each story sentence quoted once on page 2 (rules (f) and (p); the first live run of C4 quoted T1's first sentence on
 // its "When it happened" line and again on its event, and "On September 5 ..." on two events read from it). An event not
 // yet saved is marked as every other line is ("from your story, not yet confirmed").

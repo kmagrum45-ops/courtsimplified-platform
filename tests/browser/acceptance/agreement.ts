@@ -164,7 +164,7 @@ export function feeLineOf(words: string): { label: string; amount: string } | nu
  * (the step's own fees and another step's, as the own claim's card): every line page 2 shows is on the case page and on the
  * Forms page, under the same words, with the same amount.
  */
-export function feeLinesProblems(pageTwo: readonly string[], others: Readonly<Record<string, readonly string[]>>): string[] {
+export function feeLinesProblems(pageTwo: readonly string[], others: Readonly<Record<string, readonly string[]>>, baseName = "page 2"): string[] {
   const read = (lines: readonly string[]) => lines.map(feeLineOf).filter((line): line is { label: string; amount: string } => line !== null);
   const key = (label: string) => label.toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ");
   const problems: string[] = [];
@@ -172,8 +172,8 @@ export function feeLinesProblems(pageTwo: readonly string[], others: Readonly<Re
     const there = read(lines);
     for (const fee of read(pageTwo)) {
       const same = there.filter((other) => key(other.label) === key(fee.label));
-      if (!same.length) problems.push(`${name} does not show "${fee.label}: $${fee.amount}" (page 2 does)`);
-      else if (!same.some((other) => other.amount === fee.amount)) problems.push(`${name} shows "${fee.label}: $${same[0].amount}", page 2 "$${fee.amount}"`);
+      if (!same.length) problems.push(`${name} does not show "${fee.label}: $${fee.amount}" (${baseName} does)`);
+      else if (!same.some((other) => other.amount === fee.amount)) problems.push(`${name} shows "${fee.label}: $${same[0].amount}", ${baseName} "$${fee.amount}"`);
     }
   }
   return problems;

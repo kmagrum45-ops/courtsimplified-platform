@@ -6,9 +6,8 @@ import { partyNames } from "../../src/lib/case-system/parties/parties";
 import { otherPartyOf } from "../../src/lib/case-system/caseFile/otherParty";
 import { useIntakeConfirmed, useIntakeReviewView, useIntakeState, useStory, useCaseLocation, useIntakeRecovery, IntakeRecoveryBoundary, useSituation } from "../_components/IntakeRecovery";
 import { SmallClaimsFlow } from "./_flow/SmallClaimsFlow";
-import { ResultsBlocks } from "./_flow/ResultsBlocks";
-import { TogetherForms, TogetherHeading, WhatWeHave } from "./_flow/CaseTogether";
-import { PAGE_HEADINGS, TOGETHER_HEADINGS } from "../../src/lib/case-system/copy/flowCopy";
+import { TogetherHeading, WhatWeHave } from "./_flow/CaseTogether";
+import { PAGE_HEADINGS } from "../../src/lib/case-system/copy/flowCopy";
 import { answerSituation, sideOf, withSituationDates, type Situation } from "../../src/lib/case-system/situation/situation";
 import { chosenStepIn } from "../../src/lib/case-system/caseStep";
 import { flowCaseFileOf } from "../../src/lib/case-system/flow/flowCaseFile";
@@ -27,7 +26,7 @@ import { recordedAmountOf } from "@/src/lib/case-system/amountNotes";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { documentsOf, storedIntakeValues } from "@/src/lib/case-system/caseRecord";
 import GetHelp from "../_components/GetHelp";
-import { readStoredPicture, storedPictureFor, stepAndQuoteFromStory, stepFromPicture, type CasePicture } from "../../src/lib/case-system/intake/caseReader";
+import { readStoredPicture, storedPictureFor, stepFromPicture, type CasePicture } from "../../src/lib/case-system/intake/caseReader";
 import { stepNamedInStory } from "../../src/lib/case-system/stage-map/suggestedStep";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -1299,9 +1298,6 @@ function BuilderPageContent() {
   // rules (stageFromAnswers.ts), never from an AI reading; "not sure" leaves the card out (the blocks still show).
   const scV2 = courtPath === "small-claims";
   const scV2Results = scV2 && stepParam === "results";
-  // The step the results step's card shows (StageAnswerPanel tells it): the own claim's card below leaves out what it says.
-  const [scV2ShownStep, setScV2ShownStep] = useState<string | null>(null);
-  const scV2Stage = scV2Results ? stageRecordedFromAnswers(courtPath, null, "not-sure", situation)?.stage ?? null : null;
   useEffect(() => {
     // The new Small Claims flow never adopts an old analysis: its results step is built from the record (site owner, 27 Nov 2026).
     if (scV2) return;
@@ -1349,14 +1345,11 @@ function BuilderPageContent() {
   // sure" where it is: the case reader's checked reading of what they wrote (caseReader.ts: each event with their own
   // words, found word for word) names the step by its fixed table, held as theirs with "Not right? Choose another step".
   // Page 2 left stories 11 and 21 with "Where is your case: Not known yet" though their stories say it. Read once per case,
-  // stored with the case through the queue (readAndStoreCasePicture); with no reading, the panel shows what it showed before.
+  // on page 2, and stored with the case through the queue (readAndStoreCasePicture), where the Overview's next-step card
+  // reads it (app/cases/[id]/page.tsx: one rule, caseReader.ts stepAndQuoteFromStory); page 2 itself no longer shows the
+  // card (fix list of 22 Dec 2026, items 2 and 3).
   const scV2StoryAsked = scV2Results && situation?.where === "going" && situation?.stage === "not-sure";
-  // The AI reading first; where it names no step, the step the story names in words (the reading of story 11 named "noted
-  // in default" 5 in 5, then 0 in 4, then 2 in 4). One rule with the case page: caseReader.ts stepAndQuoteFromStory.
-  const scV2FromStory = scV2StoryAsked ? stepAndQuoteFromStory("small-claims", casePicture, respondingSide, sideIsKnown, builderCaseFile.storyText || builderCaseFile.savedStory || "") : { step: "", quote: "" };
   const storyReadFor = useRef<string | null>(null);
-  // While it reads (READING_PROGRESS, the one waiting line in ReadingProgress.tsx), the panel says so, never "Not known yet" first and the step a moment later.
-  const [readingStory, setReadingStory] = useState(false);
   useEffect(() => {
     const caseId = savedCaseId();
     if (!scV2StoryAsked || casePicture || !caseId || storyReadFor.current === caseId) return;
@@ -1366,10 +1359,8 @@ function BuilderPageContent() {
     // storedPictureFor; live run of #644, story 11).
     const kept = storedPictureFor(recovery?.getSavedMaster(), readerRevision);
     if (kept) { setCasePicture(kept); return; }
-    setReadingStory(true);
     void readAndStoreCasePicture(caseId, readerRevision, () => recovery?.getReview().checkpoint.inputRevision === readerRevision)
-      .catch(() => { /* The page carries on as before. */ })
-      .finally(() => setReadingStory(false));
+      .catch(() => { /* The page carries on as before. */ });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read once per case; savedCaseId reads the address
   }, [scV2StoryAsked, casePicture]);
   // With an order already in place, the support-table card moves below the
@@ -1995,57 +1986,17 @@ function BuilderPageContent() {
               />
             )}
 
-            {/* Not on the overview once confirmed: the case page's next-step buttons open it, and the step is worked out there (F6). */}
             {/*
-              THE NEW SMALL CLAIMS RESULTS STEP (site owner, 27 Nov 2026; block table approved with changes): built from the
-              record and the stage by rules, with no AI call and no saved analysis. Row A, the next-step card, is the stage
-              map's (StageAnswerPanel, rendered from the library by /api/case/stage-answer), at the stage the person's own
-              situation answers settle (stageFromAnswers.ts); rows D, E, L, F and W are the catalogue's (ResultsBlocks).
+              PAGE 2 OF THE SMALL CLAIMS FLOW, "YOUR CASE, TOGETHER": the facts to confirm and one button, nothing else (site
+              owner, fix list of 22 Dec 2026, items 2 and 3). The next-step card, the deadlines, the checklist, the law for the
+              case and the evidence are the Overview's (app/cases/[id]/page.tsx); the filled forms are the Forms tab's. Once
+              confirmed, "Go to your next step" opens the Overview.
             */}
             {scV2Results ? (
               <section data-testid="sc-results" className="space-y-6">
                 <TogetherHeading>{PAGE_HEADINGS.together}</TogetherHeading>
                 {/* With the story's dated events after it, offered once to add to the case's events list (C4; owner's design, 15 Dec 2026). */}
-                <WhatWeHave courtPath={courtPath} />
-                <h3 className="font-bold text-[#10231f]">{TOGETHER_HEADINGS.next}</h3>
-                {/* Every deadline still to come, soonest first, from the saved case, as the Overview lists them (owner, 16 Dec 2026,
-                    part of C1: never the dates typed on this visit). */}
-                <UpcomingDeadlines master={recovery?.getSavedMaster() ?? null} courtPath={courtPath} />
-                {scV2Stage ? (
-                  <StageAnswerPanel
-                    courtPath={courtPath}
-                    confirmedStage={scV2Stage}
-                    fromOwnAnswers
-                    onStepShown={setScV2ShownStep}
-                    responding={respondingSide}
-                    sideFromRecord={sideIsKnown}
-                    caseId={savedCaseId()}
-                    flowId={recovery?.flowId ?? null}
-                    initialStepId={savedPosition.stepId ?? (scV2FromStory.step || chosenStepIn(savedPosition, situation, courtPath))}
-                    storyQuote={savedPosition.stepId ? undefined : scV2FromStory.quote || undefined}
-                    // Its dates too ("He was served on October 28, 2026"), offered with their words and counted by the panel.
-                    picture={scV2StoryAsked ? casePicture : null}
-                    readingStory={readingStory}
-                    laterDates={unsureDateQuestions(builderCaseFile)}
-                    file={builderCaseFile}
-                    // Page 2: the one page that asks the exact day of a date held to the month (owner, 8 Dec 2026, decision 1).
-                    asksExactDay
-                    stepNotSure={factStatus(builderCaseFile, "stage") === "settled" && !scV2FromStory.step}
-                    heldServiceWords={heldServiceWords(builderCaseFile)}
-                    initialDateAnswers={savedPosition.dateAnswers}
-                    initialService={savedPosition.service}
-                    city={confirmedLocation?.city ?? ""}
-                    onSaved={(saved) => {
-                      setPositionThisVisit((current) => ({
-                        stepId: saved.stepId !== undefined ? saved.stepId : current.stepId,
-                        dateAnswers: saved.dateAnswers ? { ...(current.dateAnswers ?? {}), ...saved.dateAnswers } : current.dateAnswers,
-                        service: saved.service ? { ...(current.service ?? {}), ...saved.service } : current.service,
-                      }));
-                    }}
-                  />
-                ) : null}
-                <TogetherForms shownStepId={scV2Stage ? scV2ShownStep : null} />
-                <ResultsBlocks onCasePage={goToDashboardCase} onCaseSection={goToCaseSection} shownStepId={scV2Stage ? scV2ShownStep : null} city={confirmedLocation?.city ?? ""} />
+                <WhatWeHave courtPath={courtPath} onNextStep={goToDashboardCase} />
               </section>
             ) : null}
             {/* The old Small Claims screens (the chooser, the whole form, the chat) were deleted with the switch: the two pages are Small Claims (site owner, 2 Dec 2026). */}

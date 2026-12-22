@@ -3,10 +3,10 @@
  * each document's own details").
  *
  * A link is kept in one place, the case file's element map (`flow.elementStates[elementId].documentIds`), and written by
- * one function, `recordLinkedDocuments` (intake/depth/elementStateMap.ts). The results page writes it inside the intake
- * (ResultsBlocks.tsx saveLinks, through caseWrite.ts writeAnswer). A case page has no intake, so the document's details
- * panel sends the same change to POST /api/cases/facts, which applies it here, with the same two functions, to the same
- * map (caseFile/factSave.ts saveFactWrites).
+ * one function, `recordLinkedDocuments` (intake/depth/elementStateMap.ts). A case page has no intake, so the Overview's
+ * checklist (ResultsBlocks.tsx saveLinks) and the document's details panel send the change to POST /api/cases/facts, which
+ * applies it here, with the same two functions, to the same map (caseFile/factSave.ts saveFactWrites); a checklist answer
+ * goes the same way (evidence/elementAnswers.ts).
  *
  * Pure: no AI, no network, no database.
  */

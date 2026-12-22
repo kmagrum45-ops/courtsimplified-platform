@@ -1126,7 +1126,8 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("26. a story the reading says nothing about shows no child item (hidden by default)", silent.results.leading.length === 0);
   check("26. the list the reading is given asks for a party under 18 with the story's words", READ_FACTS.partyIsMinor.type === "yes-no" && /under 18/.test(READ_FACTS.partyIsMinor.means));
   const blocks = readFileSync("app/builder/_flow/ResultsBlocks.tsx", "utf8");
-  check("26. page 2 draws the leading items before the own claim, the deadlines and the checklist", blocks.indexOf("results.leading.map") > 0 && blocks.indexOf("results.leading.map") < blocks.indexOf("<OwnClaimCard") && blocks.indexOf("results.leading.map") < blocks.indexOf("results-deadlines"));
+  // The blocks are the Overview's, under its step card and the own claim's card, since the fix list of 22 Dec 2026 (items 2 and 3).
+  check("26. the results draw the leading items first, before the deadlines and the checklist; the own claim's card is the Overview's, drawn once", blocks.indexOf("results.leading.map") > 0 && blocks.indexOf("results.leading.map") < blocks.indexOf("results-deadlines") && blocks.indexOf("results.leading.map") < blocks.indexOf("results-checklist") && !blocks.includes("<OwnClaimCard") && (readFileSync("app/cases/[id]/page.tsx", "utf8").match(/<OwnClaimCard\b/g) ?? []).length === 1);
 
   // 26b. Part 3.6, second part: the Parties step asks the person suing for the parent's name, read from page 2's leading
   // child item (scResults.ts parentIsAsked), never from partyIsMinor alone, which also covers a child who was hurt.

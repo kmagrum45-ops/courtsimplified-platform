@@ -3,7 +3,10 @@ import { refuseUnlessSignedIn } from "@/src/lib/supabase/serverAuth";
  * POST /api/cases/facts: the one server route that saves facts into the case's fact record
  * (case core G0, "the rails"; CASE_CORE_DESIGN.md §12).
  *
- * In:  { caseId, facts: [{ fact, state, value?, source?, question?, seenSeq?, force? }], offers?: [{ key, choice: "no" | "unsure" }], parties? }
+ * In:  { caseId, facts: [{ fact, state, value?, source?, question?, seenSeq?, force? }], offers?: [{ key, choice: "no" | "unsure" }], parties?, links?, answers? }
+ *
+ * `answers`: checklist items' answers from the Overview ([{ elementId, elementName, answer: "have" | "dont" | "unsure" }]),
+ * written to the case file's element map by the one writer (evidence/elementAnswers.ts withElementAnswer).
  * Out: { saved: [{ fact, seq, at }], conflicts: [{ fact, stored, sent }], facts, parties?: { record, seq } } or { error }
  *
  * `parties`: the Parties step's whole record (parties.ts readParties checks it; one not well formed is refused), saved with
@@ -29,6 +32,7 @@ import { NextResponse } from "next/server";
 import { readFactWrites } from "../../../../src/lib/case-system/caseFile/factRecord";
 import { readOfferChoices } from "../../../../src/lib/case-system/caseFile/offerChoice";
 import { linkedDocumentIds, readDocumentLinks } from "../../../../src/lib/case-system/evidence/documentLinks";
+import { readElementAnswers } from "../../../../src/lib/case-system/evidence/elementAnswers";
 import { COURT_DECISION_TYPE } from "../../../../src/lib/case-workspace/courtDecisionStore";
 import { readParties } from "../../../../src/lib/case-system/parties/parties";
 import { intakeCourtOfRow, saveFactWrites } from "../../../../src/lib/case-system/caseFile/factSave";
@@ -70,8 +74,11 @@ export async function POST(request: Request) {
   // A document's links to checklist items (its details on a case page; G4): refused unless well formed.
   const linked = readDocumentLinks(body);
   if (!linked.ok) return NextResponse.json({ error: linked.error }, { status: 400 });
-  // A "No" on an offer, a Parties record, or links, saves alone: an empty facts list only beside at least one of them.
-  const offersOnly = (offers.offers.length > 0 || Boolean(parties) || linked.links.length > 0) && Array.isArray(body.facts) && body.facts.length === 0;
+  // A checklist item's answer from the Overview (evidence/elementAnswers.ts): refused unless well formed.
+  const answered = readElementAnswers(body);
+  if (!answered.ok) return NextResponse.json({ error: answered.error }, { status: 400 });
+  // A "No" on an offer, a Parties record, links or checklist answers, saves alone: an empty facts list only beside at least one of them.
+  const offersOnly = (offers.offers.length > 0 || Boolean(parties) || linked.links.length > 0 || answered.answers.length > 0) && Array.isArray(body.facts) && body.facts.length === 0;
   const read: ReturnType<typeof readFactWrites> = offersOnly ? { ok: true, writes: [] } : readFactWrites(body);
   if (!read.ok) return NextResponse.json({ error: read.error }, { status: 400 });
 
@@ -94,7 +101,7 @@ export async function POST(request: Request) {
     if (heldError || !documentIds.every((id) => own.has(id))) return NextResponse.json({ error: "That document could not be found in this case." }, { status: 400 });
   }
 
-  const outcome = await saveFactWrites(supabase as unknown as CaseRecordClient, { caseId, userId: user.id, court }, read.writes, undefined, offers.offers, parties, linked.links);
+  const outcome = await saveFactWrites(supabase as unknown as CaseRecordClient, { caseId, userId: user.id, court }, read.writes, undefined, offers.offers, parties, linked.links, answered.answers);
   if (outcome.ok) return NextResponse.json({ saved: outcome.saved, conflicts: outcome.conflicts, facts: outcome.facts, ...(outcome.parties ? { parties: outcome.parties } : {}) });
   if (outcome.reason === "no-intake-checkpoint") return NextResponse.json({ error: NO_INTAKE }, { status: 409 });
   if (outcome.reason === "rejected") return NextResponse.json({ error: outcome.error }, { status: 400 });

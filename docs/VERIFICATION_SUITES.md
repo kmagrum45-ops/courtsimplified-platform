@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-405 documented, 26 without a header.
+406 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -268,6 +268,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:overview-labels` | **Guards the two leaks the browser scenario harness found on 2026-08-22, across**<br>16 and 8 scenarios respectively: |
 | `npm run test:overview-relevance` | **The overview shows what fits the claim the user confirmed, and nothing is**<br>silently dropped or reworded. |
 | `npm run test:own-answers` | **THE PERSON'S OWN ANSWER WINS, AND NO QUESTION IS DROPPED (Charter re-test, 27 Oct, root cause 2).**<br>Checks, as properties, in all three areas: - an answer given to the story reading's questions on the home page fills the fact its question asks for (caseFile.ts, factsOfQuestion.ts factOfAskedText), declaration and all: "What you want" is the person's own answ |
+| `npm run test:page-two-facts-only` | **PAGE 2 IS THE FACTS TO CONFIRM AND ONE BUTTON; THE REST LIVES ON THE OVERVIEW (site owner, fix list of 22 Dec 2026, items 2**<br>and 3: "Page 2 too long: move the next-step card to the Overview now ... Page 2 = facts to confirm + one button"; "page 2 confirms, then ONLY the Overview holds them"; the owner's answers of 22 Dec 2026). |
 | `npm run test:parties-never-to-ai` | **NAMES, ADDRESSES, PHONE NUMBERS AND EMAILS ARE NEVER SENT TO OPENAI (site owner, 14 Nov 2026, rule 3). They are put**<br>into a form only at render time, on the server, from the case record (POST /api/cases/forms/filled). |
 | `npm run test:parties-record` | **THE PARTIES ARE ONE RECORD, READ ONE WAY (site owner, 14 Nov 2026, rules 1 and 2; Chrome forms test on #550: Form 7A**<br>said "Plaintiff name not entered" and "Defendant name not entered", the site never asked the person's name, address, phone or email or the defendant's address, details typed in the story became numbered facts, and a second defendant was merged into the first:  |
 | `npm run test:parties-words-per-court` | **EACH COURT'S OWN WORDS FOR THE PARTIES, FROM ONE FUNCTION; FAMILY NEVER ASKS "A PERSON OR A COMPANY?" (site owner,**<br>16 Nov 2026; Chrome milestone test of #550, row 42 and its note). |

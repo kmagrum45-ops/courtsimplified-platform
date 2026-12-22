@@ -1564,12 +1564,21 @@ export function slotsOfQuestion(questionId: string, surface?: string): SlotFact[
   return slotsOf(questionId, surface);
 }
 
+/**
+ * Whether a slot holds a rough time without its day ("March 2026", "last summer"), shown "March 2026 (day not given yet)":
+ * THE ONE RULE, read by slotText and by page 2's fact line, which asks the exact day (site owner, 8 Dec 2026, decision 1;
+ * 21 Dec 2026, decision 1: "When it happened: March 2026. Which day?").
+ */
+export function dayNotGiven(slot: Slot | undefined): boolean {
+  return Boolean(slot) && (slot!.state === "unsure" || isTypedUnsure(slot!.value)) && typeof slot!.value === "string" && Boolean(slot!.value.trim()) && !isUnsureAnswer(slot!.value);
+}
+
 /** A slot's value in plain words, as the person gave it: a day as the court writes it, Yes or No, a list joined. */
 export function slotText(slot: Slot, formatDay: (iso: string) => string): string {
   // A rough time given ("July 2026", "last summer") is shown as given: the day is what is not known yet
   // (#477 re-test, item 6: "When it happened" showed "Not sure yet" after a date was given).
   // Typed "I do not know yet" held as a value is not an answer to show (the one reader, unsureAnswer.ts).
-  if (slot.state === "unsure" || isTypedUnsure(slot.value)) return typeof slot.value === "string" && slot.value.trim() && !isUnsureAnswer(slot.value) ? `${slot.value.trim()} (day not given yet)` : "Not sure yet";
+  if (slot.state === "unsure" || isTypedUnsure(slot.value)) return dayNotGiven(slot) ? `${String(slot.value).trim()} (day not given yet)` : "Not sure yet";
   const value = slot.value;
   if (typeof value === "boolean") return value ? "Yes" : "No";
   // An amount as every screen writes it, cents only when there are cents: "$2,500" (#477 re-test: "twenty five hundred";

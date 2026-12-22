@@ -21,7 +21,7 @@
  *  7. The route (app/api/case/story-fit/route.ts, its dependencies replaced) reads only: switched off, signed out or with
  *     no kind it asks nothing; a fit the case holds for this story and kind is returned with no AI call; a failed call
  *     returns no fit (the full list); it writes nothing.
- *  8. The page asks the route in one place (ResultsBlocks.tsx useStoryFitRead) and writes the fit in one place, through
+ *  8. The page asks the route in one place (CaseTogether.tsx WhatWeHave useStoryFitRead, page 2, since the fix list of 22 Dec 2026) and writes the fit in one place, through
  *     the one writer (writeAnswer, flow.storyFit, not as the person's answer); the case file reads it from there.
  *  9. The part the story names (round 3.5 wording, 14 Dec 2026; copy/kindPartWording.ts, storyFitWording): every worded
  *     piece is in its kind's library; with one part named, every case screen line (page 2's lines and evidence, the case
@@ -247,7 +247,7 @@ async function post(over: Parameters<typeof createStoryFitPost>[0], body: unknow
   const text = (file: string) => fs.readFileSync(file, "utf8");
   const rel = (files: string[]) => files.map((file) => path.relative(ROOT, file)).join(", ") || "none";
   const askers = all.filter((file) => /useStoryFitRead\(/.test(text(file)) && !file.endsWith("useStoryFit.ts"));
-  check(askers.length === 1 && askers[0].endsWith(path.join("_flow", "ResultsBlocks.tsx")), `the route is asked from one place (${rel(askers)})`);
+  check(askers.length === 1 && askers[0].endsWith(path.join("_flow", "CaseTogether.tsx")), `the route is asked from one place (${rel(askers)})`);
   const callers = all.filter((file) => /fetch\(\s*["'`]\/api\/case\/story-fit/.test(text(file)));
   check(callers.length === 1 && callers[0].endsWith("useStoryFit.ts"), `one client calls the route (${rel(callers)})`);
   const writers = all.filter((file) => /["']storyFit["']/.test(text(file)) && /writeAnswer\(|\.put\(/.test(text(file)) && /"flow",\s*"storyFit"/.test(text(file)));

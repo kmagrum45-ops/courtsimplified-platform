@@ -48,6 +48,7 @@ import { hidesMarriedOnly } from "@/src/lib/case-system/family/marriedOnly";
 import { fullDayIn } from "@/src/lib/case-system/casePosition";
 import CaseFactsPanel from "../_components/CaseFactsPanel";
 import OwnClaimCard from "@/app/_components/OwnClaimCard";
+import { EvidenceOftenGathered, ResultsBlocks } from "../../builder/_flow/ResultsBlocks";
 import SafetyNotice from "@/app/_components/SafetyNotice";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { caseDeadlines, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
@@ -345,6 +346,15 @@ export default function CaseOverviewPage() {
           {/* The person being sued's own claim, after their yes: page 2's card, the same here (site owner, 15 Dec 2026: its fee,
               "Filing a defendant's claim: $108", was on page 2 only). */}
           {courtPath === "small-claims" ? <OwnClaimCard record={shownFile} shownStepId={shownStepId} city={record.city} /> : null}
+          {/* The checklist ("What you will need to show"), the law for the case, its sources and the evidence people often
+              gather: moved here from page 2, under the next-step card (site owner, fix list of 22 Dec 2026, items 2 and 3; the
+              owner's answer of 22 Dec). A checklist answer saves through POST /api/cases/facts and the case is read again. */}
+          {courtPath === "small-claims" ? (
+            <>
+              <ResultsBlocks record={shownFile} caseId={caseId} shownStepId={shownStepId} documentsHref={`/cases/${encodeURIComponent(caseId)}/documents`} onSaved={reload} />
+              <EvidenceOftenGathered record={shownFile} shownStepId={shownStepId} />
+            </>
+          ) : null}
         </section>
       ) : null}
 

@@ -402,7 +402,12 @@ async function reloadReopensCase(page: Page, persona: Persona, steps: Step[]) {
  * actually work from, not only the builder.
  */
 async function visitCaseHome(page: Page, persona: Persona, steps: Step[]) {
-  const open = page.getByTestId("open-case-home");
+  // Small Claims page 2 is the facts and one button (fix list of 22 Dec 2026, items 2 and 3): "Yes, this is right" while
+  // anything waits, then "Go to your next step" opens the case page. Civil and Family keep "Open your case page".
+  const confirm = page.getByTestId("story-confirm-yes").first();
+  if (await confirm.isVisible().catch(() => false)) await confirm.click();
+  const open = page.getByTestId("open-case-home").or(page.getByTestId("together-next-step")).first();
+  await open.waitFor({ state: "attached", timeout: 60_000 }).catch(() => {});
   if ((await open.count()) === 0) return;
   // Disabled means the case is still saving or the save failed. Skipping it
   // silently hid a failed save until the reload step, which then reported the

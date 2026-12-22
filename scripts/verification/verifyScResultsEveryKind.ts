@@ -229,8 +229,10 @@ for (const [side, situation] of Object.entries(SIDES)) {
   const read = (file: string) => readFileSync(path.join(__dirname, "../..", file), "utf8");
   // The card is one component (app/_components/OwnClaimCard.tsx; site owner, 15 Dec 2026), given the step and the city by page 2.
   const blocks = read("app/builder/_flow/ResultsBlocks.tsx"), card = read("app/_components/OwnClaimCard.tsx"), page = read("app/builder/page.tsx"), panel = read("app/builder/_components/StageAnswerPanel.tsx");
-  check("own claim: the page passes the step the card above shows, and the city, to the results blocks", /onStepShown=\{setScV2ShownStep\}/.test(page) && /<ResultsBlocks[^>]*shownStepId=\{scV2Stage \? scV2ShownStep : null\}[^>]*city=/.test(page) && /onStepShown\?\.\(stageId \|\| null\)/.test(panel));
-  check("own claim: its card is drawn with the city and leaves out what the card above says", /<OwnClaimCard record=\{record\} shownStepId=\{shownStepId\} city=\{city\}/.test(blocks) && /ownClaimStep\(record, todayInOntario\(\), shownStepId, city\)/.test(card) && /<NextStepPractical stepId=\{ownClaim\.stepId\}[^>]*city=\{city\}[^>]*leaveOut=\{ownClaim\.leaveOut\}/.test(card));
+  // The Overview draws the step card, the own claim's card and the results since the fix list of 22 Dec 2026 (items 2 and 3).
+  const overviewPage = read("app/cases/[id]/page.tsx");
+  check("own claim: the Overview passes the step the card above shows to the own claim's card and the results blocks", /onStepShown=\{setShownStepId\}/.test(overviewPage) && /<ResultsBlocks [^>]*shownStepId=\{shownStepId\}/.test(overviewPage) && /onStepShown\?\.\(stageId \|\| null\)/.test(panel) && !/<OwnClaimCard\b/.test(blocks) && !/<ResultsBlocks\b/.test(page));
+  check("own claim: its card is drawn with the city and leaves out what the card above says", /<OwnClaimCard record=\{shownFile\} shownStepId=\{shownStepId\} city=\{record\.city\}/.test(overviewPage) && /ownClaimStep\(record, todayInOntario\(\), shownStepId, city\)/.test(card) && /<NextStepPractical stepId=\{ownClaim\.stepId\}[^>]*city=\{city\}[^>]*leaveOut=\{ownClaim\.leaveOut\}/.test(card));
 }
 
 const gone = Object.keys(KNOWN).filter((key) => !stillKnown.has(key));
@@ -298,7 +300,10 @@ check("self-test: one section cited by two statements passes", problemsOn("The d
   check("C1: the list is read in one place, from the case at the Overview's step (upcomingCaseDeadlines at stepOfCase), and takes no list from a page", /upcomingCaseDeadlines\(master, courtPath, stepOfCase\(master, courtPath\) \|\| null\)/.test(component) && !/deadlines\s*[:}]\s*readonly/.test(component));
   const pageTwo = readFileSync(path.join(process.cwd(), "app/builder/page.tsx"), "utf8");
   const pageTwoLists = [...pageTwo.matchAll(/<UpcomingDeadlines ([^>]*)\/>/g)].map((match) => match[1].trim());
-  check("C1: page 2 draws it under \"Your next step\" (Small Claims, and Civil and Family), from the saved case only", pageTwoLists.length === 2 && pageTwoLists.every((props) => props === "master={recovery?.getSavedMaster() ?? null} courtPath={courtPath}") && /\{TOGETHER_HEADINGS\.next\}<\/h3>[\s\S]{0,300}<UpcomingDeadlines /.test(pageTwo), JSON.stringify(pageTwoLists));
+  // Small Claims page 2 is the facts and one button since the fix list of 22 Dec 2026 (items 2 and 3): its list is the Overview's
+  // (above). The Civil and Family builder keeps its one list, over the saved case.
+  const scSection = pageTwo.slice(pageTwo.indexOf('data-testid="sc-results"'), pageTwo.indexOf("</section>", pageTwo.indexOf('data-testid="sc-results"')));
+  check("C1: the builder draws it once, for Civil and Family, from the saved case only; Small Claims page 2 draws none", pageTwoLists.length === 1 && pageTwoLists.every((props) => props === "master={recovery?.getSavedMaster() ?? null} courtPath={courtPath}") && scSection.length > 0 && !/<UpcomingDeadlines /.test(scSection), JSON.stringify(pageTwoLists));
   const everyPage = ["app", "src"].flatMap((dir) => (readdirSync(dir, { recursive: true }) as string[]).map((file) => path.join(dir, file))).filter((file) => /\.tsx$/.test(file)).filter((file) => /<UpcomingDeadlines\b/.test(readFileSync(file, "utf8")));
   check("C1: no page passes the list a deadlines list of its own", everyPage.every((file) => !/<UpcomingDeadlines\s+deadlines=/.test(readFileSync(file, "utf8"))), everyPage.join(", "));
   check("own claim deadline: the Overview and the case file page read caseDeadlinesShown", /deadlines=\{(?:printed \? \[\] : )?caseDeadlinesShown\(/.test(panel) && /const counted = caseDeadlinesShown\(/.test(caseFilePage));

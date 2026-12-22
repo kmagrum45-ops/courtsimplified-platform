@@ -2,8 +2,9 @@
 
 /**
  * THE PERSON BEING SUED'S OWN CLAIM, after their yes (site owner, 1 Dec 2026): its deadline, what the plaintiff pays to
- * answer it, and the step's own practical card (its form, its fee, how to serve it). One card, drawn the same on page 2
- * (ResultsBlocks), the case page and the Forms page (site owner, 15 Dec 2026: "Filing a defendant's claim: $108" must show
+ * answer it, and the step's own practical card (its form, its fee, how to serve it). One card, drawn the same on the case
+ * page and the Forms page (page 2 drew it too until the fix list of 22 Dec 2026, items 2 and 3, made page 2 the facts and
+ * one button) (site owner, 15 Dec 2026: "Filing a defendant's claim: $108" must show
  * on the case page and the Forms page exactly as on page 2; the two pages drew no own-claim card, so the fee was missing
  * there). What it says comes from one owner, results/ownClaimStep.ts (the step, its deadline and fees from the stage map
  * and nextStepPractical.ts); this file is layout only.

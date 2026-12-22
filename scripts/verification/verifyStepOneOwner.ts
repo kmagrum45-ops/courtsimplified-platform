@@ -93,8 +93,13 @@ check("the saved-case callers of situationLine pass the owner's step (stepOfCase
 // 3. The step the story gives: one function, read by both pages that open a next-step card for a saved Small Claims case.
 const STORY = "Synthetic: I sued Test Tenant Ltd. He was served on October 28, 2026 and has not filed a defence.";
 check("with no reading, the story's step is the step the story names in its words", JSON.stringify(stepAndQuoteFromStory("small-claims", null, false, true, STORY)) === JSON.stringify(stepAndQuoteNamedInStory("small-claims", false, STORY)));
-const storyStepReaders = ["app/builder/page.tsx", "app/cases/[id]/page.tsx"].filter((rel) => !/stepAndQuoteFromStory\(/.test(fs.readFileSync(path.join(ROOT, rel), "utf8")));
-check("page 2 and the case page both take the story's step from stepAndQuoteFromStory", storyStepReaders.length === 0, storyStepReaders.join(", "));
+// Since the fix list of 22 Dec 2026 (items 2 and 3) the case page is the only page that opens a Small Claims next-step card:
+// page 2 is the facts and one button, so its section draws no card.
+const storyStepReaders = ["app/cases/[id]/page.tsx"].filter((rel) => !/stepAndQuoteFromStory\(/.test(fs.readFileSync(path.join(ROOT, rel), "utf8")));
+check("the case page takes the story's step from stepAndQuoteFromStory", storyStepReaders.length === 0, storyStepReaders.join(", "));
+const builderSource = fs.readFileSync(path.join(ROOT, "app/builder/page.tsx"), "utf8");
+const pageTwoSection = builderSource.slice(builderSource.indexOf('data-testid="sc-results"'), builderSource.indexOf("</section>", builderSource.indexOf('data-testid="sc-results"')));
+check("page 2 (the Small Claims sc-results section) opens no next-step card of its own", pageTwoSection.length > 0 && !/<StageAnswerPanel\b|<NextStepPractical\b/.test(pageTwoSection), pageTwoSection.slice(0, 200));
 const handCombined = files.map((file) => path.relative(ROOT, file).split(path.sep).join("/")).filter((rel) => rel !== "src/lib/case-system/intake/caseReader.ts").filter((rel) => { const source = withoutComments(fs.readFileSync(path.join(ROOT, rel), "utf8")); return /stepAndQuoteFromPicture\(/.test(source) && /stepAndQuoteNamedInStory\(/.test(source); });
 check("no page combines the reading's step and the story's words by hand (stepAndQuoteFromStory is the one rule)", handCombined.length === 0, handCombined.join(", "));
 

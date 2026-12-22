@@ -354,7 +354,7 @@ const results = read("app/builder/_flow/ResultsBlocks.tsx");
 check("(g) \"no entry for your situation\" only when no law is shown below it", /const lawBelow = results\.notes\.length > 0;/.test(results) && /\{results\.claimTypeId && \(advice\.kept\.length \|\| !lawBelow\) \?/.test(results));
 // Folded on a phone: what is read, never what holds the step's form, fee or deadline, or a button the page needs pressed.
 const folded = [...results.matchAll(/<NarrowFold testId="([^"]+)"/g)].map((match) => match[1]);
-check(`(g) page 2's long reading sections fold on a phone (${folded.join(", ")})`, folded.includes("results-law") && folded.includes("results-sources") && !/<NarrowFold[^>]*>[\s\S]{0,200}(?:NextStepPractical|results-element-have|results-checklist)/.test(results) && /open=\{!narrow\}/.test(read("app/_components/NarrowFold.tsx")));
+check(`(g) the Overview's long reading sections (moved from page 2, fix list of 22 Dec 2026) fold on a phone (${folded.join(", ")})`, folded.includes("results-law") && folded.includes("results-sources") && !/<NarrowFold[^>]*>[\s\S]{0,200}(?:NextStepPractical|results-element-have|results-checklist)/.test(results) && /open=\{!narrow\}/.test(read("app/_components/NarrowFold.tsx")));
 
 // (h) The tenancy strip: never "suing in Small Claims Court" above the notice that the matter goes to a tribunal.
 check("(h) the situation line is not drawn while the tribunal notice is", /<SituationInline court="small-claims" courtElsewhere=\{suggestion\?\.kind === "out-of-scope"\} \/>/.test(home) && /\{courtElsewhere \? null : <SituationLine /.test(read("app/_components/IntakeRecovery.tsx")));
@@ -424,11 +424,16 @@ check("(h) the situation line is not drawn while the tribunal notice is", /<Situ
     return [...seen];
   };
   const filledIn = (files: readonly string[]) => files.flatMap((file) => read(file).split("\n").map((line, index) => ({ file, line, index })).filter(({ line }) => new RegExp(FILLED.source).test(line)));
-  for (const [screen, roots, main] of [["the Overview", ["app/cases/[id]/page.tsx"], "go-to-next-step"], ["page 2 (\"Your case, together\", its step card and what you can do next)", ["app/builder/_flow/CaseTogether.tsx", "app/builder/_components/StageAnswerPanel.tsx", "app/builder/_flow/ResultsBlocks.tsx"], "story-confirm-yes"]] as const) {
+  // Page 2 is the facts and one button since the fix list of 22 Dec 2026 (items 2 and 3): "Yes, this is right" while anything
+  // waits, and, once folded, "Go to your next step" in its place (two views, one filled control each). The step card, the
+  // checklist and the evidence are the Overview's, so they are read through its imports.
+  for (const [screen, roots, mains] of [["the Overview", ["app/cases/[id]/page.tsx"], ["go-to-next-step"]], ["page 2 (\"Your case, together\": the facts, then folded)", ["app/builder/_flow/CaseTogether.tsx"], ["story-confirm-yes", "together-next-step"]]] as const) {
     const files = [...new Set(roots.flatMap(closure))];
     const filled = filledIn(files);
-    const others = filled.filter(({ file, index }) => !read(file).split("\n").slice(Math.max(0, index - 4), index + 1).join(" ").includes(`data-testid="${main}"`));
-    check(`(j) ${screen}: every filled control drawn through its ${files.length} imported files is its one, [${main}]`, filled.length - others.length === 1 && others.length === 0, others.map(({ file, index }) => `${file}:${index + 1}`).join(", "));
+    const mainOf = ({ file, index }: { file: string; index: number }) => mains.find((main) => read(file).split("\n").slice(Math.max(0, index - 4), index + 1).join(" ").includes(`data-testid="${main}"`));
+    const others = filled.filter((line) => !mainOf(line));
+    const each = mains.map((main) => filled.filter((line) => mainOf(line) === main).length);
+    check(`(j) ${screen}: every filled control drawn through its ${files.length} imported files is its one, [${mains.join("] or [")}], each once`, each.every((count) => count === 1) && others.length === 0, [...others.map(({ file, index }) => `${file}:${index + 1}`), ...mains.filter((_, i) => each[i] !== 1).map((main, i) => `[${main}] drawn ${each[i]} times`)].join(", "));
   }
   const openCase = read("app/builder/page.tsx").split("\n").filter((line) => /data-testid="open-case-home"/.test(line));
   check("(j) page 2's \"Open your case page\" (the builder's own copy) is outlined, not filled", openCase.length === 1 && !new RegExp(FILLED.source).test(openCase[0]), openCase.join(" | "));

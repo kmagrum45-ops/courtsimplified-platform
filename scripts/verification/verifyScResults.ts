@@ -143,7 +143,9 @@ check("6 with no date held, the limitation line is the card's own period words",
   check("8 no part declared as speaking to the person suing", hidden.length === 0, hidden.join(", "));
   check("8 the Forms step's evidence is that view's", evidence.length === 0, `${evidence.length}: ${evidence.slice(0, 5).join(", ")}`);
   check("8 the person suing still sees their own kind", scResults(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" })).elements.every((line) => line.key.startsWith("sc-claim-deposit-not-returned|")));
-  check("8 page 2 fills the form of the person's side: 9A for the person being sued, 7A for the person suing", flowForm(served("sc-claim-unpaid-debt-services")) === "small-claims/9A" && flowForm(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" })) === "small-claims/7A" && fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/CaseTogether.tsx"), "utf8").includes("flowFormsOfStep(record"));
+  check("8 page 2 fills the form of the person's side: 9A for the person being sued, 7A for the person suing", flowForm(served("sc-claim-unpaid-debt-services")) === "small-claims/9A" && flowForm(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" })) === "small-claims/7A" && !fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/CaseTogether.tsx"), "utf8").includes("flowFormsOfStep(") && fs.readFileSync(path.join(process.cwd(), "app/_components/NextStepPractical.tsx"), "utf8").includes("<FillFromCaseButton"));
+  // Page 2 draws no filled form since the fix list of 22 Dec 2026 (items 2 and 3): each step form is filled behind its own
+  // "Fill in Form N from my case" button on the case pages (NextStepPractical, FillFromCase.tsx).
   // 9. Owner's decisions, 28 Nov 2026 (4) and (5).
   const claimStart = [...CLAIM_TYPES].filter((each) => each.courtArea === "small-claims").filter((type) => scResults(served(type.id)).deadlines.some((line) => line.key === LIMITATION_KEY)).map((type) => type.id);
   check("9 the general deadline to start a court case is never shown to the person being sued", claimStart.length === 0, `${claimStart.length} kinds`);
@@ -181,12 +183,14 @@ check("6 with no date held, the limitation line is the card's own period words",
     const view = CLAIM_TYPES.find((type) => type.id === "sc-defence-served-and-confused")!;
     check("10 the view stays draft, so it is on the review list as needs review", view.status === "draft" && view.reviewedAt === null);
   }
-  // The two pages (1 Dec 2026): page 1 asks it (CaseQuestions), page 2 offers 10A (CaseTogether); it was all the Forms step.
+  // The two pages (1 Dec 2026): page 1 asks it (CaseQuestions); 10A is offered by the own claim's card on the case pages, only
+  // after "yes" (ownClaimStep), filled behind its button (fix list of 22 Dec 2026: page 2 draws no form).
   const pageOne = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/CaseQuestions.tsx"), "utf8");
-  const formsStep = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/CaseTogether.tsx"), "utf8");
+  const formsStep = fs.readFileSync(path.join(process.cwd(), "src/lib/case-system/results/ownClaimStep.ts"), "utf8");
+  const together = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/CaseTogether.tsx"), "utf8");
   // The needs-review notice is drawn by the filled form itself, from 10A's map (B7, 15 Dec 2026: one owner, the same everywhere).
   const filledForm = fs.readFileSync(path.join(process.cwd(), "app/_components/FilledForm.tsx"), "utf8");
-  check("9 page 1 asks it; page 2 offers 10A, the filled form drawing a map's needs-review note, and no longer says \"not covered yet\"", /ownClaimOf\(record\)/.test(pageOne) && /ownClaimOf\(record\) === "yes"/.test(formsStep) && /FORM_10A/.test(formsStep) && /<FormNeedsReview map=\{map\} \/>/.test(filledForm) && !/FORM_NOT_COVERED|not covered yet\./.test(formsStep.replace(/\/\*[\s\S]*?\*\//g, "")));
+  check("9 page 1 asks it; the own claim's card offers 10A only after \"yes\", the filled form drawing a map's needs-review note; page 2 draws no form and never says \"not covered yet\"", /ownClaimOf\(record\)/.test(pageOne) && /ownClaimOf\(record\) !== "yes"/.test(formsStep) && /<FormNeedsReview map=\{map\} \/>/.test(filledForm) && !/10A|FORM_NOT_COVERED|not covered yet\./.test(together.replace(/\/\*[\s\S]*?\*\//g, "")));
   check("8 the step's headings follow the side", /RESULTS_HEADINGS_RESPONDING/.test(fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8")));
 }
 const none = scResults(recordWith({}));
@@ -240,7 +244,10 @@ check("5 the closure was walked (more than the two files)", seen.size > 2, Strin
   const blocks = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8");
   // Both sides (site owner, 30 Nov 2026): the person responding gets the same two buttons on their list.
   check("11 the buttons are shown on both sides (not hidden for the person responding)", !/results\.responding\s*\?\s*null\s*:\s*\(\s*<span[^>]*role="group"/.test(blocks));
-  check("11 the results checklist has the two buttons, in the shared copy, saved by the one writer to the flow's element map", /RESULTS_ELEMENT_HAVE/.test(blocks) && /RESULTS_ELEMENT_DONT/.test(blocks) && /writeAnswer\(\s*recovery,\s*"flow",\s*"elementStates"/.test(blocks));
+  // Saved through the case's one save route since the checklist moved to the Overview (fix list of 22 Dec 2026): the route's
+  // element answers are written to the flow's element map by the map's own writers (evidence/elementAnswers.ts).
+  const answersWriter = fs.readFileSync(path.join(process.cwd(), "src/lib/case-system/evidence/elementAnswers.ts"), "utf8");
+  check("11 the results checklist has the two buttons, in the shared copy, saved by the one route to the flow's element map", /RESULTS_ELEMENT_HAVE/.test(blocks) && /RESULTS_ELEMENT_DONT/.test(blocks) && /"\/api\/cases\/facts"/.test(blocks) && /answers:/.test(blocks) && /recordDepthAnswer\(/.test(answersWriter) && /recordCannotProvide\(/.test(answersWriter));
 }
 
 // 12. Evidence links (round of 10 Dec 2026, Part 2.4): the person links their documents to the items they show; the link
@@ -280,7 +287,9 @@ check("5 the closure was walked (more than the two files)", seen.size > 2, Strin
   check("12 a link after \"I don't have this\" does not keep that answer's words", flipped[third.elementId].userText === undefined && flipped[third.elementId].state === "provided", JSON.stringify(flipped[third.elementId]));
 
   const blocks = fs.readFileSync(path.join(process.cwd(), "app/builder/_flow/ResultsBlocks.tsx"), "utf8");
-  check("12 the screen saves links by the one writer to the element map, through recordLinkedDocuments", /writeAnswer\(recovery, "flow", "elementStates", recordLinkedDocuments\(heldMap\(\), \{ elementId, documentIds \}\)\)/.test(blocks));
+  // Through the case's one save route since the checklist moved to the Overview (fix list of 22 Dec 2026, items 2 and 3).
+  const linksWriter = fs.readFileSync(path.join(process.cwd(), "src/lib/case-system/evidence/documentLinks.ts"), "utf8");
+  check("12 the screen saves links through the one route, written to the element map by recordLinkedDocuments", /send\(\{ links: \[\{ elementId: line\.elementId, elementName: line\.name, documentIds \}\] \}\)/.test(blocks) && /map = recordLinkedDocuments\(map, \{ elementId: link\.elementId, documentIds: link\.documentIds \}\)/.test(linksWriter));
   check("12 the screen lists the case's own documents and never a court decision", /\/api\/workspace\/documents\?caseId=/.test(blocks) && /row\.user_type !== COURT_DECISION_TYPE/.test(blocks));
   check("12 the checklist shows the count from linkedCount, in the shared words", /RESULTS_ELEMENT_LINK_COUNT\(linkedCount\(lines, existing\), lines\.length\)/.test(blocks) && /const lines = \[\.\.\.results\.elements, \.\.\.results\.raise\]/.test(blocks));
   check("12 the buttons show recordedNow once the documents are known", /aria-pressed=\{shownRecorded\(line\) === value\}/.test(blocks) && /documents === null \? line\.recorded : recordedNow\(line, existing\)/.test(blocks));
