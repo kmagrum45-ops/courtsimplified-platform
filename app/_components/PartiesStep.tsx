@@ -11,9 +11,11 @@
  * are taken if given and never asked. Each detail the story gives is offered once with the three choices
  * (UseSuggestion: Yes / No, that's not right / I'm not sure); No is never offered again, Not sure is never asked again.
  * On page 1 of the Small Claims two pages (`confirmOnPageTwo`; site owner's live test of 20 Dec 2026, T4, item 2) a detail
- * the story gives is neither asked nor offered here: page 2 shows it with everything else the story gives, and its one
- * "Yes, this is right" makes it the person's (parties/otherPartySuggestion.ts partiesToConfirmOf). This step asks only what
- * the story did not answer.
+ * the story gives is never asked and never offered with Yes / No here: page 2 shows it with everything else the story gives,
+ * and its one "Yes, this is right" makes it the person's (parties/otherPartySuggestion.ts partiesToConfirmOf). Page 1 shows
+ * each one in its party's entry as a plain line, "<label>: <value> (from your story, not yet confirmed)", with Change, and
+ * each person the story names in the people list the same way (site owner, 21 Dec 2026, after the live T5 test: the 20 Dec
+ * rule had hidden them, and the entries looked empty). This step asks only what the story did not answer.
  * More than one party on either side, each its own entry.
  *
  * No model is involved, and nothing here is sent to one (rule 3). States no law.
@@ -25,7 +27,7 @@ import { parentAsk } from "../../src/lib/case-system/results/scResults";
 import { SourceLink } from "./SourceLink";
 import { sourceLinkLabel } from "../../src/lib/content-library/sourceLinkLabel";
 import { PARTY_IS_MINOR_ANSWER, PARTY_IS_MINOR_OFFER } from "../../src/lib/case-system/caseFile/readingStated";
-import { storyNotesForPage } from "../../src/lib/case-system/flow/storyNotes";
+import { storyNotesForPage, storyNoteWithoutQuote } from "../../src/lib/case-system/flow/storyNotes";
 import { flowCaseFileOf } from "../../src/lib/case-system/flow/flowCaseFile";
 import { storyReadOf } from "../../src/lib/case-system/flow/storyStated";
 import { FROM_YOUR_STORY } from "../../src/lib/case-system/caseFile/storyOffers";
@@ -47,7 +49,7 @@ import {
 import { FROM_YOUR_ACCOUNT, OFFER_CHOICES } from "../../src/lib/case-system/copy/suggestionCopy";
 import { factStatus } from "../../src/lib/case-system/caseFile/factStatus";
 import { boxView } from "../../src/lib/case-system/caseFile/boxView";
-import { storyPartyOffersOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
+import { partiesToConfirmOf, storyPartyOffersOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
 import { OTHER_PARTY_QUESTION, questionAnchor } from "@/src/lib/case-system/flow/pageAddress";
 
 const LABELS: Record<PartyDetail, string> = PARTY_DETAIL_LABELS;
@@ -64,6 +66,8 @@ type OptionalGroup = keyof typeof OPTIONAL_GROUPS;
 const optionalOf = (party: Party, group: OptionalGroup): PartyDetail[] =>
   OPTIONAL_GROUPS[group].filter((detail) => !(party.you && (detail === "phone" || detail === "email")) && !(party.kind === "company" && detail === "secondName"));
 
+/** Page 1's story lines in the order the boxes are drawn: the name, then the address, phone and email. */
+const LINE_ORDER: readonly PartyDetail[] = ["fullName", "companyName", "firstName", "secondName", "lastName", "alsoKnownAs", "street", "city", "province", "postalCode", "phone", "email"];
 /** A detail's label on this party's entry: another name in the party's own point of view (B5), the rest as everywhere. */
 const labelFor = (party: Party, detail: PartyDetail): string => (detail === "alsoKnownAs" ? (party.you ? ALSO_KNOWN_AS_LABEL.you : ALSO_KNOWN_AS_LABEL.other) : LABELS[detail]);
 
@@ -131,6 +135,9 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   // A suggested name the person said No to, put in its boxes to correct (declineOffer): by box key, the words declined, so
   // leaving a box unchanged saves nothing (CLAUDE.md s. 4) and keeps the words there.
   const [declinedNames, setDeclinedNames] = useState<Record<string, string>>({});
+  // Change on a page-1 story line (owner, 21 Dec 2026): by box key, the story's words put in that box. Leaving it unchanged
+  // saves nothing (CLAUDE.md s. 4) and the line comes back; words typed are the person's.
+  const [storyBoxes, setStoryBoxes] = useState<Record<string, string>>({});
   const step = useRef<HTMLElement | null>(null);
   // The focus left this party's entry (read once it has moved: after the click, or after Tab): its typed boxes fold into
   // their kept lines. Focus dropped to nothing (an element taken away) counts as left.
@@ -139,6 +146,12 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
     if (entry && entry.contains(document.activeElement)) return;
     setInEntry((current) => (current === id ? null : current));
     setTypedHere((current) => Object.fromEntries(Object.entries(current).filter(([key]) => !key.startsWith(`${id}:`))));
+    // A story line's Change left with nothing typed: its boxes close and the line shows again (owner, 21 Dec 2026).
+    const opened = Object.keys(storyBoxes).filter((key) => key.startsWith(`${id}:`));
+    if (opened.length) {
+      setStoryBoxes((current) => Object.fromEntries(Object.entries(current).filter(([key]) => !opened.includes(key))));
+      setDrafts((current) => Object.fromEntries(Object.entries(current).filter(([key]) => !opened.includes(key))));
+    }
   };
   if (!recovery || !file) return null;
 
@@ -189,8 +202,33 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   // answer; findings 2, 3), and the other party's street and city the reading read (Part 2.1). One owner,
   // parties/otherPartySuggestion.ts storyPartyOffersOf, which every form box and draft line reads too (owner, 14 Dec 2026).
   const offers = storyPartyOffersOf(file, view?.checkpoint.sections as Record<string, unknown> | undefined, Boolean(recovery?.ownerId), court, record);
+  // The people the checked reading kept that the case does not hold, shown on page 1 as lines (page 2's own list:
+  // partiesToConfirmOf; owner, 21 Dec 2026).
+  const storyPeople = file && confirmOnPageTwo ? partiesToConfirmOf(file, view?.checkpoint.sections as Record<string, unknown> | undefined, Boolean(recovery?.ownerId), court).people : [];
   // The three choices' changes are parties.ts's (one owner with the other party's suggestion on the other pages).
   const acceptOffer = (offer: PartyOffer) => save((current) => withOfferAccepted(current, offer, newId));
+  // The boxes a story value fills: a name its name boxes (as No on a suggested name does), any other detail its own box.
+  const boxesOfOffer = (offer: PartyOffer): Partial<Record<PartyDetail, string>> => { const named = nameBoxesOfOffer(offer); return Object.keys(named).length ? named : { [offer.detail]: offer.value }; };
+  const storyLineOpen = (party: Party, offer: PartyOffer) => Object.keys(boxesOfOffer(offer)).some((detail) => storyBoxes[`${party.id}:${detail}`] !== undefined);
+  // Change on a page-1 story line: its boxes, filled with the story's words, the cursor in the first. A name for a party
+  // holding no kind takes the kind the story's name brought, as the story's (kindFrom), so the name boxes are drawn.
+  const changeStoryLine = (party: Party, offer: PartyOffer) => {
+    const boxes = boxesOfOffer(offer);
+    const keys = Object.keys(boxes);
+    if (!keys.length) return;
+    if (!party.kind && offer.kind && keys.some((detail) => detail === "firstName" || detail === "lastName" || detail === "companyName")) {
+      save((current) => ({ ...current, list: current.list.map((item) => (item.id === party.id && !item.kind ? { ...item, kind: offer.kind, kindFrom: "story" as const } : item)) }));
+    }
+    const filled = Object.fromEntries(Object.entries(boxes).map(([detail, value]) => [`${party.id}:${detail}`, String(value ?? "")]));
+    setDrafts((current) => ({ ...current, ...filled }));
+    setStoryBoxes((current) => ({ ...current, ...filled }));
+    setTypedHere((current) => ({ ...current, ...Object.fromEntries(Object.keys(filled).map((key) => [key, true as const])) }));
+    setInEntry(party.id);
+    window.requestAnimationFrame(() => {
+      const entry = Array.from(step.current?.querySelectorAll<HTMLElement>("[data-party-id]") ?? []).find((element) => element.dataset.partyId === party.id);
+      entry?.querySelector<HTMLInputElement>(`input[data-testid="parties-input-${keys[0]}"]`)?.focus();
+    });
+  };
   // No on a suggested name opens it filled for editing (round of 18 Dec 2026, E1: "T2's Stoneline name vanished"): its boxes
   // hold the suggestion as drafts, never saved unless changed, with the cursor in the first. A kind the offer brought, the
   // party holding none, is kept as the story's (shown "From your story" with Change), so the name boxes are drawn.
@@ -246,7 +284,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
     const status = detailStatus(party, detail);
     // The story gives this detail: it is offered (Yes / No / Not sure), not asked as an empty box beside the offer.
     if (status === "ask" && party.you && detail === "email" && emailOffer) return null;
-    if (status === "ask" && offersFor(party).some((offer) => offer.detail === detail || ((detail === "firstName" || detail === "lastName" || detail === "companyName") && (offer.detail === "fullName" || offer.detail === "companyName")))) return null;
+    if (status === "ask" && storyBoxes[key] === undefined && offersFor(party).some((offer) => offer.detail === detail || ((detail === "firstName" || detail === "lastName" || detail === "companyName") && (offer.detail === "fullName" || offer.detail === "companyName")))) return null;
     // A box the person is editing stays that box while the focus is in its entry, typed or emptied (an emptied name part
     // turned into an empty question at once, asking for a name the case still held by its other part: carry runs of
     // 24 Nov, "remove a value"). It folds when the focus leaves the entry (leftEntry).
@@ -293,6 +331,11 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
               const typed = draft.trim();
               // The suggestion declined, left as it was: nothing saved, the words kept in the box to correct.
               if (declinedNames[key] !== undefined && typed === declinedNames[key].trim()) return;
+              // Change on a story line, left as the story has it (or emptied): nothing saved; the line comes back when the focus
+              // leaves the entry (leftEntry). Typed words are the person's, saved below.
+              const fromStory = storyBoxes[key];
+              if (fromStory !== undefined && (!typed || typed === fromStory.trim())) return;
+              if (fromStory !== undefined) setStoryBoxes((current) => { const next = { ...current }; delete next[key]; return next; });
               const held = typing ? (party.details[detail] ?? "").trim() : "";
               // Typed: saved. Emptied while it still shows the saved words: taken away AND kept as not asked again (boxView,
               // "removed": the same box with "Not sure yet (not asked again)", and it stays removed; site owner 24 Nov 2026
@@ -349,7 +392,15 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
                 note={parentOffer.line.sourceUrl ? <><SourceLink url={parentOffer.line.sourceUrl} className="underline">{sourceLinkLabel(parentOffer.line.sourceUrl, parentOffer.line.text)}</SourceLink>{parentOffer.line.verifiedAt ? ` (${RESULTS_VERIFIED(parentOffer.line.verifiedAt)})` : ""}</> : null}
                 onUse={() => writeAnswer(recovery, "builder", "initialAnswers", { ...heldAnswers(recovery.read("builder", "initialAnswers")), [PARTY_IS_MINOR_ANSWER]: "Yes" })} />
             ) : null}
-            {confirmOnPageTwo ? null : own.map((offer) => (
+            {/* Page 1: each value the story gives, as a plain line with Change, never a box and never Yes / No (owner, 21 Dec
+                2026). Names first, then the address, phone and email, as the boxes are ordered. */}
+            {confirmOnPageTwo ? [...own].sort((a, b) => LINE_ORDER.indexOf(a.detail) - LINE_ORDER.indexOf(b.detail)).filter((offer) => !storyLineOpen(party, offer)).map((offer) => (
+              <p key={offer.key} data-testid="parties-detail-story" data-detail={offer.detail} className="text-sm">
+                <span className="font-semibold">{labelFor(party, offer.detail)}:</span> {offer.value}{" "}
+                <span className="text-[#4f685f]">{offer.from && offer.from !== "story" ? `(${offer.quote})` : storyNoteWithoutQuote({ quote: "" })}</span>{" "}
+                <button type="button" data-testid="parties-story-change" className="text-[#2f7d67] underline" onClick={() => changeStoryLine(party, offer)}>Change</button>
+              </p>
+            )) : own.map((offer) => (
               <UseSuggestion key={offer.key} offer={{ key: offer.key, fact: null, recordedBy: "screen" }} testId="parties-offer-yes" noTestId="parties-offer-no" unsureTestId="parties-offer-unsure" what={`${LABELS[offer.detail]}: ${offer.value}`} note={offer.from && offer.from !== "story" ? offer.quote : storyInView ? FROM_YOUR_STORY : `${FROM_YOUR_STORY} "${offer.quote}"`} onUse={() => acceptOffer(offer)} onNo={() => declineOffer(offer)} onUnsure={() => unsureOffer(offer)} />
             ))}
             {/* Not asked while the story's name for this party is offered with its kind ("Inc." is a company): the offer
@@ -371,7 +422,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
             ) : null}
             {(party.kind === "company" ? (["companyName"] as PartyDetail[]) : party.kind === "person" ? (["firstName", "lastName"] as PartyDetail[]) : []).map((detail) => (asked.includes(detail) || detailStatus(party, detail) !== "ask" ? box(party, detail) : null))}
             {/* Another name the party uses, for every party once its kind is known (B5: "Ruiz Landscaping" had nowhere to go). */}
-            {party.kind ? box(party, "alsoKnownAs", true) : null}
+            {party.kind || storyBoxes[`${party.id}:alsoKnownAs`] !== undefined ? box(party, "alsoKnownAs", true) : null}
             {(["street", "city", "province", "postalCode"] as PartyDetail[]).map((detail) => box(party, detail))}
             {/* Once the kind is chosen, so the name boxes above come first (round of 18 Dec 2026, E1: "name boxes before the
                 account-email question"); the email box stays hidden while the offer waits (box, above). */}
@@ -405,7 +456,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
         <button type="button" data-testid="parties-add-yours" className="rounded-xl border border-[#d8e6df] px-4 py-2 text-sm font-semibold text-[#16302b]" onClick={() => save((current) => ({ ...current, list: [...current.list, { id: newId(), side: "yours", details: {}, unsure: [] }] }))}>{labels.addYours}</button>
       </div>
       {/* Witnesses, experts and contact people (BIG TEST 1, item 6): the same record, saved by the same save. */}
-      <CasePeople people={record.people ?? []} save={save} />
+      <CasePeople people={record.people ?? []} save={save} fromStory={confirmOnPageTwo ? storyPeople : []} />
       {error ? <p role="alert" className="text-sm text-[#8a4b12]">{error}</p> : null}
     </section>
   );

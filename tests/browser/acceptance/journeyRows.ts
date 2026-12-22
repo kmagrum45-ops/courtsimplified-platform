@@ -61,6 +61,7 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   // (y1) on page 2 since the one confirmation (site owner's live test of 20 Dec 2026, T4, items 2 and 3): page 1 offers no story
   // value; page 2 shows the story's other side waiting on its line, and the one "Yes, this is right" confirms it.
   { screen: "Page 1: questions", rule: "(2) page 1 offers no value the story gives, one line at a time" },
+  { screen: "Page 1: questions", rule: "(p1-lines) page 1 shows each detail the story gives as a line, never an empty box asking for it", doesNotApply: onlyFor(["T1", "T2", "T3", "T4", "T5"], "the owner's decision of 21 Dec 2026 names T1-T5, whose given details the spec writes from each story's words (STORY_GIVES)") },
   { screen: "Page 1: questions", rule: "(T4-2) page 1 asks no party detail the story gives", doesNotApply: onlyFor(["T4"], "the owner's item 2 is read on T4, whose story gives every detail of both parties") },
   { screen: PAGE_TWO, rule: "(T4-3) one confirmation, grouped, with one Yes", doesNotApply: onlyFor(["T4"], "the owner's item 3 is read on T4, whose story gives both parties, a witness and an expert") },
   { screen: PAGE_TWO, rule: "(T4-3) the story and the start disagree on the city, and the person chooses", doesNotApply: onlyFor(["T4"], "T4's city box says \"ottawa\" and its story \"Barrie\", on purpose") },

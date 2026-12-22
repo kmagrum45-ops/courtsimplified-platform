@@ -387,6 +387,9 @@ async function typeOwnBusinessName(page: Page, run: Run, value: string) {
   const you = page.locator("[data-testid=parties-party][data-party=you]").first();
   const kind = you.locator("[data-testid=parties-kind-person]").first();
   if (await kind.isVisible().catch(() => false)) { await kind.click(); await page.waitForTimeout(600); }
+  // The story's own business name is a line on page 1 (owner, 21 Dec 2026): Change opens its box, as a person would.
+  const change = you.locator("[data-testid=parties-detail-story][data-detail=alsoKnownAs] [data-testid=parties-story-change]").first();
+  if (await change.isVisible().catch(() => false)) { await change.click(); await page.waitForTimeout(600); }
   const box = page.locator('input[data-testid="parties-input-alsoKnownAs"][aria-label*="(you):"]').first();
   const typed = await box.fill(value, { timeout: 15_000 }).then(() => box.press("Tab")).then(() => true, () => false);
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
@@ -592,6 +595,67 @@ async function neverTheFormWithoutTheReading(page: Page, run: Run) {
     ...(banner ? [`page 1 says "${banner}"`] : []),
     ...(nameAsked.length ? [`the other side's name is asked empty (${[...new Set(nameAsked)].join(", ")}), though the story names them`] : []),
   ]);
+}
+
+/**
+ * What each T story's own words give, by party (read from the stories in docs/acceptance/small-claims-journeys.md, never from
+ * the code under test): "name" is the name boxes, "kind" is "a person or a company?", "alsoKnownAs" a business or other name.
+ * T1: Jordan Pell ("a guy named"), "88 Barton Street East in Hamilton". T2: Grace Whitfield; the person's own business, "Ruiz
+ * Landscaping". T3: "a company called Brightline Renovations". T4 and T5: every detail of both sides, T4's "TEST Kovac
+ * Fencing", T5's "TEST Sophie Roy" (the married name) and "Rideau Auto Care" (the shop's name), T5's street with its apartment.
+ */
+const STORY_GIVES: Record<string, { you?: string[]; other?: string[] }> = {
+  T1: { other: ["name", "kind", "street", "city"] },
+  T2: { you: ["alsoKnownAs"], other: ["name", "kind"] },
+  T3: { other: ["name", "kind"] },
+  T4: { you: ["name", "kind", "street", "city", "province", "postalCode", "phone", "email"], other: ["name", "kind", "alsoKnownAs", "street", "city", "province", "postalCode", "phone", "email"] },
+  T5: { you: ["name", "kind", "alsoKnownAs", "street", "city", "province", "postalCode", "phone", "email"], other: ["name", "kind", "alsoKnownAs", "street", "city", "province", "postalCode", "phone", "email"] },
+};
+const NAME_BOXES = ["fullName", "firstName", "lastName", "companyName"];
+
+/**
+ * (p1-lines) THE OWNER'S DECISION OF 21 DEC 2026, after the live T5 test (page 1's entries looked empty): page 1 shows each value
+ * the story gives as a line, "<label>: <value> (from your story, not yet confirmed)", and never an empty box asking for a
+ * detail the story gave (name, street with its unit, city, province, postal code, phone, email, person or company, business
+ * name). Read as soon as page 1 shows, before the script types anything. Fails on an empty box asking for one of the story's
+ * details, on "a person or a company?" asked where the story says which, and on a detail the story gives that page 1 shows
+ * nowhere (no line, nothing held).
+ */
+async function pageOneShowsTheStory(page: Page, run: Run) {
+  const gives = STORY_GIVES[run.journey.id];
+  const step = page.getByTestId("parties-step").first();
+  if (!gives) return;
+  if (!(await step.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false))) {
+    run.cannot(`T${run.journey.id}-p1`, "Page 1: questions", "(p1-lines) page 1 shows each detail the story gives as a line, never an empty box asking for it", "page 1 showed no Parties step");
+    return;
+  }
+  await page.waitForTimeout(1_500);
+  const problems: string[] = [];
+  for (const side of ["you", "other"] as const) {
+    const details = gives[side] ?? [];
+    if (!details.length) continue;
+    const entry = step.locator(`[data-testid=parties-party][data-party=${side}]`).first();
+    const who = side === "you" ? "your entry" : "the other side's entry";
+    if (!(await entry.isVisible().catch(() => false))) { problems.push(`page 1 shows no ${who}`); continue; }
+    const read = await entry.evaluate((node) => ({
+      asked: [...node.querySelectorAll("[data-testid=parties-detail-ask]")].map((box) => ({ detail: box.getAttribute("data-detail") ?? "", empty: !((box.querySelector("input") as HTMLInputElement | null)?.value ?? "").trim() })),
+      shown: [...node.querySelectorAll("[data-testid=parties-detail-story], [data-testid=parties-detail-held]")].map((line) => line.getAttribute("data-detail") ?? ""),
+      kindAsked: Boolean(node.querySelector("[data-testid=parties-kind]")),
+      kindShown: Boolean(node.querySelector("[data-testid=parties-kind-from-story]")),
+    })).catch(() => null);
+    if (!read) { problems.push(`${who} could not be read`); continue; }
+    for (const detail of details) {
+      const boxes = detail === "name" ? NAME_BOXES : [detail];
+      if (detail === "kind") {
+        if (read.kindAsked) problems.push(`${who} asks "a person or a company?", though the story says which`);
+        continue;
+      }
+      const emptyAsk = read.asked.filter((box) => boxes.includes(box.detail) && box.empty).map((box) => box.detail);
+      if (emptyAsk.length) problems.push(`${who} shows an empty box asking for ${[...new Set(emptyAsk)].join(", ")}, which the story gives`);
+      else if (!read.shown.some((shown) => boxes.includes(shown))) problems.push(`${who} shows no line for ${detail === "name" ? "the name" : detail}, which the story gives`);
+    }
+  }
+  run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(p1-lines) page 1 shows each detail the story gives as a line, never an empty box asking for it", problems);
 }
 
 /**
@@ -866,6 +930,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   run.add(`T${journey.id}-p1`, "Page 1", "reached", []);
   run.seen.readSeconds = Math.round((Date.now() - readStarted) / 1000);
   await neverTheFormWithoutTheReading(page, run);
+  await pageOneShowsTheStory(page, run);
   await run.screen("Page 1: questions", await page.getByTestId("flow-question").allInnerTexts().catch(() => []));
   if (journey.id === "T1" || journey.id === "T2") await nameBeforeAccountEmail(page, run);
   if (journey.answers?.ownDetails) await fillOwnDetails(page, run);

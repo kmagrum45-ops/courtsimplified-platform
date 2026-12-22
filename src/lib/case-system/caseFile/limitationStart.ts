@@ -82,6 +82,9 @@ export type ClaimAct = (typeof CLAIM_ACTS)[number];
 export const EVENT_ACTS: readonly string[] = [...CLAIM_ACTS, "found-out"];
 export type EventAct = ClaimAct | "found-out";
 
+/** A sentence about the person's own demand for payment (a demand letter, a lawyer's letter). */
+const DEMAND_SENTENCE = /\b(?:demand(?:ed|s)?|lawyer'?s? letter)\b/i;
+
 /** Unfinished work counts only from an exact day (owner: "whichever is earlier and is an exact date (not 'around')"). */
 const EXACT_ONLY: ReadonlySet<string> = new Set(["work-due", "work-stopped"]);
 
@@ -89,6 +92,10 @@ const EXACT_ONLY: ReadonlySet<string> = new Set(["work-due", "work-stopped"]);
 function qualifies(event: StoryEvent): boolean {
   if (!event.act || event.act === "found-out") return false;
   if (SERVED_WORDS.test(event.quote) || PROCEDURAL.test(event.label)) return false;
+  // A day the person's own demand asks to be paid by is not when payment was due, whatever the label says (CI run
+  // 50948505627, T5 runs 5, 7 and 9: "asking them to pay me $8,895 by November 6, 2026" marked payment-due, labelled without
+  // the word "demand", held November 6 instead of September 16).
+  if (event.act === "payment-due" && DEMAND_SENTENCE.test(event.quote)) return false;
   return !EXACT_ONLY.has(event.act) || (isRealIsoDate(event.date) && event.approximate !== true);
 }
 
