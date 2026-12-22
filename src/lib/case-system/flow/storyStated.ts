@@ -223,7 +223,7 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   const events = checkedEvents(reading?.events, story);
   if (events.length) next.readEvents = events;
   // The witnesses, experts and contact people the story names (T4 round, item 1b), each checked (checkedPeople).
-  const partyNames = [kept.yourName?.value, kept.otherParty?.value, kept.otherPartyBusinessName?.value].filter((name): name is string => typeof name === "string" && Boolean(name.trim()));
+  const partyNames = [kept.yourName?.value, kept.yourOtherName?.value, kept.otherParty?.value, kept.otherPartyBusinessName?.value].filter((name): name is string => typeof name === "string" && Boolean(name.trim()));
   const people = checkedPeople(reading?.people, story, partyNames);
   if (people.length) next.readPeople = people;
   // "When it happened" never later than the act or omission the claim is based on (site owner, 16 Dec 2026; T1 on main run
