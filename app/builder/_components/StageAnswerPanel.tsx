@@ -17,7 +17,7 @@ import type { CountedFrom } from "../../../src/lib/case-system/caseFile/countedF
 import { withTogetherLink } from "../../_components/TogetherLink";
 import { caseFileTimes, outrightStoryDay, slotText, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
 import { dayWithTime } from "../../../src/lib/case-system/caseRecord";
-import { courtCityOf, rightCourtCityOf, WRONG_PLACE_STEP } from "../../../src/lib/case-system/caseFile/courtCity";
+import { stepOfficeOf } from "../../../src/lib/case-system/caseFile/courtCity";
 import { servedPartiesOf, type ServedParties } from "../../../src/lib/case-system/caseFile/otherParty";
 import { factsOfQuestion } from "../../../src/lib/case-system/caseFile/factsOfQuestion";
 import { limitationReaderOf } from "../../../src/lib/case-system/caseFile/limitationReader";
@@ -538,6 +538,7 @@ export function NextStepCard({
   notMarried = false,
   courtCity = "",
   courtCityBelongs = false,
+  courtCityWillFile = false,
   withoutSourcesLine = false,
   sideKnown = false,
   served = null,
@@ -559,6 +560,8 @@ export function NextStepCard({
   courtCity?: string;
   /** The court city is where the claim belongs (a claim filed in the wrong place), not where it was filed. */
   courtCityBelongs?: boolean;
+  /** Nothing filed yet, the person bringing the case (stepOfficeOf willFile). */
+  courtCityWillFile?: boolean;
   /** The amount the record holds, so text about a claim of another size is left out (forThisPerson; B4). */
   recordedAmount?: string;
   /** Opens another step, as choosing it in "Where is your case?" does. */
@@ -868,7 +871,7 @@ export function NextStepCard({
       ) : null}
       {/* The form, fee, filing and service for this step (Phase 2); the forms
           the answer's text names are the fallback for a step with none recorded. */}
-      {practical ? <NextStepPractical stepId={stepId} court={court} city={city} courtCity={courtCity} courtCityBelongs={courtCityBelongs} responding={responding} story={userWords} noticeStepId={noticeStepId} deadline={filingDeadline.filing} serveBy={filingDeadline.serving} divisionalOnly={filingDeadline.divisionalOnly} today={today} timeRanOut={Boolean(ranOut)} notMarried={notMarried} sideKnown={sideKnown} served={served} /> : null}
+      {practical ? <NextStepPractical stepId={stepId} court={court} city={city} courtCity={courtCity} courtCityBelongs={courtCityBelongs} courtCityWillFile={courtCityWillFile} responding={responding} story={userWords} noticeStepId={noticeStepId} deadline={filingDeadline.filing} serveBy={filingDeadline.serving} divisionalOnly={filingDeadline.divisionalOnly} today={today} timeRanOut={Boolean(ranOut)} notMarried={notMarried} sideKnown={sideKnown} served={served} /> : null}
       {(() => {
         // Say what the card doesn't list yet, instead of leaving a gap the
         // person can't see (build order Step 2E, 2026-10-12). Worded so it
@@ -2028,8 +2031,9 @@ export default function StageAnswerPanel({
           noticeStepId={noticeStepId ?? ""}
           recordedAmount={recordedAmount}
           notMarried={notMarried}
-          courtCity={stageId === WRONG_PLACE_STEP ? rightCourtCityOf(file) : courtCityOf(file)}
-          courtCityBelongs={stageId === WRONG_PLACE_STEP}
+          courtCity={stepOfficeOf(file, stageId).city}
+          courtCityBelongs={stepOfficeOf(file, stageId).belongs}
+          courtCityWillFile={stepOfficeOf(file, stageId).willFile}
           served={servedPartiesOf(file)}
           countedFrom={countedFrom}
           arrival={arrivalNoteFor(result.dateQuestions ?? [], arrivalOnly, dateAnswers, serviceCourt, serviceMethod, storyServiceMethod, {

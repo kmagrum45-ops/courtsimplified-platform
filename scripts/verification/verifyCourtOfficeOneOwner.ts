@@ -68,9 +68,9 @@ check("\"not sure\" said, typed or emptied: held, not known, no city, no words",
 check("no answer: not held", !courtOfficeOf(fileOf({})).held && !courtOfficeOf(null).held);
 check("courtCityOf is the owner's city", courtCityOf(fileOf({ [COURT_OFFICE_QUESTION]: "Ottawa" })) === "Ottawa" && courtCityOf(fileOf({ [COURT_OFFICE_QUESTION]: "the one downtown" })) === "");
 const withBelongs = { ...fileOf({ [COURT_OFFICE_QUESTION]: "Ottawa" }), readStated: { rightCourtLocation: { value: "Kingston" } } } as unknown as CaseFile;
-check("the wrong-place step: the stated belongs-in city", JSON.stringify(stepOfficeOf(withBelongs, WRONG_PLACE_STEP)) === JSON.stringify({ city: "Kingston", belongs: true }));
-check("the wrong-place step with no belongs-in city stated: the recorded filed-at office, never nothing", JSON.stringify(stepOfficeOf(fileOf({ [COURT_OFFICE_QUESTION]: "Ottawa" }), WRONG_PLACE_STEP)) === JSON.stringify({ city: "Ottawa", belongs: false }));
-check("any other step: the filed-at office, even when a belongs-in city is stated", JSON.stringify(stepOfficeOf(withBelongs, "defendant:served-defence-period-running")) === JSON.stringify({ city: "Ottawa", belongs: false }));
+check("the wrong-place step: the stated belongs-in city", JSON.stringify(stepOfficeOf(withBelongs, WRONG_PLACE_STEP)) === JSON.stringify({ city: "Kingston", belongs: true, willFile: false }));
+check("the wrong-place step with no belongs-in city stated: the recorded filed-at office, never nothing", JSON.stringify(stepOfficeOf(fileOf({ [COURT_OFFICE_QUESTION]: "Ottawa" }), WRONG_PLACE_STEP)) === JSON.stringify({ city: "Ottawa", belongs: false, willFile: false }));
+check("any other step: the filed-at office, even when a belongs-in city is stated", JSON.stringify(stepOfficeOf(withBelongs, "defendant:served-defence-period-running")) === JSON.stringify({ city: "Ottawa", belongs: false, willFile: false }));
 
 // 1b. The AI is given the court office from the same owner, in the same words (aiContext/courtOffice.ts).
 const aiOffice = (file: CaseFile) => caseContextForAi(file).courtOffice;
@@ -212,7 +212,6 @@ const OWNER = "src/lib/case-system/caseFile/courtCity.ts";
 /** Files that still have sites: the count and why. May only shrink. */
 const DECLARED: Record<string, { count: number; why: string }> = {
   "src/lib/case-system/caseFile/readingStated.ts": { count: 4, why: "the AI reading's fact list asks for the stated office (courtLocation, rightCourtLocation) and keeps it only as a saved city in its quote: the owner's input, not a reading of it" },
-  "app/builder/_components/StageAnswerPanel.tsx": { count: 3, why: "STILL OWN-WAY (places row 13): picks rightCourtCityOf on WRONG_PLACE_STEP itself; moves to stepOfficeOf once PRs #682 and #683 (both edit this file) merge" },
 };
 const found = new Map<string, string[]>();
 for (const file of ["app", "src"].flatMap(walk)) {
