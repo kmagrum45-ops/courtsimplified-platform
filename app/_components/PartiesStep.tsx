@@ -32,6 +32,7 @@ import { flowCaseFileOf } from "../../src/lib/case-system/flow/flowCaseFile";
 import { storyReadOf } from "../../src/lib/case-system/flow/storyStated";
 import { FROM_YOUR_STORY } from "../../src/lib/case-system/caseFile/storyOffers";
 import { afterPointer } from "./afterPointer";
+import { ProvincePicker } from "./ProvincePicker";
 import { useIntakeRecovery } from "./IntakeRecovery";
 import { writeAnswer, writeParties } from "./caseWrite";
 import { UseSuggestion } from "./UseSuggestion";
@@ -304,7 +305,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
             // pressed is taken away as the box is drawn; with no focus left in the entry, leftEntry folded it straight back.
             window.requestAnimationFrame(() => {
               const entry = Array.from(step.current?.querySelectorAll<HTMLElement>("[data-party-id]") ?? []).find((element) => element.dataset.partyId === party.id);
-              entry?.querySelector<HTMLInputElement>(`input[data-testid="parties-input-${detail}"]`)?.focus();
+              entry?.querySelector<HTMLElement>(`[data-testid="parties-input-${detail}"]`)?.focus();
             });
           }}>Change</button>
         </p>
@@ -324,8 +325,12 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
         <span className="font-semibold">{labelFor(party, detail)}</span>{optional ? <span className="text-[#4d675f]">{detail === "alsoKnownAs" ? ALSO_KNOWN_AS_LABEL.ifAny : " (if you have it)"}</span> : null}
         {settledNote ? <span className="ml-1 text-[#4d675f]" data-testid="not-answered-yet" data-detail={detail}>{settledNote}</span> : null}
         <span className="mt-1 flex flex-wrap gap-2">
-          <input type={detail.toLowerCase().includes("email") ? "email" : "text"} aria-label={`${sideWord(party)}${party.you ? " (you)" : ""}: ${labelFor(party, detail)}`} data-testid={`parties-input-${detail}`} className="min-w-0 flex-[1_1_14rem] rounded border p-2" value={drafts[key] ?? (typing ? party.details[detail] ?? "" : "")} onChange={(event) => { const value = event.target.value; setDrafts((current) => ({ ...current, [key]: value })); setTypedHere((current) => (current[key] ? current : { ...current, [key]: true })); }}
-            onBlur={() => afterPointer(() => (() => {
+          {(() => {
+            const label = `${sideWord(party)}${party.you ? " (you)" : ""}: ${labelFor(party, detail)}`;
+            const value = drafts[key] ?? (typing ? party.details[detail] ?? "" : "");
+            const onValue = (typed: string) => { setDrafts((current) => ({ ...current, [key]: typed })); setTypedHere((current) => (current[key] ? current : { ...current, [key]: true })); };
+            // The save itself; each box runs it after the click that took the focus (afterPointer, on the box).
+            const onDone = () => {
               const draft = drafts[key];
               if (draft === undefined) return;
               const typed = draft.trim();
@@ -344,8 +349,12 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
               if (typed && typed !== held) give(party.id, detail, typed);
               else if (!typed && held) update(party.id, (current) => { const details = { ...current.details }; delete details[detail]; return { ...current, details, unsure: [...new Set([...current.unsure, detail])] }; });
               setDrafts((current) => { const next = { ...current }; delete next[key]; return next; });
-            })())}
-            onKeyDown={(event) => { if (event.key === "Enter") (event.target as HTMLInputElement).blur(); }} />
+            };
+            // A province is chosen from the one picker (owner fix list 22 Dec 2026, item 7), never typed in a box of its own.
+            if (detail === "province" || detail === "repProvince") return <ProvincePicker testId={`parties-input-${detail}`} label={label} className="min-w-0 flex-[1_1_14rem] rounded border p-2" value={value} onValue={onValue} onDone={onDone} />;
+            return <input type={detail.toLowerCase().includes("email") ? "email" : "text"} aria-label={label} data-testid={`parties-input-${detail}`} className="min-w-0 flex-[1_1_14rem] rounded border p-2" value={value} onChange={(event) => onValue(event.target.value)} onBlur={() => afterPointer(onDone)}
+              onKeyDown={(event) => { if (event.key === "Enter") (event.target as HTMLInputElement).blur(); }} />;
+          })()}
           {/* Kept while the box is typed in: Tab from a box lands on this button, and the box's save then turned it into a
               typed box; taking the button away there dropped the focus to nothing, so the entry never heard it was left and
               stayed open (local run of the Parties spec, 18 Nov). Pressed after typing, the typed words are taken back out. */}

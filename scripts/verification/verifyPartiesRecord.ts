@@ -150,7 +150,8 @@ check("7. the other party removed: no other party is named from an older copy of
 
 check("8. witnesses, experts and contact people (BIG TEST 1, item 6): read back, checked, read once by caseFileOf, carried by every builder", () => {
   const people: CasePerson[] = [
-    { id: "w1", role: "witness", details: { fullName: "TEST Martin Okafor", street: "50 TEST Maple Crescent", city: "Ottawa", province: "Ontario", postalCode: "K2C 3J7", phone: "613-555-0177" } },
+    // Saved as the code, so it reads back as written; a saved "Ontario" reading back as "ON" is test:one-province (fix list 22 Dec, item 7).
+    { id: "w1", role: "witness", details: { fullName: "TEST Martin Okafor", street: "50 TEST Maple Crescent", city: "Ottawa", province: "ON", postalCode: "K2C 3J7", phone: "613-555-0177" } },
     { id: "e1", role: "expert", details: { fullName: "TEST Alan Ferreira", organisation: "TEST Ridgeback Contracting Ltd.", title: "General Contractor", phone: "613-555-0123" } },
     { id: "c1", role: "contact", details: { fullName: "Derek Holloway", title: "President", phone: "613-555-0188" } },
   ];
@@ -169,7 +170,8 @@ check("8. witnesses, experts and contact people (BIG TEST 1, item 6): read back,
   assert.equal(personTitleLine(people[0]), "TEST Martin Okafor", "a person with no title or organisation gained brackets");
   assert.equal(personAbout(people[1]), "General Contractor, TEST Ridgeback Contracting Ltd.");
   assert.equal(personAbout(people[0]), "", "a person with no title or organisation was given one");
-  assert.equal(personAddress(people[0]), "50 TEST Maple Crescent, Ottawa, Ontario K2C 3J7");
+  // The province printed as its code (parties/province.ts; owner fix list 22 Dec 2026, item 7: one province, printed one way).
+  assert.equal(personAddress(people[0]), "50 TEST Maple Crescent, Ottawa, ON K2C 3J7");
   assert.equal(personAddress(people[1]), "", "a person with no address was given one");
   assert.equal(personAddress({ id: "p", role: "witness", details: { city: " Ottawa ", postalCode: "K1S 3W4" } }), "Ottawa, K1S 3W4", "a partial address is not joined from what is given");
   // The other-party suggestion builds the record by hand: a change made there must keep the people (otherwise a Yes erases them).

@@ -19,6 +19,7 @@ import type { OwnClaimPartyOffer } from "../../../src/lib/case-system/parties/ow
 import { UseSuggestion } from "../../_components/UseSuggestion";
 import { OWN_CLAIM_PARTY_ID } from "../../../src/lib/case-system/forms/maps/form10A";
 import { afterPointer } from "../../_components/afterPointer";
+import { ProvincePicker } from "../../_components/ProvincePicker";
 
 type Detail = "companyName" | "firstName" | "lastName" | "alsoKnownAs" | "street" | "city" | "province" | "postalCode" | "phone" | "email";
 const ADDRESS: readonly Detail[] = ["street", "city", "province", "postalCode"];
@@ -48,7 +49,10 @@ export function OwnClaimPartyBoxes({ valueOf, type, box, fromStory }: {
     return (
       <label key={detail} className="mt-2 block text-sm">
         <span className="text-[#16302b]">{detail === "alsoKnownAs" ? ALSO_KNOWN_AS_LABEL.other : PARTY_DETAIL_LABELS[detail]}</span>{detail === "alsoKnownAs" ? <span className="text-[#4d675f]">{ALSO_KNOWN_AS_LABEL.ifAny}</span> : CONTACT.includes(detail) ? <span className="text-[#4d675f]"> (if you have it)</span> : null}
-        <input type={detail === "email" ? "email" : "text"} data-testid={`own-claim-party-${detail}`} value={value} onChange={(event) => type(id, event.target.value)} onBlur={() => afterPointer(() => type(id, value, true))} className={box} />
+        {/* A province is chosen from the one picker (owner fix list 22 Dec 2026, item 7): a choice is saved at once. */}
+        {detail === "province"
+          ? <ProvincePicker testId={`own-claim-party-${detail}`} label={PARTY_DETAIL_LABELS[detail]} className={box} value={value} onValue={(chosen) => type(id, chosen, true)} onDone={() => type(id, value, true)} />
+          : <input type={detail === "email" ? "email" : "text"} data-testid={`own-claim-party-${detail}`} value={value} onChange={(event) => type(id, event.target.value)} onBlur={() => afterPointer(() => type(id, value, true))} className={box} />}
       </label>
     );
   };

@@ -238,6 +238,15 @@ export const PARTY_DETAIL_LABELS = {
   repProvince: "Representative's province", repPostalCode: "Representative's postal code", repPhone: "Representative's phone number", repEmail: "Representative's email address",
 } as const;
 /**
+ * The one province picker (app/_components/ProvincePicker.tsx; owner's fix list of 22 Dec 2026, item 7; our own words): the
+ * empty choice, the choice for an address outside Canada, and the box that opens for it.
+ */
+export const PROVINCE_PICKER = {
+  choose: "Choose a province or territory",
+  outside: "Outside Canada",
+  outsideLabel: (label: string) => `${label}: state, province or country outside Canada`,
+} as const;
+/**
  * The witnesses, experts and contact people on the Parties step (BIG TEST 1, item 6, 19 Dec 2026; our own words, listed for the
  * owner): the heading, a line on what each is for, each role's name and add button, and the boxes (the parties' labels where
  * the box is the same). No law is stated: who may be called, and how, is the step map's.

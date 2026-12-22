@@ -288,8 +288,9 @@ check("15. the witness list (Form 13A): the parties, then the form's two lists, 
   ];
   const listed = part(witnessListDraftOfRecord(beingSued({ parties: { recorded: true, list: PARTIES.list, people } }), withDocs), /Your proposed witnesses/);
   assert.equal(listed, [
-    "TEST Martin Okafor\nAddress: 50 TEST Maple Crescent, Ottawa, Ontario K2C 3J7\nPhone: 613-555-0177",
-    "TEST Alan Ferreira (General Contractor, TEST Ridgeback Contracting Ltd.)\nAddress: 915 TEST Bank Street, Ottawa, Ontario K1S 3W4\nPhone: 613-555-0123",
+    // Saved as "Ontario", printed as its code "ON" (parties/province.ts; owner fix list 22 Dec 2026, item 7: one province, printed one way).
+    "TEST Martin Okafor\nAddress: 50 TEST Maple Crescent, Ottawa, ON K2C 3J7\nPhone: 613-555-0177",
+    "TEST Alan Ferreira (General Contractor, TEST Ridgeback Contracting Ltd.)\nAddress: 915 TEST Bank Street, Ottawa, ON K1S 3W4\nPhone: 613-555-0123",
   ].join("\n\n"));
 });
 check("16. the Defendant's Claim (Form 10A): whom it is against, the reasons and amount as the person answered, never the defence's words", () => {

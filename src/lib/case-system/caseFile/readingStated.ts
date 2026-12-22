@@ -32,6 +32,7 @@ import { storyReadOf } from "../flow/storyStated";
 import { PARTY_READ_FACTS, type PartyReadFact } from "./partyReadFacts";
 import { contactValuesIn, PERSON_ROLES, type PersonRole, type ReadPerson } from "../parties/parties";
 import { ESTIMATE_QUESTION } from "./estimateExceeded";
+import { isProvinceWord, provinceCode } from "../parties/province";
 
 /** The facts the reading reads, by registry id, each with its value type (factTypes.ts) and what it means for the model. */
 export const READ_FACTS = {
@@ -762,7 +763,6 @@ export const HELD_SENTENCE_WORDS = 25;
 const digitsOf = (value: string) => value.replace(/\D/g, "");
 const OWN_DETAILS: ReadonlySet<string> = new Set(["yourStreet", "yourCity", "yourProvince", "yourPostalCode", "yourPhone", "yourEmail"]);
 const OTHER_DETAILS: ReadonlySet<string> = new Set(["otherPartyProvince", "otherPartyPostalCode", "otherPartyPhone", "otherPartyEmail"]);
-const PROVINCE_WORD = /^(?:ON|Ont\.?|Ontario|QC|Qc|Que\.?|Québec|Quebec|AB|Alta\.?|Alberta|BC|B\.C\.|British Columbia|MB|Man\.?|Manitoba|NB|New Brunswick|NL|Newfoundland and Labrador|NS|Nova Scotia|PE|PEI|Prince Edward Island|SK|Sask\.?|Saskatchewan|NT|Northwest Territories|NU|Nunavut|YT|Yukon)$/;
 
 /**
  * A PARTY DETAIL, CHECKED (T4 round of 20 Dec 2026, item 1b: "Code checks each value appears in the story text (names and
@@ -782,7 +782,7 @@ function partyDetailWhy(id: string, value: string, quote: string): StatedRejecti
   if (/(?:Street|City|Province)$/.test(id) && !wordForWord) return "value not in the quote";
   if (id === "yourStreet" && !(STREET_ADDRESS.test(value) && STREET_WORD.test(value))) return "not a street address";
   if (id === "yourCity" && (!isPlaceName(value) || NOT_A_CITY.test(value.trim().replace(/[.]+$/, "")))) return "not a place name";
-  if (/Province$/.test(id) && !PROVINCE_WORD.test(value.trim())) return "not a province";
+  if (/Province$/.test(id) && !isProvinceWord(value)) return "not a province";
   // Whose it is: the person's own details in a sentence about them, the other side's in one about the other side.
   if (OWN_DETAILS.has(id) && whyNotOtherSide(value, quote) !== "the person's own address") return "the other side's detail";
   if (OTHER_DETAILS.has(id)) { const whose = whyNotOtherSide(value, quote); if (whose) return whose; }
@@ -828,7 +828,7 @@ export function checkedPeople(people: unknown, story: string, parties: readonly 
     const city = text("city");
     if (city && inQuote(city) && isPlaceName(city)) details.city = city;
     const province = text("province");
-    if (province && inQuote(province) && PROVINCE_WORD.test(province)) details.province = province;
+    if (province && inQuote(province) && isProvinceWord(province)) details.province = provinceCode(province);
     const written = contactValuesIn(quote);
     const postalCode = text("postalCode");
     if (postalCode && written.some((value) => value.kind === "postal code" && value.value === postalCode)) details.postalCode = postalCode;

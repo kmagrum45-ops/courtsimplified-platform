@@ -14,6 +14,7 @@
  */
 import { partyName, partyNames, type Party, type PartyKind } from "../parties/parties";
 import type { CaseFile } from "./caseFile";
+import { isOntario } from "../parties/province";
 
 /** The one label every screen puts on the other party's line (the Change dialog, page 2, the case page, the review). */
 export const OTHER_PARTY_LABEL = "The other party";
@@ -118,7 +119,6 @@ function build(parties: { name: string; kind: PartyKind | null }[], source: Held
  * whose kind is not known counts as either kind. No other party held: null, and every line shows, as before.
  */
 export type ServedParties = { kinds: PartyKind[]; outsideOntario: boolean };
-const ONTARIO = /^(?:on|ont\.?|ontario)$/i;
 export function servedPartiesOf(file: (Pick<CaseFile, "parties" | "otherParty"> & Partial<Pick<CaseFile, "otherPartyDescribed">>) | null | undefined): ServedParties | null {
   const other = otherPartyOf(file);
   if (!other.held) return null;
@@ -127,6 +127,6 @@ export function servedPartiesOf(file: (Pick<CaseFile, "parties" | "otherParty"> 
     if (party.kind) kinds.add(party.kind);
     else { kinds.add("person"); kinds.add("company"); }
   }
-  const outsideOntario = other.list.some((party) => { const province = (party.details.province ?? "").trim(); return Boolean(province) && !ONTARIO.test(province); });
+  const outsideOntario = other.list.some((party) => { const province = (party.details.province ?? "").trim(); return Boolean(province) && !isOntario(province); });
   return { kinds: [...kinds], outsideOntario };
 }

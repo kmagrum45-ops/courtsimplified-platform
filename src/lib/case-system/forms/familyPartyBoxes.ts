@@ -11,6 +11,7 @@
  */
 import { partyName, type Party } from "../parties/parties";
 import { addressLine } from "./formContext";
+import { provinceCode } from "../parties/province";
 import type { BoxEntry, FormContext } from "./formMap";
 
 export type FamilySideBoxNames = {
@@ -60,6 +61,6 @@ export const you = (ctx: FormContext): Party | undefined => [...ctx.plaintiffs, 
 /** "Sudbury, ON": the person's municipality and province, as given; "" unless both are held. */
 export function municipalityAndProvince(party: Party | undefined): string {
   const city = clean(party?.details.city);
-  const province = clean(party?.details.province);
+  const province = provinceCode(clean(party?.details.province));
   return city && province ? `${city}, ${province}` : "";
 }
