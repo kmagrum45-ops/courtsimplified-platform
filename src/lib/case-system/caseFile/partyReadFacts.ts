@@ -6,7 +6,7 @@ import type { PartyDetail } from "../parties/parties";
  * Its own module, with no runtime imports, so the reading's checks and the one merged reader (flow/storyStated.ts) can both read it
  * without an import cycle.
  */
-export const PARTY_READ_FACTS = ["yourName", "yourKind", "yourStreet", "yourCity", "yourProvince", "yourPostalCode", "yourPhone", "yourEmail", "yourOver18", "yourRepresentative", "otherPartyBusinessName", "otherPartyProvince", "otherPartyPostalCode", "otherPartyPhone", "otherPartyEmail", "otherPartyOver18", "otherPartyRepresentative"] as const;
+export const PARTY_READ_FACTS = ["yourName", "yourOtherName", "yourKind", "yourStreet", "yourCity", "yourProvince", "yourPostalCode", "yourPhone", "yourEmail", "yourOver18", "yourRepresentative", "otherPartyBusinessName", "otherPartyProvince", "otherPartyPostalCode", "otherPartyPhone", "otherPartyEmail", "otherPartyOver18", "otherPartyRepresentative"] as const;
 export type PartyReadFact = (typeof PARTY_READ_FACTS)[number];
 
 /**
@@ -14,6 +14,6 @@ export type PartyReadFact = (typeof PARTY_READ_FACTS)[number];
  * apart: otherPartySuggestion.ts namedOtherParty). Read by the Parties step's offers (otherPartySuggestion.ts readPartyDetails).
  */
 export const READ_FACT_DETAILS: { you: Partial<Record<string, PartyDetail>>; other: Partial<Record<string, PartyDetail>> } = {
-  you: { yourStreet: "street", yourCity: "city", yourProvince: "province", yourPostalCode: "postalCode", yourPhone: "phone", yourEmail: "email", yourRepresentative: "repName" },
+  you: { yourOtherName: "alsoKnownAs", yourStreet: "street", yourCity: "city", yourProvince: "province", yourPostalCode: "postalCode", yourPhone: "phone", yourEmail: "email", yourRepresentative: "repName" },
   other: { otherPartyStreet: "street", otherPartyCity: "city", otherPartyProvince: "province", otherPartyPostalCode: "postalCode", otherPartyPhone: "phone", otherPartyEmail: "email", otherPartyBusinessName: "alsoKnownAs", otherPartyRepresentative: "repName" },
 };

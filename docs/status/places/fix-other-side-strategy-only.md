@@ -47,6 +47,18 @@ the case check, docs/status/places/fix-case-check-one-owner-3.md), changed there
 - test:strategy: page 2 and the builder never draw the other side's points or the panel; the section does, behind the switch;
   test:ui-faults (g) follows lawBelow.
 
+## The live row that read page 2 (21 Dec, batch live run)
+
+The batch live run (50881388642, 50881392920) failed T1's "(B1) the point T1's story raises ("sold as is") stays after the
+fit": it read page 2, where this PR no longer draws "What the other side may raise". The Case page's strategy section showed
+the point (TT1-08: "The seller says the vehicle was sold "as is"", Sale of Goods Act, s. 53).
+
+- `tests/browser/acceptance/small-claims-journeys.spec.ts`: the row now reads the Case page's strategy section
+  (`case-strategy-other-side`), and asks for the point named for the story's words, "sold as is" (the owner's round names
+  it). It had asked for the private-sale point (s. 15), one of two the fit may keep.
+- `tests/browser/acceptance/journeyRows.ts:94`: the row's screen is "Case page".
+- (B3), T2's estimate point, stays on page 2: T2 is the person being sued, whose "What you may be able to raise" is still there.
+
 ## Not covered yet
 
 - Live rows: page 2 with no "What the other side may raise"; the case page's strategy section with the s. 10 point on the

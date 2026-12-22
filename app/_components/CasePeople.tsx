@@ -7,6 +7,9 @@
  * Drawn at the end of the Parties step (PartiesStep.tsx), which passes the people the case holds (file.parties.people) and its
  * own save, so every change is made to the record as it is now and goes through the one writer (caseWrite.ts writeParties).
  * The person adds each one; nobody is added from the story (a name in the story is not a decision to call that person).
+ * On page 1 the people the story names (`fromStory`: the checked reading's, the same list page 2 confirms or removes) are shown
+ * first, each detail a plain line "<label>: <value> (from your story, not yet confirmed)", with no buttons: page 2's one
+ * "Yes, this is right" keeps them (site owner, 21 Dec 2026, after the live T5 test).
  * Each box saves when it is left; a held value shows with Change; Remove takes the person away. The Form 13A draft and map
  * read witnesses and experts from the same record (parties.ts peopleOf).
  *
@@ -16,7 +19,8 @@
 import { useState } from "react";
 import { afterPointer } from "./afterPointer";
 import { CASE_PEOPLE } from "../../src/lib/case-system/copy/flowCopy";
-import { PERSON_ROLES, personName, type CasePerson, type PartiesRecord, type PersonDetail, type PersonRole } from "../../src/lib/case-system/parties/parties";
+import { storyNoteWithoutQuote } from "../../src/lib/case-system/flow/storyNotes";
+import { PERSON_ROLES, personName, type CasePerson, type PartiesRecord, type PersonDetail, type PersonRole, type ReadPerson } from "../../src/lib/case-system/parties/parties";
 
 /** The boxes each role's entry shows, in order: an expert's or contact's organisation and title after their name. */
 const BOXES: Record<PersonRole, PersonDetail[]> = {
@@ -27,8 +31,10 @@ const BOXES: Record<PersonRole, PersonDetail[]> = {
 
 const newId = () => `w-${Math.random().toString(36).slice(2, 10)}`;
 
-export default function CasePeople({ people, save }: {
+export default function CasePeople({ people, save, fromStory = [] }: {
   people: readonly CasePerson[];
+  /** Page 1 only: the people the story names that the case does not hold yet, shown as lines (page 2 confirms them). */
+  fromStory?: readonly ReadPerson[];
   /** The Parties step's save: the change is made to the record as it is now, then written by the one writer. */
   save: (change: (current: PartiesRecord) => PartiesRecord) => void;
 }) {
@@ -80,6 +86,17 @@ export default function CasePeople({ people, save }: {
     <div data-testid="case-people" className="space-y-3 border-t border-[#e3ece7] pt-4">
       <h3 className="font-semibold text-[#16302b]">{CASE_PEOPLE.heading}</h3>
       <p className="text-sm text-[#4d675f]">{CASE_PEOPLE.intro}</p>
+      {fromStory.map((person, at) => (
+        <article key={`story-${person.role}-${at}`} data-testid="case-person-from-story" data-role={person.role} className="space-y-1 rounded-lg border border-[#e3ece7] p-3">
+          <h4 className="font-semibold">{CASE_PEOPLE.role[person.role]}</h4>
+          {BOXES[person.role].filter((detail) => (person.details[detail] ?? "").trim()).map((detail) => (
+            <p key={detail} data-testid="case-person-story" data-detail={detail} className="text-sm">
+              <span className="font-semibold">{CASE_PEOPLE.labels[detail]}:</span> {(person.details[detail] ?? "").trim()}{" "}
+              <span className="text-[#4f685f]">{storyNoteWithoutQuote({ quote: "" })}</span>
+            </p>
+          ))}
+        </article>
+      ))}
       {people.map((person) => {
         const number = people.filter((other) => other.role === person.role).indexOf(person) + 1;
         const name = personName(person);
