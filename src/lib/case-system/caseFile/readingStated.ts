@@ -862,6 +862,25 @@ function partyDetailWhy(id: string, value: string, quote: string): StatedRejecti
 export function checkedPeople(people: unknown, story: string, parties: readonly string[] = []): ReadPerson[] {
   const whole = normal(story);
   const kept: ReadPerson[] = [];
+  // A NAMED PERSON'S DETAILS ATTACH TO THAT PERSON (site owner's fix list of 22 Dec 2026, item 6a; T5: "Natalie Gagnon's
+  // address is 212 TEST Bank Street, Ottawa, Ontario K2P 1X1, and her phone is 613-555-0171." was dropped, her quote being
+  // the sentence where she saw it happen). A detail is kept from the person's quote, or from a story sentence that writes
+  // this person's name and no other person's or party's name. A name is matched by its last two words ("TEST Natalie
+  // Gagnon" by "Natalie Gagnon"), so a label before it does not stop the match.
+  const coreOf = (name: string): string => normal(name.trim().split(/\s+/).slice(-2).join(" "));
+  const allNames = [
+    ...(Array.isArray(people) ? people : []).map((entry) => { const value = ((entry ?? {}) as Record<string, unknown>).name; return typeof value === "string" ? value : ""; }),
+    ...parties,
+  ].map(coreOf).filter((core) => core.length > 2);
+  const storySentences = sentences(story);
+  const namingSentences = (name: string): string[] => {
+    const core = coreOf(name);
+    if (core.length <= 2) return [];
+    return storySentences.filter((sentence) => {
+      const said = normal(sentence);
+      return said.includes(core) && !allNames.some((other) => other !== core && !core.includes(other) && said.includes(other));
+    });
+  };
   for (const entry of Array.isArray(people) ? people : []) {
     const item = (entry ?? {}) as Record<string, unknown>;
     const text = (key: string) => (typeof item[key] === "string" ? (item[key] as string).trim() : "");
@@ -872,7 +891,9 @@ export function checkedPeople(people: unknown, story: string, parties: readonly 
     if (!valueInQuote("name", name, quote) || parties.some((party) => normal(party) === normal(name))) continue;
     if (kept.some((person) => normal(person.details.fullName ?? "") === normal(name))) continue;
     const details: ReadPerson["details"] = { fullName: name };
-    const inQuote = (value: string) => normal(quote).includes(normal(value).replace(/[.,]+$/, ""));
+    // Where a detail may be written: the person's quote, or a sentence naming this person only (item 6a, above).
+    const sources = [quote, ...namingSentences(name).filter((sentence) => normal(sentence) !== normal(quote))];
+    const inQuote = (value: string) => sources.some((source) => normal(source).includes(normal(value).replace(/[.,]+$/, "")));
     const organisation = text("organisation");
     if (organisation && inQuote(organisation)) details.organisation = organisation;
     const title = text("title");
@@ -883,7 +904,7 @@ export function checkedPeople(people: unknown, story: string, parties: readonly 
     if (city && inQuote(city) && isPlaceName(city)) details.city = city;
     const province = text("province");
     if (province && inQuote(province) && PROVINCE_WORD.test(province)) details.province = province;
-    const written = contactValuesIn(quote);
+    const written = sources.flatMap((source) => contactValuesIn(source));
     const postalCode = text("postalCode");
     if (postalCode && written.some((value) => value.kind === "postal code" && value.value === postalCode)) details.postalCode = postalCode;
     const phone = text("phone");
@@ -891,7 +912,14 @@ export function checkedPeople(people: unknown, story: string, parties: readonly 
     const email = text("email");
     if (email && written.some((value) => value.kind === "email address" && value.value === email)) details.email = email;
     const did = text("did");
-    kept.push({ role: role as PersonRole, details, ...(did && valueInQuote("words", did, quote) ? { did } : {}), quote });
+    // A witness saw or heard what happened (CASE_PEOPLE.roleHint). One whose quote and "did" say neither, such as the
+    // company that towed the car, is also involved, never a witness (fix list 22 Dec 2026, item 6b; T5: TEST Capital Towing).
+    const sawOrHeard = /\b(?:saw|seen|sees|see|watched|witness(?:ed|es)?|heard|hear|overheard|was there|were there|present)\b/i.test(`${quote} ${did}`);
+    // An expert examined something and reported on it (the same item: "an expert is a person who examined and reported").
+    // One whose quote and "did" say neither, such as the shop that only did the repair, is also involved.
+    const examinedOrReported = /\b(?:examin\w*|inspect\w*|diagnos\w*|assess\w*|apprais\w*|evaluat\w*|tested|report\w*|estimat\w*|quot(?:e|ed|es)|opinion|found)\b/i.test(`${quote} ${did}`);
+    const heldRole: PersonRole = (role === "witness" && !sawOrHeard) || (role === "expert" && !examinedOrReported) ? "involved" : (role as PersonRole);
+    kept.push({ role: heldRole, details, ...(did && valueInQuote("words", did, quote) ? { did } : {}), quote });
   }
   return kept;
 }

@@ -1272,6 +1272,29 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("29. T4: the witness TEST Ravi Mehta is kept with his address and phone", ravi?.role === "witness" && ravi.details.street === "29 TEST Cedar Lane" && ravi.details.postalCode === "L4N 2K9" && ravi.details.phone === "705-555-0162" && Boolean(ravi.did), JSON.stringify(ravi));
   check("29. T4: the expert TEST Laura Chen is kept with her organisation", laura?.role === "expert" && laura.details.organisation === "TEST Simcoe Fence & Deck Ltd.", JSON.stringify(laura));
   check("29. T4: a party is never a witness, and a person is kept once (the second, wrong phone never replaces the first)", people.length === 2, JSON.stringify(people.map((person) => person.details.fullName)));
+  // A named person's details attach to that person (owner's fix list of 22 Dec 2026, item 6a; T5's run 50957001914: her
+  // address and phone, in the story's last sentence, were dropped because her quote is another sentence).
+  const NATALIE_SAW = "My friend TEST Natalie Gagnon was in the car with me and saw it happen.";
+  const NATALIE_DETAILS = "Natalie Gagnon's address is 212 TEST Bank Street, Ottawa, Ontario K2P 1X1, and her phone is 613-555-0171.";
+  const T5_PEOPLE = `${NATALIE_SAW} TEST Capital Towing towed the car to TEST Barrhaven Honda for $165, which I paid that day. ${NATALIE_DETAILS}`;
+  const natalie = checkedPeople([{ role: "witness", name: "TEST Natalie Gagnon", street: "212 TEST Bank Street", city: "Ottawa", province: "Ontario", postalCode: "K2P 1X1", phone: "613-555-0171", quote: NATALIE_SAW }], T5_PEOPLE, ["TEST Sophie Tremblay", "TEST Rideau Auto Care Inc."])[0];
+  check("29. T5: a witness's address and phone in another sentence that names her attach to her", natalie?.details.street === "212 TEST Bank Street" && natalie.details.postalCode === "K2P 1X1" && natalie.details.phone === "613-555-0171" && natalie.details.city === "Ottawa", JSON.stringify(natalie));
+  const SHARED = "TEST Priya Shah's phone is 613-555-0199, and so is Natalie Gagnon's office.";
+  const notHers = checkedPeople([{ role: "witness", name: "TEST Natalie Gagnon", phone: "613-555-0199", quote: NATALIE_SAW }, { role: "expert", name: "TEST Priya Shah", quote: "On Tuesday, October 6, 2026, TEST Barrhaven Honda gave me a written diagnosis signed by their technician, TEST Priya Shah." }], `${NATALIE_SAW} On Tuesday, October 6, 2026, TEST Barrhaven Honda gave me a written diagnosis signed by their technician, TEST Priya Shah. ${SHARED}`, ["TEST Sophie Tremblay"])[0];
+  check("29. a detail in a sentence that also names someone else is not attached to her", notHers !== undefined && notHers.details.phone === undefined, JSON.stringify(notHers));
+  // Businesses that provided a service are others involved, not witnesses (fix list 22 Dec 2026, item 6b).
+  const towing = checkedPeople([{ role: "witness", name: "TEST Capital Towing", did: "Towed the car to TEST Barrhaven Honda.", quote: "TEST Capital Towing towed the car to TEST Barrhaven Honda for $165, which I paid that day." }], T5_PEOPLE, [])[0];
+  check("29. T5: the company that towed the car is also involved, not a witness", towing?.role === "involved", JSON.stringify(towing));
+  check("29. T5: the friend who saw it happen stays a witness", natalie?.role === "witness", JSON.stringify(natalie));
+  // An expert examined something and reported on it (the same item); a shop that only did the work is also involved.
+  const SHAH = "On Tuesday, October 6, 2026, TEST Barrhaven Honda gave me a written diagnosis signed by their technician, TEST Priya Shah.";
+  const shah = checkedPeople([{ role: "expert", name: "TEST Priya Shah", organisation: "TEST Barrhaven Honda", did: "Signed the written diagnosis.", quote: SHAH }], `${T5_PEOPLE} ${SHAH}`, [])[0];
+  check("29. T5: the technician who signed the written diagnosis stays an expert", shah?.role === "expert", JSON.stringify(shah));
+  const RENTAL = "I rented a car from TEST Ottawa Car Rentals from October 1 to October 14, 2026, for $420 in total.";
+  const rental = checkedPeople([{ role: "expert", name: "TEST Ottawa Car Rentals", did: "Rented a car to me.", quote: RENTAL }], `${T5_PEOPLE} ${RENTAL}`, [])[0];
+  check("29. T5: a business that only rented a car is also involved, not an expert", rental?.role === "involved", JSON.stringify(rental));
+  const wrongDigits = checkedPeople([{ role: "witness", name: "TEST Natalie Gagnon", phone: "613-555-0172", quote: NATALIE_SAW }], T5_PEOPLE, [])[0];
+  check("29. a phone from her naming sentence is still checked by its digits", wrongDigits !== undefined && wrongDigits.details.phone === undefined, JSON.stringify(wrongDigits));
   // Through the one owner (storyReadOf) to the Parties step's offers, for the person and for the other side.
   const heldT4 = { story: { text: T4 }, home: { readFrom: T4, understood: { understanding: { stated: right, missing: [], kinds: [] } } } };
   const fileT4 = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000704", courtPath: "small-claims", revision: "r", sections: heldT4 } as unknown as Checkpoint);

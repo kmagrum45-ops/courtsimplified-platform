@@ -388,3 +388,13 @@ yet, in place of the stage map's period words. Counted, rows 133 to 135 are unch
 | # | Where it shows | Words | Source | Quote or ours | Status |
 |---|---|---|---|---|---|
 | 137 | Page 2's Deadlines box (`scResults.ts` limitationLine), the next-step card's period line (`StageAnswerPanel.tsx` periodItem, Civil) and the full answer's "Your deadline" (`stageAnswerView.ts` withOneLimitationSentence, Civil and Family), when the two-year limit is not counted yet; replaces "2 years after the day the claim was discovered." and, in the full answer, "You have 2 years after the day the claim was discovered. The last day is the anniversary of that day, 2 years later. If that day was February 29, the anniversary is February 28, except in a leap year." | "The general deadline to start a court case. Your two-year deadline isn't counted yet. Confirm the date on Your case, together." (counted, the full answer keeps "The general deadline to start a court case." and the counted sentence follows under "How that was counted") | the owner's words (row 136); the deadline's name is the stage map's | ours (owner's) | approved words, new places: needs review |
+## 22. The people the story names: "also involved" (site owner's fix list of 22 Dec 2026, item 6b)
+
+The owner's words: "businesses that provided a service are "others involved", not witnesses". No law is stated. Places
+list: `docs/status/places/fix-person-details-attach.md`.
+
+| # | Where it shows | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 140 | Page 2's "Witnesses and others" and the Parties step's people, the role's name (`flowCopy.ts` CASE_PEOPLE.role.involved) | "Also involved" | none (not law) | ours, from the owner's "others involved" | needs review |
+| 141 | Under it (CASE_PEOPLE.roleHint.involved) | "A person or business that was part of what happened, such as a tow company or a car rental, but did not see or hear it." | none (not law) | ours | needs review |
+| 142 | The add button (CASE_PEOPLE.add.involved) | "Add someone else involved" | none (not law) | ours | needs review |
