@@ -17,7 +17,8 @@ phone menu and the footer.
 Where a menu or a row of menu words is drawn (6):
 - `app/layout.tsx:81` the desktop row (`nav aria-label="Primary"`): the 7 links and `AuthNavAction` (email, My Workspace,
   Log out). **The one that broke.** Fixed: shown only from `xl` (1280 px), every link and control `whitespace-nowrap`; the
-  email only from `2xl` (1536 px). Below `xl` the menu button.
+  email only from `2xl` (1536 px), at most 12rem wide (was 16rem), so the row still fits the page's 1280 px width. Below
+  `xl` the menu button.
 - `app/_components/MobileNav.tsx:23` the menu button and its list (`lg:hidden` -> `xl:hidden`, so the button shows
   wherever the row does not); its items are one per line already.
 - `app/_components/AuthNavAction.tsx:62-75` My Workspace and Log out: `whitespace-nowrap`.
@@ -40,4 +41,4 @@ Given to the AI: none.
 ## Owner
 
 `app/layout.tsx` `navLinks` and its desktop row; the check: `tests/browser/header-account.spec.ts` (every menu word on one
-line at 412, 1024, 1280 and 1440 px, signed in, and the menu button visible wherever the row is not).
+line at 412, 1024, 1280, 1440 and 1600 px, signed in, and the menu button visible wherever the row is not).

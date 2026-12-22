@@ -6,7 +6,8 @@
  * sideways. At each width a signed-in person must reach Log out (directly, or
  * from the menu on narrower screens) and no page may scroll sideways.
  *
- * Also (22 Dec 2026, fix list item 1): no menu word is broken onto two lines at 412, 1024, 1280 and 1440 px.
+ * Also (22 Dec 2026, fix list item 1): no menu word is broken onto two lines at 412, 1024, 1280, 1440 and 1600 px (1600:
+ * the signed-in email joins the row from 1536 px).
  *
  * Synthetic account (fakeAccount): nothing reaches a database.
  */
@@ -23,7 +24,7 @@ test.use({ trace: "off", screenshot: "off", navigationTimeout: 120_000, actionTi
  * every <nav> is laid out on ONE line: its text's line boxes (a Range over the text) all share one top. And where the
  * desktop row is hidden, the menu button is on screen.
  */
-for (const width of [412, 1024, 1280, 1440]) {
+for (const width of [412, 1024, 1280, 1440, 1600]) {
   test(`at ${width}px no menu word is broken onto two lines, signed in`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height: 900 });

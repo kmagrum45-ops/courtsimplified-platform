@@ -72,8 +72,8 @@ export default async function FormGuidePage({
             aria-current={option === court ? "page" : undefined}
             className={
               option === court
-                ? "rounded-full bg-[#2f7d67] px-4 py-2 text-sm font-semibold text-white"
-                : "rounded-full border border-[#bdd4ca] bg-white px-4 py-2 text-sm font-semibold text-[#1c473d] hover:bg-[#f1f8f4]"
+                ? "whitespace-nowrap rounded-full bg-[#2f7d67] px-4 py-2 text-sm font-semibold text-white"
+                : "whitespace-nowrap rounded-full border border-[#bdd4ca] bg-white px-4 py-2 text-sm font-semibold text-[#1c473d] hover:bg-[#f1f8f4]"
             }
           >
             {FORM_COURT_LABELS[option]} ({FORM_GUIDE[option].length})
