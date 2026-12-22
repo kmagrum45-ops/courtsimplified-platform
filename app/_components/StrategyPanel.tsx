@@ -19,6 +19,9 @@ import { useFeatureOn } from "./useFeatureOn";
  */
 type Section = { seat: string; title: string; answer: CheckedAnswerView };
 
+/** The strategy section's heading (the words its card used). */
+export const STRATEGY_HEADING = "Case strategy (beta)";
+
 export const STRATEGY_INTRO =
   "Your matter from every side of the courtroom: what has to be proven, what the law gives the other side and the answer to each, what the court must decide, and the steps and tools available. Every statement is checked against the official law. It never says how strong your case is or how it will turn out.";
 

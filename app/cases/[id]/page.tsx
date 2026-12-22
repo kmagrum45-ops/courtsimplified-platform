@@ -57,6 +57,7 @@ import { FillFromCaseContext } from "@/app/_components/FillFromCase";
 import { itemsNotInPreparation, type CaseCheckFix } from "@/src/lib/case-system/caseReview/caseCheck";
 import { caseCheckHref } from "@/app/_components/useCaseCheck";
 import PreparationBar from "@/app/_components/PreparationBar";
+import CaseStrategySection from "@/app/_components/CaseStrategySection";
 import CaseCheckList from "@/app/_components/CaseCheckList";
 import { timelineCountWords } from "@/src/lib/case-system/copy/caseWords";
 
@@ -350,6 +351,9 @@ export default function CaseOverviewPage() {
         {/* The key dates the Timeline card below counts, named in what the check read (E8). */}
         <CaseReviewPanel caseId={caseId} formNumbers={checkForms} fixHref={checkFix} checkShown />
       </section>
+
+      {/* The case's strategy, the one place for it, behind its switch (site owner, 19 Dec 2026, BIG TEST 1 item 9). */}
+      <CaseStrategySection caseFile={shownFile} courtPath={courtPath} caseId={caseId} stepId={shownStepId} />
 
       <section aria-labelledby="sections-heading">
         <h2 id="sections-heading" className="sr-only">

@@ -832,7 +832,7 @@ checked-answer engine or the published pipeline blocks.
 10. **Switches** (all in `src/lib/case-system/policy/switches.ts`, read through the helpers in `src/lib/content-library/phaseScope.ts`; see "Feature switches"):
     - `assistantLaw` turns the law lookup on or off (`assistantLawEnabled`). It also needs `appliedLaw` and `researchStep`.
     - `checkedAnswers` turns checked answers on or off. They also need `aiTextToUsers` and `appliedLaw`.
-    - `strategy` is one switch for the route, the strategy panel (`app/_components/StrategyPanel.tsx`, `notSwitchedOff`) and "What the other side may raise" for the person suing (`results/scResults.ts`, `shownWithoutServer`). It needs `checkedAnswers`.
+    - `strategy` is one switch for the route, the strategy panel (`app/_components/StrategyPanel.tsx`, `notSwitchedOff`) and "What the other side may raise" for the person suing (`results/scResults.ts`, `shownWithoutServer`). It needs `checkedAnswers`. Both show in one place, the case page's strategy section (`app/_components/CaseStrategySection.tsx`; site owner, 19 Dec 2026, BIG TEST 1 item 9), never on page 2 or the builder's results.
     - `documentAnalysis` controls document analysis (`src/lib/case-workspace/aiAnalysis.ts` `documentAnalysisEnabled`).
     - `PRACTICAL_GUIDANCE`: I found no reference to it anywhere in `src/` or `app/` (unsure whether it exists yet).
     - With no AI key, the law route answers `skipped: "off"`.
