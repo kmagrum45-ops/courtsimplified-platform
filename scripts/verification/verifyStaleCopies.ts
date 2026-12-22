@@ -156,8 +156,11 @@ check("(d) S6: the case title falls back to the story's other party (CaseHomeCon
   const page = read("app/cases/[id]/drafts/page.tsx");
   // Updated 19 Nov 2026 with the code (Chrome pass 3, CA-4): the same properties, read from the page as it is now (a draft
   // made from the case also starts unchanged; the open draft and its card read the draft as shown).
-  check("(e) the drafts page records madeFrom on every draft made from the case (not a blank or imported one)", /const draft = fresh\.kind === "blank" \|\| fresh\.kind === "imported" \? fresh : \{ \.\.\.fresh, madeFrom: madeFromOf\(caseFileOfMaster\(master, courtPath\)\), edited: false \};/.test(page));
-  check("(e) the open draft and its card say when the case changed since", /<DraftOutOfDate changes=\{changes\} onUpdate=\{onUpdate\} \/>/.test(page) && /changes=\{draftChanges\(shownDraft\(open\)\.madeFrom, fileNow\)\}/.test(page) && /<DraftOutOfDate compact changes=\{draftChanges\(shownDraft\(draft\)\.madeFrom, fileNow\)\}/.test(page) && /const fileNow = caseFileOfMaster\(master, courtPath\);/.test(page));
+  // Updated 21 Dec 2026 (BIG TEST 1, Part 2, item 6): a made draft also keeps each part's fingerprints (withMadePrints), and
+  // "out of date" is one function (outOfDate: a changed fact, or new documents, dates or answers) the open draft and its card
+  // both read. Behaviour of the merge: test:pass3-asked-twice check 6.
+  check("(e) the drafts page records madeFrom on every draft made from the case (not a blank or imported one)", /const draft = fresh\.kind === "blank" \|\| fresh\.kind === "imported" \? fresh : \{ \.\.\.fresh, sections: withMadePrints\(fresh\.sections\), madeFrom: madeFromOf\(caseFileOfMaster\(master, courtPath\)\), edited: false \};/.test(page));
+  check("(e) the open draft and its card say when the case changed since", /<DraftOutOfDate changes=\{changes\} onUpdate=\{onUpdate\} \/>/.test(page) && /changes=\{outOfDate\(open\)\}/.test(page) && /<DraftOutOfDate compact changes=\{outOfDate\(draft\)\}/.test(page) && /const changes = draftChanges\(shownDraft\(draft\)\.madeFrom, fileNow\);/.test(page) && /const fileNow = caseFileOfMaster\(master, courtPath\);/.test(page));
 }
 
 // (f) The facts list lives in one place, the Overview; the other tabs link to it (site owner, 19 Dec 2026, BIG TEST 1 item 9:

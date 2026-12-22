@@ -121,8 +121,8 @@ export const FEATURE_SWITCHES = {
     state: "everyone",
     reason: BUILDING,
     turnsOn:
-      "Case strategy (CLAUDE.md s. 3): the strategy panel, and \"What the other side may raise\" on the results for the " +
-      "person suing. Never a grade of the case.",
+      "Case strategy (CLAUDE.md s. 3): the case page's strategy section, its one place: \"What the other side may raise\" " +
+      "for the person suing and the strategy panel. Never on page 2. Never a grade of the case.",
     needs: ["checkedAnswers"],
     viewerAtEveryRead: true,
     realUsersNeed: ["a2i-approval"],

@@ -12,6 +12,8 @@ import { formatForPerson } from "../../../src/lib/case-system/dates";
 import { authHeaders } from "../../cases/_components/CaseHomeContext";
 import { COURT_DECISION_TYPE } from "../../../src/lib/case-workspace/courtDecision";
 import { linkedCount, linkedNow, recordedNow, scResults, type ElementLine } from "../../../src/lib/case-system/results/scResults";
+import { SourceLink } from "../../_components/SourceLink";
+import { sourceLinkLabel } from "../../../src/lib/content-library/sourceLinkLabel";
 import { documentLine, evidenceDocumentOfRow, evidenceRecordOf } from "../../../src/lib/case-system/evidence/evidenceRecord";
 import { checkedAdvice } from "../../../src/lib/case-system/results/lawAdvice";
 import { RESULTS_ACTIONS, RESULTS_DECISION_SAVED, RESULTS_DECISION_SOURCE, RESULTS_ELEMENT_ADD_DOCUMENTS, RESULTS_ELEMENT_DONT, RESULTS_ELEMENT_HAVE, RESULTS_ELEMENT_LINK, RESULTS_ELEMENT_LINK_CANCEL, RESULTS_ELEMENT_LINK_COUNT, RESULTS_ELEMENT_LINK_SAVE, RESULTS_ELEMENT_LINKED, RESULTS_ELEMENT_NO_DOCUMENTS, RESULTS_ELEMENT_UNSURE, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
@@ -25,6 +27,7 @@ import { groundsGroups } from "../../../src/lib/case-system/intake/claimGrounds"
 import { GROUNDS_PART_OF } from "../../../src/lib/case-system/copy/flowCopy";
 import { recordCannotProvide, recordDepthAnswer, recordLinkedDocuments, recordUnsure, withElements, type ElementStateMap } from "../../../src/lib/case-system/intake/depth/elementStateMap";
 import TermsExplained from "@/app/_components/TermsExplained";
+import ReadMore from "@/app/_components/ReadMore";
 // Page 2's lines are the Small Claims results (scResults builds Small Claims kinds only): its terms are explained in that court's words (F7).
 const RESULTS_COURT = "small-claims";
 
@@ -101,7 +104,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
     <li key={line.key} data-testid={testId} data-key={line.key} data-element={line.elementId} className={partOfAbove ? "ml-4 border-l-2 border-[#d8e6df] pl-3 text-sm" : "text-sm"}>
       {partOfAbove ? <span data-testid="results-part-of-ground" className="block text-xs font-semibold text-[#2f7d67]">{GROUNDS_PART_OF}</span> : null}
       <span className="font-semibold text-[#16302b]">{line.name}</span>
-      <span className="block text-[#24463d]"><TermsExplained text={line.text} court={RESULTS_COURT} /></span>
+      <span className="block text-[#24463d]"><ReadMore text={line.text} sourceUrl={line.sourceUrl} court={RESULTS_COURT} testId="results-read-more" /></span>
       <span className="mt-2 flex flex-wrap gap-2" role="group" aria-label={line.name}>
         {buttons.map(([words, value]) => (
           <button key={value} type="button" data-testid={`results-element-${value}`} aria-pressed={shownRecorded(line) === value} onClick={() => record_(line.elementId, value)}
@@ -121,7 +124,9 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
       ) : null}
     </li>
   );
-  const lawBelow = results.considerations.length > 0 || results.notes.length > 0;
+  // "What the other side may raise" is not on page 2: it is the case page's strategy section's (CaseStrategySection.tsx; site
+  // owner, 19 Dec 2026, BIG TEST 1 item 9). The law below is the kind's rules.
+  const lawBelow = results.notes.length > 0;
   return (
     <div data-testid="sc-results-blocks" className="space-y-4">
       {!results.claimTypeId ? <p data-testid="results-no-kind" className="text-sm text-[#24463d]">{RESULTS_NO_KIND} <a data-testid="results-no-kind-add" href={pageOneHref(at, KIND_QUESTION)} className="font-semibold underline">{ADD_ON_PAGE_ONE}</a></p> : null}
@@ -129,7 +134,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
       {results.leading.map((line) => (
         <section key={line.key} data-testid="results-leading" data-key={line.key} className={box}>
           <h3 className="font-bold text-[#10231f]">{line.name}</h3>
-          <p className="mt-1 text-sm text-[#24463d]"><TermsExplained text={line.text} court={RESULTS_COURT} /></p>
+          <div className="mt-1 text-sm text-[#24463d]"><ReadMore text={line.text} sourceUrl={line.sourceUrl} court={RESULTS_COURT} testId="results-read-more" /></div>
         </section>
       ))}
       {/* The own claim's card (one card, drawn the same on the case page and the Forms page: app/_components/OwnClaimCard.tsx). */}
@@ -139,7 +144,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
           <h3 className="font-bold text-[#10231f]">{headings.deadlines}</h3>
           <ul className="mt-2 space-y-2">
             {results.deadlines.map((line) => (
-              <li key={line.key} data-testid="results-deadline" data-key={line.key} className="text-sm text-[#16302b]"><TermsExplained text={line.name || line.text} court={RESULTS_COURT} /></li>
+              <li key={line.key} data-testid="results-deadline" data-key={line.key} className="text-sm text-[#16302b]"><ReadMore text={line.text || line.name} lead={line.name} sourceUrl={line.sourceUrl} court={RESULTS_COURT} testId="results-read-more" /></li>
             ))}
           </ul>
         </section>
@@ -199,24 +204,11 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
       {lawBelow ? (
         // Folded on a phone (NarrowFold): long, and read rather than acted on.
         <NarrowFold testId="results-law" className={box} summary={<h3 className="inline">{headings.law}</h3>}>
-          {results.considerations.length ? (
-            <>
-              <h4 className="mt-2 text-sm font-semibold text-[#16302b]">{headings.considerations}</h4>
-              <ul className="mt-1 space-y-2">
-                {results.considerations.map((line) => (
-                  <li key={line.key} data-testid="results-consideration" data-key={line.key} className="text-sm">
-                    <span className="font-semibold text-[#16302b]">{line.name}</span>
-                    <span className="block text-[#24463d]"><TermsExplained text={line.text} court={RESULTS_COURT} /></span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
           {results.notes.length ? (
             <>
               <h4 className="mt-3 text-sm font-semibold text-[#16302b]">{headings.notes}</h4>
               <ul className="mt-1 space-y-2">
-                {results.notes.map((line) => <li key={line.key} data-testid="results-note" data-key={line.key} className="text-sm text-[#24463d]"><TermsExplained text={line.text} court={RESULTS_COURT} /></li>)}
+                {results.notes.map((line) => <li key={line.key} data-testid="results-note" data-key={line.key} className="text-sm text-[#24463d]"><ReadMore text={line.text} sourceUrl={line.sourceUrl} court={RESULTS_COURT} testId="results-read-more" /></li>)}
               </ul>
             </>
           ) : null}
@@ -237,7 +229,7 @@ export function ResultsBlocks({ onCasePage, onCaseSection, shownStepId = null, c
             {/* A public link, or a decision by its citation: never a file path (scResults.ts sourcesOf). */}
             {results.sources.map((source) => (
               <li key={source.url ?? source.citation} data-testid="results-source" className="text-xs text-[#4d675f]">
-                {source.url ? <a href={source.url} target="_blank" rel="noreferrer" className="underline">{source.url}</a> : RESULTS_DECISION_SOURCE(source.citation ?? "")}
+                {source.url ? <SourceLink url={source.url} className="underline">{source.title ?? sourceLinkLabel(source.url)}</SourceLink> : RESULTS_DECISION_SOURCE(source.citation ?? "")}
                 {/* A link: the day it was checked. A decision: the day its text was saved from the court's own site, or no
                     date when that is not recorded (never the quoting line's date; owner, 3 Dec 2026). */}
                 {source.url ? (source.verifiedAt ? ` (${RESULTS_VERIFIED(source.verifiedAt)})` : "") : source.savedOn ? ` (${RESULTS_DECISION_SAVED(source.savedOn)})` : ""}

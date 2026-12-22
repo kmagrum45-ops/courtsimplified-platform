@@ -44,6 +44,14 @@
  *  28. E2 (round of 15 Dec 2026): the reading is asked for every piece of evidence the story names, the receipt or
  *      invoice of each cost it says was paid included, and never court papers; a list of every document T1 names, with
  *      the reading's long quote (three real readings, 17 Dec 2026), is kept whole.
+ *  31. T5 (owner's live story, 21 Dec 2026): a company's details told with "Its" ("Its address is ...") are the other
+ *      side's; a street with its unit after it ("85 Holland Avenue, Apartment 304") is a street; a city written beside a
+ *      court and also elsewhere in the sentence is not a court's place. Each with its refusal still standing: "it happened
+ *      at ..." names no one, a number with no street word is no street, a city only beside a court is a court's place.
+ *  32. Each party's other name (owner, 21 Dec 2026): the person's own (T5's married name "TEST Sophie Roy", T2's business
+ *      "Ruiz Landscaping") and a company's trading name (T5's "Rideau Auto Care" beside "TEST Rideau Auto Care Inc.") are
+ *      kept and offered as "Also known as"; the person's other name only from their own sentence, and neither the party's
+ *      own name again.
  *
  * WHAT FAILURE THIS CATCHES: a fact on page 1 taken on the model's word: an invented amount or date, a quote the person
  * never wrote, a model's wording shown in place of the story's, or a value shown under a line it contradicts.
@@ -1284,6 +1292,63 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   const wholeOf = (quote: string) => { let rest = quote.trim(); while (rest) { const next = storySentences.find((line) => rest.startsWith(line)); if (!next) return false; rest = rest.slice(next.length).trim(); } return true; };
   const cut = checkedT4.kept.filter((entry) => !wholeOf(entry.quote)).map((entry) => `${entry.fact}: ${entry.quote}`);
   check("30. T4: every kept quote is whole story sentences", cut.length === 0, cut.join(" | "));
+}
+
+{
+  // 31. T5 (owner's live story, 21 Dec 2026; live run 50717188929): page 1 asked every one of the other side's details and
+  // the person's own street, and suggested no court office, because these checks refused what the reading read. Fails if
+  // any of them is refused again, or if a refusal they sit beside stops standing.
+  const T5_OWNER = "My name is TEST Sophie Tremblay. I live at 85 TEST Holland Avenue, Apartment 304, Ottawa, Ontario K1Y 0Y3. I am suing TEST Rideau Auto Care Inc., which carries on business as Rideau Auto Care. Its address is 1450 TEST Carling Avenue, Ottawa, Ontario K1Z 7L9. Its phone is 613-555-0193 and its email is service@rideauauto-test.example. I want to file at the Small Claims Court in Ottawa, because the shop is in Ottawa, I live in Ottawa, and the work was done in Ottawa.";
+  const whyT5 = (fact: string, value: string, quote: string, text = T5_OWNER): string => checkedStated([{ fact, value, quote }], text).rejected[0]?.why ?? "kept";
+  const ITS_ADDRESS = "Its address is 1450 TEST Carling Avenue, Ottawa, Ontario K1Z 7L9.";
+  const ITS_PHONE = "Its phone is 613-555-0193 and its email is service@rideauauto-test.example.";
+  for (const [fact, value, quote] of [["otherPartyStreet", "1450 TEST Carling Avenue", ITS_ADDRESS], ["otherPartyCity", "Ottawa", ITS_ADDRESS], ["otherPartyPostalCode", "K1Z 7L9", ITS_ADDRESS], ["otherPartyPhone", "613-555-0193", ITS_PHONE], ["otherPartyEmail", "service@rideauauto-test.example", ITS_PHONE]] as const) {
+    check(`31. T5: "${quote.slice(0, 15)}..." gives the other side's ${fact}`, whyT5(fact, value, quote) === "kept", whyT5(fact, value, quote));
+  }
+  const happenedAt = "It happened at 300 Bay Street in Toronto.";
+  check("31. \"it happened at ...\" still names no one", whyT5("otherPartyStreet", "300 Bay Street", happenedAt, `${T5_OWNER} ${happenedAt}`) === "names no one", whyT5("otherPartyStreet", "300 Bay Street", happenedAt, `${T5_OWNER} ${happenedAt}`));
+  const LIVE = "I live at 85 TEST Holland Avenue, Apartment 304, Ottawa, Ontario K1Y 0Y3.";
+  check("31. T5: a street with its apartment after it is the person's street", whyT5("yourStreet", "85 TEST Holland Avenue, Apartment 304", LIVE) === "kept", whyT5("yourStreet", "85 TEST Holland Avenue, Apartment 304", LIVE));
+  for (const street of ["12 King Street West, Unit 4", "200 Bay St., Suite 1200"]) {
+    const line = `I live at ${street}, Toronto.`;
+    check(`31. a unit after the street is a street ("${street}")`, whyT5("yourStreet", street, line, `${T5_OWNER} ${line}`) === "kept", whyT5("yourStreet", street, line, `${T5_OWNER} ${line}`));
+  }
+  const noStreet = "I live at 85, Apartment 304.";
+  check("31. a number and a unit with no street word is still no street", whyT5("yourStreet", "85, Apartment 304", noStreet, `${T5_OWNER} ${noStreet}`) === "not a street address", whyT5("yourStreet", "85, Apartment 304", noStreet, `${T5_OWNER} ${noStreet}`));
+  const FILE_AT = "I want to file at the Small Claims Court in Ottawa, because the shop is in Ottawa, I live in Ottawa, and the work was done in Ottawa.";
+  check("31. T5: a city beside the court and elsewhere in the sentence is where it happened", whyT5("whereHappened", "Ottawa", FILE_AT) === "kept", whyT5("whereHappened", "Ottawa", FILE_AT));
+  const onlyCourt = "I want to file at the Small Claims Court in Ottawa.";
+  check("31. a city written only beside a court is still a court's place", whyT5("whereHappened", "Ottawa", onlyCourt, `${T5_OWNER} ${onlyCourt}`) === "a court's place", whyT5("whereHappened", "Ottawa", onlyCourt, `${T5_OWNER} ${onlyCourt}`));
+}
+
+{
+  // 32. EACH PARTY'S OTHER NAME (site owner, 21 Dec 2026, after the live T5 test): page 1 asked T5's "Business name or
+  // other name" for both sides, and T2's, though each story writes it. Fails if one is refused, if the person's other name is
+  // taken from a sentence about someone else, or if a party's own name is kept again as its other name.
+  const ME = "My name is TEST Sophie Tremblay.";
+  const ALSO = "I also go by my married name, TEST Sophie Roy.";
+  const SUING = "I am suing TEST Rideau Auto Care Inc., a corporation that runs a car repair shop under the name Rideau Auto Care.";
+  const KEVIN = "The person I dealt with there is the service manager, TEST Kevin O'Brien.";
+  const T5 = [ME, ALSO, "I live at 85 TEST Holland Avenue, Apartment 304, Ottawa, Ontario K1Y 0Y3.", "I am an individual, not a business, I am over 18, and I don't have a lawyer or anyone representing me.", SUING, KEVIN].join(" ");
+  const T2_BUSINESS = "I run a small landscaping business, Ruiz Landscaping, it's just me.";
+  const T2 = `${T2_BUSINESS} I was handed a plaintiff's claim in person on November 13 2026. Grace Whitfield is suing me for $12,000.`;
+  const named = [{ fact: "yourName", value: "TEST Sophie Tremblay", quote: ME }, { fact: "otherParty", value: "TEST Rideau Auto Care Inc.", quote: SUING }];
+  const whyOf = (story: string, entry: Record<string, unknown>, others: Record<string, unknown>[] = named) => { const result = checkedStated([...others, entry], story); return result.kept.some((item) => item.fact === entry.fact && item.value === entry.value) ? "kept" : result.rejected.find((item) => item.fact === entry.fact)?.why ?? "dropped"; };
+  check("32. T5: the person's married name is their other name", whyOf(T5, { fact: "yourOtherName", value: "TEST Sophie Roy", quote: ALSO }) === "kept", whyOf(T5, { fact: "yourOtherName", value: "TEST Sophie Roy", quote: ALSO }));
+  check("32. T2: the business the person runs themselves is their other name", whyOf(T2, { fact: "yourOtherName", value: "Ruiz Landscaping", quote: T2_BUSINESS }, []) === "kept", whyOf(T2, { fact: "yourOtherName", value: "Ruiz Landscaping", quote: T2_BUSINESS }, []));
+  check("32. T5: the company's trading name is its other name", whyOf(T5, { fact: "otherPartyBusinessName", value: "Rideau Auto Care", quote: SUING }) === "kept", whyOf(T5, { fact: "otherPartyBusinessName", value: "Rideau Auto Care", quote: SUING }));
+  check("32. the person's other name is never taken from a sentence about someone else", whyOf(T5, { fact: "yourOtherName", value: "TEST Kevin O'Brien", quote: KEVIN }) !== "kept");
+  check("32. the person's own name is never kept again as their other name", whyOf(T5, { fact: "yourOtherName", value: "TEST Sophie Tremblay", quote: ME }) === "fact already read");
+  check("32. the company's legal name is never kept again as its other name", whyOf(T5, { fact: "otherPartyBusinessName", value: "TEST Rideau Auto Care Inc.", quote: SUING }) === "fact already read");
+  check("32. an other name the story does not write is never kept", whyOf(T5, { fact: "yourOtherName", value: "TEST Sophie Gagnon", quote: ALSO }) !== "kept");
+  // Through the one owner to the Parties step's offers: "Also known as" for each side, page 1's lines and page 2's Yes.
+  const stated = [...named, { fact: "yourOtherName", value: "TEST Sophie Roy", quote: ALSO }, { fact: "otherPartyBusinessName", value: "Rideau Auto Care", quote: SUING }];
+  const held = { story: { text: T5 }, home: { readFrom: T5, understood: { understanding: { stated, missing: [], kinds: [] } } } };
+  const fileT5 = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000705", courtPath: "small-claims", revision: "r", sections: held } as unknown as Checkpoint);
+  const offered = storyPartyOffers(T5, { version: 1, list: [{ id: "you", you: true, side: "yours", details: {}, unsure: [] }], declined: [] }, { value: "TEST Rideau Auto Care Inc.", quote: SUING }, { readDetails: readPartyDetails(fileT5, held, true) });
+  const aka = (party: string) => offered.find((item) => item.party === party && item.detail === "alsoKnownAs")?.value;
+  check("32. T5: the person is offered \"Also known as: TEST Sophie Roy\"", aka("you") === "TEST Sophie Roy", String(aka("you")));
+  check("32. T5: the company is offered \"Also known as: Rideau Auto Care\"", aka("other:1") === "Rideau Auto Care", String(aka("other:1")));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

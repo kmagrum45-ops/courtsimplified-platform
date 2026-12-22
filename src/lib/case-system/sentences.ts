@@ -92,6 +92,12 @@ export function sentences(text: string): string[] {
   return sentenceSpans(text).map((span) => span.text);
 }
 
+/** The sentences of a whole text with its line breaks and runs of spaces made single spaces, each trimmed, none empty: the
+ *  story as the parties reader and the intake reading number it (parties.ts storySentences, understandCase.ts). */
+export function wholeSentences(text: string): string[] {
+  return sentences(text.replace(/\s+/g, " ").trim()).map((sentence) => sentence.trim()).filter(Boolean);
+}
+
 /** The sentence a position in the text falls in, or null. */
 export function sentenceAt(text: string, index: number): SentenceSpan | null {
   return sentenceSpans(text).find((span) => index >= span.start && index < span.end) ?? null;

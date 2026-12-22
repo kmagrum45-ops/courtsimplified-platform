@@ -7,7 +7,6 @@ import { SourceLink } from "@/app/_components/SourceLink";
 import { useState } from "react";
 import AppliedLawPanel from "../../_components/AppliedLawPanel";
 import CheckedAnswerPanel from "../../_components/CheckedAnswerPanel";
-import StrategyPanel from "../../_components/StrategyPanel";
 import ResearchPanel from "../../_components/ResearchPanel";
 import {
   filingFactsFromDocuments,
@@ -27,7 +26,7 @@ import { storyNamesPresentDanger } from "../../../src/lib/case-system/intake/dan
 import { parseRecordedAmount } from "../../../src/lib/case-system/format/recordedAmount";
 import { JURISDICTION_ROUTES } from "../../../src/lib/case-system/intake/jurisdictionRoutes";
 import { routesForConfirmedClaimType } from "../../../src/lib/case-system/intake/jurisdictionRouteRelevance";
-import { splitLead } from "../../../src/lib/case-system/format/previewText";
+import ReadMore from "../../_components/ReadMore";
 import {
   DEFAULT_PROCEEDING_ROUTES,
   SETTING_ASIDE_DEFAULT,
@@ -57,7 +56,6 @@ import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/cas
 import { partyNames } from "../../../src/lib/case-system/parties/parties";
 import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
 import { hidesMarriedOnly, withoutMarriedOnlyLaw } from "../../../src/lib/case-system/family/marriedOnly";
-import { useFeatureOn } from "../../_components/useFeatureOn";
 import TermsExplained from "@/app/_components/TermsExplained";
 
 type Props = {
@@ -107,23 +105,6 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
   return <section className="rounded-2xl border border-[#d8e6df] bg-white p-5"><h2 className="text-lg font-bold text-[#16302b]">{title}</h2><div className="mt-3 text-sm leading-7 text-[#24463d]">{children}</div></section>;
 }
 
-/**
- * Long general-information text: a sentence-bounded lead, the rest behind
- * "Read more". Nothing is removed or reworded -- see splitLead.
- */
-function LongText({ text }: { text: string }) {
-  const { lead, rest } = splitLead(text);
-  if (!rest) return <>{text}</>;
-  return (
-    <>
-      {lead}{" "}
-      <details className="inline">
-        <summary className="inline cursor-pointer font-semibold text-[#2f7d67]">Read more</summary>
-        <span className="block mt-1">{rest}</span>
-      </details>
-    </>
-  );
-}
 
 /** `parts`: items that are part of the ground just above them, marked so (F2; owner, 18 Dec 2026). */
 function SourcedList({ items, parts = [] }: { items: SourcedListItem[]; parts?: SourcedListItem[] }) {
@@ -132,8 +113,8 @@ function SourcedList({ items, parts = [] }: { items: SourcedListItem[]; parts?: 
       {items.map((item) => (
         <li key={item.text} className={parts.includes(item) ? "ml-4" : undefined}>
           {parts.includes(item) ? <span className="block text-xs font-semibold text-[#2f7d67]">{GROUNDS_PART_OF}</span> : null}
-          <LongText text={item.text} />
-          {item.sourceUrl ? <> (<a className="font-semibold text-[#2f7d67] underline" href={publicSourceUrl(item.sourceUrl)} target="_blank" rel="noreferrer">{sourceLinkLabel(item.sourceUrl, item.text)}</a>)</> : null}
+          {/* One plain sentence, then "Read more" with the rest and the titled source (ReadMore.tsx, the one fold). */}
+          <ReadMore text={item.text} sourceUrl={item.sourceUrl} court={null} />
         </li>
       ))}
     </ul>
@@ -154,8 +135,6 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
   // The person's No on the proposed kind (the one offer handler, offerChoice.ts): the proposal is set aside and the kind
   // is asked once, plainly, with the chooser (site owner, 14 Nov 2026, decision 2).
   const offers = useOfferChoices();
-  // The strategy card shows only once the strategy switch is on for this visitor ("owner": after the server says so).
-  const strategyOn = useFeatureOn("strategy");
   const caseStage = (confirmedStage || analysis.caseStage) as typeof analysis.caseStage;
   const role = textField(intake, "yourRole");
   // Only selections that record an actual filing. The Small Claims intake
@@ -481,16 +460,8 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
       {/* 2026-10-05: the provisions the analysis rests on, found by meaning-based retrieval and quote-checked. Verbatim text only; see AppliedLawPanel. */}
       {/* 2026-10-07: the person's situation answered in plain words, each statement checked against the official text quoted with it (retrieval/checkedAnswer.ts). */}
       {analysis.checkedAnswer && analysis.checkedAnswer.status !== "unavailable" && <Card title="Your situation, answered"><CheckedAnswerPanel answer={analysis.checkedAnswer} /></Card>}
-      {strategyOn && intake?.facts ? (
-        <Card title="Case strategy (beta)">
-          <StrategyPanel
-            story={facts}
-            courtPath={analysis.courtPath}
-            side={sideHeld ?? ""}
-            caseId={caseId}
-          />
-        </Card>
-      ) : null}
+      {/* The strategy card is not here: the case page's strategy section is its one place (CaseStrategySection.tsx; site owner,
+          19 Dec 2026, BIG TEST 1 item 9), never the builder's results. */}
       {/* 2026-10-26 (Charter re-test): the rules that matter most for the claim lead, named once with the question each answers; their words are in "What we looked into" below. Law the research did not show follows, quoted (2026-10-06: never the same passage quoted twice). */}
       {lawBehind.lines.length + lawBehind.quoted.length > 0 && <Card title="The law behind this">
         {lawBehind.lines.length > 0 && <ul data-testid="law-behind-lines" className="space-y-2">{lawBehind.lines.map((line) => <li key={line.id} data-testid="law-behind-line"><a className="font-semibold text-[#2f7d67] underline" href={line.sourceUrl} target="_blank" rel="noreferrer">{line.name}</a>{line.checkedOn ? <span className="text-xs text-[#6b8078]"> (checked {line.checkedOn})</span> : null}<span className="block text-sm text-[#4f685f]">For: {line.answers}</span></li>)}</ul>}
@@ -576,7 +547,7 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
             {jurisdictionRoutes.map((route) => (
               <li key={route.id}>
                 <p className="font-semibold text-[#10231f]">{route.matterDescription}</p>
-                <p className="mt-1"><LongText text={route.whyNotSmallClaims} /></p>
+                <div className="mt-1"><ReadMore text={route.whyNotSmallClaims} court={null} /></div>
                 <p className="mt-1">
                   <span className="font-semibold">Generally goes to:</span> {route.destinationForum}.{" "}
                   {route.whereItGoes}

@@ -528,14 +528,15 @@ const CASES: MutationCase[] = [
     suite: REACH_SUITE,
     mutations: [
       {
-        // format/previewText has exactly one importer, this panel, and lives
+        // format/previewText has exactly one importer, the one fold (ReadMore.tsx; the panel's own copy
+        // was deleted 21 Dec 2026, BIG TEST 1 item 9), and lives
         // under case-system (the only folder the reachability check covers),
         // so cutting the import must drop it out of the reachable set. The
         // earlier target, familySafetyResources, gained other importers
         // (FamilyIntake, contentInventory), so the mutation stopped proving
         // anything (2026-10-12).
-        file: OVERVIEW_PANEL,
-        find: "import { splitLead } from \"../../../src/lib/case-system/format/previewText\";",
+        file: "app/_components/ReadMore.tsx",
+        find: "import { splitLead } from \"../../src/lib/case-system/format/previewText\";",
         replace: "const splitLead = (text: string): { lead: string; rest: string } => ({ lead: text, rest: \"\" });",
       },
     ],
