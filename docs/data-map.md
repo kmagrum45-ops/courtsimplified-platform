@@ -24,6 +24,7 @@ Last verified against the schema: **2026-09-27**.
 | Store | What is in it | Keyed to | Exported |
 |---|---|---|---|
 | `workspace_documents` | One row per uploaded document: original file name, content type, size, SHA-256, upload time, and the user's own label, type, date, parties, amount and notes. Exhibit number and suffix. Extraction status and notice | `user_id`, `case_id` | yes |
+| `workspace_document_items` | A document's dated items after its first (round of 18 Dec 2026, D1): a date with its precision, an amount, or both, and the user's own label for each. Deleted with its document. **Table added by `20261219220000_document_dated_items.sql`, not yet applied** | `user_id`, `case_id`, `document_id` | yes |
 | `workspace_document_text` | The text read out of a document, its character count, how it was read (`pdf-text-layer`, `docx`, `plain`, `rtf`, `client-ocr`, `none`), OCR confidence, and **PII flag names only** | `user_id`, `document_id` | yes |
 | `workspace_timeline_events` | Events the user added by hand: date, title, type | `user_id`, `case_id` | yes |
 | `workspace_communications` | Who said what to whom and when, in the user's own words, optionally linked to a document | `user_id`, `case_id` | yes |

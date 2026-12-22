@@ -55,6 +55,8 @@ export const userOwned = {
   workspace_documents: { parent: caseParent, storagePathColumn: "storage_path", clientWrites: false },
   // Keyed by its document: one text row per document, so the primary key IS the parent.
   workspace_document_text: { parent: documentParent, key: "document_id", clientWrites: false },
+  // A document's dated items after its first (D1, 20261219220000): tied to its document, case and owner by one key.
+  workspace_document_items: { parent: documentParent, clientWrites: false },
   workspace_timeline_events: {
     parent: caseParent,
     clientWrites: false,
