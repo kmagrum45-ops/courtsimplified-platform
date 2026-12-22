@@ -398,3 +398,14 @@ list: `docs/status/places/fix-person-details-attach.md`.
 | 140 | Page 2's "Witnesses and others" and the Parties step's people, the role's name (`flowCopy.ts` CASE_PEOPLE.role.involved) | "Also involved" | none (not law) | ours, from the owner's "others involved" | needs review |
 | 141 | Under it (CASE_PEOPLE.roleHint.involved) | "A person or business that was part of what happened, such as a tow company or a car rental, but did not see or hear it." | none (not law) | ours | needs review |
 | 142 | The add button (CASE_PEOPLE.add.involved) | "Add someone else involved" | none (not law) | ours | needs review |
+## 21. Library text under the heading it answers (site owner's fix list of 22 Dec 2026, item 11)
+
+Three Small Claims checklist explanations answered another heading (the court's $50,000 limit). Nothing new is written:
+two are given the guide's words other amount elements already carry, one keeps its own words without the limit. Checked
+against `docs/sources/corpus/guide-making-a-claim.txt` lines 60 and 61. Places list:
+`docs/status/places/fix-library-under-right-heading.md`; check: `test:library-headings`.
+
+| # | Where it shows | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 138 | "What you will need to show", the case check and "Still to do": "The amount claimed reflects the injury or damage" (dog bite) and "The amount claimed reflects the overcharge or repair loss" (vehicle repair), `claimTypes.ts` GUIDE_AMOUNT_EXPLANATION, replacing "Small Claims Court's jurisdiction covers claims for money, up to $50,000, not counting interest and costs." | "Ontario's Small Claims Court guide says the reasons for a claim should "calculate and explain the amount of money and any interest you are claiming", with copies of supporting documents attached to the claim. This part of the checklist is about the amount claimed and how it is calculated." | ontario.ca, Guide to procedures in Small Claims Court, making a claim (saved: guide-making-a-claim.txt, lines 60, 61) | quote, with our framing (already shown under loss-amount-goods and loss-amount-services) | needs review |
+| 139 | The same places: "Services were provided, or money was loaned or is owed" (`claimTypes.ts` services-or-money-provided), the limit sentence removed | "Ontario's Small Claims Court guide says the reasons for a claim should "give a full explanation of what happened, including the dates and places and nature of the occurrences involved." This part of the checklist is about the work or service that was done, or the money that was advanced, and the records that show it." | the same, line 60 | quote, with our framing (unchanged words after the cut) | needs review |
