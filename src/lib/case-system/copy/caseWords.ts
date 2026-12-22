@@ -24,6 +24,19 @@ export const CASE_FILE_PREPARING = "Preparing your case file…";
 export const CASE_DETAILS_LINK = "Your case details";
 /** The Overview's facts list's anchor, the link's target. */
 export const CASE_DETAILS_ANCHOR = "case-details";
+/**
+ * The Forms tab's one header line (site owner, 22 Dec 2026: "You're suing TEST Rideau Auto Care Inc. for $8,895 · Ottawa court
+ * office · Your case details"; caseFile/formsHeader.ts). Parts joined by `sep`, the link last (CASE_DETAILS_LINK). The person
+ * being sued's words follow the owner's pattern (needs review).
+ */
+export const FORMS_HEADER = {
+  suing: "You're suing",
+  suedBy: "You're being sued by",
+  sued: "You're being sued",
+  for: "for",
+  office: "court office",
+  sep: " · ",
+} as const;
 
 /**
  * The Overview's Timeline card (round of 10 Dec 2026, Part 1.3): what the Timeline tab lists. Its key dates

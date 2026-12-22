@@ -127,6 +127,7 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: "Case page after a reload", rule: "(i) kept" },
   { screen: "Case page after a reload", rule: "(i) every answer on its line" },
   { screen: "Forms tab check", rule: "(F) the step's forms and fee, as on the case page's step card", doesNotApply: TWO_PAGES },
+  { screen: "Forms tab check", rule: "(item 3) one line per form, each form once, one open at a time", doesNotApply: TWO_PAGES },
   { screen: "Forms tab check", rule: "(H) the Forms tab's catalogue is not gated", doesNotApply: TWO_PAGES },
   { screen: "Forms tab check", rule: "(F6) next ", doesNotApply: TWO_PAGES },
   { screen: "Forms tab check after a reload", rule: "(F) the step's forms and fee, as on the case page's step card", doesNotApply: TWO_PAGES },

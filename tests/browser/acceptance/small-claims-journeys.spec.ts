@@ -75,7 +75,8 @@ async function practicalFacts(page: Page, scope?: string): Promise<{ forms: stri
     const clean = (t: string) => t.replace(/\s+/g, " ").trim();
     // The step's own card only: the own-claim box on page 2 is a second card (its step is the defendant's claim), not the step's forms.
     const own = (n: Element) => !n.closest('[data-testid="results-own-claim"]');
-    const formNodes = [...root.querySelectorAll('[data-testid="next-step-practical"] [data-fact="form"], [data-testid="next-step-forms"] > ul > li')].filter(own);
+    // The Forms tab lists the step's forms as its lines (form-line, data-fact="form"; fix list of 22 Dec 2026, item 3).
+    const formNodes = [...root.querySelectorAll('[data-testid="next-step-practical"] [data-fact="form"], [data-testid="next-step-forms"] > ul > li, [data-testid="form-line"][data-fact="form"]')].filter(own);
     const feeNodes = [...root.querySelectorAll('[data-testid="next-step-practical"] [data-fact="fee"], [data-testid="next-step-fee"] > ul > li')].filter(own);
     const forms = formNodes.map((n) => (clean((n as HTMLElement).innerText).match(/Form\s+([0-9]{1,2}(?:\.[0-9])?[A-Z]?(?:\.[0-9])?)/) ?? [])[1]).filter(Boolean) as string[];
     const fees = feeNodes.map((n) => (clean((n as HTMLElement).innerText).match(/\$\s?[0-9][0-9,]*/) ?? [])[0]).filter(Boolean) as string[];
@@ -186,6 +187,28 @@ function formsPageProblems(pageTwo: { forms: string[]; fees: string[] }, formsPa
   if (extraFees.length) out.push(`Forms tab shows the fee ${extraFees.join(", ")} that page 2 does not`);
   if (!pageTwo.forms.length && !formsPage.forms.length) out.push("neither page 2 nor the Forms tab names a form");
   return out;
+}
+/**
+ * (item 3, fix list of 22 Dec 2026) The Forms tab: one line per form ("Form 7A: Plaintiff's Claim, 25 boxes filled, 3 to fill
+ * by hand" + Open), each form once, one open at a time: two lines opened one after the other leave one open. Closes it again.
+ */
+async function formLineProblems(page: Page): Promise<string[]> {
+  const lines = page.locator('[data-testid="forms-step-by-step"] [data-testid="form-line"]:visible');
+  const words = (await lines.locator('[data-testid="form-line-words"]').allInnerTexts().catch(() => [] as string[])).map((text) => text.replace(/\s+/g, " ").trim());
+  const numbers = await lines.evaluateAll((items) => items.map((item) => item.getAttribute("data-form") ?? "")).catch(() => [] as string[]);
+  const problems: string[] = [];
+  if (!words.length) return [cannotRun("the Forms tab shows no form line")];
+  for (const line of words) if (!/^Form [0-9A-Z.]+(?:: [^,]+(?:, [^,]+)*?)?(?:, \d+ box(?:es)? filled, \d+ to fill by hand)?$/.test(line)) problems.push(`a line reads "${line.slice(0, 120)}"`);
+  const twice = numbers.filter((number, index) => numbers.indexOf(number) !== index);
+  if (twice.length) problems.push(`Form ${[...new Set(twice)].join(", ")} has more than one line`);
+  if (numbers.length >= 2) {
+    await lines.nth(0).getByTestId("form-line-open").click().catch(() => {});
+    await lines.nth(1).getByTestId("form-line-open").click().catch(() => {});
+    const open = await page.locator('[data-testid="form-line-opened"]:visible').count();
+    if (open !== 1) problems.push(`${open} forms open after opening two lines one after the other`);
+    await lines.nth(1).getByTestId("form-line-open").click().catch(() => {});
+  }
+  return problems;
 }
 
 class Run {
@@ -1538,8 +1561,9 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // The forms page, then Back, then a refresh (the owner's Chrome script, 6 Dec 2026): the agreement check reads each (agreement.ts).
   await page.goto(`/cases/${caseId}/forms`);
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
-  // The forms tab fills in after the case loads: wait for its own words, as a person does, before it is read.
-  await run.waited(page.getByText(/Forms for your next step|Answer these and we will show the official forms|official forms/i).first().waitFor({ state: "visible", timeout: 30_000 }), "the Forms page never showed its forms");
+  // The forms tab fills in after the case loads: wait for its forms, as a person does, before it is read (its lines, or the
+  // folded catalogue "All court forms" for a case with no step yet; fix list of 22 Dec 2026, item 3).
+  await run.waited(page.getByTestId("forms-step-by-step").or(page.getByTestId("forms-all")).first().waitFor({ state: "visible", timeout: 30_000 }), "the Forms page never showed its forms");
   await page.waitForTimeout(1_500);
   const formsPage = await run.screen("Forms page", [], true);
   deadlinePages.push(await deadlineMarksOf(page, "Forms page"));
@@ -1569,6 +1593,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     const formsTab = await run.screen("Forms tab check");
     const onTab = await practicalFacts(page, "forms-for-next-step");
     run.add(formsTab.step, "Forms tab check", "(F) the step's forms and fee, as on the case page's step card", formsPageProblems(caseFacts, onTab));
+    run.add(formsTab.step, "Forms tab check", "(item 3) one line per form, each form once, one open at a time", await formLineProblems(page));
     // (H) the catalogue under the card is open too, not the confirm-your-information gate (the Forms tab's own gate, FormsWorkspace).
     run.add(formsTab.step, "Forms tab check", "(H) the Forms tab's catalogue is not gated", (await page.getByTestId("forms-intake-gate").count()) > 0 ? ["the Forms tab shows its own intake gate (forms-intake-gate) after page 2 was shown"] : []);
     // (F6, round of 15 Dec 2026: "show the next one or two steps; judgment and enforcement steps fold ('Later steps')")
@@ -1599,7 +1624,8 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     // amount read (site owner, 13 Dec 2026: "click 'Fill in Form 7A from my case' on T1 and read the opened form's court office,
     // names and amount"). Every journey whose step offers the button; captured for the record only (not an agreement step).
     // The visible one: an earlier step's copy sits in its folded list (live run of #794: T1's first match was hidden, so it was skipped).
-    const fill7A = page.locator('[data-testid="fill-from-case"][data-form="small-claims/7A"] [data-testid="fill-from-case-button"]:visible').first();
+    // (item 3) Opened from its one line (form-line, "Open"), as a person opens it.
+    const fill7A = page.locator('[data-testid="form-line"][data-form="7A"] [data-testid="form-line-open"]:visible').first();
     if (await fill7A.isVisible().catch(() => false)) {
       await press(run, fill7A);
       const opened = page.locator('[data-testid="forms-tab-filled"][data-form="small-claims/7A"]:visible').first();
@@ -1637,13 +1663,13 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
         run.add(filled.step, "Form 7A from my case", "(T4-4) Form 7A carries the parties, court office, amount and interest T4's story gave", carried);
       }
     } else {
-      run.cannot(`T${id}-forms`, "Form 7A from my case", "(4.2) the opened form's court office, names and amount", "the Forms tab showed no \"Fill in Form 7A from my case\" button for a person starting a claim");
-      if (journey.id === "T4") run.cannot(`T${id}-forms`, "Form 7A from my case", "(T4-4) Form 7A carries the parties, court office, amount and interest T4's story gave", "the Forms tab showed no \"Fill in Form 7A from my case\" button");
+      run.cannot(`T${id}-forms`, "Form 7A from my case", "(4.2) the opened form's court office, names and amount", "the Forms tab showed no Form 7A line with Open for a person starting a claim");
+      if (journey.id === "T4") run.cannot(`T${id}-forms`, "Form 7A from my case", "(T4-4) Form 7A carries the parties, court office, amount and interest T4's story gave", "the Forms tab showed no Form 7A line with Open");
     }
     // (T4-4) Form 13A lists the witness the story names and page 2 confirmed (TEST Ravi Mehta), opened as a person opens it:
     // from the step's forms, or from "Later steps" opened first.
     if (journey.id === "T4") {
-      const fill13A = page.locator('[data-testid="fill-from-case"][data-form="small-claims/13A"] [data-testid="fill-from-case-button"]');
+      const fill13A = page.locator('[data-testid="form-line"][data-form="13A"] [data-testid="form-line-open"]');
       if (!(await fill13A.first().isVisible().catch(() => false))) await page.locator('[data-testid="forms-steps-later"] > summary').first().click().catch(() => {});
       const button13A = fill13A.locator("visible=true").first();
       if (await button13A.isVisible().catch(() => false)) {
@@ -1653,7 +1679,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
         const text13A = shown13A ? (await opened13A.innerText().catch(() => "")).replace(/\s+/g, " ") : "";
         const form13A = await run.screen("Form 13A from my case", [text13A], true);
         run.add(form13A.step, "Form 13A from my case", "(T4-4) Form 13A lists the witness T4's story names", shown13A ? (text13A.includes("TEST Ravi Mehta") ? [] : ["Form 13A does not list TEST Ravi Mehta"]) : ["the button did not open the filled Form 13A"]);
-      } else run.cannot(`T${id}-forms`, "Form 13A from my case", "(T4-4) Form 13A lists the witness T4's story names", "the Forms tab showed no \"Fill in Form 13A from my case\" button, in the step's forms or under \"Later steps\"");
+      } else run.cannot(`T${id}-forms`, "Form 13A from my case", "(T4-4) Form 13A lists the witness T4's story names", "the Forms tab showed no Form 13A line with Open, in the step's forms or under \"Later steps\"");
     }
     // (B1) One court office on every form (round of 15 Dec 2026): T2's Form 10A said "not held in the case record" while her
     // Form 13A filled London from the same case. Both opened as a person opens them; both name boxes must say the same, and,

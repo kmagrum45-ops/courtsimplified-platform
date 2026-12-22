@@ -232,7 +232,7 @@ for (const [side, situation] of Object.entries(SIDES)) {
   // The Overview draws the step card, the own claim's card and the results since the fix list of 22 Dec 2026 (items 2 and 3).
   const overviewPage = read("app/cases/[id]/page.tsx");
   check("own claim: the Overview passes the step the card above shows to the own claim's card and the results blocks", /onStepShown=\{setShownStepId\}/.test(overviewPage) && /<ResultsBlocks [^>]*shownStepId=\{shownStepId\}/.test(overviewPage) && /onStepShown\?\.\(stageId \|\| null\)/.test(panel) && !/<OwnClaimCard\b/.test(blocks) && !/<ResultsBlocks\b/.test(page));
-  check("own claim: its card is drawn with the city and leaves out what the card above says", /<OwnClaimCard record=\{shownFile\} shownStepId=\{shownStepId\} city=\{record\.city\}/.test(overviewPage) && /ownClaimStep\(record, todayInOntario\(\), shownStepId, city\)/.test(card) && /<NextStepPractical stepId=\{ownClaim\.stepId\}[^>]*city=\{city\}[^>]*leaveOut=\{ownClaim\.leaveOut\}/.test(card));
+  check("own claim: its card is drawn with the city and leaves out what the card above says", /<OwnClaimCard record=\{shownFile\} shownStepId=\{shownStepId\} city=\{record\.city\}/.test(overviewPage) && /ownClaimStep\(record, todayInOntario\(\), shownStepId, city\)/.test(card) && /<NextStepPractical stepId=\{ownClaim\.stepId\}[^>]*city=\{city\}[^>]*leaveOut=\{\[\.\.\.ownClaim\.leaveOut, \.\.\.alsoLeaveOut\]\}/.test(card));
 }
 
 const gone = Object.keys(KNOWN).filter((key) => !stillKnown.has(key));

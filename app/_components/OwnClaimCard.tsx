@@ -17,12 +17,15 @@ import { todayInOntario } from "../../src/lib/case-system/dates";
 import { OWN_CLAIM_ANSWER_FEE, OWN_CLAIM_CARD_HEADING, OWN_CLAIM_CHECK_WITH_COURT, OWN_CLAIM_DEADLINE_PASSED, OWN_CLAIM_PARTY_UNNAMED } from "../../src/lib/case-system/copy/flowCopy";
 import { ownClaimAgainstOf } from "../../src/lib/case-system/parties/ownClaimParty";
 
-export default function OwnClaimCard({ record, shownStepId = null, city = "", className = "rounded-2xl border border-[#d8e6df] bg-white p-4" }: {
+export default function OwnClaimCard({ record, shownStepId = null, city = "", alsoLeaveOut = [], className = "rounded-2xl border border-[#d8e6df] bg-white p-4" }: {
   record: CaseFile | null | undefined;
   /** The step the page's main card shows: when it is the own claim's step, this card is not drawn (that card says it). */
   shownStepId?: string | null;
   /** The person's city, as the page's main card is given it. */
   city?: string;
+  /** What the page already lists elsewhere (practicalKeys, e.g. "form:small-claims-10A" on the Forms tab, whose form lines list
+   *  each form once; fix list of 22 Dec 2026, item 3): left out of the card, so nothing is said twice. */
+  alsoLeaveOut?: readonly string[];
   className?: string;
 }) {
   const ownClaim = ownClaimStep(record, todayInOntario(), shownStepId, city);
@@ -46,7 +49,7 @@ export default function OwnClaimCard({ record, shownStepId = null, city = "", cl
       ) : null}
       <p data-testid="own-claim-check-with-court" className="mt-1 text-sm text-[#16302b]">{OWN_CLAIM_CHECK_WITH_COURT}</p>
       {/* The form, its fee and how to serve it: the stage's own practical card (nextStepPractical.ts), the same as every step's. */}
-      <NextStepPractical stepId={ownClaim.stepId} court="small-claims" city={city} courtCity={courtCityOf(record)} responding sideKnown leaveOut={ownClaim.leaveOut} otherStep served={against?.served ?? null} />
+      <NextStepPractical stepId={ownClaim.stepId} court="small-claims" city={city} courtCity={courtCityOf(record)} responding sideKnown leaveOut={[...ownClaim.leaveOut, ...alsoLeaveOut]} otherStep served={against?.served ?? null} />
     </section>
   );
 }
