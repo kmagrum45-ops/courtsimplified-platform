@@ -72,7 +72,15 @@ export function situationOfStart(start: string): Situation {
 function understandingOf(story: SavedStory, reading: SavedReading | null, situation: Situation): Record<string, unknown> | null {
   if (!reading) return null;
   // The kind page 2 showed, by its shown name (caseFile/kindShown.ts kindShownName) or its list name.
-  const kind = reading.kindShown ? smallClaimsKinds().find((item) => [item.name, kindShownName(null, item.id), kindShownName(null, item.id, false), kindShownName(null, item.id, true, false)].includes(reading.kindShown!))?.id : undefined;
+  const namesOf = (id: string, name: string) => [name, kindShownName(null, id), kindShownName(null, id, false), kindShownName(null, id, true, false)].filter((each): each is string => Boolean(each));
+  const exact = reading.kindShown ? smallClaimsKinds().find((item) => namesOf(item.id, item.name).includes(reading.kindShown!))?.id : undefined;
+  // Else the kind whose name, without its leading "A " or "An ", ends what page 2 showed: the story fit's own words are put
+  // before it and were not saved (S4, paid run 51358604576: "A wedding supplier who let you down" is "A supplier who let you
+  // down"). The longest such name, so a short shared ending never wins over a fuller one.
+  const bare = (name: string) => name.replace(/^(?:A|An)\s+/, "").toLowerCase();
+  const shownBare = reading.kindShown ? reading.kindShown.toLowerCase() : "";
+  const endings = exact || !shownBare ? [] : smallClaimsKinds().flatMap((item) => namesOf(item.id, item.name).map((name) => ({ id: item.id, end: bare(name) }))).filter(({ end }) => end.length > 0 && shownBare.endsWith(` ${end}`));
+  const kind = exact ?? endings.sort((a, b) => b.end.length - a.end.length)[0]?.id;
   return {
     summary: "", facts: [], matters: [{ title: "", court: "small-claims" }], mainCourt: "small-claims",
     side: situation.where === "served" ? "responding" : "starting", suggestedSide: null, stage: "", questions: [], asksForPrediction: false,

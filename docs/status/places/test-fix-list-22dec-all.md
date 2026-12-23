@@ -192,6 +192,7 @@ folded behind "All court forms".
 
 - Step 1, the free regression check (spec s. 12): what page 2 ("Your case, together") shows for the parties, and so what its one "Yes, this is right" accepts, was worked out inside the page; it is now one shared function that the page and the new check (test:saved-readings) both call.
 - Step 2, reading the story as rules (spec s. 3): (a) every other party with their own details (F-1's second defendant and her phone and email were dropped after the reading); (b) the court office the story names, read by code from the official list; (c) a value's quote taken by code when the reading's quote does not hold it, and one year rule for date facts and events; (d) every full day the story writes kept as an event; (e) the days the story says something was due marked by code ("Payment due", "Work to start", "Work to be finished"; site owner, 23 Dec 2026), which the unchanged limitation rule counts from; (f) every party on the person's own side with their own details (S1's two plaintiffs), offered and shown like a further other party; (g) code rules for fixed patterns: the person's own address sentence with its one phone and one email (S2), the story's claim number (S3), a reference number never read as money and "She claims $N" read as the claim against the person (S3 showed "$412"); (h) what the person being sued says they want (S3, "I want the claim dismissed.") is their outcome, the answer to page 1's outcome question, filled from their own words (site owner, 20 Dec 2026, A5); it was held as `wants`, a fact that does not apply to them, so page 2 listed it and every other page hid it. Only a sentence in which they say what they want (paid run 51358604576, T2 desktop: the reading kept "I think if anyone owes her it's Stoneline, not me." as wants, page 1 never asked, and the Your story draft printed it). (i) nothing invented as a party: a part of "I am suing ..." after a ";" that starts with the person or a pronoun speaking ("I dealt with their manager, TEST Rachel Moore") is a clause, not a party (paid run 51358604576: S4 had a second defendant named "I dealt with their manager" on page 2, the Overview, Form 7A with Form 1A ticked, the Case file and the drafts; the free check reproduced it with no AI reading, so it came from code). (j) every party's own details kept by the reading's checks (paid run 51358604576, S1, desktop and phone: page 1 had empty boxes for James's and Linda's phone and email and for every detail of TEST Northwood Pools Ltd. and TEST Gary Northwood, though the story gives them, and Gary was a company): the other side's address in "We are suing <name>, a corporation at <address>" is theirs (the person who sues is not at it); a "who ..." clause between a name and its address ("TEST Gary Northwood, who signed our contract personally, of 18 ...") says nothing of whose it is; a later clause about another party does not make it the person's; a phone or email the reading labels with a party's name ("James: 905-555-0131") is the value after the label; and a kind its sentence does not write is the party the reading gives it after, or each party's own when the reading gives one for each.
+- Step 4, the case record behind every page (spec s. 4): (k) the Small Claims Defence draft (Form 9A) is built from the case record, like the claim draft (paid run 51358604576, S3: under "What you are asking the court to do" it said "Not entered yet." though the person's own outcome, "I want the claim dismissed.", was held): the court office, every party as the record holds them, what they dispute (their answer to that question), their account, the dates, what they ask the court to do (their own outcome, only when answered) and the evidence, each "Not entered yet." when the record holds nothing. Superior Court and Family Court keep the existing responding draft.
 - Courts: Small Claims (the reading is shared by every court). Sides: both.
 
 ## Every place
@@ -684,18 +685,21 @@ Count: 6 site files.
 - src/lib/case-system/caseFile/storyEvents.ts:73 (monthAndDayWritten, now shared with the facts), :144 (withStoryDates)
 - src/lib/case-system/caseFile/obligationDates.ts:67 (obligationEvents, private), :98 (withObligationDates, called only by storyStated.ts)
 - src/lib/case-system/caseFile/limitationStart.ts:87 (DEMAND_SENTENCE, exported so the due days never take a demand's day; the rule itself unchanged)
+- src/lib/case-system/drafts/recordDrafts.ts:189 (ownWantsText: the person's own outcome, answered only), :202 (defenceDraftOfRecord: the Small Claims Defence draft from the record)
 
 #### Shown
 - src/lib/case-system/flow/pageTwoParties.ts:28 (moreYours: a further party on the person's own side), :32 (each further party's own details)
 - app/builder/_flow/CaseTogether.tsx:172 (reads pageTwoParties; its own copy deleted), :298 (a further own-side party with their details, under the court's own word for the side), :324 (a further other party's details under the name)
 - app/_components/PartiesStep.tsx:464 (a further own-side party offered under the own side's label, never "Another <other side>")
 - src/lib/case-system/copy/flowCopy.ts:515 (OBLIGATION_EVENT_LABELS: the owner's words for the due days)
+- app/cases/[id]/drafts/page.tsx:283 and :432 (the Drafts page builds a Small Claims Defence draft with defenceDraftOfRecord, on refresh and when started; other courts keep respondingDocumentDraft)
 
 #### Read by
 - scripts/verification/savedReadings/savedCase.ts, pages.ts, expected.ts and scripts/verification/verifySavedReadings.ts (the free check; check 3 always plants a failing row; check 4: the due days by code alone)
 - scripts/verification/verifyClaimAmount.ts, verifyPartiesRecord.ts, verifyCourtOfficeOneOwner.ts (the new code rules, as properties)
+- scripts/verification/savedReadings/draftsOffered.ts (the free check's copy of the Drafts page's rule)
 
-Count: 16 site files.
+Count: 18 site files.
 
 ## How searched
 
@@ -824,6 +828,8 @@ every `.sort(` in `src/lib/case-workspace/`, `src/lib/case-system/evidence/`, th
 - The Drafts page is unchanged: moving its offering rules into a shared module put its allowed reads (test:case-file-guard, a list that may only shrink) in a new file, so the free check copies them instead (scripts/verification/savedReadings/draftsOffered.ts, a declared stand-in).
 - No party from a spoken clause: grep -rn "SUING_RE\|am suing" src app: parties.ts is the only reader that splits "I am suing ..." into parties (claimAmount.ts reads the same words only for money). Every page and form takes its parties from the offers parties.ts allStoryOffers makes, so the one rule covers page 1, page 2, the Overview, the Case file, Forms 7A and 1A and the drafts (test:saved-readings: 7 S4 rows fail without it, and every story carries the "no party is named from a clause the person speaks" rows).
 - Every party's own details after the checks: the free check now rebuilds S1 to S4 from the paid run's real readings (fixtures/saved-readings, desktop and phone) and reproduced S1's empty boxes with no AI call; the checks that refused them were found by running checkedStated on the saved reading (rejections: "the person's own address" for every other-party detail, "the other side's detail" and "not an email address" for the labelled phones and emails, "the quote does not show the answer" for Gary's kind). grep -rn "whyNotOtherSide\|otherPartiesRead\|ownPartiesRead" src: whyNotOtherSide is read only inside readingStated.ts (partyDetailWhy and the other side's street and city); otherPartiesRead and ownPartiesRead are read by flow/storyStated.ts (readOthers, readYours), which every page and form takes its parties from.
+- grep -rn "respondingDocumentDraft(" app src: app/cases/[id]/drafts/page.tsx (two calls, both now choose defenceDraftOfRecord for Small Claims) and the module itself; no other page builds a Defence draft.
+- grep -rn "claimDraftOfRecord\|defenceDraftOfRecord" app src: recordDrafts.ts and drafts/page.tsx only.
 
 ## Owner
 
@@ -926,6 +932,7 @@ in app/ or src/ but the ones named above, each with its reason.
 - What an amount in the story is: claimAmount.ts moneyMentions (unchanged owner).
 - The parties the story's "I am suing ..." sentence names: parties/parties.ts allStoryOffers (unchanged owner).
 - Whose a party detail is, in the reading's checks: caseFile/readingStated.ts whyNotOtherSide; whose among two or more parties: caseFile/otherPartiesRead.ts partiesRead (unchanged owners).
+- The Small Claims Defence draft: drafts/recordDrafts.ts defenceDraftOfRecord (new owner; the old responding draft still owns Superior Court and Family Court).
 
 ## Other notes from the items' lists
 

@@ -179,7 +179,8 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "interest under the Courts of Justice Act from May 15, 2026: under the Courts of Justice Act", pattern: "^Interest claimed under: Courts of Justice Act$", places: ["page2", "overview"], reading: true },
     { what: "interest under the Courts of Justice Act from May 15, 2026: its box ticked", pattern: "^true$", places: ["form:7A:the Courts of Justice Act"], reading: true },
     { what: "the limitation counted from May 15, 2026 (last day May 15, 2028)", pattern: "from 2026-05-15", places: ["deadline"] },
-    { what: "May 15, 2026 marked by code as the day work was to start (the contract)", pattern: "2026-05-15: Work to start \\(contract\\)", places: ["events"] },
+    // The property, not code's label: May 15 is held as the day work was to start, in code's words or the reading's own (paid run 51358604576: "Work was to start; nobody came").
+    { what: "May 15, 2026 held as the day work was to start (the contract)", pattern: "2026-05-15: (?:Work to start \\(contract\\)|.*\\bto start\\b)", places: ["events"] },
   ],
   S2: [
     { what: "the plaintiff TEST Maria Lopez", pattern: "Maria Lopez", places: P, reading: true },
@@ -203,8 +204,9 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "interest under the Courts of Justice Act from April 30, 2026: under the Courts of Justice Act", pattern: "^Interest claimed under: Courts of Justice Act$", places: ["page2", "overview"], reading: true },
     { what: "interest under the Courts of Justice Act from April 30, 2026: its box ticked", pattern: "^true$", places: ["form:7A:the Courts of Justice Act"], reading: true },
     { what: "the limitation counted from April 30, 2026 (two years end on Sunday, April 30, 2028: last day Monday, May 1, 2028)", pattern: "from 2026-04-30", places: ["deadline"] },
-    { what: "April 30, 2026 marked by code as invoice 1041's payment due", pattern: "2026-04-30: Payment due \\(invoice 1041\\)", places: ["events"] },
-    { what: "May 31, 2026 marked by code as invoice 1052's payment due", pattern: "2026-05-31: Payment due \\(invoice 1052\\)", places: ["events"] },
+    // The property, not code's label: April 30 is held as invoice 1041's due day, in code's words or the reading's own (paid run 51358604576: "Invoice 1041 for $2,400 due, unpaid").
+    { what: "April 30, 2026 held as invoice 1041's payment due", pattern: "2026-04-30: (?:Payment due \\(invoice 1041\\)|.*\\b1041\\b.*\\bdue\\b)", places: ["events"] },
+    { what: "May 31, 2026 held as invoice 1052's payment due", pattern: "2026-05-31: (?:Payment due \\(invoice 1052\\)|.*\\b1052\\b.*\\bdue\\b)", places: ["events"] },
   ],
   S3: [
     { what: "you TEST Daniel Wong", pattern: "Daniel Wong", places: P, reading: true },
@@ -311,7 +313,8 @@ const DRAFT_ROWS: Record<string, Expect[]> = {
   ],
   S3: [
     { what: "Drafts: the Defence draft names the defendant TEST Daniel Wong", pattern: "^responding-document: Defendant(?: 1)? \\(you\\): TEST Daniel Wong$", places: ["drafts"] },
-    { what: "Drafts: the Defence draft names the plaintiff TEST Paula Grant", pattern: "^responding-document: Plaintiff(?: 1)?: TEST Paula Grant$", places: ["drafts"] },
+    // The plaintiff's name is the reading's (the row above is reading-only too): the draft, built from the record, holds what the record holds.
+    { what: "Drafts: the Defence draft names the plaintiff TEST Paula Grant", pattern: "^responding-document: Plaintiff(?: 1)?: TEST Paula Grant$", places: ["drafts"], reading: true },
     { what: "Drafts: the Defence draft asks the court to dismiss the claim (their story: \"I want the claim dismissed.\")", pattern: "responding-document: WHAT YOU ARE ASKING THE COURT TO DO\\nresponding-document: [^\\n]*dismiss", places: ["drafts"] },
   ],
   S4: [
