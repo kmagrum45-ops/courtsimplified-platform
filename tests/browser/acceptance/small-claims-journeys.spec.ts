@@ -359,7 +359,9 @@ class Run {
       // Every element that names its fact (data-fact), for the agreement check: its own words, and its claim or slot where it has one;
       // the other party's name alone is marked data-party-name (owner, 15 Dec 2026), the element the check reads the name from.
       const facts = [...document.querySelectorAll("[data-fact]")].map((e) => ({ fact: e.getAttribute("data-fact") ?? "", testid: e.getAttribute("data-testid") ?? undefined, claim: e.getAttribute("data-claim") ?? undefined, slot: e.getAttribute("data-slot") ?? undefined, ...(e.hasAttribute("data-party-name") ? { partyName: true } : {}), text: textOf(e).slice(0, 400) })).filter((e) => e.fact && e.text);
-      const cards = [...document.querySelectorAll('article[data-catalogue-form]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
+      // Each party's entry on page 1 (PartiesStep.tsx) is a card too: two neighbours share a postal code, one line in each
+      // entry by design (paid run 51358604576: S3's and F-2's "Postal code: ... (from your story, not yet confirmed)").
+      const cards = [...document.querySelectorAll('article[data-catalogue-form], article[data-testid="parties-party"]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
       const ownClaimForms = [...document.querySelectorAll('[data-testid="forms-tab-filled"][data-form="small-claims/10A"], [data-testid="together-form"][data-form="small-claims/10A"][open]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
       // Every filled button or link as drawn (site owner, 21 Dec 2026, decision 3: one per screen): seen on the screen, with a solid dark
       // or green fill and white words. A pressed choice is tinted, so it is not one; a closed fold's buttons have no box.
@@ -406,6 +408,8 @@ function storyOfRun(journey: Journey, route: Route, secondInGroup: boolean): Sto
       flow: FLOW,
       fresh: journey.fresh === true,
       start: journey.start,
+      // The court office the story names (the story block's "office"): read from the story by code, never asked (H2).
+      office: journey.office ?? "",
       otherParty: journey.stated.otherParty ?? "",
       ownDetails: Boolean(journey.answers?.ownDetails),
       eventDay: storyEventDayOf(journey.id),
@@ -1052,9 +1056,12 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
         const against = (answerKey().stories[journey.id] as { factsGiven?: { page1?: { amountAgainst?: string } } } | undefined)?.factsGiven?.page1?.amountAgainst;
         const againstQuestion = Boolean(against) && facts.includes("amount") && /\bagainst you\b|\byou owe\b|\b(?:his|her|their|the other side's|the defendant's) claim\b/i.test(first);
         if (control === "own-claim") {
-          // The person being sued is asked once whether they have their own claim (28 Nov 2026): yes, unless OWN_CLAIM=no.
-          await press(run, page.getByTestId(process.env.OWN_CLAIM === "no" ? "own-claim-no" : "own-claim-yes"));
-          give(field, process.env.OWN_CLAIM === "no" ? "No" : "Yes");
+          // The person being sued is asked once whether they have their own claim (28 Nov 2026): yes, unless OWN_CLAIM=no or the
+          // story makes no claim of its own (answers.ownClaim "no": paid run 51358604576, S3 answered Yes and its pages showed
+          // "A claim of your own against TEST Paula Grant: Yes", which its story never says).
+          const noOwnClaim = process.env.OWN_CLAIM === "no" || journey.answers?.ownClaim === "no";
+          await press(run, page.getByTestId(noOwnClaim ? "own-claim-no" : "own-claim-yes"));
+          give(field, noOwnClaim ? "No" : "Yes");
         } else if (control === "court-office" && (await page.locator("[data-testid=court-office-choice][data-mode=filed]").count()) > 0) {
           // (C3, round of 18 Dec 2026: "The person being sued gets the same court office chooser") Where a case already
           // started is: the official list, searched by the person's city, its first office chosen as a person picks it.
@@ -1672,13 +1679,16 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
       const formText = shown ? await opened.innerText().catch(() => "") : "";
       const filled = await run.screen("Form 7A from my case", [formText], true);
       const office = await boxOf("Small Claims Court");
-      const chosen = run.given.find((given) => /court office will you file/i.test(given.what) && given.where === "choice")?.value ?? "";
+      const picked = run.given.find((given) => /court office will you file/i.test(given.what) && given.where === "choice")?.value ?? "";
+      // An office the story names is read by code and held on page 2 (BUILD-SPEC.md s. 3, item 1), confirmed by "Yes, this is
+      // right", never asked on page 1: the office the form must show (paid run 51358604576: T4 showed Barrie, as its story says).
+      const chosen = picked || journey.office || "";
       const defendant = [await boxOf("Defendant's first name"), await boxOf("Defendant's last name or company's name")].filter(Boolean).join(" ");
       const amount = await boxOf("Principal amount claimed");
       const problems = [
         ...(shown ? [] : ["the button did not open the filled Form 7A"]),
-        ...(chosen && office !== chosen ? [`the court office box shows "${office || "nothing"}"; the office chosen on page 1 was ${chosen}`] : []),
-        ...(!chosen && office ? [`the court office box shows "${office}" though no office was chosen on page 1`] : []),
+        ...(chosen && office !== chosen ? [`the court office box shows "${office || "nothing"}"; the office ${picked ? "chosen on page 1" : "the story names"} was ${chosen}`] : []),
+        ...(!chosen && office ? [`the court office box shows "${office}" though no office was chosen on page 1 or named in the story`] : []),
         // The stop-and-review route never confirms the other party (pageOne), so its name boxes are rightly blank (check 21);
         // a filled box must still name the right person (live run 49201553087: story 8 by "stop-and-review").
         ...(journey.stated.otherParty && (defendant || (route !== "stop-and-review" && !(await waits("Defendant's last name or company's name")))) && !new RegExp(journey.stated.otherParty, "i").test(defendant) ? [`the defendant's name boxes show "${defendant || "nothing"}", not ${journey.stated.otherParty}`] : []),

@@ -80,6 +80,9 @@ export const extraAnswerOf = (record: Pick<CaseFile, "answers">, fact: (typeof S
  */
 export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "paymentHistory", "settlementEfforts", "responseFacts", "contractPrice", "amountPaid", "otherPartyDescribed", "otherPartyStreet", "otherPartyCity", "whereHappened", "defenceFiledDate", "interestFrom", "interestUnder", "interestRate", "conferenceDate", "ownClaimParty", ...PARTY_READ_FACTS]);
 
+/** A sentence in which the person says what they want ("I want the claim dismissed.", "We would like ..."), first person. */
+const STATES_A_WISH = /\b(?:i|we)(?:\s+(?:just|only|really|also))?\s+(?:want|would like|'d like|wish|ask|am asking|are asking|seek|am seeking|are seeking|hope)\b/i;
+
 /**
  * WHAT THE STORY STATES, THE ONE READING FOR EVERY PAGE (3 Dec 2026), read from the case record: the checked AI reading's
  * facts (record.readStated, each kept by readingStated.ts checkedStated), then the one story reader (intakeReview.ts
@@ -111,9 +114,13 @@ export function storyReadOf(record: CaseFile | null | undefined): Record<string,
   // What the person being sued says they want is their outcome (factRegistry.ts wantsFactOf), the answer to page 1's
   // question "What do you want to happen with the claim against you?" (site owner, 20 Dec 2026, A5: it "comes only from
   // their answer"), filled from their own words like every page-1 answer the story gives (pageOneReading.ts; build spec
-  // s. 3, S3: "I want the claim dismissed."). Never the sentence that states the claim against them, nor its figure.
+  // s. 3, S3: "I want the claim dismissed."). Never the sentence that states the claim against them, nor its figure, and
+  // only a sentence in which they say what they want (STATES_A_WISH): paid run 51358604576, T2 desktop, the reading kept
+  // "I think if anyone owes her it's Stoneline, not me." as wants, page 1 never asked, and the Your story draft printed it
+  // under "What you want".
   const wanted = merged.wants;
   if (record && wantsFactOf(contextOfFile(record)) === "outcome" && !merged.outcome && wanted && words(wanted.value)
+    && STATES_A_WISH.test(wanted.quote)
     && !claimSentenceOf(story, wanted.quote, [merged.amount?.quote, claims.against?.quote])
     && !namesClaimFigure(words(wanted.value), [merged.amount?.value, claims.against?.value])) merged.outcome = wanted;
   // A name with a business ending is a company by its own name, with the name's quote, when the reading left the kind

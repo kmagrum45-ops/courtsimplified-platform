@@ -300,6 +300,12 @@ check("self-test: R1 / R5 a record read for the person being sued is not the per
   check("Q6 the story's \"I want ...\" is never held as wants for the person being sued", sued.wants.state !== "answered", JSON.stringify(sued.wants));
   const answer = storyAnswers(sued)["sc-defendant-outcome"] ?? "";
   check("Q6 their outcome is page 1's question, its answer filled from their own words (A5)", sued.outcome.state !== "answered" && missingFacts(sued, "questions").some((q) => q.facts.includes("outcome")) && /dismissed/.test(answer), JSON.stringify({ outcome: sued.outcome, answer }));
+  // Only a sentence in which they say what they want (paid run 51358604576, T2 desktop: the reading kept "I think if anyone
+  // owes her it's Stoneline, not me." as wants, it became their outcome, and page 1 never asked).
+  const t2Story = "I was handed a plaintiff's claim in person on November 13 2026. Grace Whitfield is suing me for $12,000 saying the patio I built cracked. I think if anyone owes her it's Stoneline, not me.";
+  const readAsWants = (story: string, value: string, quote: string) => storyAnswers({ ...sued, storyText: story, readStated: { wants: { value, quote } } } as CaseFile)["sc-defendant-outcome"] ?? "";
+  check("Q6 a reading's wants that says no wish is never their outcome: page 1 asks", readAsWants(t2Story, "if anyone owes her it's Stoneline, not me", "I think if anyone owes her it's Stoneline, not me.") === "", readAsWants(t2Story, "if anyone owes her it's Stoneline, not me", "I think if anyone owes her it's Stoneline, not me."));
+  check("Q6 self-test: a reading's wants that states their wish fills it", /dismissed/.test(readAsWants(story, "the claim dismissed", "I want the claim dismissed.")), readAsWants(story, "the claim dismissed", "I want the claim dismissed."));
   const suing = told(SC_SITUATIONS["suing, nothing filed"].situation);
   check("Q6 self-test: for the person suing the same words are held as what they want", suing.wants.state === "answered" && /dismissed/.test(String(suing.wants.value)), JSON.stringify(suing.wants));
 }

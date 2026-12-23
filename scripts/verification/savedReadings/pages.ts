@@ -11,7 +11,14 @@
  *   forms     each form of the step, filled for the saved case as the filled-form route fills it (formContextOf, fillForm; Form 1A
  *             copies for further parties);
  *   events    the case's events list after Yes;
- *   deadline  the deadlines shown, with their counted-from day.
+ *   deadline  the deadlines shown, with their counted-from day;
+ *   caseFile  the Case file page (app/cases/[id]/case-file/page.tsx): the case page's own fact lines (the overview's), the
+ *             step's fees (casePractical.ts casePracticalOf), the key dates (keyDateLines), the deadlines with the day each
+ *             is counted from, the story (storyWordsOfFile) and the steps recorded (communicationLog.ts recordedSteps);
+ *   drafts    the Drafts page (app/cases/[id]/drafts/page.tsx): each draft the page offers, made from the case
+ *             (draftsOffered.ts, a stand-in: a copy of the page's own offering rules and builders), over the drafts' timeline
+ *             (draftsOffered.ts draftTimelineOf, a copy of the page's), as plain text, each line "<draft>: <line>".
+ * Stand-in: the events route's row for each saved event (eventRowOf, the route's own insert, camel case to its columns).
  */
 import { buildSavedCase, type BuiltCase, type SavedReading, type SavedStory } from "./savedCase";
 import { stepOfCase } from "../../../src/lib/case-system/caseStep";
@@ -30,9 +37,18 @@ import { FORM_MAPS } from "../../../src/lib/case-system/forms/maps";
 import { fillForm } from "../../../src/lib/case-system/forms/formMap";
 import { additionalParties, form1ACopies } from "../../../src/lib/case-system/forms/maps/form1A";
 import { readCheckpoint } from "../../../src/lib/case-system/intakeCheckpoint";
-import type { CaseFile } from "../../../src/lib/case-system/caseFile/caseFile";
+import { storyWordsOfFile, type CaseFile } from "../../../src/lib/case-system/caseFile/caseFile";
+import { casePracticalOf } from "../../../app/cases/_components/casePractical";
+import { keyDateLines } from "../../../app/cases/_components/keyDateLines";
+import { readCaseRecord } from "../../../src/lib/case-system/caseRecord";
+import { eventDayOf, recordedSteps } from "../../../src/lib/case-workspace/communicationLog";
+import { draftTimelineOf, offeredDraftsOfCase } from "./draftsOffered";
+import { readCasePosition } from "../../../src/lib/case-system/casePosition";
+import { respondsToTheCase } from "../../../src/lib/case-system/caseFile/caseFile";
+import { caseFileOfMaster } from "../../../src/lib/case-system/caseFile/caseFileOfMaster";
+import { draftAsPlainText } from "../../../src/lib/case-system/drafts/caseDrafts";
 
-export const PAGES = ["page1", "page2", "overview", "forms", "events", "deadline"] as const;
+export const PAGES = ["page1", "page2", "overview", "forms", "events", "deadline", "caseFile", "drafts"] as const;
 export type PageName = (typeof PAGES)[number];
 export type PageViews = Record<Exclude<PageName, "forms">, string> & {
   /** "<form>:<box>" -> value, for every box filled. */
@@ -44,6 +60,9 @@ export type PageViews = Record<Exclude<PageName, "forms">, string> & {
 
 /** A fixed today for the deadlines (the paid run's day), so a saved check does not move with the calendar. */
 export const CHECK_TODAY = "2026-12-22";
+
+/** The events route's row for a saved event body (app/api/cases/events/route.ts insert): its columns, as the pages read them. */
+const eventRowOf = (body: Record<string, unknown>): Record<string, unknown> => ({ title: body.title, description: body.description ?? null, occurred_at_raw: body.occurredAtRaw ?? null, occurred_at_normalized: body.occurredAtNormalized ?? null, date_certainty: body.dateCertainty, source: body.source, narrative_basis: body.narrativeBasis ?? null });
 
 const valuesOf = (value: unknown): string[] => {
   if (value === null || value === undefined) return [];
@@ -121,7 +140,29 @@ export function pageViews(story: SavedStory, reading: SavedReading | null): { bu
     }
   }
 
+  // The Case file page.
+  const record = readCaseRecord(built.master, "small-claims");
+  const responding = built.shown.side?.state === "answered" && built.shown.side.value === "responding";
+  const fees = casePracticalOf({ master: built.master, courtPath: "small-claims", stepId: step, city: record.city, responding }).practical?.fees ?? [];
+  const rows = built.events.map(eventRowOf);
+  const caseFile = linesOf(
+    overview,
+    fees.map((fee) => `fee: ${fee.label}: ${fee.amount}`),
+    keyDateLines(record).map((line) => `key date: ${line.shown}: ${line.label}`),
+    deadlines.map((item) => `deadline: ${item.what} ${item.date}${item.countedFrom ? ` counted from ${valuesOf(item.countedFrom).join(" ")}` : ""}`),
+    `story: ${storyWordsOfFile(built.shown)}`,
+    recordedSteps(rows, (row) => eventDayOf({ occurred_at_normalized: typeof row.occurred_at_normalized === "string" ? row.occurred_at_normalized : null }), []).map((item) => `step recorded: ${valuesOf(item).join(" ")}`),
+  );
+
+  // The Drafts page: each draft made from the case, over the drafts' timeline (the route lists events newest saved first).
+  const given = { timeline: draftTimelineOf([...rows].reverse(), []), intake: ((built.master.intakeData ?? {}) as Record<string, unknown>), now: new Date(`${CHECK_TODAY}T12:00:00`), documents: [] };
+  // What the case layout gives the page (app/cases/[id]/layout.tsx): the position's confirmed stage and the case file's side.
+  const offeredTo = { courtPath: "small-claims" as const, master: built.master, confirmedStage: readCasePosition(built.master, "small-claims").confirmedStage, responding: respondsToTheCase(caseFileOfMaster(built.master, "small-claims")), stepId: step };
+  const drafts = linesOf(
+    offeredDraftsOfCase(offeredTo, ctx, given).flatMap((draft) => draftAsPlainText(draft).split("\n").map((line) => `${draft.kind}: ${line}`)),
+  );
+
   const events = linesOf(built.events.map((event) => `${event.occurredAtNormalized ?? event.occurredAtRaw}: ${event.title}`));
   const deadline = linesOf(deadlines.map((item) => `${item.what} ${item.date}${item.countedFrom ? ` counted from ${valuesOf(item.countedFrom).join(" ")}` : ""}${item.fromDay ? ` from ${item.fromDay}` : ""}`));
-  return { built, views: { page1, page2, overview, forms, events, deadline, step, asked: built.pageOneAsked.map((item) => item.field), refused: built.refused } };
+  return { built, views: { page1, page2, overview, forms, events, deadline, caseFile, drafts, step, asked: built.pageOneAsked.map((item) => item.field), refused: built.refused } };
 }

@@ -32,7 +32,7 @@ import { transitionReview, inputRevision } from "../../../src/lib/case-system/in
 import type { Checkpoint } from "../../../src/lib/case-system/intakeCheckpoint";
 import { QUESTION_BANK } from "../../../src/lib/case-system/intake/questionBank";
 import { partiesToConfirmOf } from "../../../src/lib/case-system/parties/otherPartySuggestion";
-import { withAllConfirmed } from "../../../src/lib/case-system/parties/parties";
+import { withAllConfirmed, withStartChoice } from "../../../src/lib/case-system/parties/parties";
 import { pageTwoConfirmOffers } from "../../../src/lib/case-system/flow/pageTwoParties";
 import { situationSection, type Situation } from "../../../src/lib/case-system/situation/situation";
 
@@ -175,8 +175,15 @@ export function buildSavedCase(story: SavedStory, reading: SavedReading | null, 
   if (options.confirm) {
     const held = objectOf(recovery.read("builder", "storyHeld")) as Record<string, { otherReading?: unknown }>;
     writeAnswer(recovery, "builder", "storyHeld", Object.fromEntries(Object.entries(held).filter(([, mark]) => typeof mark?.otherReading === "string")));
-    const toConfirm = partiesToConfirmOf(pageTwo, checkpoint.sections as Record<string, unknown>, signedIn, "small-claims");
-    const offers = pageTwoConfirmOffers(pageTwo, toConfirm);
+    // Where the story and the start disagree (T4: the city box "ottawa", the story Barrie), page 2 asks which is right; the
+    // person presses the story's, as the live script does (row T4-3), through the page's own save (CaseTogether.tsx:
+    // withStartChoice). Without it the saved case kept the start's city in Form 7A, the Overview and the drafts.
+    for (const conflict of partiesToConfirmOf(pageTwo, checkpoint.sections as Record<string, unknown>, signedIn, "small-claims").conflicts) {
+      writeParties(recovery, withStartChoice(partiesToConfirmOf(record(), checkpoint.sections as Record<string, unknown>, signedIn, "small-claims").record, conflict, "story"));
+    }
+    const chosen = record();
+    const toConfirm = partiesToConfirmOf(chosen, checkpoint.sections as Record<string, unknown>, signedIn, "small-claims");
+    const offers = pageTwoConfirmOffers(chosen, toConfirm);
     if (offers.length || toConfirm.people.length) {
       let n = 0;
       writeParties(recovery, withAllConfirmed(toConfirm.record, offers, toConfirm.people, () => `saved-${++n}`));

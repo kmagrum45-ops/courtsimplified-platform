@@ -14,6 +14,10 @@
  *      in it that now fails fails this suite. A row that passes and is not in it yet is reported as new and fails nothing
  *      (run with --update to keep it). Improvements never fail; only a lost pass does.
  *   2. Every page is drawn and holds something, and no press is refused (a refused "Show me my case" is a FAIL row).
+ *      The Case file prints the case page's fact lines (app/cases/[id]/case-file/page.tsx, CaseFactsPanel): every value
+ *      expected on the Overview is looked for on the Case file too (place "caseFile"). The Drafts page (place "drafts")
+ *      holds each draft the page offers, made from the case (savedReadings/draftsOffered.ts, a copy of the page's rules), with the rows
+ *      expected.ts gives it (owner, 23 Dec 2026: "add the Case file and Drafts pages to the free check").
  *   3. Self-test: a baseline naming a row that fails today is caught (negative control), so the comparison is real.
  *   4. The due days are code's own (site owner, 23 Dec 2026): with no AI reading at all, code alone marks F-1's July 31,
  *      S1's May 15, S2's April 30 and May 31 and T3's May 29 (caseFile/obligationDates.ts), and the limitation rule counts
@@ -56,7 +60,7 @@ function placeHolds(views: PageViews, place: string, pattern: string): { ok: boo
     const filled = entries.filter(([key]) => !key.endsWith(" (by hand)")).length;
     return { ok: Boolean(hit), seen: hit ? `${hit[0]} = ${hit[1].slice(0, 80)}` : filled ? `no box holds it (${filled} boxes filled)` : "no box of this form filled" };
   }
-  const text = views[place as "page1" | "page2" | "overview" | "events" | "deadline"] ?? "";
+  const text = views[place as "page1" | "page2" | "overview" | "events" | "deadline" | "caseFile" | "drafts"] ?? "";
   const line = text.split("\n").find((each) => re.test(each));
   return { ok: Boolean(line) || re.test(text), seen: line ? line.slice(0, 120) : text ? "not on this page" : "(the page is empty)" };
 }
@@ -70,12 +74,13 @@ export function savedReadingRows(): Row[] {
       const name = reading?.reading ?? "none";
       const { views } = pageViews(story, reading);
       const row = (what: string, place: string, status: Row["status"], seen: string) => rows.push({ key: `${story.id}|${name}|${what}|${place}`, story: story.id, reading: name, what, place, status, seen });
-      for (const page of ["page1", "page2", "overview"] as const) row(`${page} is drawn and holds the story's facts`, page, views[page].trim() ? "PASS" : "FAIL", views[page].trim() ? "drawn" : "(empty)");
+      for (const page of ["page1", "page2", "overview", "caseFile", "drafts"] as const) row(`${page} is drawn and holds the story's facts`, page, views[page].trim() ? "PASS" : "FAIL", views[page].trim() ? "drawn" : "(empty)");
       // A story with no saved reading (S1 to S4) has none of the paid run's page-1 answers either, so "Show me my case" is
       // refused for the questions still unanswered: for the paid run. Any other refusal fails, as it does with a reading.
       const waitsForAnswers = !reading && views.refused.length > 0 && views.refused.every((why) => /Answer the remaining initial questions/.test(why));
       row("every press goes through (Show me my case, Yes)", "presses", waitsForAnswers ? "PAID RUN" : views.refused.length ? "FAIL" : "PASS", views.refused.join("; ") || "ok");
-      for (const item of expected) for (const place of item.places) {
+      // The Case file prints the Overview's fact lines: each value expected there is expected on the Case file too.
+      for (const item of expected) for (const place of item.places.includes("overview") && !item.places.includes("caseFile") ? [...item.places, "caseFile"] : item.places) {
         if (item.reading && !reading) { row(item.what, place, "PAID RUN", "needs the AI reading"); continue; }
         const { ok, seen } = placeHolds(views, place, item.pattern);
         row(item.what, place, ok ? "PASS" : "FAIL", seen);

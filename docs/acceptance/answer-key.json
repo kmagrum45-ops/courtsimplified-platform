@@ -1260,8 +1260,8 @@
           "source": "owner-spec-appendix-a"
         },
         {
-          "label": "the last day to start the claim, counted from April 30, 2026 (the earlier due date)",
-          "pattern": "April 30, 2028",
+          "label": "the last day to start the claim, counted from April 30, 2026 (the earlier due date): two years ends on Sunday, April 30, 2028, so the last day is Monday, May 1, 2028 (paid run 51358604576 showed it; the deadline engine moves a last day off a Sunday)",
+          "pattern": "May 1, 2028",
           "source": "owner-spec-appendix-a"
         }
       ],

@@ -87,7 +87,7 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "interest under the Courts of Justice Act from August 3, 2026: its box ticked", pattern: "^true$", places: ["form:7A:the Courts of Justice Act"] },
     ...["2026-04-06", "2026-05-14", "2026-05-15", "2026-08-03", "2026-08-05", "2026-08-10", "2026-08-20", "2026-09-01", "2026-09-04", "2026-09-21"].map((day) => ({ what: `the event on ${day}`, pattern: day, places: ["events"] })),
     { what: "the court office is never asked (the story says Barrie)", pattern: "court office", places: ["notAsked"] },
-    { what: "the limitation counted from May 14, 2026 (last day May 14, 2028)", pattern: "from 2026-05-14", places: ["deadline"] },
+    { what: "the limitation counted from May 14, 2026 (two years end on Sunday, May 14, 2028: last day Monday, May 15, 2028)", pattern: "from 2026-05-14", places: ["deadline"] },
     { what: "the court office Barrie", pattern: "^Court office (?:you will file at|where the claim is filed): Barrie$", places: ["page2", "overview"] },
     { what: "the court office Barrie: its address from the courts' list", pattern: "^Court office address: .*Barrie, Ontario", places: ["overview"] },
     { what: "the court office Barrie", pattern: "^Barrie$", places: ["form:7A:Small Claims Court"] },
@@ -201,7 +201,7 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "interest under the Courts of Justice Act from April 30, 2026", pattern: "^April 30, 2026$", places: ["form:7A:Start date for accruing prejudgement interest"], reading: true },
     { what: "interest under the Courts of Justice Act from April 30, 2026: under the Courts of Justice Act", pattern: "^Interest claimed under: Courts of Justice Act$", places: ["page2", "overview"], reading: true },
     { what: "interest under the Courts of Justice Act from April 30, 2026: its box ticked", pattern: "^true$", places: ["form:7A:the Courts of Justice Act"], reading: true },
-    { what: "the limitation counted from April 30, 2026 (last day April 30, 2028)", pattern: "from 2026-04-30", places: ["deadline"] },
+    { what: "the limitation counted from April 30, 2026 (two years end on Sunday, April 30, 2028: last day Monday, May 1, 2028)", pattern: "from 2026-04-30", places: ["deadline"] },
     { what: "April 30, 2026 marked by code as invoice 1041's payment due", pattern: "2026-04-30: Payment due \\(invoice 1041\\)", places: ["events"] },
     { what: "May 31, 2026 marked by code as invoice 1052's payment due", pattern: "2026-05-31: Payment due \\(invoice 1052\\)", places: ["events"] },
   ],
@@ -253,3 +253,70 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "the limitation counted from August 1, 2026 (last day August 1, 2028)", pattern: "from 2026-08-01", places: ["deadline"], reading: true },
   ],
 };
+
+/**
+ * THE DRAFTS PAGE (owner, 23 Dec 2026: "add the Case file and Drafts pages to the free check"): each line is
+ * "<draft kind>: <line>" (pages.ts), from the drafts the page offers (draftsOffered.ts, a copy of the page's rules). The parties,
+ * court office and amount each draft is made from, as the case holds them. A row that fails today is a fault found, kept in
+ * the report until it passes (paid run 51358604576: S3's Defence draft said "Not entered yet" under what they ask the court
+ * to do, though their story says "I want the claim dismissed.").
+ */
+const DRAFT_ROWS: Record<string, Expect[]> = {
+  T1: [
+    { what: "Drafts: the claim draft names the defendant Jordan Pell", pattern: "^starting-document: Defendant 1: Jordan Pell$", places: ["drafts"] },
+    { what: "Drafts: the claim draft's court office Hamilton", pattern: "^starting-document: Hamilton$", places: ["drafts"] },
+    { what: "Drafts: the claim draft's amount $4,500", pattern: "^starting-document: \\$4,500$", places: ["drafts"] },
+    { what: "Drafts: Your story names Jordan Pell", pattern: "^your-story: Defendant 1: Jordan Pell$", places: ["drafts"] },
+  ],
+  T2: [
+    { what: "Drafts: Your story names the plaintiff Grace Whitfield", pattern: "^your-story: Plaintiff 1: Grace Whitfield$", places: ["drafts"] },
+    { what: "Drafts: the witness list (Form 13A) names Grace Whitfield", pattern: "^witness-list: Plaintiff 1: Grace Whitfield$", places: ["drafts"] },
+  ],
+  T3: [
+    { what: "Drafts: the claim draft names Brightline Renovations", pattern: "^starting-document: Defendant 1: Brightline Renovations$", places: ["drafts"] },
+    { what: "Drafts: the claim draft's court office Ottawa", pattern: "^starting-document: Ottawa$", places: ["drafts"] },
+    { what: "Drafts: the claim draft's amount $9,700", pattern: "^starting-document: \\$9,700$", places: ["drafts"] },
+  ],
+  T4: [
+    { what: "Drafts: the claim draft names the plaintiff TEST Marcus Bell", pattern: "^starting-document: Plaintiff 1 \\(you\\): TEST Marcus Bell$", places: ["drafts"] },
+    { what: "Drafts: the claim draft names TEST Daniel Kovac", pattern: "^starting-document: Defendant 1: TEST Daniel Kovac$", places: ["drafts"] },
+    { what: "Drafts: the claim draft's court office Barrie", pattern: "^starting-document: Barrie$", places: ["drafts"] },
+    { what: "Drafts: the claim draft's amount $7,150", pattern: "^starting-document: \\$7,150$", places: ["drafts"] },
+  ],
+  T5: [
+    { what: "Drafts: the claim draft names the plaintiff TEST Sophie Tremblay", pattern: "^starting-document: Plaintiff 1 \\(you\\): TEST Sophie Tremblay$", places: ["drafts"] },
+    { what: "Drafts: the claim draft names TEST Rideau Auto Care Inc.", pattern: "^starting-document: Defendant 1: TEST Rideau Auto Care Inc\\.$", places: ["drafts"] },
+    { what: "Drafts: the claim draft's court office Ottawa", pattern: "^starting-document: Ottawa$", places: ["drafts"] },
+    { what: "Drafts: the claim draft's amount $8,895", pattern: "^starting-document: \\$8,895$", places: ["drafts"] },
+  ],
+  "F-1": [
+    { what: "Drafts: the claim draft names the plaintiff TEST Omar Haddad", pattern: "^starting-document: Plaintiff 1 \\(you\\): TEST Omar Haddad$", places: ["drafts"] },
+    { what: "Drafts: the claim draft names both defendants", pattern: "^starting-document: Defendant 2: TEST Kayla Hughes$", places: ["drafts"] },
+    { what: "Drafts: the claim draft's court office Kingston", pattern: "^starting-document: Kingston$", places: ["drafts"] },
+    { what: "Drafts: the claim draft's amount $5,500", pattern: "^starting-document: \\$5,500$", places: ["drafts"] },
+  ],
+  S1: [
+    { what: "Drafts: the claim draft names TEST Northwood Pools Ltd.", pattern: "^starting-document: Defendant 1: TEST Northwood Pools Ltd\\.$", places: ["drafts"] },
+    { what: "Drafts: the claim draft names TEST Gary Northwood", pattern: "^starting-document: Defendant 2: TEST Gary Northwood$", places: ["drafts"] },
+    { what: "Drafts: the claim draft names the second plaintiff TEST Linda Porter", pattern: "^starting-document: Plaintiff 2: TEST Linda Porter$", places: ["drafts"], reading: true },
+    { what: "Drafts: the claim draft's court office Oshawa", pattern: "^starting-document: Oshawa$", places: ["drafts"] },
+    { what: "Drafts: the claim draft's amount $9,000", pattern: "^starting-document: \\$9,000$", places: ["drafts"] },
+  ],
+  S2: [
+    { what: "Drafts: the claim draft names TEST Carter Property Management Inc.", pattern: "^starting-document: Defendant 1: TEST Carter Property Management Inc\\.$", places: ["drafts"] },
+    { what: "Drafts: the claim draft names the plaintiff TEST Maria Lopez", pattern: "^starting-document: Plaintiff 1 \\(you\\): TEST Maria Lopez$", places: ["drafts"], reading: true },
+    { what: "Drafts: the claim draft's court office Toronto", pattern: "^starting-document: Toronto$", places: ["drafts"] },
+    { what: "Drafts: the claim draft's amount $4,250", pattern: "^starting-document: \\$4,250$", places: ["drafts"], reading: true },
+  ],
+  S3: [
+    { what: "Drafts: the Defence draft names the defendant TEST Daniel Wong", pattern: "^responding-document: Defendant \\(you\\): TEST Daniel Wong$", places: ["drafts"] },
+    { what: "Drafts: the Defence draft names the plaintiff TEST Paula Grant", pattern: "^responding-document: Plaintiff: TEST Paula Grant$", places: ["drafts"] },
+    { what: "Drafts: the Defence draft asks the court to dismiss the claim (their story: \"I want the claim dismissed.\")", pattern: "responding-document: WHAT YOU ARE ASKING THE COURT TO DO\\nresponding-document: [^\\n]*dismiss", places: ["drafts"] },
+  ],
+  S4: [
+    { what: "Drafts: the claim draft names the plaintiff TEST Aisha Khan", pattern: "^starting-document: Plaintiff 1 \\(you\\): TEST Aisha Khan$", places: ["drafts"] },
+    { what: "Drafts: the claim draft names TEST Lakeshore Event Hall Inc.", pattern: "^starting-document: Defendant 1: TEST Lakeshore Event Hall Inc\\.$", places: ["drafts"] },
+    { what: "Drafts: the claim draft's court office London", pattern: "^starting-document: London$", places: ["drafts"] },
+  ],
+};
+for (const [story, rows] of Object.entries(DRAFT_ROWS)) EXPECTED[story] = [...(EXPECTED[story] ?? []), ...rows];

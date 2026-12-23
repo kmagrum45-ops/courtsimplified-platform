@@ -24,7 +24,7 @@
  * limitation mark the rule reads: "payment-due", or "work-due" for a day work was to start or be finished and was not.
  * Pure; states no law.
  */
-import { findDates, findDayMonthWithoutYear, isRealIsoDate } from "../dates";
+import { WEEKDAY_NAMES_PATTERN, findDates, findDayMonthWithoutYear, isRealIsoDate } from "../dates";
 import { sentences } from "../sentences";
 import { OBLIGATION_EVENT_LABELS } from "../copy/flowCopy";
 import { DEMAND_SENTENCE } from "./limitationStart";
@@ -33,7 +33,8 @@ import type { StoryEvent } from "./storyEvents";
 type Obligation = "payment" | "start" | "finish";
 
 /** A weekday just before the day ("by Friday, July 31, 2026"), left out when reading the words that lead to it. */
-const WEEKDAY_TAIL = /\s*(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday),?\s*$/i;
+// The days' names from the one date reader (dates.ts WEEKDAY_NAMES_PATTERN; test:shared-behaviour).
+const WEEKDAY_TAIL = new RegExp(`\\s*(?:${WEEKDAY_NAMES_PATTERN}),?\\s*$`, "i");
 const ENDS_BY = /\b(?:by|before|no later than)\s*$/i;
 const ENDS_BY_OR_ON = /\b(?:by|before|no later than|on)\s*$/i;
 const ENDS_DUE = /\bdue(?:\s+(?:on|by))?\s*$/i;
