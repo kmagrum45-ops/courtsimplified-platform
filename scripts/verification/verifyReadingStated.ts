@@ -66,6 +66,7 @@ import { servedDateAt } from "../../src/lib/case-system/servedWords";
 import { startOfMonthRange } from "../../src/lib/case-system/dates";
 import { checkedPeople, checkedStated, HELD_SENTENCE_WORDS, heldValueOf, kindShownBy, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue, readingAnswersOf, saysTheOpposite } from "../../src/lib/case-system/caseFile/readingStated";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
+import { otherPartiesRead, ownPartiesRead } from "../../src/lib/case-system/caseFile/otherPartiesRead";
 import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
 import { sentences } from "../../src/lib/case-system/sentences";
@@ -1483,6 +1484,47 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("34. a rate whose quote is not about interest is refused", whyNot("interestRate", "5%", RATE_ELSEWHERE, `${story} ${RATE_ELSEWHERE}`) === "the quote names another moment");
   const NO_LAW = "I also want interest.";
   check("34. interest with no law named keeps no law", whyNot("interestUnder", "Courts of Justice Act", NO_LAW, `${story} ${NO_LAW}`) === "value not in the quote");
+}
+
+// 35. Two other parties in one "We are suing ..." sentence, and two people on the person's own side (S1 of the build spec;
+// paid run 51358604576, 23 Dec 2026: every detail of the corporation and its owner was refused as "the person's own address",
+// the couple's phones and emails were refused for their "James: " label, and the owner was held as a company). Synthetic
+// sentences of the same shape.
+{
+  const SUING = "We are suing TEST Acme Pools Ltd., a corporation at 400 TEST Main Street, Oshawa, Ontario L1G 4S9 (905-555-0190), and its owner TEST Gary Smith, who signed our contract personally, of 18 TEST Lake Road, Whitby, Ontario L1N 5R2 (905-555-0191).";
+  const US = "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Elm Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example).";
+  const story = `${US} ${SUING}`;
+  const entries = [
+    { fact: "yourName", value: "TEST James Porter", quote: US },
+    { fact: "yourName", value: "TEST Linda Porter", quote: US },
+    { fact: "yourPhone", value: "James: 905-555-0131", quote: US },
+    { fact: "yourPhone", value: "Linda: 905-555-0132", quote: US },
+    { fact: "yourEmail", value: "James: james.porter@test-mail.example", quote: US },
+    { fact: "otherParty", value: "TEST Acme Pools Ltd.", quote: SUING },
+    { fact: "otherPartyKind", value: "company", quote: SUING },
+    { fact: "otherPartyStreet", value: "400 TEST Main Street", quote: SUING },
+    { fact: "otherPartyPhone", value: "905-555-0190", quote: SUING },
+    { fact: "otherParty", value: "TEST Gary Smith", quote: SUING },
+    { fact: "otherPartyStreet", value: "18 TEST Lake Road", quote: SUING },
+    { fact: "otherPartyPhone", value: "905-555-0191", quote: SUING },
+  ];
+  const { kept, rejected } = checkedStated(entries, story);
+  const holds = (fact: string, value: string) => kept.some((entry) => entry.fact === fact && entry.value === value);
+  check("35. \"We are suing <company>, a corporation at <address>\": the address is the company's, not the person's", holds("otherPartyStreet", "400 TEST Main Street") && holds("otherPartyPhone", "905-555-0190"), JSON.stringify(rejected));
+  check("35. \"<owner>, who signed our contract personally, of <address>\": the address is the owner's (the \"who\" clause says nothing of whose)", holds("otherPartyStreet", "18 TEST Lake Road") && holds("otherPartyPhone", "905-555-0191"), JSON.stringify(rejected));
+  check("35. a phone or email labelled with a party's name (\"James: 905-...\") is kept as the value after the label", holds("yourPhone", "905-555-0131") && holds("yourPhone", "905-555-0132") && holds("yourEmail", "james.porter@test-mail.example"), JSON.stringify(rejected));
+  const others = otherPartiesRead(kept);
+  const acme = others.find((party) => party.name === "TEST Acme Pools Ltd.");
+  const gary = others.find((party) => party.name === "TEST Gary Smith");
+  check("35. each other party keeps their own address and phone", acme?.facts.otherPartyStreet?.value === "400 TEST Main Street" && acme?.facts.otherPartyPhone?.value === "905-555-0190" && gary?.facts.otherPartyStreet?.value === "18 TEST Lake Road" && gary?.facts.otherPartyPhone?.value === "905-555-0191", JSON.stringify(others.map((party) => [party.name, party.facts])));
+  check("35. a kind the sentence does not write is the party it follows in the reading: the company's, never the owner's too", acme?.facts.otherPartyKind?.value === "company" && !gary?.facts.otherPartyKind, JSON.stringify(gary?.facts.otherPartyKind));
+  const ours = ownPartiesRead(kept);
+  check("35. each person on the person's own side keeps their own phone", ours.find((party) => party.name === "TEST James Porter")?.facts.yourPhone?.value === "905-555-0131" && ours.find((party) => party.name === "TEST Linda Porter")?.facts.yourPhone?.value === "905-555-0132", JSON.stringify(ours.map((party) => [party.name, party.facts.yourPhone])));
+  // Negative controls: the person's own address in a suing sentence stays theirs; a label that names no party is not taken off.
+  const OURS = "We are suing TEST Acme Pools Ltd. about the pool at our house at 22 TEST Elm Drive.";
+  check("35. control: \"... the pool at our house at <address>\" in a suing sentence is still the person's own", checkedStated([{ fact: "otherParty", value: "TEST Acme Pools Ltd.", quote: OURS }, { fact: "otherPartyStreet", value: "22 TEST Elm Drive", quote: OURS }], `${story} ${OURS}`).rejected.some((item) => item.fact === "otherPartyStreet" && item.why === "the person's own address"));
+  const CELL = "My email is cell@test-mail.example.";
+  check("35. control: an email labelled with a word that names no party keeps its label and is refused", checkedStated([{ fact: "yourName", value: "TEST James Porter", quote: US }, { fact: "yourEmail", value: "Cell: cell@test-mail.example", quote: CELL }], `${story} ${CELL}`).rejected.some((item) => item.fact === "yourEmail" && item.why === "not an email address"));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

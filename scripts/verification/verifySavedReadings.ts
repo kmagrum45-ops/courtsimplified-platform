@@ -3,8 +3,9 @@
  * 22 Dec 2026: "on every change, rebuild every page from saved readings with no AI calls; fail if anything that passed
  * before now fails").
  *
- * For each story of the set (scripts/verification/fixtures/saved-readings: T1 to T5 and F-1 with the paid run's real
- * readings, desktop and phone; S1 to S4 with none yet), the case is saved the way the browser saves it
+ * For each story of the set (scripts/verification/fixtures/saved-readings: T1 to T5 and F-1 with the real readings of the
+ * paid run of 22 Dec 2026, S1 to S4 with those of 23 Dec 2026, desktop and phone; and every story with no reading too), the
+ * case is saved the way the browser saves it
  * (savedReadings/savedCase.ts: the home page's save, page 1's writes through the one writer, "Show me my case", page 2's one
  * "Yes, this is right"), and each page's values are built by the same shared functions the page renders from
  * (savedReadings/pages.ts). Each expected value of the story (savedReadings/expected.ts) is looked for in each place it must
@@ -22,7 +23,7 @@
  *   4. The due days are code's own (site owner, 23 Dec 2026): with no AI reading at all, code alone marks F-1's July 31,
  *      S1's May 15, S2's April 30 and May 31 and T3's May 29 (caseFile/obligationDates.ts), and the limitation rule counts
  *      from the earliest; and code marks none in T1, T2, T4, T5, S3 and S4, whose only "by <day>" is the person's own demand.
- * S1 to S4 have no reading yet: a value only the AI reading gives is "for the paid run", never PASS or FAIL.
+ * With no reading, a value only the AI reading gives is "for the paid run", never PASS or FAIL.
  * A row marked `absent` (expected.ts) passes only when its place does NOT hold the value: what the story never gives and a page
  * once invented (S4's second defendant "I dealt with their manager", paid run 51358604576), checked for every story.
  *
@@ -71,13 +72,15 @@ export function savedReadingRows(): Row[] {
   const rows: Row[] = [];
   for (const story of savedStories()) {
     const expected: Expect[] = EXPECTED[story.id] ?? [];
-    const readings = story.readings.length ? story.readings : [null];
+    // Each saved reading, and no reading at all: "If the AI is slow or fails, code-found values stay on the page" (build spec
+    // s. 3), so a story's code-read rows are checked with no reading too (S1 to S4's were, before their readings were saved).
+    const readings = [...story.readings, null];
     for (const reading of readings) {
       const name = reading?.reading ?? "none";
       const { views } = pageViews(story, reading);
       const row = (what: string, place: string, status: Row["status"], seen: string) => rows.push({ key: `${story.id}|${name}|${what}|${place}`, story: story.id, reading: name, what, place, status, seen });
       for (const page of ["page1", "page2", "overview", "caseFile", "drafts"] as const) row(`${page} is drawn and holds the story's facts`, page, views[page].trim() ? "PASS" : "FAIL", views[page].trim() ? "drawn" : "(empty)");
-      // A story with no saved reading (S1 to S4) has none of the paid run's page-1 answers either, so "Show me my case" is
+      // A story checked with no reading has none of the paid run's page-1 answers either, so "Show me my case" is
       // refused for the questions still unanswered: for the paid run. Any other refusal fails, as it does with a reading.
       const waitsForAnswers = !reading && views.refused.length > 0 && views.refused.every((why) => /Answer the remaining initial questions/.test(why));
       row("every press goes through (Show me my case, Yes)", "presses", waitsForAnswers ? "PAID RUN" : views.refused.length ? "FAIL" : "PASS", views.refused.join("; ") || "ok");

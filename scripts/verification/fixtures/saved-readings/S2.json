@@ -4,6 +4,499 @@
   "city": "Toronto",
   "start": "nothing-filed",
   "story": "I am TEST Maria Lopez and I run a cleaning business under the name TEST Greenleaf Cleaning; it is not a corporation. My business address is 75 TEST Dundas Street West, Unit 5, Toronto, Ontario M5G 1Z8, phone 416-555-0140, email maria@greenleaf-test.example. I am over 18, no lawyer. I am suing TEST Carter Property Management Inc., 1200 TEST Bay Street, Suite 900, Toronto, Ontario M5R 2A5, phone 416-555-0195, email accounts@carterpm-test.example. I dealt with their property manager, TEST Alex Carter. I cleaned their buildings under a written agreement dated January 5, 2026. Invoice 1041 for $2,400 was due April 30, 2026 and invoice 1052 for $1,850 was due May 31, 2026. Neither was paid. Alex emailed on June 10, 2026 that they would pay 'soon'. I sent a demand letter by email and registered mail on July 2, 2026, delivered July 6, 2026. I want $4,250, interest under the Courts of Justice Act from April 30, 2026, and costs. Nothing filed yet; I want to file in Toronto.",
-  "note": "The owner's story from docs/spec/BUILD-SPEC.md, Appendix A (22 Dec 2026). No real reading saved yet: its code-read values and pages are checked now, its AI-read values in the next paid run.",
-  "readings": []
+  "note": "The owner's story from docs/spec/BUILD-SPEC.md, Appendix A (22 Dec 2026). Real readings from the paid live run of 23 Dec 2026 (desktop 51358604576 = r1, phone 51358610306 = r2) on commit c5f2489bb, taken the same way as T1 to T5's: `stated` and `missing` are the model's own output, word for word, before the site's checks; `events` and `people` are what page 2 showed after the site's checks, read back from that run's saved page-2 text; `kindShown` is the kind page 2 showed; `countedFrom` is the case page's \"Counted from\" line.",
+  "readings": [
+    {
+      "reading": "r1",
+      "run": "51358604576",
+      "platform": "desktop",
+      "commit": "c5f2489bb45f9dfadd7fc3e7fe84ee61e0952735",
+      "readSeconds": 23,
+      "given": [
+        {
+          "what": "The other party",
+          "value": "Carter Property Management",
+          "where": "chat-yes",
+          "facts": [
+            "otherParty"
+          ]
+        }
+      ],
+      "stated": [
+        {
+          "fact": "yourName",
+          "value": "TEST Maria Lopez",
+          "quote": "I am TEST Maria Lopez and I run a cleaning business under the name TEST Greenleaf Cleaning; it is not a corporation."
+        },
+        {
+          "fact": "yourOtherName",
+          "value": "TEST Greenleaf Cleaning",
+          "quote": "I am TEST Maria Lopez and I run a cleaning business under the name TEST Greenleaf Cleaning; it is not a corporation."
+        },
+        {
+          "fact": "yourKind",
+          "value": "person",
+          "quote": "I am TEST Maria Lopez and I run a cleaning business under the name TEST Greenleaf Cleaning; it is not a corporation."
+        },
+        {
+          "fact": "yourStreet",
+          "value": "75 TEST Dundas Street West, Unit 5",
+          "quote": "My business address is 75 TEST Dundas Street West, Unit 5, Toronto, Ontario M5G 1Z8, phone 416-555-0140, email maria@greenleaf-test.example."
+        },
+        {
+          "fact": "yourCity",
+          "value": "Toronto",
+          "quote": "I live in Toronto, Ontario."
+        },
+        {
+          "fact": "yourProvince",
+          "value": "Ontario",
+          "quote": "My business address is 75 TEST Dundas Street West, Unit 5, Toronto, Ontario M5G 1Z8, phone 416-555-0140, email maria@greenleaf-test.example."
+        },
+        {
+          "fact": "yourPostalCode",
+          "value": "M5G 1Z8",
+          "quote": "My business address is 75 TEST Dundas Street West, Unit 5, Toronto, Ontario M5G 1Z8, phone 416-555-0140, email maria@greenleaf-test.example."
+        },
+        {
+          "fact": "yourPhone",
+          "value": "416-555-0140",
+          "quote": "My business address is 75 TEST Dundas Street West, Unit 5, Toronto, Ontario M5G 1Z8, phone 416-555-0140, email maria@greenleaf-test.example."
+        },
+        {
+          "fact": "yourEmail",
+          "value": "maria@greenleaf-test.example",
+          "quote": "My business address is 75 TEST Dundas Street West, Unit 5, Toronto, Ontario M5G 1Z8, phone 416-555-0140, email maria@greenleaf-test.example."
+        },
+        {
+          "fact": "yourOver18",
+          "value": "Yes",
+          "quote": "I am over 18, no lawyer."
+        },
+        {
+          "fact": "partyIsMinor",
+          "value": "No",
+          "quote": "I am over 18, no lawyer."
+        },
+        {
+          "fact": "yourRepresentative",
+          "value": "none",
+          "quote": "I am over 18, no lawyer."
+        },
+        {
+          "fact": "otherParty",
+          "value": "TEST Carter Property Management Inc.",
+          "quote": "I am suing TEST Carter Property Management Inc., 1200 TEST Bay Street, Suite 900, Toronto, Ontario M5R 2A5, phone 416-555-0195, email accounts@carterpm-test.example."
+        },
+        {
+          "fact": "otherPartyStreet",
+          "value": "1200 TEST Bay Street, Suite 900",
+          "quote": "I am suing TEST Carter Property Management Inc., 1200 TEST Bay Street, Suite 900, Toronto, Ontario M5R 2A5, phone 416-555-0195, email accounts@carterpm-test.example."
+        },
+        {
+          "fact": "otherPartyCity",
+          "value": "Toronto",
+          "quote": "I am suing TEST Carter Property Management Inc., 1200 TEST Bay Street, Suite 900, Toronto, Ontario M5R 2A5, phone 416-555-0195, email accounts@carterpm-test.example."
+        },
+        {
+          "fact": "otherPartyProvince",
+          "value": "Ontario",
+          "quote": "I am suing TEST Carter Property Management Inc., 1200 TEST Bay Street, Suite 900, Toronto, Ontario M5R 2A5, phone 416-555-0195, email accounts@carterpm-test.example."
+        },
+        {
+          "fact": "otherPartyPostalCode",
+          "value": "M5R 2A5",
+          "quote": "I am suing TEST Carter Property Management Inc., 1200 TEST Bay Street, Suite 900, Toronto, Ontario M5R 2A5, phone 416-555-0195, email accounts@carterpm-test.example."
+        },
+        {
+          "fact": "otherPartyPhone",
+          "value": "416-555-0195",
+          "quote": "I am suing TEST Carter Property Management Inc., 1200 TEST Bay Street, Suite 900, Toronto, Ontario M5R 2A5, phone 416-555-0195, email accounts@carterpm-test.example."
+        },
+        {
+          "fact": "otherPartyEmail",
+          "value": "accounts@carterpm-test.example",
+          "quote": "I am suing TEST Carter Property Management Inc., 1200 TEST Bay Street, Suite 900, Toronto, Ontario M5R 2A5, phone 416-555-0195, email accounts@carterpm-test.example."
+        },
+        {
+          "fact": "amount",
+          "value": "4250",
+          "quote": "I want $4,250, interest under the Courts of Justice Act from April 30, 2026, and costs."
+        },
+        {
+          "fact": "wants",
+          "value": "$4,250, interest under the Courts of Justice Act from April 30, 2026, and costs.",
+          "quote": "I want $4,250, interest under the Courts of Justice Act from April 30, 2026, and costs."
+        },
+        {
+          "fact": "agreementTerms",
+          "value": "Cleaning their buildings under a written agreement dated January 5, 2026; invoice 1041 for $2,400 was due April 30, 2026, and invoice 1052 for $1,850 was due May 31, 2026.",
+          "quote": "I cleaned their buildings under a written agreement dated January 5, 2026. Invoice 1041 for $2,400 was due April 30, 2026 and invoice 1052 for $1,850 was due May 31, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "Written cleaning agreement dated January 5, 2026.",
+          "quote": "I cleaned their buildings under a written agreement dated January 5, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "Invoice 1041 for $2,400, due April 30, 2026.",
+          "quote": "Invoice 1041 for $2,400 was due April 30, 2026 and invoice 1052 for $1,850 was due May 31, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "Invoice 1052 for $1,850, due May 31, 2026.",
+          "quote": "Invoice 1041 for $2,400 was due April 30, 2026 and invoice 1052 for $1,850 was due May 31, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "June 10, 2026 email from Alex saying they would pay soon.",
+          "quote": "Alex emailed on June 10, 2026 that they would pay 'soon'."
+        },
+        {
+          "fact": "evidence",
+          "value": "Demand letter sent by email and registered mail on July 2, 2026, delivered July 6, 2026.",
+          "quote": "I sent a demand letter by email and registered mail on July 2, 2026, delivered July 6, 2026."
+        },
+        {
+          "fact": "paymentHistory",
+          "value": "Neither invoice 1041 for $2,400 nor invoice 1052 for $1,850 was paid.",
+          "quote": "Invoice 1041 for $2,400 was due April 30, 2026 and invoice 1052 for $1,850 was due May 31, 2026. Neither was paid."
+        },
+        {
+          "fact": "amountPaid",
+          "value": "0",
+          "quote": "Invoice 1041 for $2,400 was due April 30, 2026 and invoice 1052 for $1,850 was due May 31, 2026. Neither was paid."
+        },
+        {
+          "fact": "settlementEfforts",
+          "value": "Sent a demand letter by email and registered mail on July 2, 2026, delivered July 6, 2026.",
+          "quote": "I sent a demand letter by email and registered mail on July 2, 2026, delivered July 6, 2026."
+        },
+        {
+          "fact": "interestFrom",
+          "value": "2026-04-30",
+          "quote": "I want $4,250, interest under the Courts of Justice Act from April 30, 2026, and costs."
+        },
+        {
+          "fact": "interestUnder",
+          "value": "Courts of Justice Act",
+          "quote": "I want $4,250, interest under the Courts of Justice Act from April 30, 2026, and costs."
+        },
+        {
+          "fact": "defenceFiled",
+          "value": "No",
+          "quote": "Nothing filed yet; I want to file in Toronto."
+        }
+      ],
+      "missing": [
+        "otherPartyKind",
+        "whenHappened",
+        "whereHappened"
+      ],
+      "events": [
+        {
+          "date": "2026-01-05",
+          "label": "Written agreement dated",
+          "quote": "I cleaned their buildings under a written agreement dated January 5, 2026.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-04-30",
+          "label": "Invoice 1041 for $2,400 due, unpaid",
+          "quote": "Invoice 1041 for $2,400 was due April 30, 2026 and invoice 1052 for $1,850 was due May 31, 2026.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)",
+          "act": "work-due",
+          "actFrom": "the run's case page: Counted from this event"
+        },
+        {
+          "date": "2026-05-31",
+          "label": "Invoice 1052 for $1,850 due, unpaid",
+          "quote": "Invoice 1041 for $2,400 was due April 30, 2026 and invoice 1052 for $1,850 was due May 31, 2026.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-06-10",
+          "label": "Email promising to pay soon",
+          "quote": "Alex emailed on June 10, 2026 that they would pay 'soon'.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-07-02",
+          "label": "Demand letter sent by email and mail",
+          "quote": "I sent a demand letter by email and registered mail on July 2, 2026, delivered July 6, 2026.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-07-06",
+          "label": "Demand letter delivered",
+          "quote": "I sent a demand letter by email and registered mail on July 2, 2026, delivered July 6, 2026.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        }
+      ],
+      "countedFrom": {
+        "date": "2026-04-30",
+        "label": "Invoice 1041 for $2,400 due, unpaid"
+      },
+      "people": [
+        {
+          "role": "contact",
+          "name": "TEST Alex Carter",
+          "line": "TEST Alex Carter, Property manager",
+          "quote": "I dealt with their property manager, TEST Alex Carter.",
+          "did": "Dealt with you about the cleaning services.",
+          "title": "Property manager"
+        }
+      ],
+      "kindShown": "Unpaid debt or non-payment for services"
+    },
+    {
+      "reading": "r2",
+      "run": "51358610306",
+      "platform": "phone",
+      "commit": "c5f2489bb45f9dfadd7fc3e7fe84ee61e0952735",
+      "readSeconds": 24,
+      "given": [
+        {
+          "what": "The other party",
+          "value": "Carter Property Management",
+          "where": "chat-yes",
+          "facts": [
+            "otherParty"
+          ]
+        }
+      ],
+      "stated": [
+        {
+          "fact": "yourName",
+          "value": "TEST Maria Lopez",
+          "quote": "I am TEST Maria Lopez and I run a cleaning business under the name TEST Greenleaf Cleaning; it is not a corporation."
+        },
+        {
+          "fact": "yourOtherName",
+          "value": "TEST Greenleaf Cleaning",
+          "quote": "I am TEST Maria Lopez and I run a cleaning business under the name TEST Greenleaf Cleaning; it is not a corporation."
+        },
+        {
+          "fact": "yourKind",
+          "value": "person",
+          "quote": "I am TEST Maria Lopez and I run a cleaning business under the name TEST Greenleaf Cleaning; it is not a corporation."
+        },
+        {
+          "fact": "yourStreet",
+          "value": "75 TEST Dundas Street West, Unit 5",
+          "quote": "My business address is 75 TEST Dundas Street West, Unit 5, Toronto, Ontario M5G 1Z8, phone 416-555-0140, email maria@greenleaf-test.example."
+        },
+        {
+          "fact": "yourCity",
+          "value": "Toronto",
+          "quote": "I live in Toronto, Ontario."
+        },
+        {
+          "fact": "yourProvince",
+          "value": "Ontario",
+          "quote": "My business address is 75 TEST Dundas Street West, Unit 5, Toronto, Ontario M5G 1Z8, phone 416-555-0140, email maria@greenleaf-test.example."
+        },
+        {
+          "fact": "yourPostalCode",
+          "value": "M5G 1Z8",
+          "quote": "My business address is 75 TEST Dundas Street West, Unit 5, Toronto, Ontario M5G 1Z8, phone 416-555-0140, email maria@greenleaf-test.example."
+        },
+        {
+          "fact": "yourPhone",
+          "value": "416-555-0140",
+          "quote": "My business address is 75 TEST Dundas Street West, Unit 5, Toronto, Ontario M5G 1Z8, phone 416-555-0140, email maria@greenleaf-test.example."
+        },
+        {
+          "fact": "yourEmail",
+          "value": "maria@greenleaf-test.example",
+          "quote": "My business address is 75 TEST Dundas Street West, Unit 5, Toronto, Ontario M5G 1Z8, phone 416-555-0140, email maria@greenleaf-test.example."
+        },
+        {
+          "fact": "yourOver18",
+          "value": "Yes",
+          "quote": "I am over 18, no lawyer."
+        },
+        {
+          "fact": "partyIsMinor",
+          "value": "No",
+          "quote": "I am over 18, no lawyer."
+        },
+        {
+          "fact": "yourRepresentative",
+          "value": "none",
+          "quote": "I am over 18, no lawyer."
+        },
+        {
+          "fact": "otherParty",
+          "value": "TEST Carter Property Management Inc.",
+          "quote": "I am suing TEST Carter Property Management Inc., 1200 TEST Bay Street, Suite 900, Toronto, Ontario M5R 2A5, phone 416-555-0195, email accounts@carterpm-test.example."
+        },
+        {
+          "fact": "otherPartyStreet",
+          "value": "1200 TEST Bay Street, Suite 900",
+          "quote": "I am suing TEST Carter Property Management Inc., 1200 TEST Bay Street, Suite 900, Toronto, Ontario M5R 2A5, phone 416-555-0195, email accounts@carterpm-test.example."
+        },
+        {
+          "fact": "otherPartyCity",
+          "value": "Toronto",
+          "quote": "I am suing TEST Carter Property Management Inc., 1200 TEST Bay Street, Suite 900, Toronto, Ontario M5R 2A5, phone 416-555-0195, email accounts@carterpm-test.example."
+        },
+        {
+          "fact": "otherPartyProvince",
+          "value": "Ontario",
+          "quote": "I am suing TEST Carter Property Management Inc., 1200 TEST Bay Street, Suite 900, Toronto, Ontario M5R 2A5, phone 416-555-0195, email accounts@carterpm-test.example."
+        },
+        {
+          "fact": "otherPartyPostalCode",
+          "value": "M5R 2A5",
+          "quote": "I am suing TEST Carter Property Management Inc., 1200 TEST Bay Street, Suite 900, Toronto, Ontario M5R 2A5, phone 416-555-0195, email accounts@carterpm-test.example."
+        },
+        {
+          "fact": "otherPartyPhone",
+          "value": "416-555-0195",
+          "quote": "I am suing TEST Carter Property Management Inc., 1200 TEST Bay Street, Suite 900, Toronto, Ontario M5R 2A5, phone 416-555-0195, email accounts@carterpm-test.example."
+        },
+        {
+          "fact": "otherPartyEmail",
+          "value": "accounts@carterpm-test.example",
+          "quote": "I am suing TEST Carter Property Management Inc., 1200 TEST Bay Street, Suite 900, Toronto, Ontario M5R 2A5, phone 416-555-0195, email accounts@carterpm-test.example."
+        },
+        {
+          "fact": "amount",
+          "value": "4250",
+          "quote": "I want $4,250, interest under the Courts of Justice Act from April 30, 2026, and costs."
+        },
+        {
+          "fact": "whenHappened",
+          "value": "2026-04-30",
+          "quote": "Invoice 1041 for $2,400 was due April 30, 2026 and invoice 1052 for $1,850 was due May 31, 2026. Neither was paid."
+        },
+        {
+          "fact": "wants",
+          "value": "$4,250, interest under the Courts of Justice Act from April 30, 2026, and costs.",
+          "quote": "I want $4,250, interest under the Courts of Justice Act from April 30, 2026, and costs."
+        },
+        {
+          "fact": "agreementTerms",
+          "value": "Cleaning their buildings under a written agreement dated January 5, 2026; invoice 1041 for $2,400 due April 30, 2026, and invoice 1052 for $1,850 due May 31, 2026.",
+          "quote": "I cleaned their buildings under a written agreement dated January 5, 2026. Invoice 1041 for $2,400 was due April 30, 2026 and invoice 1052 for $1,850 was due May 31, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "Written cleaning agreement dated January 5, 2026.",
+          "quote": "I cleaned their buildings under a written agreement dated January 5, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "Invoice 1041 for $2,400, due April 30, 2026.",
+          "quote": "Invoice 1041 for $2,400 was due April 30, 2026 and invoice 1052 for $1,850 was due May 31, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "Invoice 1052 for $1,850, due May 31, 2026.",
+          "quote": "Invoice 1041 for $2,400 was due April 30, 2026 and invoice 1052 for $1,850 was due May 31, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "June 10, 2026 email from Alex saying they would pay soon.",
+          "quote": "Alex emailed on June 10, 2026 that they would pay 'soon'."
+        },
+        {
+          "fact": "evidence",
+          "value": "Demand letter sent by email and registered mail on July 2, 2026, delivered July 6, 2026.",
+          "quote": "I sent a demand letter by email and registered mail on July 2, 2026, delivered July 6, 2026."
+        },
+        {
+          "fact": "paymentHistory",
+          "value": "Neither the $2,400 invoice nor the $1,850 invoice was paid.",
+          "quote": "Invoice 1041 for $2,400 was due April 30, 2026 and invoice 1052 for $1,850 was due May 31, 2026. Neither was paid."
+        },
+        {
+          "fact": "amountPaid",
+          "value": "0",
+          "quote": "Invoice 1041 for $2,400 was due April 30, 2026 and invoice 1052 for $1,850 was due May 31, 2026. Neither was paid."
+        },
+        {
+          "fact": "settlementEfforts",
+          "value": "Sent a demand letter by email and registered mail on July 2, 2026, delivered July 6, 2026.",
+          "quote": "I sent a demand letter by email and registered mail on July 2, 2026, delivered July 6, 2026."
+        },
+        {
+          "fact": "defenceFiled",
+          "value": "No",
+          "quote": "Nothing filed yet; I want to file in Toronto."
+        },
+        {
+          "fact": "interestFrom",
+          "value": "2026-04-30",
+          "quote": "I want $4,250, interest under the Courts of Justice Act from April 30, 2026, and costs."
+        },
+        {
+          "fact": "interestUnder",
+          "value": "Courts of Justice Act",
+          "quote": "I want $4,250, interest under the Courts of Justice Act from April 30, 2026, and costs."
+        }
+      ],
+      "missing": [
+        "otherPartyKind",
+        "whereHappened"
+      ],
+      "events": [
+        {
+          "date": "2026-01-05",
+          "label": "Written agreement dated",
+          "quote": "I cleaned their buildings under a written agreement dated January 5, 2026.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-04-30",
+          "label": "Invoice 1041 for $2,400 due, unpaid",
+          "quote": "Invoice 1041 for $2,400 was due April 30, 2026 and invoice 1052 for $1,850 was due May 31, 2026.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)",
+          "act": "work-due",
+          "actFrom": "the run's case page: Counted from this event"
+        },
+        {
+          "date": "2026-05-31",
+          "label": "Invoice 1052 for $1,850 due, unpaid",
+          "quote": "Invoice 1041 for $2,400 was due April 30, 2026 and invoice 1052 for $1,850 was due May 31, 2026.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-06-10",
+          "label": "Email saying they would pay soon",
+          "quote": "Alex emailed on June 10, 2026 that they would pay 'soon'.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-07-02",
+          "label": "Demand letter sent by email and registered mail",
+          "quote": "I sent a demand letter by email and registered mail on July 2, 2026, delivered July 6, 2026.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-07-06",
+          "label": "Demand letter delivered",
+          "quote": "I sent a demand letter by email and registered mail on July 2, 2026, delivered July 6, 2026.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        }
+      ],
+      "countedFrom": {
+        "date": "2026-04-30",
+        "label": "Invoice 1041 for $2,400 due, unpaid"
+      },
+      "people": [
+        {
+          "role": "contact",
+          "name": "TEST Alex Carter",
+          "line": "TEST Alex Carter, Property manager",
+          "quote": "I dealt with their property manager, TEST Alex Carter.",
+          "did": "Dealt with you about the cleaning services.",
+          "title": "Property manager"
+        }
+      ],
+      "kindShown": "Unpaid debt or non-payment for services"
+    }
+  ]
 }

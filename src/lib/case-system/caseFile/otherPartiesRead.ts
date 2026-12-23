@@ -64,8 +64,34 @@ export function partiesRead(entries: readonly StatedEntry[], nameFact: string, p
   const words = parties.map((party) => nameWords(party.name));
   // The words of each name no other party's name has: the words that name that party alone.
   const ownWords = words.map((list, at) => list.filter((word) => !words.some((other, at2) => at2 !== at && other.includes(word))));
+  // A fact its sentence does not write (a kind: "company", "person"), given once for each party: each party's own, in the
+  // reading's order, the order it gives the names (S1 of the build spec, paid run 51358604576: "company" then "person" for
+  // TEST Northwood Pools Ltd. and TEST Gary Northwood, and both were held as companies).
+  const unwritten = (entry: StatedEntry) => normal(sentenceOfValue(entry.quote, entry.value)).indexOf(normal(entry.value)) < 0;
+  const oneEach = new Set(
+    [...new Set(entries.map((entry) => entry.fact))].filter((fact) => {
+      const given = entries.filter((entry) => entry.fact === fact);
+      return fact !== nameFact && fact.startsWith(prefix) && given.length === parties.length && given.every(unwritten);
+    }),
+  );
+  const seen = new Map<string, number>();
+  // The party whose name the reading gave last: a kind is one party's, never shared, so a kind its sentence does not write is
+  // the party it follows in the reading (S1: Gary's "person" was refused by the checks, and the one "company" kept was held
+  // for both parties, the sentence naming both).
+  let lastNamed = -1;
   for (const entry of entries) {
-    if (entry.fact === nameFact || !entry.fact.startsWith(prefix)) continue;
+    if (entry.fact === nameFact) { lastNamed += 1; continue; }
+    if (!entry.fact.startsWith(prefix)) continue;
+    if (/Kind$/.test(entry.fact) && !oneEach.has(entry.fact) && lastNamed >= 0 && unwritten(entry)) {
+      if (!parties[lastNamed].facts[entry.fact]) parties[lastNamed].facts[entry.fact] = { value: entry.value, quote: entry.quote };
+      continue;
+    }
+    if (oneEach.has(entry.fact)) {
+      const at = seen.get(entry.fact) ?? 0;
+      seen.set(entry.fact, at + 1);
+      parties[at].facts[entry.fact] = { value: entry.value, quote: entry.quote };
+      continue;
+    }
     const sentence = sentenceOfValue(entry.quote, entry.value);
     for (const at of ownersOf(sentence, entry.value, ownWords)) if (!parties[at].facts[entry.fact]) parties[at].facts[entry.fact] = { value: entry.value, quote: entry.quote };
   }

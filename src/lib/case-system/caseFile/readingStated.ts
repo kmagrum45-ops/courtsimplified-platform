@@ -782,6 +782,29 @@ function workSite(between: readonly string[]): boolean {
 }
 /** Where a clause starts, read back from a word: a conjunction, or a word a comma or a semicolon ends. */
 const endsClause = (token: string) => /[,;]$/.test(token) || /^(?:and|but|while|whereas)$/i.test(bareWord(token));
+/** The person bringing the claim against someone: "We are suing <name>", "I am making a claim against <name>". */
+const SUE_WORD = /^(?:suing|sue|sued|against)$/i;
+/**
+ * The words before a value, read back, with a relative clause about a party taken out: "TEST Gary Northwood, who signed our
+ * contract personally, of 18 TEST Lakeview Road" (S1 of the build spec, paid run 51358604576: "our" in the clause made Gary's
+ * address the couple's own). The clause is read back from a word a comma ends to "who" or "which" just after a word a comma
+ * ends, with no other clause end between; it says something about the party, never whose the address is.
+ */
+function pastRelativeClause(before: readonly string[]): string[] {
+  for (let start = 0; start < before.length; start += 1) {
+    if (!/,$/.test(before[start])) continue;
+    const who = before.findIndex((token, at) => at > start && /^(?:who|which)$/i.test(bareWord(token)));
+    if (who < 0 || !/,$/.test(before[who + 1] ?? "")) continue;
+    if (before.slice(start + 1, who).some(endsClause)) continue;
+    return [...before.slice(0, start), ...before.slice(who + 1)];
+  }
+  return [...before];
+}
+/** The words after a value up to the end of its clause: "and", "but", a semicolon (never a comma: "12 King St, Hamilton"). */
+function restOfClause(after: readonly string[]): string[] {
+  const end = after.findIndex((token, at) => at > 0 && (/^(?:and|but|while|whereas)$/i.test(bareWord(token)) || /;$/.test(after[at - 1])));
+  return end < 0 ? [...after] : after.slice(0, end);
+}
 /**
  * Whether the quote gives the value of the other side, in at least one place it writes it, read in that place's sentence
  * (the one sentence splitter: "St." does not end one): the nearest word naming someone before the value names the other
@@ -806,7 +829,7 @@ function whyNotOtherSide(value: string, quote: string, otherNames: ReadonlySet<s
   for (let at = lower.indexOf(wanted); at >= 0; at = lower.indexOf(wanted, at + 1)) {
     const span = spans.find((each) => at >= each.start && at < each.end);
     if (!span) continue;
-    const before = flat.slice(span.start, at).split(" ").filter(Boolean).reverse();
+    const before = pastRelativeClause(flat.slice(span.start, at).split(" ").filter(Boolean).reverse());
     const index = before.findIndex((token) => isPersonWord(token) || otherSideWord(token));
     if (index < 0) continue;
     why = "the person's own address";
@@ -821,11 +844,17 @@ function whyNotOtherSide(value: string, quote: string, otherNames: ReadonlySet<s
     }
     if (OWNABLE_WORD.test(bareWord(nearest)) && isPossessive(before[index + 1])) continue;
     // The rest of the clause, read back past the other side's word ("my" just before it is "my landlord", not the person).
+    // The person who sues them is not at their address: "We are suing TEST Northwood Pools Ltd., a corporation at 400 ..."
+    // (S1, paid run 51358604576), so the clause is read back only to "suing" or "against".
     const rest = before.slice(index + 1);
     const clauseEnd = rest.findIndex(endsClause);
-    const clause = clauseEnd < 0 ? rest : rest.slice(0, clauseEnd);
+    const clauseAll = clauseEnd < 0 ? rest : rest.slice(0, clauseEnd);
+    const sued = clauseAll.findIndex((token) => SUE_WORD.test(bareWord(token)));
+    const clause = sued < 0 ? clauseAll : clauseAll.slice(0, sued);
     if (clause.some((token, at2) => isPersonWord(token) && !(at2 === 0 && isPossessive(token)))) continue;
-    const after = flat.slice(at + wanted.length, span.end).split(" ").filter(Boolean);
+    // The person named after the value, in its own clause ("the house at 12 King St that I rent"); a later clause about
+    // another party ("..., and its owner TEST Gary Northwood, who signed our contract ...") says nothing of this address.
+    const after = restOfClause(flat.slice(at + wanted.length, span.end).split(" ").filter(Boolean));
     if (after.some(isPersonWord)) continue;
     return null;
   }
@@ -994,6 +1023,11 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
   // capital: a detail's quote that names one of them names the other side (whyNotOtherSide).
   const ownWords = new Set(ownNameOf("yourName").split(/\s+/).filter(Boolean));
   const otherNames: ReadonlySet<string> = new Set(named.filter((word) => /^\p{Lu}\p{L}{2,}$/u.test(word) && !ownWords.has(normal(word))));
+  // Every word of every party's name the reading gives, on either side: a label of whose a phone or email is.
+  const partyNameWords: ReadonlySet<string> = new Set((Array.isArray(stated) ? stated : []).flatMap((entry) => {
+    const { fact, value } = (entry ?? {}) as Record<string, unknown>;
+    return (fact === "yourName" || fact === "otherParty") && typeof value === "string" ? value.trim().split(/\s+/) : [];
+  }));
   for (const entry of Array.isArray(stated) ? stated : []) {
     const { fact, value, quote } = (entry ?? {}) as Record<string, unknown>;
     const id = typeof fact === "string" ? fact : "";
@@ -1010,7 +1044,12 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     // (the after-run of scripts/eval/whenHappenedStability.ts, 16 Dec 2026: T2's reading gave "2026-07" in 5 of 10 runs, the
     // right month, and each was dropped as "value not in the quote").
     const monthWritten = id === "whenHappened" && /^\d{4}-(?:0[1-9]|1[0-2])$/.test(firstClause) ? formatForCourt(`${firstClause}-01`, "month") : firstClause;
-    const words = id === "whenHappened" ? startOfMonthRange(monthWritten) ?? monthWritten : given;
+    // A phone or email the reading labels with whose it is ("James: 905-555-0131" for S1's "(James 905-555-0131, ...", paid run
+    // 51358604576): the label is a word of a name the reading gives, and the value is what follows it; whose it is is then
+    // read where the story writes it (otherPartiesRead.ts), as for any value.
+    const labelled = /(?:Phone|Email)$/.test(id) ? /^(\p{Lu}\p{L}+):\s+(\S.*)$/u.exec(given) : null;
+    const contact = labelled && partyNameWords.has(labelled[1]) ? labelled[2].trim() : given;
+    const words = id === "whenHappened" ? startOfMonthRange(monthWritten) ?? monthWritten : contact;
     const said = typeof quote === "string" ? quote.trim() : "";
     if (!words || said.split(/\s+/).length < 3) { rejected.push({ fact: id, why: "no words" }); continue; }
     // Every check of one quote, as one function: the quote kept is checked by the same checks (shownQuote).

@@ -12,8 +12,8 @@
  *              "from <day>", so a last day moved off a weekend does not change the row);
  *   form:<N>   a box of Form N, filled for the saved case, holds it (form:1A = any copy of Form 1A);
  *   step       the step the case is at.
- * `reading: true`: only the AI reading can give it, so for a story with no saved reading yet (S1 to S4) the row is "for the
- * paid run", never PASS or FAIL. Every other value is one the code reads itself (spec s. 3, order of reading, 1).
+ * `reading: true`: only the AI reading can give it, so checked with no reading (every story is, as well as with its saved
+ * readings) the row is "for the paid run", never PASS or FAIL. Every other value is one the code reads itself (spec s. 3, order of reading, 1).
  * `absent: true`: the place must NOT hold it (no line, no box): a value the story never gives, which a page once invented.
  */
 export type Expect = { what: string; pattern: string; places: string[]; reading?: true; absent?: true };
