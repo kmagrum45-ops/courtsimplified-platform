@@ -1,0 +1,9 @@
+{
+  "id": "S3",
+  "name": "the person being sued",
+  "city": "Hamilton",
+  "start": "served:small-claims-7A:2026-11-02",
+  "story": "My name is TEST Daniel Wong, 9 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0161, email daniel.wong@test-mail.example. I am over 18 and have no lawyer. On November 2, 2026, I was handed a Plaintiff's Claim, claim number SC-26-00412, from the Small Claims Court in Hamilton. The plaintiff is my neighbour, TEST Paula Grant, of 11 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0162. She claims $3,200 because a branch from my maple tree fell on her garage roof on August 14, 2026. That night there was a severe windstorm; Environment Canada issued a wind warning that day. An arborist, TEST Sam Patel of TEST Hamilton Tree Care, inspected the tree on June 2, 2026 and wrote that it was healthy. I don't think I owe her anything. I want the claim dismissed.",
+  "note": "The owner's story from docs/spec/BUILD-SPEC.md, Appendix A (22 Dec 2026). No real reading saved yet: its code-read values and pages are checked now, its AI-read values in the next paid run.",
+  "readings": []
+}

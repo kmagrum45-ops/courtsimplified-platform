@@ -1,0 +1,9 @@
+{
+  "id": "S2",
+  "name": "a business suing",
+  "city": "Toronto",
+  "start": "nothing-filed",
+  "story": "I am TEST Maria Lopez and I run a cleaning business under the name TEST Greenleaf Cleaning; it is not a corporation. My business address is 75 TEST Dundas Street West, Unit 5, Toronto, Ontario M5G 1Z8, phone 416-555-0140, email maria@greenleaf-test.example. I am over 18, no lawyer. I am suing TEST Carter Property Management Inc., 1200 TEST Bay Street, Suite 900, Toronto, Ontario M5R 2A5, phone 416-555-0195, email accounts@carterpm-test.example. I dealt with their property manager, TEST Alex Carter. I cleaned their buildings under a written agreement dated January 5, 2026. Invoice 1041 for $2,400 was due April 30, 2026 and invoice 1052 for $1,850 was due May 31, 2026. Neither was paid. Alex emailed on June 10, 2026 that they would pay 'soon'. I sent a demand letter by email and registered mail on July 2, 2026, delivered July 6, 2026. I want $4,250, interest under the Courts of Justice Act from April 30, 2026, and costs. Nothing filed yet; I want to file in Toronto.",
+  "note": "The owner's story from docs/spec/BUILD-SPEC.md, Appendix A (22 Dec 2026). No real reading saved yet: its code-read values and pages are checked now, its AI-read values in the next paid run.",
+  "readings": []
+}

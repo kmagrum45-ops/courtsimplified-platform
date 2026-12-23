@@ -1,0 +1,9 @@
+{
+  "id": "S1",
+  "name": "two plaintiffs; company and its owner",
+  "city": "Oshawa",
+  "start": "nothing-filed",
+  "story": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example). We are over 18 and have no lawyer. We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191). On March 9, 2026, we signed a contract to install an inground pool for $42,000 and paid a $9,000 deposit by bank draft that day. Work was to start by May 15, 2026. Nobody came. On June 1, 2026, we emailed asking for our deposit back; Gary replied on June 3, 2026 that the deposit was non-refundable. The contract says the deposit is refundable if work does not start by May 15. We sent a demand letter by registered mail on July 6, 2026, delivered July 8, 2026; no reply. We want our $9,000 back, interest under the Courts of Justice Act from May 15, 2026, and costs. Nothing is filed yet. We want to file in Oshawa.",
+  "note": "The owner's story from docs/spec/BUILD-SPEC.md, Appendix A (22 Dec 2026). No real reading saved yet: its code-read values and pages are checked now, its AI-read values in the next paid run.",
+  "readings": []
+}

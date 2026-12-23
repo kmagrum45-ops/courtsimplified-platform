@@ -1,0 +1,756 @@
+{
+  "id": "T4",
+  "name": "Barrie fence, posts too shallow",
+  "city": "ottawa",
+  "start": "nothing-filed",
+  "story": "My name is TEST Marcus Bell. I live at 27 TEST Cedar Lane, Barrie, Ontario L4N 2K9. My phone is 705-555-0134 and my email is marcus.bell@test-mail.example. I am an individual, not a business, I am over 18, and I don't have a lawyer or anyone representing me.\nI am suing TEST Daniel Kovac, who runs a fencing business under the name TEST Kovac Fencing. It is not a corporation; he runs it himself. His business address is 112 TEST Bayfield Street, Barrie, Ontario L4M 3B5. His phone is 705-555-0187 and his email is dan@kovacfencing-test.example. He is over 18.\nOn April 6, 2026, I signed a written quote with Daniel Kovac to build a 120-foot cedar fence around my backyard at 27 TEST Cedar Lane for $8,400 including HST. The quote says the posts would be set in concrete 4 feet deep. I paid him a $4,200 deposit by e-transfer on April 6, 2026. He finished the fence on May 14, 2026, and I paid the other $4,200 by e-transfer on May 15, 2026. I paid $8,400 in total.\nOn August 3, 2026, a 40-foot section of the fence leaned over and fell into my yard. There was no storm that day. When I looked, the posts were only about 18 inches deep, not 4 feet. I texted Daniel the same day with photos. He replied that it was the weather and not his problem. On August 5, 2026, I paid TEST Barrie Junk Removal $250 to haul away the fallen section. On August 10, 2026, Daniel emailed me saying he would not fix or rebuild anything.\nOn August 20, 2026, TEST Laura Chen of TEST Simcoe Fence & Deck Ltd. inspected the fence. Her written report says all the posts are about 18 inches deep instead of the 4 feet in the quote, and the whole fence has to be taken down and rebuilt. She quoted $6,900 including HST to remove and rebuild it.\nOn September 1, 2026, I sent Daniel a demand letter by registered mail asking him to pay me $7,150 by September 18, 2026. Canada Post shows it was delivered on September 4, 2026. He never replied, and I phoned him on September 21, 2026 with no answer.\nMy neighbour, TEST Ravi Mehta of 29 TEST Cedar Lane, Barrie, Ontario L4N 2K9, phone 705-555-0162, watched the fence being built in May and saw how shallow the posts were.\nI want $7,150: $6,900 to rebuild the fence and $250 for the removal. I also want pre-judgment and post-judgment interest under the Courts of Justice Act starting from August 3, 2026, and my court costs. I have not filed anything in court yet. I want to file at the Small Claims Court in Barrie, because the fence is in Barrie and Daniel's business is in Barrie.",
+  "note": "Real readings from the paid live run of 22 Dec 2026 (desktop 51220747902 = r1, phone 51220752083 = r2) on commit 821f422eb. `stated` and `missing` are the model's own output, word for word, before the site's checks (the run's /api/case/understand listener). The run did not save the reading's events and people: `events` and `people` are what page 2 showed after the site's checks, read back from that run's saved page-2 text (a quote the screen did not show is the story sentence holding the date, marked). The reading's kinds were not saved either: `kindShown` is the kind page 2 showed from the reading (\"from your story\"). Its step, court and matters were not saved by that run.",
+  "readings": [
+    {
+      "reading": "r1",
+      "run": "51220747902",
+      "platform": "desktop",
+      "commit": "821f422ebfa75aa3b873d209a55b13ea7f8b10cf",
+      "readSeconds": 27,
+      "given": [
+        {
+          "what": "Which Small Claims court office will you file your claim at?",
+          "value": "Barrie",
+          "where": "choice",
+          "facts": []
+        },
+        {
+          "what": "Was a date agreed for the work to be finished? If so, what was it?",
+          "value": "I do not know yet",
+          "where": "unsure",
+          "facts": []
+        }
+      ],
+      "stated": [
+        {
+          "fact": "yourName",
+          "value": "TEST Marcus Bell",
+          "quote": "My name is TEST Marcus Bell."
+        },
+        {
+          "fact": "yourStreet",
+          "value": "27 TEST Cedar Lane",
+          "quote": "I live at 27 TEST Cedar Lane, Barrie, Ontario L4N 2K9."
+        },
+        {
+          "fact": "yourCity",
+          "value": "Barrie or Ottawa; the story gives both as where you live",
+          "quote": "I live at 27 TEST Cedar Lane, Barrie, Ontario L4N 2K9."
+        },
+        {
+          "fact": "yourProvince",
+          "value": "Ontario",
+          "quote": "I live at 27 TEST Cedar Lane, Barrie, Ontario L4N 2K9."
+        },
+        {
+          "fact": "yourPostalCode",
+          "value": "L4N 2K9",
+          "quote": "I live at 27 TEST Cedar Lane, Barrie, Ontario L4N 2K9."
+        },
+        {
+          "fact": "yourPhone",
+          "value": "705-555-0134",
+          "quote": "My phone is 705-555-0134 and my email is marcus.bell@test-mail.example."
+        },
+        {
+          "fact": "yourEmail",
+          "value": "marcus.bell@test-mail.example",
+          "quote": "My phone is 705-555-0134 and my email is marcus.bell@test-mail.example."
+        },
+        {
+          "fact": "yourKind",
+          "value": "person",
+          "quote": "I am an individual, not a business, I am over 18, and I don't have a lawyer or anyone representing me."
+        },
+        {
+          "fact": "yourOver18",
+          "value": "Yes",
+          "quote": "I am an individual, not a business, I am over 18, and I don't have a lawyer or anyone representing me."
+        },
+        {
+          "fact": "yourRepresentative",
+          "value": "none",
+          "quote": "I am an individual, not a business, I am over 18, and I don't have a lawyer or anyone representing me."
+        },
+        {
+          "fact": "otherParty",
+          "value": "TEST Daniel Kovac",
+          "quote": "I am suing TEST Daniel Kovac, who runs a fencing business under the name TEST Kovac Fencing."
+        },
+        {
+          "fact": "otherPartyKind",
+          "value": "person",
+          "quote": "I am suing TEST Daniel Kovac, who runs a fencing business under the name TEST Kovac Fencing. It is not a corporation; he runs it himself."
+        },
+        {
+          "fact": "otherPartyBusinessName",
+          "value": "TEST Kovac Fencing",
+          "quote": "I am suing TEST Daniel Kovac, who runs a fencing business under the name TEST Kovac Fencing."
+        },
+        {
+          "fact": "otherPartyStreet",
+          "value": "112 TEST Bayfield Street",
+          "quote": "His business address is 112 TEST Bayfield Street, Barrie, Ontario L4M 3B5."
+        },
+        {
+          "fact": "otherPartyCity",
+          "value": "Barrie",
+          "quote": "His business address is 112 TEST Bayfield Street, Barrie, Ontario L4M 3B5."
+        },
+        {
+          "fact": "otherPartyProvince",
+          "value": "Ontario",
+          "quote": "His business address is 112 TEST Bayfield Street, Barrie, Ontario L4M 3B5."
+        },
+        {
+          "fact": "otherPartyPostalCode",
+          "value": "L4M 3B5",
+          "quote": "His business address is 112 TEST Bayfield Street, Barrie, Ontario L4M 3B5."
+        },
+        {
+          "fact": "otherPartyPhone",
+          "value": "705-555-0187",
+          "quote": "His phone is 705-555-0187 and his email is dan@kovacfencing-test.example."
+        },
+        {
+          "fact": "otherPartyEmail",
+          "value": "dan@kovacfencing-test.example",
+          "quote": "His phone is 705-555-0187 and his email is dan@kovacfencing-test.example."
+        },
+        {
+          "fact": "otherPartyOver18",
+          "value": "Yes",
+          "quote": "He is over 18."
+        },
+        {
+          "fact": "partyIsMinor",
+          "value": "No",
+          "quote": "I am an individual, not a business, I am over 18, and I don't have a lawyer or anyone representing me."
+        },
+        {
+          "fact": "amount",
+          "value": "7150",
+          "quote": "I want $7,150: $6,900 to rebuild the fence and $250 for the removal."
+        },
+        {
+          "fact": "whenHappened",
+          "value": "2026-05-14",
+          "quote": "He finished the fence on May 14, 2026, and I paid the other $4,200 by e-transfer on May 15, 2026."
+        },
+        {
+          "fact": "wants",
+          "value": "$7,150 for rebuilding the fence and removing the fallen section, plus pre-judgment and post-judgment interest and court costs.",
+          "quote": "I want $7,150: $6,900 to rebuild the fence and $250 for the removal. I also want pre-judgment and post-judgment interest under the Courts of Justice Act starting from August 3, 2026, and my court costs."
+        },
+        {
+          "fact": "agreementTerms",
+          "value": "Written quote signed April 6, 2026 for a 120-foot cedar backyard fence for $8,400 including HST, with posts set in concrete 4 feet deep.",
+          "quote": "On April 6, 2026, I signed a written quote with Daniel Kovac to build a 120-foot cedar fence around my backyard at 27 TEST Cedar Lane for $8,400 including HST. The quote says the posts would be set in concrete 4 feet deep."
+        },
+        {
+          "fact": "evidence",
+          "value": "Signed written fence quote specifying price and post depth.",
+          "quote": "On April 6, 2026, I signed a written quote with Daniel Kovac to build a 120-foot cedar fence around my backyard at 27 TEST Cedar Lane for $8,400 including HST. The quote says the posts would be set in concrete 4 feet deep."
+        },
+        {
+          "fact": "evidence",
+          "value": "E-transfer record for the $4,200 deposit paid April 6, 2026.",
+          "quote": "I paid him a $4,200 deposit by e-transfer on April 6, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "E-transfer record for the $4,200 balance paid May 15, 2026.",
+          "quote": "He finished the fence on May 14, 2026, and I paid the other $4,200 by e-transfer on May 15, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "August 3 text reporting the problem.",
+          "quote": "I texted Daniel the same day with photos."
+        },
+        {
+          "fact": "evidence",
+          "value": "Photos sent with the August 3 text.",
+          "quote": "I texted Daniel the same day with photos."
+        },
+        {
+          "fact": "evidence",
+          "value": "Contractor's reply blaming the weather and denying responsibility.",
+          "quote": "He replied that it was the weather and not his problem."
+        },
+        {
+          "fact": "evidence",
+          "value": "Receipt for $250 removal of the fallen section on August 5, 2026.",
+          "quote": "On August 5, 2026, I paid TEST Barrie Junk Removal $250 to haul away the fallen section."
+        },
+        {
+          "fact": "evidence",
+          "value": "August 10 email refusing to fix or rebuild the fence.",
+          "quote": "On August 10, 2026, Daniel emailed me saying he would not fix or rebuild anything."
+        },
+        {
+          "fact": "evidence",
+          "value": "Written inspection report finding shallow posts and recommending replacement of the whole fence.",
+          "quote": "On August 20, 2026, TEST Laura Chen of TEST Simcoe Fence & Deck Ltd. inspected the fence. Her written report says all the posts are about 18 inches deep instead of the 4 feet in the quote, and the whole fence has to be taken down and rebuilt."
+        },
+        {
+          "fact": "evidence",
+          "value": "Quote of $6,900 including HST to remove and rebuild the fence.",
+          "quote": "She quoted $6,900 including HST to remove and rebuild it."
+        },
+        {
+          "fact": "evidence",
+          "value": "September 1 registered demand letter requesting $7,150 by September 18, 2026.",
+          "quote": "On September 1, 2026, I sent Daniel a demand letter by registered mail asking him to pay me $7,150 by September 18, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "Canada Post delivery confirmation dated September 4, 2026.",
+          "quote": "Canada Post shows it was delivered on September 4, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "Neighbour TEST Ravi Mehta witnessed construction and the shallow posts.",
+          "quote": "My neighbour, TEST Ravi Mehta of 29 TEST Cedar Lane, Barrie, Ontario L4N 2K9, phone 705-555-0162, watched the fence being built in May and saw how shallow the posts were."
+        },
+        {
+          "fact": "paymentHistory",
+          "value": "Paid a $4,200 deposit on April 6, 2026 and the $4,200 balance on May 15, 2026 by e-transfer, totalling $8,400.",
+          "quote": "I paid him a $4,200 deposit by e-transfer on April 6, 2026. He finished the fence on May 14, 2026, and I paid the other $4,200 by e-transfer on May 15, 2026. I paid $8,400 in total."
+        },
+        {
+          "fact": "contractPrice",
+          "value": "8400",
+          "quote": "On April 6, 2026, I signed a written quote with Daniel Kovac to build a 120-foot cedar fence around my backyard at 27 TEST Cedar Lane for $8,400 including HST."
+        },
+        {
+          "fact": "amountPaid",
+          "value": "8400",
+          "quote": "I paid $8,400 in total."
+        },
+        {
+          "fact": "settlementEfforts",
+          "value": "Texted the contractor with photos on August 3; the contractor denied responsibility and refused repairs by email on August 10. Sent a registered demand letter on September 1 requesting $7,150 by September 18, delivered September 4. No reply; a September 21 phone call went unanswered.",
+          "quote": "On August 3, 2026, a 40-foot section of the fence leaned over and fell into my yard."
+        },
+        {
+          "fact": "interestFrom",
+          "value": "2026-08-03",
+          "quote": "I also want pre-judgment and post-judgment interest under the Courts of Justice Act starting from August 3, 2026, and my court costs."
+        },
+        {
+          "fact": "interestUnder",
+          "value": "Courts of Justice Act",
+          "quote": "I also want pre-judgment and post-judgment interest under the Courts of Justice Act starting from August 3, 2026, and my court costs."
+        },
+        {
+          "fact": "noticeToContractor",
+          "value": "Yes",
+          "quote": "I texted Daniel the same day with photos."
+        },
+        {
+          "fact": "whereHappened",
+          "value": "Barrie",
+          "quote": "I want to file at the Small Claims Court in Barrie, because the fence is in Barrie and Daniel's business is in Barrie."
+        }
+      ],
+      "missing": [
+        "yourCity",
+        "otherPartyRepresentative"
+      ],
+      "events": [
+        {
+          "date": "2026-04-06",
+          "label": "Written quote signed",
+          "quote": "On April 6, 2026, I signed a written quote with Daniel Kovac to build a 120-foot cedar fence around my backyard at 27 TEST Cedar Lane for $8,400 including HST.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-04-06",
+          "label": "$4,200 deposit paid",
+          "quote": "I paid him a $4,200 deposit by e-transfer on April 6, 2026.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-05-14",
+          "label": "Fence finished",
+          "quote": "He finished the fence on May 14, 2026, and I paid the other $4,200 by e-transfer on May 15, 2026.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-05-15",
+          "label": "Other $4,200 paid",
+          "quote": "He finished the fence on May 14, 2026, and I paid the other $4,200 by e-transfer on May 15, 2026.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-08-03",
+          "label": "40-foot section leaned over and fell",
+          "quote": "On August 3, 2026, a 40-foot section of the fence leaned over and fell into my yard.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-08-03",
+          "label": "Posts only about 18 inches deep",
+          "quote": "There was no storm that day. When I looked, the posts were only about 18 inches deep, not 4 feet.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-08-03",
+          "label": "Texted photos",
+          "quote": "On August 3, 2026, a 40-foot section of the fence leaned over and fell into my yard.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-08-05",
+          "label": "Paid $250 to haul away section",
+          "quote": "On August 5, 2026, I paid TEST Barrie Junk Removal $250 to haul away the fallen section.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-08-10",
+          "label": "Email refusing to fix or rebuild",
+          "quote": "On August 10, 2026, Daniel emailed me saying he would not fix or rebuild anything.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-08-20",
+          "label": "Fence inspected",
+          "quote": "On August 20, 2026, TEST Laura Chen of TEST Simcoe Fence & Deck Ltd. inspected the fence.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-09-01",
+          "label": "Demand letter sent by registered mail",
+          "quote": "On September 1, 2026, I sent Daniel a demand letter by registered mail asking him to pay me $7,150 by September 18, 2026.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-09-04",
+          "label": "Demand letter delivered",
+          "quote": "Canada Post shows it was delivered on September 4, 2026.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-09-18",
+          "label": "Requested deadline to pay $7,150",
+          "quote": "On September 1, 2026, I sent Daniel a demand letter by registered mail asking him to pay me $7,150 by September 18, 2026.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-09-21",
+          "label": "Phoned with no answer",
+          "quote": "He never replied, and I phoned him on September 21, 2026 with no answer.",
+          "quoteFrom": "screen"
+        }
+      ],
+      "people": [
+        {
+          "role": "involved",
+          "name": "TEST Barrie Junk Removal",
+          "line": "TEST Barrie Junk Removal",
+          "quote": "On August 5, 2026, I paid TEST Barrie Junk Removal $250 to haul away the fallen section.",
+          "did": "Hauled away the fallen fence section for $250."
+        },
+        {
+          "role": "expert",
+          "name": "TEST Laura Chen",
+          "line": "TEST Laura Chen, TEST Simcoe Fence & Deck Ltd.",
+          "quote": "On August 20, 2026, TEST Laura Chen of TEST Simcoe Fence & Deck Ltd. inspected the fence. Her written report says all the posts are about 18 inches deep instead of the 4 feet in the quote, and the whole fence has to be taken down and rebuilt. She quoted $6,900 including HST to remove and rebuild it.",
+          "did": "Inspected the fence, reported shallow posts throughout, and quoted $6,900 to remove and rebuild it.",
+          "organisation": "TEST Simcoe Fence & Deck Ltd."
+        },
+        {
+          "role": "witness",
+          "name": "TEST Ravi Mehta",
+          "line": "TEST Ravi Mehta, 29 TEST Cedar Lane, Barrie ON, L4N 2K9, 705-555-0162",
+          "quote": "My neighbour, TEST Ravi Mehta of 29 TEST Cedar Lane, Barrie, Ontario L4N 2K9, phone 705-555-0162, watched the fence being built in May and saw how shallow the posts were.",
+          "did": "Watched construction in May and saw how shallow the posts were.",
+          "phone": "705-555-0162",
+          "postalCode": "L4N 2K9",
+          "street": "29 TEST Cedar Lane",
+          "city": "Barrie",
+          "province": "ON"
+        }
+      ],
+      "kindShown": "A contractor's work"
+    },
+    {
+      "reading": "r2",
+      "run": "51220752083",
+      "platform": "phone",
+      "commit": "821f422ebfa75aa3b873d209a55b13ea7f8b10cf",
+      "readSeconds": 28,
+      "given": [
+        {
+          "what": "Which Small Claims court office will you file your claim at?",
+          "value": "Barrie",
+          "where": "choice",
+          "facts": []
+        },
+        {
+          "what": "Was a date agreed for the work to be finished? If so, what was it?",
+          "value": "I do not know yet",
+          "where": "unsure",
+          "facts": []
+        }
+      ],
+      "stated": [
+        {
+          "fact": "yourName",
+          "value": "TEST Marcus Bell",
+          "quote": "My name is TEST Marcus Bell."
+        },
+        {
+          "fact": "yourStreet",
+          "value": "27 TEST Cedar Lane",
+          "quote": "I live at 27 TEST Cedar Lane, Barrie, Ontario L4N 2K9."
+        },
+        {
+          "fact": "yourCity",
+          "value": "Barrie; Ottawa (conflicting statements)",
+          "quote": "I live at 27 TEST Cedar Lane, Barrie, Ontario L4N 2K9."
+        },
+        {
+          "fact": "yourProvince",
+          "value": "Ontario",
+          "quote": "I live at 27 TEST Cedar Lane, Barrie, Ontario L4N 2K9."
+        },
+        {
+          "fact": "yourPostalCode",
+          "value": "L4N 2K9",
+          "quote": "I live at 27 TEST Cedar Lane, Barrie, Ontario L4N 2K9."
+        },
+        {
+          "fact": "yourPhone",
+          "value": "705-555-0134",
+          "quote": "My phone is 705-555-0134 and my email is marcus.bell@test-mail.example."
+        },
+        {
+          "fact": "yourEmail",
+          "value": "marcus.bell@test-mail.example",
+          "quote": "My phone is 705-555-0134 and my email is marcus.bell@test-mail.example."
+        },
+        {
+          "fact": "yourKind",
+          "value": "person",
+          "quote": "I am an individual, not a business, I am over 18, and I don't have a lawyer or anyone representing me."
+        },
+        {
+          "fact": "yourOver18",
+          "value": "Yes",
+          "quote": "I am an individual, not a business, I am over 18, and I don't have a lawyer or anyone representing me."
+        },
+        {
+          "fact": "yourRepresentative",
+          "value": "none",
+          "quote": "I am an individual, not a business, I am over 18, and I don't have a lawyer or anyone representing me."
+        },
+        {
+          "fact": "otherParty",
+          "value": "TEST Daniel Kovac",
+          "quote": "I am suing TEST Daniel Kovac, who runs a fencing business under the name TEST Kovac Fencing."
+        },
+        {
+          "fact": "otherPartyKind",
+          "value": "person",
+          "quote": "I am suing TEST Daniel Kovac, who runs a fencing business under the name TEST Kovac Fencing. It is not a corporation; he runs it himself."
+        },
+        {
+          "fact": "otherPartyBusinessName",
+          "value": "TEST Kovac Fencing",
+          "quote": "I am suing TEST Daniel Kovac, who runs a fencing business under the name TEST Kovac Fencing."
+        },
+        {
+          "fact": "otherPartyStreet",
+          "value": "112 TEST Bayfield Street",
+          "quote": "His business address is 112 TEST Bayfield Street, Barrie, Ontario L4M 3B5."
+        },
+        {
+          "fact": "otherPartyCity",
+          "value": "Barrie",
+          "quote": "His business address is 112 TEST Bayfield Street, Barrie, Ontario L4M 3B5."
+        },
+        {
+          "fact": "otherPartyProvince",
+          "value": "Ontario",
+          "quote": "His business address is 112 TEST Bayfield Street, Barrie, Ontario L4M 3B5."
+        },
+        {
+          "fact": "otherPartyPostalCode",
+          "value": "L4M 3B5",
+          "quote": "His business address is 112 TEST Bayfield Street, Barrie, Ontario L4M 3B5."
+        },
+        {
+          "fact": "otherPartyPhone",
+          "value": "705-555-0187",
+          "quote": "His phone is 705-555-0187 and his email is dan@kovacfencing-test.example."
+        },
+        {
+          "fact": "otherPartyEmail",
+          "value": "dan@kovacfencing-test.example",
+          "quote": "His phone is 705-555-0187 and his email is dan@kovacfencing-test.example."
+        },
+        {
+          "fact": "otherPartyOver18",
+          "value": "Yes",
+          "quote": "He is over 18."
+        },
+        {
+          "fact": "partyIsMinor",
+          "value": "No",
+          "quote": "I am an individual, not a business, I am over 18, and I don't have a lawyer or anyone representing me."
+        },
+        {
+          "fact": "amount",
+          "value": "7150",
+          "quote": "I want $7,150: $6,900 to rebuild the fence and $250 for the removal."
+        },
+        {
+          "fact": "whenHappened",
+          "value": "2026-05-14",
+          "quote": "He finished the fence on May 14, 2026, and I paid the other $4,200 by e-transfer on May 15, 2026."
+        },
+        {
+          "fact": "wants",
+          "value": "$7,150 for rebuilding the fence and removing the fallen section, plus pre-judgment and post-judgment interest and court costs.",
+          "quote": "I want $7,150: $6,900 to rebuild the fence and $250 for the removal. I also want pre-judgment and post-judgment interest under the Courts of Justice Act starting from August 3, 2026, and my court costs."
+        },
+        {
+          "fact": "agreementTerms",
+          "value": "A written quote signed April 6, 2026 for a 120-foot cedar backyard fence at 27 TEST Cedar Lane, costing $8,400 including HST, with posts set in concrete 4 feet deep.",
+          "quote": "On April 6, 2026, I signed a written quote with Daniel Kovac to build a 120-foot cedar fence around my backyard at 27 TEST Cedar Lane for $8,400 including HST. The quote says the posts would be set in concrete 4 feet deep."
+        },
+        {
+          "fact": "evidence",
+          "value": "Signed written fence quote specifying price and post depth.",
+          "quote": "On April 6, 2026, I signed a written quote with Daniel Kovac to build a 120-foot cedar fence around my backyard at 27 TEST Cedar Lane for $8,400 including HST. The quote says the posts would be set in concrete 4 feet deep."
+        },
+        {
+          "fact": "evidence",
+          "value": "E-transfer record for the $4,200 deposit paid April 6, 2026.",
+          "quote": "I paid him a $4,200 deposit by e-transfer on April 6, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "E-transfer record for the $4,200 balance paid May 15, 2026.",
+          "quote": "He finished the fence on May 14, 2026, and I paid the other $4,200 by e-transfer on May 15, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "Text message reporting the problem on August 3, 2026.",
+          "quote": "I texted Daniel the same day with photos."
+        },
+        {
+          "fact": "evidence",
+          "value": "Photos sent with the text message.",
+          "quote": "I texted Daniel the same day with photos."
+        },
+        {
+          "fact": "evidence",
+          "value": "Reply blaming the weather and denying responsibility.",
+          "quote": "He replied that it was the weather and not his problem."
+        },
+        {
+          "fact": "evidence",
+          "value": "Receipt for the $250 removal of the fallen fence section.",
+          "quote": "On August 5, 2026, I paid TEST Barrie Junk Removal $250 to haul away the fallen section."
+        },
+        {
+          "fact": "evidence",
+          "value": "August 10, 2026 email refusing to fix or rebuild the fence.",
+          "quote": "On August 10, 2026, Daniel emailed me saying he would not fix or rebuild anything."
+        },
+        {
+          "fact": "evidence",
+          "value": "Written inspection report finding shallow posts and recommending rebuilding the whole fence.",
+          "quote": "On August 20, 2026, TEST Laura Chen of TEST Simcoe Fence & Deck Ltd. inspected the fence. Her written report says all the posts are about 18 inches deep instead of the 4 feet in the quote, and the whole fence has to be taken down and rebuilt."
+        },
+        {
+          "fact": "evidence",
+          "value": "Quote of $6,900 including HST to remove and rebuild the fence.",
+          "quote": "She quoted $6,900 including HST to remove and rebuild it."
+        },
+        {
+          "fact": "evidence",
+          "value": "September 1, 2026 demand letter requesting $7,150 by September 18, 2026.",
+          "quote": "On September 1, 2026, I sent Daniel a demand letter by registered mail asking him to pay me $7,150 by September 18, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "Canada Post delivery confirmation dated September 4, 2026.",
+          "quote": "Canada Post shows it was delivered on September 4, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "Neighbour TEST Ravi Mehta witnessed construction and the shallow posts.",
+          "quote": "My neighbour, TEST Ravi Mehta of 29 TEST Cedar Lane, Barrie, Ontario L4N 2K9, phone 705-555-0162, watched the fence being built in May and saw how shallow the posts were."
+        },
+        {
+          "fact": "paymentHistory",
+          "value": "Paid a $4,200 deposit by e-transfer on April 6, 2026 and the $4,200 balance by e-transfer on May 15, 2026; total paid $8,400.",
+          "quote": "I paid him a $4,200 deposit by e-transfer on April 6, 2026. He finished the fence on May 14, 2026, and I paid the other $4,200 by e-transfer on May 15, 2026. I paid $8,400 in total."
+        },
+        {
+          "fact": "contractPrice",
+          "value": "8400",
+          "quote": "On April 6, 2026, I signed a written quote with Daniel Kovac to build a 120-foot cedar fence around my backyard at 27 TEST Cedar Lane for $8,400 including HST."
+        },
+        {
+          "fact": "amountPaid",
+          "value": "8400",
+          "quote": "I paid $8,400 in total."
+        },
+        {
+          "fact": "settlementEfforts",
+          "value": "Texted photos of the problem on August 3, 2026; the contractor denied responsibility and later refused repairs by email. Sent a registered demand letter on September 1 requesting $7,150 by September 18, delivered September 4. No reply, and a September 21 phone call went unanswered.",
+          "quote": "I texted Daniel the same day with photos."
+        },
+        {
+          "fact": "interestFrom",
+          "value": "2026-08-03",
+          "quote": "I also want pre-judgment and post-judgment interest under the Courts of Justice Act starting from August 3, 2026, and my court costs."
+        },
+        {
+          "fact": "interestUnder",
+          "value": "Courts of Justice Act",
+          "quote": "I also want pre-judgment and post-judgment interest under the Courts of Justice Act starting from August 3, 2026, and my court costs."
+        },
+        {
+          "fact": "noticeToContractor",
+          "value": "Yes",
+          "quote": "I texted Daniel the same day with photos."
+        },
+        {
+          "fact": "whereHappened",
+          "value": "Barrie",
+          "quote": "I want to file at the Small Claims Court in Barrie, because the fence is in Barrie and Daniel's business is in Barrie."
+        }
+      ],
+      "missing": [
+        "yourCity",
+        "otherPartyRepresentative"
+      ],
+      "events": [
+        {
+          "date": "2026-04-06",
+          "label": "Written quote signed",
+          "quote": "On April 6, 2026, I signed a written quote with Daniel Kovac to build a 120-foot cedar fence around my backyard at 27 TEST Cedar Lane for $8,400 including HST.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-04-06",
+          "label": "$4,200 deposit paid",
+          "quote": "I paid him a $4,200 deposit by e-transfer on April 6, 2026.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-05-14",
+          "label": "Fence finished",
+          "quote": "He finished the fence on May 14, 2026, and I paid the other $4,200 by e-transfer on May 15, 2026.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-05-15",
+          "label": "Other $4,200 paid",
+          "quote": "He finished the fence on May 14, 2026, and I paid the other $4,200 by e-transfer on May 15, 2026.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-08-03",
+          "label": "40-foot section leaned over and fell",
+          "quote": "On August 3, 2026, a 40-foot section of the fence leaned over and fell into my yard.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-08-03",
+          "label": "Posts only about 18 inches deep",
+          "quote": "There was no storm that day. When I looked, the posts were only about 18 inches deep, not 4 feet.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-08-03",
+          "label": "Texted with photos",
+          "quote": "On August 3, 2026, a 40-foot section of the fence leaned over and fell into my yard.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-08-05",
+          "label": "Paid $250 to haul away section",
+          "quote": "On August 5, 2026, I paid TEST Barrie Junk Removal $250 to haul away the fallen section.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-08-10",
+          "label": "Email refusing to fix or rebuild",
+          "quote": "On August 10, 2026, Daniel emailed me saying he would not fix or rebuild anything.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-08-20",
+          "label": "Fence inspected",
+          "quote": "On August 20, 2026, TEST Laura Chen of TEST Simcoe Fence & Deck Ltd. inspected the fence.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-09-01",
+          "label": "Demand letter sent by registered mail",
+          "quote": "On September 1, 2026, I sent Daniel a demand letter by registered mail asking him to pay me $7,150 by September 18, 2026.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-09-04",
+          "label": "Demand letter delivered",
+          "quote": "Canada Post shows it was delivered on September 4, 2026.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-09-18",
+          "label": "Deadline to pay $7,150 passed",
+          "quote": "He never replied, and I phoned him on September 21, 2026 with no answer.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-09-21",
+          "label": "Phoned with no answer",
+          "quote": "He never replied, and I phoned him on September 21, 2026 with no answer.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        }
+      ],
+      "people": [
+        {
+          "role": "involved",
+          "name": "TEST Barrie Junk Removal",
+          "line": "TEST Barrie Junk Removal",
+          "quote": "On August 5, 2026, I paid TEST Barrie Junk Removal $250 to haul away the fallen section.",
+          "did": "Hauled away the fallen fence section for $250."
+        },
+        {
+          "role": "expert",
+          "name": "TEST Laura Chen",
+          "line": "TEST Laura Chen, TEST Simcoe Fence & Deck Ltd.",
+          "quote": "On August 20, 2026, TEST Laura Chen of TEST Simcoe Fence & Deck Ltd. inspected the fence. Her written report says all the posts are about 18 inches deep instead of the 4 feet in the quote, and the whole fence has to be taken down and rebuilt. She quoted $6,900 including HST to remove and rebuild it.",
+          "did": "Inspected the fence, provided a written report and quoted $6,900 to remove and rebuild it.",
+          "organisation": "TEST Simcoe Fence & Deck Ltd."
+        },
+        {
+          "role": "witness",
+          "name": "TEST Ravi Mehta",
+          "line": "TEST Ravi Mehta, 29 TEST Cedar Lane, Barrie ON, L4N 2K9, 705-555-0162",
+          "quote": "My neighbour, TEST Ravi Mehta of 29 TEST Cedar Lane, Barrie, Ontario L4N 2K9, phone 705-555-0162, watched the fence being built in May and saw how shallow the posts were.",
+          "did": "Watched the fence being built in May and saw how shallow the posts were.",
+          "phone": "705-555-0162",
+          "postalCode": "L4N 2K9",
+          "street": "29 TEST Cedar Lane",
+          "city": "Barrie",
+          "province": "ON"
+        }
+      ],
+      "kindShown": "A contractor's work"
+    }
+  ]
+}

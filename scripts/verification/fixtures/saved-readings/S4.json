@@ -1,0 +1,9 @@
+{
+  "id": "S4",
+  "name": "a company kept a deposit",
+  "city": "London",
+  "start": "nothing-filed",
+  "story": "My name is TEST Aisha Khan, 300 TEST Richmond Street, Apartment 12, London, Ontario N6A 3K4, phone 519-555-0145, email aisha.khan@test-mail.example. I am over 18 and have no lawyer. I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore. On February 10, 2026, I booked the hall for my wedding on September 12, 2026 and paid a $5,000 deposit by credit card. On August 1, 2026, Rachel emailed that the hall had double-booked and cancelled my date. She refused to return the deposit. I had to book another hall for $1,200 more. I sent a demand letter by registered mail on August 20, 2026, delivered August 24, 2026; no reply. I want $6,200 ($5,000 deposit and $1,200 extra), interest under the Courts of Justice Act from August 1, 2026, and costs. Nothing filed; I want to file in London.",
+  "note": "The owner's story from docs/spec/BUILD-SPEC.md, Appendix A (22 Dec 2026). No real reading saved yet: its code-read values and pages are checked now, its AI-read values in the next paid run.",
+  "readings": []
+}

@@ -44,7 +44,8 @@ import { CASE_DETAILS_ANCHOR, CASE_DETAILS_LINK, GO_TO_NEXT_STEP } from "../../.
 import { formatForPerson } from "../../../src/lib/case-system/dates";
 import { twoReadingsOf } from "../../../src/lib/case-system/caseFile/readingStated";
 import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
-import { otherPartyContactLines, ownPartyLines, type HeldExtraLine } from "../../../src/lib/case-system/caseFile/storyLines";
+import { type HeldExtraLine } from "../../../src/lib/case-system/caseFile/storyLines";
+import { pageTwoParties } from "../../../src/lib/case-system/flow/pageTwoParties";
 import { dateSlotOf } from "../../../src/lib/case-system/caseFile/dateSlots";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
 import { reviewGroupOf, reviewLines, type ReviewLine } from "../../../src/lib/case-system/flow/reviewLines";
@@ -64,8 +65,6 @@ const fromStartAnswers = (slot: { source?: { kind: string; question?: string } }
 const objectOf = (value: unknown): Record<string, string> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, string>) : {});
 
 const newId = () => `p-${Math.random().toString(36).slice(2, 10)}`;
-const isNameOffer = (offer: PartyOffer) => offer.detail === "fullName" || offer.detail === "companyName" || offer.detail === "firstName";
-const ADDRESS_ORDER: readonly string[] = ["street", "city", "province", "postalCode"];
 /** A person's line: their name, organisation and title, address, phone and email, as held or read. */
 const personWords = (details: Partial<Record<string, string>>) => [details.fullName, details.organisation, details.title, addressLine({ details }), details.phone, details.email].map((part) => (part ?? "").trim()).filter(Boolean).join(", ");
 
@@ -169,18 +168,8 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
   // Page 1 no longer offers them one line at a time (PartiesStep confirmOnPageTwo).
   const toConfirm = usePartiesToConfirm(record);
   const { save: saveParties, error: partiesError } = usePartiesSave();
-  const otherNow = record ? otherPartyOf(record) : null;
-  const otherOffers = toConfirm.offers.filter((offer) => offer.party === "other:1");
-  const otherNameOffer = otherNow && !otherNow.held && !otherNow.settled ? otherOffers.find(isNameOffer) : undefined;
-  const otherAddress = otherOffers.filter((offer) => ADDRESS_ORDER.includes(offer.detail)).sort((a, b) => ADDRESS_ORDER.indexOf(a.detail) - ADDRESS_ORDER.indexOf(b.detail));
-  // Another other party the story names ("Your story also names"), by name: shown with Remove, added by the same Yes.
-  const moreOthers = toConfirm.offers.filter((offer) => offer.party !== "you" && offer.party !== "other:1" && isNameOffer(offer));
-  const conflictFacts = new Set(toConfirm.conflicts.map((conflict) => `you:${conflict.detail}`));
-  // The person's own lines from the record the offers are read against (it holds the start's city before any party is saved).
-  const ownLines = record ? ownPartyLines({ ...record, parties: { ...record.parties, list: toConfirm.record.list } }, { nameAlways: true, waiting: toConfirm.offers }).filter((line) => !conflictFacts.has(line.fact)) : [];
-  const contactLines = record ? otherPartyContactLines(record, toConfirm.offers) : [];
-  // Exactly what the page shows is what Yes accepts: never a detail no line shows (a representative, a second name).
-  const shownOffers = [...ownLines, ...contactLines].flatMap((line) => (line.waits ? [line.waits] : [])).concat(otherNameOffer ? [otherNameOffer] : [], otherAddress, moreOthers);
+  // What the parties' lines show and Yes accepts: one shared function (flow/pageTwoParties.ts), read by the free check too.
+  const { ownLines, contactLines, otherNameOffer, otherAddress, moreOthers, shownOffers } = record ? pageTwoParties(record, toConfirm) : { ownLines: [], contactLines: [], otherNameOffer: undefined, otherAddress: [], moreOthers: [], shownOffers: [] };
   const partiesWait = shownOffers.length > 0 || toConfirm.people.length > 0;
   const lines = reviewLines(record).filter((line) => !(line.kind === "extra" && line.fact === "claimAgainst"));
   // The claim against the person is listed below its own way (claimsOf); held from the story, it waits for the same "Yes".

@@ -1,0 +1,474 @@
+{
+  "id": "T3",
+  "name": "Ottawa basement, contractor walked off",
+  "city": "Ottawa",
+  "start": "nothing-filed",
+  "story": "In March 2026 I hired a company called Brightline Renovations to finish my basement in Ottawa. We signed a contract on March 3 for $32,000 including HST. I paid a $10,000 deposit that day and $12,000 more on April 14 when they said the drywall was done. They were supposed to be finished by May 29. Around May 19 they stopped showing up. I texted the owner many times and he kept saying next week. On June 12 his crew came and took all their tools and the leftover flooring and left. The shower was never installed, there's no flooring or paint, the electrical isn't connected to the panel and was never inspected, and the drywall seams are cracking. On June 18 he emailed that they won't come back unless I pay the last $10,000, but the contract says that is only due when the job is finished. I sent a demand letter by registered mail on July 2 and it was delivered on July 6, but he never answered. Another contractor, Ridgeback Contracting, inspected on July 22 and estimated $19,700 to finish and fix everything. My neighbour saw the crew loading the tools on June 12. I want back what it costs me beyond the $10,000 I didn't pay, which is $9,700, plus interest and my court costs.",
+  "note": "Real readings from the paid live run of 22 Dec 2026 (desktop 51220747902 = r1, phone 51220752083 = r2) on commit 821f422eb. `stated` and `missing` are the model's own output, word for word, before the site's checks (the run's /api/case/understand listener). The run did not save the reading's events and people: `events` and `people` are what page 2 showed after the site's checks, read back from that run's saved page-2 text (a quote the screen did not show is the story sentence holding the date, marked). The reading's kinds were not saved either: `kindShown` is the kind page 2 showed from the reading (\"from your story\"). Its step, court and matters were not saved by that run.",
+  "readings": [
+    {
+      "reading": "r1",
+      "run": "51220747902",
+      "platform": "desktop",
+      "commit": "821f422ebfa75aa3b873d209a55b13ea7f8b10cf",
+      "readSeconds": 25,
+      "given": [
+        {
+          "what": "Which Small Claims court office will you file your claim at?",
+          "value": "Ottawa",
+          "where": "choice",
+          "facts": []
+        },
+        {
+          "what": "Was a date agreed for the work to be finished? If so, what was it?",
+          "value": "I do not know yet",
+          "where": "unsure",
+          "facts": []
+        }
+      ],
+      "stated": [
+        {
+          "fact": "otherPartyKind",
+          "value": "company",
+          "quote": "In March 2026 I hired a company called Brightline Renovations to finish my basement in Ottawa."
+        },
+        {
+          "fact": "otherParty",
+          "value": "Brightline Renovations",
+          "quote": "In March 2026 I hired a company called Brightline Renovations to finish my basement in Ottawa."
+        },
+        {
+          "fact": "yourCity",
+          "value": "Ottawa",
+          "quote": "I live in Ottawa, Ontario."
+        },
+        {
+          "fact": "yourProvince",
+          "value": "Ontario",
+          "quote": "I live in Ottawa, Ontario."
+        },
+        {
+          "fact": "amount",
+          "value": "9700",
+          "quote": "I want back what it costs me beyond the $10,000 I didn't pay, which is $9,700, plus interest and my court costs."
+        },
+        {
+          "fact": "whenHappened",
+          "value": "2026-05-29",
+          "quote": "They were supposed to be finished by May 29."
+        },
+        {
+          "fact": "wants",
+          "value": "$9,700 for the cost to finish and fix the work beyond the unpaid $10,000 balance, plus interest and court costs.",
+          "quote": "Another contractor, Ridgeback Contracting, inspected on July 22 and estimated $19,700 to finish and fix everything. My neighbour saw the crew loading the tools on June 12. I want back what it costs me beyond the $10,000 I didn't pay, which is $9,700, plus interest and my court costs."
+        },
+        {
+          "fact": "agreementTerms",
+          "value": "Finish the basement for $32,000 including HST, by May 29, 2026; the final $10,000 is payable only when the job is finished.",
+          "quote": "In March 2026 I hired a company called Brightline Renovations to finish my basement in Ottawa."
+        },
+        {
+          "fact": "evidence",
+          "value": "Signed March 3 contract for $32,000 including HST.",
+          "quote": "We signed a contract on March 3 for $32,000 including HST."
+        },
+        {
+          "fact": "evidence",
+          "value": "Owner's text messages repeatedly saying next week.",
+          "quote": "I texted the owner many times and he kept saying next week."
+        },
+        {
+          "fact": "evidence",
+          "value": "June 18 email refusing to return unless the final $10,000 is paid.",
+          "quote": "On June 18 he emailed that they won't come back unless I pay the last $10,000, but the contract says that is only due when the job is finished."
+        },
+        {
+          "fact": "evidence",
+          "value": "Demand letter sent by registered mail July 2 and delivered July 6.",
+          "quote": "I sent a demand letter by registered mail on July 2 and it was delivered on July 6, but he never answered."
+        },
+        {
+          "fact": "evidence",
+          "value": "Ridgeback Contracting's July 22 inspection and $19,700 estimate to finish and fix the work.",
+          "quote": "Another contractor, Ridgeback Contracting, inspected on July 22 and estimated $19,700 to finish and fix everything."
+        },
+        {
+          "fact": "evidence",
+          "value": "Neighbour who saw the crew loading tools on June 12.",
+          "quote": "My neighbour saw the crew loading the tools on June 12."
+        },
+        {
+          "fact": "paymentHistory",
+          "value": "Paid $10,000 on March 3, 2026 and $12,000 on April 14, 2026; the final $10,000 remains unpaid.",
+          "quote": "We signed a contract on March 3 for $32,000 including HST."
+        },
+        {
+          "fact": "contractPrice",
+          "value": "32000",
+          "quote": "We signed a contract on March 3 for $32,000 including HST."
+        },
+        {
+          "fact": "amountPaid",
+          "value": "22000",
+          "quote": "I paid a $10,000 deposit that day and $12,000 more on April 14 when they said the drywall was done."
+        },
+        {
+          "fact": "settlementEfforts",
+          "value": "Texted the owner many times and sent a demand letter by registered mail on July 2, delivered July 6, with no answer.",
+          "quote": "I texted the owner many times and he kept saying next week."
+        },
+        {
+          "fact": "noticeToContractor",
+          "value": "Yes",
+          "quote": "I texted the owner many times and he kept saying next week."
+        },
+        {
+          "fact": "completionDate",
+          "value": "2026-05-29",
+          "quote": "In March 2026 I hired a company called Brightline Renovations to finish my basement in Ottawa."
+        },
+        {
+          "fact": "whereHappened",
+          "value": "Ottawa",
+          "quote": "In March 2026 I hired a company called Brightline Renovations to finish my basement in Ottawa."
+        }
+      ],
+      "missing": [
+        "yourName",
+        "yourKind",
+        "yourStreet",
+        "yourPostalCode",
+        "yourPhone",
+        "yourEmail",
+        "yourOver18",
+        "otherPartyStreet",
+        "otherPartyCity",
+        "otherPartyProvince",
+        "otherPartyPostalCode",
+        "otherPartyPhone",
+        "otherPartyEmail",
+        "interestFrom",
+        "interestUnder",
+        "interestRate"
+      ],
+      "events": [
+        {
+          "date": "2026-03-03",
+          "label": "Signed contract for $32,000 including HST",
+          "quote": "We signed a contract on March 3 for $32,000 including HST.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-03-03",
+          "label": "Paid a $10,000 deposit",
+          "quote": "I paid a $10,000 deposit that day and $12,000 more on April 14 when they said the drywall was done.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-04-14",
+          "label": "Paid $12,000 more",
+          "quote": "I paid a $10,000 deposit that day and $12,000 more on April 14 when they said the drywall was done.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-05-19",
+          "label": "Stopped showing up",
+          "quote": "Around May 19 they stopped showing up.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-05-29",
+          "label": "Work was supposed to be finished",
+          "quote": "They were supposed to be finished by May 29.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-06-12",
+          "label": "Crew took tools and leftover flooring",
+          "quote": "On June 12 his crew came and took all their tools and the leftover flooring and left.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-06-12",
+          "label": "Neighbour saw crew loading tools",
+          "quote": "My neighbour saw the crew loading the tools on June 12.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-06-18",
+          "label": "Owner emailed demanding last $10,000",
+          "quote": "On June 18 he emailed that they won't come back unless I pay the last $10,000, but the contract says that is only due when the job is finished.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-07-02",
+          "label": "Sent demand letter by registered mail",
+          "quote": "I sent a demand letter by registered mail on July 2 and it was delivered on July 6, but he never answered.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-07-06",
+          "label": "Demand letter delivered",
+          "quote": "I sent a demand letter by registered mail on July 2 and it was delivered on July 6, but he never answered.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-07-22",
+          "label": "Ridgeback Contracting inspected and estimated $19,700",
+          "quote": "Another contractor, Ridgeback Contracting, inspected on July 22 and estimated $19,700 to finish and fix everything.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        }
+      ],
+      "people": [
+        {
+          "role": "expert",
+          "name": "Ridgeback Contracting",
+          "line": "Ridgeback Contracting, Contractor",
+          "quote": "Another contractor, Ridgeback Contracting, inspected on July 22 and estimated $19,700 to finish and fix everything.",
+          "did": "Inspected the work and estimated $19,700 to finish and fix everything.",
+          "title": "Contractor"
+        }
+      ],
+      "kindShown": "A contractor's work"
+    },
+    {
+      "reading": "r2",
+      "run": "51220752083",
+      "platform": "phone",
+      "commit": "821f422ebfa75aa3b873d209a55b13ea7f8b10cf",
+      "readSeconds": 23,
+      "given": [
+        {
+          "what": "Which Small Claims court office will you file your claim at?",
+          "value": "Ottawa",
+          "where": "choice",
+          "facts": []
+        },
+        {
+          "what": "Was a date agreed for the work to be finished? If so, what was it?",
+          "value": "I do not know yet",
+          "where": "unsure",
+          "facts": []
+        }
+      ],
+      "stated": [
+        {
+          "fact": "otherPartyKind",
+          "value": "company",
+          "quote": "In March 2026 I hired a company called Brightline Renovations to finish my basement in Ottawa."
+        },
+        {
+          "fact": "otherParty",
+          "value": "Brightline Renovations",
+          "quote": "In March 2026 I hired a company called Brightline Renovations to finish my basement in Ottawa."
+        },
+        {
+          "fact": "yourCity",
+          "value": "Ottawa",
+          "quote": "I live in Ottawa, Ontario."
+        },
+        {
+          "fact": "yourProvince",
+          "value": "Ontario",
+          "quote": "I live in Ottawa, Ontario."
+        },
+        {
+          "fact": "amount",
+          "value": "9700",
+          "quote": "I want back what it costs me beyond the $10,000 I didn't pay, which is $9,700, plus interest and my court costs."
+        },
+        {
+          "fact": "whenHappened",
+          "value": "2026-05-29",
+          "quote": "They were supposed to be finished by May 29."
+        },
+        {
+          "fact": "wants",
+          "value": "$9,700 for the cost to finish and fix the work beyond the unpaid $10,000 balance, plus interest and court costs.",
+          "quote": "Another contractor, Ridgeback Contracting, inspected on July 22 and estimated $19,700 to finish and fix everything. My neighbour saw the crew loading the tools on June 12. I want back what it costs me beyond the $10,000 I didn't pay, which is $9,700, plus interest and my court costs."
+        },
+        {
+          "fact": "agreementTerms",
+          "value": "Finish the basement for $32,000 including HST, by May 29, 2026; the final $10,000 is due only when the job is finished.",
+          "quote": "In March 2026 I hired a company called Brightline Renovations to finish my basement in Ottawa."
+        },
+        {
+          "fact": "evidence",
+          "value": "Signed March 3 basement finishing contract.",
+          "quote": "We signed a contract on March 3 for $32,000 including HST."
+        },
+        {
+          "fact": "evidence",
+          "value": "Record of the $10,000 deposit paid on March 3.",
+          "quote": "I paid a $10,000 deposit that day and $12,000 more on April 14 when they said the drywall was done."
+        },
+        {
+          "fact": "evidence",
+          "value": "Record of the $12,000 payment on April 14.",
+          "quote": "I paid a $10,000 deposit that day and $12,000 more on April 14 when they said the drywall was done."
+        },
+        {
+          "fact": "evidence",
+          "value": "Text messages to the owner and promises of next week.",
+          "quote": "I texted the owner many times and he kept saying next week."
+        },
+        {
+          "fact": "evidence",
+          "value": "June 18 email refusing to return without the final $10,000.",
+          "quote": "On June 18 he emailed that they won't come back unless I pay the last $10,000, but the contract says that is only due when the job is finished."
+        },
+        {
+          "fact": "evidence",
+          "value": "Demand letter sent by registered mail on July 2 and delivered July 6.",
+          "quote": "I sent a demand letter by registered mail on July 2 and it was delivered on July 6, but he never answered."
+        },
+        {
+          "fact": "evidence",
+          "value": "Ridgeback Contracting's July 22 inspection and $19,700 estimate to finish and fix the work.",
+          "quote": "Another contractor, Ridgeback Contracting, inspected on July 22 and estimated $19,700 to finish and fix everything."
+        },
+        {
+          "fact": "evidence",
+          "value": "Neighbour who saw the crew loading tools on June 12.",
+          "quote": "My neighbour saw the crew loading the tools on June 12."
+        },
+        {
+          "fact": "paymentHistory",
+          "value": "Paid $10,000 on March 3 and $12,000 on April 14, totalling $22,000; the final $10,000 remains unpaid.",
+          "quote": "I paid a $10,000 deposit that day and $12,000 more on April 14 when they said the drywall was done."
+        },
+        {
+          "fact": "contractPrice",
+          "value": "32000",
+          "quote": "We signed a contract on March 3 for $32,000 including HST."
+        },
+        {
+          "fact": "amountPaid",
+          "value": "22000",
+          "quote": "I paid a $10,000 deposit that day and $12,000 more on April 14 when they said the drywall was done."
+        },
+        {
+          "fact": "settlementEfforts",
+          "value": "Texted the owner many times; sent a demand letter by registered mail on July 2, delivered July 6, with no answer.",
+          "quote": "I texted the owner many times and he kept saying next week."
+        },
+        {
+          "fact": "noticeToContractor",
+          "value": "Yes",
+          "quote": "I texted the owner many times and he kept saying next week."
+        },
+        {
+          "fact": "completionDate",
+          "value": "2026-05-29",
+          "quote": "In March 2026 I hired a company called Brightline Renovations to finish my basement in Ottawa."
+        },
+        {
+          "fact": "whereHappened",
+          "value": "Ottawa",
+          "quote": "In March 2026 I hired a company called Brightline Renovations to finish my basement in Ottawa."
+        }
+      ],
+      "missing": [
+        "yourName",
+        "yourKind",
+        "yourStreet",
+        "yourPostalCode",
+        "yourPhone",
+        "yourEmail",
+        "yourOver18",
+        "otherPartyStreet",
+        "otherPartyCity",
+        "otherPartyProvince",
+        "otherPartyPostalCode",
+        "interestFrom",
+        "interestUnder",
+        "interestRate"
+      ],
+      "events": [
+        {
+          "date": "2026-03-03",
+          "label": "Signed contract for $32,000 including HST",
+          "quote": "We signed a contract on March 3 for $32,000 including HST.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-03-03",
+          "label": "Paid $10,000 deposit",
+          "quote": "I paid a $10,000 deposit that day and $12,000 more on April 14 when they said the drywall was done.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-04-14",
+          "label": "Paid $12,000 more",
+          "quote": "I paid a $10,000 deposit that day and $12,000 more on April 14 when they said the drywall was done.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-05-19",
+          "label": "They stopped showing up",
+          "quote": "Around May 19 they stopped showing up.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-05-29",
+          "label": "Work was supposed to be finished",
+          "quote": "They were supposed to be finished by May 29.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-06-12",
+          "label": "Crew took tools and leftover flooring",
+          "quote": "On June 12 his crew came and took all their tools and the leftover flooring and left.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-06-12",
+          "label": "Neighbour saw crew loading tools",
+          "quote": "My neighbour saw the crew loading the tools on June 12.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-06-18",
+          "label": "Emailed demanding last $10,000 before returning",
+          "quote": "On June 18 he emailed that they won't come back unless I pay the last $10,000, but the contract says that is only due when the job is finished.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-07-02",
+          "label": "Sent demand letter by registered mail",
+          "quote": "I sent a demand letter by registered mail on July 2 and it was delivered on July 6, but he never answered.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-07-06",
+          "label": "Demand letter delivered",
+          "quote": "I sent a demand letter by registered mail on July 2 and it was delivered on July 6, but he never answered.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-07-22",
+          "label": "Ridgeback Contracting inspected",
+          "quote": "Another contractor, Ridgeback Contracting, inspected on July 22 and estimated $19,700 to finish and fix everything.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-07-22",
+          "label": "Estimated $19,700 to finish and fix",
+          "quote": "Another contractor, Ridgeback Contracting, inspected on July 22 and estimated $19,700 to finish and fix everything.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        }
+      ],
+      "people": [
+        {
+          "role": "expert",
+          "name": "Ridgeback Contracting",
+          "line": "Ridgeback Contracting, Contractor",
+          "quote": "Another contractor, Ridgeback Contracting, inspected on July 22 and estimated $19,700 to finish and fix everything.",
+          "did": "Inspected and estimated $19,700 to finish and fix everything.",
+          "title": "Contractor"
+        }
+      ],
+      "kindShown": "A contractor's work"
+    }
+  ]
+}

@@ -188,6 +188,11 @@ folded behind "All court forms".
 - The own-claim question speaks to the person being sued as such ("your own claim").
 - Courts: Small Claims. Sides: both.
 
+### The build-spec round of 22 Dec 2026 (spec s. 2, 3, 4 and 6's form filling)
+
+- Step 1, the free regression check (spec s. 12): what page 2 ("Your case, together") shows for the parties, and so what its one "Yes, this is right" accepts, was worked out inside the page; it is now one shared function that the page and the new check (test:saved-readings) both call, unchanged.
+- Courts: Small Claims. Sides: both.
+
 ## Every place
 
 ### Item 9 (docs: this list; check: test:case-check section 11)
@@ -654,6 +659,21 @@ Count: 30 site files.
 
 Count: 6 site files.
 
+### The build-spec round of 22 Dec 2026 (spec s. 2, 3, 4 and 6's form filling)
+
+#### Worked out
+- src/lib/case-system/flow/pageTwoParties.ts:31 (pageTwoParties: the parties' lines and the offers Yes accepts; moved unchanged from CaseTogether.tsx)
+- src/lib/case-system/flow/pageTwoParties.ts:46 (pageTwoConfirmOffers)
+
+#### Shown
+- app/builder/_flow/CaseTogether.tsx:172 (reads pageTwoParties; its own copy, lines 172 to 183 before, deleted)
+
+#### Read by
+- scripts/verification/savedReadings/savedCase.ts (the free check's page-2 Yes)
+- scripts/verification/savedReadings/pages.ts (the free check's page-2 view)
+
+Count: 2 site files.
+
 ## How searched
 
 ### Item 9
@@ -762,6 +782,11 @@ every `.sort(` in `src/lib/case-workspace/`, `src/lib/case-system/evidence/`, th
 - grep "formsHeaderOf(" in app and src (the Forms page only).
 - grep "claim against the other person" in src (questionBank.ts only).
 
+### The build-spec round of 22 Dec 2026 (spec s. 2, 3, 4 and 6's form filling)
+
+- grep -rn "otherPartyContactLines(\|ownPartyLines(" app src: storyLines.ts (the owner of the lines), pageTwoParties.ts, and app/api/workspace/organisation/route.ts:182 (the organisation report's own use of ownPartyLines, a different view, left as it is).
+- grep -n "shownOffers\|moreOthers\|otherNameOffer" app src: only CaseTogether.tsx and pageTwoParties.ts.
+
 ## Owner
 
 ### Item 9
@@ -850,6 +875,10 @@ in app/ or src/ but the ones named above, each with its reason.
 
 - The step: caseStep.ts suggestedStepForCase. The counting day: caseFile/limitationStart.ts limitationEventOf. The upload
   words: copy/caseWords.ts PREPARATION_WORDS. The header: caseFile/formsHeader.ts.
+
+### The build-spec round of 22 Dec 2026 (spec s. 2, 3, 4 and 6's form filling)
+
+- What page 2 shows for the parties and what Yes accepts: src/lib/case-system/flow/pageTwoParties.ts pageTwoParties.
 
 ## Other notes from the items' lists
 
