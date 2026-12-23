@@ -31,7 +31,6 @@ import { withAllConfirmed, withOfferDeclined, withStartChoice, type PartyOffer }
 import { readPersonKey } from "../../../src/lib/case-system/parties/otherPartySuggestion";
 import { partyLabelsOf } from "../../../src/lib/case-system/parties/partyLabels";
 import { placeShown } from "../../../src/lib/case-system/caseFile/factTypes";
-import { addressLine } from "../../../src/lib/case-system/forms/formContext";
 import { holdOpenEdit, saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
 import { useIntakeConfirmed } from "../../_components/IntakeRecovery";
 import { writeAnswer } from "../../_components/caseWrite";
@@ -44,7 +43,7 @@ import { CASE_DETAILS_ANCHOR, CASE_DETAILS_LINK, GO_TO_NEXT_STEP } from "../../.
 import { formatForPerson } from "../../../src/lib/case-system/dates";
 import { twoReadingsOf } from "../../../src/lib/case-system/caseFile/readingStated";
 import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
-import { type HeldExtraLine } from "../../../src/lib/case-system/caseFile/storyLines";
+import { personWords, type HeldExtraLine } from "../../../src/lib/case-system/caseFile/storyLines";
 import { pageTwoParties } from "../../../src/lib/case-system/flow/pageTwoParties";
 import { dateSlotOf } from "../../../src/lib/case-system/caseFile/dateSlots";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
@@ -65,8 +64,6 @@ const fromStartAnswers = (slot: { source?: { kind: string; question?: string } }
 const objectOf = (value: unknown): Record<string, string> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, string>) : {});
 
 const newId = () => `p-${Math.random().toString(36).slice(2, 10)}`;
-/** A person's line: their name, organisation and title, address, phone and email, as held or read. */
-const personWords = (details: Partial<Record<string, string>>) => [details.fullName, details.organisation, details.title, addressLine({ details }), details.phone, details.email].map((part) => (part ?? "").trim()).filter(Boolean).join(", ");
 
 /** The page 1 question id whose held answer a review line shows: the slot's source (`review:<id>`), or the answer's own id. */
 function heldAnswerIdOf(record: CaseFile | null | undefined, line: ReviewLine | undefined): string | null {

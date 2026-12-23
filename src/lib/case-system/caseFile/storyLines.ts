@@ -16,13 +16,14 @@ import { claimAmountFromStory, moneyMentions } from "../claimAmount";
 import { acknowledgedIn, againstThemIn, complaintIn, costsIn, evidenceIn, injuryIn, lastPaymentIn, lostPayIn, otherSideIn, otherSideSaysIn, propertyIn, witnessIn, type StoryFact } from "./storyFacts";
 import { otherPartyFromStory, otherPartyNameFromStory } from "../../../../app/builder/_components/storyAnswers";
 import { kindShownName } from "./kindShown";
-import { claimKindOf, marriedWhereIn, SLOT_FACTS, type CaseFile, type SlotFact, type StoryPending } from "./caseFile";
+import { claimKindOf, knownSideOf, marriedWhereIn, SLOT_FACTS, type CaseFile, type SlotFact, type StoryPending } from "./caseFile";
+import { partyLabelsOf } from "../parties/partyLabels";
 import { factStatus } from "./factStatus";
 import { contextOfFile, wantsFactOf } from "./factRegistry";
 import { extraAnswerId, STATED_EXTRAS } from "../flow/storyStated";
 import { sameSentence } from "../flow/oncePerScreen";
 import { extraHeld, extraLabelOf, extraSourceOf, flowAnswerLines } from "./flowAnswers";
-import { ALSO_KNOWN_AS_LABEL, CASE_FILE_DETAIL_LABELS, OWN_DETAIL_LABELS, OWN_NAME_LABEL } from "../copy/flowCopy";
+import { ALSO_KNOWN_AS_LABEL, CASE_FILE_DETAIL_LABELS, CASE_PEOPLE, OWN_DETAIL_LABELS, OWN_NAME_LABEL } from "../copy/flowCopy";
 import { COURT_OFFICE_QUESTION, heldSmallClaimsOffice } from "./courtCity";
 import { otherPartyOf } from "./otherParty";
 import { heldOwnClaimPartyDetails, heldOwnClaimPartyName, ownClaimAgainstOf } from "../parties/ownClaimParty";
@@ -142,7 +143,7 @@ export function heldExtraLines(file: CaseFile): HeldExtraLine[] {
   const answers = flowAnswerLines(file).map((line): HeldExtraLine => ({ fact: line.fact, label: line.label, value: line.words, ...(file.storyPendingAnswers?.[line.fact] ? { pending: file.storyPendingAnswers[line.fact] } : {}) }));
   // Under the court office, its address; under whom the own claim is against, that party's details (E7).
   const withDetails = answers.flatMap((line) => [line, ...(line.fact === COURT_OFFICE_QUESTION ? officeAddressLines(file) : line.fact === "sc-own-claim-against" ? ownClaimPartyLines(file) : [])]);
-  return [...extras, ...ownPartyLines(file), ...otherPartyContactLines(file), ...withDetails];
+  return [...extras, ...ownPartyLines(file), ...otherPartyContactLines(file), ...morePartyLines(file), ...withDetails];
 }
 
 /** The court office's address, from the courts' own list, once a saved office is named (heldSmallClaimsOffice). */
@@ -173,6 +174,44 @@ export function otherPartyContactLines(file: CaseFile, waiting: readonly PartyOf
     ...line("phone", "otherParty:phone", CASE_FILE_DETAIL_LABELS.otherPartyPhone),
     ...line("email", "otherParty:email", CASE_FILE_DETAIL_LABELS.otherPartyEmail),
   ];
+}
+
+/** A person's line: their name, organisation and title, address, phone and email, as held or read (page 2 and the case page). */
+export const personWords = (details: Partial<Record<string, string>>) => [details.fullName, details.organisation, details.title, addressLine({ details }), details.phone, details.email].map((part) => (part ?? "").trim()).filter(Boolean).join(", ");
+
+/**
+ * Every party and person the case holds that the lines above do not show, each fact on its own line (paid run 51358604576,
+ * S1 and F-1: the case page and the Case file showed the second plaintiff's and the second defendant's details, and the
+ * witnesses, nowhere; build spec: the Overview is "the one full list of case details", the Case file "the whole case"):
+ * - a further party on the person's own side: its name, under the court's word for the side (partyLabelsOf, as page 2), then
+ *   its address, phone and email;
+ * - with two or more other parties (whose names the other party's line lists, and whose address, phone and email the one-party
+ *   lines leave out): each one's address, phone and email, by name;
+ * - each witness, expert, contact person and other person held, under page 2's word for their role, in page 2's words.
+ */
+export function morePartyLines(file: CaseFile): HeldExtraLine[] {
+  const detailLines = (party: { id: string; details: Partial<Record<string, string>> }, name: string): HeldExtraLine[] => {
+    const address = addressLine({ details: party.details });
+    const phone = party.details.phone?.trim();
+    const email = party.details.email?.trim();
+    return [
+      ...(address ? [{ fact: `party:${party.id}:address`, label: CASE_FILE_DETAIL_LABELS.partyAddress(name), value: address }] : []),
+      ...(phone ? [{ fact: `party:${party.id}:phone`, label: CASE_FILE_DETAIL_LABELS.partyPhone(name), value: phone }] : []),
+      ...(email ? [{ fact: `party:${party.id}:email`, label: CASE_FILE_DETAIL_LABELS.partyEmail(name), value: email }] : []),
+    ];
+  };
+  const yoursLabel = partyLabelsOf(file.area, knownSideOf(file)).yours;
+  const yours = file.parties.list.filter((party) => party.side === "yours" && !party.you && partyName(party)).flatMap((party) => [
+    { fact: `party:${party.id}:name`, label: yoursLabel, value: partyName(party) },
+    ...detailLines(party, partyName(party)),
+  ]);
+  const others = otherPartyOf(file).list;
+  const theirs = others.length >= 2 ? others.flatMap((party) => detailLines(party, partyName(party))) : [];
+  const people = (file.parties.people ?? []).flatMap((person): HeldExtraLine[] => {
+    const value = personWords(person.details);
+    return value ? [{ fact: `person:${person.id}`, label: CASE_PEOPLE.role[person.role], value }] : [];
+  });
+  return [...yours, ...theirs, ...people];
 }
 
 /** The someone else the person's own claim is against: their address, phone and email as saved, each on its own line (Stoneline, T2). */

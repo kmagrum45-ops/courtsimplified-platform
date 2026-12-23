@@ -201,13 +201,21 @@ export const OWN_NAME_LABEL = "Your name";
  * The case file's lines for the parties' details and the court office's address (owner's round of 18 Dec 2026, E7: "court
  * office address, every party's phone and email, ... Stoneline's details"). Plain labels; no law.
  */
+// A named party's own detail on its own line: the own claim's someone else (E7), and every party beyond the one the case
+// page's other lines show (storyLines.ts morePartyLines; paid run 51358604576, S1: Linda's and Gary's details on no page).
+const addressOfNamed = (name: string) => `Address of ${name}`;
+const phoneOfNamed = (name: string) => `Phone number of ${name}`;
+const emailOfNamed = (name: string) => `Email address of ${name}`;
 export const CASE_FILE_DETAIL_LABELS = {
   officeAddress: "Court office address",
   otherPartyPhone: "Their phone number",
   otherPartyEmail: "Their email address",
-  ownClaimPartyAddress: (name: string) => `Address of ${name}`,
-  ownClaimPartyPhone: (name: string) => `Phone number of ${name}`,
-  ownClaimPartyEmail: (name: string) => `Email address of ${name}`,
+  ownClaimPartyAddress: addressOfNamed,
+  ownClaimPartyPhone: phoneOfNamed,
+  ownClaimPartyEmail: emailOfNamed,
+  partyAddress: addressOfNamed,
+  partyPhone: phoneOfNamed,
+  partyEmail: emailOfNamed,
 } as const;
 
 export const OWN_DETAIL_LABELS = { street: "Your street address", city: "Your city or town", province: "Your province", postalCode: "Your postal code", phone: "Your phone number", email: "Your email address" } as const;

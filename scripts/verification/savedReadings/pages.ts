@@ -32,7 +32,7 @@ import { eventsAsLeft } from "../../../src/lib/case-system/caseFile/storyEvents"
 import { caseDeadlinesShown } from "../../../src/lib/case-system/caseFile/stepDeadlines";
 import { STEP_PRACTICAL } from "../../../src/lib/content-library/nextStepPractical";
 import { findStage } from "../../../src/lib/case-system/stage-map/stageMap";
-import { formContextOf } from "../../../src/lib/case-system/forms/formContext";
+import { addressLine, formContextOf } from "../../../src/lib/case-system/forms/formContext";
 import { FORM_MAPS } from "../../../src/lib/case-system/forms/maps";
 import { fillForm } from "../../../src/lib/case-system/forms/formMap";
 import { additionalParties, form1ACopies } from "../../../src/lib/case-system/forms/maps/form1A";
@@ -111,9 +111,11 @@ export function pageViews(story: SavedStory, reading: SavedReading | null): { bu
   const others = otherPartyOf(built.shown);
   const overview = linesOf(
     `step: ${step ? findStage(step)?.title ?? step : "(none)"}`,
-    built.shown.parties?.list?.map((party) => `${party.side}: ${Object.values(party.details).join(", ")}`),
-    others.list.map((party) => `other: ${Object.values(party.details).join(", ")}`),
-    peopleWords(built.shown.parties?.people ?? []),
+    // The parties as the panel draws them (CaseFilePanel.tsx), never the raw record (S1 passed on Linda's details the page did
+    // not show): the other party's names on their line, the one other party's address under it (OtherPartyAddressLine), then
+    // heldExtraLines below (the person's own lines, one other party's phone and email, every further party and person).
+    others.held ? `otherParty: ${others.words}` : "",
+    others.held && others.list.length === 1 && addressLine(others.list[0]) ? `Their address: ${addressLine(others.list[0])}` : "",
     reviewWords(built.shown),
     heldExtraLines(built.shown).map((line) => `${line.label}: ${line.value}`),
     Object.entries(claimsOf(built.shown)).map(([key, value]) => `${key}: ${valuesOf(value).join(" ")}`),
