@@ -23,6 +23,8 @@
  *      S1's May 15, S2's April 30 and May 31 and T3's May 29 (caseFile/obligationDates.ts), and the limitation rule counts
  *      from the earliest; and code marks none in T1, T2, T4, T5, S3 and S4, whose only "by <day>" is the person's own demand.
  * S1 to S4 have no reading yet: a value only the AI reading gives is "for the paid run", never PASS or FAIL.
+ * A row marked `absent` (expected.ts) passes only when its place does NOT hold the value: what the story never gives and a page
+ * once invented (S4's second defendant "I dealt with their manager", paid run 51358604576), checked for every story.
  *
  * WHAT FAILURE THIS CATCHES: a change that makes any page worse for a story the site already handles: a lost step (the paid
  * run of 22 Dec 2026 on 821f422eb: no step for any case starting a claim), a lost party detail, a box no longer filled, a
@@ -83,7 +85,9 @@ export function savedReadingRows(): Row[] {
       for (const item of expected) for (const place of item.places.includes("overview") && !item.places.includes("caseFile") ? [...item.places, "caseFile"] : item.places) {
         if (item.reading && !reading) { row(item.what, place, "PAID RUN", "needs the AI reading"); continue; }
         const { ok, seen } = placeHolds(views, place, item.pattern);
-        row(item.what, place, ok ? "PASS" : "FAIL", seen);
+        // An `absent` row passes only when the place does not hold it (expected.ts): what it shows is what it found.
+        if (item.absent) row(item.what, place, ok ? "FAIL" : "PASS", ok ? `holds it: ${seen}` : "absent");
+        else row(item.what, place, ok ? "PASS" : "FAIL", seen);
       }
     }
   }

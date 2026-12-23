@@ -398,6 +398,10 @@ function allStoryOffers(story: string): PartyOffer[] {
     // "..., and its owner TEST Gary Northwood, ... of 18 TEST Lakeview Road ..." is a second party (S1 of the build spec, 22 Dec
     // 2026: read as one, Gary's address was offered for the corporation).
     for (const rawChunk of suing[1].split(/,?\s+and also\s+|,\s+and\s+(?=the\s|its\s|his\s|her\s|their\s|[A-Z])|;\s*/)) {
+      // A part that starts with the person or a pronoun speaking is a new clause, not a party: S4 of the build spec, "...
+      // bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore." was offered as a second defendant
+      // named "I dealt with their manager" (paid run 51358604576, 23 Dec 2026). The person's contact is the reading's to say.
+      if (/^(?:I|We|He|She|They|It)\s/.test(rawChunk.trim())) break;
       // "the store manager, Test Manager, at the same address", "its owner TEST Gary Northwood": the role words before the
       // name are not the name.
       const chunk = rawChunk.replace(/^(?:the\s+)?(?:[a-z]+\s+){0,3}[a-z]+,\s*/, "").replace(/^(?:its|his|her|their|the)\s+(?:[a-z]+\s+){0,3}(?=[A-Z])/, "").replace(/[.]$/, (end) => (/\b(?:Ltd|Inc|Corp|Co)$/.test(rawChunk.slice(0, -1)) ? end : ""));

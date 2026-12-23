@@ -14,8 +14,9 @@
  *   step       the step the case is at.
  * `reading: true`: only the AI reading can give it, so for a story with no saved reading yet (S1 to S4) the row is "for the
  * paid run", never PASS or FAIL. Every other value is one the code reads itself (spec s. 3, order of reading, 1).
+ * `absent: true`: the place must NOT hold it (no line, no box): a value the story never gives, which a page once invented.
  */
-export type Expect = { what: string; pattern: string; places: string[]; reading?: true };
+export type Expect = { what: string; pattern: string; places: string[]; reading?: true; absent?: true };
 
 const P = ["page1", "page2", "overview"];
 const ALL_FORM = (form: string) => [...P, `form:${form}`];
@@ -320,3 +321,24 @@ const DRAFT_ROWS: Record<string, Expect[]> = {
   ],
 };
 for (const [story, rows] of Object.entries(DRAFT_ROWS)) EXPECTED[story] = [...(EXPECTED[story] ?? []), ...rows];
+
+/**
+ * NOTHING INVENTED: NO PARTY NAMED FROM A CLAUSE THE PERSON SPEAKS (build spec s. 3: "Every value must appear in the person's
+ * own words, or it is dropped. Nothing invented."). Paid run 51358604576 (23 Dec 2026): S4's "... bookings@...; I dealt with
+ * their manager, TEST Rachel Moore." gave a second defendant named "I dealt with their manager" on page 2, the Overview, Form
+ * 7A (Form 1A ticked), the Case file and the drafts (parties.ts allStoryOffers read each ";" part of "I am suing ..." as a
+ * party). A party's name never starts "I ", "We ", "He ", "She ", "They " or "It ", in any story, on any page.
+ */
+const SPEAKER = "(?:I|We|He|She|They|It)\\s";
+const NO_SPOKEN_PARTY: Expect[] = [
+  { what: "no party is named from a clause the person speaks", pattern: `^\\S+ (?:fullName|companyName): ${SPEAKER}`, places: ["page1"], absent: true },
+  { what: "no party is named from a clause the person speaks", pattern: `^(?:The other party|Also named): ${SPEAKER}`, places: ["page2"], absent: true },
+  { what: "no party is named from a clause the person speaks", pattern: `^(?:other|yours?): (?:[^\\n]*, )?${SPEAKER}`, places: ["overview", "caseFile"], absent: true },
+  { what: "no party is named from a clause the person speaks", pattern: `^[a-z-]+: (?:Plaintiff|Defendant) \\d+(?: \\(you\\))?: ${SPEAKER}`, places: ["drafts"], absent: true },
+];
+for (const story of Object.keys(EXPECTED)) EXPECTED[story] = [...EXPECTED[story], ...NO_SPOKEN_PARTY];
+EXPECTED.S4 = [
+  ...EXPECTED.S4,
+  { what: "S4 has one defendant: no Form 1A party from \"I dealt with their manager\"", pattern: "manager", places: ["form:1A"], absent: true },
+  { what: "S4 has one defendant: Form 7A's \"Additional defendant(s) listed on attached Form 1A\" not ticked", pattern: "^false$", places: ["form:7A:Additional defendant\\(s\\) listed on attached Form 1A"] },
+];
