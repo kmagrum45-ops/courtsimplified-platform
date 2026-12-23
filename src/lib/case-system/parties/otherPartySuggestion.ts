@@ -72,6 +72,11 @@ export function readPartyDetails(file: CaseFile, sections: Record<string, unknow
   const details = (facts: Partial<Record<string, PartyDetail>>): ReadDetails => Object.fromEntries(Object.entries(facts).flatMap(([fact, detail]) => { const value = one(fact); return value && detail ? [[detail, detail === "province" ? { ...value, value: provinceCode(value.value) } : value]] : []; }));
   const kindRead = one("yourKind")?.value.toLowerCase();
   const yourKind: PartyKind | undefined = kindRead === "person" || kindRead === "company" ? kindRead : undefined;
+  // The other party's kind, as the checks kept it (readingStated.ts kindShownBy: the story's own words say it), for one other
+  // party: "a company called Brightline Renovations" is a company (paid run 51358604576, T3: Form 7A split it as first name
+  // "Brightline", last name "Renovations"). With two or more, each one's own kind comes with them (partyOf below).
+  const otherKindRead = one("otherPartyKind")?.value.toLowerCase();
+  const otherKind: PartyKind | undefined = otherKindRead === "person" || otherKindRead === "company" ? otherKindRead : undefined;
   const you = details(READ_FACT_DETAILS.you);
   const name = one("yourName");
   if (name) you[yourKind === "company" ? "companyName" : name.value.includes(" ") ? "fullName" : "firstName"] = name;
@@ -97,7 +102,7 @@ export function readPartyDetails(file: CaseFile, sections: Record<string, unknow
     const partyDetails: ReadDetails = Object.fromEntries(Object.entries(READ_FACT_DETAILS.other).flatMap(([fact, detail]) => { const value = own(fact); return value && detail ? [[detail, detail === "province" ? { ...value, value: provinceCode(value.value) } : value]] : []; }));
     return { name: party.name.trim(), quote: party.quote, ...(kindOf === "person" || kindOf === "company" ? { kind: kindOf as PartyKind } : {}), details: partyDetails };
   });
-  return { ...(Object.keys(you).length ? { you } : {}), ...(yourKind ? { yourKind } : {}), ...(Object.keys(other).length ? { other } : {}), ...(others.length > 1 ? { others } : {}), ...(yours.length > 1 ? { yours: yours.slice(1) } : {}) };
+  return { ...(Object.keys(you).length ? { you } : {}), ...(yourKind ? { yourKind } : {}), ...(Object.keys(other).length ? { other } : {}), ...(otherKind ? { otherKind } : {}), ...(others.length > 1 ? { others } : {}), ...(yours.length > 1 ? { yours: yours.slice(1) } : {}) };
 }
 
 /**

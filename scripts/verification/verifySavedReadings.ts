@@ -57,8 +57,18 @@ function placeHolds(views: PageViews, place: string, pattern: string): { ok: boo
   if (place === "step") return { ok: re.test(views.step), seen: views.step || "(no step)" };
   if (place.startsWith("form:")) {
     const [, form, box] = place.split(":");
-    const entries = Object.entries(views.forms).filter(([key]) => (form === "1A" ? key.startsWith("1A-") : key.startsWith(`${form}:`)) && (!box || new RegExp(`^${form}:${box}$`).test(key)));
-    const hit = entries.find(([, value]) => re.test(value));
+    // A row naming no box is about the form's own boxes: never the reasons boxes, which print the person's story as they
+    // wrote it until the A1 frames are built (39 rows passed on the story's words there, T4's phone with no reading among
+    // them, though no box of the form held it). A row naming a reasons box still reads it.
+    const entries = Object.entries(views.forms).filter(([key]) => (form === "1A" ? key.startsWith("1A-") : key.startsWith(`${form}:`)) && (box ? new RegExp(`^${form}:${box}$`).test(key) : !/^[^:]+:Reasons for /.test(key)));
+    // A person's name as the form holds it, in its first-name and last-name boxes read together ("Jordan" and "Pell" are
+    // "Jordan Pell"), for a row naming no box.
+    const wholeNames: [string, string][] = box ? [] : entries.flatMap(([key, first]): [string, string][] => {
+      const who = /^(.+?)first name$/.exec(key)?.[1];
+      const last = who ? entries.find(([other]) => other.startsWith(who) && /last name/.test(other))?.[1] : undefined;
+      return who && last && !key.endsWith(" (by hand)") ? [[`${who}first and last name`, `${first} ${last}`]] : [];
+    });
+    const hit = [...entries, ...wholeNames].find(([, value]) => re.test(value));
     // A blank box's "write it by hand" line (pages.ts, key ending "(by hand)") holds a value too, but is not a filled box.
     const filled = entries.filter(([key]) => !key.endsWith(" (by hand)")).length;
     return { ok: Boolean(hit), seen: hit ? `${hit[0]} = ${hit[1].slice(0, 80)}` : filled ? `no box holds it (${filled} boxes filled)` : "no box of this form filled" };

@@ -1527,5 +1527,19 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("35. control: an email labelled with a word that names no party keeps its label and is refused", checkedStated([{ fact: "yourName", value: "TEST James Porter", quote: US }, { fact: "yourEmail", value: "Cell: cell@test-mail.example", quote: CELL }], `${story} ${CELL}`).rejected.some((item) => item.fact === "yourEmail" && item.why === "not an email address"));
 }
 
+// 36. The checked reading's kind for one other party wins over the name's look (paid run 51358604576, T3: "a company called
+// Brightline Renovations" has no "Inc." or "Ltd.", was offered as a person's full name, and Form 7A split it into first name
+// "Brightline" and last name "Renovations"). Synthetic story of the same shape.
+{
+  const HIRED = "I hired a company called TEST Maple Kitchens to redo my kitchen.";
+  const blank: PartiesRecord = { version: 1, list: [{ id: "you", you: true, side: "yours", details: {}, unsure: [] }], declined: [] };
+  const nameOffers = (otherKind?: "person" | "company") => storyPartyOffers(HIRED, blank, { value: "TEST Maple Kitchens", quote: HIRED }, { readDetails: otherKind ? { otherKind } : {} })
+    .filter((offer) => offer.party === "other:1" && ["fullName", "companyName", "firstName"].includes(offer.detail));
+  const company = nameOffers("company");
+  check("36. a reading that says company: the one other party is offered by its company name, as a company", company.length > 0 && company.every((offer) => offer.detail === "companyName" && offer.kind === "company"));
+  check("36. control: with no kind read, the name's look decides, as before (a person's full name)", nameOffers().some((offer) => offer.detail === "fullName" && offer.kind === "person"));
+  check("36. control: a reading that says person keeps a person's full name", nameOffers("person").every((offer) => offer.detail === "fullName" && offer.kind === "person") && nameOffers("person").length > 0);
+}
+
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\nThe facts the AI read are checked: every check passed.");

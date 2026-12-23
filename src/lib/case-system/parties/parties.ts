@@ -443,7 +443,7 @@ export type GivenElsewhere = {
    * 10 Dec 2026, Part 2.1): the person's own, with their kind, and the first other party's. The reading wins: a pattern's
    * offer is kept only for a detail the reading did not give.
    */
-  readDetails?: { you?: ReadDetails; yourKind?: PartyKind; other?: ReadDetails; others?: ReadOtherPartyDetails[]; yours?: ReadOtherPartyDetails[] };
+  readDetails?: { you?: ReadDetails; yourKind?: PartyKind; other?: ReadDetails; otherKind?: PartyKind; others?: ReadOtherPartyDetails[]; yours?: ReadOtherPartyDetails[] };
 };
 
 /** Party details the reading read, by detail, each with its quote. */
@@ -692,6 +692,18 @@ export function storyPartyOffers(story: string, record: PartiesRecord, named?: {
     const kind: PartyKind = isCompanyName(name) ? "company" : "person";
     const detail: PartyDetail = kind === "company" ? "companyName" : name.includes(" ") ? "fullName" : "firstName";
     fromStory.push(...offersOf("other:1", [{ detail, value: name, quote: named!.quote }], name, kind));
+  }
+  // The checked reading's kind for the one other party wins over the name's look (isCompanyName knows only words like "Inc."
+  // and "Ltd."): T3's "a company called Brightline Renovations" was offered as a person's full name, so Form 7A split it into
+  // first name "Brightline" and last name "Renovations" (paid run 51358604576). A company's name is its company name.
+  const otherKind = readOthers ? undefined : read.otherKind;
+  if (otherKind) {
+    fromStory.forEach((offer, at) => {
+      if (offer.party !== "other:1" || offer.kind === otherKind) return;
+      const isName = offer.detail === "fullName" || offer.detail === "companyName" || offer.detail === "firstName";
+      const detail: PartyDetail = !isName ? offer.detail : otherKind === "company" ? "companyName" : offer.value.includes(" ") ? "fullName" : "firstName";
+      [fromStory[at]] = offersOf("other:1", [{ detail, value: offer.value, quote: offer.quote }], offer.partyName, otherKind);
+    });
   }
   // The other party's details the reading read (T1: "he lives at 88 Barton Street East in Hamilton"; T4: the postal code,
   // phone, email and business name), for the first other party, under the name the offers give that party. The reading's
