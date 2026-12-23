@@ -15,6 +15,7 @@
  * the question and nothing is saved until the person uses it (CLAUDE.md s. 4). Pure. States no law.
  */
 import { isUnsureAnswer } from "./unsureAnswer";
+import { sentences } from "../sentences";
 
 /** Page 1's question for the person served with a claim (the owner's words). */
 export const CLAIM_NUMBER_QUESTION = "sc-claim-number";
@@ -46,6 +47,25 @@ const COURT_TYPES = new Set(["court-form", "court-notice", "court-order-endorsem
 const NAMES_A_COURT_PAPER = /small claims court|superior court of justice|\bform\s+\d{1,2}[A-Z]\b/i;
 /** The label a court paper writes before its number, then the number: letters, digits and dashes with a digit in them. */
 const NUMBER_AFTER_LABEL = /\b(?:claim\s+(?:no\b\.?|number)|court\s+file\s+(?:no\b\.?|number))\s*[:#.]?\s*([A-Z0-9][A-Z0-9\-/]*\d[A-Z0-9\-/]*)/gi;
+
+/**
+ * The claim number the story itself writes, read by code (build spec s. 3, order of reading 1; Appendix A, S3: "On November 2,
+ * 2026, I was handed a Plaintiff's Claim, claim number SC-26-00412, from the Small Claims Court in Hamilton." was asked again
+ * on page 1). Only from a sentence that names a court paper (NAMES_A_COURT_PAPER), after its label, and only when the story
+ * gives one number: two different numbers hold none.
+ */
+function claimNumberNamedIn(story: string): { value: string; quote: string } | null {
+  const found = sentences(story).flatMap((sentence) => (NAMES_A_COURT_PAPER.test(sentence) ? [...sentence.matchAll(NUMBER_AFTER_LABEL)].map((match) => ({ value: match[1].replace(/[-/]+$/, ""), quote: sentence.trim() })) : []));
+  return new Set(found.map((item) => item.value.toUpperCase())).size === 1 ? found[0] : null;
+}
+
+/** The rules layer's facts with the claim number the story writes added where they hold none (claimNumberNamedIn). Called
+ *  only by flow/storyStated.ts storyReadOf, the one place (the reading's claim number wins over it there). */
+export function withClaimNumberNamed<T extends Record<string, unknown>>(facts: T, story: string): T & { courtFileNumber?: { value: string; quote: string } } {
+  if (facts.courtFileNumber) return facts;
+  const number = claimNumberNamedIn(story);
+  return number ? { ...facts, courtFileNumber: number } : facts;
+}
 
 /** Whether a document is a court paper, by its saved type or its own words. */
 export function isCourtPaper(type: string | null | undefined, text: string | null | undefined): boolean {

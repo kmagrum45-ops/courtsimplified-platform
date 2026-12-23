@@ -40,7 +40,7 @@ const KINDS: [Kind, RegExp][] = [
   // "is suing me for $6,000") is never the person's own amount (messy pack case 19).
   // Also what they say the person owes ("says I owe $4,200", "I disagree that I owe $4,200", "wants me to pay $4,200"):
   // the claim against them, never their own amount (Chrome milestone test of #550, S6).
-  ["against", /\b(?:serve[sd]? (?:me|him|her|them|us) with (?:a|their|his|her) claim|su(?:e|es|ed|ing) (?:me|him|her|us)\b|claim(?:s|ed)? against (?:me|him|her|us)\b|(?:says?|said|saying|claims?|claimed|claiming|alleges?|alleged|alleging|insists?) (?:that )?(?:i|we) owe\b|(?:disagree|dispute|deny|denied) (?:that )?(?:i|we) owe\b|wants? (?:me|us) to pay\b)/i],
+  ["against", /\b(?:serve[sd]? (?:me|him|her|them|us) with (?:a|their|his|her) claim|su(?:e|es|ed|ing) (?:me|him|her|us)\b|claim(?:s|ed)? against (?:me|him|her|us)\b|(?:says?|said|saying|claims?|claimed|claiming|alleges?|alleged|alleging|insists?) (?:that )?(?:i|we) owe\b|(?:disagree|dispute|deny|denied) (?:that )?(?:i|we) owe\b|wants? (?:me|us) to pay\b|\b(?:she|he|they) (?:claims?|claimed|is claiming|are claiming)\b)/i],
   ["owed", /\b(?:invoiced?|billed|still owe[sd]?|owe[sd]?|owing|is owed|are owed|outstanding|unpaid|balance|remaining|left to pay|still due|never paid (?:me|us)|(?:didn'?t|did not|won'?t|will not|refuses? to|refused to) pay (?:me|us)(?: back)?)\b/i],
   // "I think about $75,000" after "I want to sue …" is the amount they put on the claim (Charter re-test).
   ["claim", /\b(?:claim(?:ing|ed)?|su(?:e|ing) (?:\w+ )?for|(?:I|we)(?: sued| have sued| am suing| are suing|'m suing|’m suing)\b|(?:want(?:s|ed)?|get|recover) [^.]{0,30}?\bback|money back|lost|total|i think (?:it'?s |it is )?(?:about|around|roughly))\b/i],
@@ -90,6 +90,10 @@ export function moneyMentions(story: string): Mention[] {
       // "badges 4471 and 5520", "unit 1204", "file no. 4471": a number that names something, not money
       // (Charter re-test 2026-10-26: the officers' badge numbers were read as $4,471 and $5,520).
       if (/^\d+$/.test(match[0].trim()) && /\b(?:badges?|badge numbers?|numbers?|no\.?|unit|apt\.?|apartment|suite|file|room|#)\s*(?:\d+\s*(?:,|and|&)\s*)*$/i.test(sentence.slice(0, match.index ?? 0))) continue;
+      // "claim number SC-26-00412", "file CV-25-1234/B": a bare number joined by "-" or "/" to the letters or digits around
+      // it is part of a reference, and one written with a leading zero is never money (build spec Appendix A, S3: the claim
+      // number was offered as an amount of $412).
+      if (/^\d+$/.test(match[0].trim()) && (/^0/.test(match[0].trim()) || /[\p{L}\d][-/]$/u.test(sentence.slice(0, match.index ?? 0)) || /^[-/][\p{L}\d]/u.test(sentence.slice((match.index ?? 0) + match[0].length)))) continue;
       // "in 2022", "since 2019": a year, not money.
       if (number >= 1900 && number <= 2100 && !/[$,]|dollars/i.test(match[0])) continue;
       const start = match.index ?? 0;

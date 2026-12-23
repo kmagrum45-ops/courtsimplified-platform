@@ -169,7 +169,7 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
   const toConfirm = usePartiesToConfirm(record);
   const { save: saveParties, error: partiesError } = usePartiesSave();
   // What the parties' lines show and Yes accepts: one shared function (flow/pageTwoParties.ts), read by the free check too.
-  const { ownLines, contactLines, otherNameOffer, otherAddress, moreOthers, moreOtherDetails, shownOffers } = record ? pageTwoParties(record, toConfirm) : { ownLines: [], contactLines: [], otherNameOffer: undefined, otherAddress: [], moreOthers: [], moreOtherDetails: {} as Record<string, never[]>, shownOffers: [] };
+  const { ownLines, contactLines, otherNameOffer, otherAddress, moreOthers, moreYours, moreOtherDetails, shownOffers } = record ? pageTwoParties(record, toConfirm) : { ownLines: [], contactLines: [], otherNameOffer: undefined, otherAddress: [], moreOthers: [], moreYours: [], moreOtherDetails: {} as Record<string, never[]>, shownOffers: [] };
   const partiesWait = shownOffers.length > 0 || toConfirm.people.length > 0;
   const lines = reviewLines(record).filter((line) => !(line.kind === "extra" && line.fact === "claimAgainst"));
   // The claim against the person is listed below its own way (claimsOf); held from the story, it waits for the same "Yes".
@@ -293,6 +293,15 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
               );
             }),
             ...ownLines.map((line) => partyLine(line, partiesHref)),
+            // Another party on the person's own side the story names (S1's second plaintiff), with their own details, as a
+            // further other party is shown (the court's own word for the side: partyLabelsOf).
+            ...moreYours.map((offer) => (
+              <div key={offer.key} data-testid="flow-review-line" data-fact="yours:more" data-waits="" className="rounded-xl border border-[#e3ede8] p-3">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{partyLabelsOf(courtPath ?? record.area, knownSideOf(record)).yours}</dt>
+                <dd className="text-[#16302b]">{offer.value}{moreOtherDetails[offer.key]?.length ? <span data-testid="flow-review-more-yours-details" className="block text-sm text-[#4d675f]">{moreOtherDetails[offer.key].map((detail) => detail.value).join(", ")}</span> : null}{waitNote(offer, offer.value)}</dd>
+                {removeButton("flow-review-remove-party", () => void saveParties((current) => withOfferDeclined(current, offer)))}
+              </div>
+            )),
           ];
           const theirs = [
             <div key="otherParty" data-testid="flow-review-line" data-fact="otherParty" {...(otherNameOffer ? { "data-waits": "" } : {})} className="rounded-xl border border-[#e3ede8] p-3">

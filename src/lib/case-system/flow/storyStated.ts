@@ -18,9 +18,10 @@
  * Used only by the new Small Claims flow (behind SC_FLOW_V2): the old screens read the record as before.
  * Pure: no React, no network, no AI call. States no law.
  */
-import { otherPartiesRead } from "../caseFile/otherPartiesRead";
+import { otherPartiesRead, ownPartiesRead } from "../caseFile/otherPartiesRead";
 import { withObligationDates } from "../caseFile/obligationDates";
 import { withCourtOfficeNamed } from "../caseFile/courtCity";
+import { withClaimNumberNamed } from "../caseFile/claimNumber";
 import { amountNumber } from "../format/dollarFigures";
 import { formatAmount, parseRecordedAmount } from "../format/recordedAmount";
 import { describedAsYours } from "../caseFile/otherParty";
@@ -96,7 +97,8 @@ export function storyReadOf(record: CaseFile | null | undefined): Record<string,
   // The court office the story names is read by code from the official list (build spec s. 3: court office names are read
   // by code first; caseFile/courtCity.ts withCourtOfficeNamed): "I want to file at the Small Claims Court in Kingston" is the office page 1
   // asked for again (T4, T5, F-1, S1, S2, S4). Part of the rules layer, so a court office the reading kept wins over it.
-  const patterns = withCourtOfficeNamed(Object.fromEntries(Object.entries(quotesOf(statedInStory(story, [], "small-claims"))).filter(([fact]) => !READING_ONLY_FACTS.has(fact))), story);
+  // The claim number the story writes, the same way (caseFile/claimNumber.ts withClaimNumberNamed; S3).
+  const patterns = withClaimNumberNamed(withCourtOfficeNamed(Object.fromEntries(Object.entries(quotesOf(statedInStory(story, [], "small-claims"))).filter(([fact]) => !READING_ONLY_FACTS.has(fact))), story), story);
   const merged = { ...patterns, ...(record?.readStated ?? {}) } as Record<string, { value: string | string[]; quote: string } | undefined>;
   // A check on the reading, not a replacement: when the story states the person's own claim AND a claim against them, a
   // reading amount equal to the claim against them is rejected (story 26: the reading said $1,800, the claim against
@@ -248,6 +250,10 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   const others = otherPartiesRead(checked);
   if (others.length) next.readOthers = others;
   else delete next.readOthers;
+  // Every party on the person's own side, each with their own details (S1's two plaintiffs): the first is the person.
+  const yours = ownPartiesRead(checked);
+  if (yours.length) next.readYours = yours;
+  else delete next.readYours;
   if (pieces.length) kept.evidence = { value: pieces.map((entry) => heldValueOf(entry, story)).join(EVIDENCE_JOIN), quote: pieces[0].quote };
   // The story's dated events the reading gave, kept only when checkedEvents finds each quote in the story, its date in or
   // worked out from the quote, and its label in the quote's words (C4; caseFile/storyEvents.ts). Page 2 offers them once.
@@ -258,7 +264,7 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   const events = withStoryDates(withObligationDates(checkedEvents(reading?.events, story), story), story);
   if (events.length) next.readEvents = events;
   // The witnesses, experts and contact people the story names (T4 round, item 1b), each checked (checkedPeople).
-  const partyNames = [kept.yourName?.value, kept.yourOtherName?.value, kept.otherParty?.value, kept.otherPartyBusinessName?.value, ...others.map((party) => party.name)].filter((name): name is string => typeof name === "string" && Boolean(name.trim()));
+  const partyNames = [kept.yourName?.value, kept.yourOtherName?.value, kept.otherParty?.value, kept.otherPartyBusinessName?.value, ...others.map((party) => party.name), ...yours.map((party) => party.name)].filter((name): name is string => typeof name === "string" && Boolean(name.trim()));
   const people = checkedPeople(reading?.people, story, partyNames);
   if (people.length) next.readPeople = people;
   // "When it happened" never later than the act or omission the claim is based on (site owner, 16 Dec 2026; T1 on main run

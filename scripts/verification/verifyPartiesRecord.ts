@@ -203,5 +203,18 @@ check("the person's own address in \"I live at ...\" is read, and page 2 asks it
   assert.ok(!yours(storyPartyOffers("He lives at 4 TEST Oak Road, Orillia, Ontario L3V 1A1.", withoutStartHeld(record))).city, "the other side's \"He lives at\" was read as the person's");
 });
 
+// Build spec Appendix A (23 Dec 2026): the person's own contact sentence, read by code.
+check("the person's own address sentence gives their phone and email, one of each (S2), never two people's (S1)", () => {
+  const empty = { version: 1, list: [], declined: [] } as unknown as PartiesRecord;
+  const yours = (offers: readonly { party: string; detail: string; value: string }[]) => Object.fromEntries(offers.filter((offer) => offer.party === "you").map((offer) => [offer.detail, offer.value]));
+  const s2 = yours(storyPartyOffers("My business address is 75 TEST Dundas Street West, Unit 5, Toronto, Ontario M5G 1Z8, phone 416-555-0140, email maria@greenleaf-test.example.", empty));
+  assert.equal(s2.street, "75 TEST Dundas Street West, Unit 5", JSON.stringify(s2));
+  assert.equal(s2.phone, "416-555-0140", JSON.stringify(s2));
+  assert.equal(s2.email, "maria@greenleaf-test.example", JSON.stringify(s2));
+  const s1 = yours(storyPartyOffers("We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example).", empty));
+  assert.equal(s1.street, "22 TEST Maple Drive", JSON.stringify(s1));
+  assert.ok(!s1.phone && !s1.email, `two people's phones or emails were given to one: ${JSON.stringify(s1)}`);
+});
+
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\nAll checks passed");

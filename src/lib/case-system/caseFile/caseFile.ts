@@ -166,6 +166,9 @@ export type CaseFile = Record<SlotFact, Slot> & {
   /** Every other party the checked reading named, each with their own details, when it named two or more (build spec s. 3;
    *  caseFile/otherPartiesRead.ts): held for the Parties step and page 2, never in the parties record until confirmed. */
   readOthers?: ReadOtherParty[];
+  /** Every party on the person's own side the checked reading named, when it named two or more (S1's two plaintiffs; the
+   *  first is the person): held for page 2's one confirmation, never in the parties record until confirmed. */
+  readYours?: ReadOtherParty[];
   /** The person's changes to those events and the ones they removed on page 2 (builder.storyEventsChanged and
    *  builder.storyEventsSetAside), read here once so every page reads the list as they left it (storyEvents.ts eventsAsLeft;
    *  countedFrom.ts: the event a deadline is counted from, owner 16 Dec 2026). Not fact values. */

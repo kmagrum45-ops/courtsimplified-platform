@@ -131,10 +131,13 @@ export const EXPECTED: Record<string, Expect[]> = {
   S1: [
     { what: "the first plaintiff TEST James Porter", pattern: "James Porter", places: P, reading: true },
     { what: "the second plaintiff TEST Linda Porter", pattern: "Linda Porter", places: P, reading: true },
-    { what: "James's phone 905-555-0131", pattern: "905-555-0131", places: P },
-    { what: "Linda's phone 905-555-0132", pattern: "905-555-0132", places: P },
-    { what: "James's email", pattern: "james\\.porter@test-mail\\.example", places: P },
-    { what: "Linda's email", pattern: "linda\\.porter@test-mail\\.example", places: P },
+    // Each plaintiff's own phone and email are written in one sentence for both ("(James 905-555-0131, ...; Linda
+    // 905-555-0132, ...)"): whose each is follows the names, which only the reading gives, so code offers neither
+    // (parties.ts allStoryOffers: one phone and one email in the person's own sentence are theirs, two are not).
+    { what: "James's phone 905-555-0131", pattern: "905-555-0131", places: P, reading: true },
+    { what: "Linda's phone 905-555-0132", pattern: "905-555-0132", places: P, reading: true },
+    { what: "James's email", pattern: "james\\.porter@test-mail\\.example", places: P, reading: true },
+    { what: "Linda's email", pattern: "linda\\.porter@test-mail\\.example", places: P, reading: true },
     { what: "their address 22 TEST Maple Drive", pattern: "22 TEST Maple Drive", places: P },
     { what: "the corporation TEST Northwood Pools Ltd.", pattern: "Northwood Pools", places: P, reading: true },
     { what: "its phone 905-555-0190", pattern: "905-555-0190", places: P },
@@ -173,8 +176,11 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "your phone 905-555-0161", pattern: "905-555-0161", places: P },
     { what: "your email", pattern: "daniel\\.wong@test-mail\\.example", places: P },
     { what: "the plaintiff TEST Paula Grant", pattern: "Paula Grant", places: P, reading: true },
-    { what: "her address 11 TEST Oak Crescent", pattern: "11 TEST Oak Crescent", places: P },
-    { what: "her phone 905-555-0162", pattern: "905-555-0162", places: P },
+    // "The plaintiff is my neighbour, TEST Paula Grant, of 11 TEST Oak Crescent, ..., phone 905-555-0162.": she is named by
+    // her role in the case, and a role word is read only by the side's one owner (test:side-one-owner), so whose these are
+    // is the reading's to say.
+    { what: "her address 11 TEST Oak Crescent", pattern: "11 TEST Oak Crescent", places: P, reading: true },
+    { what: "her phone 905-555-0162", pattern: "905-555-0162", places: P, reading: true },
     { what: "the claim number SC-26-00412", pattern: "SC-26-00412", places: P },
     { what: "served November 2, 2026", pattern: "November 2, 2026|2026-11-02", places: ["page2", "overview"] },
     { what: "the $3,200 claimed against you", pattern: "3,?200", places: ["page2", "overview"] },

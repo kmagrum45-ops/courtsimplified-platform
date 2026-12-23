@@ -71,7 +71,10 @@ export function savedReadingRows(): Row[] {
       const { views } = pageViews(story, reading);
       const row = (what: string, place: string, status: Row["status"], seen: string) => rows.push({ key: `${story.id}|${name}|${what}|${place}`, story: story.id, reading: name, what, place, status, seen });
       for (const page of ["page1", "page2", "overview"] as const) row(`${page} is drawn and holds the story's facts`, page, views[page].trim() ? "PASS" : "FAIL", views[page].trim() ? "drawn" : "(empty)");
-      row("every press goes through (Show me my case, Yes)", "presses", views.refused.length ? "FAIL" : "PASS", views.refused.join("; ") || "ok");
+      // A story with no saved reading (S1 to S4) has none of the paid run's page-1 answers either, so "Show me my case" is
+      // refused for the questions still unanswered: for the paid run. Any other refusal fails, as it does with a reading.
+      const waitsForAnswers = !reading && views.refused.length > 0 && views.refused.every((why) => /Answer the remaining initial questions/.test(why));
+      row("every press goes through (Show me my case, Yes)", "presses", waitsForAnswers ? "PAID RUN" : views.refused.length ? "FAIL" : "PASS", views.refused.join("; ") || "ok");
       for (const item of expected) for (const place of item.places) {
         if (item.reading && !reading) { row(item.what, place, "PAID RUN", "needs the AI reading"); continue; }
         const { ok, seen } = placeHolds(views, place, item.pattern);
@@ -104,8 +107,17 @@ function main() {
   say(rows.some((row) => row.story === "F-1"), "2. the set includes every story with a saved reading (F-1 present)");
 
   // 3. Self-test: a kept pass that fails today is caught.
-  const failingToday = rows.find((row) => row.status === "FAIL");
+  // With no row failing today (every story passing), the planted failure is a row built the same way whose value no page can
+  // hold (the pattern "(?!)" never matches), so the self-test always runs rather than quietly skipping once all is green.
+  const failingToday = rows.find((row) => row.status === "FAIL") ?? (() => {
+    const story = savedStories()[0];
+    const { ok, seen } = placeHolds(pageViews(story, story.readings[0] ?? null).views, "page1", "(?!)");
+    const planted: Row = { key: `${story.id}|self-test|a value no page holds|page1`, story: story.id, reading: "self-test", what: "a value no page holds", place: "page1", status: ok ? "PASS" : "FAIL", seen };
+    now.set(planted.key, planted);
+    return planted;
+  })();
   const passingToday = rows.find((row) => row.status === "PASS");
+  say(Boolean(passingToday) && failingToday.status === "FAIL", "3a. the self-test has a passing row and a failing row to plant");
   if (failingToday && passingToday) say(lostOf([passingToday.key, failingToday.key]).join() === failingToday.key, "3. negative control: a planted kept pass that fails today is named, and one that passes is not", failingToday.key);
 
   // 4. The due days, marked by code alone (no reading): the owner's four stories, and no false due day in the other six.

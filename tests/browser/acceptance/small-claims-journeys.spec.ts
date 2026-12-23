@@ -219,7 +219,7 @@ class Run {
   /** The answers this story gave on page 1, stamped on the recorder's clock (askOnce.ts `now`): the harness knows what it answered; the recorder only sees asks. */
   answers: { kind: "answer"; surface: string; id: string; screen: string; text: string; at: number }[] = [];
   /** What the stateful rules saw, kept with the screens (run-<story>.json) so they too are re-checked offline. */
-  seen: { readSeconds?: number; caseReads?: { atSeconds: number; status: number; skipped: string | null; events: string[] | null; side: string | null }[]; gaps?: { point: string; kinds: string[]; side: string }[]; reading?: { stated: { fact: string; value: string; quote: string }[]; missing: string[] }; nextSeconds?: number; pressSeconds?: number[]; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
+  seen: { readSeconds?: number; caseReads?: { atSeconds: number; status: number; skipped: string | null; events: string[] | null; side: string | null }[]; gaps?: { point: string; kinds: string[]; side: string }[]; reading?: { stated: { fact: string; value: string; quote: string }[]; missing: string[]; full?: unknown }; nextSeconds?: number; pressSeconds?: number[]; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
   n = 0;
   /** When each page was captured, on the recorder's clock (askOnce.ts `now`): the agreement check puts each asked-again question on the page captured right after it. */
   marks: { screen: string; at: number }[] = [];
@@ -266,9 +266,11 @@ class Run {
       if (!/\/api\/case\/understand\b/.test(response.url())) return;
       const understanding = ((await response.json().catch(() => null)) as { understanding?: { stated?: unknown; missing?: unknown } } | null)?.understanding;
       if (!understanding) return;
+      // The whole answer is kept too (events, people, kinds, step, court): the free check (test:saved-readings) rebuilds every
+      // page from a saved reading, and the run of 22 Dec 2026 kept only stated and missing (build spec s. 12).
       const stated = Array.isArray(understanding.stated) ? (understanding.stated as { fact?: unknown; value?: unknown; quote?: unknown }[]).map((entry) => ({ fact: String(entry?.fact ?? ""), value: String(entry?.value ?? ""), quote: String(entry?.quote ?? "") })) : [];
       const missing = Array.isArray(understanding.missing) ? (understanding.missing as unknown[]).map(String) : [];
-      this.seen.reading = { stated, missing };
+      this.seen.reading = { stated, missing, full: understanding };
     });
   }
   add(step: string, screen: string, rule: string, problems: string[]) {
@@ -1477,6 +1479,10 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     else run.add(casePage.step, "Case page", `(F2) the separate grounds, as the one owner groups them (kind ${grounds.kind || "none"}, ${grounds.grouped ? "grouped" : "one list"})`, grounds.problems);
   }
   let pressedKey: string | null = null;
+  // What followed the press (T2 on the phone, 22 Dec 2026: the press was not kept after the reload, and the run could not say
+  // whether a save was sent): the save's answer, and whether the button showed pressed.
+  let pressSaved = "";
+  let pressShown: string | null = null;
   // (h) in the new flow (Chrome on #580 (K)): the checklist with "I have this" / "I don't have this" must be there, so
   // rules (h) and (l) can be applied. It was skipped in the new flow, so a step with no checklist passed.
   if (v2) {
@@ -1502,7 +1508,10 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     const first = page.getByTestId("results-element").filter({ has: page.getByTestId("results-element-have") }).first();
     if (await first.isVisible().catch(() => false)) {
       pressedKey = await first.getAttribute("data-key");
+      const saveAnswer = page.waitForResponse((response) => /\/api\/cases\/facts\b/.test(response.url()) && response.request().method() === "POST", { timeout: 20_000 }).then((response) => `the save answered ${response.status()}`, () => "no save was sent within 20 s of the press");
       await first.getByTestId("results-element-have").click();
+      pressSaved = await saveAnswer;
+      pressShown = await first.getByTestId("results-element-have").getAttribute("aria-pressed").catch(() => null);
       await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
     }
   }
@@ -1599,7 +1608,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   if (v2 && pressedKey) {
     const pressedAfter = page.locator(`[data-testid="results-element"][data-key="${pressedKey}"] [data-testid="results-element-have"]`).first();
     const kept = await expect.poll(async () => await pressedAfter.getAttribute("aria-pressed").catch(() => null), { timeout: 30_000, intervals: [1_000] }).toBe("true").then(() => true, () => false);
-    run.add(reloaded.step, "Case page after a reload", "(h) checklist kept after a reload", kept ? [] : [`"I have this" was pressed on ${pressedKey} and is not shown pressed after the reload`]);
+    run.add(reloaded.step, "Case page after a reload", "(h) checklist kept after a reload", kept ? [] : [`"I have this" was pressed on ${pressedKey} and is not shown pressed after the reload (after the press: ${pressSaved || "not recorded"}; the button showed pressed: ${pressShown ?? "not read"})`]);
   } else if (v2) run.cannot(reloaded.step, "Case page after a reload", "(h) checklist kept after a reload", "the case page had no checklist item with \"I have this\" to press, so keeping it after a reload cannot be checked");
   // 8b. The Forms tab: the same forms and fees as the case page's step card (rule (F)), and the same again after a reload.
   if (v2) {

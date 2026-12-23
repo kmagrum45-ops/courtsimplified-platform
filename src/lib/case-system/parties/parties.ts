@@ -212,7 +212,8 @@ export const kindToAsk = (party: Party): boolean => !party.kind;
 export type PartyOffer = {
   /** Stable: the same detail in the same story is the same offer ("you:email:a@b.ca"). */
   key: string;
-  /** "you", or "other:N" for the Nth other party the story names. */
+  /** "you", "yours:N" for the Nth party on the person's own side after them (S1's second plaintiff), or "other:N" for the
+   *  Nth other party the story names. */
   party: string;
   /** The other party's name as the story gives it (to match a party already held). */
   partyName?: string;
@@ -232,8 +233,13 @@ const STREET = String.raw`\d+[A-Za-z]?(?:-\d+)?\s+(?:(?:[A-Z][\p{L}'.-]*\s+){0,4
 const PROVINCE = PROVINCE_IN_ADDRESS;
 /** A Canadian postal code ("L4N 2K9", "K1A0B1"). */
 const POSTAL_CODE = String.raw`[A-Z]\d[A-Z]\s?\d[A-Z]\d`;
-const ADDRESS_RE = new RegExp(String.raw`(${STREET})(?:\s*,\s*(?:(?:Unit|Apt\.?|Suite|app\.?|bureau)\s*\w+)\s*)?\s*,\s*([\p{Lu}][\p{L}'.-]*(?:\s+[\p{Lu}][\p{L}'.-]*){0,3})\s*,?\s+(${PROVINCE})(?![\p{L}])\.?\s*,?\s*(${POSTAL_CODE})?`, "u");
-const PHONE_RE = /(?:\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/;
+// The unit is part of the street ("75 TEST Dundas Street West, Unit 5", "300 TEST Richmond Street, Apartment 12", "1200 TEST
+// Bay Street, Suite 900": S2 and S4 of the build spec, 22 Dec 2026, whose units were read and dropped), and a direction may
+// follow the street's word ("400 TEST Simcoe Street North": S1, whose address was not read at all).
+const ADDRESS_RE = new RegExp(String.raw`(${STREET}(?:\s+(?:North|South|East|West)\b)?)(?:\s*,\s*((?:Unit|Apt\.?|Apartment|Suite|app\.?|bureau|#)\s*\w+)\s*)?\s*,\s*([\p{Lu}][\p{L}'.-]*(?:\s+[\p{Lu}][\p{L}'.-]*){0,3})\s*,?\s+(${PROVINCE})(?![\p{L}])\.?\s*,?\s*(${POSTAL_CODE})?`, "u");
+// An area code in brackets only as "(905)": the bracket that opens "(905-555-0190, sales@...)" is not the phone's (S1 of the
+// build spec, 22 Dec 2026: offered as "(905-555-0190").
+const PHONE_RE = /(?:\+?1[\s.-]?)?(?:\(\d{3}\)\s?|\b\d{3}[\s.-])\d{3}[\s.-]\d{4}\b/;
 const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/;
 
 export type ContactKind = "street address" | "postal code" | "phone number" | "email address";
@@ -258,13 +264,13 @@ export function contactValuesIn(words: string): { kind: ContactKind; value: stri
   return out;
 }
 const YOU_NAME_RE = /\b[Mm]y (?:full |legal )?name is ([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){0,3})/u;
-const SUING_RE = /\b(?:I am|I'm|we are|we're) (?:suing|making a claim against|claiming against)\s+(.+)$/i;
-/**
+const SUING_RE = /\b(?:I am|I'm|we are|we're) (?:suing|making a claim against|claiming against)\s+(.+)$/i;/**
  * The person's own address in a sentence of its own ("I live at 27 TEST Cedar Lane, Barrie, Ontario L4N 2K9."; "My address
  * is ..."). T4, the owner's live story of 20 Dec 2026: read only in the "My name is" sentence, the city came from the AI
  * reading or not at all, so page 2 did not ask "Barrie" against the start's "Ottawa" (live runs of 21 Dec 2026).
  */
-const YOUR_ADDRESS_RE = /^(?:I|We)\s+(?:live|reside|am living|are living)\s+at\b|\b[Mm]y\s+(?:home\s+|mailing\s+|street\s+)?address\s+is\b/;
+// Also "My business address is ..." (S2) and "We are <names>, a married couple living at ..." (S1): build spec Appendix A.
+const YOUR_ADDRESS_RE = /^(?:I|We)\s+(?:live|reside|am living|are living)\s+at\b|\b[Mm]y\s+(?:home\s+|mailing\s+|street\s+|business\s+)?address\s+is\b|\b[Oo]ur\s+(?:home\s+|mailing\s+)?address\s+is\b|^(?:I am|I'm|We are|We're)\s+[^.]*?\b(?:living|residing)\s+at\b/;
 const SAME_ADDRESS_RE = /\bat the same address\b/i;
 
 /** The story's sentences, kept whole ("Ltd., 100 Sample Road" and "ON K1A 0A1" are not ends of sentences). */
@@ -278,7 +284,7 @@ type Address = { street: string; city: string; province: string; postalCode?: st
 function addressIn(text: string): Address | null {
   const match = ADDRESS_RE.exec(text);
   if (!match) return null;
-  return { street: match[1].trim(), city: match[2].trim(), province: provinceCode(match[3]), ...(match[4] ? { postalCode: match[4].toUpperCase().replace(/^(\w{3})(\w{3})$/, "$1 $2") } : {}), quote: match[0].trim() };
+  return { street: [match[1].trim(), match[2]?.trim()].filter(Boolean).join(", "), city: match[3].trim(), province: provinceCode(match[4]), ...(match[5] ? { postalCode: match[5].toUpperCase().replace(/^(\w{3})(\w{3})$/, "$1 $2") } : {}), quote: match[0].trim() };
 }
 
 /**
@@ -323,7 +329,7 @@ function nameEnd(name: string | undefined): string | undefined {
 }
 
 function offersOf(party: string, details: { detail: PartyDetail; value: string; quote: string }[], name?: string, kind?: PartyKind): PartyOffer[] {
-  return details.map(({ detail, value, quote }) => ({ key: `${party === "you" ? "you" : `other:${(name ?? "").toLowerCase()}`}:${detail}:${value.toLowerCase()}`, party, ...(name ? { partyName: name } : {}), ...(kind ? { kind } : {}), detail, value, quote }));
+  return details.map(({ detail, value, quote }) => ({ key: `${party === "you" ? "you" : party.startsWith("yours:") ? `yours:${(name ?? "").toLowerCase()}` : `other:${(name ?? "").toLowerCase()}`}:${detail}:${value.toLowerCase()}`, party, ...(name ? { partyName: name } : {}), ...(kind ? { kind } : {}), detail, value, quote }));
 }
 
 function addressDetails(address: Address | null): { detail: PartyDetail; value: string; quote: string }[] {
@@ -372,14 +378,29 @@ function allStoryOffers(story: string): PartyOffer[] {
     }
     // The person's own address in a sentence of its own, read as the "My name is" sentence's is (addressIn); the sentence
     // is still read for "I am suing" after it, whose address is the other side's.
-    const yours = YOUR_ADDRESS_RE.test(sentence.trim()) ? addressIn(sentence.split(SUING_RE)[0]) : null;
-    if (yours) offers.push(...offersOf("you", addressDetails(yours)));
+    const ownPart = sentence.split(SUING_RE)[0];
+    const yours = YOUR_ADDRESS_RE.test(sentence.trim()) ? addressIn(ownPart) : null;
+    if (yours) {
+      // The phone and email the same sentence gives are the person's too ("My business address is ..., phone ..., email ...",
+      // S2), but only one of each: two (S1's couple, "James 905-555-0131 ...; Linda 905-555-0132 ...") are each one person's,
+      // and whose is the reading's to say.
+      const phones = [...ownPart.matchAll(new RegExp(PHONE_RE.source, "g"))].map((match) => match[0]);
+      const emails = [...ownPart.matchAll(new RegExp(EMAIL_RE.source, "g"))].map((match) => match[0]);
+      offers.push(...offersOf("you", [
+        ...addressDetails(yours),
+        ...(phones.length === 1 ? [{ detail: "phone" as const, value: phones[0], quote: phones[0] }] : []),
+        ...(emails.length === 1 ? [{ detail: "email" as const, value: emails[0], quote: emails[0] }] : []),
+      ]));
+    }
     const suing = SUING_RE.exec(sentence);
     if (!suing) continue;
     let previous: Address | null = null;
-    for (const rawChunk of suing[1].split(/,?\s+and also\s+|,\s+and\s+(?=the\s|[A-Z])|;\s*/)) {
-      // "the store manager, Test Manager, at the same address": the role words before the name are not the name.
-      const chunk = rawChunk.replace(/^(?:the\s+)?(?:[a-z]+\s+){0,3}[a-z]+,\s*/, "").replace(/[.]$/, (end) => (/\b(?:Ltd|Inc|Corp|Co)$/.test(rawChunk.slice(0, -1)) ? end : ""));
+    // "..., and its owner TEST Gary Northwood, ... of 18 TEST Lakeview Road ..." is a second party (S1 of the build spec, 22 Dec
+    // 2026: read as one, Gary's address was offered for the corporation).
+    for (const rawChunk of suing[1].split(/,?\s+and also\s+|,\s+and\s+(?=the\s|its\s|his\s|her\s|their\s|[A-Z])|;\s*/)) {
+      // "the store manager, Test Manager, at the same address", "its owner TEST Gary Northwood": the role words before the
+      // name are not the name.
+      const chunk = rawChunk.replace(/^(?:the\s+)?(?:[a-z]+\s+){0,3}[a-z]+,\s*/, "").replace(/^(?:its|his|her|their|the)\s+(?:[a-z]+\s+){0,3}(?=[A-Z])/, "").replace(/[.]$/, (end) => (/\b(?:Ltd|Inc|Corp|Co)$/.test(rawChunk.slice(0, -1)) ? end : ""));
       const name = nameEnd(/^([A-Z][^,]*?)(?=,|\s+at\s+the\s+same\s+address|\s*$)/.exec(chunk)?.[1]?.trim());
       if (!name) continue;
       others += 1;
@@ -418,7 +439,7 @@ export type GivenElsewhere = {
    * 10 Dec 2026, Part 2.1): the person's own, with their kind, and the first other party's. The reading wins: a pattern's
    * offer is kept only for a detail the reading did not give.
    */
-  readDetails?: { you?: ReadDetails; yourKind?: PartyKind; other?: ReadDetails; others?: ReadOtherPartyDetails[] };
+  readDetails?: { you?: ReadDetails; yourKind?: PartyKind; other?: ReadDetails; others?: ReadOtherPartyDetails[]; yours?: ReadOtherPartyDetails[] };
 };
 
 /** Party details the reading read, by detail, each with its quote. */
@@ -615,6 +636,8 @@ const sameName = (a: string, b: string) => a.replace(/[.,]/g, "").trim().toLower
 /** The party an offer is for, among those held: the person, or the other party with the story's name. */
 export function partyOfOffer(record: Pick<PartiesRecord, "list">, offer: PartyOffer): Party | undefined {
   if (offer.party === "you") return record.list.find((party) => party.you);
+  // A further party on the person's own side (S1's second plaintiff), by name.
+  if (offer.party.startsWith("yours:")) return record.list.find((party) => party.side === "yours" && !party.you && offer.partyName && (sameName(partyName(party), offer.partyName) || sameName(clean(party.details.fullName), offer.partyName) || sameName(clean(party.details.companyName), offer.partyName)));
   // An unnamed offer for the first other party (an address typed as an answer) is for the one other party held.
   const others = record.list.filter((party) => party.side === "other");
   if (offer.party === "other:1" && !offer.partyName) return others.length === 1 ? others[0] : undefined;
@@ -650,7 +673,12 @@ export function storyPartyOffers(story: string, record: PartiesRecord, named?: {
     return offersOf(`other:${at + 1}`, [{ detail: kind === "company" ? "companyName" : party.name.includes(" ") ? "fullName" : "firstName", value: party.name, quote: party.quote }, ...readList(party.details)], party.name, kind);
   });
   const readsOther = (offer: PartyOffer) => Boolean(readOthers) && offer.party !== "you";
-  const told = [...readYou, ...readOtherOffers, ...allStoryOffers(story).filter((offer) => !readsOther(offer) && !(offer.party === "you" && readGives(read.you, offer.detail)) && !(offer.party === "other:1" && readGives(readOther, offer.detail)))];
+  // The further parties on the person's own side the reading named (S1's second plaintiff), each under their own name.
+  const readYoursOffers = (read.yours ?? []).flatMap((party, at) => {
+    const kind: PartyKind = party.kind ?? (isCompanyName(party.name) ? "company" : "person");
+    return offersOf(`yours:${at + 2}`, [{ detail: kind === "company" ? "companyName" : party.name.includes(" ") ? "fullName" : "firstName", value: party.name, quote: party.quote }, ...readList(party.details)], party.name, kind);
+  });
+  const told = [...readYou, ...readYoursOffers, ...readOtherOffers, ...allStoryOffers(story).filter((offer) => !readsOther(offer) && !(offer.party === "you" && readGives(read.you, offer.detail)) && !(offer.party === "other:1" && readGives(readOther, offer.detail)))];
   const fromStory = [...told, ...elsewhereOffers(record, given, named?.value.trim() || undefined, story).filter((offer) => !told.some((item) => item.party === offer.party && item.detail === offer.detail) && !(offer.party === "other:1" && readGives(readOther, offer.detail)))];
   // The other party's name the case already holds, or the story reading showed (caseFile/storyOffers.ts), offered for the
   // first other party when the story's own sentences name none: "Alex" was the case title and the reading's other party,
@@ -706,6 +734,12 @@ export function withOfferAccepted(record: PartiesRecord, offer: PartyOffer, newI
   // A kind the offer brings is from the story only when the offer is the story's (not the start's city or an answer).
   const fromStory = !offer.from || offer.from === "story";
   if (held) return { ...record, list: record.list.map((party) => (party.id === held.id ? { ...party, ...(offer.kind && !party.kind ? { kind: offer.kind, ...(fromStory ? { kindFrom: "story" as const } : {}) } : {}), details: { ...party.details, [offer.detail]: offer.value } } : party)) };
+  // A further party on the person's own side not held yet: a new party on their side (S1's second plaintiff).
+  if (offer.party.startsWith("yours:")) {
+    const yoursAdded: Party = { id: newId(), side: "yours", ...(offer.kind ? { kind: offer.kind, ...(fromStory ? { kindFrom: "story" as const } : {}) } : {}), details: { [offer.detail]: offer.value }, unsure: [] };
+    if (offer.detail !== "fullName" && offer.detail !== "companyName" && offer.detail !== "firstName" && offer.partyName) yoursAdded.details[offer.kind === "company" ? "companyName" : "fullName"] = offer.partyName;
+    return { ...record, list: [...record.list, yoursAdded] };
+  }
   const blankOther = record.list.find((party) => party.side === "other" && !partyName(party) && !Object.keys(party.details).length);
   // The kind already held on the blank party (person or company from the story, PartiesStep) is kept when the offer
   // carries none (everywhere review of #715, 9 Dec 2026: accepting the name offer lost it).

@@ -191,7 +191,7 @@ folded behind "All court forms".
 ### The build-spec round of 22 Dec 2026 (spec s. 2, 3, 4 and 6's form filling)
 
 - Step 1, the free regression check (spec s. 12): what page 2 ("Your case, together") shows for the parties, and so what its one "Yes, this is right" accepts, was worked out inside the page; it is now one shared function that the page and the new check (test:saved-readings) both call.
-- Step 2, reading the story as rules (spec s. 3): (a) every other party with their own details (F-1's second defendant and her phone and email were dropped after the reading); (b) the court office the story names, read by code from the official list; (c) a value's quote taken by code when the reading's quote does not hold it, and one year rule for date facts and events; (d) every full day the story writes kept as an event; (e) the days the story says something was due marked by code ("Payment due", "Work to start", "Work to be finished"; site owner, 23 Dec 2026), which the unchanged limitation rule counts from.
+- Step 2, reading the story as rules (spec s. 3): (a) every other party with their own details (F-1's second defendant and her phone and email were dropped after the reading); (b) the court office the story names, read by code from the official list; (c) a value's quote taken by code when the reading's quote does not hold it, and one year rule for date facts and events; (d) every full day the story writes kept as an event; (e) the days the story says something was due marked by code ("Payment due", "Work to start", "Work to be finished"; site owner, 23 Dec 2026), which the unchanged limitation rule counts from; (f) every party on the person's own side with their own details (S1's two plaintiffs), offered and shown like a further other party; (g) code rules for fixed patterns: the person's own address sentence with its one phone and one email (S2), the story's claim number (S3), a reference number never read as money and "She claims $N" read as the claim against the person (S3 showed "$412").
 - Courts: Small Claims (the reading is shared by every court). Sides: both.
 
 ## Every place
@@ -663,29 +663,33 @@ Count: 6 site files.
 ### The build-spec round of 22 Dec 2026 (spec s. 2, 3, 4 and 6's form filling)
 
 #### Stored
-- src/lib/case-system/caseFile/caseFile.ts:168 (readOthers: every other party the reading named, each with their own details), :162 (readEvents now typed as storyEvents.ts StoryEvent, with the limitation marks it already held)
-- src/lib/case-system/flow/storyStated.ts:249 (readOthers set), :244 (readStated keeps the first value of each fact), :258 (readEvents: the reading's events, then the due days, then every other day the story writes)
+- src/lib/case-system/caseFile/caseFile.ts:168 (readOthers: every other party the reading named, each with their own details), :171 (readYours: every party on the person's own side, when two or more), :162 (readEvents now typed as storyEvents.ts StoryEvent, with the limitation marks it already held)
+- src/lib/case-system/flow/storyStated.ts:251 (readOthers set), :255 (readYours set), :246 (readStated keeps the first value of each fact), :264 (readEvents: the reading's events, then the due days, then every other day the story writes)
 
 #### Worked out
-- src/lib/case-system/caseFile/readingStated.ts:192 (EACH_OTHER_PARTY_FACTS: the other side's facts kept once for each party), :788 (whyNotOtherSide: the other side's own name names them), :1080 (the quote taken by code), :616 (one year rule for date facts)
-- src/lib/case-system/caseFile/otherPartiesRead.ts:31 (otherPartiesRead: whose each other-side detail is, from its sentence)
-- src/lib/case-system/parties/otherPartySuggestion.ts:81 (readPartyDetails: each other party's details)
-- src/lib/case-system/parties/parties.ts:427 (ReadOtherPartyDetails), :648 (storyPartyOffers: each other party offered under their own name)
+- src/lib/case-system/caseFile/readingStated.ts:192 (EACH_OTHER_PARTY_FACTS: the other side's facts kept once for each party), :201 and :1102 (EACH_OWN_PARTY_FACTS: the person's own facts once for each party on their side; a second own name only from a sentence that speaks for more than one), :797 (whyNotOtherSide: the other side's own name names them), :1089 (the quote taken by code), :616 (one year rule for date facts)
+- src/lib/case-system/caseFile/otherPartiesRead.ts:60 (partiesRead: whose each detail is, from its sentence), :76 (otherPartiesRead), :78 (ownPartiesRead)
+- src/lib/case-system/parties/otherPartySuggestion.ts:89 (readPartyDetails: each own-side party's details; the person's own share), :94 (each other party's details)
+- src/lib/case-system/parties/parties.ts:239 (ADDRESS_RE: unit and street direction), :242 (PHONE_RE: no stray bracket), :273 and :381 (the person's own address sentence, with its one phone and one email), :448 (ReadOtherPartyDetails), :640 and :738 (partyOfOffer and withOfferAccepted for a further own-side party), :659 and :677 (storyPartyOffers: each party offered under their own name, own side and other side)
+- src/lib/case-system/claimAmount.ts:93 (a number that is part of a reference is never money), :43 ("She claims $N" is the claim against the person)
+- src/lib/case-system/caseFile/claimNumber.ts:57 (claimNumberNamedIn: the story's own claim number; private), :64 (withClaimNumberNamed: adds it to the rules layer where none is held)
 - src/lib/case-system/caseFile/courtCity.ts:83 (courtOfficeNamedIn: the court office the story names, official list; private), :101 (withCourtOfficeNamed: adds it to the rules layer where none is held)
-- src/lib/case-system/flow/storyStated.ts:99 (storyReadOf: the code-read court office in the rules layer; the reading's wins)
+- src/lib/case-system/flow/storyStated.ts:101 (storyReadOf: the code-read court office and claim number in the rules layer; the reading's win)
 - src/lib/case-system/caseFile/storyEvents.ts:73 (monthAndDayWritten, now shared with the facts), :144 (withStoryDates)
 - src/lib/case-system/caseFile/obligationDates.ts:67 (obligationEvents, private), :98 (withObligationDates, called only by storyStated.ts)
 - src/lib/case-system/caseFile/limitationStart.ts:87 (DEMAND_SENTENCE, exported so the due days never take a demand's day; the rule itself unchanged)
 
 #### Shown
-- src/lib/case-system/flow/pageTwoParties.ts:31 (pageTwoParties: the parties' lines and the offers Yes accepts), :41 (each further other party's own details)
-- app/builder/_flow/CaseTogether.tsx:172 (reads pageTwoParties; its own copy deleted), :315 (a further other party's details under the name)
+- src/lib/case-system/flow/pageTwoParties.ts:28 (moreYours: a further party on the person's own side), :32 (each further party's own details)
+- app/builder/_flow/CaseTogether.tsx:172 (reads pageTwoParties; its own copy deleted), :298 (a further own-side party with their details, under the court's own word for the side), :324 (a further other party's details under the name)
+- app/_components/PartiesStep.tsx:464 (a further own-side party offered under the own side's label, never "Another <other side>")
 - src/lib/case-system/copy/flowCopy.ts:515 (OBLIGATION_EVENT_LABELS: the owner's words for the due days)
 
 #### Read by
-- scripts/verification/savedReadings/savedCase.ts, pages.ts, expected.ts and scripts/verification/verifySavedReadings.ts (the free check; check 4: the due days by code alone)
+- scripts/verification/savedReadings/savedCase.ts, pages.ts, expected.ts and scripts/verification/verifySavedReadings.ts (the free check; check 3 always plants a failing row; check 4: the due days by code alone)
+- scripts/verification/verifyClaimAmount.ts, verifyPartiesRecord.ts, verifyCourtOfficeOneOwner.ts (the new code rules, as properties)
 
-Count: 14 site files.
+Count: 16 site files.
 
 ## How searched
 
@@ -804,6 +808,11 @@ every `.sort(` in `src/lib/case-workspace/`, `src/lib/case-system/evidence/`, th
 - grep -rn "courtLocation" src app: the fact of the court office question (sc-court-office, factRegistry.ts:94 includes a person starting a claim), read through storyReadOf by storyAnswers.ts (page 1) and courtCity.ts courtOfficeOf (every page and form box).
 - grep -rn "checkedEvents(\|readEvents" src app: storyStated.ts sets it; countedFrom.ts, CaseTogether.tsx (eventsAsLeft) and the limitation start read it.
 - grep -rn "payment-due\|work-due" src: limitationStart.ts (the rule), storyEvents.ts eventMarks, and now obligationDates.ts.
+- grep -rln "moneyMentions(\|claimAmountFromStory(" app src: storyAnswers.ts, amounts.ts, storyLines.ts, storyOffers.ts, narrativePrefill.ts and claimAmount.ts itself, all through the one reader, so the reference-number and "she claims" rules reach every one.
+- grep -rln "readYours\|\"yours:" app src: caseFile.ts, storyStated.ts, otherPartySuggestion.ts, parties.ts, pageTwoParties.ts, CaseTogether.tsx.
+- grep -rn "offer.party !== \"you\"" app src: PartiesStep.tsx:257 (unheldOffers, which would have labelled a further plaintiff as the other side; now labelled by side) and parties.ts:680 (readsOther; a "yours:N" offer is the reading's own).
+- grep -rln "courtFileNumber" src: the claim number is read by page 1 through storyReadOf (pageOneReading.ts "sc-claim-number", by reading), so the code-read number reaches page 1, page 2 and the Overview through the existing path.
+- "The plaintiff is <name>, of ..." (S3) was read by code at first and taken out: a role word is read only by the side's one owner (test:side-one-owner flagged it, and its list may only shrink), so S3's Paula address and phone wait for the reading.
 
 ## Owner
 
@@ -901,6 +910,9 @@ in app/ or src/ but the ones named above, each with its reason.
 - The court office the story names: caseFile/courtCity.ts courtOfficeNamedIn, through withCourtOfficeNamed, called only by flow/storyStated.ts storyReadOf.
 - The story's events: flow/storyStated.ts withStoryStated (checkedEvents, withObligationDates, withStoryDates).
 - The days something was due: caseFile/obligationDates.ts obligationEvents.
+- Every party on the person's own side: caseFile/otherPartiesRead.ts ownPartiesRead, held as readYours.
+- The story's own claim number: caseFile/claimNumber.ts claimNumberNamedIn, through withClaimNumberNamed, called only by flow/storyStated.ts storyReadOf.
+- What an amount in the story is: claimAmount.ts moneyMentions (unchanged owner).
 
 ## Other notes from the items' lists
 

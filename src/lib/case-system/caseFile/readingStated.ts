@@ -191,6 +191,15 @@ export const MAX_EVIDENCE_ITEMS = 12;
  */
 export const EACH_OTHER_PARTY_FACTS: ReadonlySet<string> = new Set(["otherParty", "otherPartyKind", "otherPartyBusinessName", "otherPartyStreet", "otherPartyCity", "otherPartyProvince", "otherPartyPostalCode", "otherPartyPhone", "otherPartyEmail", "otherPartyOver18", "otherPartyRepresentative"]);
 const MAX_EACH_OTHER_PARTY = 40;
+/**
+ * EVERY PARTY ON THE PERSON'S OWN SIDE (build spec s. 3 and Appendix A, S1: "We are TEST James Porter and TEST Linda Porter
+ * ... (James 905-555-0131, ...; Linda 905-555-0132, ...)", two plaintiffs, each with their own phone and email). The person's
+ * own facts are kept once for each of them, as the other side's are; whose each is: caseFile/otherPartiesRead.ts
+ * ownPartiesRead. A second own name only from a sentence that speaks for more than one ("we", "us", "our") and that is not
+ * part of a name already kept ("Omar" beside "TEST Omar Haddad" is the same person).
+ */
+export const EACH_OWN_PARTY_FACTS: ReadonlySet<string> = new Set(["yourName", "yourOtherName", "yourKind", "yourStreet", "yourCity", "yourProvince", "yourPostalCode", "yourPhone", "yourEmail", "yourOver18", "yourRepresentative"]);
+const SPEAKS_FOR_MANY = /(?<![\p{L}])(?:we|us|our|ours)(?![\p{L}])/iu;
 /** Between the pieces of evidence held as the one "Evidence you have" value (withStoryStated). */
 export const EVIDENCE_JOIN = "; ";
 
@@ -1090,6 +1099,12 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     if (id === "evidence") {
       const pieces = kept.filter((item) => item.fact === "evidence");
       if (pieces.some((item) => normal(item.value) === normal(words)) || pieces.length >= MAX_EVIDENCE_ITEMS) { rejected.push({ fact: id, why: "fact already read" }); continue; }
+    } else if (EACH_OWN_PARTY_FACTS.has(id) && kept.some((item) => item.fact === id)) {
+      // The person's own facts, once for each party on their side (EACH_OWN_PARTY_FACTS).
+      const same = kept.filter((item) => item.fact === id);
+      const sameValue = same.some((item) => normal(item.value) === normal(words) && (id === "yourName" || normal(item.quote).includes(normal(quoted)) || normal(quoted).includes(normal(item.quote))));
+      const partOfName = id === "yourName" && same.some((item) => normal(item.value).includes(normal(words)) || normal(words).includes(normal(item.value)));
+      if (sameValue || partOfName || (id === "yourName" && !SPEAKS_FOR_MANY.test(quoted)) || same.length >= MAX_EACH_OTHER_PARTY) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     } else if (EACH_OTHER_PARTY_FACTS.has(id)) {
       // The other side's facts, once for each party (EACH_OTHER_PARTY_FACTS): the same value from the same words is refused.
       const same = kept.filter((item) => item.fact === id);

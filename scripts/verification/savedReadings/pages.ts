@@ -78,6 +78,7 @@ export function pageViews(story: SavedStory, reading: SavedReading | null): { bu
     shownParties.otherNameOffer ? `The other party: ${shownParties.otherNameOffer.value}` : "",
     otherPartyOf(built.pageTwo).list.map((party) => Object.values(party.details).join(", ")),
     shownParties.otherAddress.map((offer) => `Their address: ${offer.value}`),
+    shownParties.moreYours.map((offer) => `Also on your side: ${[offer.value, ...(shownParties.moreOtherDetails[offer.key] ?? []).map((detail) => detail.value)].join(", ")}`),
     shownParties.moreOthers.map((offer) => `Also named: ${[offer.value, ...(shownParties.moreOtherDetails[offer.key] ?? []).map((detail) => detail.value)].join(", ")}`),
     peopleWords(two.people),
     reviewWords(built.pageTwo),

@@ -44,7 +44,7 @@ import { FORM_8A } from "../../src/lib/case-system/forms/maps/form8A";
 import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
 import { NOT_KNOWN_YET } from "../../src/lib/case-system/copy/flowCopy";
 import { caseContextForAi } from "../../src/lib/case-system/caseFile/aiContext";
-import { CLAIM_NUMBER_ISSUED_QUESTION, CLAIM_NUMBER_QUESTION, claimNumberIn, claimNumberOf } from "../../src/lib/case-system/caseFile/claimNumber";
+import { CLAIM_NUMBER_ISSUED_QUESTION, CLAIM_NUMBER_QUESTION, claimNumberIn, claimNumberOf, withClaimNumberNamed } from "../../src/lib/case-system/caseFile/claimNumber";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -138,6 +138,15 @@ const fromClaim = claimNumberIn(`ONTARIO Superior Court of Justice  Plaintiff's 
 check("the claim number read from a court paper's own words, once, with the words it was read from", fromClaim.length === 1 && fromClaim[0].value === NUMBER && fromClaim[0].words === `Claim No. ${NUMBER}`, JSON.stringify(fromClaim));
 check("a court paper by its saved type is read too", claimNumberIn(`Claim Number: ${NUMBER}`, "court-notice")[0]?.value === NUMBER);
 check("an insurance letter's claim number is never offered", claimNumberIn("Northbridge Insurance. Your claim number 88-12345 is being reviewed.", "insurance-document").length === 0 && claimNumberIn("Your claim number 88-12345").length === 0);
+// The story's own claim number, read by code for the rules layer (claimNumber.ts withClaimNumberNamed; build spec Appendix A,
+// S3): only from a sentence naming a court paper, one number only, and never over a value the facts already hold.
+{
+  const s3 = "On November 2, 2026, I was handed a Plaintiff's Claim, claim number SC-26-00412, from the Small Claims Court in Hamilton.";
+  check("the story's claim number is read from a sentence naming a court paper", withClaimNumberNamed({}, s3).courtFileNumber?.value === "SC-26-00412", JSON.stringify(withClaimNumberNamed({}, s3)));
+  check("an insurance claim number in the story is never read", !withClaimNumberNamed({}, "My insurer gave me claim number 88-12345.").courtFileNumber);
+  check("two different claim numbers in the story hold none", !withClaimNumberNamed({}, `${s3} The Small Claims Court later wrote claim number SC-26-00999.`).courtFileNumber);
+  check("a claim number the facts already hold is kept", withClaimNumberNamed({ courtFileNumber: { value: "SC-1", quote: "q" } }, s3).courtFileNumber?.value === "SC-1");
+}
 // The exhibit book's cover reads the owner for a Small Claims case (its "Court File No." line).
 const exhibitRoute = fs.readFileSync(path.join(process.cwd(), "app/api/workspace/exhibit-book/route.ts"), "utf8");
 check("the exhibit book's cover reads the claim number's owner for a Small Claims case", /claimNumberOf\(held\)\.words/.test(exhibitRoute));
