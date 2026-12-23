@@ -430,7 +430,11 @@ for (const story of ACCEPTANCE) {
     check(`13c ${story.id}: page 1 holds the court office the story names (${said})`, Boolean(said) && held[COURT_OFFICE_QUESTION] === said, JSON.stringify(held));
     check(`13c ${story.id}: and never asks it`, !asked.includes(COURT_OFFICE_QUESTION), asked.join(", "));
   }
-  check("13c a story the reading gives no court office for is not held (no pattern reader reads one)", storyAnswers(at("I filed a claim in Ottawa and the clerk told me it should have been filed in Kingston.", FILED))[COURT_OFFICE_QUESTION] === undefined);
+  // The court office the story names is read by code from the official list (build spec s. 3, 22 Dec 2026; before, no code
+  // read one): held with no reading, and never one of two cities a story names (never chosen between).
+  check("13c a story that names the office, with no reading, holds it (code reads court offices from the official list)", storyAnswers(at("I filed my claim at the Small Claims Court in Ottawa on May 2, 2026.", FILED))[COURT_OFFICE_QUESTION] === "Ottawa");
+  check("13c a sentence naming two court cities holds neither (never chosen between)", storyAnswers(at("I filed a claim in Ottawa and the clerk told me it should have been filed in Kingston.", FILED))[COURT_OFFICE_QUESTION] === undefined);
+  check("13c a city that is a street's name, or a city where nothing is filed, is never held as the office", storyAnswers(at("I live at 12 Ottawa Court, Kingston. The shop is in Ottawa.", FILED))[COURT_OFFICE_QUESTION] === undefined);
   check("13c a court office whose quote does not write that city is never held", storyAnswers(at("I filed a claim against Test Car Ltd. last spring.", FILED, {}, [], [{ fact: "courtLocation", value: "Ottawa", quote: "I filed a claim against Test Car Ltd. last spring." }]))[COURT_OFFICE_QUESTION] === undefined);
   // A claim filed in the wrong place (owner's key, story 6): where it belongs, from the reading, for that step's office list.
   const WRONG = "I filed a claim against Testcar Sales Inc. for $4,000 in Ottawa, but the court office told me it should have been filed in Kingston, where the car was sold.";

@@ -78,7 +78,7 @@ export function pageViews(story: SavedStory, reading: SavedReading | null): { bu
     shownParties.otherNameOffer ? `The other party: ${shownParties.otherNameOffer.value}` : "",
     otherPartyOf(built.pageTwo).list.map((party) => Object.values(party.details).join(", ")),
     shownParties.otherAddress.map((offer) => `Their address: ${offer.value}`),
-    shownParties.moreOthers.map((offer) => `Also named: ${offer.value}`),
+    shownParties.moreOthers.map((offer) => `Also named: ${[offer.value, ...(shownParties.moreOtherDetails[offer.key] ?? []).map((detail) => detail.value)].join(", ")}`),
     peopleWords(two.people),
     reviewWords(built.pageTwo),
     eventsAsLeft(built.pageTwo.readEvents, undefined, undefined).map((event) => `${event.date}: ${event.label}`),
@@ -108,6 +108,9 @@ export function pageViews(story: SavedStory, reading: SavedReading | null): { bu
     const map = FORM_MAPS.find((item) => item.id === `small-claims/${number}`);
     if (!map) continue;
     for (const box of fillForm(map, ctx)) if (box.state === "filled" && box.value !== undefined) forms[`${number}:${box.box}`] = String(box.value);
+    // A box the form leaves blank says what to write in it by hand (Form 7A's "Also known as": owner's live test, T3, 19 Dec
+    // 2026); the box list shows that line, so a value it names is on the form's page.
+    for (const box of fillForm(map, ctx)) if (box.state === "blank" && box.why) forms[`${number}:${box.box} (by hand)`] = box.why;
     if (number === "7A") {
       const form1A = FORM_MAPS.find((item) => item.id === "small-claims/1A");
       form1ACopies(additionalParties(ctx.plaintiffs, ctx.defendants)).forEach((copy, index) => {

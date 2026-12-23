@@ -33,6 +33,7 @@ import { storyReadOf } from "../flow/storyStated";
 import { PARTY_READ_FACTS, type PartyReadFact } from "./partyReadFacts";
 import { contactValuesIn, PERSON_ROLES, type PersonRole, type ReadPerson } from "../parties/parties";
 import { ESTIMATE_QUESTION } from "./estimateExceeded";
+import { monthAndDayWritten } from "./storyEvents";
 import { isProvinceWord, provinceCode } from "../parties/province";
 
 /** The facts the reading reads, by registry id, each with its value type (factTypes.ts) and what it means for the model. */
@@ -181,6 +182,15 @@ export const NEWSPAPER_QUESTION = "sc-defamation-newspaper-or-broadcast";
 export type StatedCheck = { kept: StatedEntry[]; rejected: StatedRejection[] };
 /** The most pieces of evidence kept from one reading (one "evidence" entry each; fix list of 22 Dec 2026, item 6c). */
 export const MAX_EVIDENCE_ITEMS = 12;
+/**
+ * EVERY OTHER PARTY, WITH THEIR OWN DETAILS (build spec s. 3, site owner, 22 Dec 2026: "every party and person with their own
+ * details"). F-1 sues two people; the reading gave both names, both phones and both emails, and only the first of each was
+ * kept ("fact already read"), so the second defendant and her details were lost on every page and form. The other side's
+ * facts are kept once for each party: the same value with the same quote is refused, a second value is kept. Whose each one
+ * is, is worked out from its quote by caseFile/otherPartiesRead.ts. At most MAX_PARTIES of each (parties.ts).
+ */
+export const EACH_OTHER_PARTY_FACTS: ReadonlySet<string> = new Set(["otherParty", "otherPartyKind", "otherPartyBusinessName", "otherPartyStreet", "otherPartyCity", "otherPartyProvince", "otherPartyPostalCode", "otherPartyPhone", "otherPartyEmail", "otherPartyOver18", "otherPartyRepresentative"]);
+const MAX_EACH_OTHER_PARTY = 40;
 /** Between the pieces of evidence held as the one "Evidence you have" value (withStoryStated). */
 export const EVIDENCE_JOIN = "; ";
 
@@ -599,6 +609,11 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
     // A full day (an impossible one, "2026-02-30", is no day and no month: it is never kept).
     if (isRealIsoDate(given)) {
       if (isoDaysIn(quote).includes(given)) return true;
+      // A day the quote writes with no year, in a year the story writes ("They were supposed to be finished by May 29.",
+      // "In March 2026 ...": T3): the events' rule (storyEvents.ts monthAndDayWritten), one year rule for every date read
+      // from the story (build spec s. 3, 22 Dec 2026; before, T3's finish date was refused while the same day as an event
+      // was kept).
+      if (story && monthAndDayWritten(given, quote, story)) return true;
       return isoDaysIn(story || quote).some((day) => withinDays(day, given, 31));
     }
     // A month and year: the story writes that month and year, or a day in it. One date only: "March 2026; refund demand
@@ -770,7 +785,10 @@ const endsClause = (token: string) => /[,;]$/.test(token) || /^(?:and|but|while|
  * person ("The plaintiff, Jane Doe, lives at ...") is left to the reading's instruction: code cannot tell who is speaking.
  * Returns why it is refused, or null when it is the other side's.
  */
-function whyNotOtherSide(value: string, quote: string): "the person's own address" | "names no one" | null {
+function whyNotOtherSide(value: string, quote: string, otherNames: ReadonlySet<string> = new Set()): "the person's own address" | "names no one" | null {
+  // A word of the other side's own name names them too ("Brandon's phone is ...", "Kayla's email is ...": F-1, build spec
+  // round of 22 Dec 2026; before, only a pronoun or a role word did, and both phones were refused as naming no one).
+  const otherSideWord = (token: string) => OTHER_SIDE_WORD.test(bareWord(token)) || otherNames.has(bareWord(token));
   const flat = quote.replace(/[‘’‛]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
   const lower = flat.toLowerCase();
   const wanted = normal(value).replace(/[.,]+$/, "");
@@ -780,7 +798,7 @@ function whyNotOtherSide(value: string, quote: string): "the person's own addres
     const span = spans.find((each) => at >= each.start && at < each.end);
     if (!span) continue;
     const before = flat.slice(span.start, at).split(" ").filter(Boolean).reverse();
-    const index = before.findIndex((token) => isPersonWord(token) || OTHER_SIDE_WORD.test(bareWord(token)));
+    const index = before.findIndex((token) => isPersonWord(token) || otherSideWord(token));
     if (index < 0) continue;
     why = "the person's own address";
     const nearest = before[index];
@@ -853,7 +871,7 @@ const OTHER_DETAILS: ReadonlySet<string> = new Set(["otherPartyProvince", "other
  * side's). The person's own name and kind by their own sentence; a representative's "none" only when the quote says so.
  * Returns why it is dropped, or null when it is kept.
  */
-function partyDetailWhy(id: string, value: string, quote: string): StatedRejection["why"] | null {
+function partyDetailWhy(id: string, value: string, quote: string, otherNames: ReadonlySet<string> = new Set()): StatedRejection["why"] | null {
   const written = contactValuesIn(quote);
   const wordForWord = normal(quote).includes(normal(value).replace(/[.,]+$/, ""));
   if (/PostalCode$/.test(id) && !written.some((item) => item.kind === "postal code" && item.value === value.trim())) return "not a postal code";
@@ -864,8 +882,8 @@ function partyDetailWhy(id: string, value: string, quote: string): StatedRejecti
   if (id === "yourCity" && (!isPlaceName(value) || NOT_A_CITY.test(value.trim().replace(/[.]+$/, "")))) return "not a place name";
   if (/Province$/.test(id) && !isProvinceWord(value)) return "not a province";
   // Whose it is: the person's own details in a sentence about them, the other side's in one about the other side.
-  if (OWN_DETAILS.has(id) && whyNotOtherSide(value, quote) !== "the person's own address") return "the other side's detail";
-  if (OTHER_DETAILS.has(id)) { const whose = whyNotOtherSide(value, quote); if (whose) return whose; }
+  if (OWN_DETAILS.has(id) && whyNotOtherSide(value, quote, otherNames) !== "the person's own address") return "the other side's detail";
+  if (OTHER_DETAILS.has(id)) { const whose = whyNotOtherSide(value, quote, otherNames); if (whose) return whose; }
   if (id === "yourName" && !FIRST_PERSON.test(quote)) return "the other side's detail";
   if (id === "yourOtherName" && !ownOtherNameIn(quote)) return "the other side's detail";
   if (id === "yourKind") {
@@ -963,6 +981,10 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
   // Each party's own name as the reading gives it, so its other name is never the same name again (21 Dec 2026).
   const ownNameOf = (wanted: string): string => { const found = (Array.isArray(stated) ? stated : []).find((entry) => ((entry ?? {}) as Record<string, unknown>).fact === wanted) as Record<string, unknown> | undefined; return typeof found?.value === "string" ? normal(found.value) : ""; };
   const sameAsOwnName: Record<string, string> = { yourOtherName: ownNameOf("yourName"), otherPartyBusinessName: ownNameOf("otherParty") };
+  // The words of the other side's names that are theirs alone (not the person's own: "TEST" in both), each written with a
+  // capital: a detail's quote that names one of them names the other side (whyNotOtherSide).
+  const ownWords = new Set(ownNameOf("yourName").split(/\s+/).filter(Boolean));
+  const otherNames: ReadonlySet<string> = new Set(named.filter((word) => /^\p{Lu}\p{L}{2,}$/u.test(word) && !ownWords.has(normal(word))));
   for (const entry of Array.isArray(stated) ? stated : []) {
     const { fact, value, quote } = (entry ?? {}) as Record<string, unknown>;
     const id = typeof fact === "string" ? fact : "";
@@ -990,7 +1012,7 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
       // for "as the note says"; a number written with %).
       const ownCheck = id === "interestUnder" || id === "interestRate";
       if (!(partyDetail && READ_FACTS[id as ReadFact].type === "words") && !ownCheck && !valueInQuote(READ_FACTS[id as ReadFact].type, words, said, story, id === "whenHappened")) return "value not in the quote";
-      if (partyDetail) { const why = partyDetailWhy(id, words, said); if (why) return why; }
+      if (partyDetail) { const why = partyDetailWhy(id, words, said, otherNames); if (why) return why; }
       if (sameAsOwnName[id] && normal(words) === sameAsOwnName[id]) return "fact already read";
       // A value whose own words or quote say the opposite of its line (E1, round of 15 Dec 2026): "What was paid" never holds
       // what was not paid ("he never paid"), "Evidence you have" never what the person does not have.
@@ -1020,7 +1042,7 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
       // one's address, so whose it is is not asked.
       if ((id === "otherPartyCity" || id === "whereHappened") && (!isPlaceName(words) || NOT_A_CITY.test(words.trim().replace(/[.]+$/, "")))) return "not a place name";
       if ((id === "otherPartyCity" || id === "whereHappened") && besideCourt(words, said)) return "a court's place";
-      if (id === "otherPartyStreet" || id === "otherPartyCity") { const whose = whyNotOtherSide(words, said); if (whose) return whose; }
+      if (id === "otherPartyStreet" || id === "otherPartyCity") { const whose = whyNotOtherSide(words, said, otherNames); if (whose) return whose; }
       // The day a defence was filed and the day of a settlement conference (round of 10 Dec 2026, Part 2.1): a full day, and
       // a quote that names that moment. The conference is a day the court set, so its day is written in the quote (with its
       // year), never worked out: valueInQuote's day within a month of a story day fits a defence filed "on December 2" in a
@@ -1049,15 +1071,31 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
       if (id === "courtFileNumber" && !(/\d/.test(words) && normal(said).includes(normal(words)))) return "value not in the quote";
       return null;
     };
-    const why = refusal(said);
+    // THE QUOTE IS TAKEN BY CODE (build spec s. 3, site owner, 22 Dec 2026: "Quotes shown as 'from your story' are the whole
+    // sentence the value came from, taken by code, never retyped by the AI"). When the reading's quote does not hold its value
+    // (T3, both real readings: the finish date 2026-05-29 quoted with "In March 2026 I hired a company ...", while the story's
+    // "They were supposed to be finished by May 29." holds it), the story sentence that holds it is the quote: only when exactly
+    // one sentence passes every check of this fact, and never for a fact whose value is the reading's own words, a yes/no or a
+    // choice (those are shown by their quote, not written in it).
+    let quoted = said;
+    let why = refusal(said);
+    const writtenValue = !["words", "yes-no", "choice"].includes(READ_FACTS[id as ReadFact].type);
+    if ((why === "value not in the quote" || why === "quote not in the story") && writtenValue) {
+      const own = sentences(story).map((sentence) => sentence.trim()).filter((sentence) => sentence.split(/\s+/).length >= 3 && refusal(sentence) === null);
+      if (own.length === 1) { quoted = own[0]; why = null; }
+    }
     if (why) { rejected.push({ fact: id, why }); continue; }
     // Evidence comes one entry for each piece (fix list of 22 Dec 2026, item 6c): each is checked on its own above, the
     // same piece twice is refused, and at most MAX_EVIDENCE_ITEMS are kept. Every other fact is read once.
     if (id === "evidence") {
       const pieces = kept.filter((item) => item.fact === "evidence");
       if (pieces.some((item) => normal(item.value) === normal(words)) || pieces.length >= MAX_EVIDENCE_ITEMS) { rejected.push({ fact: id, why: "fact already read" }); continue; }
+    } else if (EACH_OTHER_PARTY_FACTS.has(id)) {
+      // The other side's facts, once for each party (EACH_OTHER_PARTY_FACTS): the same value from the same words is refused.
+      const same = kept.filter((item) => item.fact === id);
+      if (same.some((item) => normal(item.value) === normal(words) && (id === "otherParty" || normal(item.quote).includes(normal(quoted)) || normal(quoted).includes(normal(item.quote)))) || same.length >= MAX_EACH_OTHER_PARTY) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     } else if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
-    kept.push({ fact: id as ReadFact, value: words, quote: shownQuote(id as ReadFact, said, story, (narrower) => refusal(narrower) === null) });
+    kept.push({ fact: id as ReadFact, value: words, quote: shownQuote(id as ReadFact, quoted, story, (narrower) => refusal(narrower) === null) });
   }
   return { kept, rejected };
 }

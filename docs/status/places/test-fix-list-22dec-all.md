@@ -190,8 +190,9 @@ folded behind "All court forms".
 
 ### The build-spec round of 22 Dec 2026 (spec s. 2, 3, 4 and 6's form filling)
 
-- Step 1, the free regression check (spec s. 12): what page 2 ("Your case, together") shows for the parties, and so what its one "Yes, this is right" accepts, was worked out inside the page; it is now one shared function that the page and the new check (test:saved-readings) both call, unchanged.
-- Courts: Small Claims. Sides: both.
+- Step 1, the free regression check (spec s. 12): what page 2 ("Your case, together") shows for the parties, and so what its one "Yes, this is right" accepts, was worked out inside the page; it is now one shared function that the page and the new check (test:saved-readings) both call.
+- Step 2, reading the story as rules (spec s. 3): (a) every other party with their own details (F-1's second defendant and her phone and email were dropped after the reading); (b) the court office the story names, read by code from the official list; (c) a value's quote taken by code when the reading's quote does not hold it, and one year rule for date facts and events; (d) every full day the story writes kept as an event; (e) the days the story says something was due marked by code ("Payment due", "Work to start", "Work to be finished"; site owner, 23 Dec 2026), which the unchanged limitation rule counts from.
+- Courts: Small Claims (the reading is shared by every court). Sides: both.
 
 ## Every place
 
@@ -661,18 +662,30 @@ Count: 6 site files.
 
 ### The build-spec round of 22 Dec 2026 (spec s. 2, 3, 4 and 6's form filling)
 
+#### Stored
+- src/lib/case-system/caseFile/caseFile.ts:168 (readOthers: every other party the reading named, each with their own details), :162 (readEvents now typed as storyEvents.ts StoryEvent, with the limitation marks it already held)
+- src/lib/case-system/flow/storyStated.ts:249 (readOthers set), :244 (readStated keeps the first value of each fact), :258 (readEvents: the reading's events, then the due days, then every other day the story writes)
+
 #### Worked out
-- src/lib/case-system/flow/pageTwoParties.ts:31 (pageTwoParties: the parties' lines and the offers Yes accepts; moved unchanged from CaseTogether.tsx)
-- src/lib/case-system/flow/pageTwoParties.ts:46 (pageTwoConfirmOffers)
+- src/lib/case-system/caseFile/readingStated.ts:192 (EACH_OTHER_PARTY_FACTS: the other side's facts kept once for each party), :788 (whyNotOtherSide: the other side's own name names them), :1080 (the quote taken by code), :616 (one year rule for date facts)
+- src/lib/case-system/caseFile/otherPartiesRead.ts:31 (otherPartiesRead: whose each other-side detail is, from its sentence)
+- src/lib/case-system/parties/otherPartySuggestion.ts:81 (readPartyDetails: each other party's details)
+- src/lib/case-system/parties/parties.ts:427 (ReadOtherPartyDetails), :648 (storyPartyOffers: each other party offered under their own name)
+- src/lib/case-system/caseFile/courtCity.ts:83 (courtOfficeNamedIn: the court office the story names, official list; private), :101 (withCourtOfficeNamed: adds it to the rules layer where none is held)
+- src/lib/case-system/flow/storyStated.ts:99 (storyReadOf: the code-read court office in the rules layer; the reading's wins)
+- src/lib/case-system/caseFile/storyEvents.ts:73 (monthAndDayWritten, now shared with the facts), :144 (withStoryDates)
+- src/lib/case-system/caseFile/obligationDates.ts:67 (obligationEvents, private), :98 (withObligationDates, called only by storyStated.ts)
+- src/lib/case-system/caseFile/limitationStart.ts:87 (DEMAND_SENTENCE, exported so the due days never take a demand's day; the rule itself unchanged)
 
 #### Shown
-- app/builder/_flow/CaseTogether.tsx:172 (reads pageTwoParties; its own copy, lines 172 to 183 before, deleted)
+- src/lib/case-system/flow/pageTwoParties.ts:31 (pageTwoParties: the parties' lines and the offers Yes accepts), :41 (each further other party's own details)
+- app/builder/_flow/CaseTogether.tsx:172 (reads pageTwoParties; its own copy deleted), :315 (a further other party's details under the name)
+- src/lib/case-system/copy/flowCopy.ts:515 (OBLIGATION_EVENT_LABELS: the owner's words for the due days)
 
 #### Read by
-- scripts/verification/savedReadings/savedCase.ts (the free check's page-2 Yes)
-- scripts/verification/savedReadings/pages.ts (the free check's page-2 view)
+- scripts/verification/savedReadings/savedCase.ts, pages.ts, expected.ts and scripts/verification/verifySavedReadings.ts (the free check; check 4: the due days by code alone)
 
-Count: 2 site files.
+Count: 14 site files.
 
 ## How searched
 
@@ -786,6 +799,11 @@ every `.sort(` in `src/lib/case-workspace/`, `src/lib/case-system/evidence/`, th
 
 - grep -rn "otherPartyContactLines(\|ownPartyLines(" app src: storyLines.ts (the owner of the lines), pageTwoParties.ts, and app/api/workspace/organisation/route.ts:182 (the organisation report's own use of ownPartyLines, a different view, left as it is).
 - grep -n "shownOffers\|moreOthers\|otherNameOffer" app src: only CaseTogether.tsx and pageTwoParties.ts.
+- grep -rn "checkedStated(" src app: storyStated.ts withStoryStated only (the scripts' calls are suites).
+- grep -rn "readPartyDetails\|readDetails" src app: otherPartySuggestion.ts and parties.ts only.
+- grep -rn "courtLocation" src app: the fact of the court office question (sc-court-office, factRegistry.ts:94 includes a person starting a claim), read through storyReadOf by storyAnswers.ts (page 1) and courtCity.ts courtOfficeOf (every page and form box).
+- grep -rn "checkedEvents(\|readEvents" src app: storyStated.ts sets it; countedFrom.ts, CaseTogether.tsx (eventsAsLeft) and the limitation start read it.
+- grep -rn "payment-due\|work-due" src: limitationStart.ts (the rule), storyEvents.ts eventMarks, and now obligationDates.ts.
 
 ## Owner
 
@@ -879,6 +897,10 @@ in app/ or src/ but the ones named above, each with its reason.
 ### The build-spec round of 22 Dec 2026 (spec s. 2, 3, 4 and 6's form filling)
 
 - What page 2 shows for the parties and what Yes accepts: src/lib/case-system/flow/pageTwoParties.ts pageTwoParties.
+- Whose each other-side detail is: caseFile/otherPartiesRead.ts otherPartiesRead.
+- The court office the story names: caseFile/courtCity.ts courtOfficeNamedIn, through withCourtOfficeNamed, called only by flow/storyStated.ts storyReadOf.
+- The story's events: flow/storyStated.ts withStoryStated (checkedEvents, withObligationDates, withStoryDates).
+- The days something was due: caseFile/obligationDates.ts obligationEvents.
 
 ## Other notes from the items' lists
 

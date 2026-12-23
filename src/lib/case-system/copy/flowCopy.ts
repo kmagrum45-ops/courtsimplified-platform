@@ -507,6 +507,17 @@ export const STORY_EVENTS_COPY = {
   saving: "Saving…",
   failed: "This could not be saved. Try again.",
 } as const;
+/**
+ * The label of a day the story says something was due, read by code (caseFile/obligationDates.ts; site owner, 23 Dec 2026:
+ * "a due-date event ('payment due', 'work to start', 'work to be finished'), assigned to the agreement it belongs to"). The
+ * owner's words; the agreement, when the story names one, follows in brackets in the story's own words ("invoice 1041").
+ */
+export const OBLIGATION_EVENT_LABELS = {
+  payment: "Payment due",
+  start: "Work to start",
+  finish: "Work to be finished",
+  withAgreement: (label: string, agreement: string) => `${label} (${agreement})`,
+} as const;
 /** A checklist answer or a document's links on the Overview that failed to save: the same approved words. */
 export const RESULTS_ELEMENT_NOT_SAVED = STORY_EVENTS_COPY.failed;
 /** While a checklist answer saves (its buttons are held): the site's usual note, the events list's own. */

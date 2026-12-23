@@ -15,6 +15,9 @@
  *      (run with --update to keep it). Improvements never fail; only a lost pass does.
  *   2. Every page is drawn and holds something, and no press is refused (a refused "Show me my case" is a FAIL row).
  *   3. Self-test: a baseline naming a row that fails today is caught (negative control), so the comparison is real.
+ *   4. The due days are code's own (site owner, 23 Dec 2026): with no AI reading at all, code alone marks F-1's July 31,
+ *      S1's May 15, S2's April 30 and May 31 and T3's May 29 (caseFile/obligationDates.ts), and the limitation rule counts
+ *      from the earliest; and code marks none in T1, T2, T4, T5, S3 and S4, whose only "by <day>" is the person's own demand.
  * S1 to S4 have no reading yet: a value only the AI reading gives is "for the paid run", never PASS or FAIL.
  *
  * WHAT FAILURE THIS CATCHES: a change that makes any page worse for a story the site already handles: a lost step (the paid
@@ -28,6 +31,8 @@ import path from "node:path";
 import { savedStories, SAVED_READINGS_DIR } from "./savedReadings/savedCase";
 import { pageViews, type PageViews } from "./savedReadings/pages";
 import { EXPECTED, type Expect } from "./savedReadings/expected";
+import { withObligationDates } from "../../src/lib/case-system/caseFile/obligationDates";
+import { limitationEventOf } from "../../src/lib/case-system/caseFile/limitationStart";
 
 type Row = { key: string; story: string; reading: string; what: string; place: string; status: "PASS" | "FAIL" | "PAID RUN"; seen: string };
 const BASELINE = path.join(SAVED_READINGS_DIR, "baseline.json");
@@ -47,7 +52,9 @@ function placeHolds(views: PageViews, place: string, pattern: string): { ok: boo
     const [, form, box] = place.split(":");
     const entries = Object.entries(views.forms).filter(([key]) => (form === "1A" ? key.startsWith("1A-") : key.startsWith(`${form}:`)) && (!box || new RegExp(`^${form}:${box}$`).test(key)));
     const hit = entries.find(([, value]) => re.test(value));
-    return { ok: Boolean(hit), seen: hit ? `${hit[0]} = ${hit[1].slice(0, 80)}` : entries.length ? `no box holds it (${entries.length} boxes filled)` : "no box of this form filled" };
+    // A blank box's "write it by hand" line (pages.ts, key ending "(by hand)") holds a value too, but is not a filled box.
+    const filled = entries.filter(([key]) => !key.endsWith(" (by hand)")).length;
+    return { ok: Boolean(hit), seen: hit ? `${hit[0]} = ${hit[1].slice(0, 80)}` : filled ? `no box holds it (${filled} boxes filled)` : "no box of this form filled" };
   }
   const text = views[place as "page1" | "page2" | "overview" | "events" | "deadline"] ?? "";
   const line = text.split("\n").find((each) => re.test(each));
@@ -100,6 +107,20 @@ function main() {
   const failingToday = rows.find((row) => row.status === "FAIL");
   const passingToday = rows.find((row) => row.status === "PASS");
   if (failingToday && passingToday) say(lostOf([passingToday.key, failingToday.key]).join() === failingToday.key, "3. negative control: a planted kept pass that fails today is named, and one that passes is not", failingToday.key);
+
+  // 4. The due days, marked by code alone (no reading): the owner's four stories, and no false due day in the other six.
+  const dueWanted: Record<string, string[]> = { "F-1": ["2026-07-31"], S1: ["2026-05-15"], S2: ["2026-04-30", "2026-05-31"], T3: ["2026-05-29"] };
+  const countedWanted: Record<string, string> = { "F-1": "2026-07-31", S1: "2026-05-15", S2: "2026-04-30", T3: "2026-05-29" };
+  const dueProblems: string[] = [];
+  for (const story of savedStories()) {
+    const due = withObligationDates([], story.story);
+    const days = due.map((event) => event.date).join(",");
+    const wanted = (dueWanted[story.id] ?? []).join(",");
+    if (days !== wanted) dueProblems.push(`${story.id}: due days ${days || "none"}, wanted ${wanted || "none"}`);
+    const counted = limitationEventOf(withObligationDates([], story.story))?.date ?? "";
+    if ((countedWanted[story.id] ?? "") !== counted && countedWanted[story.id]) dueProblems.push(`${story.id}: counted from ${counted || "nothing"}, wanted ${countedWanted[story.id]}`);
+  }
+  say(dueProblems.length === 0, "4. with no AI reading, code marks every due day the owner listed (F-1, S1, S2, T3), the limitation counts from the earliest, and no demand day is marked", dueProblems.join("\n      "));
 
   if (update) {
     const keep = [...new Set([...baseline.filter((key) => now.get(key)?.status === "PASS"), ...fresh.map((row) => row.key)])].sort();

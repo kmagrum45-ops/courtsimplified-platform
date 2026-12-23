@@ -169,7 +169,7 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
   const toConfirm = usePartiesToConfirm(record);
   const { save: saveParties, error: partiesError } = usePartiesSave();
   // What the parties' lines show and Yes accepts: one shared function (flow/pageTwoParties.ts), read by the free check too.
-  const { ownLines, contactLines, otherNameOffer, otherAddress, moreOthers, shownOffers } = record ? pageTwoParties(record, toConfirm) : { ownLines: [], contactLines: [], otherNameOffer: undefined, otherAddress: [], moreOthers: [], shownOffers: [] };
+  const { ownLines, contactLines, otherNameOffer, otherAddress, moreOthers, moreOtherDetails, shownOffers } = record ? pageTwoParties(record, toConfirm) : { ownLines: [], contactLines: [], otherNameOffer: undefined, otherAddress: [], moreOthers: [], moreOtherDetails: {} as Record<string, never[]>, shownOffers: [] };
   const partiesWait = shownOffers.length > 0 || toConfirm.people.length > 0;
   const lines = reviewLines(record).filter((line) => !(line.kind === "extra" && line.fact === "claimAgainst"));
   // The claim against the person is listed below its own way (claimsOf); held from the story, it waits for the same "Yes".
@@ -311,7 +311,8 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
             ...moreOthers.map((offer) => (
               <div key={offer.key} data-testid="flow-review-line" data-fact="otherParty:more" data-waits="" className="rounded-xl border border-[#e3ede8] p-3">
                 <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{partyLabelsOf(courtPath ?? record.area, knownSideOf(record)).anotherOther}</dt>
-                <dd className="text-[#16302b]">{offer.value}{waitNote(offer, offer.value)}</dd>
+                {/* Their own details under the name, as a person's are (build spec s. 3, F-1's second defendant). */}
+                <dd className="text-[#16302b]">{offer.value}{moreOtherDetails[offer.key]?.length ? <span data-testid="flow-review-more-other-details" className="block text-sm text-[#4d675f]">{moreOtherDetails[offer.key].map((detail) => detail.value).join(", ")}</span> : null}{waitNote(offer, offer.value)}</dd>
                 {removeButton("flow-review-remove-party", () => void saveParties((current) => withOfferDeclined(current, offer)))}
               </div>
             )),

@@ -418,11 +418,13 @@ export type GivenElsewhere = {
    * 10 Dec 2026, Part 2.1): the person's own, with their kind, and the first other party's. The reading wins: a pattern's
    * offer is kept only for a detail the reading did not give.
    */
-  readDetails?: { you?: ReadDetails; yourKind?: PartyKind; other?: ReadDetails };
+  readDetails?: { you?: ReadDetails; yourKind?: PartyKind; other?: ReadDetails; others?: ReadOtherPartyDetails[] };
 };
 
 /** Party details the reading read, by detail, each with its quote. */
 export type ReadDetails = Partial<Record<PartyDetail, { value: string; quote: string }>>;
+/** One of two or more other parties the reading named, with their own details (caseFile/otherPartiesRead.ts; build spec s. 3). */
+export type ReadOtherPartyDetails = { name: string; quote: string; kind?: PartyKind; details: ReadDetails };
 const NAME_DETAILS: readonly PartyDetail[] = ["fullName", "companyName", "firstName", "secondName", "lastName"];
 /** Whether the reading gave this detail (a name in any of its forms counts for every name detail). */
 const readGives = (details: ReadDetails | undefined, detail: PartyDetail) => Boolean(details?.[detail] || (NAME_DETAILS.includes(detail) && NAME_DETAILS.some((name) => details?.[name])));
@@ -638,9 +640,17 @@ export function storyPartyOffers(story: string, record: PartiesRecord, named?: {
   // detail the reading did not give, then what the person gave elsewhere for a detail neither gives (findings 2 and 3).
   const read = given.readDetails ?? {};
   const oneOther = record.list.filter((party) => party.side === "other").length <= 1;
-  const readOther = oneOther ? read.other : undefined;
+  // Two or more other parties the reading named, each with their own details (build spec s. 3, F-1): each offered under
+  // their own name, as other:1, other:2 ... in the reading's order; the story's own sentences only for a party it does not name.
+  const readOthers = read.others && read.others.length > 1 ? read.others : undefined;
+  const readOther = readOthers ? undefined : oneOther ? read.other : undefined;
   const readYou = offersOf("you", readList(read.you), undefined, read.yourKind);
-  const told = [...readYou, ...allStoryOffers(story).filter((offer) => !(offer.party === "you" && readGives(read.you, offer.detail)) && !(offer.party === "other:1" && readGives(readOther, offer.detail)))];
+  const readOtherOffers = (readOthers ?? []).flatMap((party, at) => {
+    const kind: PartyKind = party.kind ?? (isCompanyName(party.name) ? "company" : "person");
+    return offersOf(`other:${at + 1}`, [{ detail: kind === "company" ? "companyName" : party.name.includes(" ") ? "fullName" : "firstName", value: party.name, quote: party.quote }, ...readList(party.details)], party.name, kind);
+  });
+  const readsOther = (offer: PartyOffer) => Boolean(readOthers) && offer.party !== "you";
+  const told = [...readYou, ...readOtherOffers, ...allStoryOffers(story).filter((offer) => !readsOther(offer) && !(offer.party === "you" && readGives(read.you, offer.detail)) && !(offer.party === "other:1" && readGives(readOther, offer.detail)))];
   const fromStory = [...told, ...elsewhereOffers(record, given, named?.value.trim() || undefined, story).filter((offer) => !told.some((item) => item.party === offer.party && item.detail === offer.detail) && !(offer.party === "other:1" && readGives(readOther, offer.detail)))];
   // The other party's name the case already holds, or the story reading showed (caseFile/storyOffers.ts), offered for the
   // first other party when the story's own sentences name none: "Alex" was the case title and the reading's other party,

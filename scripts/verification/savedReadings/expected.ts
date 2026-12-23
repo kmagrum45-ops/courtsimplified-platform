@@ -58,6 +58,7 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "the inspection on July 22", pattern: "2026-07-22", places: ["events"] },
     { what: "the finish date is never asked (the story gives May 29)", pattern: "finished\\?|completion", places: ["notAsked"] },
     { what: "the limitation counted from May 29, 2026 (last day May 29, 2028)", pattern: "from 2026-05-29", places: ["deadline"] },
+    { what: "May 29, 2026 is a day the work was due (the reading's own mark, or code's)", pattern: "2026-05-29: (?:Work to be finished|Work was supposed to be finished)", places: ["events"] },
     { what: "the court office Ottawa", pattern: "Ottawa", places: ["overview", "form:7A"] },
   ],
   T4: [
@@ -125,6 +126,7 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "the court office is never asked (the story says Kingston)", pattern: "court office", places: ["notAsked"] },
     { what: "the court office Kingston", pattern: "Kingston", places: ["overview", "form:7A"] },
     { what: "the limitation counted from July 31, 2026 (last day July 31, 2028)", pattern: "from 2026-07-31", places: ["deadline"] },
+    { what: "July 31, 2026 marked by code as the note's payment due", pattern: "2026-07-31: Payment due \\(handwritten note\\)", places: ["events"] },
   ],
   S1: [
     { what: "the first plaintiff TEST James Porter", pattern: "James Porter", places: P, reading: true },
@@ -144,7 +146,8 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "the $9,000 claimed", pattern: "9,?000", places: P },
     ...["2026-03-09", "2026-05-15", "2026-06-01", "2026-06-03", "2026-07-06", "2026-07-08"].map((day) => ({ what: `the event on ${day}`, pattern: day, places: ["events"] })),
     { what: "the court office is never asked (the story says Oshawa)", pattern: "court office", places: ["notAsked"] },
-    { what: "the limitation counted from May 15, 2026 (last day May 15, 2028)", pattern: "from 2026-05-15", places: ["deadline"], reading: true },
+    { what: "the limitation counted from May 15, 2026 (last day May 15, 2028)", pattern: "from 2026-05-15", places: ["deadline"] },
+    { what: "May 15, 2026 marked by code as the day work was to start (the contract)", pattern: "2026-05-15: Work to start \\(contract\\)", places: ["events"] },
   ],
   S2: [
     { what: "the plaintiff TEST Maria Lopez", pattern: "Maria Lopez", places: P, reading: true },
@@ -160,7 +163,9 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "the $4,250 claimed", pattern: "4,?250", places: P },
     ...["2026-01-05", "2026-04-30", "2026-05-31", "2026-06-10", "2026-07-02", "2026-07-06"].map((day) => ({ what: `the event on ${day}`, pattern: day, places: ["events"] })),
     { what: "the court office is never asked (the story says Toronto)", pattern: "court office", places: ["notAsked"] },
-    { what: "the limitation counted from April 30, 2026 (last day April 30, 2028)", pattern: "from 2026-04-30", places: ["deadline"], reading: true },
+    { what: "the limitation counted from April 30, 2026 (last day April 30, 2028)", pattern: "from 2026-04-30", places: ["deadline"] },
+    { what: "April 30, 2026 marked by code as invoice 1041's payment due", pattern: "2026-04-30: Payment due \\(invoice 1041\\)", places: ["events"] },
+    { what: "May 31, 2026 marked by code as invoice 1052's payment due", pattern: "2026-05-31: Payment due \\(invoice 1052\\)", places: ["events"] },
   ],
   S3: [
     { what: "you TEST Daniel Wong", pattern: "Daniel Wong", places: P, reading: true },

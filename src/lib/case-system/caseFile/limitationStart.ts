@@ -84,7 +84,7 @@ export const EVENT_ACTS: readonly string[] = [...CLAIM_ACTS, "found-out"];
 export type EventAct = ClaimAct | "found-out";
 
 /** A sentence about the person's own demand for payment (a demand letter, a lawyer's letter). */
-const DEMAND_SENTENCE = /\b(?:demand(?:ed|s)?|lawyer'?s? letter)\b/i;
+export const DEMAND_SENTENCE = /\b(?:demand(?:ed|s)?|lawyer'?s? letter)\b/i;
 
 /** Unfinished work counts only from an exact day (owner: "whichever is earlier and is an exact date (not 'around')"). */
 const EXACT_ONLY: ReadonlySet<string> = new Set(["work-due", "work-stopped"]);

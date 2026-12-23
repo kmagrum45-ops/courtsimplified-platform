@@ -63,7 +63,8 @@ type Read = { value: string; quote: string };
 export function readPartyDetails(file: CaseFile, sections: Record<string, unknown> | undefined, signedIn: boolean): NonNullable<GivenElsewhere["readDetails"]> {
   if (!signedIn) return {};
   const story = storyOfFile(file);
-  const read = storyReadOf(withStoryStated(file, { story, reading: readingOfSections(sections, story), signedIn }));
+  const stated = withStoryStated(file, { story, reading: readingOfSections(sections, story), signedIn });
+  const read = storyReadOf(stated);
   const one = (fact: string): Read | undefined => {
     const entry = read[fact];
     return entry && typeof entry.value === "string" && entry.value.trim() && !/^none$/i.test(entry.value.trim()) ? { value: entry.value.trim(), quote: entry.quote } : undefined;
@@ -75,7 +76,15 @@ export function readPartyDetails(file: CaseFile, sections: Record<string, unknow
   const name = one("yourName");
   if (name) you[yourKind === "company" ? "companyName" : name.value.includes(" ") ? "fullName" : "firstName"] = name;
   const other = details(READ_FACT_DETAILS.other);
-  return { ...(Object.keys(you).length ? { you } : {}), ...(yourKind ? { yourKind } : {}), ...(Object.keys(other).length ? { other } : {}) };
+  // Every other party the reading named, each with their own details, when it named two or more (caseFile/otherPartiesRead.ts;
+  // build spec s. 3, F-1's two defendants). Each is offered under their own name, so a detail is never offered for the wrong one.
+  const others = (stated.readOthers ?? []).map((party) => {
+    const own = (fact: string): Read | undefined => { const entry = party.facts[fact]; return entry && entry.value.trim() && !/^none$/i.test(entry.value.trim()) ? { value: entry.value.trim(), quote: entry.quote } : undefined; };
+    const kindOf = own("otherPartyKind")?.value.toLowerCase();
+    const partyDetails: ReadDetails = Object.fromEntries(Object.entries(READ_FACT_DETAILS.other).flatMap(([fact, detail]) => { const value = own(fact); return value && detail ? [[detail, detail === "province" ? { ...value, value: provinceCode(value.value) } : value]] : []; }));
+    return { name: party.name.trim(), quote: party.quote, ...(kindOf === "person" || kindOf === "company" ? { kind: kindOf as PartyKind } : {}), details: partyDetails };
+  });
+  return { ...(Object.keys(you).length ? { you } : {}), ...(yourKind ? { yourKind } : {}), ...(Object.keys(other).length ? { other } : {}), ...(others.length > 1 ? { others } : {}) };
 }
 
 /**

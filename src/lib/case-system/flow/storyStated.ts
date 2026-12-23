@@ -18,6 +18,9 @@
  * Used only by the new Small Claims flow (behind SC_FLOW_V2): the old screens read the record as before.
  * Pure: no React, no network, no AI call. States no law.
  */
+import { otherPartiesRead } from "../caseFile/otherPartiesRead";
+import { withObligationDates } from "../caseFile/obligationDates";
+import { withCourtOfficeNamed } from "../caseFile/courtCity";
 import { amountNumber } from "../format/dollarFigures";
 import { formatAmount, parseRecordedAmount } from "../format/recordedAmount";
 import { describedAsYours } from "../caseFile/otherParty";
@@ -34,7 +37,7 @@ import { EVIDENCE_JOIN, PARTY_IS_MINOR_OFFER, checkedPeople, checkedStated, held
 import { isAdviceId } from "../results/lawAdvice";
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 import { stepAsksDateQuestion } from "../caseFile/stepAsks";
-import { checkedEvents } from "../caseFile/storyEvents";
+import { checkedEvents, withStoryDates } from "../caseFile/storyEvents";
 import { earlierClaimEvent, limitationEventOf, heldWordsOfEvent } from "../caseFile/limitationStart";
 
 /** The facts the Understood step can hold from the story, in the order it shows them. */
@@ -90,7 +93,10 @@ export function storyReadOf(record: CaseFile | null | undefined): Record<string,
   // one; the rules reader fills only what the reading did not keep, never replacing it. Removed here (site owner, 9 Dec
   // 2026: code checks the reading, never replaces it): the regex that replaced the reading's amount with another figure
   // (audit of 9 Dec 2026, storyStated.ts:82-86).
-  const patterns = Object.fromEntries(Object.entries(quotesOf(statedInStory(story, [], "small-claims"))).filter(([fact]) => !READING_ONLY_FACTS.has(fact)));
+  // The court office the story names is read by code from the official list (build spec s. 3: court office names are read
+  // by code first; caseFile/courtCity.ts withCourtOfficeNamed): "I want to file at the Small Claims Court in Kingston" is the office page 1
+  // asked for again (T4, T5, F-1, S1, S2, S4). Part of the rules layer, so a court office the reading kept wins over it.
+  const patterns = withCourtOfficeNamed(Object.fromEntries(Object.entries(quotesOf(statedInStory(story, [], "small-claims"))).filter(([fact]) => !READING_ONLY_FACTS.has(fact))), story);
   const merged = { ...patterns, ...(record?.readStated ?? {}) } as Record<string, { value: string | string[]; quote: string } | undefined>;
   // A check on the reading, not a replacement: when the story states the person's own claim AND a claim against them, a
   // reading amount equal to the claim against them is rejected (story 26: the reading said $1,800, the claim against
@@ -233,14 +239,26 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   // The pieces of evidence, one entry each (fix list of 22 Dec 2026, item 6c), are held as the one "Evidence you have" value,
   // in the story's order, with the first piece's quote as its source: one fact, stored once.
   const pieces = evidenceInStoryOrder(checked.filter((entry) => entry.fact === "evidence"), story);
-  const kept = Object.fromEntries(checked.filter((entry) => entry.fact !== "evidence").map((entry) => [entry.fact, { value: heldValueOf(entry, story), quote: entry.quote }]));
+  // One value for each fact: the first the reading kept. The other side's facts may come once for each party
+  // (readingStated.ts EACH_OTHER_PARTY_FACTS): the first party's are held here, and every party's below (readOthers).
+  const firstOfFact = checked.filter((entry, at) => entry.fact !== "evidence" && checked.findIndex((other) => other.fact === entry.fact) === at);
+  const kept = Object.fromEntries(firstOfFact.map((entry) => [entry.fact, { value: heldValueOf(entry, story), quote: entry.quote }]));
+  // Every other party the reading named, each with their own details (caseFile/otherPartiesRead.ts; build spec s. 3, F-1's
+  // two defendants): offered on the Parties step and page 2, one party each (otherPartySuggestion.ts readPartyDetails).
+  const others = otherPartiesRead(checked);
+  if (others.length) next.readOthers = others;
+  else delete next.readOthers;
   if (pieces.length) kept.evidence = { value: pieces.map((entry) => heldValueOf(entry, story)).join(EVIDENCE_JOIN), quote: pieces[0].quote };
   // The story's dated events the reading gave, kept only when checkedEvents finds each quote in the story, its date in or
   // worked out from the quote, and its label in the quote's words (C4; caseFile/storyEvents.ts). Page 2 offers them once.
-  const events = checkedEvents(reading?.events, story);
+  // Then every other full day the story writes, read by code (storyEvents.ts withStoryDates; build spec s. 3, F-1's July 31
+  // and August 4): never lost because the reading gave no event for it.
+  // The days the story says something was due are marked by code first (caseFile/obligationDates.ts; site owner, 23 Dec
+  // 2026): F-1's "promising to repay ... by Friday, July 31, 2026" is "Payment due", the day the limitation counts from.
+  const events = withStoryDates(withObligationDates(checkedEvents(reading?.events, story), story), story);
   if (events.length) next.readEvents = events;
   // The witnesses, experts and contact people the story names (T4 round, item 1b), each checked (checkedPeople).
-  const partyNames = [kept.yourName?.value, kept.yourOtherName?.value, kept.otherParty?.value, kept.otherPartyBusinessName?.value].filter((name): name is string => typeof name === "string" && Boolean(name.trim()));
+  const partyNames = [kept.yourName?.value, kept.yourOtherName?.value, kept.otherParty?.value, kept.otherPartyBusinessName?.value, ...others.map((party) => party.name)].filter((name): name is string => typeof name === "string" && Boolean(name.trim()));
   const people = checkedPeople(reading?.people, story, partyNames);
   if (people.length) next.readPeople = people;
   // "When it happened" never later than the act or omission the claim is based on (site owner, 16 Dec 2026; T1 on main run
