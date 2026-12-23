@@ -76,6 +76,8 @@ const ALLOWED_FILES = new Set<string>([
   "docs/TEST_BATTERY_DESIGN.md",
   "docs/MASTER_PLAN.md",
   "docs/OUTSTANDING_ISSUES.md",
+  // The site owner's build specification of 22 Dec 2026: every change this round is built against it (owner's instruction).
+  "docs/spec/BUILD-SPEC.md",
 ]);
 
 /** Information and per-branch work: never deleted by the cleanup, or one file per branch by design. */
