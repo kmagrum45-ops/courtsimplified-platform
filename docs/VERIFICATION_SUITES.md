@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-414 documented, 26 without a header.
+415 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -99,6 +99,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:claim-grounds` | **Separate grounds on a kind's list, only where a second agent's check against the sources cleared the sorting (F2; site**<br>owner, 17 Dec 2026, approved). |
 | `npm run test:claim-kind-one-value` | **CLAIM TYPE: ONE FACT, ONE VALUE ON EVERY SCREEN (site owner, 29 Oct; the first fact moved into**<br>the case file). |
 | `npm run test:claim-library` | **Everything the public claims library shows is approved library content.**<br>COSTS NOTHING. Pure data; no model call. |
+| `npm run test:claim-reasons` | **FORM 7A'S REASONS ARE NUMBERED PARAGRAPHS FROM THE PERSON'S OWN STORY, WITH NOTHING ADDED (site owner, 23 Dec 2026:**<br>"proper numbered paragraphs like a lawyer would do ... it uses their story to itemize it properly without putting in new information"; the A1 frames approved 20 Dec 2026, A1a). The one owner is src/lib/case-system/forms/claimReasons.ts; Form 7A's reasons boxes |
 | `npm run test:claim-type-matcher` | **The claim-type matcher works on prose a person would actually write.**<br>COSTS NOTHING. Pure string matching, no AI, no network. |
 | `npm run test:claim-types` | **The claim-type catalogue is internally honest: ids are unique and stable,**<br>authored profiles carry their sources, declared profiles carry nothing, and the synthetic scenarios can never reach a user. |
 | `npm run test:classifier-gating` | **Proves the AI claim-type classifier runs ONLY on the opening story, and**<br>replays story 4's real turn sequence to show what the retained claim type is at each turn, before and after the fix. |

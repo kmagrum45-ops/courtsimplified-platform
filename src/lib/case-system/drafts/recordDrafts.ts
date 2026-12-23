@@ -17,6 +17,7 @@ import { formatForCourt } from "../dates";
 import { formatRecordedAmount } from "../format/recordedAmount";
 import { partyName, peopleOf, personAddress, personName, personTitleLine, type CasePerson, type Party, type PartyDetail } from "../parties/parties";
 import { addressLine } from "../forms/formContext";
+import { claimReasonsOf } from "../forms/claimReasons";
 import { ADDRESS_DETAILS, NAME_DETAILS, partyDetailWaits, type FormContext } from "../forms/formMap";
 import { FORM_BOX_WHY } from "../copy/formBoxCopy";
 import { partyLabelsOf } from "../parties/partyLabels";
@@ -175,7 +176,8 @@ export function claimDraftOfRecord(ctx: FormContext, given: DraftGiven): CaseDra
     section("Court office", courtOfficeText(ctx)),
     section("Parties", partiesText(ctx)),
     section("What you are asking for", wantsText(ctx) || "Not given yet: what you want the court to order."),
-    section("Reasons for the claim, in your words", reasonsText(ctx) || "Not given yet: what happened, in your own words."),
+    // The same numbered paragraphs Form 7A's reasons box prints (forms/claimReasons.ts), one paragraph a part.
+    section("Reasons for the claim, in your words", claimReasonsOf(ctx).split(/\n+/).map((paragraph) => paragraph.trim()).filter(Boolean).join("\n\n") || "Not given yet: what happened, in your own words."),
     section("Amount claimed", ctx.amount === null ? "Not given yet: the amount you are claiming." : formatRecordedAmount(String(ctx.amount))),
     section("Evidence to review", evidence || "Nothing listed yet."),
   ], given.now);

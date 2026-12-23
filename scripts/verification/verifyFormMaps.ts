@@ -84,7 +84,10 @@ const EXPECTED_7A: Record<string, string | boolean> = {
   "Defendant's representative's name": "Dana Counsel", "Defendant's representative's Law Society of Ontario number": "L54321", "Defendant's representative's address (street number, apartment, unit number)": "9 Counsel Court", "Defendant's representative's City/Town": "Toronto", "Defendant's representative's province": "ON", "Defendant's representative's phone number": "416-555-0123", "Defendant's representative's postal code": "M5V 1A1", "Defendant's representative's email address": "dana@example.com",
   // The story field only: an answer glued onto an old story ("A bruised hip and a sore back.") is an answer, never the
   // reasons (site owner, 19 Nov 2026; Chrome pass 3 on #550: glued answers printed in the Reasons box).
-  "Reasons for claim and details": "On October 4, 2026 I slipped on a wet floor at the Circle K on Sample Road in Ottawa and fell. I want to claim $5,000 for pain and suffering, $450 in lost wages and $18.45 for medicine.",
+  // Since 23 Dec 2026 the reasons are numbered paragraphs (forms/claimReasons.ts; site owner: "proper numbered paragraphs
+  // like a lawyer would do"): the parties by their names, the person's own sentences, then the amount, with the person's
+  // sentence asking for it moved there because its figures add up to the amount ($5,000 + $450 + $18.45 = $5,468.45).
+  "Reasons for claim and details": "1. We are Test Quinn Plaintiff and Second Plaintiff Inc. The defendants are Circle K Convenience Stores Ltd., Test Manager, Third Defendant and Fourth Co Ltd. 2. On October 4, 2026 I slipped on a wet floor at the Circle K on Sample Road in Ottawa and fell. 3. We claim $5,468.45. I want to claim $5,000 for pain and suffering, $450 in lost wages and $18.45 for medicine.",
   "Reasons for claim and details_continued": "", "Additional pages attached because more room was needed": false,
   "Principal amount claimed": "5,468.45",
   "Start date for accruing prejudgement interest": "", "the Courts of Justice Act": false, "an agreement at the rate of": false, "Percentage": "",

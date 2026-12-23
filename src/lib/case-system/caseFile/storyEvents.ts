@@ -64,6 +64,32 @@ function dateWords(date: string): string {
 const writesADay = (quote: string): boolean => findDates(quote).some((date) => date.precision === "day") || findDayMonthWithoutYear(quote).length > 0;
 
 /**
+ * The days one of the person's sentences writes, as "MM-DD": a full date, or a day and month with no year (dates.ts, the
+ * one date reader); never a month alone, a date that reads two ways, or "10/06". Form 7A's reasons start a new paragraph
+ * at a sentence naming a new day (forms/claimReasons.ts).
+ */
+export function daysWrittenIn(sentence: string): Set<string> {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const days = new Set<string>();
+  for (const date of findDates(sentence)) if (date.precision === "day" && !date.ambiguous) days.add(date.iso.slice(5));
+  for (const date of findDayMonthWithoutYear(sentence)) if (!date.numeric) days.add(`${pad(date.month)}-${pad(date.day)}`);
+  return days;
+}
+
+/**
+ * The sentence with each full day it writes in words written as a court writes it ("August 15 2026" reads "August 15,
+ * 2026"); a day with no year, a numeric date and every other word stay as the person wrote them (forms/claimReasons.ts).
+ */
+export function withCourtDates(sentence: string): string {
+  let out = sentence;
+  for (const date of findDates(sentence)) {
+    if (date.precision !== "day" || date.ambiguous || !/[a-z]/i.test(date.source)) continue;
+    out = out.split(date.source).join(formatForCourt(date.iso));
+  }
+  return out;
+}
+
+/**
  * Whether the quote writes the day's month and day with no year ("I sent him a demand letter on September 20"), or the
  * month alone ("the patio I built ... in July"), and the story writes its year: a story dates the first thing in full and
  * the rest by month and day (T1, round of 15 Dec 2026: "September 20" is 36 days after "August 15 2026", past the date

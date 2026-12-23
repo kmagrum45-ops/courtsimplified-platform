@@ -33,6 +33,7 @@ import { FORM_7A } from "../../src/lib/case-system/forms/maps/form7A";
 import { FORM_9A } from "../../src/lib/case-system/forms/maps/form9A";
 import { fillForm, type FormMapDefinition } from "../../src/lib/case-system/forms/formMap";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
+import { claimReasonsOf } from "../../src/lib/case-system/forms/claimReasons";
 import { fillOfficialPdf, filledFormPdf, officialPdfBytes, pdfBoxes } from "../../src/lib/case-system/forms/officialPdf";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 
@@ -140,7 +141,9 @@ async function main() {
     const ctx = formContextOf(rec);
     const results = fillForm(map, ctx);
     const inBoxes = reasons.map((box) => results.find((result) => result.box === box)).map((result) => (result?.state === "filled" ? String(result.value) : "")).join(" ");
-    const overflow = words(ctx.reasons).slice(words(inBoxes).length).join(" ");
+    // The reasons the form prints: Form 7A's numbered paragraphs (claimReasons.ts, 23 Dec 2026); Form 9A's, the person's words.
+    const told = map === FORM_7A ? claimReasonsOf(ctx) : ctx.reasons;
+    const overflow = words(told).slice(words(inBoxes).length).join(" ");
     const bytes = await filledFormPdf(map, ctx);
     const { pages, width, height, lines } = await pageLines(bytes);
     const formPages = await officialPages(map);
@@ -151,7 +154,7 @@ async function main() {
       assert.ok(tick && tick.value && tick.value !== "Off", "the tick is not on");
       assert.ok(pages > formPages, `the download has ${pages} pages, the official form ${formPages}: no pages attached`);
       assert.deepEqual(attachedProblems(map, lines, formPages + 1, pages, overflow), []);
-      assert.equal(words(`${inBoxes} ${overflow}`).join(" "), words(ctx.reasons).join(" "), "the boxes and the pages do not hold the reasons once, in order");
+      assert.equal(words(`${inBoxes} ${overflow}`).join(" "), words(told).join(" "), "the boxes and the pages do not hold the reasons once, in order");
     });
     await check(`2. ${map.id}: every line on the attached pages is inside the page's margins (nothing cut off)`, () => {
       const outside = lines.filter((line) => line.page > formPages && (line.x < 35 || line.right > width - 35 || line.y < 35 || line.y > height - 35));

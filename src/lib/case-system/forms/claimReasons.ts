@@ -1,0 +1,239 @@
+/**
+ * FORM 7A'S REASONS FOR CLAIM, AS NUMBERED PARAGRAPHS (site owner, 20 Dec 2026: the A1 frames approved with changes a-g,
+ * A1a built by code now; 23 Dec 2026: "proper numbered paragraphs like a lawyer would do ... it uses their story to itemize
+ * it properly without putting in new information").
+ *
+ * What the reasons must hold, from the official text:
+ *   - O. Reg. 258/98, r. 7.01 (2) 1 (docs/sources/corpus/oreg-258-98-small-claims-rules.txt): "in concise and non-technical
+ *     language", "The full names of the parties", "The nature of the claim, with reasonable certainty and detail, including
+ *     the date, place and nature of the occurrences on which the claim is based", "The amount of the claim and the relief
+ *     requested";
+ *   - Form 7A's own box (SCR 7.01-7A, docs/sources/forms/scr-7a-aug22-en-fil.pdf): "Explain what happened, including where
+ *     and when. Then explain how much money you are claiming".
+ *
+ * Built by code from the case record, every word the person's own or the approved frame's, nothing added:
+ *   1.      the parties, by their confirmed names (frame 1; change f for several on a side): "I am ...", "The defendant is
+ *           ...", and "I dealt with {contact}, {title}." for a confirmed contact person;
+ *   2 to n. the person's own sentences, in the order they wrote them, none reworded. Left out only: the site's questions
+ *           and what formContext.ts reasonsOf leaves out, and a sentence that only gives a party's details (where they
+ *           live, their phone, that they are over 18 or have no lawyer: onlyPartyDetails), which Form 7A's party boxes
+ *           carry. The person's sentences asking for the amount and the interest move to the last paragraph. A new
+ *           paragraph starts at a sentence naming a new day, or after five sentences naming none. Three tidy-ups only,
+ *           none adding a fact: a full day written in words is written as a court writes it ("August 15, 2026"); "a
+ *           company called X" or "a guy named X" for the one defendant reads "the defendant" (paragraph 1 names them);
+ *           each sentence starts with a capital and ends with a full stop;
+ *   last.   the amount: "I claim {amount}." (frame 7), then the person's own sentence asking for it ("I want ...", moved here
+ *           from where they wrote it) when it says more than the amount, then change e's sentence when the confirmed
+ *           record claims interest under the Courts of Justice Act.
+ *
+ * Not built here, and why: the frames' parts that need the AI reading (A1b: the work not finished, the payment terms, what
+ * a demand asked for, the calculation lines); the year of a day written without one (it is the confirmed event's, and the
+ * saved events list is not in a form's context); the documents paragraph (frame 8: nor are the documents). Only for the
+ * person bringing the claim: otherwise the reasons stay the person's words (formContext.ts reasonsOf).
+ *
+ * Pure. States no law and judges nothing (CLAUDE.md s. 3).
+ */
+import { formatAmountForForm } from "../format/recordedAmount";
+import { dollarFiguresIn } from "../format/dollarFigures";
+import { knownSideOf } from "../caseFile/caseFile";
+import { daysWrittenIn, withCourtDates } from "../caseFile/storyEvents";
+import { readingOfSections, storyReadOf, withStoryStated } from "../flow/storyStated";
+import { partyName, peopleOf, personName, storySentences, type Party } from "../parties/parties";
+import type { FormContext } from "./formMap";
+
+/** Undated sentences a paragraph holds before the next starts a new one, so no paragraph runs on. */
+const MOST_UNDATED = 5;
+
+/** "A, B and C". */
+const listed = (names: readonly string[]): string => (names.length < 2 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+
+/** A party that is a company, by its record: the court calls it by its name, never "I". */
+const isCompany = (party: Party): boolean => party.kind === "company" || (!!party.details.companyName && party.kind !== "person");
+
+/** A name as the end of a sentence: "Inc." keeps its one full stop. */
+const ending = (name: string): string => (/[.!?]$/.test(name) ? name : `${name}.`);
+
+/**
+ * Paragraph 1: who the parties are, by their confirmed names; a side with no confirmed name is left out. The contact
+ * person is named here only when the person's own sentences do not already name them (`told`: the paragraphs after).
+ */
+function partiesParagraph(ctx: FormContext, told: string): string {
+  const plaintiffs = ctx.plaintiffs.map((party) => ({ party, name: partyName(party) })).filter((each) => each.name);
+  const defendants = ctx.defendants.map(partyName).filter(Boolean);
+  const people = peopleOf(ctx.file.parties.people, ["contact"]).map((person) => ({ name: personName(person), title: (person.details.title ?? "").trim() })).filter((person) => person.name && !normalWords(told).includes(normalWords(person.name)));
+  const several = ctx.plaintiffs.length > 1;
+  const sentences: string[] = [];
+  const own = plaintiffs.find((each) => each.party.you);
+  if (several && plaintiffs.length) sentences.push(`We are ${ending(listed(plaintiffs.map((each) => each.name)))}`);
+  else if (own && !isCompany(own.party)) sentences.push(`I am ${ending(own.name)}`);
+  else if (plaintiffs.length) sentences.push(`The plaintiff is ${ending(plaintiffs[0].name)}`);
+  if (defendants.length) sentences.push(defendants.length > 1 ? `The defendants are ${ending(listed(defendants))}` : `The defendant is ${ending(defendants[0])}`);
+  if (people.length) sentences.push(`${several ? "We" : "I"} dealt with ${ending(listed(people.map((person) => (person.title ? `${person.name}, ${person.title}` : person.name))))}`);
+  return sentences.join(" ");
+}
+
+// The days a sentence writes, and its full days as a court writes them, are the story events' owner's (caseFile/
+// storyEvents.ts daysWrittenIn, withCourtDates). A day written without its year keeps the person's words: the year is the
+// confirmed event's, and a form does not read the case's saved events list (the events the reading gave are offers until
+// page 2's Yes saves them; flowCaseFile.ts).
+const daysNamed = daysWrittenIn;
+const courtDates = withCourtDates;
+
+/** How the person described the one defendant before naming them ("a company called", "a guy named"). */
+const DESCRIBED_AS = /\b(?:a|an|this|some|one)\s+(?:guy|man|woman|lady|person|company|business|contractor|firm|dealer|seller|landlord|tenant|shop|store|garage|mechanic|builder|renovator|roofer|plumber|electrician)\s+(?:named|called)\s+$/i;
+
+/** "a company called X" for the one defendant, as "the defendant": paragraph 1 names them. */
+function defendantNamed(sentence: string, ctx: FormContext): string {
+  if (ctx.defendants.length !== 1) return sentence;
+  const name = partyName(ctx.defendants[0]);
+  if (!name) return sentence;
+  const variants = [...new Set([name, name.replace(/,?\s+(?:inc|ltd|limited|corp|corporation|co|llc)\.?$/i, "")])].filter(Boolean);
+  for (const variant of variants) {
+    const at = sentence.toLowerCase().indexOf(variant.toLowerCase());
+    if (at <= 0) continue;
+    const before = sentence.slice(0, at);
+    const described = DESCRIBED_AS.exec(before);
+    if (described) return `${before.slice(0, described.index)}the defendant${sentence.slice(at + variant.length)}`;
+  }
+  return sentence;
+}
+
+/** A capital to start and a full stop to end; the words between are the person's. */
+function asSentence(text: string): string {
+  const trimmed = text.trim().replace(/\bi\b/g, "I");
+  if (!trimmed) return "";
+  const capital = trimmed[0].toUpperCase() + trimmed.slice(1);
+  return /[.!?]["'”’)\]]*$/.test(capital) ? capital : `${capital}.`;
+}
+
+/** The person saying what they ask for ("I want", "I am claiming"), never a letter that asked ("asking for $4,500"). */
+const ASKS = /\b(?:I|we)\s+(?:(?:just\s+|only\s+|really\s+)?want|would like|am claiming|are claiming|claim|am asking for|are asking for|am seeking|are seeking|seek)\b/i;
+
+/** The money figures a sentence writes, as numbers, read by the one reader (format/dollarFigures.ts). */
+const figuresIn = (sentence: string): number[] => dollarFiguresIn(sentence).map((figure) => figure.value);
+
+/**
+ * The person's last sentence asking for the amount the record holds, by its figures: the amount itself, or figures that add
+ * up to it ("$5,000 for pain and suffering, $450 in lost wages and $18.45 for medicine"). It goes to the amount paragraph,
+ * where it explains the amount. None, -1.
+ */
+function amountSentence(ctx: FormContext, sentences: readonly string[]): number {
+  const amount = ctx.amount;
+  if (amount === null) return -1;
+  const cents = (value: number) => Math.round(value * 100);
+  const explains = (figures: number[]) => figures.includes(amount) || (figures.length > 1 && cents(figures.reduce((sum, value) => sum + value, 0)) === cents(amount));
+  for (let at = sentences.length - 1; at >= 0; at -= 1) if (ASKS.test(sentences[at]) && explains(figuresIn(sentences[at]))) return at;
+  return -1;
+}
+
+/** The person's sentence asking for the amount says nothing more than the amount ("I want my $4,500."). */
+const onlyTheAmount = (sentence: string): boolean => figuresIn(sentence).length === 1 && sentence.trim().split(/\s+/).length <= 5;
+
+/**
+ * The story's facts that are only a party's details (the person's own: "your" and a detail; the other side's: "otherParty"
+ * and a detail, never "otherParty", their name, which the claim's own sentence may give; and whether a party is under 18):
+ * Form 7A's party boxes carry them, never the reasons.
+ */
+const isPartyDetailFact = (fact: string): boolean => /^(?:your|otherParty)[A-Z]/.test(fact) || fact === "partyIsMinor";
+/** The checked reading's facts that are the interest claimed: the amount paragraph takes the sentence that gives them. */
+const INTEREST_FACTS: ReadonlySet<string> = new Set(["interestFrom", "interestUnder", "interestRate"]);
+
+const normalWords = (text: string): string => text.replace(/\s+/g, " ").trim().toLowerCase();
+
+/**
+ * The facts the story was read to state, by the sentence each was read from: the one reader of what the story states
+ * (flow/storyStated.ts storyReadOf: the checked reading first, for a signed-in person only, then the rules). Used only to
+ * leave out a sentence that gives nothing but a party's details; no value of it fills anything.
+ */
+function factsBySentence(ctx: FormContext, sentences: readonly string[]): string[][] {
+  const held = ctx.held ?? ctx.file;
+  const story = held.storyText ?? "";
+  if (!story.trim()) return sentences.map(() => []);
+  const signedIn = Boolean(ctx.story?.signedIn);
+  const read = Object.entries(storyReadOf(withStoryStated(held, { story, reading: signedIn ? readingOfSections(ctx.story?.sections, story) : null, signedIn })));
+  return sentences.map((sentence) => {
+    const words = normalWords(sentence);
+    return read.filter(([, entry]) => { const quote = normalWords(entry?.quote ?? ""); return Boolean(quote) && (quote.includes(words) || words.includes(quote)); }).map(([fact]) => fact);
+  });
+}
+
+/** A confirmed party's address, phone or email, as written: a sentence that gives one gives party details. */
+function heldContactWords(ctx: FormContext): string[] {
+  return [...ctx.plaintiffs, ...ctx.defendants].flatMap((party) => [party.details.street, party.details.postalCode, party.details.phone, party.details.email]).map((value) => normalWords(value ?? "")).filter((value) => value.length >= 5);
+}
+
+/**
+ * A sentence that only gives a party's details (where they live, their phone, that they are over 18, that they have no
+ * lawyer): every fact the checked reading read from it is a party's detail, or it writes a confirmed party's address, phone
+ * or email; and it names no day and no amount, so it tells nothing that happened ("On April 6, 2026, I signed a quote ...
+ * at 27 Cedar Lane for $8,400" stays).
+ */
+function onlyPartyDetails(sentence: string, facts: readonly string[], contact: readonly string[]): boolean {
+  if (daysNamed(sentence).size || figuresIn(sentence).length) return false;
+  if (facts.length && facts.every(isPartyDetailFact)) return true;
+  const words = normalWords(sentence);
+  return contact.some((value) => words.includes(value));
+}
+
+/**
+ * The reasons as numbered paragraphs, one per line, for the person bringing the claim; anyone else, or a record whose side
+ * is not known, keeps the person's own words (formContext.ts reasonsOf), as before.
+ */
+export function claimReasonsOf(ctx: FormContext): string {
+  if (knownSideOf(ctx.file) !== "bringing") return ctx.reasons;
+  return claimParagraphsOf(ctx).map((paragraph, index) => `${index + 1}. ${paragraph}`).join("\n");
+}
+
+/** The paragraphs, unnumbered: the parties, what happened, the amount. Nothing held, none. */
+export function claimParagraphsOf(ctx: FormContext): string[] {
+  const sentences = storySentences(ctx.reasons);
+  const askedAt = amountSentence(ctx, sentences);
+  const facts = factsBySentence(ctx, sentences);
+  const contact = heldContactWords(ctx);
+  const interestAt = ctx.amount === null ? -1 : facts.findIndex((each, at) => at !== askedAt && each.length > 0 && each.some((fact) => INTEREST_FACTS.has(fact)) && each.every((fact) => INTEREST_FACTS.has(fact) || fact === "wants" || fact === "amount") && figuresIn(sentences[at]).length === 0);
+  const paragraphs: string[] = [];
+
+  let current: string[] = [];
+  let currentDays = new Set<string>();
+  let undated = 0;
+  const close = () => {
+    if (current.length) paragraphs.push(current.join(" "));
+    current = [];
+    currentDays = new Set();
+    undated = 0;
+  };
+  sentences.forEach((sentence, index) => {
+    if ((index === askedAt || index === interestAt) && ctx.amount !== null) return;
+    if (onlyPartyDetails(sentence, facts[index], contact)) return;
+    const days = daysNamed(sentence);
+    const newDay = days.size > 0 && currentDays.size > 0 && ![...days].some((day) => currentDays.has(day));
+    if (newDay || (!days.size && undated >= MOST_UNDATED)) close();
+    if (days.size) days.forEach((day) => currentDays.add(day));
+    else undated += 1;
+    const words = asSentence(defendantNamed(courtDates(sentence), ctx));
+    if (words) current.push(words);
+  });
+  close();
+  // Nothing told of what happened: no reasons, so the box says what is missing (form7A.ts), never parties and an amount alone.
+  if (!paragraphs.length) return [];
+  const parties = partiesParagraph(ctx, paragraphs.join(" "));
+  if (parties) paragraphs.unshift(parties);
+
+  if (ctx.amount !== null) {
+    const own = (at: number) => (at >= 0 ? asSentence(defendantNamed(courtDates(sentences[at]), ctx)) : "");
+    const asked = askedAt >= 0 && !onlyTheAmount(sentences[askedAt]) ? own(askedAt) : "";
+    const interestWords = own(interestAt);
+    // Change e's sentence, only when the confirmed record claims the Act's interest and the person's own words moved here do
+    // not already say so; "we" and "our" for several plaintiffs (change f).
+    const cja = /courts of justice act/i;
+    const interest = cja.test(ctx.file.answers?.interestUnder ?? "") && !cja.test(`${asked} ${interestWords}`);
+    const we = ctx.plaintiffs.length > 1;
+    paragraphs.push([
+      `${we ? "We" : "I"} claim ${formatAmountForForm(String(ctx.amount))}.`,
+      asked,
+      interestWords,
+      interest ? (we ? "We also claim interest under the Courts of Justice Act and our costs." : "I also claim interest under the Courts of Justice Act and my costs.") : "",
+    ].filter(Boolean).join(" "));
+  }
+  return paragraphs;
+}

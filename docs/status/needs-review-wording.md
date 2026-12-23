@@ -440,3 +440,19 @@ suing (row (sued)). The words now name her own claim. Check: the run's (sued) ro
 | # | Where it shows | Words | Source | Quote or ours | Status |
 |---|---|---|---|---|---|
 | 152 | Page 1, the person being sued with a claim of their own (`questionBank.ts` sc-own-claim-connection) | "How is your own claim against the other person connected to the claim made against you?" | none (not law) | ours | needs review |
+
+## 25. Form 7A's reasons as numbered paragraphs (A1a; the A1 frames approved by the owner with changes a-g, 20 Dec 2026)
+
+Owner, 23 Dec 2026: "proper numbered paragraphs like a lawyer would do ... it uses their story to itemize it properly
+without putting in new information". Built by code in `forms/claimReasons.ts`; every other word is the person's own. What
+the reasons must hold comes from O. Reg. 258/98, r. 7.01 (2) 1 and Form 7A's own box (both quoted in the file's header),
+neither changed. Rows 153 to 156 are the approved frames' words; rows 157 and 158 are new and need review.
+
+| # | Where it shows | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 153 | Form 7A reasons and the claim draft, paragraph 1 (frame 1; change f) | "I am {name}." / "We are {names}." / "The defendant is {name}." / "The defendants are {names}." / "I dealt with {contact}, {title}." | none (not law) | ours | approved 20 Dec 2026 (frame 1, change f) |
+| 154 | Form 7A reasons, last paragraph (frame 7) | "I claim {amount}." / "We claim {amount}." | none (not law) | ours | approved 20 Dec 2026 (frame 7, change f) |
+| 155 | Form 7A reasons, last paragraph (change e), only when the confirmed record claims the Act's interest and the person's own words do not already say so | "I also claim interest under the Courts of Justice Act and my costs." | none (states what the person claims) | ours | approved 20 Dec 2026 (change e) |
+| 156 | The same, several plaintiffs (change f) | "We also claim interest under the Courts of Justice Act and our costs." | none | ours | approved 20 Dec 2026 (change e with change f) |
+| 157 | Form 7A reasons, paragraph 1, when the person's own party is a company | "The plaintiff is {company}." | none (not law) | ours | needs review |
+| 158 | Form 7A reasons, the person's own sentence where they described the one defendant before naming them ("a guy named Jordan Pell") | "the defendant" | none (not law) | ours | needs review |

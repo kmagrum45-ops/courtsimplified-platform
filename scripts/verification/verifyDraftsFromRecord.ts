@@ -10,7 +10,9 @@
  *   1. the Plaintiff's Claim draft names every party from the record, each its own line, and says "not entered" for
  *      nothing the person gave; a second defendant is never merged into the first ("(Test Manager)");
  *   2. no draft holds one of the site's questions, a sentence that only gives party details, or an analysis note;
- *   3. no draft cuts the person's story into numbered sentences ("1. October 4, 2026");
+ *   3. no draft cuts the person's story into numbered sentences ("1. October 4, 2026"): "Your story" has no numbered line,
+ *      and the Plaintiff's Claim draft's numbered lines are exactly Form 7A's numbered paragraphs (forms/claimReasons.ts;
+ *      site owner, 23 Dec 2026: "proper numbered paragraphs like a lawyer would do"), 1, 2, 3 in order, never one a sentence;
  *   4. "Your story" lists who is involved from the record, the date the record holds and what the person wants;
  *   5. the affidavit outline says who the person is (their name and address from the record) and what happened in their
  *      own words, not "Nothing is recorded";
@@ -58,6 +60,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { affidavitEntries, affidavitOutlineOfRecord, chronologyOfRecord, claimDraftOfRecord, draftEntries, draftsOfRecord, ownClaimDraftOfRecord, recordDates, stepDraftsOf, witnessListDraftOfRecord, yourStoryOfRecord } from "../../src/lib/case-system/drafts/recordDrafts";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
+import { claimParagraphsOf } from "../../src/lib/case-system/forms/claimReasons";
 import { affidavitStatement, type CaseDraft, type TimelineEntry } from "../../src/lib/case-system/drafts/caseDrafts";
 import { documentLine, documentName, evidenceRecordOf, type EvidenceDocumentIn } from "../../src/lib/case-system/evidence/evidenceRecord";
 import { OWN_CLAIM_PARTY_ID, ownClaimChoice } from "../../src/lib/case-system/forms/maps/form10A";
@@ -125,11 +128,15 @@ check("2. no draft holds a site question, a party-detail sentence or an analysis
     assert.ok(!/My name is|I am suing|appears to involve|Amount was captured/.test(words), `${draft.title}: ${words.split("\n").find((line) => /My name is|I am suing|appears to involve|Amount was captured/.test(line))}`);
   }
 });
-check("3. no draft cuts the story into numbered sentences", () => {
-  for (const draft of [drafts.claim, drafts.story]) {
-    const numbered = text(draft).split("\n").filter((line) => /^\d+\.\s/.test(line.trim()));
-    assert.deepEqual(numbered, [], `${draft.title}: ${numbered.join(" | ")}`);
-  }
+check("3. no draft cuts the story into numbered sentences: 'Your story' is never numbered; the claim draft's numbers are Form 7A's paragraphs", () => {
+  const numberedLines = (draft: CaseDraft) => text(draft).split("\n").map((line) => line.trim()).filter((line) => /^\d+\.\s/.test(line));
+  assert.deepEqual(numberedLines(drafts.story), [], `${drafts.story.title}: ${numberedLines(drafts.story).join(" | ")}`);
+  const paragraphs = claimParagraphsOf(formContextOf(checkpoint));
+  assert.ok(paragraphs.length >= 2, "the claim has no paragraphs");
+  assert.deepEqual(numberedLines(drafts.claim), paragraphs.map((paragraph, index) => `${index + 1}. ${paragraph}`), "the claim draft's numbered lines are not Form 7A's paragraphs, in order");
+  // A paragraph holds whole sentences of the person's story: the number is a paragraph's, and the sentence "I slipped ...
+  // and fell." and what follows it never stand numbered alone as "1. October 4, 2026".
+  assert.ok(!numberedLines(drafts.claim).some((line) => /^\d+\.\s+(?:On\s+)?[A-Z][a-z]+ \d{1,2},? \d{4}\.?$/.test(line)), "a date stands numbered alone");
 });
 check("4. 'Your story': who is involved, the date and what the person wants, from the record", () => {
   const who = part(drafts.story, /Who is involved/);
