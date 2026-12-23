@@ -19,6 +19,7 @@
  * shown to the person. Pure. States no law. No model call.
  */
 import { amountNumber } from "../format/dollarFigures";
+import { rateOf } from "../format/interestRate";
 import { formatAmount } from "../format/recordedAmount";
 import { addDays } from "../deadlines/holidays";
 import { findDates, formatForCourt, isRealIsoDate, mightNameMonthWithoutYear, namesMonthWithoutYear, speaksOfAnotherYear, startOfMonthRange, timeBesideDay, todayInOntario } from "../dates";
@@ -78,7 +79,10 @@ export const READ_FACTS = {
   // Form 7A's interest boxes (site owner, 21 Dec 2026: "Yes, fill from the story"): only when the story says it, the day as
   // the story writes it and the law only when the story names the Courts of Justice Act.
   interestFrom: { type: "date", means: "the day the person asks interest to run from, as a full day (YYYY-MM-DD), only when the story writes that day as the start of the interest it claims; never the day of the events unless the story says the interest runs from it" },
-  interestUnder: { type: "words", means: "only when the story asks for interest under a law it names: that law's name as the story writes it (for example \"Courts of Justice Act\")" },
+  interestUnder: { type: "words", means: "what the interest the person claims is claimed under, only when the story says it: \"Courts of Justice Act\" when the story names that Act; \"an agreement\" when the story claims interest at a rate that an agreement, contract or signed note between the parties sets" },
+  // The rate of interest an agreement sets (site owner, 22 Dec 2026, decision 1: F-1's 5% from the note), for Form 7A's
+  // "an agreement at the rate of" box; kept only from a quote that writes that number with % or percent.
+  interestRate: { type: "words", means: "the yearly rate of interest the agreement sets, as the story writes it (for example 5%), only when the story claims interest at a rate an agreement, contract or signed note sets" },
   conferenceDate: { type: "date", means: "the day of a settlement conference, as a full day (YYYY-MM-DD), only when the story writes that day with its year; never a deadline or the day papers were served" },
   noticeToContractor: { type: "yes-no", means: "whether the person told the contractor about the problem and asked them to fix, finish or refund" },
   completionDate: { type: "date", means: "the date the work was to be finished by" },
@@ -469,6 +473,13 @@ const DEFENCE_WORD = /\bdefen[cs]e\b/i;
 const INTEREST_WORD = /\binterest\b/i;
 const COURTS_OF_JUSTICE_ACT = /^(?:the\s+)?Courts\s+of\s+Justice\s+Act(?:,?\s*R\.?S\.?O\.?\s*1990,?\s*c\.?\s*C\.?\s*43)?[.,]?$/i;
 const COURTS_OF_JUSTICE_ACT_IN = /\bCourts\s+of\s+Justice\s+Act\b/i;
+/** Interest under an agreement (site owner, 22 Dec 2026, decision 1: "an agreement at the rate of" + rate + start date, F-1's
+ *  5%): the value "agreement", kept only from a quote that writes a rate and an agreement word; a rate is a number written
+ *  with % or percent, kept only from a quote that writes that number so. */
+const AGREEMENT_VALUE = /^(?:an?\s+|the\s+)?agreement$/i;
+const AGREEMENT_WORD_IN = /\b(?:agree\w*|contract\w*|note|promissory|signed|loan document|terms)\b/i;
+const RATE_IN = /(\d+(?:\.\d+)?)\s*(?:%|per\s*cent\b|percent\b)/gi;
+const ratesWrittenIn = (quote: string): string[] => [...quote.matchAll(RATE_IN)].map((match) => String(Number(match[1])));
 const SETTLEMENT_CONFERENCE_WORD = /\bsettlement conference\b/i;
 const DUE_WORD = /\b(?:due|deadline|by when|have until|has until)\b/i;
 /** The moment each of the step's other days is (fix list of 22 Dec 2026, item 5): its quote names it. */
@@ -975,7 +986,10 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     const refusal = (said: string): StatedRejection["why"] | null => {
       if (!whole.includes(normal(said))) return "quote not in the story";
       const partyDetail = (PARTY_READ_FACTS as readonly string[]).includes(id);
-      if (!(partyDetail && READ_FACTS[id as ReadFact].type === "words") && !valueInQuote(READ_FACTS[id as ReadFact].type, words, said, story, id === "whenHappened")) return "value not in the quote";
+      // What interest is claimed under, and its rate, have their own checks below (a word the quote need not write, "agreement"
+      // for "as the note says"; a number written with %).
+      const ownCheck = id === "interestUnder" || id === "interestRate";
+      if (!(partyDetail && READ_FACTS[id as ReadFact].type === "words") && !ownCheck && !valueInQuote(READ_FACTS[id as ReadFact].type, words, said, story, id === "whenHappened")) return "value not in the quote";
       if (partyDetail) { const why = partyDetailWhy(id, words, said); if (why) return why; }
       if (sameAsOwnName[id] && normal(words) === sameAsOwnName[id]) return "fact already read";
       // A value whose own words or quote say the opposite of its line (E1, round of 15 Dec 2026): "What was paid" never holds
@@ -1013,9 +1027,10 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
       // story dated November 2026, never a court date.
       // Form 7A's interest (site owner, 21 Dec 2026): a quote about the interest claimed; the day written in it, never worked
       // out; the law only the Courts of Justice Act, named in the quote.
-      if ((id === "interestFrom" || id === "interestUnder") && !INTEREST_WORD.test(said)) return "the quote names another moment";
+      if ((id === "interestFrom" || id === "interestUnder" || id === "interestRate") && !INTEREST_WORD.test(said)) return "the quote names another moment";
       if (id === "interestFrom" && !(isRealIsoDate(words) && dateWrittenIn(said, words))) return "value not in the quote";
-      if (id === "interestUnder" && !(COURTS_OF_JUSTICE_ACT.test(words.trim()) && COURTS_OF_JUSTICE_ACT_IN.test(said))) return "value not in the quote";
+      if (id === "interestUnder" && !((COURTS_OF_JUSTICE_ACT.test(words.trim()) && COURTS_OF_JUSTICE_ACT_IN.test(said)) || (AGREEMENT_VALUE.test(words.trim()) && AGREEMENT_WORD_IN.test(said) && ratesWrittenIn(said).length > 0))) return "value not in the quote";
+      if (id === "interestRate" && !(rateOf(words) && ratesWrittenIn(said).includes(rateOf(words)))) return "value not in the quote";
       if (id === "defenceFiledDate" || id === "conferenceDate") {
         if (!isRealIsoDate(words)) return "value not in the quote";
         if (!(id === "defenceFiledDate" ? DEFENCE_WORD : SETTLEMENT_CONFERENCE_WORD).test(said)) return "the quote names another moment";

@@ -155,6 +155,24 @@ const STREET_HELD: Parties = { version: 1, list: [you, { id: "o1", side: "other"
     confirmed.from?.state === "filled" && confirmed.from.value === "August 3, 2026" && confirmed.under?.state === "filled" && confirmed.under.value === true, `${show(confirmed.from)} ${show(confirmed.under)}`);
   const otherLaw = interestBoxes({ initialAnswers: { interestUnder: "an agreement" } });
   check("7. Form 7A: the tick is only for the Courts of Justice Act (another answer ticks nothing)", otherLaw.under?.state !== "filled", show(otherLaw.under));
+  // An agreement's rate (site owner, 22 Dec 2026, decision 1: "an agreement at the rate of" + rate + start date; F-1's 5%).
+  const fourOf = (builder: Record<string, unknown>) => {
+    const sections = { ...sectionsOf("plaintiff", NONE), builder };
+    const file = caseFileOfMaster({ courtPath: "small-claims", intakeCheckpoint: { version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections } as unknown as Checkpoint }, "small-claims");
+    const results = fillForm(filledFormFor("small-claims", "7A", true)!, formContextOfFile(file, [], { sections, signedIn: true }));
+    return { from: box(results, "Start date for accruing prejudgement interest"), cja: box(results, "the Courts of Justice Act"), agreement: box(results, "an agreement at the rate of"), rate: box(results, "Percentage") };
+  };
+  const agreed = fourOf({ initialAnswers: { interestFrom: "2026-07-31", interestUnder: "an agreement", interestRate: "5%" } });
+  check("7. Form 7A: interest under an agreement ticks \"an agreement at the rate of\", writes the rate and the day, and leaves the Courts of Justice Act unticked with its reason",
+    agreed.agreement?.state === "filled" && agreed.agreement.value === true && agreed.rate?.state === "filled" && agreed.rate.value === "5"
+      && agreed.from?.state === "filled" && agreed.from.value === "July 31, 2026" && agreed.cja?.state === "blank" && agreed.cja.why === FORM_BOX_WHY.interestUnderOther,
+    `${show(agreed.agreement)} ${show(agreed.rate)} ${show(agreed.from)} ${show(agreed.cja)}`);
+  const agreedHeld = fourOf({ initialAnswers: { interestUnder: "an agreement", interestRate: "5%" }, storyHeld: { interestUnder: { value: "an agreement", quote: "x" }, interestRate: { value: "5%", quote: "x" } } });
+  check("7. Form 7A: the agreement tick and the rate wait while not confirmed", waits(agreedHeld.agreement) && waits(agreedHeld.rate), `${show(agreedHeld.agreement)} ${show(agreedHeld.rate)}`);
+  const underAct = fourOf({ initialAnswers: { interestUnder: "Courts of Justice Act" } });
+  check("7. Form 7A: under the Courts of Justice Act, no rate goes in and the agreement stays unticked, each with its reason",
+    underAct.rate?.state === "blank" && underAct.rate.why === FORM_BOX_WHY.interestRateNotAgreed && underAct.agreement?.state === "blank" && underAct.agreement.why === FORM_BOX_WHY.interestUnderOther,
+    `${show(underAct.rate)} ${show(underAct.agreement)}`);
   const none = interestBoxes(null);
   check("7. Form 7A: with nothing in the story, both interest boxes are written by hand, as before",
     none.from?.state === "blank" && none.from.why === FORM_BOX_WHY.interestByHand && none.under?.state === "blank" && none.under.why === FORM_BOX_WHY.interestUnderByHand, `${show(none.from)} ${show(none.under)}`);

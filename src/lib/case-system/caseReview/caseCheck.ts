@@ -44,12 +44,14 @@ import { findCaseEventInconsistencies } from "../events/caseEventConsistency";
 import { liveCaseEvents, reliableOccurredAt, type CaseEventRow } from "../events/caseEventAdapter";
 import { formatForCourt } from "../dates";
 import { CASE_CHECK_WORDS, PREPARATION_WORDS } from "../copy/caseWords";
+import { SIGNED_BY_THE_PERSON } from "../copy/formBoxCopy";
 
 /** Where an item is fixed: a form box's own place (the filler's), the documents, or the fact's own question. */
 export type CaseCheckFix = { place: AddPlace; fact: string } | { place: "documents" } | { place: "timeline" } | { place: "fact"; fact: SlotFact } | { place: "review" };
 
 export type CaseCheckKind =
   | "form-blank"
+  | "sign-when-filing"
   | "evidence-without-document"
   | "person-not-added"
   | "words-for-a-date"
@@ -231,6 +233,11 @@ export function caseCheckOf({ file, evidence, forms, findings = [], events = [],
     if (done) continue;
     const blank = items.find((item) => item.kind === "form-blank" && item.form === form && item.what === what);
     if (blank) onBar.add(blank.id);
+  }
+  // The signature and the date signed, done on paper at filing (site owner, 22 Dec 2026, decision 1): "do NOT count" them;
+  // each current-step form the person signs is a reminder under "Still to do", never counted.
+  for (const { map } of filled) {
+    if (Object.values(map.boxes).some((entry) => entry.kind === "blank" && SIGNED_BY_THE_PERSON.has(entry.why))) onBar.add(add({ kind: "sign-when-filing", form: map.number, text: CASE_CHECK_WORDS.signWhenFiling(map.number), fix: null }));
   }
   const todo = items.filter((item) => onBar.has(item.id));
   const preparation: CasePreparation = { done: counted.filter((item) => item.done).length, total: counted.length, todo, counted };

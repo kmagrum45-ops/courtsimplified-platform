@@ -1385,7 +1385,7 @@
    "key": "sc-claim-dog-bite-animal-injury|plaintiffElement|loss-amount-dog-bite",
    "verifiedAt": "2026-12-22",
    "outcome": "supported",
-   "fingerprint": "3369fbcf59a95562d93fb3307daf0660d200ee3d10f5f032823dbab75ea5d95b",
+   "fingerprint": "175b7e71e7d287561164e93f850afd270f99efcba47566e775655bd60cf14604",
    "sources": [
     {
      "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -1396,12 +1396,18 @@
      "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
      "pinpoint": "Making a claim -- How to fill out the claim form",
      "quote": "Attach a copy of supporting documents to the claim."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/laws/docs/980258_e.doc",
+     "pinpoint": "Rules of the Small Claims Court, O. Reg. 258/98, r. 7.01 (2), para. 2",
+     "quote": "If the plaintiff's claim is based in whole or in part on a document, a copy of the document shall be attached to each copy of the claim, unless it is unavailable, in which case the claim shall state the reason why the document is not attached."
     }
    ],
-   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt (re-read 2026-12-22)",
-   "reworded": "Reworded 2026-12-22 (site owner's fix list of 22 Dec 2026, item 11: library text under the heading it answers): the court's $50,000 limit, which answers the jurisdiction heading, was taken out; re-read against docs/sources/corpus/guide-making-a-claim.txt lines 60 and 61.",
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt (re-read 2026-12-22); https://www.ontario.ca/laws/docs/980258_e.doc: vendored text in docs/sources/corpus/oreg-258-98-small-claims-rules.txt lines 920-923 (consolidation from 2025-10-14), compared word for word with a fresh fetch of the same .doc on 2026-12-22",
+   "reworded": "Reworded 2026-12-22 (site owner's fix list of 22 Dec 2026, item 11: library text under the heading it answers): the court's $50,000 limit, which answers the jurisdiction heading, was taken out; re-read against docs/sources/corpus/guide-making-a-claim.txt lines 60 and 61. Reworded again 2026-12-22 (site owner, 22 Dec 2026, decision 2: \"add the exception to both 'amount claimed' entries, in the official words with source\"): r. 7.01 (2), para. 2 quoted word for word from docs/sources/corpus/oreg-258-98-small-claims-rules.txt lines 920-923, cited in alsoCites.",
    "independentReviews": [
-    "Second, independent re-read of the reworded text against docs/sources/corpus/guide-making-a-claim.txt lines 60, 61 and 100 (2026-12-22): supported; it notes the guide also says that if documents are not attached, the reasons for not attaching them go in the Reasons for Claim and Details section (line 61), which this text leaves out without making it untrue."
+    "Second, independent re-read of the reworded text against docs/sources/corpus/guide-making-a-claim.txt lines 60, 61 and 100 (2026-12-22): supported; it notes the guide also says that if documents are not attached, the reasons for not attaching them go in the Reasons for Claim and Details section (line 61), which this text leaves out without making it untrue.",
+    "Second, independent re-read of the text with r. 7.01 (2), para. 2 added (2026-12-22), against docs/sources/corpus/oreg-258-98-small-claims-rules.txt lines 894-925 and docs/sources/corpus/guide-making-a-claim.txt lines 60, 61 and 100: supported; the rule is quoted word for word (lines 920-923), paragraph 2 of subrule (2) of r. 7.01 (line 904), last amended by O. Reg. 108/21; the documents clause before it is a paraphrase kept outside the quotation marks."
    ]
   },
   {
@@ -2195,7 +2201,7 @@
    "key": "sc-claim-vehicle-repair-dispute|plaintiffElement|amount-claimed-repair",
    "verifiedAt": "2026-12-22",
    "outcome": "supported",
-   "fingerprint": "db25abe92515555bf5a12ed95a03b551bef64005479cdadd71e0fd2580831292",
+   "fingerprint": "c8cce9ac81a82f4262c9c594ed0becb211bb55ca771ab0dc251bccf7189aeec9",
    "sources": [
     {
      "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -2206,12 +2212,18 @@
      "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
      "pinpoint": "Making a claim -- How to fill out the claim form",
      "quote": "Attach a copy of supporting documents to the claim."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/laws/docs/980258_e.doc",
+     "pinpoint": "Rules of the Small Claims Court, O. Reg. 258/98, r. 7.01 (2), para. 2",
+     "quote": "If the plaintiff's claim is based in whole or in part on a document, a copy of the document shall be attached to each copy of the claim, unless it is unavailable, in which case the claim shall state the reason why the document is not attached."
     }
    ],
-   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt (re-read 2026-12-22)",
-   "reworded": "Reworded 2026-12-22 (site owner's fix list of 22 Dec 2026, item 11: library text under the heading it answers): the court's $50,000 limit, which answers the jurisdiction heading, was taken out; re-read against docs/sources/corpus/guide-making-a-claim.txt lines 60 and 61.",
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt (re-read 2026-12-22); https://www.ontario.ca/laws/docs/980258_e.doc: vendored text in docs/sources/corpus/oreg-258-98-small-claims-rules.txt lines 920-923 (consolidation from 2025-10-14), compared word for word with a fresh fetch of the same .doc on 2026-12-22",
+   "reworded": "Reworded 2026-12-22 (site owner's fix list of 22 Dec 2026, item 11: library text under the heading it answers): the court's $50,000 limit, which answers the jurisdiction heading, was taken out; re-read against docs/sources/corpus/guide-making-a-claim.txt lines 60 and 61. Reworded again 2026-12-22 (site owner, 22 Dec 2026, decision 2: \"add the exception to both 'amount claimed' entries, in the official words with source\"): r. 7.01 (2), para. 2 quoted word for word from docs/sources/corpus/oreg-258-98-small-claims-rules.txt lines 920-923, cited in alsoCites.",
    "independentReviews": [
-    "Second, independent re-read of the reworded text against docs/sources/corpus/guide-making-a-claim.txt lines 60, 61 and 100 (2026-12-22): supported; it notes the guide also says that if documents are not attached, the reasons for not attaching them go in the Reasons for Claim and Details section (line 61), which this text leaves out without making it untrue."
+    "Second, independent re-read of the reworded text against docs/sources/corpus/guide-making-a-claim.txt lines 60, 61 and 100 (2026-12-22): supported; it notes the guide also says that if documents are not attached, the reasons for not attaching them go in the Reasons for Claim and Details section (line 61), which this text leaves out without making it untrue.",
+    "Second, independent re-read of the text with r. 7.01 (2), para. 2 added (2026-12-22), against docs/sources/corpus/oreg-258-98-small-claims-rules.txt lines 894-925 and docs/sources/corpus/guide-making-a-claim.txt lines 60, 61 and 100: supported; the rule is quoted word for word (lines 920-923), paragraph 2 of subrule (2) of r. 7.01 (line 904), last amended by O. Reg. 108/21; the documents clause before it is a paraphrase kept outside the quotation marks."
    ]
   },
   {

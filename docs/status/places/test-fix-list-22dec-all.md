@@ -166,6 +166,16 @@ filled, 3 to fill by hand' + 'Open'), one form open at a time". Owner's answer o
 current step's forms first, then the next steps'), one line each with Open; the whole court catalogue stays at the bottom,
 folded behind "All court forms".
 
+### Decisions 1 and 2 of 22 Dec 2026 (built on this branch), and the interest boxes (feat/interest-from-story, brought in)
+
+- Decision 1: the signature and the date signed are never counted on the preparation bar; each current-step form the person
+  signs is a reminder under "Still to do": "When you file: sign and date Form <N>." The interest boxes of Forms 7A and 10A
+  (start date; the Courts of Justice Act, or "an agreement at the rate of" with the rate) are filled from the confirmed
+  record, as the checked reading holds them from the story, and count once given.
+- Decision 2: both "amount claimed" entries quote r. 7.01 (2), para. 2 of O. Reg. 258/98, word for word.
+- Courts: Small Claims (Forms 7A and 10A; the reminder for every court's signed forms through the one check). Sides: the
+  person suing (7A) and the person sued with their own claim (10A).
+
 ## Every place
 
 ### Item 9 (docs: this list; check: test:case-check section 11)
@@ -595,6 +605,29 @@ Given to the AI: none.
 - src/lib/content-library/periodWords.ts:1 -- changed on fix/one-deadline-sentence (that item's list names it by its short path).
 - src/lib/content-library/stageAnswers.ts:1 -- changed on fix/one-deadline-sentence (that item's list names it by its short path).
 
+### Decisions 1 and 2, and the interest boxes
+
+#### Stored
+- src/lib/case-system/caseFile/caseFile.ts (storyStated keys interestFrom, interestUnder, interestRate)
+- src/lib/case-system/caseFile/factRecord.ts, src/lib/case-system/caseFile/factRegistry.ts, src/lib/case-system/caseFile/factsOfQuestion.ts, src/lib/case-system/caseFile/factTypes.ts, src/lib/case-system/caseFile/factMeanings.ts, src/lib/case-system/caseFile/reviewGroups.ts (the three facts registered once each)
+- src/lib/case-system/flow/storyStated.ts (STATED_EXTRAS, READING_ONLY_FACTS: held from the story until "Yes, this is right")
+
+#### Worked out
+- src/lib/case-system/caseFile/readingStated.ts (READ_FACTS interestFrom, interestUnder, interestRate; checkedStated's interest checks)
+- src/lib/case-system/format/interestRate.ts (rateOf, new: the rate as the form writes it)
+- src/lib/case-system/forms/mapHelpers.ts (interestBoxes, new: the one owner of the four interest boxes)
+- src/lib/case-system/caseReview/caseCheck.ts (the "sign-when-filing" reminder, never counted)
+- src/lib/case-system/copy/formBoxCopy.ts (SIGNED_BY_THE_PERSON; the signing reasons moved here by id)
+
+#### Shown
+- src/lib/case-system/forms/maps/form7A.ts and src/lib/case-system/forms/maps/form10A.ts (the interest boxes, from interestBoxes)
+- src/lib/case-system/forms/maps/form8A.ts, src/lib/case-system/forms/maps/familyForm8.ts, src/lib/case-system/forms/maps/familyForm8A.ts, src/lib/case-system/forms/maps/familyForm10.ts, src/lib/case-system/forms/maps/familyForm10A.ts, src/lib/case-system/forms/maps/familyForm12.ts, src/lib/case-system/forms/maps/familyForm13.ts, src/lib/case-system/forms/maps/familyForm13_1.ts (their signing reason by id, words unchanged)
+- src/lib/case-system/copy/caseWords.ts (signWhenFiling), src/lib/case-system/copy/flowCopy.ts (page 2's "Interest rate agreed" line)
+- src/lib/case-system/intake/claimTypes.ts (GUIDE_AMOUNT_EXPLANATION, AMOUNT_RULE_CITE: the two amount entries)
+- app/_components/PreparationBar.tsx draws "Still to do" from the check (unchanged: a reminder has no button, fix null)
+
+Count: 30 site files.
+
 ## How searched
 
 ### Item 9
@@ -688,6 +721,13 @@ every `.sort(` in `src/lib/case-workspace/`, `src/lib/case-system/evidence/`, th
 - The words on screen: "Your forms, step by step", "Your step now", "Steps that usually come next", "Fill in Form",
   "boxes still need".
 
+### Decisions 1 and 2, and the interest boxes
+
+- grep "interestUnder", "interestByHand", "interestUnderByHand", "interestRateByHand" in src and app (7A and 10A, nothing else).
+- grep "Signature", "Signed" box reasons over every form map (FORM_MAPS survey: 57 maps; 6 "Signed ..." reasons).
+- grep "GUIDE_AMOUNT_EXPLANATION" (the two entries only).
+- grep "When you file", "sign and date" in app and src (none before).
+
 ## Owner
 
 ### Item 9
@@ -765,6 +805,12 @@ in app/ or src/ but the ones named above, each with its reason.
 - The Forms tab's layout: `app/cases/[id]/forms/page.tsx`.
 - A form's line and its count: one component (`app/cases/_components/CaseFormLines.tsx`) and one count function
   (`forms/boxCounts.ts`), over `fillableMap` and `fillForm`.
+
+### Decisions 1 and 2, and the interest boxes
+
+- The interest boxes: forms/mapHelpers.ts interestBoxes. The rate: format/interestRate.ts rateOf. The reminder:
+  caseReview/caseCheck.ts, from copy/formBoxCopy.ts SIGNED_BY_THE_PERSON. The amount entries: intake/claimTypes.ts
+  GUIDE_AMOUNT_EXPLANATION.
 
 ## Other notes from the items' lists
 

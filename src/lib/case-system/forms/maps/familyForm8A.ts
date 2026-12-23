@@ -46,7 +46,7 @@ const children = blank(FORM_BOX_WHY.childrenByHand, CHILDREN);
 const earlier = blank(FORM_BOX_WHY.fillByHand, EARLIER);
 const claims = blank(FORM_BOX_WHY.ordersYouAskFor, CLAIMS);
 const grounds = blank(FORM_BOX_WHY.divorceGroundsByHand, DIVORCE_GROUNDS);
-const signed = blank("Signed and dated by hand.");
+const signed = blank(FORM_BOX_WHY.signedAndDatedByHand);
 const lawyer = blank("Completed by your lawyer, if you have one.");
 
 const applicants = (ctx: FormContext) => ctx.plaintiffs;

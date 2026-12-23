@@ -413,3 +413,20 @@ against `docs/sources/corpus/guide-making-a-claim.txt` lines 60 and 61. Places l
 | 143 | The Forms tab, one line per form (`flowCopy.ts` FORMS_STEPS.line; `app/cases/_components/CaseFormLines.tsx`; fix list of 22 Dec 2026, item 3) | "Form <number>: <the court's title>, <n> box(es) filled, <n> to fill by hand" (the counts only for a form the case fills; one box: "1 box filled") | none (not law; the title is the court's own) | the owner's words of 22 Dec 2026, plural for one box ours | needs review |
 | 144 | The Forms tab: the line's button, and the folded catalogue (FORMS_STEPS.open, close, all) | "Open" / "Close"; "All court forms" | none (not law) | "Open" the owner's; "Close" ours; "All court forms" from the option the owner chose on 22 Dec 2026 | needs review |
 | 146 | The Forms tab's one header line (`caseWords.ts` FORMS_HEADER; `caseFile/formsHeader.ts`; site owner, 22 Dec 2026) | "You're suing <the other party> for <amount> · <city> court office · Your case details"; the person being sued: "You're being sued by <the other party> for <amount> · ..." (no name held: "You're being sued for <amount>"); a part the case does not hold is left out | None (screen words, no legal statement) | Ours: the person suing's line is the owner's own example; the person being sued's follows its pattern | needs review (the person being sued's words) |
+
+## 23. The site owner's decisions 1 and 2 of 22 Dec 2026: the bar's signature reminder, the interest boxes, the document rule
+
+Decision 1: "do NOT count the signature and the date signed ... Show them under 'Still to do' as a reminder only"; the
+interest start date and rate are filled from the confirmed record (Form 7A and 10A; the Courts of Justice Act tick, or "an
+agreement at the rate of" with the rate). Decision 2: the two "amount claimed" entries quote r. 7.01 (2), para. 2, in the
+official words, checked by a second agent (supported). Places list: `docs/status/places/test-fix-list-22dec-all.md`;
+checks: `test:case-check` section 12, `test:story-values-wait` section 7, `test:reading-stated` section 34,
+`test:catalogue-verified`.
+
+| # | Where it shows | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 147 | The preparation bar's "Still to do", one line per current-step form the person signs (`caseWords.ts` CASE_CHECK_WORDS.signWhenFiling) | "When you file: sign and date Form <N>." | none (not law) | the owner's words | approved 22 Dec 2026 |
+| 148 | Form 7A / 10A, the interest box not chosen (`formBoxCopy.ts` FORM_BOX_WHY.interestUnderOther) | "Your interest is claimed under the other choice, so this box stays unticked." | none (not law) | ours | needs review |
+| 149 | Form 7A / 10A, the rate box when the interest is under the Act (FORM_BOX_WHY.interestRateNotAgreed) | "Your interest is claimed under the Courts of Justice Act, so no rate goes here." | none (not law) | ours | needs review |
+| 150 | Page 2's lines for the story's interest (`flowCopy.ts` UNDERSTOOD_EXTRA_LABELS) | "Interest claimed from"; "Interest claimed under"; "Interest rate agreed" | none (not law) | ours | needs review |
+| 151 | "What you will need to show", the case check and "Still to do": the dog bite and vehicle repair "amount claimed" entries (`claimTypes.ts` GUIDE_AMOUNT_EXPLANATION) | "The Rules of the Small Claims Court say: "If the plaintiff's claim is based in whole or in part on a document, a copy of the document shall be attached to each copy of the claim, unless it is unavailable, in which case the claim shall state the reason why the document is not attached." (O. Reg. 258/98, r. 7.01 (2), para. 2)." | O. Reg. 258/98, r. 7.01 (2), para. 2 (https://www.ontario.ca/laws/docs/980258_e.doc; docs/sources/corpus/oreg-258-98-small-claims-rules.txt lines 920-923) | quote (the owner's approval of 22 Dec 2026; the owner's sentence was a shorter paraphrase, the official words are used) | approved 22 Dec 2026, word for word |

@@ -29,6 +29,10 @@
  *      listed, not counted); every line of the step's checklist counts, answered or not, and an answer for a line not on it
  *      is listed, not counted; done and total are the counted items' own counts; the layout sends the current step's forms of
  *      the case's own court only, and the saved case's check passes the Overview's checklist for the step and side;
+ *  12. (decision 1; site owner, 22 Dec 2026) Form 7A, signed on paper, is one reminder under "Still to do" ("When you file:
+ *      sign and date Form 7A."), never counted and never shown again in "Things to sort out"; every "Signed ..." reason on
+ *      every form map is the person's own or someone else's; the interest boxes count only once the record gives them, each
+ *      done when filled (an agreement: day, tick and rate; the Courts of Justice Act: day and tick, no rate);
  *   and in the source: every page that shows a check gets it from this owner (the review route, the case page's "Things to
  *   sort out", the builder's panel, the Forms tab) and draws it with the one list (CaseCheckList.tsx), the check alone (checkOnly) answers before any model call, and no page keeps an uncomputed
  *   "nothing flagged" line or the analysis list (risksAndGaps) the Forms tab used to show.
@@ -41,6 +45,7 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { SIGNED_BY_THE_PERSON } from "../../src/lib/case-system/copy/formBoxCopy";
 import { barBoxesOf, caseCheckOf, itemsNotInPreparation, preparationButtonWords, type CaseCheck } from "../../src/lib/case-system/caseReview/caseCheck";
 import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
 import type { FormMapDefinition } from "../../src/lib/case-system/forms/formMap";
@@ -203,8 +208,8 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   const blanks = formBlanksOf(ctx, "small-claims", ["9A"]).flatMap(({ blanks: each }) => each);
   const evidenceDone = items.filter((item) => item.documentIds.length).length;
   const linesDone = lines.filter((line) => !line.pending).length;
-  check("(bar) Still to do is exactly the check's items of the four kinds, in the check's order", JSON.stringify(todo.map((item) => item.id)) === JSON.stringify(result.items.filter((item) => ["evidence-without-document", "not-yet-confirmed", "form-blank", "limitation-not-counted"].includes(item.kind)).map((item) => item.id)), JSON.stringify(todo.map((item) => item.kind)));
-  check("(bar) every item counted once: done + still to do = total", done + todo.length === total && total > 0, JSON.stringify({ done, todo: todo.length, total }));
+  check("(bar) Still to do is exactly the check's items of the four kinds, and the reminders to sign (decision 1, 22 Dec 2026), in the check's order", JSON.stringify(todo.map((item) => item.id)) === JSON.stringify(result.items.filter((item) => ["evidence-without-document", "not-yet-confirmed", "form-blank", "limitation-not-counted", "sign-when-filing"].includes(item.kind)).map((item) => item.id)), JSON.stringify(todo.map((item) => item.kind)));
+  check("(bar) every item counted once: done + still to do (its reminders to sign apart, never counted) = total", done + todo.filter((item) => item.kind !== "sign-when-filing").length === total && total > 0, JSON.stringify({ done, todo: todo.length, total }));
   check("(bar) (a) each checklist item counts, done only with a document linked", todo.filter((item) => item.kind === "evidence-without-document").length === items.length - evidenceDone);
   check("(bar) (b) each fact 'Your case, together' shows counts, done only when confirmed", lines.length >= 2 && todo.filter((item) => item.kind === "not-yet-confirmed").length === lines.length - linesDone, JSON.stringify(lines.map((line) => [line.kind === "slot" ? line.fact : line.kind, Boolean(line.pending)])));
   check("(bar) (c) each blank box the check lists counts as not done", blanks.length > 0 && todo.filter((item) => item.kind === "form-blank").length === blanks.length);
@@ -352,6 +357,37 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   check("(item 9) the saved case's check passes the Overview's checklist for the current step and side (scResults: elements and points to raise)", /scResults\(file, undefined, undefined, stepId \|\| null\)/.test(ofCase) && /\[\.\.\.results\.elements, \.\.\.results\.raise\]/.test(ofCase) && /checklist,/.test(ofCase));
   const barSource = read("app/_components/PreparationBar.tsx");
   check("(item 9) the bar names its parts and its counted items for the live run's report", /data-parts=\{parts\}/.test(barSource) && /"data-counted": JSON\.stringify\(counted\)/.test(barSource));
+}
+
+// 12. The site owner's decision 1 of 22 Dec 2026: the signature and the date signed are never counted, each signed form is a
+// reminder under "Still to do"; the interest boxes, filled from the confirmed record, count once filled.
+{
+  const ID = "00000000-0000-4000-8000-000000000906";
+  const you = { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "Test", lastName: "Plaintiff" }, unsure: [] };
+  const ctxWith = (initialAnswers?: Record<string, string>) => formContextOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { where: "starting", filed: "nothing", court: "small-claims" } }, caseFile: { parties: { version: 1, declined: [], list: [you] } }, ...(initialAnswers ? { builder: { initialAnswers } } : {}) } } as unknown as Checkpoint);
+  const run = (ctx: ReturnType<typeof formContextOf>) => caseCheckOf({ file: emptyCaseFile(), evidence: evidence([]), forms: { ctx, court: "small-claims", numbers: ["7A"] } });
+  const plain = run(ctxWith());
+  const reminder = plain.preparation.todo.filter((item) => item.kind === "sign-when-filing");
+  check("(decision 1) Form 7A, signed on paper, is one reminder under \"Still to do\", in the owner's words, with no button",
+    reminder.length === 1 && reminder[0].text === "When you file: sign and date Form 7A." && reminder[0].fix === null, JSON.stringify(reminder));
+  check("(decision 1) ... and never counted on the bar (no signature, date signed or reminder among the counted items)",
+    !plain.preparation.counted.some((item) => /sign/i.test(item.name)) && plain.preparation.total === plain.preparation.counted.length, JSON.stringify(plain.preparation.counted.map((item) => item.name)));
+  check("(decision 1) ... nor shown again in \"Things to sort out\"", !itemsNotInPreparation(plain).some((item) => item.kind === "sign-when-filing"));
+  // Every reason a form gives for a signature box is either the person's own (a reminder) or someone else's: a new copy of
+  // the person's reason typed into a map would otherwise be missed.
+  const signedReasons = new Set(FORM_MAPS.flatMap((map) => Object.values(map.boxes)).flatMap((entry) => (entry.kind === "blank" && /^Signed\b/.test(entry.why) ? [entry.why] : [])));
+  const unknown = [...signedReasons].filter((why) => !SIGNED_BY_THE_PERSON.has(why) && !/lawyer|person served/i.test(why));
+  check(`(decision 1) every "Signed ..." reason on every form map is the person's own or named as someone else's (${signedReasons.size} reasons)`, signedReasons.size > 0 && unknown.length === 0, unknown.join(" | "));
+  // The interest boxes: by hand with nothing in the record (not counted); once the record gives them, counted, and done when filled.
+  const interestWhats = ["the day the interest you claim runs from", "what the interest you claim is claimed under", "the interest rate you agreed"];
+  const interestCounted = (check: ReturnType<typeof run>) => check.preparation.counted.filter((item) => interestWhats.some((what) => item.name.includes(what)));
+  check("(decision 1) with no interest in the record, no interest box is counted", interestCounted(plain).length === 0, JSON.stringify(interestCounted(plain)));
+  const agreed = interestCounted(run(ctxWith({ interestFrom: "2026-07-31", interestUnder: "an agreement", interestRate: "5%" })));
+  check("(decision 1) interest under an agreement: the day, the tick and the rate count, each done, each once",
+    agreed.length === 3 && agreed.every((item) => item.done && item.part === "boxes"), JSON.stringify(agreed));
+  const underAct = interestCounted(run(ctxWith({ interestFrom: "2026-08-03", interestUnder: "Courts of Justice Act" })));
+  check("(decision 1) interest under the Courts of Justice Act: the day and the tick count, done; no rate is counted",
+    underAct.length === 2 && underAct.every((item) => item.done) && !underAct.some((item) => item.name.includes("rate")), JSON.stringify(underAct));
 }
 
 // The one owner, in the source.

@@ -70,6 +70,9 @@ export const LIMITATION_NOT_COUNTED = "Your two-year deadline isn't counted yet.
 
 export const CASE_CHECK_WORDS = {
   formBlank: (form: string, what: string) => `Form ${form}: ${what}.`,
+  /** A form the person signs on paper (site owner, 22 Dec 2026, decision 1, the owner's words): a reminder under "Still to do",
+   *  never counted on the preparation bar. */
+  signWhenFiling: (form: string) => `When you file: sign and date Form ${form}.`,
   evidenceWithoutDocument: (name: string) => `${name}: you said you have this, but no document is saved for it yet.`,
   /** A checklist item of the kind with no document linked, whatever the person answered (the preparation bar's (a)). */
   evidenceToGather: (name: string) => `${name}: no document is saved for it yet.`,

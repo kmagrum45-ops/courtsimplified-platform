@@ -129,7 +129,7 @@ const ALL_FACTS: readonly CaseFact[] = [
   // The claim against the person beside their own claim (story 26): offered once from the story (caseFile/amounts.ts).
   "claimAgainst",
   // The agreed price and the money paid as figures, from the story (B0, site owner's answer 4, 8 Dec 2026).
-  "contractPrice", "amountPaid", "interestFrom", "interestUnder",
+  "contractPrice", "amountPaid", "interestFrom", "interestUnder", "interestRate",
   // Who the other side is when the story gives no name (B0, site owner's answer 3, 8 Dec 2026).
   "otherPartyDescribed",
   // Whether the other side is a person or a company, from the story (site owner, 9 Dec 2026, decision 2).

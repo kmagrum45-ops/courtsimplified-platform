@@ -37,7 +37,7 @@ const FACTS = "the important facts supporting the person's position, in numbered
 const fileNumber = blank(FORM_BOX_WHY.fileNumberFromApplication, FILE_NUMBER);
 const court = blank(FORM_BOX_WHY.courtOfficeFromApplication, COURT_OFFICE);
 const position = blank(FORM_BOX_WHY.positionByHand, POSITION);
-const signed = blank("Signed and dated by hand.");
+const signed = blank(FORM_BOX_WHY.signedAndDatedByHand);
 const formButton = blank("A button of the PDF itself (save, print or clear), not part of the printed form.");
 
 const P1 = "form1[0].page1[0].body[0]";

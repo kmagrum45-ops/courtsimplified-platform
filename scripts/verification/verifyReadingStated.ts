@@ -1458,11 +1458,25 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("34. T4's story still writes its interest sentence (the checks below read it)", story.includes(INTEREST));
   const kept = checkedStated([{ fact: "interestFrom", value: "2026-08-03", quote: INTEREST }, { fact: "interestUnder", value: "Courts of Justice Act", quote: INTEREST }], story);
   check("34. T4: the interest day and the Courts of Justice Act are kept", kept.rejected.length === 0 && kept.kept.length === 2, JSON.stringify(kept.rejected));
-  const whyNot = (fact: string, value: string, quote: string, text = story) => checkedStated([{ fact, value, quote }], text).rejected[0]?.why ?? "kept";
+  const whyNot = (fact: string, value: string, quote: string, text = story): string => checkedStated([{ fact, value, quote }], text).rejected[0]?.why ?? "kept";
   check("34. an interest day the quote does not write is refused", whyNot("interestFrom", "2026-08-04", INTEREST) === "value not in the quote");
   const EVENTS = "I first saw the problem on August 3, 2026.";
   check("34. a day whose quote is not about interest is refused", whyNot("interestFrom", "2026-08-03", EVENTS, `${story} ${EVENTS}`) === "the quote names another moment");
-  check("34. a law other than the Courts of Justice Act is never kept as what interest is claimed under", whyNot("interestUnder", "the agreement", "I want interest under the agreement at 5% a year.", `${story} I want interest under the agreement at 5% a year.`) === "value not in the quote");
+  // An agreement's rate (site owner, 22 Dec 2026, decision 1: "an agreement at the rate of" + rate + start date). Synthetic
+  // sentences: the fresh story F-1 stays out of the test set until after its live run (owner, 22 Dec 2026).
+  const NOTE = "The signed note says they repay me with interest at 7.5% per year.";
+  const withNote = `${story} ${NOTE}`;
+  check("34. interest at a rate the signed note sets is kept as under an agreement", whyNot("interestUnder", "an agreement", NOTE, withNote) === "kept");
+  check("34. ... and its rate is kept as the quote writes it", whyNot("interestRate", "7.5%", NOTE, withNote) === "kept" && whyNot("interestRate", "7.5", NOTE, withNote) === "kept");
+  check("34. a rate the quote does not write is refused", whyNot("interestRate", "5%", NOTE, withNote) === "value not in the quote");
+  const NO_RATE = "I want interest as our contract says.";
+  check("34. an agreement with no rate written is refused", whyNot("interestUnder", "an agreement", NO_RATE, `${story} ${NO_RATE}`) === "value not in the quote");
+  const NO_AGREEMENT = "I want interest at 5% a year.";
+  check("34. a rate with no agreement written is refused as what interest is claimed under", whyNot("interestUnder", "an agreement", NO_AGREEMENT, `${story} ${NO_AGREEMENT}`) === "value not in the quote");
+  const OTHER_LAW = "I want interest under the Consumer Protection Act at 5% as agreed.";
+  check("34. a law other than the Courts of Justice Act is never kept as what interest is claimed under", whyNot("interestUnder", "Consumer Protection Act", OTHER_LAW, `${story} ${OTHER_LAW}`) === "value not in the quote");
+  const RATE_ELSEWHERE = "The note was signed on March 2 and the price went up 5% later.";
+  check("34. a rate whose quote is not about interest is refused", whyNot("interestRate", "5%", RATE_ELSEWHERE, `${story} ${RATE_ELSEWHERE}`) === "the quote names another moment");
   const NO_LAW = "I also want interest.";
   check("34. interest with no law named keeps no law", whyNot("interestUnder", "Courts of Justice Act", NO_LAW, `${story} ${NO_LAW}`) === "value not in the quote");
 }

@@ -9,6 +9,8 @@ import { FORM_BOX_WHY } from "../copy/formBoxCopy";
 import { CLAIM_NUMBER_ISSUED_QUESTION, CLAIM_NUMBER_QUESTION, claimNumberOf } from "../caseFile/claimNumber";
 import { contextOfFile, factApplies, papersExist } from "../caseFile/factRegistry";
 import { slotsOfQuestion } from "../caseFile/caseFile";
+import { formatForCourt, isRealIsoDate } from "../dates";
+import { rateOf } from "../format/interestRate";
 
 /**
  * A Small Claims form's claim-number box (round of 15 Dec 2026, B2: T2's papers showed TEST-SC-26-0822 and no form could
@@ -37,6 +39,51 @@ export const blank = (why: string, needsFact?: string): BlankBox => ({ kind: "bl
 
 /** A box the site has no wording for: listed for the legal review chat. */
 export const needsWording = (why: string, needsFact?: string): BlankBox => ({ ...blank(why, needsFact), needsWording: true });
+
+/**
+ * THE INTEREST BOXES OF A SMALL CLAIMS CLAIM, ONE OWNER (Forms 7A and 10A). Filled from the confirmed record only: the story's
+ * values, checked by the reading (readingStated.ts), wait as "from your story, not yet confirmed" until "Yes, this is right"
+ * (site owner, 21 Dec 2026: "Yes, fill from the story"). The day the interest runs from as the story wrote it; the Courts of
+ * Justice Act ticked, or "an agreement at the rate of" ticked with the rate (site owner, 22 Dec 2026, decision 1: F-1's 5%
+ * from the note). With nothing in the story, each is written by hand, as before. Once given, each counts on the preparation
+ * bar (not optional): the choice not made stays unticked with its reason, and so never counts.
+ * `notUsed` blanks all four first (Form 10A: only when the person is the defendant).
+ */
+export function interestBoxes(names: { from: string; cja: string; agreement: string; rate: string }, notUsed?: (ctx: FormContext) => string | null): Record<string, BoxEntry> {
+  const answer = (ctx: FormContext, id: "interestFrom" | "interestUnder" | "interestRate"): string => ctx.file.answers?.[id]?.trim() ?? "";
+  const given = (ctx: FormContext, id: "interestFrom" | "interestUnder" | "interestRate"): boolean => Boolean(answer(ctx, id)) || Boolean(ctx.pendingAnswers?.includes(id));
+  const under = (ctx: FormContext): "cja" | "agreement" | "" => {
+    const value = answer(ctx, "interestUnder");
+    return /courts of justice act/i.test(value) ? "cja" : /agreement/i.test(value) ? "agreement" : "";
+  };
+  const first = (ctx: FormContext, own: string | null): string | null => notUsed?.(ctx) ?? own;
+  return {
+    [names.from]: {
+      kind: "fill", fact: 'answers["interestFrom"]',
+      read: (ctx) => { const day = answer(ctx, "interestFrom"); return isRealIsoDate(day) ? formatForCourt(day) : null; },
+      missing: { what: "the day the interest you claim runs from", addAt: "story" },
+      blankWhen: (ctx) => first(ctx, given(ctx, "interestFrom") ? null : FORM_BOX_WHY.interestByHand),
+    },
+    [names.cja]: {
+      kind: "fill", fact: 'answers["interestUnder"]',
+      read: (ctx) => (under(ctx) === "cja" ? true : null),
+      missing: { what: "what the interest you claim is claimed under", addAt: "story" },
+      blankWhen: (ctx) => first(ctx, !given(ctx, "interestUnder") ? FORM_BOX_WHY.interestUnderByHand : under(ctx) === "agreement" ? FORM_BOX_WHY.interestUnderOther : null),
+    },
+    [names.agreement]: {
+      kind: "fill", fact: 'answers["interestUnder"]',
+      read: (ctx) => (under(ctx) === "agreement" ? true : null),
+      missing: { what: "what the interest you claim is claimed under", addAt: "story" },
+      blankWhen: (ctx) => first(ctx, !given(ctx, "interestUnder") ? FORM_BOX_WHY.interestUnderByHand : under(ctx) === "cja" ? FORM_BOX_WHY.interestUnderOther : null),
+    },
+    [names.rate]: {
+      kind: "fill", fact: 'answers["interestRate"]',
+      read: (ctx) => (under(ctx) === "agreement" ? rateOf(answer(ctx, "interestRate")) || null : null),
+      missing: { what: "the interest rate you agreed", addAt: "story" },
+      blankWhen: (ctx) => first(ctx, under(ctx) === "cja" ? FORM_BOX_WHY.interestRateNotAgreed : given(ctx, "interestRate") ? null : FORM_BOX_WHY.interestRateByHand),
+    },
+  };
+}
 
 /**
  * The court office's name box of a Small Claims form, filled with the office the case record holds, in the same words every

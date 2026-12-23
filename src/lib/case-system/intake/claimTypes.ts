@@ -581,7 +581,12 @@ const GUIDE_AMOUNT_EXPLANATION =
   "Ontario's Small Claims Court guide says the reasons for a claim " +
   "should \"calculate and explain the amount of money and any interest you are claiming\", with " +
   "copies of supporting documents attached to the claim. This part of the checklist is about " +
-  "the amount claimed and how it is calculated.";
+  "the amount claimed and how it is calculated. The Rules of the Small Claims Court say: \"If the plaintiff's claim is " +
+  "based in whole or in part on a document, a copy of the document shall be attached to each copy of the claim, unless it " +
+  "is unavailable, in which case the claim shall state the reason why the document is not attached.\" (O. Reg. 258/98, " +
+  "r. 7.01 (2), para. 2).";
+// The rule quoted above, for the two entries that use GUIDE_AMOUNT_EXPLANATION (site owner, 22 Dec 2026, decision 2).
+const AMOUNT_RULE_CITE = [{ sourceUrl: "https://www.ontario.ca/laws/docs/980258_e.doc", pinpoint: "Rules of the Small Claims Court, O. Reg. 258/98, r. 7.01 (2), para. 2" }];
 
 const CORE_CLAIM_TYPES: ClaimType[] = [
   {
@@ -2076,6 +2081,7 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
         plainExplanation: GUIDE_AMOUNT_EXPLANATION,
         sourceUrl: "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
         verifiedAt: "2026-12-22",
+        alsoCites: AMOUNT_RULE_CITE,
         evidenceCategories: [
           {
             name: "Cost documentation",
@@ -2990,6 +2996,7 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
         plainExplanation: GUIDE_AMOUNT_EXPLANATION,
         sourceUrl: "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
         verifiedAt: "2026-12-22",
+        alsoCites: AMOUNT_RULE_CITE,
         evidenceCategories: [
           {
             name: "Cost documentation",
