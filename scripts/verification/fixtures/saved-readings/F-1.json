@@ -4,7 +4,7 @@
   "city": "Kingston",
   "start": "nothing-filed",
   "story": "My name is TEST Omar Haddad. I live at 47 TEST Princess Street, Unit 2, Kingston, Ontario K7L 1A8. My phone is 613-555-0144 and my email is omar.haddad@test-mail.example. I am an individual, over 18, with no lawyer or representative.\nI am suing two people, a married couple: TEST Brandon Hughes and TEST Kayla Hughes. They both live at 310 TEST Bath Road, Kingston, Ontario K7M 4X6. Brandon's phone is 613-555-0156 and his email is brandon.hughes@test-mail.example. Kayla's phone is 613-555-0157 and her email is kayla.hughes@test-mail.example. They are both over 18.\nI lent them money to help them pay for a car. On Monday, March 2, 2026, I sent them $4,000 by e-transfer, and on Friday, March 20, 2026, I sent another $2,500 by e-transfer, $6,500 in total. On March 2, 2026, they both signed a handwritten note promising to repay the full $6,500 by Friday, July 31, 2026, with interest at 5% per year. My sister, TEST Leah Haddad, of 15 TEST Union Street, Kingston, Ontario K7L 2N7, phone 613-555-0182, was there when they signed it.\nThey paid me back $1,000 by e-transfer on Friday, May 15, 2026. They paid nothing by July 31, 2026, so $5,500 is still owed. On Tuesday, August 4, 2026, Brandon texted me: 'We know we owe you the $5,500, we'll pay when we can.'\nOn Tuesday, September 8, 2026, I sent them a demand letter by registered mail asking for $5,500 plus interest by Friday, September 25, 2026. Canada Post shows it was delivered on Friday, September 11, 2026. They never replied and have paid nothing more.\nI want $5,500 plus interest at 5% per year from July 31, 2026 as the note says, and my court costs. I have not filed anything yet. I want to file at the Small Claims Court in Kingston, where we all live.",
-  "note": "Real readings from the paid live run of 22 Dec 2026 (desktop 51220747902 = r1, phone 51220752083 = r2) on commit 821f422eb. `stated` and `missing` are the model's own output, word for word, before the site's checks (the run's /api/case/understand listener). The run did not save the reading's events and people: `events` and `people` are what page 2 showed after the site's checks, read back from that run's saved page-2 text (a quote the screen did not show is the story sentence holding the date, marked). The reading's kinds were not saved either: `kindShown` is the kind page 2 showed from the reading (\"from your story\"). Its step, court and matters were not saved by that run.",
+  "note": "Real readings from the paid live run of 22 Dec 2026 (desktop 51220747902 = r1, phone 51220752083 = r2) on commit 821f422eb. `stated` and `missing` are the model's own output, word for word, before the site's checks (the run's /api/case/understand listener). The run did not save the reading's events and people: `events` and `people` are what page 2 showed after the site's checks, read back from that run's saved page-2 text (a quote the screen did not show is the story sentence holding the date, marked). The reading's kinds were not saved either: `kindShown` is the kind page 2 showed from the reading (\"from your story\"). Its step, court and matters were not saved by that run. The events' act marks were not saved either: the one event the run's case page names (\"Counted from <day> (<event>)\") carries its act again (`actFrom`); `countedFrom` is that line.",
   "readings": [
     {
       "reading": "r1",
@@ -227,7 +227,9 @@
           "date": "2026-03-02",
           "label": "Sent $4,000 by e-transfer",
           "quote": "On Monday, March 2, 2026, I sent them $4,000 by e-transfer, and on Friday, March 20, 2026, I sent another $2,500 by e-transfer, $6,500 in total.",
-          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)",
+          "act": "loan",
+          "actFrom": "the run's case page: Counted from this event"
         },
         {
           "date": "2026-03-02",
@@ -266,6 +268,10 @@
           "quoteFrom": "screen"
         }
       ],
+      "countedFrom": {
+        "date": "2026-03-02",
+        "label": "Sent $4,000 by e-transfer"
+      },
       "people": [
         {
           "role": "witness",
@@ -508,7 +514,9 @@
           "date": "2026-03-02",
           "label": "Sent $4,000 by e-transfer",
           "quote": "On Monday, March 2, 2026, I sent them $4,000 by e-transfer, and on Friday, March 20, 2026, I sent another $2,500 by e-transfer, $6,500 in total.",
-          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)",
+          "act": "loan",
+          "actFrom": "the run's case page: Counted from this event"
         },
         {
           "date": "2026-03-02",
@@ -547,6 +555,10 @@
           "quoteFrom": "screen"
         }
       ],
+      "countedFrom": {
+        "date": "2026-03-02",
+        "label": "Sent $4,000 by e-transfer"
+      },
       "people": [
         {
           "role": "witness",

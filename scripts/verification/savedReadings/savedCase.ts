@@ -45,7 +45,7 @@ export type SavedReading = {
   given: { what: string; value: string; where: string; facts?: string[] }[];
   stated: { fact: string; value: string; quote: string }[];
   missing: string[];
-  events: { date: string; label: string; quote: string }[];
+  events: { date: string; label: string; quote: string; act?: string }[];
   people: Record<string, string>[];
   kindShown?: string;
 };
@@ -77,7 +77,7 @@ function understandingOf(story: SavedStory, reading: SavedReading | null, situat
     summary: "", facts: [], matters: [{ title: "", court: "small-claims" }], mainCourt: "small-claims",
     side: situation.where === "served" ? "responding" : "starting", suggestedSide: null, stage: "", questions: [], asksForPrediction: false,
     step: null, kinds: kind ? [kind] : [], stated: reading.stated, missing: reading.missing,
-    events: reading.events.map(({ date, label, quote }) => ({ date, label, quote })),
+    events: reading.events.map(({ date, label, quote, act }) => ({ date, label, quote, ...(act ? { act } : {}) })),
     people: reading.people.map(({ line: _line, quoteFrom: _from, ...person }) => { void _line; void _from; return person; }),
     regime: null,
   };

@@ -4,7 +4,7 @@
   "city": "Hamilton",
   "start": "nothing-filed",
   "story": "I bought a used 2017 Honda Civic from a guy named Jordan Pell on August 15 2026 for $9,800. His online ad and the bill of sale both said it was never in an accident and the transmission was fine, and when I texted him before buying he said \"nope never\". On September 5 the transmission died on the 403 and I had to get it towed, that was $150. Bayview Auto replaced the transmission for $4,350 on September 9 and the mechanic found an old frame repair from an accident. Jordan says sold as is and told me not to contact him again. I sent him a demand letter on September 20 asking for $4,500 by September 30 and he never paid. I want my $4,500. I live in Hamilton and he lives at 88 Barton Street East in Hamilton.",
-  "note": "Real readings from the paid live run of 22 Dec 2026 (desktop 51220747902 = r1, phone 51220752083 = r2) on commit 821f422eb. `stated` and `missing` are the model's own output, word for word, before the site's checks (the run's /api/case/understand listener). The run did not save the reading's events and people: `events` and `people` are what page 2 showed after the site's checks, read back from that run's saved page-2 text (a quote the screen did not show is the story sentence holding the date, marked). The reading's kinds were not saved either: `kindShown` is the kind page 2 showed from the reading (\"from your story\"). Its step, court and matters were not saved by that run.",
+  "note": "Real readings from the paid live run of 22 Dec 2026 (desktop 51220747902 = r1, phone 51220752083 = r2) on commit 821f422eb. `stated` and `missing` are the model's own output, word for word, before the site's checks (the run's /api/case/understand listener). The run did not save the reading's events and people: `events` and `people` are what page 2 showed after the site's checks, read back from that run's saved page-2 text (a quote the screen did not show is the story sentence holding the date, marked). The reading's kinds were not saved either: `kindShown` is the kind page 2 showed from the reading (\"from your story\"). Its step, court and matters were not saved by that run. The events' act marks were not saved either: the one event the run's case page names (\"Counted from <day> (<event>)\") carries its act again (`actFrom`); `countedFrom` is that line.",
   "readings": [
     {
       "reading": "r1",
@@ -149,7 +149,9 @@
           "date": "2026-08-15",
           "label": "Bought used 2017 Honda Civic for $9,800",
           "quote": "I bought a used 2017 Honda Civic from a guy named Jordan Pell on August 15 2026 for $9,800.",
-          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)",
+          "act": "sale",
+          "actFrom": "the run's case page: Counted from this event"
         },
         {
           "date": "2026-09-05",
@@ -188,6 +190,10 @@
           "quoteFrom": "story sentence holding the date (the screen showed no quote)"
         }
       ],
+      "countedFrom": {
+        "date": "2026-08-15",
+        "label": "Bought used 2017 Honda Civic for $9,800"
+      },
       "people": [
         {
           "role": "expert",
@@ -338,7 +344,9 @@
           "date": "2026-08-15",
           "label": "Bought a used 2017 Honda Civic",
           "quote": "I bought a used 2017 Honda Civic from a guy named Jordan Pell on August 15 2026 for $9,800.",
-          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)",
+          "act": "sale",
+          "actFrom": "the run's case page: Counted from this event"
         },
         {
           "date": "2026-09-05",
@@ -377,6 +385,10 @@
           "quoteFrom": "story sentence holding the date (the screen showed no quote)"
         }
       ],
+      "countedFrom": {
+        "date": "2026-08-15",
+        "label": "Bought a used 2017 Honda Civic"
+      },
       "people": [
         {
           "role": "expert",
