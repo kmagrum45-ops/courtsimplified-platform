@@ -35,6 +35,8 @@ import { courtOfficeOf, heldSmallClaimsOffice } from "../caseFile/courtCity";
 import { claimNumberOf } from "../caseFile/claimNumber";
 import { monthKeyOf } from "../caseFile/storyEvents";
 import { affidavitOutlineDraft, chronologyDraft, newId, orderTimeline, type CaseDraft, type DraftSection, type TimelineEntry } from "./caseDrafts";
+import { extraAnswerOf } from "../flow/storyStated";
+import { isUnsureAnswer } from "../caseFile/unsureAnswer";
 
 const ADD_PARTIES = "Add it in The parties.";
 
@@ -176,6 +178,41 @@ export function claimDraftOfRecord(ctx: FormContext, given: DraftGiven): CaseDra
     section("Reasons for the claim, in your words", reasonsText(ctx) || "Not given yet: what happened, in your own words."),
     section("Amount claimed", ctx.amount === null ? "Not given yet: the amount you are claiming." : formatRecordedAmount(String(ctx.amount))),
     section("Evidence to review", evidence || "Nothing listed yet."),
+  ], given.now);
+}
+
+/**
+ * What the person asks the court for, as a court form's draft keeps it: their own answer only (the confirmed record), under the
+ * fact that applies to them (caseFile/factRegistry.ts wantsFactOf: the person being sued in Small Claims gives it as the
+ * outcome they ask for, never as `wants`).
+ */
+function ownWantsText(ctx: FormContext): string {
+  const fact: SlotFact = wantsFactOf(contextOfFile(ctx.file));
+  return ctx.file[fact].state === "answered" ? slotText(ctx.file[fact], formatForCourt).trim() : "";
+}
+
+/**
+ * The Defence (Form 9A) working draft, from the record (build spec s. 4: "Drafts: Claim reasons, defence, chronology,
+ * affidavit: written from the confirmed record"), as the Form 7A draft is: the court office, every party, their account,
+ * the dates, what they ask the court to do and their evidence. Paid run 51358604576, S3: the draft read the older saved
+ * intake, which a case started on the Small Claims pages does not have, so it said "Not entered yet." under what they ask
+ * the court to do beside "I want the claim dismissed.", and "No dates entered yet." beside three dated events. The title,
+ * headings and empty-part words are the older intake draft's own (drafts/responding document draft), for civil and Family.
+ */
+export function defenceDraftOfRecord(ctx: FormContext, given: DraftGiven): CaseDraft {
+  const dates = orderTimeline(recordDates(ctx)).map((entry) => `${entry.title}: ${entry.date ? `${formatForCourt(entry.date)}${entry.time ? ` at ${entry.time}` : ""}` : entry.when}`);
+  const evidence = evidenceListed(ctx, given);
+  // Why they dispute the claim: their confirmed answer to page 1's question (its fact is responseFacts), as Form 9A reads it.
+  const answered = extraAnswerOf(ctx.file, "responseFacts");
+  const response = typeof answered === "string" && !isUnsureAnswer(answered) ? answered.trim() : "";
+  return shell("Draft Defence (Form 9A)", "responding-document", [
+    section("Court office", courtOfficeText(ctx)),
+    section("Parties", partiesText(ctx)),
+    section("What you dispute in the claim, and why", response || "Not entered yet. Go through the other side's document paragraph by paragraph and note each point you agree with, disagree with, or do not know about."),
+    section("Your account of what happened", reasonsText(ctx) || "Not entered yet."),
+    section("Dates", dates.join("\n") || "No dates entered yet."),
+    section("What you are asking the court to do", ownWantsText(ctx) || "Not entered yet."),
+    section("Evidence to review", evidence || "No evidence description entered yet."),
   ], given.now);
 }
 

@@ -16,7 +16,7 @@ import { storyWordsOfFile } from "../../../src/lib/case-system/caseFile/caseFile
 import type { CaseDraft, TimelineEntry } from "../../../src/lib/case-system/drafts/caseDrafts";
 import { startingDocumentDraft, startingDocumentTitle, type StartingDocumentIntake } from "../../../src/lib/case-system/drafts/startingDocumentDraft";
 import { respondingDocumentDraft, respondingDocumentTitle, type RespondingDocumentIntake } from "../../../src/lib/case-system/drafts/respondingDocumentDraft";
-import { affidavitOutlineOfRecord, chronologyOfRecord, claimDraftOfRecord, ownClaimDraftOfRecord, stepDraftsOf, witnessListDraftOfRecord, yourStoryOfRecord, type DraftGiven } from "../../../src/lib/case-system/drafts/recordDrafts";
+import { affidavitOutlineOfRecord, chronologyOfRecord, claimDraftOfRecord, defenceDraftOfRecord, ownClaimDraftOfRecord, stepDraftsOf, witnessListDraftOfRecord, yourStoryOfRecord, type DraftGiven } from "../../../src/lib/case-system/drafts/recordDrafts";
 import type { FormContext } from "../../../src/lib/case-system/forms/formMap";
 import { COURT_DOCUMENT_DRAFTING_ENABLED } from "../../../src/lib/case-system/policy/courtDocumentDrafting";
 import { FORM_COMPLETION_PAUSED } from "../../../src/lib/content-library/phaseScope";
@@ -57,6 +57,7 @@ function draftOfCase(kind: string, input: DraftsOfCase, ctx: FormContext, given:
   if (kind === "your-story") return yourStoryOfRecord(ctx, given);
   if (kind === "affidavit-outline") return affidavitOutlineOfRecord(ctx, given);
   if (kind === "starting-document") return courtPath === "small-claims" ? claimDraftOfRecord(ctx, given) : startingDocumentDraft(courtPath, master.intakeData as StartingDocumentIntake | undefined, given.now, caseFileOfMaster(master, courtPath));
+  if (kind === "responding-document" && courtPath === "small-claims") return defenceDraftOfRecord(ctx, given);
   if (kind === "responding-document") {
     const held = caseFileOfMaster(master, courtPath);
     const intake = master.intakeData as RespondingDocumentIntake | undefined;

@@ -309,8 +309,8 @@ const DRAFT_ROWS: Record<string, Expect[]> = {
     { what: "Drafts: the claim draft's amount $4,250", pattern: "^starting-document: \\$4,250$", places: ["drafts"], reading: true },
   ],
   S3: [
-    { what: "Drafts: the Defence draft names the defendant TEST Daniel Wong", pattern: "^responding-document: Defendant \\(you\\): TEST Daniel Wong$", places: ["drafts"] },
-    { what: "Drafts: the Defence draft names the plaintiff TEST Paula Grant", pattern: "^responding-document: Plaintiff: TEST Paula Grant$", places: ["drafts"] },
+    { what: "Drafts: the Defence draft names the defendant TEST Daniel Wong", pattern: "^responding-document: Defendant(?: 1)? \\(you\\): TEST Daniel Wong$", places: ["drafts"] },
+    { what: "Drafts: the Defence draft names the plaintiff TEST Paula Grant", pattern: "^responding-document: Plaintiff(?: 1)?: TEST Paula Grant$", places: ["drafts"] },
     { what: "Drafts: the Defence draft asks the court to dismiss the claim (their story: \"I want the claim dismissed.\")", pattern: "responding-document: WHAT YOU ARE ASKING THE COURT TO DO\\nresponding-document: [^\\n]*dismiss", places: ["drafts"] },
   ],
   S4: [
