@@ -618,7 +618,8 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     id: "sc-own-claim-connection",
     courtArea: "small-claims",
     appliesWhen: { field: "role", op: "equals", value: "responding" },
-    text: "How is your claim against the other person connected to the claim made against you?",
+    // "your own claim" for the person being sued (site owner, 4 Dec 2026; rule (sued)): paid run 51220747902 flagged "your claim".
+    text: "How is your own claim against the other person connected to the claim made against you?",
     answerType: "short-text",
     allowUnknown: true,
     sensitive: false,

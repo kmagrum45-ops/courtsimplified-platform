@@ -10,6 +10,8 @@
  *      the limitation keeps its own length words;
  *   2. page 2's Deadlines box (scResults.ts limitationLine) says the same when no date is held, and the counted date with
  *      the presumption sentence when one is;
+ *   2b. beside a next-step card whose step carries the limitation, the Deadlines box leaves it out (the card says it);
+ *      with no step, or a step without it, the box says it once;
  *   3. the full answer's "Your deadline" section, on every step that carries the limitation (published answer or
  *      rules-only), never opens it with "You have 2 years after the day the claim was discovered", says the owner's
  *      sentence when nothing is counted, and the counted year once a date is held; the verified exceptions stay;
@@ -26,7 +28,7 @@ import { ALL_STAGES } from "../../src/lib/case-system/stage-map/stageMap";
 import { periodLine } from "../../src/lib/content-library/periodWords";
 import { isLimitationDeadline } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { CASE_CHECK_WORDS } from "../../src/lib/case-system/copy/caseWords";
-import { limitationLine } from "../../src/lib/case-system/results/scResults";
+import { LIMITATION_KEY, limitationLine, scResults } from "../../src/lib/case-system/results/scResults";
 import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
 import { renderStageAnswerOrRefuse, renderStageRulesOnly } from "../../src/lib/content-library/stageAnswerView";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
@@ -54,6 +56,18 @@ const ID = "00000000-0000-4000-8000-000000000001";
 const recordWith = (answers: Record<string, string>) => caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { story: { text: "Synthetic story." }, situation: { record: { where: "nothing", side: "starting", courtFrom: "choice" } }, builder: { initialAnswers: answers } } } as Checkpoint);
 const noDate = limitationLine(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" }));
 check("2 page 2, no date held: the owner's sentence, not the period from discovery", Boolean(noDate) && noDate!.name.includes(LIMITATION_NOT_COUNTED) && !DISCOVERED.test(noDate!.name), noDate?.name ?? "no line");
+// 2b. Beside a next-step card whose step carries the limitation, the Deadlines box leaves it out: the card says it (paid live run
+// of 22 Dec 2026, 51220747902: the blocks moved to the Overview under the card, and its limitation sentences showed twice).
+{
+  const kindRecord = recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned", "sc-orient-claim-kind": "sc-claim-deposit-not-returned" });
+  const limitationIn = (stepId: string | null) => scResults(kindRecord, undefined, "sc-claim-deposit-not-returned", stepId).deadlines.filter((line) => line.key === LIMITATION_KEY).length;
+  const carrying = ALL_STAGES.filter((stage) => !stage.id.startsWith("civil:") && stage.side !== "defendant" && stage.deadlines.some((deadline) => isLimitationDeadline(deadline.id))).map((stage) => stage.id);
+  const notCarrying = ALL_STAGES.find((stage) => !stage.id.startsWith("civil:") && stage.side === "plaintiff" && !stage.deadlines.some((deadline) => isLimitationDeadline(deadline.id)))?.id ?? null;
+  check("2b with no step shown, the Deadlines box carries the limitation once", limitationIn(null) === 1, String(limitationIn(null)));
+  const twice = carrying.filter((stepId) => limitationIn(stepId) !== 0);
+  check(`2b beside every step that carries the limitation (${carrying.length}), the Deadlines box leaves it to the card`, carrying.length > 0 && twice.length === 0, twice.join(", "));
+  check("2b beside a step that does not carry it, the Deadlines box still says it", notCarrying !== null && limitationIn(notCarrying) === 1, notCarrying ?? "none");
+}
 
 // 3. The full answer's "Your deadline" section, every step that carries the limitation.
 const deadlineText = (stageId: string, dates: Record<string, string>) => {

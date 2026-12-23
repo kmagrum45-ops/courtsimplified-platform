@@ -176,6 +176,18 @@ folded behind "All court forms".
 - Courts: Small Claims (Forms 7A and 10A; the reminder for every court's signed forms through the one check). Sides: the
   person suing (7A) and the person sued with their own claim (10A).
 
+### Fixes from the paid run of 22 Dec 2026 (desktop 51220747902, phone 51220752083)
+
+- A saved case had no step once page 2 stopped saving the stage (items 2 and 3): the step now falls back to the stage the
+  start answers give, so the Forms tab, fees, deadlines, Case file and Timeline have the step again.
+- The case page said the limitation sentence twice (the step's card and the deadlines block): the block leaves it to the step.
+- Money not paid counts from the day payment was due: a loan with a repayment day is counted from that day, never the day
+  it was lent (the owner's rule of 20 Dec 2026).
+- The upload button never doubles an article ("Upload your the Plaintiff's Claim").
+- The Forms tab's header writes the amount as money ("$4,500").
+- The own-claim question speaks to the person being sued as such ("your own claim").
+- Courts: Small Claims. Sides: both.
+
 ## Every place
 
 ### Item 9 (docs: this list; check: test:case-check section 11)
@@ -628,6 +640,20 @@ Given to the AI: none.
 
 Count: 30 site files.
 
+### Fixes from the paid run of 22 Dec 2026
+
+#### Worked out
+- src/lib/case-system/caseStep.ts (suggestedStepForCase: the stage the start answers give, caseStageOf, when none is confirmed)
+- src/lib/case-system/caseFile/limitationStart.ts (limitationEventOf: a payment-due day wins over the loan's own day)
+- src/lib/case-system/results/scResults.ts (the limitation line left to a step whose deadlines hold it)
+- src/lib/case-system/caseFile/formsHeader.ts (the amount written as money, formatRecordedAmount)
+
+#### Shown
+- src/lib/case-system/copy/caseWords.ts (PREPARATION_WORDS.upload: an example's own article dropped)
+- src/lib/case-system/intake/questionBank.ts (sc-own-claim-connection: "your own claim against the other person")
+
+Count: 6 site files.
+
 ## How searched
 
 ### Item 9
@@ -728,6 +754,14 @@ every `.sort(` in `src/lib/case-workspace/`, `src/lib/case-system/evidence/`, th
 - grep "GUIDE_AMOUNT_EXPLANATION" (the two entries only).
 - grep "When you file", "sign and date" in app and src (none before).
 
+### Fixes from the paid run of 22 Dec 2026
+
+- grep "confirmedStage" in src (caseStep.ts is the one place the step is suggested from the stage).
+- grep "limitationLine(" in src (scResults.ts and the step's deadlines; the step's card draws the step's).
+- grep "Upload your" in src and app (caseWords.ts upload, the one builder).
+- grep "formsHeaderOf(" in app and src (the Forms page only).
+- grep "claim against the other person" in src (questionBank.ts only).
+
 ## Owner
 
 ### Item 9
@@ -811,6 +845,11 @@ in app/ or src/ but the ones named above, each with its reason.
 - The interest boxes: forms/mapHelpers.ts interestBoxes. The rate: format/interestRate.ts rateOf. The reminder:
   caseReview/caseCheck.ts, from copy/formBoxCopy.ts SIGNED_BY_THE_PERSON. The amount entries: intake/claimTypes.ts
   GUIDE_AMOUNT_EXPLANATION.
+
+### Fixes from the paid run of 22 Dec 2026
+
+- The step: caseStep.ts suggestedStepForCase. The counting day: caseFile/limitationStart.ts limitationEventOf. The upload
+  words: copy/caseWords.ts PREPARATION_WORDS. The header: caseFile/formsHeader.ts.
 
 ## Other notes from the items' lists
 

@@ -62,7 +62,11 @@ export function noticeStepForCase(masterResult: unknown, courtPath: StagePathway
 export function suggestedStepForCase(masterResult: unknown, courtPath: StagePathway, responding: boolean): string {
   const master = asRecord(masterResult);
   const position = readCasePosition(master, courtPath);
-  const confirmedStage = position.confirmedStage;
+  // The stage confirmed, else the one the person's own start answers settle (caseStageOf), as page 2's card was given it
+  // (stageRecordedFromAnswers). Page 2 no longer shows the card (fix list of 22 Dec 2026, items 2 and 3), so nothing saves a
+  // stage there: without this, a case starting a claim had no step on the Forms tab, the Forms page or the Case file (paid
+  // live run 51220747902, T1 to T5 and F-1: "the Forms tab shows no form line", "no deadline can be worked out").
+  const confirmedStage = position.confirmedStage ?? caseStageOf(master, courtPath);
   const notice = noticeStepForCase(master, courtPath);
   const noticeFirst =
     courtPath !== "family" &&

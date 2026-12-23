@@ -12,6 +12,10 @@
  *     stepAndQuoteFromPicture and stepAndQuoteNamedInStory by hand (fix/step-from-story-case-page: story 21's case page said
  *     "Where is your case: Not known yet" while page 2 and the header named the step).
  *
+ *  4. A saved case with no stage saved has the step its own start answers settle (nothing filed: a step of the person bringing the
+ *     case; served: one of the person being sued; no answers: none), since page 2 no longer shows the card that saved a stage (paid live run of 22 Dec
+ *     2026: the Forms tab, Forms page and Case file had no step for any case starting a claim).
+ *
  * It exists to catch: a page that keeps the start step after a later stage change while the deadlines, timeline and printable
  * work from the new one, so one case names two steps on two pages.
  */
@@ -102,6 +106,19 @@ const pageTwoSection = builderSource.slice(builderSource.indexOf('data-testid="s
 check("page 2 (the Small Claims sc-results section) opens no next-step card of its own", pageTwoSection.length > 0 && !/<StageAnswerPanel\b|<NextStepPractical\b/.test(pageTwoSection), pageTwoSection.slice(0, 200));
 const handCombined = files.map((file) => path.relative(ROOT, file).split(path.sep).join("/")).filter((rel) => rel !== "src/lib/case-system/intake/caseReader.ts").filter((rel) => { const source = withoutComments(fs.readFileSync(path.join(ROOT, rel), "utf8")); return /stepAndQuoteFromPicture\(/.test(source) && /stepAndQuoteNamedInStory\(/.test(source); });
 check("no page combines the reading's step and the story's words by hand (stepAndQuoteFromStory is the one rule)", handCombined.length === 0, handCombined.join(", "));
+
+// 4. A saved case with no stage saved has the step its own start answers settle (the paid live run of 22 Dec 2026, 51220747902:
+// page 2 no longer shows the card that saved a stage, and every case starting a claim had no step on the Forms tab, the Forms
+// page or the Case file). Each start answer that settles a stage gives a step of that stage; one that settles none gives none.
+{
+  const ID = "00000000-0000-4000-8000-000000000908";
+  const masterOf = (record: Record<string, unknown>) => ({ courtPath: "small-claims", intakeCheckpoint: { version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record } } } });
+  const starting = stepOfCase(masterOf({ where: "starting", filed: "nothing", court: "small-claims" }), "small-claims");
+  check("4. nothing filed yet, no stage saved: the case has a step, and it is the person bringing the case's", Boolean(starting) && findStage(starting)?.side === "plaintiff", starting || "(none)");
+  const served = stepOfCase(masterOf({ where: "served", court: "small-claims" }), "small-claims");
+  check("4. served, no stage saved: the case has a step, and it is the person being sued's", Boolean(served) && findStage(served)?.side === "defendant", served || "(none)");
+  check("4. no start answers: no step is made up", stepOfCase(masterOf({}), "small-claims") === "");
+}
 
 if (failed) { console.error(`\n${failed} check(s) failed.`); process.exit(1); }
 console.log("\ntest:step-one-owner OK");

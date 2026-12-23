@@ -138,6 +138,8 @@ check("8. the line's counts come from the one filler, for a form the case fills"
   check("9. the header's parts come from the case file: side, the other party's name, the amount, the court office", JSON.stringify(suing) === JSON.stringify({ side: "bringing", party: "TEST Rideau Auto Care Inc.", amount: "$8,895", office: "Ottawa" }), JSON.stringify(suing));
   const said = `${FORMS_HEADER.suing} ${suing.party} ${FORMS_HEADER.for} ${suing.amount}${FORMS_HEADER.sep}${suing.office} ${FORMS_HEADER.office}${FORMS_HEADER.sep}${CASE_DETAILS_LINK}`;
   check("9. its words are the owner's line", said === "You're suing TEST Rideau Auto Care Inc. for $8,895 · Ottawa court office · Your case details", said);
+  const bare = formsHeaderOf(filled("bringing", "TEST Jordan Pell", "4500"), "Hamilton");
+  check("9. an amount typed as bare digits is written as money (paid run 51220747902: T1's header read \"for 4500\")", bare.amount === "$4,500", bare.amount);
   const sued = formsHeaderOf(filled("responding", "", ""), "");
   check("9. a part the case does not hold is left out (no name, no amount, no office: nothing invented)", JSON.stringify(sued) === JSON.stringify({ side: "responding", party: "", amount: "", office: "" }), JSON.stringify(sued));
   const nothing = formsHeaderOf(emptyCaseFile(), "");

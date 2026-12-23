@@ -108,7 +108,13 @@ export const PREPARATION_WORDS = {
   stillToDo: "Still to do",
   nothingYet: "Nothing to count yet.",
   allDone: "Everything counted here is done.",
-  upload: (name: string) => `Upload your ${name.charAt(0).toLowerCase()}${name.slice(1)}`,
+  // An example that starts with its own article keeps the words after it as written ("The Plaintiff's Claim (Form 7A) and every
+  // attached page" is "Upload your Plaintiff's Claim (Form 7A) …", never "Upload your the Plaintiff's Claim", paid phone run
+  // 51220752083, T2's preparation bar).
+  upload: (name: string) => {
+    const rest = name.replace(/^(?:the|a|an|your)\s+/i, "");
+    return `Upload your ${rest !== name ? rest : `${name.charAt(0).toLowerCase()}${name.slice(1)}`}`;
+  },
   fillIn: (what: string, form: string) => `Fill in ${what.charAt(0).toLowerCase()}${what.slice(1)} on Form ${form}`,
   confirm: "Confirm your case details",
   seeAll: "See everything to check",

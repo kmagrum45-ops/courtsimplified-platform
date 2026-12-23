@@ -73,7 +73,8 @@ export function earlierClaimEvent(held: string | null | undefined, events: reado
  *   - "work-due" / "work-stopped" (work not finished or abandoned): the earliest firm day it was due and not done, or the
  *     day the contractor stopped or left, whichever is earlier, and only an exact day (never "around"; never a month).
  *     T3: May 29, 2026 (its "around May 19" is not exact; June 12 is later).
- *   - "damage": the day it happened. "payment-due" (money not paid): the day payment was due. "loan": the day of the loan.
+ *   - "damage": the day it happened. "payment-due" (money not paid): the day payment was due. "loan": the day of the loan,
+ *     only when the story gives no day it was due (a loan with a repayment day counts from that day).
  * When two dates qualify, the earlier one. "found-out" is never the moment: it is laterStartOf's.
  */
 export const CLAIM_ACTS = ["sale", "statement", "loan", "work-done", "work-due", "work-stopped", "damage", "payment-due"] as const;
@@ -101,7 +102,13 @@ function qualifies(event: StoryEvent): boolean {
 
 /** The event the two years count from by the owner's rule, or null when the reading marked no act (the earliest wins). */
 export function limitationEventOf(events: readonly StoryEvent[] | null | undefined): StoryEvent | null {
-  const acts = (events ?? []).filter(qualifies);
+  const qualifying = (events ?? []).filter(qualifies);
+  // Money not paid counts from the day payment was due (the site owner's rule of 20 Dec 2026: "Money not paid: day payment was
+  // due"): a loan with a day set for repaying it is not broken on the day it was lent, so the loan's own day counts only when
+  // the story gives no day it was due (the paid live run of 22 Dec 2026, 51220747902: the fresh story F-1, lent March 2 and
+  // due July 31, was counted from March 2; the owner's expected result is July 31).
+  const due = qualifying.some((event) => event.act === "payment-due");
+  const acts = due ? qualifying.filter((event) => event.act !== "loan") : qualifying;
   return [...acts].sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
 }
 

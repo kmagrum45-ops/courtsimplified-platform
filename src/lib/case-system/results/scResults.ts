@@ -25,10 +25,10 @@ import { PARTY_IS_MINOR_ANSWER, readingAnswersOf } from "../caseFile/readingStat
 import { DEADLINE_LINE_ITEMS } from "../applicability/catalogueConditions.generated";
 import { DEADLINE_DECISIONS } from "./deadlineLines";
 import { SNOW_ICE_OPENING } from "../copy/flowCopy";
-import { CASE_STAGES, type StageDeadline } from "../stage-map/stageMap";
+import { CASE_STAGES, findStage, type StageDeadline } from "../stage-map/stageMap";
 import { officialUrl } from "../stage-map/citations";
 import { computedDeadlinesFor } from "../../content-library/computedDeadline";
-import { periodLine } from "../../content-library/periodWords";
+import { isLimitationDeadline, periodLine } from "../../content-library/periodWords";
 import { caseDatesFrom } from "../deadlines/deadlineEvents";
 import { withCaseFileDates } from "../caseFile/caseFile";
 import { fullDayIn } from "../casePosition";
@@ -387,7 +387,11 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   // else in the card's own period words (periodWords.ts).
   // Not for the person being sued: it is the deadline to START a case (site owner, 28 Nov 2026). Theirs, to file a Defence,
   // is the next-step card's.
-  const limitation = responding ? null : limitationLine(record);
+  // Nor when the step shown beside these blocks lists it among its own deadlines: the next-step card above already says it,
+  // in the stage map's words (paid live run of 22 Dec 2026, 51220747902: with the blocks moved to the Overview under the card,
+  // items 2 and 3, the case page said the limitation sentences twice for every story starting a claim; acceptance rule (f)).
+  const stepSaysIt = Boolean(stepId && findStage(stepId)?.deadlines.some((item) => isLimitationDeadline(item.id)));
+  const limitation = responding || stepSaysIt ? null : limitationLine(record);
   if (limitation) deadlines.push(limitation);
   const drawn = deadlines.sort((a, b) => a.days - b.days);
   // Each sentence once on the page (acceptance rule (f), story 8 on this step, 28 Nov 2026: every "What the other side may

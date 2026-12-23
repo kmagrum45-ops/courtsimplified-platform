@@ -402,6 +402,7 @@ function storyOfRun(journey: Journey, route: Route, secondInGroup: boolean): Sto
     route,
     facts: {
       flow: FLOW,
+      fresh: journey.fresh === true,
       start: journey.start,
       otherParty: journey.stated.otherParty ?? "",
       ownDetails: Boolean(journey.answers?.ownDetails),
@@ -879,10 +880,20 @@ async function pageTwoYes(page: Page, run: Run, step: string, route: Route) {
   const pattern = run.journey.stated.otherParty;
   if (!pattern || route === "stop-and-review") return;
   const named = new RegExp(pattern, "i");
+  // Once confirmed, page 2 folds to "Confirmed" and one button (site owner, fix list of 22 Dec 2026, items 2 and 3): it folds
+  // only when no line waits for its yes (CaseTogether.tsx `folded`), the other side's included, and the Overview holds the
+  // facts from then on, where (y) and (y2) read the name on every later page (paid run 51220747902 read the folded page's
+  // missing line as "nothing").
+  const folded = await expect.poll(async () => (await page.locator('[data-testid="together-have"][data-folded="yes"]').count()) > 0, { timeout: 30_000, intervals: [1_000] }).toBe(true).then(() => true, () => false);
+  // A folded page confirmed every line, the other side's included, so the name counts as given from here on and (y), (y2) and
+  // (E7) read it on the later pages (the paid runs 51220747902 and 51220752083: returning here before recording it left every
+  // story's (y) and (y2) as "never ran").
+  const confirmed = folded && (await page.getByTestId("story-confirmed").isVisible().catch(() => false));
+  if (folded) run.add(step, PAGE_TWO, "(y1) other party accepted", confirmed ? [] : ['page 2 folded with no "Confirmed" line']);
   const name = page.locator('[data-testid="flow-review-line"][data-fact="otherParty"] [data-party-name]').first();
-  const held = await expect.poll(async () => (await name.getAttribute("data-suggested").catch(() => "yes")) === null && named.test(await name.innerText().catch(() => "")), { timeout: 30_000, intervals: [1_000] }).toBe(true).then(() => true, () => false);
-  const words = (await name.innerText().catch(() => "")).trim();
-  run.add(step, PAGE_TWO, "(y1) other party accepted", held ? [] : [`30 seconds after "Yes, this is right", the other side's line reads "${words || "nothing"}"${(await name.getAttribute("data-suggested").catch(() => null)) ? ", still waiting" : ""}`]);
+  const held = folded ? confirmed : await expect.poll(async () => (await name.getAttribute("data-suggested").catch(() => "yes")) === null && named.test(await name.innerText().catch(() => "")), { timeout: 30_000, intervals: [1_000] }).toBe(true).then(() => true, () => false);
+  const words = folded ? (await page.locator("main").innerText().catch(() => "")) : (await name.innerText().catch(() => "")).trim();
+  if (!folded) run.add(step, PAGE_TWO, "(y1) other party accepted", held ? [] : [`30 seconds after "Yes, this is right", the other side's line reads "${words || "nothing"}"${(await name.getAttribute("data-suggested").catch(() => null)) ? ", still waiting" : ""}`]);
   if (held) {
     const value = named.exec(words)?.[0] ?? pattern;
     run.given.push({ what: "The other party", value, where: "chat-yes", facts: ["otherParty"] });
@@ -1416,8 +1427,12 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // is drawn with the step card, so the run waits for the card. A case with no kind has no evidence list, which is right.
   const fitOnCase = async () => (await page.getByTestId("evidence-guidance").first().getAttribute("data-story-fit").catch(() => null)) ?? "";
   if (v2) await run.waited(page.getByTestId("stage-answer-panel").first().waitFor({ state: "visible", timeout: 90_000 }), "the case page never showed its next-step card");
-  // The step's forms and fees as the case page's step card shows them, for the Forms tab rows (F) and the fee row below.
-  const caseFacts = v2 ? await practicalFacts(page) : { forms: [], fees: [] };
+  // The step's forms and fees as the case page's step card shows them, for the Forms tab rows (F) and the fee row below. The card's
+  // forms block draws after the card itself: the paid run 51220747902 read T2's card before it and found no Form 13A, while the
+  // screenshot of the same screen shows "The form: Form 13A". A step with no forms block is read as it is after 30 seconds.
+  const cardDrawn = v2 && (await page.getByTestId("next-step-practical").first().waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false));
+  // No forms block after 30 seconds: the card names no form or fee, and the (F) rows compare the Forms tab with that.
+  const caseFacts = cardDrawn ? await practicalFacts(page) : { forms: [], fees: [] };
   const casePage = await run.screen("Case page");
   const casePageFees = await feeLinesOn(page);
   const casePageOwnFees = await ownStepFeesOn(page);
@@ -1693,8 +1708,11 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
       const problems: string[] = [];
       const officeGiven = run.given.find((given) => given.facts?.includes("courtLocation") && given.value !== NOT_SURE)?.value ?? "";
       for (const form of ["10A", "13A"]) {
-        const button = page.locator(`[data-testid="fill-from-case"][data-form="small-claims/${form}"] [data-testid="fill-from-case-button"]:visible`).first();
-        if (!(await button.isVisible().catch(() => false))) { problems.push(`no "Fill in Form ${form} from my case" on the Forms tab`); continue; }
+        // (item 3) Opened from its one line ("Open"), as a person opens it on the Forms tab since the fix list of 22 Dec 2026; the
+        // paid run 51220747902 looked for the old "Fill in Form N from my case" button there, while T2's screenshot shows both
+        // lines with Open under "Your step now".
+        const button = page.locator(`[data-testid="form-line"][data-form="${form}"] [data-testid="form-line-open"]:visible`).first();
+        if (!(await button.isVisible().catch(() => false))) { problems.push(`no Form ${form} line with Open on the Forms tab`); continue; }
         await press(run, button);
         const opened = page.locator(`[data-testid="forms-tab-filled"][data-form="small-claims/${form}"]:visible`).first();
         if (!(await opened.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false))) { problems.push(`Form ${form} did not open`); continue; }
@@ -1834,7 +1852,12 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     // accepted with "Yes", as a person does before changing it (branch run 50447635928: offered, never held, no Change).
     const offered = page.getByTestId("other-party-address-suggestion-yes").first();
     if (await offered.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false)) await press(run, offered);
-    const change = page.getByTestId("flow-review-change-their-address").first();
+    // Page 2 folds once confirmed (site owner, fix list of 22 Dec 2026, items 2 and 3), and the case details on the case page
+    // hold "Their address" with its Change from then on (CaseFilePanel.tsx, the same change path to page 1's entry); the paid
+    // runs 51220747902 and 51220752083 looked for page 2's Change on the folded page and found none.
+    const foldedNow = (await page.locator('[data-testid="together-have"][data-folded="yes"]').count()) > 0;
+    if (foldedNow) await page.goto(`/cases/${caseId}`);
+    const change = foldedNow ? page.locator('[data-testid="other-party-address-line"] [data-testid="case-file-change"]').first() : page.getByTestId("flow-review-change-their-address").first();
     if (!(await change.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false))) {
       run.cannot(`T${id}-e2`, "Page 1 after Change on Their address", "(E2) Change on \"Their address\" lands on the other party's entry", "page 2 shows no held \"Their address\" with Change, even after its offer was accepted, so it cannot be pressed");
     } else {

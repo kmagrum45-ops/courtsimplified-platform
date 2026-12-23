@@ -414,5 +414,15 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   check("the Forms tab's check is the review route's check alone (no model call)", /\/api\/case\/review/.test(hook) && /checkOnly: true/.test(hook));
 }
 
+// The upload button never doubles an article (paid phone run 51220752083, T2: "Upload your the Plaintiff's Claim (Form 7A)").
+{
+  const doubled = /\byour (?:the|a|an|your)\b/i;
+  const examples = CLAIM_TYPES.flatMap((type) => type.plaintiffElements.flatMap((element) => (element.evidenceCategories ?? []).flatMap((category) => category.examples)));
+  const bad = examples.map((example) => PREPARATION_WORDS.upload(example)).filter((words) => doubled.test(words));
+  check(`no upload button doubles an article, over every kind's evidence examples (${examples.length})`, examples.length > 0 && !bad.length);
+  if (bad.length) console.log(bad.slice(0, 5).join("\n"));
+  check("an example's own article is dropped, the words after it kept as written", PREPARATION_WORDS.upload("The Plaintiff's Claim (Form 7A) and every attached page") === "Upload your Plaintiff's Claim (Form 7A) and every attached page" && PREPARATION_WORDS.upload("Signed contract") === "Upload your signed contract");
+}
+
 console.log(failed ? `\n${failed} check(s) FAILED.` : "\nAll case-check checks passed.");
 process.exit(failed ? 1 : 0);
