@@ -13,6 +13,8 @@ import { RESULTS_HEADINGS, RESULTS_NO_KIND } from "../../../src/lib/case-system/
 import { KIND_NEUTRAL_NAMES, KIND_PARTS } from "../../../src/lib/case-system/copy/kindNames";
 import { EXACT_DAY_ASK } from "../../../src/lib/case-system/copy/askCopy";
 export type Journey = { id: string; /** A fresh story run once (runStoriesOf), judged as the owner's T stories are. */ fresh?: true; name: string; city: string; start: string; story: string; stated: Record<string, string>; neverShown: string[]; notStillToAdd?: string[];
+  /** The Small Claims court office the story itself names (build spec s. 3: read from the story, never asked), as the owner's
+   *  expected values give it; the Case file's office row (E7) reads it when page 1 asked nothing to choose. */ office?: string;
   /** For the person being sued: the amount claimed against them, as the story writes it ("2,000"). Rule (x). */ claimedAgainst?: string; answers?: { outcome?: string; ownDetails?: boolean; kind?: string; /** A yes/no page 1 asks that the story must not answer for the person (it is asked, not stated), by its fact: what the script picks. */ yesNo?: Record<string, "Yes" | "No"> } };
 export const DOC = "docs/acceptance/small-claims-journeys.md";
 

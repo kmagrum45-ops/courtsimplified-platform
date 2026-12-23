@@ -648,6 +648,13 @@ const STORY_GIVES: Record<string, { you?: string[]; other?: string[] }> = {
   T3: { other: ["name", "kind"] },
   T4: { you: ["name", "kind", "street", "city", "province", "postalCode", "phone", "email"], other: ["name", "kind", "alsoKnownAs", "street", "city", "province", "postalCode", "phone", "email"] },
   T5: { you: ["name", "kind", "alsoKnownAs", "street", "city", "province", "postalCode", "phone", "email"], other: ["name", "kind", "alsoKnownAs", "street", "city", "province", "postalCode", "phone", "email"] },
+  // BUILD-SPEC.md Appendix A, from each story's own words. "kind" only where the words say which ("I am an individual", "a
+  // corporation", "Inc.", "two people"); the other side's entry is the first one the story names.
+  "F-1": { you: ["name", "kind", "street", "city", "province", "postalCode", "phone", "email"], other: ["name", "kind", "street", "city", "province", "postalCode", "phone", "email"] },
+  S1: { you: ["name", "street", "city", "province", "postalCode", "phone", "email"], other: ["name", "kind", "street", "city", "province", "postalCode", "phone", "email"] },
+  S2: { you: ["name", "alsoKnownAs", "street", "city", "province", "postalCode", "phone", "email"], other: ["name", "kind", "street", "city", "province", "postalCode", "phone", "email"] },
+  S3: { you: ["name", "street", "city", "province", "postalCode", "phone", "email"], other: ["name", "street", "city", "province", "postalCode", "phone"] },
+  S4: { you: ["name", "street", "city", "province", "postalCode", "phone", "email"], other: ["name", "kind", "street", "city", "province", "postalCode", "phone", "email"] },
 };
 const NAME_BOXES = ["fullName", "firstName", "lastName", "companyName"];
 
@@ -745,6 +752,11 @@ const LIMITATION_MOMENT: Record<string, { day: string; later?: string }> = {
   T1: { day: "2026-08-15" },
   T3: { day: "2026-05-29" },
   T4: { day: "2026-05-14", later: "2026-08-03" },
+  // BUILD-SPEC.md Appendix A, each story's "limitation counted from" (the owner's expected values).
+  "F-1": { day: "2026-07-31" },
+  S1: { day: "2026-05-15" },
+  S2: { day: "2026-04-30" },
+  S4: { day: "2026-08-01" },
 };
 async function limitationMomentRows(page: Page, run: Run, step: string) {
   const want = LIMITATION_MOMENT[run.journey.id];
@@ -1796,7 +1808,9 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   }
   // (E7) The court office the person chose is on the Case file with its address from the courts' own list (round of 18 Dec
   // 2026, E7: "Case file: court office address").
-  const officeCity = v2 ? run.given.find((g) => g.where === "choice" && smallClaimsOfficeOf(g.value))?.value : undefined;
+  // A story that names its office has it read, never asked (build spec s. 3): the office is then the story's own (its block's
+  // `office`, the owner's expected value).
+  const officeCity = v2 ? (run.given.find((g) => g.where === "choice" && smallClaimsOfficeOf(g.value))?.value ?? run.journey.office) : undefined;
   const office = officeCity ? smallClaimsOfficeOf(officeCity) : null;
   if (office) {
     const address = office.address.join(", ");

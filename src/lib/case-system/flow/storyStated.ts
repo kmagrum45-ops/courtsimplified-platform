@@ -36,7 +36,7 @@ import { sentences } from "../sentences";
 import { PARTY_READ_FACTS } from "../caseFile/partyReadFacts";
 import { EVIDENCE_JOIN, PARTY_IS_MINOR_OFFER, checkedPeople, checkedStated, heldValueOf, namedAsBusiness, readFactIds, type StatedEntry } from "../caseFile/readingStated";
 import { isAdviceId } from "../results/lawAdvice";
-import { contextOfFile, factApplies } from "../caseFile/factRegistry";
+import { contextOfFile, factApplies, wantsFactOf } from "../caseFile/factRegistry";
 import { stepAsksDateQuestion } from "../caseFile/stepAsks";
 import { checkedEvents, withStoryDates } from "../caseFile/storyEvents";
 import { earlierClaimEvent, limitationEventOf, heldWordsOfEvent } from "../caseFile/limitationStart";
@@ -108,6 +108,14 @@ export function storyReadOf(record: CaseFile | null | undefined): Record<string,
   if (claims.own && claims.against && amount && typeof amount.value === "string" && (amountNumber(amount.value) ?? Number.NaN) === (amountNumber(claims.against.value) ?? Number.NaN)) merged.amount = { value: claims.own.value, quote: claims.own.quote };
   // The claim against the person, beside their own claim: offered once as a story fact (caseFile/amounts.ts), never asked.
   if (claims.own && claims.against) merged.claimAgainst = { value: claims.against.value, quote: claims.against.quote };
+  // What the person being sued says they want is their outcome (factRegistry.ts wantsFactOf), the answer to page 1's
+  // question "What do you want to happen with the claim against you?" (site owner, 20 Dec 2026, A5: it "comes only from
+  // their answer"), filled from their own words like every page-1 answer the story gives (pageOneReading.ts; build spec
+  // s. 3, S3: "I want the claim dismissed."). Never the sentence that states the claim against them, nor its figure.
+  const wanted = merged.wants;
+  if (record && wantsFactOf(contextOfFile(record)) === "outcome" && !merged.outcome && wanted && words(wanted.value)
+    && !claimSentenceOf(story, wanted.quote, [merged.amount?.quote, claims.against?.quote])
+    && !namesClaimFigure(words(wanted.value), [merged.amount?.value, claims.against?.value])) merged.outcome = wanted;
   // A name with a business ending is a company by its own name, with the name's quote, when the reading left the kind
   // open (site owner, 9 Dec 2026, item 3: story 1's "TEST Fakebuild Contracting Inc." in all three readings).
   const named = merged.otherParty;
@@ -303,6 +311,10 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
     // The story's ONE served day goes to the slot of the document the person's step asks about (the stage map, stepAsks.ts): the day the claim against them
     // was served when their step counts from it, else the day the case's first papers were served. Offered with its quote, confirmed once.
     if (fact === "claimAgainstYouServedDate" && !stepAsksDateQuestion(record.stage?.value, "sc-date-defendants-claim-served")) continue;
+    // "What you want" is never held from the story for a person it does not apply to (factRegistry.ts wantsFactOf): for the
+    // person being sued in Small Claims it is their outcome, which "comes only from their answer" (site owner, 20 Dec 2026,
+    // A5). S3's "I want the claim dismissed." was held as `wants`: page 2 listed it as read, every other page hid it.
+    if (fact === "wants" && !factApplies("wants", contextOfFile(record))) continue;
     const found = fact === "claimAgainstYouServedDate" ? read.servedDate : read[fact];
     if (!found || !words(found.value) || !open(record[fact]) || saidNo.has(fact)) continue;
     // The person being sued: what they want is never the sentence that states the claim against them (site owner, 8 Dec

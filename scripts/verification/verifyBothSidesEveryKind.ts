@@ -15,6 +15,8 @@
  *   Q5  what the person wants is asked once, in the fact that is their side's (the person suing's "wants", the person
  *       being sued's "outcome": site owner's round of 18 Dec 2026, A5, T2 was never asked it), and a page-1 answer to
  *       whether someone owes them money (a claim of their own) never fills it (T2's "What you want" showed that answer);
+ *   Q6  the story's "I want ..." is held as the person suing's wants, never as the person being sued's (S3's "I want the
+ *       claim dismissed." was: page 2 listed it, every other page hid it); their outcome stays their page-1 answer (A5);
  *   S1  the next step the results card opens on for that side (StageAnswerPanel's own order: the kind's notice step
  *       first for the person starting a case, else suggestedStageFor at the stage the start answers settle) is a stage
  *       of that side or of either side (findStage(id).side), never the other side's own;
@@ -53,6 +55,8 @@ import { caseFileOf, type CaseFile } from "../../src/lib/case-system/caseFile/ca
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { contextOfFile, factApplies } from "../../src/lib/case-system/caseFile/factRegistry";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
+import { withStoryStated } from "../../src/lib/case-system/flow/storyStated";
+import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { QUESTION_BANK, type FactCondition } from "../../src/lib/case-system/intake/questionBank";
 import { LIMITATION_KEY, ownClaimOf, scResults } from "../../src/lib/case-system/results/scResults";
 import { GENERIC_SERVED_VIEW, isDefendantSideKind, kindForSide } from "../../src/lib/case-system/intake/roleView";
@@ -282,6 +286,22 @@ check("self-test: R1 / R5 a record read for the person being sued is not the per
   } as unknown as Checkpoint);
   const stillAsked = missingFacts(answered, "questions").some((q) => q.facts.includes("outcome"));
   check("Q5 a page-1 answer about a claim of their own never fills what the person being sued wants", answered.outcome.state !== "answered" && stillAsked, `outcome ${answered.outcome.state}; asked ${stillAsked}`);
+}
+
+// Q6, the story's "I want ..." (build spec story S3, "I want the claim dismissed."): held as the person suing's `wants`; for
+// the person being sued, never held as `wants` (a fact that is not theirs: page 2 listed it, every other page hid it), and
+// their outcome stays their answer, asked on page 1 (site owner, 20 Dec 2026, A5: "comes only from their answer").
+{
+  const story = "On November 2, 2026, I was handed a Plaintiff's Claim from the Small Claims Court. She claims $3,200 for her garage roof. I don't think I owe her anything. I want the claim dismissed.";
+  const told = (situation: object) => withStoryStated(caseFileOf({
+    version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { ...situation, courtFrom: "choice" } }, story: { text: story } },
+  } as unknown as Checkpoint), { story, signedIn: false });
+  const sued = told(SC_SITUATIONS["being sued"].situation);
+  check("Q6 the story's \"I want ...\" is never held as wants for the person being sued", sued.wants.state !== "answered", JSON.stringify(sued.wants));
+  const answer = storyAnswers(sued)["sc-defendant-outcome"] ?? "";
+  check("Q6 their outcome is page 1's question, its answer filled from their own words (A5)", sued.outcome.state !== "answered" && missingFacts(sued, "questions").some((q) => q.facts.includes("outcome")) && /dismissed/.test(answer), JSON.stringify({ outcome: sued.outcome, answer }));
+  const suing = told(SC_SITUATIONS["suing, nothing filed"].situation);
+  check("Q6 self-test: for the person suing the same words are held as what they want", suing.wants.state === "answered" && /dismissed/.test(String(suing.wants.value)), JSON.stringify(suing.wants));
 }
 
 console.log(`\nRun time: ${((Date.now() - started) / 1000).toFixed(1)} s`);

@@ -512,7 +512,11 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   const sued = recordOf(SUED, [{ fact: "amount", value: "1800", quote: "They say I owe them 1800 for a TV I broke." }, { fact: "wants", value: "the money they say I owe", quote: "They say I owe them 1800 for a TV I broke." }], "responding");
   check("17. the person being sued: what they want is never the sentence that states the claim against them", sued.wants.state !== "answered" || !/1800|owe them/i.test(String(sued.wants.value ?? "")), JSON.stringify(sued.wants));
   const suedOwn = recordOf(SUED, [{ fact: "wants", value: "I want this thrown out.", quote: "I want this thrown out." }], "responding");
-  check("17. the person being sued keeps their own outcome", suedOwn.wants.state === "answered" && /thrown out/i.test(String(suedOwn.wants.value)), JSON.stringify(suedOwn.wants));
+  // Their own words are kept as THEIR fact, the outcome, the answer to page 1's outcome question (site owner, 20 Dec 2026,
+  // A5: "comes only from their answer"; build spec S3), never as `wants`, which does not apply to them and no page shows.
+  const ownOutcome = storyAnswers(suedOwn)["sc-defendant-outcome"] ?? "";
+  check("17. the person being sued keeps their own outcome", /thrown out/i.test(ownOutcome) && suedOwn.wants.state !== "answered", JSON.stringify({ outcomeAnswer: ownOutcome, wants: suedOwn.wants }));
+  check("17. ... and the claim against them is never their outcome", !/1800|owe them/i.test(storyAnswers(sued)["sc-defendant-outcome"] ?? ""), JSON.stringify(storyAnswers(sued)));
   const LANDLORD = "i did some work for my landlord Jordan Testfield and he never paid me the 900 he owes me.";
   const landlord = recordOf(LANDLORD, [{ fact: "otherPartyDescribed", value: "my landlord", quote: "i did some work for my landlord Jordan Testfield" }]);
   check("17. no \"name not given\" when the story names someone (the rules reader finds Jordan Testfield)", !landlord.otherPartyDescribed && otherPartyOf(landlord).described === "", JSON.stringify(landlord.otherPartyDescribed));
