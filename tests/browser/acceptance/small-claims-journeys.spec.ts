@@ -1496,7 +1496,14 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // screenshot of the same screen shows "The form: Form 13A". A step with no forms block is read as it is after 30 seconds.
   const cardDrawn = v2 && (await page.getByTestId("next-step-practical").first().waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false));
   // No forms block after 30 seconds: the card names no form or fee, and the (F) rows compare the Forms tab with that.
-  const caseFacts = cardDrawn ? await practicalFacts(page) : { forms: [], fees: [] };
+  // The card itself can draw before its forms list: paid runs 51605406798 and 51605411395 (24 Dec 2026) read T2's card with
+  // no form while the same screen's text, captured a moment later, shows "The form: Form 13A". So the forms are read again,
+  // once a second for up to 15 seconds, until the card names one; a step with no form is read as it is after that.
+  let caseFacts = cardDrawn ? await practicalFacts(page) : { forms: [], fees: [] };
+  for (let waited = 0; cardDrawn && !caseFacts.forms.length && waited < 15; waited += 1) {
+    await page.waitForTimeout(1_000);
+    caseFacts = await practicalFacts(page);
+  }
   const casePage = await run.screen("Case page");
   const casePageFees = await feeLinesOn(page);
   const casePageOwnFees = await ownStepFeesOn(page);

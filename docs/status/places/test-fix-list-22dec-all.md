@@ -201,6 +201,8 @@ folded behind "All court forms".
 - (q) A law report's citation is one sentence: the one sentence splitter cut a card's lead on T1's case page at "In Queen v. Cognos Inc., [1993] 1 S.C.R." (paid run 51358604576), because an initial went on only into a capital letter. Two or more capital initials now go on into a number or a bracketed series ("S.C.R. 87", "O.R. (2d) 225").
 - (r) The preparation bar's button names a paper to upload, never a date or an amount: S3's bar said "Upload your date you were served" (paid run 51358604576). 13 of the library's 1,100 evidence categories start with an example that is a date, a day or an amount; the next example of the category is named instead, else where documents go (the approved words).
 - (s) Each of the person's sentences once in the Affidavit outline: one sentence giving two events was written twice (T1 paragraphs 2 and 3), and a sentence was put under its second event's day ("September 30, 2026:" before a letter sent September 20). The sentence is written once, at the first event it gives.
+- (t) Form 7A's reasons never print a phone number, an email or a postal code: with the parties not yet confirmed, F-1's "Brandon's phone is 613-555-0156 and his email is ..." and T5's witness's "address is ... and her phone is ..." were printed as reasons (paid runs 51605406798 and 51605411395). A sentence that carries one, and names no day and no amount, is a party detail and is left out, as the person's own "I live at" and "My phone is" already were.
+- (u) "im over 18" and "dont have a lawyer", typed without apostrophes, are read as the person's age and no representative: F-3's "Im over 18 and dont have a lawyer." was printed in Form 7A's reasons because neither fact was kept (same runs).
 
 ## Every place
 
@@ -755,6 +757,20 @@ Count: 6 site files.
 #### (s) Shown
 - the Drafts page's Affidavit outline: app/cases/[id]/drafts/page.tsx:281 calls drafts/recordDrafts.ts affidavitOutlineOfRecord, which calls affidavitOutlineDraft (the free check reads the same function); the page builds the timeline entries only (page.tsx:137, the sentence each event was read from), never a statement of its own
 
+
+#### (t) Worked out
+- which sentence is only a party's details: src/lib/case-system/forms/claimReasons.ts onlyPartyDetails (now also any phone number, email or postal code the sentence carries, read by the one contact reader, parties/parties.ts contactValuesIn), called only by claimParagraphsOf in the same file
+#### (t) Shown
+- Form 7A's reasons boxes and attached pages: forms/maps/form7A.ts:36, :85, :86 (claimReasonsOf)
+- Form 9A's reasons, once a drafted defence is chosen: forms/maps/form9A.ts:32 (claimReasonsOf; the defence's own paragraphs are not changed)
+- the Plaintiff's Claim draft on the Drafts page: drafts/recordDrafts.ts:180 (claimReasonsOf)
+- the drafted reasons shown before "Use these reasons": app/_components/ReasonsDraft.tsx:74 (claimReasonsOf)
+
+#### (u) Worked out
+- the check of what the AI read: src/lib/case-system/caseFile/readingStated.ts OWN_SUBJECT and NO_REPRESENTATIVE (used only in that file: yourOver18 at :396-397, the "none" representative at :931)
+#### (u) Shown
+- page 1's and page 2's lines for the person's age and representative (the checked reading, storyStated.ts storyReadOf), and Form 7A's reasons through claimReasons.ts factsBySentence (a sentence whose facts are all party details is left out)
+
 Count: 37 site files.
 
 ## How searched
@@ -908,6 +924,8 @@ every `.sort(` in `src/lib/case-workspace/`, `src/lib/case-system/evidence/`, th
 - (q) grep -rn "In Queen v. Cognos" src app: civilClaimTypes.ts (3) and sc-goods-and-services-1.ts; every reader splits through sentences.ts (grep -rln "/sentences\"" src app: 53 files); no second splitter for a card's lead.
 - (r) grep -rn "evidenceExampleOf\|preparationButtonWords\|Upload your" src app scripts: one picker (scResults.ts), one button (caseCheck.ts), one wording (caseWords.ts); the library scanned for first examples starting with a date, a day, when or an amount (13 of 1,100 categories, all Small Claims kinds).
 - (s) grep -rn "affidavitOutlineDraft\|affidavitStatement\|Affidavit outline" src app scripts: one builder (caseDrafts.ts), called by recordDrafts.ts and the Drafts page; the free check's page text of all 10 stories (20 readings and 10 with none): 22 of 30 outlines repeated a sentence before, 0 after.
+- (t) grep -rn "claimReasonsOf\|claimParagraphsOf\|onlyPartyDetails" src app: one filter (claimReasons.ts), four places that print it (form7A.ts, form9A.ts, recordDrafts.ts, ReasonsDraft.tsx); every Form 7A reasons box of both paid runs read for "phone", "email", "lawyer", "over 18" and contact values: F-1, T5 and F-3 printed them, T1, T3, T4, S1, S2, S4 did not.
+- (u) grep -rn "OWN_SUBJECT\|NO_REPRESENTATIVE" src app: used only in readingStated.ts.
 
 ## Owner
 
@@ -1019,6 +1037,8 @@ in app/ or src/ but the ones named above, each with its reason.
 - Where a sentence ends: sentences.ts sentenceSpans (continues), for the person's words and the site's own text alike.
 - The paper a checklist item's button names: results/scResults.ts evidenceExampleOf.
 - The Affidavit outline's paragraphs: drafts/caseDrafts.ts affidavitOutlineDraft.
+- Whether a sentence of the story is only a party's details, for the reasons: forms/claimReasons.ts onlyPartyDetails.
+- Whether a quote says the person is 18 or over, or has no representative: caseFile/readingStated.ts.
 
 ## Other notes from the items' lists
 

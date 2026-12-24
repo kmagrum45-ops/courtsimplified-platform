@@ -300,11 +300,13 @@ const BANKRUPTCY_WORD = /\b(?:bankrupt\w*|insolven\w*|consumer proposal|official
 /** 18 or over, and under 18, as a story says it of someone (T4: "I am over 18", "He is over 18"). */
 const OVER_18 = /\b(?:over|at least)\s+(?:18|eighteen)\b|\b(?:18|eighteen)\s+or\s+(?:over|older)\b|\ban adult\b/i;
 const UNDER_18 = /\b(?:under|younger than|below)\s+(?:18|eighteen)\b|\ba minor\b/i;
-/** Who a sentence is about: the person ("I am", "I'm") or another ("he is", "she's", "they are"). */
-const OWN_SUBJECT = /\b(?:I am|I'm)\b/i;
+/** Who a sentence is about: the person ("I am", "I'm", or "im" as typed without the apostrophe; F-3 of 24 Dec 2026) or
+ *  another ("he is", "she's", "they are"). */
+const OWN_SUBJECT = /\b(?:I am|I['’]?m)\b/i;
 const THIRD_SUBJECT = /\b(?:he|she|they)\s+(?:is|are)\b|\b(?:he's|she's|they're)\b/i;
-/** No lawyer or representative, as a story says it: "I don't have a lawyer or anyone representing me". */
-const NO_REPRESENTATIVE = /\b(?:no|don't have|do not have|doesn't have|does not have|without|not have)\b[^.;]{0,40}\b(?:lawyer|paralegal|representative|representing|counsel)\b/i;
+/** No lawyer or representative, as a story says it: "I don't have a lawyer or anyone representing me" (also typed without
+ *  the apostrophe, "dont have a lawyer": F-3, paid run 51605406798, printed it in Form 7A's reasons). */
+const NO_REPRESENTATIVE = /\b(?:no|don['’]?t have|do not have|doesn['’]?t have|does not have|without|not have)\b[^.;]{0,40}\b(?:lawyer|paralegal|representative|representing|counsel)\b/i;
 /** The person themselves: an individual, not a business ("I am an individual, not a business"). */
 const OWN_PERSON = /\b(?:individual|not a (?:business|company|corporation))\b/i;
 /** A business the person runs or speaks for ("my company", "we are a ... Inc."). */

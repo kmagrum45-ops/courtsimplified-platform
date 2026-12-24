@@ -52,7 +52,7 @@ import { buildSavedCase } from "./savedReadings/savedCase";
 import { formContextOf, formContextOfFile } from "../../src/lib/case-system/forms/formContext";
 import { claimParagraphsOf, claimReasonsOf } from "../../src/lib/case-system/forms/claimReasons";
 import { formatAmountForForm } from "../../src/lib/case-system/format/recordedAmount";
-import { partyName, storySentences } from "../../src/lib/case-system/parties/parties";
+import { contactValuesIn, partyName, storySentences } from "../../src/lib/case-system/parties/parties";
 import { knownSideOf } from "../../src/lib/case-system/caseFile/caseFile";
 import { findDates, findDayMonthWithoutYear } from "../../src/lib/case-system/dates";
 import { chosenDraftOf } from "../../src/lib/case-system/forms/claimReasons";
@@ -134,6 +134,14 @@ check("4. T4: its party-detail sentences are out, and its quote signed at the pe
   const text = claimReasonsOf(t4.ctx);
   for (const gone of ["I live at", "My phone is", "He is over 18.", "His business address is", "It is not a corporation"]) assert.ok(!text.includes(gone), `still in the reasons: "${gone}"`);
   assert.ok(text.includes("I signed a written quote with Daniel Kovac to build a 120-foot cedar fence around my backyard at 27 TEST Cedar Lane for $8,400"), "the quote's sentence, which names the person's address, was left out");
+});
+
+// Paid run 51605406798 (24 Dec 2026): with the parties not yet confirmed, F-1's "Brandon's phone is ... and his email is
+// ...", T5's witness's "address is ... and her phone is ..." and F-3's "Im over 18 and dont have a lawyer" were printed as
+// reasons. Every story, its confirmed parties or not: no phone number, email or postal code in any paragraph.
+check("4b. no story's reasons print a phone number, an email or a postal code (they go in the party boxes)", () => {
+  const leaks = bringing.flatMap(({ id, ctx }) => claimParagraphsOf(ctx).flatMap((paragraph) => contactValuesIn(paragraph).filter((each) => each.kind !== "street address").map((each) => `${id}: ${each.kind} ${each.value}`)));
+  assert.deepEqual(leaks, [], "contact details printed as reasons");
 });
 
 check("5. the interest is claimed once in each story's reasons (the person's own sentence or change e's, never both)", () => {

@@ -1270,6 +1270,13 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     ["yourRepresentative", "none", ME, "\"none\" from a sentence that does not say it"],
     ["yourKind", "person", SUING, "the person's kind from a sentence about the other side"],
   ] as const) check(`29. T4: dropped, ${reason}`, why(T4, { fact, value, quote }) !== "kept", why(T4, { fact, value, quote }));
+  // Typed without apostrophes (F-3, paid run 51605406798: "im over 18 and dont have a lawyer" was printed in Form 7A's
+  // reasons because neither fact was kept, so the sentence did not read as a party detail).
+  const TYPED = "hi my name is TEST Daniel Okafor. im over 18 and dont have a lawyer. we hired a photographer for our wedding.";
+  const TYPED_ALONE = "im over 18 and dont have a lawyer.";
+  check("29. typed without apostrophes: \"im over 18\" is the person's age", why(TYPED, { fact: "yourOver18", value: "Yes", quote: TYPED_ALONE }) === "kept", why(TYPED, { fact: "yourOver18", value: "Yes", quote: TYPED_ALONE }));
+  check("29. typed without apostrophes: \"dont have a lawyer\" is no representative", why(TYPED, { fact: "yourRepresentative", value: "none", quote: TYPED_ALONE }) === "kept", why(TYPED, { fact: "yourRepresentative", value: "none", quote: TYPED_ALONE }));
+  check("29. typed without apostrophes: still never the other side's age", why(TYPED, { fact: "otherPartyOver18", value: "Yes", quote: TYPED_ALONE }) !== "kept", why(TYPED, { fact: "otherPartyOver18", value: "Yes", quote: TYPED_ALONE }));
   const people = checkedPeople([
     { role: "witness", name: "TEST Ravi Mehta", street: "29 TEST Cedar Lane", city: "Barrie", province: "Ontario", postalCode: "L4N 2K9", phone: "705-555-0162", did: "watched the fence being built and saw how shallow the posts were", quote: RAVI },
     { role: "expert", name: "TEST Laura Chen", organisation: "TEST Simcoe Fence & Deck Ltd.", did: "inspected the fence", quote: LAURA },

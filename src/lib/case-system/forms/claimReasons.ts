@@ -48,7 +48,7 @@ import { dollarFiguresIn } from "../format/dollarFigures";
 import { knownSideOf, respondsToTheCase } from "../caseFile/caseFile";
 import { daysWrittenIn, withCourtDates } from "../caseFile/storyEvents";
 import { readingOfSections, storyReadOf, withStoryStated } from "../flow/storyStated";
-import { partyName, peopleOf, personName, storySentences, type Party } from "../parties/parties";
+import { contactValuesIn, partyName, peopleOf, personName, storySentences, type Party } from "../parties/parties";
 import type { FormContext } from "./formMap";
 import { heldReasonsDraft, isCourtStep, type ReasonsDraft, type ReasonsForm } from "./reasonsDraft";
 import { responseOf } from "./admission";
@@ -177,12 +177,16 @@ function heldContactWords(ctx: FormContext): string[] {
 /**
  * A sentence that only gives a party's details (where they live, their phone, that they are over 18, that they have no
  * lawyer): every fact the checked reading read from it is a party's detail, or it writes a confirmed party's address, phone
- * or email; and it names no day and no amount, so it tells nothing that happened ("On April 6, 2026, I signed a quote ...
- * at 27 Cedar Lane for $8,400" stays).
+ * or email, or any phone number, email or postal code at all (the one contact reader, parties.ts contactValuesIn); and it
+ * names no day and no amount, so it tells nothing that happened ("On April 6, 2026, I signed a quote ... at 27 Cedar Lane
+ * for $8,400" stays). Paid run 51605406798 (24 Dec 2026): with the parties not yet confirmed, F-1's "Brandon's phone is
+ * 613-555-0156 and his email is ...", and T5's witness's "address is ... and her phone is ...", were printed in Form 7A's
+ * reasons. Contact details go in the party boxes, never in the reasons.
  */
 function onlyPartyDetails(sentence: string, facts: readonly string[], contact: readonly string[]): boolean {
   if (daysNamed(sentence).size || figuresIn(sentence).length) return false;
   if (facts.length && facts.every(isPartyDetailFact)) return true;
+  if (contactValuesIn(sentence).some((each) => each.kind !== "street address")) return true;
   const words = normalWords(sentence);
   return contact.some((value) => words.includes(value));
 }
