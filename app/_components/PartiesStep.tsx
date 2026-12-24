@@ -24,6 +24,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { supabase } from "../../src/lib/supabase/client";
 import { ALSO_KNOWN_AS_LABEL, CHILD_PARENT_NAME_HINT, PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PARTY_MORE_LINKS, PERSON_OR_COMPANY, RESULTS_VERIFIED } from "../../src/lib/case-system/copy/flowCopy";
 import { parentAsk } from "../../src/lib/case-system/results/scResults";
+import { missingForLink } from "../../src/lib/case-system/parties/partyMore";
 import { SourceLink } from "./SourceLink";
 import { sourceLinkLabel } from "../../src/lib/content-library/sourceLinkLabel";
 import { PARTY_IS_MINOR_ANSWER, PARTY_IS_MINOR_OFFER } from "../../src/lib/case-system/caseFile/readingStated";
@@ -32,6 +33,7 @@ import { flowCaseFileOf } from "../../src/lib/case-system/flow/flowCaseFile";
 import { storyReadOf } from "../../src/lib/case-system/flow/storyStated";
 import { FROM_YOUR_STORY } from "../../src/lib/case-system/caseFile/storyOffers";
 import { afterPointer } from "./afterPointer";
+import { ProvincePicker } from "./ProvincePicker";
 import { useIntakeRecovery } from "./IntakeRecovery";
 import { writeAnswer, writeParties } from "./caseWrite";
 import { UseSuggestion } from "./UseSuggestion";
@@ -304,7 +306,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
             // pressed is taken away as the box is drawn; with no focus left in the entry, leftEntry folded it straight back.
             window.requestAnimationFrame(() => {
               const entry = Array.from(step.current?.querySelectorAll<HTMLElement>("[data-party-id]") ?? []).find((element) => element.dataset.partyId === party.id);
-              entry?.querySelector<HTMLInputElement>(`input[data-testid="parties-input-${detail}"]`)?.focus();
+              entry?.querySelector<HTMLElement>(`[data-testid="parties-input-${detail}"]`)?.focus();
             });
           }}>Change</button>
         </p>
@@ -324,8 +326,12 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
         <span className="font-semibold">{labelFor(party, detail)}</span>{optional ? <span className="text-[#4d675f]">{detail === "alsoKnownAs" ? ALSO_KNOWN_AS_LABEL.ifAny : " (if you have it)"}</span> : null}
         {settledNote ? <span className="ml-1 text-[#4d675f]" data-testid="not-answered-yet" data-detail={detail}>{settledNote}</span> : null}
         <span className="mt-1 flex flex-wrap gap-2">
-          <input type={detail.toLowerCase().includes("email") ? "email" : "text"} aria-label={`${sideWord(party)}${party.you ? " (you)" : ""}: ${labelFor(party, detail)}`} data-testid={`parties-input-${detail}`} className="min-w-0 flex-[1_1_14rem] rounded border p-2" value={drafts[key] ?? (typing ? party.details[detail] ?? "" : "")} onChange={(event) => { const value = event.target.value; setDrafts((current) => ({ ...current, [key]: value })); setTypedHere((current) => (current[key] ? current : { ...current, [key]: true })); }}
-            onBlur={() => afterPointer(() => (() => {
+          {(() => {
+            const label = `${sideWord(party)}${party.you ? " (you)" : ""}: ${labelFor(party, detail)}`;
+            const value = drafts[key] ?? (typing ? party.details[detail] ?? "" : "");
+            const onValue = (typed: string) => { setDrafts((current) => ({ ...current, [key]: typed })); setTypedHere((current) => (current[key] ? current : { ...current, [key]: true })); };
+            // The save itself; each box runs it after the click that took the focus (afterPointer, on the box).
+            const onDone = () => {
               const draft = drafts[key];
               if (draft === undefined) return;
               const typed = draft.trim();
@@ -344,8 +350,12 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
               if (typed && typed !== held) give(party.id, detail, typed);
               else if (!typed && held) update(party.id, (current) => { const details = { ...current.details }; delete details[detail]; return { ...current, details, unsure: [...new Set([...current.unsure, detail])] }; });
               setDrafts((current) => { const next = { ...current }; delete next[key]; return next; });
-            })())}
-            onKeyDown={(event) => { if (event.key === "Enter") (event.target as HTMLInputElement).blur(); }} />
+            };
+            // A province is chosen from the one picker (owner fix list 22 Dec 2026, item 7), never typed in a box of its own.
+            if (detail === "province" || detail === "repProvince") return <ProvincePicker testId={`parties-input-${detail}`} label={label} className="min-w-0 flex-[1_1_14rem] rounded border p-2" value={value} onValue={onValue} onDone={onDone} />;
+            return <input type={detail.toLowerCase().includes("email") ? "email" : "text"} aria-label={label} data-testid={`parties-input-${detail}`} className="min-w-0 flex-[1_1_14rem] rounded border p-2" value={value} onChange={(event) => onValue(event.target.value)} onBlur={() => afterPointer(onDone)}
+              onKeyDown={(event) => { if (event.key === "Enter") (event.target as HTMLInputElement).blur(); }} />;
+          })()}
           {/* Kept while the box is typed in: Tab from a box lands on this button, and the box's save then turned it into a
               typed box; taking the button away there dropped the focus to nothing, so the entry never heard it was left and
               stayed open (local run of the Parties spec, 18 Nov). Pressed after typing, the typed words are taken back out. */}
@@ -373,6 +383,10 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
         // Each group open when a detail of it is held, or its own link was pressed.
         const groupOpen = (group: OptionalGroup) => optionalOf(party, group).some((detail) => detailStatus(party, detail) === "known") || Boolean(showOptional[`${party.id}:${group}`]);
         const groups = (Object.keys(OPTIONAL_GROUPS) as OptionalGroup[]).filter((group) => optionalOf(party, group).length > 0);
+        // A link offers only what is missing: neither held nor given by the story (partyMore.ts; owner fix list 22 Dec 2026, item
+        // 10: T5 showed the story's phone and email, then "Add a phone number or email"). The representative is missing until named.
+        const fromStory = own.flatMap((offer) => Object.keys(boxesOfOffer(offer)));
+        const linkMissing = (group: OptionalGroup) => missingForLink(party, group === "representative" ? ["repName"] : optionalOf(party, group), fromStory);
         return (
           <article key={party.id} data-testid="parties-party" data-party={party.you ? "you" : party.side} data-party-id={party.id}
             // The first other party's entry is the box "Change" beside their name or "Their address" opens (pageAddress.ts
@@ -435,9 +449,9 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
             {/* The card's links, apart from each other (full review of 3 Dec 2026, I: "(if you have them)Remove this
                 defendant" ran together, two inline buttons with nothing between them). */}
             <div data-testid="parties-links" className="flex flex-wrap gap-x-6 gap-y-2">
-              {groups.map((group) => (groupOpen(group)
+              {groups.map((group) => (groupOpen(group) || !linkMissing(group).length
                 ? null
-                : <button key={group} type="button" data-testid="parties-optional-open" data-group={group} className="text-left text-sm text-[#2f7d67] underline" onClick={() => setShowOptional((current) => ({ ...current, [`${party.id}:${group}`]: true }))}>{PARTY_MORE_LINKS[group](party.you === true, party.kind === "company")}</button>))}
+                : <button key={group} type="button" data-testid="parties-optional-open" data-group={group} className="text-left text-sm text-[#2f7d67] underline" onClick={() => setShowOptional((current) => ({ ...current, [`${party.id}:${group}`]: true }))}>{group === "contact" ? PARTY_MORE_LINKS.contact(linkMissing(group)) : PARTY_MORE_LINKS.representative(party.you === true)}</button>))}
               {!party.you ? <button type="button" data-testid="parties-remove" className="text-left text-sm text-[#8a4b12] underline" onClick={() => save((current) => ({ ...current, list: current.list.filter((other) => other.id !== party.id) }))}>Remove this {sideWord(party).toLowerCase()}</button> : null}
             </div>
           </article>
@@ -447,7 +461,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
         <div data-testid="parties-story-others" className="space-y-2">
           <p className="text-sm font-semibold">Your story also names:</p>
           {unheldOffers.filter((offer) => offer.detail === "companyName" || offer.detail === "fullName").map((offer) => (
-            <UseSuggestion key={offer.key} offer={{ key: offer.key, fact: null, recordedBy: "screen" }} testId="parties-offer-yes" noTestId="parties-offer-no" unsureTestId="parties-offer-unsure" what={`${labels.anotherOther}: ${offer.value}`} note={offer.from && offer.from !== "story" ? offer.quote : storyInView ? FROM_YOUR_STORY : `${FROM_YOUR_STORY} "${offer.quote}"`} onUse={() => acceptOffer(offer)} onNo={() => declineOffer(offer)} onUnsure={() => declineOffer(offer)} />
+            <UseSuggestion key={offer.key} offer={{ key: offer.key, fact: null, recordedBy: "screen" }} testId="parties-offer-yes" noTestId="parties-offer-no" unsureTestId="parties-offer-unsure" what={`${offer.party.startsWith("yours:") ? labels.yours : labels.anotherOther}: ${offer.value}`} note={offer.from && offer.from !== "story" ? offer.quote : storyInView ? FROM_YOUR_STORY : `${FROM_YOUR_STORY} "${offer.quote}"`} onUse={() => acceptOffer(offer)} onNo={() => declineOffer(offer)} onUnsure={() => declineOffer(offer)} />
           ))}
         </div>
       ) : null}

@@ -789,6 +789,29 @@ jobs:
 
       - name: Every page reads a case through the one loader (Phase 1 (a))
         run: npm run test:one-loader
+      - name: Page 1 never asks what the reading holds (fix list 22 Dec, item 5)
+        run: npm run test:never-ask-what-reading-holds
+
+      - name: One sentence for the two-year deadline (fix list 22 Dec, item 4)
+        run: npm run test:one-deadline-sentence
+
+      - name: A party's province is one picker, one stored value, printed one way (fix list 22 Dec, item 7)
+        run: npm run test:one-province
+
+      - name: Nothing says the claim is filed before it is (fix list 22 Dec, item 8)
+        run: npm run test:not-filed-before-filing
+
+      - name: An "Add …" link names only what is missing (fix list 22 Dec, item 10)
+        run: npm run test:add-only-missing
+
+      - name: Library text under the heading it answers (fix list 22 Dec, item 11)
+        run: npm run test:library-headings
+
+      - name: Every list of the case's events is oldest first (fix list 22 Dec, item 12)
+        run: npm run test:oldest-first
+
+      - name: Page 2 is the facts and one button; the rest lives on the Overview (fix list 22 Dec, items 2 and 3)
+        run: npm run test:page-two-facts-only
 
       - name: The tab keeps only what it has not saved, one copy per case (Phase 1 (b))
         run: npm run test:tab-copy
@@ -1141,6 +1164,10 @@ jobs:
 
       - name: The facts the AI read are checked by rules (quote in the story, value in the quote)
         run: npm run test:reading-stated
+      - name: Every page rebuilt from the saved real readings, no AI call; a row that passed before still passes (build spec s. 12)
+        run: npm run test:saved-readings
+      - name: Form 7A's reasons are numbered paragraphs from the person's own story, nothing added and nothing dropped (A1a)
+        run: npm run test:claim-reasons
       - name: One confirmation of what the story gives (page 1 asks only what the story did not answer; page 2 groups it, one Yes)
         run: npm run test:one-confirmation
       - name: The story's dated events are checked against the story, saved as the table allows, and quoted once on page 2 (C4)

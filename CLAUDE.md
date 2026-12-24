@@ -1,5 +1,7 @@
 # CourtSimplified: standing rules
 
+Every change is built against docs/spec/BUILD-SPEC.md. If a request conflicts with it, stop and ask the owner.
+
 These rules apply to every task and every session. Read order: this file, `docs/PLAN.md`, then `docs/BEFORE_ANY_CHANGE.md`
 before touching code. Where the plan or the checklist and this file disagree, this file wins. This file holds standing rules
 only: no history, no status. Changes to it go through a PR that edits it.

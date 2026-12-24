@@ -22,6 +22,17 @@
  *      limitation deadline where the step has one (done: counted from a confirmed date); "Still to do" is exactly the check's
  *      items of those kinds; the colours at their edges; the bar's words never grade (only the owner's own line names winning);
  *      the case layout reads the check once and the Overview and the small copy on every case page read that one result;
+ *  11. (item 9; site owner, 22 Dec 2026: "count only what applies to the person's CURRENT step and side ... Never count later
+ *      steps' forms, court-office or clerk boxes, or optional boxes") on a made-up form with one box of each sort only the
+ *      boxes the person fills count; every court office box on every form map is marked as one; Form 7A counts only its
+ *      boxes the person fills, each once; only the facts "Your case, together" shows are counted (a fact waiting elsewhere is
+ *      listed, not counted); every line of the step's checklist counts, answered or not, and an answer for a line not on it
+ *      is listed, not counted; done and total are the counted items' own counts; the layout sends the current step's forms of
+ *      the case's own court only, and the saved case's check passes the Overview's checklist for the step and side;
+ *  12. (decision 1; site owner, 22 Dec 2026) Form 7A, signed on paper, is one reminder under "Still to do" ("When you file:
+ *      sign and date Form 7A."), never counted and never shown again in "Things to sort out"; every "Signed ..." reason on
+ *      every form map is the person's own or someone else's; the interest boxes count only once the record gives them, each
+ *      done when filled (an agreement: day, tick and rate; the Courts of Justice Act: day and tick, no rate);
  *   and in the source: every page that shows a check gets it from this owner (the review route, the case page's "Things to
  *   sort out", the builder's panel, the Forms tab) and draws it with the one list (CaseCheckList.tsx), the check alone (checkOnly) answers before any model call, and no page keeps an uncomputed
  *   "nothing flagged" line or the analysis list (risksAndGaps) the Forms tab used to show.
@@ -34,7 +45,11 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { caseCheckOf, itemsNotInPreparation, preparationButtonWords, type CaseCheck } from "../../src/lib/case-system/caseReview/caseCheck";
+import { SIGNED_BY_THE_PERSON } from "../../src/lib/case-system/copy/formBoxCopy";
+import { barBoxesOf, caseCheckOf, itemsNotInPreparation, preparationButtonWords, type CaseCheck } from "../../src/lib/case-system/caseReview/caseCheck";
+import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
+import type { FormMapDefinition } from "../../src/lib/case-system/forms/formMap";
+import { SLOT_FACTS } from "../../src/lib/case-system/caseFile/slotFacts";
 import { emptyCaseFile, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { formBlanksOf } from "../../src/lib/case-system/forms/formBlanks";
@@ -193,8 +208,8 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   const blanks = formBlanksOf(ctx, "small-claims", ["9A"]).flatMap(({ blanks: each }) => each);
   const evidenceDone = items.filter((item) => item.documentIds.length).length;
   const linesDone = lines.filter((line) => !line.pending).length;
-  check("(bar) Still to do is exactly the check's items of the four kinds, in the check's order", JSON.stringify(todo.map((item) => item.id)) === JSON.stringify(result.items.filter((item) => ["evidence-without-document", "not-yet-confirmed", "form-blank", "limitation-not-counted"].includes(item.kind)).map((item) => item.id)), JSON.stringify(todo.map((item) => item.kind)));
-  check("(bar) every item counted once: done + still to do = total", done + todo.length === total && total > 0, JSON.stringify({ done, todo: todo.length, total }));
+  check("(bar) Still to do is exactly the check's items of the four kinds, and the reminders to sign (decision 1, 22 Dec 2026), in the check's order", JSON.stringify(todo.map((item) => item.id)) === JSON.stringify(result.items.filter((item) => ["evidence-without-document", "not-yet-confirmed", "form-blank", "limitation-not-counted", "sign-when-filing"].includes(item.kind)).map((item) => item.id)), JSON.stringify(todo.map((item) => item.kind)));
+  check("(bar) every item counted once: done + still to do (its reminders to sign apart, never counted) = total", done + todo.filter((item) => item.kind !== "sign-when-filing").length === total && total > 0, JSON.stringify({ done, todo: todo.length, total }));
   check("(bar) (a) each checklist item counts, done only with a document linked", todo.filter((item) => item.kind === "evidence-without-document").length === items.length - evidenceDone);
   check("(bar) (b) each fact 'Your case, together' shows counts, done only when confirmed", lines.length >= 2 && todo.filter((item) => item.kind === "not-yet-confirmed").length === lines.length - linesDone, JSON.stringify(lines.map((line) => [line.kind === "slot" ? line.fact : line.kind, Boolean(line.pending)])));
   check("(bar) (c) each blank box the check lists counts as not done", blanks.length > 0 && todo.filter((item) => item.kind === "form-blank").length === blanks.length);
@@ -260,6 +275,9 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
       const examples = (element?.evidenceCategories ?? []).flatMap((category) => category.examples);
       if (words === CASE_CHECK_WORDS.fixDocuments) continue;
       named += 1;
+      // A button names a paper to upload, never a date, a day or an amount (paid run 51358604576, S3: "Upload your date you
+      // were served").
+      if (/^Upload your (?:dates?|days?|when|amount)\b/i.test(words)) kindProblems.push(`${type.id}: "${words}" names no paper`);
       if (!examples.some((example) => words === PREPARATION_WORDS.upload(example))) kindProblems.push(`${type.id}: "${words}"`);
     }
   }
@@ -275,6 +293,104 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   const overview = read("app/cases/[id]/page.tsx");
   check("(bar) the case layout reads the check once and shares it; the small copy is on every case page but the Overview", (layout.match(/useCaseCheck\(/g) ?? []).length === 1 && /<CaseCheckContext\.Provider value=\{caseCheck\}>/.test(layout) && /pathname !== base && caseCheck\?\.check \? <PreparationBar [^>]*compact/.test(layout));
   check("(bar) the Overview draws the full bar and its lists from the layout's one check, never its own", !/useCaseCheck\(/.test(overview) && /useContext\(CaseCheckContext\)/.test(overview) && /<PreparationBar check=\{check\} fixHref=\{checkFix\} \/>/.test(overview));
+}
+
+// 11. The bar counts only what applies to the CURRENT step and side (site owner, 22 Dec 2026, fix list item 9).
+{
+  const ID = "00000000-0000-4000-8000-000000000905";
+  const you = { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "Test", lastName: "Plaintiff" }, unsure: [] };
+  // The person suing, starting a claim: Form 7A is theirs.
+  const checkpoint = { version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { where: "starting", filed: "nothing", court: "small-claims" } }, caseFile: { parties: { version: 1, declined: [], list: [you] } } } } as unknown as Checkpoint;
+  const ctx = formContextOf(checkpoint);
+  // (c) On a made-up form with one box of each sort, only the boxes the person fills count: one filled, one missing. Never a
+  // clerk's box, a court office box, an optional box, a box the case does not use, or a tick the site works out itself.
+  const synthetic = {
+    id: "small-claims/TEST", court: "small-claims", number: "TEST", title: "Test form", pdf: { file: "none.pdf", url: "", sha256: "", fetched: "" },
+    boxes: {
+      "Filled": { kind: "fill", fact: "filled fact", read: () => "Yes", missing: { what: "the filled thing", addAt: "story" } },
+      "Missing": { kind: "fill", fact: "missing fact", read: () => null, missing: { what: "the missing thing", addAt: "story" } },
+      "Clerk": { kind: "blank", why: "For the court office." },
+      "Office": { kind: "fill", courtOffice: true, fact: "the court office (test)", read: () => "Ottawa", missing: { what: "the court office", addAt: "story" } },
+      "Optional filled": { kind: "fill", optional: true, fact: "optional fact", read: () => "Also known as", missing: { what: "another name", addAt: "parties" } },
+      "Optional empty": { kind: "fill", optional: true, fact: "optional empty", read: () => null, missing: { what: "a second line", addAt: "story" } },
+      "Not used": { kind: "fill", fact: "not used", read: () => null, blankWhen: () => "Not used for this case.", missing: { what: "the unused thing", addAt: "story" } },
+      "Tick": { kind: "fill", fact: "a tick", read: () => false, missing: { what: "", addAt: "parties" } },
+    },
+  } as unknown as FormMapDefinition;
+  const counted = barBoxesOf(ctx, [{ map: synthetic, blanks: [{ what: "the missing thing", addAt: "story", fact: "missing fact" }] }]);
+  check("(item 9) (c) only the boxes the person fills count: never a clerk's, court office, optional, unused or worked-out box", JSON.stringify(counted) === JSON.stringify([{ form: "TEST", what: "the filled thing", done: true }, { form: "TEST", what: "the missing thing", done: false }]), JSON.stringify(counted));
+  // Every court office box on every form map carries the mark, so no new office box is counted by default.
+  const unmarked = FORM_MAPS.flatMap((map) => Object.entries(map.boxes).filter(([, entry]) => entry.kind === "fill" && /^the court office/.test(entry.fact) && !entry.courtOffice).map(([box]) => `${map.id}: ${box}`));
+  const marked = FORM_MAPS.flatMap((map) => Object.values(map.boxes)).filter((entry) => entry.kind === "fill" && entry.courtOffice).length;
+  check(`(item 9) every court office box on every form map is marked as one (${marked} marked)`, marked > 0 && unmarked.length === 0, unmarked.slice(0, 5).join(" | "));
+  // Every box Form 7A counts is a box the person fills, on the person's own forms as the check fills them.
+  const sevenA = formBlanksOf(ctx, "small-claims", ["7A"]);
+  const sevenACounted = barBoxesOf(ctx, sevenA);
+  const fillWhats = new Set(Object.values(sevenA[0]?.map.boxes ?? {}).flatMap((entry) => (entry.kind === "fill" && !entry.optional && !entry.courtOffice && entry.missing.what ? [entry.missing.what] : [])));
+  check(`(item 9) (c) Form 7A counts only its boxes the person fills, each once (${sevenACounted.length})`, sevenACounted.length > 0 && sevenACounted.every((box) => fillWhats.has(box.what)) && new Set(sevenACounted.map((box) => box.what)).size === sevenACounted.length, JSON.stringify(sevenACounted.map((box) => box.what)));
+
+  // (b) A fact waiting for its yes that "Your case, together" does not show is listed by the check, never counted on the bar.
+  // Every fact read from the story and waiting for its yes, as caseFile.ts markStoryPending holds one (section 10's shape).
+  const pendingEverywhere = fileWith(Object.fromEntries(SLOT_FACTS.map((fact) => [fact, { ...answered("2026-03-14"), source: { kind: "answer", question: "review:test" }, storyPending: { value: "2026-03-14", quote: "on March 14" } }])));
+  const shownLines = reviewLines(pendingEverywhere);
+  const factsCheck = caseCheckOf({ file: pendingEverywhere, evidence: evidence([]) });
+  const factsCounted = factsCheck.preparation.counted.filter((item) => item.part === "facts");
+  const offPage = factsCheck.items.filter((item) => item.kind === "not-yet-confirmed" && !factsCheck.preparation.todo.some((each) => each.id === item.id));
+  check(`(item 9) (b) only the facts "Your case, together" shows are counted (${factsCounted.length} shown, ${offPage.length} waiting elsewhere, listed but not counted)`, shownLines.length > 0 && offPage.length > 0 && factsCounted.length === shownLines.length && factsCheck.preparation.todo.filter((item) => item.kind === "not-yet-confirmed").length === shownLines.filter((line) => line.pending).length);
+
+  // (a) The kind's checklist for the step and side: every line counts, answered or not, done only with a document linked; a
+  // checklist answer the case holds for a line not on it is listed, never counted.
+  const checklist = [{ elementId: "e1", name: "Signed quote" }, { elementId: "e2", name: "Photos of the damage" }, { elementId: "e4", name: "Never answered" }];
+  const held: EvidenceRecord["items"] = [
+    { elementId: "e1", name: "Signed quote", answer: null, documentIds: [] },
+    { elementId: "e2", name: "Photos of the damage", answer: "have", documentIds: ["1"] },
+    { elementId: "e9", name: "A past step's item", answer: "have", documentIds: [] },
+  ];
+  const withList = caseCheckOf({ file: emptyCaseFile(), evidence: evidence([doc("1", "2026-03-01")], held), checklist });
+  const evidenceCounted = withList.preparation.counted.filter((item) => item.part === "evidence");
+  check("(item 9) (a) every line of the step's checklist counts, answered or not, done only with a document linked", JSON.stringify(evidenceCounted.map((item) => [item.name, item.done])) === JSON.stringify([["Signed quote", false], ["Photos of the damage", true], ["Never answered", false]]), JSON.stringify(evidenceCounted));
+  const pastItem = withList.items.find((item) => item.what === "A past step's item");
+  check("(item 9) (a) a checklist answer for a line not on the step's checklist is listed by the check, never counted on the bar", Boolean(pastItem) && !withList.preparation.todo.some((item) => item.id === pastItem!.id) && !evidenceCounted.some((item) => item.name === "A past step's item"));
+  check("(item 9) done and total are the counted items' own counts, and Still to do is one item for each not done", withList.preparation.total === withList.preparation.counted.length && withList.preparation.done === withList.preparation.counted.filter((item) => item.done).length && withList.preparation.todo.length === withList.preparation.counted.filter((item) => !item.done).length);
+
+  // The current step's forms, in the case's own court; the checklist as the Overview shows it for the step and side.
+  const layoutSource = read("app/cases/[id]/layout.tsx");
+  check("(item 9) the case layout sends the current step's forms of the case's own court only (casePractical.ts practical.forms)", /practical\?\.forms \?\? \[\]\)\.filter\(\(form\) => form\.court === caseRecord\.court_path\)\.map\(\(form\) => form\.number\)/.test(layoutSource));
+  const ofCase = read("src/lib/case-system/caseReview/caseCheckOfCase.ts");
+  check("(item 9) the saved case's check passes the Overview's checklist for the current step and side (scResults: elements and points to raise)", /scResults\(file, undefined, undefined, stepId \|\| null\)/.test(ofCase) && /\[\.\.\.results\.elements, \.\.\.results\.raise\]/.test(ofCase) && /checklist,/.test(ofCase));
+  const barSource = read("app/_components/PreparationBar.tsx");
+  check("(item 9) the bar names its parts and its counted items for the live run's report", /data-parts=\{parts\}/.test(barSource) && /"data-counted": JSON\.stringify\(counted\)/.test(barSource));
+}
+
+// 12. The site owner's decision 1 of 22 Dec 2026: the signature and the date signed are never counted, each signed form is a
+// reminder under "Still to do"; the interest boxes, filled from the confirmed record, count once filled.
+{
+  const ID = "00000000-0000-4000-8000-000000000906";
+  const you = { id: "you", you: true, side: "yours", kind: "person", details: { firstName: "Test", lastName: "Plaintiff" }, unsure: [] };
+  const ctxWith = (initialAnswers?: Record<string, string>) => formContextOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { where: "starting", filed: "nothing", court: "small-claims" } }, caseFile: { parties: { version: 1, declined: [], list: [you] } }, ...(initialAnswers ? { builder: { initialAnswers } } : {}) } } as unknown as Checkpoint);
+  const run = (ctx: ReturnType<typeof formContextOf>) => caseCheckOf({ file: emptyCaseFile(), evidence: evidence([]), forms: { ctx, court: "small-claims", numbers: ["7A"] } });
+  const plain = run(ctxWith());
+  const reminder = plain.preparation.todo.filter((item) => item.kind === "sign-when-filing");
+  check("(decision 1) Form 7A, signed on paper, is one reminder under \"Still to do\", in the owner's words, with no button",
+    reminder.length === 1 && reminder[0].text === "When you file: sign and date Form 7A." && reminder[0].fix === null, JSON.stringify(reminder));
+  check("(decision 1) ... and never counted on the bar (no signature, date signed or reminder among the counted items)",
+    !plain.preparation.counted.some((item) => /sign/i.test(item.name)) && plain.preparation.total === plain.preparation.counted.length, JSON.stringify(plain.preparation.counted.map((item) => item.name)));
+  check("(decision 1) ... nor shown again in \"Things to sort out\"", !itemsNotInPreparation(plain).some((item) => item.kind === "sign-when-filing"));
+  // Every reason a form gives for a signature box is either the person's own (a reminder) or someone else's: a new copy of
+  // the person's reason typed into a map would otherwise be missed.
+  const signedReasons = new Set(FORM_MAPS.flatMap((map) => Object.values(map.boxes)).flatMap((entry) => (entry.kind === "blank" && /^Signed\b/.test(entry.why) ? [entry.why] : [])));
+  const unknown = [...signedReasons].filter((why) => !SIGNED_BY_THE_PERSON.has(why) && !/lawyer|person served/i.test(why));
+  check(`(decision 1) every "Signed ..." reason on every form map is the person's own or named as someone else's (${signedReasons.size} reasons)`, signedReasons.size > 0 && unknown.length === 0, unknown.join(" | "));
+  // The interest boxes: by hand with nothing in the record (not counted); once the record gives them, counted, and done when filled.
+  const interestWhats = ["the day the interest you claim runs from", "what the interest you claim is claimed under", "the interest rate you agreed"];
+  const interestCounted = (check: ReturnType<typeof run>) => check.preparation.counted.filter((item) => interestWhats.some((what) => item.name.includes(what)));
+  check("(decision 1) with no interest in the record, no interest box is counted", interestCounted(plain).length === 0, JSON.stringify(interestCounted(plain)));
+  const agreed = interestCounted(run(ctxWith({ interestFrom: "2026-07-31", interestUnder: "an agreement", interestRate: "5%" })));
+  check("(decision 1) interest under an agreement: the day, the tick and the rate count, each done, each once",
+    agreed.length === 3 && agreed.every((item) => item.done && item.part === "boxes"), JSON.stringify(agreed));
+  const underAct = interestCounted(run(ctxWith({ interestFrom: "2026-08-03", interestUnder: "Courts of Justice Act" })));
+  check("(decision 1) interest under the Courts of Justice Act: the day and the tick count, done; no rate is counted",
+    underAct.length === 2 && underAct.every((item) => item.done) && !underAct.some((item) => item.name.includes("rate")), JSON.stringify(underAct));
 }
 
 // The one owner, in the source.
@@ -299,6 +415,16 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   check("Missing information draws the check's form-blank items, never its own list", /item\.kind === "form-blank"/.test(blanks) && !/formBlanksOf\(/.test(blanks));
   const hook = read("app/_components/useCaseCheck.ts");
   check("the Forms tab's check is the review route's check alone (no model call)", /\/api\/case\/review/.test(hook) && /checkOnly: true/.test(hook));
+}
+
+// The upload button never doubles an article (paid phone run 51220752083, T2: "Upload your the Plaintiff's Claim (Form 7A)").
+{
+  const doubled = /\byour (?:the|a|an|your)\b/i;
+  const examples = CLAIM_TYPES.flatMap((type) => type.plaintiffElements.flatMap((element) => (element.evidenceCategories ?? []).flatMap((category) => category.examples)));
+  const bad = examples.map((example) => PREPARATION_WORDS.upload(example)).filter((words) => doubled.test(words));
+  check(`no upload button doubles an article, over every kind's evidence examples (${examples.length})`, examples.length > 0 && !bad.length);
+  if (bad.length) console.log(bad.slice(0, 5).join("\n"));
+  check("an example's own article is dropped, the words after it kept as written", PREPARATION_WORDS.upload("The Plaintiff's Claim (Form 7A) and every attached page") === "Upload your Plaintiff's Claim (Form 7A) and every attached page" && PREPARATION_WORDS.upload("Signed contract") === "Upload your signed contract");
 }
 
 console.log(failed ? `\n${failed} check(s) FAILED.` : "\nAll case-check checks passed.");

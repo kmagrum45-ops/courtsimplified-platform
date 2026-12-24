@@ -4,6 +4,7 @@
     { "file": "src/lib/case-system/intake/safetyPass.ts", "kind": "chat.completions.create", "reason": "The safety screen sees only the story text it is handed and returns a verdict; it needs no other case fact." },
     { "file": "src/lib/case-system/intake/tidyWording.ts", "kind": "chat.completions.create", "reason": "It tidies the wording of the fields the person just typed; it needs no case fact beyond those fields." },
     { "file": "src/lib/case-system/retrieval/storyRetrieval.ts", "kind": "embeddings.create", "reason": "It embeds the AI-written legal search phrases, never the story or any case fact (openaiClient.ts says so at the embeddings wrapper)." },
-    { "file": "src/lib/case-system/results/storyFitModel.ts", "kind": "chat.completions.create", "reason": "The story fit sees only the story text and the kind's own numbered library list it is handed, and returns numbers from that list; it needs no other case fact." }
+    { "file": "src/lib/case-system/results/storyFitModel.ts", "kind": "chat.completions.create", "reason": "The story fit sees only the story text and the kind's own numbered library list it is handed, and returns numbers from that list; it needs no other case fact." },
+    { "file": "src/lib/case-system/intelligence/reasonsDraftModel.ts", "kind": "chat.completions.create", "reason": "The drafted reasons (A1b) see only the person's own reasons and their confirmed events (days and their words) that the route hands them, and every sentence returned is checked by code against those; no other case fact is sent (the amount, the parties and the documents are code's)." }
   ]
 }

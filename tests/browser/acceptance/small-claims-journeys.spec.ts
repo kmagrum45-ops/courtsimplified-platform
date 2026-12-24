@@ -42,7 +42,7 @@ import { chooseOffers } from "../harness/offers";
 import { factsAskedTwice, factsOfAsk, recordAsks } from "../harness/askOnce";
 import { CHANGE_ADDRESS, JOURNEY_ROWS, PAGE_TWO } from "./journeyRows";
 import { cannotRun, doesNotApplyTo, isRow, rowsNeverRun, unplannedRows, type StoryOf } from "./rowLedger";
-import { deadlineProblems, type DeadlineMarks, answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, journeysOf, keptProblems, keyFor, kindShownAs, NOT_SURE, offeredValue, carriedFromCaseProblems, OWN_TEST_DETAILS, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
+import { deadlineProblems, type DeadlineMarks, answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, runStoriesOf, keptProblems, keyFor, loadingAboveContent, kindShownAs, NOT_SURE, offeredValue, carriedFromCaseProblems, OWN_TEST_DETAILS, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
 import { feeLinesProblems } from "./agreement";
 import { PHONE } from "./phone";
 import { READING_LAST_WAIT_MS } from "../../../app/_components/usualWait";
@@ -75,7 +75,8 @@ async function practicalFacts(page: Page, scope?: string): Promise<{ forms: stri
     const clean = (t: string) => t.replace(/\s+/g, " ").trim();
     // The step's own card only: the own-claim box on page 2 is a second card (its step is the defendant's claim), not the step's forms.
     const own = (n: Element) => !n.closest('[data-testid="results-own-claim"]');
-    const formNodes = [...root.querySelectorAll('[data-testid="next-step-practical"] [data-fact="form"], [data-testid="next-step-forms"] > ul > li')].filter(own);
+    // The Forms tab lists the step's forms as its lines (form-line, data-fact="form"; fix list of 22 Dec 2026, item 3).
+    const formNodes = [...root.querySelectorAll('[data-testid="next-step-practical"] [data-fact="form"], [data-testid="next-step-forms"] > ul > li, [data-testid="form-line"][data-fact="form"]')].filter(own);
     const feeNodes = [...root.querySelectorAll('[data-testid="next-step-practical"] [data-fact="fee"], [data-testid="next-step-fee"] > ul > li')].filter(own);
     const forms = formNodes.map((n) => (clean((n as HTMLElement).innerText).match(/Form\s+([0-9]{1,2}(?:\.[0-9])?[A-Z]?(?:\.[0-9])?)/) ?? [])[1]).filter(Boolean) as string[];
     const fees = feeNodes.map((n) => (clean((n as HTMLElement).innerText).match(/\$\s?[0-9][0-9,]*/) ?? [])[0]).filter(Boolean) as string[];
@@ -187,6 +188,28 @@ function formsPageProblems(pageTwo: { forms: string[]; fees: string[] }, formsPa
   if (!pageTwo.forms.length && !formsPage.forms.length) out.push("neither page 2 nor the Forms tab names a form");
   return out;
 }
+/**
+ * (item 3, fix list of 22 Dec 2026) The Forms tab: one line per form ("Form 7A: Plaintiff's Claim, 25 boxes filled, 3 to fill
+ * by hand" + Open), each form once, one open at a time: two lines opened one after the other leave one open. Closes it again.
+ */
+async function formLineProblems(page: Page): Promise<string[]> {
+  const lines = page.locator('[data-testid="forms-step-by-step"] [data-testid="form-line"]:visible');
+  const words = (await lines.locator('[data-testid="form-line-words"]').allInnerTexts().catch(() => [] as string[])).map((text) => text.replace(/\s+/g, " ").trim());
+  const numbers = await lines.evaluateAll((items) => items.map((item) => item.getAttribute("data-form") ?? "")).catch(() => [] as string[]);
+  const problems: string[] = [];
+  if (!words.length) return [cannotRun("the Forms tab shows no form line")];
+  for (const line of words) if (!/^Form [0-9A-Z.]+(?:: [^,]+(?:, [^,]+)*?)?(?:, \d+ box(?:es)? filled, \d+ to fill by hand)?$/.test(line)) problems.push(`a line reads "${line.slice(0, 120)}"`);
+  const twice = numbers.filter((number, index) => numbers.indexOf(number) !== index);
+  if (twice.length) problems.push(`Form ${[...new Set(twice)].join(", ")} has more than one line`);
+  if (numbers.length >= 2) {
+    await lines.nth(0).getByTestId("form-line-open").click().catch(() => {});
+    await lines.nth(1).getByTestId("form-line-open").click().catch(() => {});
+    const open = await page.locator('[data-testid="form-line-opened"]:visible').count();
+    if (open !== 1) problems.push(`${open} forms open after opening two lines one after the other`);
+    await lines.nth(1).getByTestId("form-line-open").click().catch(() => {});
+  }
+  return problems;
+}
 
 class Run {
   rows: Row[] = [];
@@ -196,7 +219,7 @@ class Run {
   /** The answers this story gave on page 1, stamped on the recorder's clock (askOnce.ts `now`): the harness knows what it answered; the recorder only sees asks. */
   answers: { kind: "answer"; surface: string; id: string; screen: string; text: string; at: number }[] = [];
   /** What the stateful rules saw, kept with the screens (run-<story>.json) so they too are re-checked offline. */
-  seen: { readSeconds?: number; caseReads?: { atSeconds: number; status: number; skipped: string | null; events: string[] | null; side: string | null }[]; gaps?: { point: string; kinds: string[]; side: string }[]; reading?: { stated: { fact: string; value: string; quote: string }[]; missing: string[] }; nextSeconds?: number; pressSeconds?: number[]; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
+  seen: { readSeconds?: number; caseReads?: { atSeconds: number; status: number; skipped: string | null; events: string[] | null; side: string | null }[]; gaps?: { point: string; kinds: string[]; side: string }[]; reading?: { stated: { fact: string; value: string; quote: string }[]; missing: string[]; full?: unknown }; nextSeconds?: number; pressSeconds?: number[]; stillToAdd?: string[]; checklist?: string; startedAt: number; endedAt?: number } = { startedAt: Date.now() };
   n = 0;
   /** When each page was captured, on the recorder's clock (askOnce.ts `now`): the agreement check puts each asked-again question on the page captured right after it. */
   marks: { screen: string; at: number }[] = [];
@@ -243,9 +266,11 @@ class Run {
       if (!/\/api\/case\/understand\b/.test(response.url())) return;
       const understanding = ((await response.json().catch(() => null)) as { understanding?: { stated?: unknown; missing?: unknown } } | null)?.understanding;
       if (!understanding) return;
+      // The whole answer is kept too (events, people, kinds, step, court): the free check (test:saved-readings) rebuilds every
+      // page from a saved reading, and the run of 22 Dec 2026 kept only stated and missing (build spec s. 12).
       const stated = Array.isArray(understanding.stated) ? (understanding.stated as { fact?: unknown; value?: unknown; quote?: unknown }[]).map((entry) => ({ fact: String(entry?.fact ?? ""), value: String(entry?.value ?? ""), quote: String(entry?.quote ?? "") })) : [];
       const missing = Array.isArray(understanding.missing) ? (understanding.missing as unknown[]).map(String) : [];
-      this.seen.reading = { stated, missing };
+      this.seen.reading = { stated, missing, full: understanding };
     });
   }
   add(step: string, screen: string, rule: string, problems: string[]) {
@@ -334,7 +359,9 @@ class Run {
       // Every element that names its fact (data-fact), for the agreement check: its own words, and its claim or slot where it has one;
       // the other party's name alone is marked data-party-name (owner, 15 Dec 2026), the element the check reads the name from.
       const facts = [...document.querySelectorAll("[data-fact]")].map((e) => ({ fact: e.getAttribute("data-fact") ?? "", testid: e.getAttribute("data-testid") ?? undefined, claim: e.getAttribute("data-claim") ?? undefined, slot: e.getAttribute("data-slot") ?? undefined, ...(e.hasAttribute("data-party-name") ? { partyName: true } : {}), text: textOf(e).slice(0, 400) })).filter((e) => e.fact && e.text);
-      const cards = [...document.querySelectorAll('article[data-catalogue-form]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
+      // Each party's entry on page 1 (PartiesStep.tsx) is a card too: two neighbours share a postal code, one line in each
+      // entry by design (paid run 51358604576: S3's and F-2's "Postal code: ... (from your story, not yet confirmed)").
+      const cards = [...document.querySelectorAll('article[data-catalogue-form], article[data-testid="parties-party"]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
       const ownClaimForms = [...document.querySelectorAll('[data-testid="forms-tab-filled"][data-form="small-claims/10A"], [data-testid="together-form"][data-form="small-claims/10A"][open]')].map((e) => (e as HTMLElement).innerText ?? "").filter((t) => t.trim().length > 0);
       // Every filled button or link as drawn (site owner, 21 Dec 2026, decision 3: one per screen): seen on the screen, with a solid dark
       // or green fill and white words. A pressed choice is tinted, so it is not one; a closed fold's buttons have no box.
@@ -379,7 +406,10 @@ function storyOfRun(journey: Journey, route: Route, secondInGroup: boolean): Sto
     route,
     facts: {
       flow: FLOW,
+      fresh: journey.fresh === true,
       start: journey.start,
+      // The court office the story names (the story block's "office"): read from the story by code, never asked (H2).
+      office: journey.office ?? "",
       otherParty: journey.stated.otherParty ?? "",
       ownDetails: Boolean(journey.answers?.ownDetails),
       eventDay: storyEventDayOf(journey.id),
@@ -430,7 +460,7 @@ async function provinceChangeOpens(page: Page, run: Run) {
     return;
   }
   await press(run, change);
-  const box = you.locator('input[data-testid="parties-input-province"]').first();
+  const box = you.locator('[data-testid="parties-input-province"]').first();
   const came = await run.waited(box.waitFor({ state: "visible", timeout: 15_000 }), "the province box never opened after Change");
   await page.waitForTimeout(800);
   const still = came && (await box.isVisible().catch(() => false));
@@ -570,6 +600,49 @@ async function press(run: Run, target: Locator): Promise<boolean> {
 }
 
 /**
+ * (A1b, site owner, 23 Dec 2026) The drafted reasons on an opened Form 7A or 9A: "Draft the reasons on Form N as numbered
+ * paragraphs" pressed as a person presses it, the draft read (numbered 1, 2, 3 ...; no word of law, no filing line or court
+ * step; Form 7A's first paragraph names the other party the story names, and a paragraph claims the amount), then "Use these
+ * reasons" pressed and the form's reasons box read: it must print the chosen paragraphs. A draft the code's check refused is
+ * reported with the page's own words, as a failure: the paid run is where A1b is proven. The caller adds the row (its
+ * screen and rule written out there); `cannot` says why the draft could not be asked for at all.
+ */
+async function draftedReasons(run: Run, page: Page, opened: Locator, form: "7A" | "9A", otherParty: string | undefined): Promise<{ step: string; problems: string[]; cannot?: string }> {
+  const step = `T${run.journey.id}-reasons-${form}`;
+  const button = opened.getByTestId("reasons-draft-button").first();
+  if (!(await button.isVisible().catch(() => false))) return { step, problems: [], cannot: "the opened form showed no \"Draft the reasons\" button" };
+  await press(run, button);
+  const offered = opened.getByTestId("reasons-draft-offered").first();
+  const note = opened.getByTestId("reasons-draft-note").first();
+  await run.waited(Promise.any([offered.waitFor({ state: "visible", timeout: 150_000 }), note.waitFor({ state: "visible", timeout: 150_000 })]), `neither a draft nor a note showed within 150 s of pressing "Draft the reasons" on Form ${form}`);
+  const paragraphs = (await opened.getByTestId("reasons-draft-paragraph").allInnerTexts().catch(() => [] as string[])).map((text) => text.replace(/\s+/g, " ").trim());
+  const said = (await note.innerText({ timeout: 1_000 }).catch(() => "")).trim();
+  const drafted = await run.screen(`Form ${form} reasons drafted`, paragraphs, true);
+  const problems: string[] = [];
+  if (!paragraphs.length) problems.push(`no draft was offered${said ? `: "${said}"` : " within 150 s"}`);
+  paragraphs.forEach((text, index) => { if (!text.startsWith(`${index + 1}. `)) problems.push(`paragraph ${index + 1} is not numbered ${index + 1}: ${text.slice(0, 80)}`); });
+  for (const text of paragraphs) {
+    if (/\b(?:liab(?:le|ility)|breach(?:ed|es)?|negligen\w*|entitled|illegal\w*|unlawful\w*|wrongful\w*|guilty)\b/i.test(text)) problems.push(`a word of law: ${text.slice(0, 120)}`);
+    if (/\bwant to file\b|\bnothing (?:has been )?filed\b|\bnot filed\b|\bwas served\b|\bsettlement conference\b|\bI filed\b/i.test(text)) problems.push(`a filing line or court step: ${text.slice(0, 120)}`);
+  }
+  if (form === "7A" && paragraphs.length) {
+    if (otherParty && !new RegExp(otherParty, "i").test(paragraphs[0])) problems.push(`paragraph 1 does not name ${otherParty.replace(/\\/g, "")}: ${paragraphs[0].slice(0, 120)}`);
+    if (!paragraphs.some((text) => /\b(?:I|We) claim \$/.test(text))) problems.push("no paragraph claims the amount");
+  }
+  if (paragraphs.length) {
+    await press(run, opened.getByTestId("reasons-draft-use").first());
+    const chosen = await opened.getByTestId("reasons-draft-chosen").first().waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false);
+    const box = form === "7A" ? "Reasons for claim and details" : "Reasons for disputing the claim and details";
+    const printed = (await opened.locator(`[data-testid="form-box"][data-box="${box}"] [data-testid="form-box-value"]`).first().innerText({ timeout: 10_000 }).catch(() => "")).replace(/\s+/g, " ").trim();
+    await run.screen(`Form ${form} with the drafted reasons chosen`, [printed], true);
+    if (!chosen) problems.push("after \"Use these reasons\" the form did not say the drafted paragraphs are chosen");
+    const second = (paragraphs[1] ?? paragraphs[0]).replace(/^\d+\.\s*/, "").slice(0, 40);
+    if (!printed.startsWith("1. ") || !printed.includes(second)) problems.push(`the reasons box does not print the chosen paragraphs: "${printed.slice(0, 160)}"`);
+  }
+  return { step: drafted.step, problems };
+}
+
+/**
  * (E1, round of 18 Dec 2026: "the defendant shows 'A person (from your story)' with Change") After Yes on T1's "Jordan Pell",
  * Defendant 1's kind, which the story's name brought, shows as "A person" with "From your story" and Change.
  */
@@ -622,6 +695,13 @@ const STORY_GIVES: Record<string, { you?: string[]; other?: string[] }> = {
   T3: { other: ["name", "kind"] },
   T4: { you: ["name", "kind", "street", "city", "province", "postalCode", "phone", "email"], other: ["name", "kind", "alsoKnownAs", "street", "city", "province", "postalCode", "phone", "email"] },
   T5: { you: ["name", "kind", "alsoKnownAs", "street", "city", "province", "postalCode", "phone", "email"], other: ["name", "kind", "alsoKnownAs", "street", "city", "province", "postalCode", "phone", "email"] },
+  // BUILD-SPEC.md Appendix A, from each story's own words. "kind" only where the words say which ("I am an individual", "a
+  // corporation", "Inc.", "two people"); the other side's entry is the first one the story names.
+  "F-1": { you: ["name", "kind", "street", "city", "province", "postalCode", "phone", "email"], other: ["name", "kind", "street", "city", "province", "postalCode", "phone", "email"] },
+  S1: { you: ["name", "street", "city", "province", "postalCode", "phone", "email"], other: ["name", "kind", "street", "city", "province", "postalCode", "phone", "email"] },
+  S2: { you: ["name", "alsoKnownAs", "street", "city", "province", "postalCode", "phone", "email"], other: ["name", "kind", "street", "city", "province", "postalCode", "phone", "email"] },
+  S3: { you: ["name", "street", "city", "province", "postalCode", "phone", "email"], other: ["name", "street", "city", "province", "postalCode", "phone"] },
+  S4: { you: ["name", "street", "city", "province", "postalCode", "phone", "email"], other: ["name", "kind", "street", "city", "province", "postalCode", "phone", "email"] },
 };
 const NAME_BOXES = ["fullName", "firstName", "lastName", "companyName"];
 
@@ -719,6 +799,11 @@ const LIMITATION_MOMENT: Record<string, { day: string; later?: string }> = {
   T1: { day: "2026-08-15" },
   T3: { day: "2026-05-29" },
   T4: { day: "2026-05-14", later: "2026-08-03" },
+  // BUILD-SPEC.md Appendix A, each story's "limitation counted from" (the owner's expected values).
+  "F-1": { day: "2026-07-31" },
+  S1: { day: "2026-05-15" },
+  S2: { day: "2026-04-30" },
+  S4: { day: "2026-08-01" },
 };
 async function limitationMomentRows(page: Page, run: Run, step: string) {
   const want = LIMITATION_MOMENT[run.journey.id];
@@ -856,10 +941,20 @@ async function pageTwoYes(page: Page, run: Run, step: string, route: Route) {
   const pattern = run.journey.stated.otherParty;
   if (!pattern || route === "stop-and-review") return;
   const named = new RegExp(pattern, "i");
+  // Once confirmed, page 2 folds to "Confirmed" and one button (site owner, fix list of 22 Dec 2026, items 2 and 3): it folds
+  // only when no line waits for its yes (CaseTogether.tsx `folded`), the other side's included, and the Overview holds the
+  // facts from then on, where (y) and (y2) read the name on every later page (paid run 51220747902 read the folded page's
+  // missing line as "nothing").
+  const folded = await expect.poll(async () => (await page.locator('[data-testid="together-have"][data-folded="yes"]').count()) > 0, { timeout: 30_000, intervals: [1_000] }).toBe(true).then(() => true, () => false);
+  // A folded page confirmed every line, the other side's included, so the name counts as given from here on and (y), (y2) and
+  // (E7) read it on the later pages (the paid runs 51220747902 and 51220752083: returning here before recording it left every
+  // story's (y) and (y2) as "never ran").
+  const confirmed = folded && (await page.getByTestId("story-confirmed").isVisible().catch(() => false));
+  if (folded) run.add(step, PAGE_TWO, "(y1) other party accepted", confirmed ? [] : ['page 2 folded with no "Confirmed" line']);
   const name = page.locator('[data-testid="flow-review-line"][data-fact="otherParty"] [data-party-name]').first();
-  const held = await expect.poll(async () => (await name.getAttribute("data-suggested").catch(() => "yes")) === null && named.test(await name.innerText().catch(() => "")), { timeout: 30_000, intervals: [1_000] }).toBe(true).then(() => true, () => false);
-  const words = (await name.innerText().catch(() => "")).trim();
-  run.add(step, PAGE_TWO, "(y1) other party accepted", held ? [] : [`30 seconds after "Yes, this is right", the other side's line reads "${words || "nothing"}"${(await name.getAttribute("data-suggested").catch(() => null)) ? ", still waiting" : ""}`]);
+  const held = folded ? confirmed : await expect.poll(async () => (await name.getAttribute("data-suggested").catch(() => "yes")) === null && named.test(await name.innerText().catch(() => "")), { timeout: 30_000, intervals: [1_000] }).toBe(true).then(() => true, () => false);
+  const words = folded ? (await page.locator("main").innerText().catch(() => "")) : (await name.innerText().catch(() => "")).trim();
+  if (!folded) run.add(step, PAGE_TWO, "(y1) other party accepted", held ? [] : [`30 seconds after "Yes, this is right", the other side's line reads "${words || "nothing"}"${(await name.getAttribute("data-suggested").catch(() => null)) ? ", still waiting" : ""}`]);
   if (held) {
     const value = named.exec(words)?.[0] ?? pattern;
     run.given.push({ what: "The other party", value, where: "chat-yes", facts: ["otherParty"] });
@@ -1004,9 +1099,12 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
         const against = (answerKey().stories[journey.id] as { factsGiven?: { page1?: { amountAgainst?: string } } } | undefined)?.factsGiven?.page1?.amountAgainst;
         const againstQuestion = Boolean(against) && facts.includes("amount") && /\bagainst you\b|\byou owe\b|\b(?:his|her|their|the other side's|the defendant's) claim\b/i.test(first);
         if (control === "own-claim") {
-          // The person being sued is asked once whether they have their own claim (28 Nov 2026): yes, unless OWN_CLAIM=no.
-          await press(run, page.getByTestId(process.env.OWN_CLAIM === "no" ? "own-claim-no" : "own-claim-yes"));
-          give(field, process.env.OWN_CLAIM === "no" ? "No" : "Yes");
+          // The person being sued is asked once whether they have their own claim (28 Nov 2026): yes, unless OWN_CLAIM=no or the
+          // story makes no claim of its own (answers.ownClaim "no": paid run 51358604576, S3 answered Yes and its pages showed
+          // "A claim of your own against TEST Paula Grant: Yes", which its story never says).
+          const noOwnClaim = process.env.OWN_CLAIM === "no" || journey.answers?.ownClaim === "no";
+          await press(run, page.getByTestId(noOwnClaim ? "own-claim-no" : "own-claim-yes"));
+          give(field, noOwnClaim ? "No" : "Yes");
         } else if (control === "court-office" && (await page.locator("[data-testid=court-office-choice][data-mode=filed]").count()) > 0) {
           // (C3, round of 18 Dec 2026: "The person being sued gets the same court office chooser") Where a case already
           // started is: the official list, searched by the person's city, its first office chosen as a person picks it.
@@ -1292,37 +1390,14 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   run.add(`T${id}-next`, "Next step", "reached", reached ? [] : ["the next-step overview never showed"]);
   run.add(`T${id}-next`, "Next step", "(m) quick", !clicked ? ["\"Show my next step\" was not shown"] : !reached ? ["never reached"] : run.seen.nextSeconds > QUICK_SECONDS ? [`${run.seen.nextSeconds} seconds (over ${QUICK_SECONDS})`] : []);
   if (!reached) return;
-  // A date the case holds (the day the claim was served) is counted when the person presses "Count my deadline", which
-  // confirms it as the day of service (by mail it would count from a later day, r. 8.07). The person presses it; so does
-  // the run, before page 2 is read against the answer key (2 Dec 2026: story 5's last day was never shown otherwise).
-  if (v2) {
-    // A case going whose person was not sure where it is: page 2 reads the story to place it, and says so; the person waits
-    // for the step, and so does the run (cause A, 3 Dec 2026).
-    await run.waited(page.getByTestId("stage-reading-story").waitFor({ state: "hidden", timeout: 90_000 }), "page 2 was still reading the story after 90 seconds");
-    const count = page.getByRole("button", { name: "Count my deadline" }).first();
-    if (await count.isVisible().catch(() => false)) {
-      await press(run, count);
-      await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
-      await page.waitForTimeout(1_500);
-    }
-  }
-  // The story fit (site owner, 14 Dec 2026, round 3.5): page 2 asks once which library items fit the story; the person sees
-  // the full list until it answers, and so the run reads page 2 once it has settled (data-story-fit: reading, fitted, full).
-  const storyFit = async () => (await page.getByTestId("together-forms").first().getAttribute("data-story-fit").catch(() => null)) ?? "";
+  // The story fit (site owner, 14 Dec 2026, round 3.5): page 2 asks once which library items fit the story and stores the
+  // answer; the lists it fits are on the case page, under the next-step card, since the fix list of 22 Dec 2026 (items 2 and
+  // 3). Page 2 says "reading" until the call answers, then "settled" (together-have data-story-fit).
+  const storyFit = async () => (await page.getByTestId("together-have").first().getAttribute("data-story-fit").catch(() => null)) ?? "";
   if (v2) await run.waited(expect.poll(storyFit, { timeout: 60_000, intervals: [1_000] }).not.toBe("reading"), "page 2's story fit was still reading after 60 seconds");
   const together = await run.screen(v2 ? PAGE_TWO : "Next step", v2 ? await page.getByTestId("flow-review-line").allInnerTexts().catch(() => []) : []);
-  if (v2 && (await page.getByTestId("together-forms").count()) > 0) {
-    const fitState = await storyFit();
-    run.add(together.step, PAGE_TWO, "(3.5) the story fit settles", fitState === "reading" ? ["the story fit was still reading after 60 seconds"] : []);
-    // B1, the owner's live check: the call answers for a signed-in case with a kind (the evidence list is the fitted one).
-    if (id === "B1") run.add(together.step, PAGE_TWO, "(3.5) the story fit is made", fitState === "fitted" ? [] : [`the page shows "${fitState || "no state"}", not a fitted list`]);
-    // (B3, owner's round of 18 Dec 2026) Nothing in T2's story is about an estimate, so the fit drops that point. (B1, T1's
-    // "sold as is", is read on the Case page: "What the other side may raise" is only in its strategy section, #932.)
-    // The page's whole text, folded parts included: on a phone "The law for this kind of claim" is folded, so the screen's
-    // visible text has no point under it (T1 reruns 50391130007 desktop PASS, 50391134302 phone: the fold's text was absent).
-    // B3 is the stricter for it: the estimate point must not be on the page at all, folded or not.
-    const pageTwoText = await page.evaluate(() => document.body.textContent ?? "").catch(() => "");
-    if (id === "T2") run.add(together.step, PAGE_TWO, "(B3) a point the story says nothing about (an estimate) is not shown", /more money is owed than the estimate/.test(pageTwoText) ? [`"The contractor says more money is owed than the estimate" is on page 2 (story fit: ${fitState || "no state"})`] : []);
+  if (v2 && (await page.getByTestId("together-have").count()) > 0) {
+    run.add(together.step, PAGE_TWO, "(3.5) the story fit settles", (await storyFit()) === "reading" ? ["the story fit was still reading after 60 seconds"] : []);
     // (E9, round of 18 Dec 2026: "'Amount paid' → 'Amount paid for the car' (the kind's own word for the item)") T1's kind is
     // the used car bought privately: the amount paid's line names the car.
     if (id === "T1") {
@@ -1331,28 +1406,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
       const paid = together.text.split("\n").map((line) => line.replace(/\s+/g, " ").trim()).find((line) => /^(?:Amount paid|Paid by|Paid to)\b/i.test(line));
       run.add(together.step, PAGE_TWO, "(E9) the amount paid names the item: \"Amount paid for the car\"", !paid ? [cannotRun("page 2 shows no amount paid line")] : paid.toLowerCase().startsWith("amount paid for the car") || /^Paid (?:by|to)\b/i.test(paid) ? [] : [`the line reads "${paid.slice(0, 80)}"`]);
     }
-    // The forced failure (the stop-and-review play: its story-fit call fails, above): the full list, never an empty one.
-    // Only a case with a kind has a library list (its core elements show); with no kind there is nothing to fit, nothing is
-    // asked and no evidence list shows, which is right (live run 49350887038: story 8 by stop-and-review, "Kind of claim: Not
-    // known yet"). So with a kind the call must have been made, failed, and left every evidence item showing.
-    if (route === "stop-and-review") {
-      const hasKind = (await page.getByTestId("results-element").count()) > 0;
-      const shownCategories = await page.getByTestId("evidence-category").count();
-      run.add(together.step, PAGE_TWO, "(3.5) a failed story fit shows the full list", fitState !== "full"
-        ? [`state "${fitState || "none"}", not the full list`]
-        : hasKind && fitAsked === 0 ? ["the case has a kind but the story fit was never asked"]
-        : hasKind && shownCategories === 0 ? ["the case has a kind but no evidence items show"]
-        : []);
-    }
-  } else if (v2) {
-    // No evidence list on page 2: each row that reads it still runs, as a FAIL saying so (owner, 18 Dec 2026). A row the plan
-    // lists as not applying to this story adds nothing (Run.cannot).
-    const why = "page 2 showed no evidence list (together-forms), so the story fit cannot be read";
-    run.cannot(together.step, PAGE_TWO, "(3.5) the story fit settles", why);
-    run.cannot(together.step, PAGE_TWO, "(3.5) the story fit is made", why);
-    run.cannot(together.step, PAGE_TWO, "(3.5) a failed story fit shows the full list", why);
-    run.cannot(together.step, PAGE_TWO, "(B3) a point the story says nothing about (an estimate) is not shown", why);
-  }
+  } else if (v2) run.cannot(together.step, PAGE_TWO, "(3.5) the story fit settles", "page 2 showed no facts list (together-have), so the story fit cannot be read");
   if (v2) {
     // (i) on page 2, where the old review's lines now are: every answer given, on the line of its fact (Chrome on #580 (A), (B)).
     run.add(together.step, PAGE_TWO, "(i) kept", keptProblems(run.given.filter((g) => g.where === "typed" || g.where === "chat-yes"), together.text));
@@ -1373,49 +1427,10 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     await pageTwoYes(page, run, together.step, route);
     const termsTwo = await termExplainedProblems(page);
     run.add(together.step, PAGE_TWO, `(F7) a legal term opens the glossary's own words beside it (${termsTwo.count} on the page)`, termsTwo.problems);
-    // (F2, owner 17 and 18 Dec 2026) "What you will need to show", grouped exactly as the one owner groups it for the page's
-    // kind and side (claimGrounds.ts): the grounds under their line, each part right after its ground, then "You need these
-    // whichever ground you use.", then "Other points that may come up"; the person being sued sees no line.
-    const grounds = await groundsShown(page);
-    if (!grounds) run.cannot(together.step, PAGE_TWO, "(F2) the separate grounds, as the one owner groups them", "page 2 has no \"What you will need to show\" section to read");
-    else run.add(together.step, PAGE_TWO, `(F2) the separate grounds, as the one owner groups them (kind ${grounds.kind || "none"}, ${grounds.grouped ? "grouped" : "one list"})`, grounds.problems);
   }
-  const pageTwoFacts = v2 ? await practicalFacts(page) : { forms: [], fees: [] };
-  // (fee) Page 2's fee lines, for the same-fee-on-every-page row after the Forms page (site owner, 15 Dec 2026).
-  const pageTwoFees = await feeLinesOn(page);
   // (D) Page 2's deadlines, for the one-deadline check after the case pages.
   const deadlinePages: DeadlineMarks[] = [await deadlineMarksOf(page, v2 ? PAGE_TWO : "Next step")];
   const overviewUrl = page.url();
-  let pressedKey: string | null = null;
-  // (h) in the new flow (Chrome on #580 (K)): the checklist with "I have this" / "I don't have this" must be there, so
-  // rules (h) and (l) can be applied. It was skipped in the new flow, so a step with no checklist passed.
-  if (v2) {
-    const have = page.getByRole("button", { name: "I have this", exact: true });
-    const kindChosen = run.given.some((given) => given.what === "Kind of claim");
-    run.add(`T${id}-7a`, "Next step", "(h) checklist, or the line asking for the kind", checklistOrKindLine({ kindChosen, checklistShown: await have.first().isVisible().catch(() => false), text: await page.locator("body").innerText().catch(() => "") }));
-    // (A4) T2, being sued over a patio, had one checklist item and nowhere to link her contract (round of 15 Dec 2026): the
-    // kind's points she may raise are on the checklist, under their heading, each with the three buttons.
-    if (id === "T2") {
-      const points = page.getByTestId("results-checklist").getByTestId("results-raise");
-      const count = await points.count();
-      const names = (await points.locator("span.font-semibold").allInnerTexts().catch(() => [])).map((name) => name.trim());
-      const problems: string[] = [];
-      if (!(await page.getByTestId("results-raise-heading").isVisible().catch(() => false))) problems.push("no \"What you may be able to raise\" heading on the checklist");
-      if (!count) problems.push("no point to raise on the checklist");
-      for (let index = 0; index < count; index++) {
-        const buttons = await points.nth(index).getByRole("button").allInnerTexts().catch((): string[] => []);
-        for (const words of ["I have this", "I don't have this", "I'm not sure"]) if (!buttons.includes(words)) problems.push(`"${names[index] ?? index}" has no "${words}" button`);
-      }
-      run.add(together.step, `${PAGE_TWO}: points to raise: ${names.join(" | ") || "none"}`, "(A4) the person being sued's points to raise are on the checklist, each with I have this / I don't have this / I'm not sure", problems);
-    }
-    // Pressed here, checked after the reload below (Chrome on #580 (K): saved and kept after a reload).
-    const first = page.getByTestId("results-element").filter({ has: page.getByTestId("results-element-have") }).first();
-    if (await first.isVisible().catch(() => false)) {
-      pressedKey = await first.getAttribute("data-key");
-      await first.getByTestId("results-element-have").click();
-      await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
-    }
-  }
   // 6. Form 7A: (d) the count, (l) what the story covers, (h) the two buttons on every item.
   const section = page.getByTestId("statement-of-claim-surface").first();
   if (!v2 && (await section.isVisible({ timeout: 60_000 }).catch(() => false))) {
@@ -1456,9 +1471,119 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   }
   await page.goto(`/cases/${caseId}`);
   await run.waited(page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }), "the case page never showed");
+  // The next-step card, the step's results and the evidence list are the case page's since the fix list of 22 Dec 2026 (items
+  // 2 and 3): the step is read, the deadline counted, and the story fit's lists settle here, before the screen is read.
+  if (v2) {
+    // A case going whose person was not sure where it is: the step card reads the story to place it, and says so; the person
+    // waits for the step, and so does the run (cause A, 3 Dec 2026).
+    await run.waited(page.getByTestId("stage-reading-story").waitFor({ state: "hidden", timeout: 90_000 }), "the case page was still reading the story after 90 seconds");
+    // A date the case holds (the day the claim was served) is counted when the person presses "Count my deadline", which
+    // confirms it as the day of service (by mail it would count from a later day, r. 8.07). The person presses it; so does
+    // the run, before the case page is read (2 Dec 2026: story 5's last day was never shown otherwise).
+    const count = page.getByRole("button", { name: "Count my deadline" }).first();
+    if (await count.isVisible().catch(() => false)) {
+      await press(run, count);
+      await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+      await page.waitForTimeout(1_500);
+    }
+  }
+  // The evidence list says "fitted" when the story fit page 2 stored is read, "full" when there is none (evidence-guidance); it
+  // is drawn with the step card, so the run waits for the card. A case with no kind has no evidence list, which is right.
+  const fitOnCase = async () => (await page.getByTestId("evidence-guidance").first().getAttribute("data-story-fit").catch(() => null)) ?? "";
+  if (v2) await run.waited(page.getByTestId("stage-answer-panel").first().waitFor({ state: "visible", timeout: 90_000 }), "the case page never showed its next-step card");
+  // The step's forms and fees as the case page's step card shows them, for the Forms tab rows (F) and the fee row below. The card's
+  // forms block draws after the card itself: the paid run 51220747902 read T2's card before it and found no Form 13A, while the
+  // screenshot of the same screen shows "The form: Form 13A". A step with no forms block is read as it is after 30 seconds.
+  const cardDrawn = v2 && (await page.getByTestId("next-step-practical").first().waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false));
+  // No forms block after 30 seconds: the card names no form or fee, and the (F) rows compare the Forms tab with that.
+  // The card itself can draw before its forms list: paid runs 51605406798 and 51605411395 (24 Dec 2026) read T2's card with
+  // no form while the same screen's text, captured a moment later, shows "The form: Form 13A". So the forms are read again,
+  // once a second for up to 15 seconds, until the card names one; a step with no form is read as it is after that.
+  let caseFacts = cardDrawn ? await practicalFacts(page) : { forms: [], fees: [] };
+  for (let waited = 0; cardDrawn && !caseFacts.forms.length && waited < 15; waited += 1) {
+    await page.waitForTimeout(1_000);
+    caseFacts = await practicalFacts(page);
+  }
   const casePage = await run.screen("Case page");
   const casePageFees = await feeLinesOn(page);
   const casePageOwnFees = await ownStepFeesOn(page);
+  // The fitted lists, on the case page under the step card (fix list of 22 Dec 2026, items 2 and 3; rows of round 3.5 and
+  // the owner's rounds of 15, 17 and 18 Dec 2026).
+  if (v2 && (await page.getByTestId("evidence-guidance").count()) > 0) {
+    const fitState = await fitOnCase();
+    // B1, the owner's live check: the call answers for a signed-in case with a kind (the evidence list is the fitted one).
+    if (id === "B1") run.add(casePage.step, "Case page", "(3.5) the story fit is made", fitState === "fitted" ? [] : [`the page shows "${fitState || "no state"}", not a fitted list`]);
+    // (B3, owner's round of 18 Dec 2026) Nothing in T2's story is about an estimate, so the fit drops that point. (B1, T1's
+    // "sold as is", is read on the Case page: "What the other side may raise" is only in its strategy section, #932.)
+    // The page's whole text, folded parts included: on a phone "The law for this kind of claim" is folded, so the screen's
+    // visible text has no point under it (T1 reruns 50391130007 desktop PASS, 50391134302 phone: the fold's text was absent).
+    // B3 is the stricter for it: the estimate point must not be on the page at all, folded or not.
+    const caseText = await page.evaluate(() => document.body.textContent ?? "").catch(() => "");
+    if (id === "T2") run.add(casePage.step, "Case page", "(B3) a point the story says nothing about (an estimate) is not shown", /more money is owed than the estimate/.test(caseText) ? [`"The contractor says more money is owed than the estimate" is on the case page (story fit: ${fitState || "no state"})`] : []);
+    // The forced failure (the stop-and-review play: its story-fit call fails, above): the full list, never an empty one.
+    // Only a case with a kind has a library list (its core elements show); with no kind there is nothing to fit, nothing is
+    // asked and no evidence list shows, which is right (live run 49350887038: story 8 by stop-and-review, "Kind of claim: Not
+    // known yet"). So with a kind the call must have been made, failed, and left every evidence item showing.
+    if (route === "stop-and-review") {
+      const hasKind = (await page.getByTestId("results-element").count()) > 0;
+      const shownCategories = await page.getByTestId("evidence-category").count();
+      run.add(casePage.step, "Case page", "(3.5) a failed story fit shows the full list", fitState !== "full"
+        ? [`state "${fitState || "none"}", not the full list`]
+        : hasKind && fitAsked === 0 ? ["the case has a kind but the story fit was never asked"]
+        : hasKind && shownCategories === 0 ? ["the case has a kind but no evidence items show"]
+        : []);
+    }
+  } else if (v2) {
+    const why = "the case page showed no evidence list (evidence-guidance), so the story fit cannot be read";
+    run.cannot(casePage.step, "Case page", "(3.5) the story fit is made", why);
+    run.cannot(casePage.step, "Case page", "(3.5) a failed story fit shows the full list", why);
+    run.cannot(casePage.step, "Case page", "(B3) a point the story says nothing about (an estimate) is not shown", why);
+  }
+  if (v2) {
+    // (F2, owner 17 and 18 Dec 2026) "What you will need to show", grouped exactly as the one owner groups it for the page's
+    // kind and side (claimGrounds.ts): the grounds under their line, each part right after its ground, then "You need these
+    // whichever ground you use.", then "Other points that may come up"; the person being sued sees no line.
+    const grounds = await groundsShown(page);
+    if (!grounds) run.cannot(casePage.step, "Case page", "(F2) the separate grounds, as the one owner groups them", "the case page has no \"What you will need to show\" section to read");
+    else run.add(casePage.step, "Case page", `(F2) the separate grounds, as the one owner groups them (kind ${grounds.kind || "none"}, ${grounds.grouped ? "grouped" : "one list"})`, grounds.problems);
+  }
+  let pressedKey: string | null = null;
+  // What followed the press (T2 on the phone, 22 Dec 2026: the press was not kept after the reload, and the run could not say
+  // whether a save was sent): the save's answer, and whether the button showed pressed.
+  let pressSaved = "";
+  let pressShown: string | null = null;
+  // (h) in the new flow (Chrome on #580 (K)): the checklist with "I have this" / "I don't have this" must be there, so
+  // rules (h) and (l) can be applied. It was skipped in the new flow, so a step with no checklist passed.
+  if (v2) {
+    const have = page.getByRole("button", { name: "I have this", exact: true });
+    const kindChosen = run.given.some((given) => given.what === "Kind of claim");
+    run.add(casePage.step, "Case page", "(h) checklist, or the line asking for the kind", checklistOrKindLine({ kindChosen, checklistShown: await have.first().isVisible().catch(() => false), text: await page.locator("body").innerText().catch(() => "") }));
+    // (A4) T2, being sued over a patio, had one checklist item and nowhere to link her contract (round of 15 Dec 2026): the
+    // kind's points she may raise are on the checklist, under their heading, each with the three buttons.
+    if (id === "T2") {
+      const points = page.getByTestId("results-checklist").getByTestId("results-raise");
+      const count = await points.count();
+      const names = (await points.locator("span.font-semibold").allInnerTexts().catch(() => [])).map((name) => name.trim());
+      const problems: string[] = [];
+      if (!(await page.getByTestId("results-raise-heading").isVisible().catch(() => false))) problems.push("no \"What you may be able to raise\" heading on the checklist");
+      if (!count) problems.push("no point to raise on the checklist");
+      for (let index = 0; index < count; index++) {
+        const buttons = await points.nth(index).getByRole("button").allInnerTexts().catch((): string[] => []);
+        for (const words of ["I have this", "I don't have this", "I'm not sure"]) if (!buttons.includes(words)) problems.push(`"${names[index] ?? index}" has no "${words}" button`);
+      }
+      run.add(casePage.step, `Case page: points to raise: ${names.join(" | ") || "none"}`, "(A4) the person being sued's points to raise are on the checklist, each with I have this / I don't have this / I'm not sure", problems);
+    }
+    // Pressed here, checked after the reload below (Chrome on #580 (K): saved and kept after a reload).
+    const first = page.getByTestId("results-element").filter({ has: page.getByTestId("results-element-have") }).first();
+    if (await first.isVisible().catch(() => false)) {
+      pressedKey = await first.getAttribute("data-key");
+      const saveAnswer = page.waitForResponse((response) => /\/api\/cases\/facts\b/.test(response.url()) && response.request().method() === "POST", { timeout: 20_000 }).then((response) => `the save answered ${response.status()}`, () => "no save was sent within 20 s of the press");
+      await first.getByTestId("results-element-have").click();
+      pressSaved = await saveAnswer;
+      pressShown = await first.getByTestId("results-element-have").getAttribute("aria-pressed").catch(() => null);
+      await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+    }
+  }
   run.add(casePage.step, "Case page", "(one fact per line) the other party's address on its own line", await addressOwnLineProblems(page));
   run.add(casePage.step, "Case page", "(main) the one filled button is \"Go to your next step\"", onlyFilledButton(run, casePage.step, GO_TO_NEXT_STEP));
   await limitationMomentRows(page, run, casePage.step);
@@ -1529,30 +1654,47 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   // The forms page, then Back, then a refresh (the owner's Chrome script, 6 Dec 2026): the agreement check reads each (agreement.ts).
   await page.goto(`/cases/${caseId}/forms`);
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
-  // The forms tab fills in after the case loads: wait for its own words, as a person does, before it is read.
-  await run.waited(page.getByText(/Forms for your next step|Answer these and we will show the official forms|official forms/i).first().waitFor({ state: "visible", timeout: 30_000 }), "the Forms page never showed its forms");
+  // The forms tab fills in after the case loads: wait for its forms, as a person does, before it is read (its lines, or the
+  // folded catalogue "All court forms" for a case with no step yet; fix list of 22 Dec 2026, item 3).
+  await run.waited(page.getByTestId("forms-step-by-step").or(page.getByTestId("forms-all")).first().waitFor({ state: "visible", timeout: 30_000 }), "the Forms page never showed its forms");
   await page.waitForTimeout(1_500);
   const formsPage = await run.screen("Forms page", [], true);
   deadlinePages.push(await deadlineMarksOf(page, "Forms page"));
-  // (fee) Every fee page 2 shows is on the case page and the Forms page, the same amount (site owner, 15 Dec 2026: T2's
-  // "Filing a defendant's claim: $108" was on page 2 only; agreement.ts feeLinesProblems).
-  run.add(formsPage.step, "Forms page", "(fee) page 2's fees, the same on the case page and the Forms page", feeLinesProblems(pageTwoFees, { "the case page": casePageFees, "the Forms page": await feeLinesOn(page) }));
+  // (fee) Every fee the case page shows is on the Forms page, the same amount (site owner, 15 Dec 2026: T2's "Filing a
+  // defendant's claim: $108" was on page 2 only; agreement.ts feeLinesProblems). Page 2 shows no fee since the fix list of
+  // 22 Dec 2026 (items 2 and 3): the step card is the case page's.
+  run.add(formsPage.step, "Forms page", "(fee) the case page's fees, the same on the Forms page", feeLinesProblems(casePageFees, { "the Forms page": await feeLinesOn(page) }, "the case page"));
   await page.goBack().catch(() => {});
   await run.waited(page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }), "the case page never came back after Back");
   await run.screen("After Back", [], true);
   // 8. Reload: (i) still there after a page reload, on the case page and on the next-step page's checklist.
+  // The next-step card's step is held back 4 s on this reload (site owner, 24 Dec 2026, item 3: "Loading…" sat above "What you
+  // will need to show" after a reload in paid runs 51605406798, S4, and 51633902872, T5, only when the card was slower than the
+  // page). The page is read the moment it shows: the card is on it, never a loading line above content already drawn.
+  const STEP_ANSWER = "**/api/case/stage-answer";
+  if (v2) await page.route(STEP_ANSWER, async (route) => { await new Promise((done) => setTimeout(done, 4_000)); await route.continue().catch(() => {}); });
   await page.reload();
   await run.waited(page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }), "the case page never came back after the reload");
+  const atFirstShow = v2 ? await page.evaluate(() => document.body.innerText).catch(() => "") : "";
+  if (v2) await page.unroute(STEP_ANSWER).catch(() => {});
   const reloaded = await run.screen("Case page after a reload");
+  if (v2) run.add(reloaded.step, "Case page after a reload", "(loading) the next-step card loads with the page (its step held back 4 s)", atFirstShow.trim() ? loadingAboveContent(atFirstShow) : ["the page's words could not be read when it first showed"]);
   run.add(reloaded.step, "Case page after a reload", "(i) kept", keptProblems(words, reloaded.text));
   run.add(reloaded.step, "Case page after a reload", "(i) every answer on its line", answersShownProblems(run.given, reloaded.lines, false));
-  // 8b. The Forms tab: the same forms and fees as page 2 (rule (F)), and the same again after a reload.
+  // (h) "I have this", pressed on the case page's checklist, is still pressed after the reload (Chrome on #580 (K)).
+  if (v2 && pressedKey) {
+    const pressedAfter = page.locator(`[data-testid="results-element"][data-key="${pressedKey}"] [data-testid="results-element-have"]`).first();
+    const kept = await expect.poll(async () => await pressedAfter.getAttribute("aria-pressed").catch(() => null), { timeout: 30_000, intervals: [1_000] }).toBe("true").then(() => true, () => false);
+    run.add(reloaded.step, "Case page after a reload", "(h) checklist kept after a reload", kept ? [] : [`"I have this" was pressed on ${pressedKey} and is not shown pressed after the reload (after the press: ${pressSaved || "not recorded"}; the button showed pressed: ${pressShown ?? "not read"})`]);
+  } else if (v2) run.cannot(reloaded.step, "Case page after a reload", "(h) checklist kept after a reload", "the case page had no checklist item with \"I have this\" to press, so keeping it after a reload cannot be checked");
+  // 8b. The Forms tab: the same forms and fees as the case page's step card (rule (F)), and the same again after a reload.
   if (v2) {
     await page.goto(`/cases/${caseId}/forms`);
     await run.waited(page.getByTestId("forms-for-next-step").first().waitFor({ state: "visible", timeout: 60_000 }), "the Forms tab never showed the forms for the next step");
     const formsTab = await run.screen("Forms tab check");
     const onTab = await practicalFacts(page, "forms-for-next-step");
-    run.add(formsTab.step, "Forms tab check", "(F) the step's forms and fee, as on page 2", formsPageProblems(pageTwoFacts, onTab));
+    run.add(formsTab.step, "Forms tab check", "(F) the step's forms and fee, as on the case page's step card", formsPageProblems(caseFacts, onTab));
+    run.add(formsTab.step, "Forms tab check", "(item 3) one line per form, each form once, one open at a time", await formLineProblems(page));
     // (H) the catalogue under the card is open too, not the confirm-your-information gate (the Forms tab's own gate, FormsWorkspace).
     run.add(formsTab.step, "Forms tab check", "(H) the Forms tab's catalogue is not gated", (await page.getByTestId("forms-intake-gate").count()) > 0 ? ["the Forms tab shows its own intake gate (forms-intake-gate) after page 2 was shown"] : []);
     // (F6, round of 15 Dec 2026: "show the next one or two steps; judgment and enforcement steps fold ('Later steps')")
@@ -1574,7 +1716,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     await page.reload();
     await run.waited(page.getByTestId("forms-for-next-step").first().waitFor({ state: "visible", timeout: 60_000 }), "the Forms tab never showed the forms for the next step after the reload");
     const formsReloaded = await run.screen("Forms tab check after a reload");
-    run.add(formsReloaded.step, "Forms tab check after a reload", "(F) the step's forms and fee, as on page 2", formsPageProblems(pageTwoFacts, await practicalFacts(page, "forms-for-next-step")));
+    run.add(formsReloaded.step, "Forms tab check after a reload", "(F) the step's forms and fee, as on the case page's step card", formsPageProblems(caseFacts, await practicalFacts(page, "forms-for-next-step")));
     // (G) An answer saved on the Forms tab ("Saved to your case") is still answered after a reload (Chrome, 5 Nov: it came back as "Select an answer").
     const savedAfter = (formsReloaded.text.match(/Saved to your case/g) ?? []).length;
     const unansweredAfter = (formsReloaded.text.match(/Select an answer/g) ?? []).length;
@@ -1583,7 +1725,8 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     // amount read (site owner, 13 Dec 2026: "click 'Fill in Form 7A from my case' on T1 and read the opened form's court office,
     // names and amount"). Every journey whose step offers the button; captured for the record only (not an agreement step).
     // The visible one: an earlier step's copy sits in its folded list (live run of #794: T1's first match was hidden, so it was skipped).
-    const fill7A = page.locator('[data-testid="fill-from-case"][data-form="small-claims/7A"] [data-testid="fill-from-case-button"]:visible').first();
+    // (item 3) Opened from its one line (form-line, "Open"), as a person opens it.
+    const fill7A = page.locator('[data-testid="form-line"][data-form="7A"] [data-testid="form-line-open"]:visible').first();
     if (await fill7A.isVisible().catch(() => false)) {
       await press(run, fill7A);
       const opened = page.locator('[data-testid="forms-tab-filled"][data-form="small-claims/7A"]:visible').first();
@@ -1594,13 +1737,16 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
       const formText = shown ? await opened.innerText().catch(() => "") : "";
       const filled = await run.screen("Form 7A from my case", [formText], true);
       const office = await boxOf("Small Claims Court");
-      const chosen = run.given.find((given) => /court office will you file/i.test(given.what) && given.where === "choice")?.value ?? "";
+      const picked = run.given.find((given) => /court office will you file/i.test(given.what) && given.where === "choice")?.value ?? "";
+      // An office the story names is read by code and held on page 2 (BUILD-SPEC.md s. 3, item 1), confirmed by "Yes, this is
+      // right", never asked on page 1: the office the form must show (paid run 51358604576: T4 showed Barrie, as its story says).
+      const chosen = picked || journey.office || "";
       const defendant = [await boxOf("Defendant's first name"), await boxOf("Defendant's last name or company's name")].filter(Boolean).join(" ");
       const amount = await boxOf("Principal amount claimed");
       const problems = [
         ...(shown ? [] : ["the button did not open the filled Form 7A"]),
-        ...(chosen && office !== chosen ? [`the court office box shows "${office || "nothing"}"; the office chosen on page 1 was ${chosen}`] : []),
-        ...(!chosen && office ? [`the court office box shows "${office}" though no office was chosen on page 1`] : []),
+        ...(chosen && office !== chosen ? [`the court office box shows "${office || "nothing"}"; the office ${picked ? "chosen on page 1" : "the story names"} was ${chosen}`] : []),
+        ...(!chosen && office ? [`the court office box shows "${office}" though no office was chosen on page 1 or named in the story`] : []),
         // The stop-and-review route never confirms the other party (pageOne), so its name boxes are rightly blank (check 21);
         // a filled box must still name the right person (live run 49201553087: story 8 by "stop-and-review").
         ...(journey.stated.otherParty && (defendant || (route !== "stop-and-review" && !(await waits("Defendant's last name or company's name")))) && !new RegExp(journey.stated.otherParty, "i").test(defendant) ? [`the defendant's name boxes show "${defendant || "nothing"}", not ${journey.stated.otherParty}`] : []),
@@ -1620,14 +1766,21 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
         if (!/TEST Kovac Fencing/.test(alsoKnown)) carried.push(`"Also known as" reads "${alsoKnown.slice(0, 160) || "nothing"}", without TEST Kovac Fencing`);
         run.add(filled.step, "Form 7A from my case", "(T4-4) Form 7A carries the parties, court office, amount and interest T4's story gave", carried);
       }
+      // (A1b) Last on this form: the chosen draft changes only the reasons boxes, read above as the code built them.
+      if (shown) {
+        const reasons7A = await draftedReasons(run, page, opened, "7A", journey.stated.otherParty);
+        if (reasons7A.cannot) run.cannot(reasons7A.step, "Form 7A drafted reasons", "(A1b) Form 7A's reasons drafted as numbered paragraphs, chosen, and printed on the form", reasons7A.cannot);
+        else run.add(reasons7A.step, "Form 7A drafted reasons", "(A1b) Form 7A's reasons drafted as numbered paragraphs, chosen, and printed on the form", reasons7A.problems);
+      } else run.cannot(`T${id}-reasons-7A`, "Form 7A drafted reasons", "(A1b) Form 7A's reasons drafted as numbered paragraphs, chosen, and printed on the form", "Form 7A did not open");
     } else {
-      run.cannot(`T${id}-forms`, "Form 7A from my case", "(4.2) the opened form's court office, names and amount", "the Forms tab showed no \"Fill in Form 7A from my case\" button for a person starting a claim");
-      if (journey.id === "T4") run.cannot(`T${id}-forms`, "Form 7A from my case", "(T4-4) Form 7A carries the parties, court office, amount and interest T4's story gave", "the Forms tab showed no \"Fill in Form 7A from my case\" button");
+      run.cannot(`T${id}-forms`, "Form 7A from my case", "(4.2) the opened form's court office, names and amount", "the Forms tab showed no Form 7A line with Open for a person starting a claim");
+      run.cannot(`T${id}-reasons-7A`, "Form 7A drafted reasons", "(A1b) Form 7A's reasons drafted as numbered paragraphs, chosen, and printed on the form", "the Forms tab showed no Form 7A line with Open");
+      if (journey.id === "T4") run.cannot(`T${id}-forms`, "Form 7A from my case", "(T4-4) Form 7A carries the parties, court office, amount and interest T4's story gave", "the Forms tab showed no Form 7A line with Open");
     }
     // (T4-4) Form 13A lists the witness the story names and page 2 confirmed (TEST Ravi Mehta), opened as a person opens it:
     // from the step's forms, or from "Later steps" opened first.
     if (journey.id === "T4") {
-      const fill13A = page.locator('[data-testid="fill-from-case"][data-form="small-claims/13A"] [data-testid="fill-from-case-button"]');
+      const fill13A = page.locator('[data-testid="form-line"][data-form="13A"] [data-testid="form-line-open"]');
       if (!(await fill13A.first().isVisible().catch(() => false))) await page.locator('[data-testid="forms-steps-later"] > summary').first().click().catch(() => {});
       const button13A = fill13A.locator("visible=true").first();
       if (await button13A.isVisible().catch(() => false)) {
@@ -1637,7 +1790,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
         const text13A = shown13A ? (await opened13A.innerText().catch(() => "")).replace(/\s+/g, " ") : "";
         const form13A = await run.screen("Form 13A from my case", [text13A], true);
         run.add(form13A.step, "Form 13A from my case", "(T4-4) Form 13A lists the witness T4's story names", shown13A ? (text13A.includes("TEST Ravi Mehta") ? [] : ["Form 13A does not list TEST Ravi Mehta"]) : ["the button did not open the filled Form 13A"]);
-      } else run.cannot(`T${id}-forms`, "Form 13A from my case", "(T4-4) Form 13A lists the witness T4's story names", "the Forms tab showed no \"Fill in Form 13A from my case\" button, in the step's forms or under \"Later steps\"");
+      } else run.cannot(`T${id}-forms`, "Form 13A from my case", "(T4-4) Form 13A lists the witness T4's story names", "the Forms tab showed no Form 13A line with Open, in the step's forms or under \"Later steps\"");
     }
     // (B1) One court office on every form (round of 15 Dec 2026): T2's Form 10A said "not held in the case record" while her
     // Form 13A filled London from the same case. Both opened as a person opens them; both name boxes must say the same, and,
@@ -1645,14 +1798,29 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     // answered "I'm not sure" here, as the owner's rule for page-1 answers has it, and both boxes are blank with the same
     // reason: live runs 49687746847 / 49687750844, which pinned "London" and failed. London, as the owner typed it in her
     // Chrome test, is checked by the evidence run, whose T2 holds that answer.)
+    // (A1b) The person being sued: Form 9A, opened from its one line, its reasons drafted, chosen and printed.
+    if (journey.id === "T2") {
+      const button9A = page.locator('[data-testid="form-line"][data-form="9A"] [data-testid="form-line-open"]:visible').first();
+      if (await press(run, button9A)) {
+        const opened9A = page.locator('[data-testid="forms-tab-filled"][data-form="small-claims/9A"]:visible').first();
+        if (await opened9A.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false)) {
+          const reasons9A = await draftedReasons(run, page, opened9A, "9A", undefined);
+          if (reasons9A.cannot) run.cannot(reasons9A.step, "Form 9A drafted reasons", "(A1b) Form 9A's reasons drafted as numbered paragraphs, chosen, and printed on the form", reasons9A.cannot);
+          else run.add(reasons9A.step, "Form 9A drafted reasons", "(A1b) Form 9A's reasons drafted as numbered paragraphs, chosen, and printed on the form", reasons9A.problems);
+        } else run.cannot(`T${id}-reasons-9A`, "Form 9A drafted reasons", "(A1b) Form 9A's reasons drafted as numbered paragraphs, chosen, and printed on the form", "Form 9A did not open");
+      } else run.cannot(`T${id}-reasons-9A`, "Form 9A drafted reasons", "(A1b) Form 9A's reasons drafted as numbered paragraphs, chosen, and printed on the form", "the Forms tab showed no Form 9A line with Open");
+    }
     if (journey.id === "T2") {
       const offices: string[] = [];
       const names: string[] = [];
       const problems: string[] = [];
       const officeGiven = run.given.find((given) => given.facts?.includes("courtLocation") && given.value !== NOT_SURE)?.value ?? "";
       for (const form of ["10A", "13A"]) {
-        const button = page.locator(`[data-testid="fill-from-case"][data-form="small-claims/${form}"] [data-testid="fill-from-case-button"]:visible`).first();
-        if (!(await button.isVisible().catch(() => false))) { problems.push(`no "Fill in Form ${form} from my case" on the Forms tab`); continue; }
+        // (item 3) Opened from its one line ("Open"), as a person opens it on the Forms tab since the fix list of 22 Dec 2026; the
+        // paid run 51220747902 looked for the old "Fill in Form N from my case" button there, while T2's screenshot shows both
+        // lines with Open under "Your step now".
+        const button = page.locator(`[data-testid="form-line"][data-form="${form}"] [data-testid="form-line-open"]:visible`).first();
+        if (!(await button.isVisible().catch(() => false))) { problems.push(`no Form ${form} line with Open on the Forms tab`); continue; }
         await press(run, button);
         const opened = page.locator(`[data-testid="forms-tab-filled"][data-form="small-claims/${form}"]:visible`).first();
         if (!(await opened.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false))) { problems.push(`Form ${form} did not open`); continue; }
@@ -1727,7 +1895,9 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   }
   // (E7) The court office the person chose is on the Case file with its address from the courts' own list (round of 18 Dec
   // 2026, E7: "Case file: court office address").
-  const officeCity = v2 ? run.given.find((g) => g.where === "choice" && smallClaimsOfficeOf(g.value))?.value : undefined;
+  // A story that names its office has it read, never asked (build spec s. 3): the office is then the story's own (its block's
+  // `office`, the owner's expected value).
+  const officeCity = v2 ? (run.given.find((g) => g.where === "choice" && smallClaimsOfficeOf(g.value))?.value ?? run.journey.office) : undefined;
   const office = officeCity ? smallClaimsOfficeOf(officeCity) : null;
   if (office) {
     const address = office.address.join(", ");
@@ -1749,11 +1919,11 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     await run.waited(page.getByTestId("recorded-communication").first().waitFor({ timeout: 30_000 }), "the Timeline never showed the Communication log entry");
     const logged = await page.getByTestId("recorded-communication").allInnerTexts().catch(() => [] as string[]);
     run.add(caseFile.step, "Timeline", "(C4) the Communication log entry is on the Timeline", logged.some((row) => row.includes(LOG_ENTRY.summary) && row.includes(formatForPerson(LOG_ENTRY.day))) ? [] : [`"What you have recorded" has no log entry on ${formatForPerson(LOG_ENTRY.day)} (${logged.join(" | ") || "none"})`]);
-    // One list in date order, newest first (communicationLog.ts recordedSteps): #829 listed the log entry after every event.
+    // One list in date order, oldest first (communicationLog.ts recordedSteps; owner fix list 22 Dec, item 12): #829 listed the log entry after every event.
     const rows = await page.locator('[data-testid="recorded-event"], [data-testid="recorded-communication"]').allInnerTexts().catch(() => [] as string[]);
     const days = rows.map((row) => row.match(/(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}/)?.[0]).filter((day): day is string => Boolean(day));
-    const outOfOrder = days.filter((day, index) => index > 0 && Date.parse(day) > Date.parse(days[index - 1]));
-    run.add(caseFile.step, "Timeline", "(C4) \"What you have recorded\" is in date order, newest first, log entries among the events", days.length >= 2 && !outOfOrder.length ? [] : [`the list's days in order: ${days.join(" | ") || "none read"}`]);
+    const outOfOrder = days.filter((day, index) => index > 0 && Date.parse(day) < Date.parse(days[index - 1]));
+    run.add(caseFile.step, "Timeline", "(C4) \"What you have recorded\" is in date order, oldest first, log entries among the events", days.length >= 2 && !outOfOrder.length ? [] : [`the list's days in order: ${days.join(" | ") || "none read"}`]);
   }
   await page.getByRole("button", { name: "Deadlines", exact: true }).click({ timeout: 30_000 }).catch(() => {});
   // Its answer, whichever it is: counted deadlines, the "If … is right" line, or the empty line (shown only once loaded).
@@ -1779,14 +1949,9 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     const answered = run.given.filter((g) => g.where !== "chat-yes").map((g) => g.what.replace(/^I (?:have|don't have) this: /, ""));
     const reloadedOverview = await run.screen("Next step after a reload");
     run.add(reloadedOverview.step, "Next step after a reload", "(i) kept", answered.filter((label) => back.some((row) => row.split("\n")[0].trim() === label)).map((label) => `"${label}" is back on "still to add"`));
-    if (v2 && pressedKey) {
-      const pressed = await page.locator(`[data-testid="results-element"][data-key="${pressedKey}"] [data-testid="results-element-have"]`).getAttribute("aria-pressed").catch(() => null);
-      run.add(reloadedOverview.step, "Next step after a reload", "(h) checklist kept after a reload", pressed === "true" ? [] : [`"I have this" was pressed on ${pressedKey} and is not shown pressed after the reload`]);
-    } else if (v2) run.cannot(reloadedOverview.step, "Next step after a reload", "(h) checklist kept after a reload", "page 2 had no checklist item with \"I have this\" to press, so keeping it after a reload cannot be checked");
   } else {
     const why = "the next-step page did not come back after the reload";
     run.cannot(`T${id}-reload`, "Next step after a reload", "(i) kept", why);
-    run.cannot(`T${id}-reload`, "Next step after a reload", "(h) checklist kept after a reload", why);
   }
   // (E2, owner's round of 18 Dec 2026: "'Change' on 'Their address' opens in place (T1 jumped to the top of page 1)") Change on
   // page 2's "Their address" lands on the other party's own entry on page 1, on screen. Last, as it leaves page 2. Only where
@@ -1797,7 +1962,12 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     // accepted with "Yes", as a person does before changing it (branch run 50447635928: offered, never held, no Change).
     const offered = page.getByTestId("other-party-address-suggestion-yes").first();
     if (await offered.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false)) await press(run, offered);
-    const change = page.getByTestId("flow-review-change-their-address").first();
+    // Page 2 folds once confirmed (site owner, fix list of 22 Dec 2026, items 2 and 3), and the case details on the case page
+    // hold "Their address" with its Change from then on (CaseFilePanel.tsx, the same change path to page 1's entry); the paid
+    // runs 51220747902 and 51220752083 looked for page 2's Change on the folded page and found none.
+    const foldedNow = (await page.locator('[data-testid="together-have"][data-folded="yes"]').count()) > 0;
+    if (foldedNow) await page.goto(`/cases/${caseId}`);
+    const change = foldedNow ? page.locator('[data-testid="other-party-address-line"] [data-testid="case-file-change"]').first() : page.getByTestId("flow-review-change-their-address").first();
     if (!(await change.waitFor({ state: "visible", timeout: 90_000 }).then(() => true, () => false))) {
       run.cannot(`T${id}-e2`, "Page 1 after Change on Their address", "(E2) Change on \"Their address\" lands on the other party's entry", "page 2 shows no held \"Their address\" with Change, even after its offer was accepted, so it cannot be pressed");
     } else {
@@ -1948,7 +2118,8 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
 
 /** The stated facts a page may not ask again once the story has given them (the Parties offer of the other party is how the name is taken, so it is not one). */
 const STORY_STATED_FACTS = ["amount", "whenHappened", "servedDate", "wants", "evidence"];
-const ALL = journeysOf(fs.readFileSync(path.join(process.cwd(), DOC), "utf8"));
+// The doc's stories and a fresh story given to this run only (rules.ts runStoriesOf; site owner, 22 Dec 2026, F-1).
+const ALL = runStoriesOf(fs.readFileSync(path.join(process.cwd(), DOC), "utf8"));
 const ONLY = (process.env.STORIES ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const chosen = ALL.filter((j) => !ONLY.length || ONLY.includes(j.id));
 // The runs and their accounts: one copy, in rules.ts (the report fails any run that saved no screens).

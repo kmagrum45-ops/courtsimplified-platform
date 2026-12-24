@@ -19,6 +19,7 @@
  * shown to the person. Pure. States no law. No model call.
  */
 import { amountNumber } from "../format/dollarFigures";
+import { rateOf } from "../format/interestRate";
 import { formatAmount } from "../format/recordedAmount";
 import { addDays } from "../deadlines/holidays";
 import { findDates, formatForCourt, isRealIsoDate, mightNameMonthWithoutYear, namesMonthWithoutYear, speaksOfAnotherYear, startOfMonthRange, timeBesideDay, todayInOntario } from "../dates";
@@ -32,6 +33,9 @@ import { storyReadOf } from "../flow/storyStated";
 import { PARTY_READ_FACTS, type PartyReadFact } from "./partyReadFacts";
 import { contactValuesIn, PERSON_ROLES, type PersonRole, type ReadPerson } from "../parties/parties";
 import { ESTIMATE_QUESTION } from "./estimateExceeded";
+import { ADMISSION_NONE, deniesOwing } from "../forms/admission";
+import { monthAndDayWritten } from "./storyEvents";
+import { isProvinceWord, provinceCode } from "../parties/province";
 
 /** The facts the reading reads, by registry id, each with its value type (factTypes.ts) and what it means for the model. */
 export const READ_FACTS = {
@@ -54,7 +58,10 @@ export const READ_FACTS = {
   // repair's invoice, the tow's receipt and the demand letter; T2 listed only the email. The old wording ("the evidence
   // the person says they have") kept only what the story says the person HAS, so a document named by what it was for
   // was dropped.
-  evidence: { type: "words", means: "every piece of evidence the story names, as one list in the story's order: each document, receipt, invoice, bill, contract, letter, email, text message, photo, video, record and witness, including one the story names only by what it was for or what it showed (the demand letter sent, the written warning given, a warranty), and the receipt or invoice for each cost the story says was paid (\"I had it towed, that was $150\" gives the tow receipt; \"the garage replaced the engine for $3,000\" gives the repair invoice); never court papers served on or by the person (a claim, a defence, a notice from the court)" },
+  // Fix list of 22 Dec 2026, item 6c: one entry for each piece, each with its own sentence. As one list it had one quote,
+  // and a quote is one stretch of the story (understandCase.ts withSentenceQuotes), so T5's page 2 held only the demand
+  // letter. checkedStated keeps each entry; withStoryStated holds them in the one slot.
+  evidence: { type: "words", means: "every piece of evidence the story names, as one \"evidence\" entry for each piece, in the story's order, each with the sentence that names it (its value: that piece in a few words, such as \"the written estimate of $680\"): each document, receipt, invoice, bill, contract, letter, email, text message, photo, video, record and witness, including one the story names only by what it was for or what it showed (the demand letter sent, the written warning given, a warranty), and the receipt or invoice for each cost the story says was paid (\"I had it towed, that was $150\" gives the tow receipt; \"the garage replaced the engine for $3,000\" gives the repair invoice); never court papers served on or by the person (a claim, a defence, a notice from the court)" },
   paymentHistory: { type: "words", means: "what has been paid, and what has not" },
   // B0, site owner's answer 4 (8 Dec 2026): the paid and agreed figures as figures, each with its quote (story b0: a
   // contract "for the amount of 6000", a deposit "she gave me 2000"); the amount owed is `amount`.
@@ -71,6 +78,13 @@ export const READ_FACTS = {
   // February 9 2027 at 1:30" were each asked again on page 1). Held from the story until the person confirms it, so neither
   // fills a form box nor counts a deadline before then (check 21; caseFile.ts confirmedOnly).
   defenceFiledDate: { type: "date", means: "the day a defence was filed in the case, as a full day (YYYY-MM-DD), only when the story gives that day; never the day papers were served, a deadline or a court date" },
+  // Form 7A's interest boxes (site owner, 21 Dec 2026: "Yes, fill from the story"): only when the story says it, the day as
+  // the story writes it and the law only when the story names the Courts of Justice Act.
+  interestFrom: { type: "date", means: "the day the person asks interest to run from, as a full day (YYYY-MM-DD), only when the story writes that day as the start of the interest it claims; never the day of the events unless the story says the interest runs from it" },
+  interestUnder: { type: "words", means: "what the interest the person claims is claimed under, only when the story says it: \"Courts of Justice Act\" when the story names that Act; \"an agreement\" when the story claims interest at a rate that an agreement, contract or signed note between the parties sets" },
+  // The rate of interest an agreement sets (site owner, 22 Dec 2026, decision 1: F-1's 5% from the note), for Form 7A's
+  // "an agreement at the rate of" box; kept only from a quote that writes that number with % or percent.
+  interestRate: { type: "words", means: "the yearly rate of interest the agreement sets, as the story writes it (for example 5%), only when the story claims interest at a rate an agreement, contract or signed note sets" },
   conferenceDate: { type: "date", means: "the day of a settlement conference, as a full day (YYYY-MM-DD), only when the story writes that day with its year; never a deadline or the day papers were served" },
   noticeToContractor: { type: "yes-no", means: "whether the person told the contractor about the problem and asked them to fix, finish or refund" },
   completionDate: { type: "date", means: "the date the work was to be finished by" },
@@ -142,8 +156,23 @@ export const READ_FACTS = {
   // The other side's own estimate or quote in the story (site owner, 20 Dec 2026, BIG TEST 1 item 7): page 1 asks the s. 10
   // estimate question only then (missingFacts.ts). Never another business's estimate (T3's Ridgeback), never a fixed price.
   estimateFromOtherSide: { type: "yes-no", means: "whether the story says the other side (the business or person the case is against) gave the person an estimate or quote of the price before doing the work, or billed more than it quoted: Yes only when the story's own words say so about the other side; never for another business's estimate or quote (for example a second contractor hired to finish or fix the work), and never for a fixed or agreed contract price" },
+  // Page 1 never asks what the reading holds (fix list of 22 Dec 2026, item 5): each page-1 question has a fact the reading
+  // reads (caseFile/pageOneReading.ts). These are the facts page 1 asked that no reading fact answered. T5: "gave me a
+  // written estimate of $680 ... they charged me $2,140" answers the s. 10 question, and it was asked.
+  estimateExceeded: { type: "yes-no", means: "whether the story says the other side (the business or person the case is against) gave the person an estimate of the price before doing the work and then charged more than that estimate: Yes only when the story's own words give both (\"gave me a written estimate of $680 ... they charged me $2,140\"); No only when it says the bill was the same as or less than the estimate; never for another business's estimate, and never for a fixed or agreed contract price" },
+  claimServed: { type: "yes-no", means: "for a person whose claim is already filed: whether they have formally served it on the other side: Yes only when the story says they served it (\"I served him with the claim\", an affidavit of service); No only when it says it has not been served yet" },
+  outcome: { type: "words", means: "only for a person being sued: what they want to happen with the claim against them (the claim dismissed, to pay only part of it, time to pay), in their words; never the amount the other side claims" },
+  admission: { type: "words", means: "only for a person being sued: the part of the claim they say they accept they owe, in their words, or their words saying they owe none of it" },
+  ownClaimConnection: { type: "words", means: "only for a person being sued who has a claim of their own: how that claim is connected to the claim against them, in their words" },
+  courtFileNumber: { type: "words", means: "the claim number (court file number) of a claim already issued, exactly as the story writes it, with its digits" },
+  courtDate: { type: "date", means: "the day the trial is set for, only as the story writes it (a day the court set; YYYY-MM-DD)" },
+  defenceServedDate: { type: "date", means: "the day the defence was served, only as the story writes it (YYYY-MM-DD)" },
+  motionHearingDate: { type: "date", means: "the day a motion is to be heard, only as the story writes it (a day the court set; YYYY-MM-DD)" },
+  orderMadeDate: { type: "date", means: "the day the court made an order in the case, only as the story writes it (YYYY-MM-DD)" },
+  dismissalNoticeDate: { type: "date", means: "the day the person received the court's notice that the case may be dismissed, only as the story writes it (YYYY-MM-DD)" },
+  learnedOfJudgmentDate: { type: "date", means: "the day the person learned of a judgment against them, only as the story writes it (YYYY-MM-DD)" },
   // (The facts are the registry's, plus the applicability facts the catalogue's conditions read: catalogueConditions.ts.)
-} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "partyIsMinor" | "bankruptcy" | "estimateFromOtherSide" | "rightCourtLocation" | "otherPartyStreet" | "otherPartyCity" | "ownClaimParty" | "whereHappened" | PartyReadFact, { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
+} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "partyIsMinor" | "bankruptcy" | "estimateFromOtherSide" | "rightCourtLocation" | "otherPartyStreet" | "otherPartyCity" | "ownClaimParty" | "whereHappened" | "defenceServedDate" | "motionHearingDate" | "orderMadeDate" | "dismissalNoticeDate" | "learnedOfJudgmentDate" | PartyReadFact, { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
@@ -152,6 +181,28 @@ export type StatedRejection = { fact: string; why: "not a fact the reading reads
 /** Page 1's question for the newspaper or broadcast fact (its one id: missingFacts.ts FLOW_QUESTIONS, questionBank.ts). */
 export const NEWSPAPER_QUESTION = "sc-defamation-newspaper-or-broadcast";
 export type StatedCheck = { kept: StatedEntry[]; rejected: StatedRejection[] };
+/** The most pieces of evidence kept from one reading (one "evidence" entry each; fix list of 22 Dec 2026, item 6c). */
+export const MAX_EVIDENCE_ITEMS = 12;
+/**
+ * EVERY OTHER PARTY, WITH THEIR OWN DETAILS (build spec s. 3, site owner, 22 Dec 2026: "every party and person with their own
+ * details"). F-1 sues two people; the reading gave both names, both phones and both emails, and only the first of each was
+ * kept ("fact already read"), so the second defendant and her details were lost on every page and form. The other side's
+ * facts are kept once for each party: the same value with the same quote is refused, a second value is kept. Whose each one
+ * is, is worked out from its quote by caseFile/otherPartiesRead.ts. At most MAX_PARTIES of each (parties.ts).
+ */
+export const EACH_OTHER_PARTY_FACTS: ReadonlySet<string> = new Set(["otherParty", "otherPartyKind", "otherPartyBusinessName", "otherPartyStreet", "otherPartyCity", "otherPartyProvince", "otherPartyPostalCode", "otherPartyPhone", "otherPartyEmail", "otherPartyOver18", "otherPartyRepresentative"]);
+const MAX_EACH_OTHER_PARTY = 40;
+/**
+ * EVERY PARTY ON THE PERSON'S OWN SIDE (build spec s. 3 and Appendix A, S1: "We are TEST James Porter and TEST Linda Porter
+ * ... (James 905-555-0131, ...; Linda 905-555-0132, ...)", two plaintiffs, each with their own phone and email). The person's
+ * own facts are kept once for each of them, as the other side's are; whose each is: caseFile/otherPartiesRead.ts
+ * ownPartiesRead. A second own name only from a sentence that speaks for more than one ("we", "us", "our") and that is not
+ * part of a name already kept ("Omar" beside "TEST Omar Haddad" is the same person).
+ */
+export const EACH_OWN_PARTY_FACTS: ReadonlySet<string> = new Set(["yourName", "yourOtherName", "yourKind", "yourStreet", "yourCity", "yourProvince", "yourPostalCode", "yourPhone", "yourEmail", "yourOver18", "yourRepresentative"]);
+const SPEAKS_FOR_MANY = /(?<![\p{L}])(?:we|us|our|ours)(?![\p{L}])/iu;
+/** Between the pieces of evidence held as the one "Evidence you have" value (withStoryStated). */
+export const EVIDENCE_JOIN = "; ";
 
 /** The reading's "missing" ids that are facts of the list, once each (anything else is dropped). */
 export function readFactIds(ids: unknown): ReadFact[] {
@@ -250,11 +301,13 @@ const BANKRUPTCY_WORD = /\b(?:bankrupt\w*|insolven\w*|consumer proposal|official
 /** 18 or over, and under 18, as a story says it of someone (T4: "I am over 18", "He is over 18"). */
 const OVER_18 = /\b(?:over|at least)\s+(?:18|eighteen)\b|\b(?:18|eighteen)\s+or\s+(?:over|older)\b|\ban adult\b/i;
 const UNDER_18 = /\b(?:under|younger than|below)\s+(?:18|eighteen)\b|\ba minor\b/i;
-/** Who a sentence is about: the person ("I am", "I'm") or another ("he is", "she's", "they are"). */
-const OWN_SUBJECT = /\b(?:I am|I'm)\b/i;
+/** Who a sentence is about: the person ("I am", "I'm", or "im" as typed without the apostrophe; F-3 of 24 Dec 2026) or
+ *  another ("he is", "she's", "they are"). */
+const OWN_SUBJECT = /\b(?:I am|I['’]?m)\b/i;
 const THIRD_SUBJECT = /\b(?:he|she|they)\s+(?:is|are)\b|\b(?:he's|she's|they're)\b/i;
-/** No lawyer or representative, as a story says it: "I don't have a lawyer or anyone representing me". */
-const NO_REPRESENTATIVE = /\b(?:no|don't have|do not have|doesn't have|does not have|without|not have)\b[^.;]{0,40}\b(?:lawyer|paralegal|representative|representing|counsel)\b/i;
+/** No lawyer or representative, as a story says it: "I don't have a lawyer or anyone representing me" (also typed without
+ *  the apostrophe, "dont have a lawyer": F-3, paid run 51605406798, printed it in Form 7A's reasons). */
+const NO_REPRESENTATIVE = /\b(?:no|don['’]?t have|do not have|doesn['’]?t have|does not have|without|not have)\b[^.;]{0,40}\b(?:lawyer|paralegal|representative|representing|counsel)\b/i;
 /** The person themselves: an individual, not a business ("I am an individual, not a business"). */
 const OWN_PERSON = /\b(?:individual|not a (?:business|company|corporation))\b/i;
 /** A business the person runs or speaks for ("my company", "we are a ... Inc."). */
@@ -267,8 +320,38 @@ const ANOTHER_BUSINESS = /\b(?:another|other|different|second|new)\s+(?:contract
 const FIXED_PRICE = /\b(?:fixed[- ]price|flat (?:fee|price|rate)|contract price|signed a contract|agreed (?:a |on a |the )?price)\b/i;
 /** No estimate given: "he never gave me an estimate", "no quote", "without a quote". */
 const ESTIMATE_DENIED = /\b(?:no|never|not|didn't|did not|without)\b[^.]{0,30}\b(?:estimate|quote|quotation)\b/i;
+/** An estimate or quote named (the s. 10 answer, fix list of 22 Dec 2026, item 5). */
+const ESTIMATE_WORD = /\b(?:estimate[sd]?|quote[sd]?|quotation)\b/i;
+/** A charge named: "charged me", "billed", "the invoice". */
+const CHARGE_WORD = /\b(?:charg(?:e|ed|es|ing)|bill(?:ed|s)?|invoic(?:e|ed|es))\b/i;
+/** A charge said to be over: "charged me more than", "billed over", "an extra". */
+const CHARGED_OVER = /\b(?:charg\w*|bill\w*|invoic\w*)\b[^.]{0,60}\b(?:more than|higher than|over|above|exceed\w*|extra)\b/i;
+/** A charge said not to be over: "charged exactly the estimate", "billed less than the quote". */
+const CHARGED_NOT_OVER = /\b(?:charg\w*|bill\w*|invoic\w*)\b[^.]{0,60}\b(?:the same as|exactly|less than|no more than|within)\b/i;
+/** Whether a later dollar figure in the quote is above its first one ("an estimate of $680 ... charged me $2,140"). */
+function laterFigureAbove(quote: string): boolean {
+  const figures = [...quote.matchAll(/\$\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/g)].map((found) => amountNumber(found[1]) ?? 0);
+  return figures.length >= 2 && Math.max(...figures.slice(1)) > figures[0];
+}
+/** The person served their own claim: "I served him", "we had it served", "served the defendant", an affidavit of service. */
+const OWN_SERVICE = /\b(?:I|we)\s+(?:have\s+|had\s+|already\s+)?(?:served|had (?:it|the claim) served)\b|\bserved\s+(?:him|her|them|the other side|the other party|it on)\b|\baffidavit of service\b/i;
+/** Not served yet: "I haven't served him yet", "it has not been served". */
+const NOT_SERVED = /\b(?:not|haven't|hasn't|have not|has not|never)\s+(?:yet\s+)?(?:been\s+)?served\b/i;
 /** A bankruptcy denied: "he is not bankrupt", "never went bankrupt", "no bankruptcy". */
 const BANKRUPTCY_DENIED = /\b(?:not|never|no|isn't|wasn't|hasn't|didn't|hadn't)\b[^.]{0,30}\b(?:bankrupt\w*|insolven\w*)/i;
+
+/**
+ * What the person being sued wants to happen with the claim, named in their words (site owner, 24 Dec 2026: "What you want"
+ * is filled only from an explicit outcome, "claim dismissed, pay less, time to pay", never from a denial). Paid run
+ * 51633902872, T2: the reading kept "If anyone owes her it's Stoneline, not me" as the outcome, and page 1 never asked
+ * "What do you want to happen with the claim against you?".
+ */
+const OUTCOME_SOUGHT = /\b(?:dismiss\w*|thrown out|throw (?:it|this|the (?:case|claim)) out|time to pay|instal+ments?|payment plan|terms of payment|pay (?:it )?(?:monthly|over time|in (?:parts|instal+ments))|pay (?:only )?(?:part|some|less|a portion)|only (?:pay|owe)|pay less)\b/i;
+
+/** Whether a sentence names an outcome the person being sued wants (OUTCOME_SOUGHT): the one test, for the reading and the rules. */
+export function statesAnOutcome(quote: string): boolean {
+  return OUTCOME_SOUGHT.test(quote);
+}
 
 /**
  * Whether the quote's own words show the answer, one check for each yes/no fact (owner, 2 Dec 2026). A fact with no check of
@@ -303,6 +386,19 @@ const YES_NO_SHOWN: Record<string, { yes: (quote: string, named: readonly string
   estimateFromOtherSide: {
     yes: (quote) => ESTIMATE_OR_OVER.test(quote) && !ANOTHER_BUSINESS.test(quote) && !FIXED_PRICE.test(quote) && !ESTIMATE_DENIED.test(quote),
     no: (quote) => FIXED_PRICE.test(quote) || ESTIMATE_DENIED.test(quote),
+  },
+  // The s. 10 question's answer (fix list of 22 Dec 2026, item 5): the other side's estimate and a charge over it, both in
+  // the quote (a word saying more, or a later figure above the first), never another business's, a fixed price or an
+  // estimate denied. "No" only when the quote says the charge was the same as or less than the estimate.
+  estimateExceeded: {
+    yes: (quote) => ESTIMATE_WORD.test(quote) && CHARGE_WORD.test(quote) && (CHARGED_OVER.test(quote) || laterFigureAbove(quote)) && !ANOTHER_BUSINESS.test(quote) && !FIXED_PRICE.test(quote) && !ESTIMATE_DENIED.test(quote),
+    no: (quote) => ESTIMATE_WORD.test(quote) && CHARGED_NOT_OVER.test(quote),
+  },
+  // The person's own claim served on the other side (the same item): the person served it, or an affidavit of service;
+  // "No" only when the quote says it is not served yet.
+  claimServed: {
+    yes: (quote) => OWN_SERVICE.test(quote) && !NOT_SERVED.test(quote),
+    no: (quote) => NOT_SERVED.test(quote),
   },
   // A bankruptcy (F4): the quote names one and does not deny it; "No" only when the quote says there was none ("he has never
   // been bankrupt"). With nothing read the short sentence shows, as with a "No".
@@ -408,8 +504,28 @@ const isoDaysIn = (text: string) => findDates(text).filter((date) => date.precis
 export const dateWrittenIn = (quote: string, iso: string): boolean => isoDaysIn(quote).includes(iso);
 /** A quote about a defence, and one about a settlement conference: checks on the reading's quote, never a story reader. */
 const DEFENCE_WORD = /\bdefen[cs]e\b/i;
+/** Form 7A's interest (site owner, 21 Dec 2026): the quote is about interest, and the only law ticked is the Courts of Justice Act. */
+const INTEREST_WORD = /\binterest\b/i;
+const COURTS_OF_JUSTICE_ACT = /^(?:the\s+)?Courts\s+of\s+Justice\s+Act(?:,?\s*R\.?S\.?O\.?\s*1990,?\s*c\.?\s*C\.?\s*43)?[.,]?$/i;
+const COURTS_OF_JUSTICE_ACT_IN = /\bCourts\s+of\s+Justice\s+Act\b/i;
+/** Interest under an agreement (site owner, 22 Dec 2026, decision 1: "an agreement at the rate of" + rate + start date, F-1's
+ *  5%): the value "agreement", kept only from a quote that writes a rate and an agreement word; a rate is a number written
+ *  with % or percent, kept only from a quote that writes that number so. */
+const AGREEMENT_VALUE = /^(?:an?\s+|the\s+)?agreement$/i;
+const AGREEMENT_WORD_IN = /\b(?:agree\w*|contract\w*|note|promissory|signed|loan document|terms)\b/i;
+const RATE_IN = /(\d+(?:\.\d+)?)\s*(?:%|per\s*cent\b|percent\b)/gi;
+const ratesWrittenIn = (quote: string): string[] => [...quote.matchAll(RATE_IN)].map((match) => String(Number(match[1])));
 const SETTLEMENT_CONFERENCE_WORD = /\bsettlement conference\b/i;
 const DUE_WORD = /\b(?:due|deadline|by when|have until|has until)\b/i;
+/** The moment each of the step's other days is (fix list of 22 Dec 2026, item 5): its quote names it. */
+const MOMENT_OF = {
+  courtDate: /\btrial\b/i,
+  defenceServedDate: /\bdefen[cs]e\b[^.]{0,80}\bserved\b|\bserved\b[^.]{0,80}\bdefen[cs]e\b/i,
+  motionHearingDate: /\bmotion\b/i,
+  orderMadeDate: /\border(?:ed)?\b/i,
+  dismissalNoticeDate: /\bdismiss\w*/i,
+  learnedOfJudgmentDate: /\bjudgm?ent\b/i,
+} as const;
 /**
  * Whether a value read from the story carries a day its quote does not write: the value itself as a date, or a full date
  * inside its words ("A contract signed on November 2, 2026, …" from "we signed a contract the day before"). Shown "worked
@@ -518,6 +634,11 @@ function valueInQuote(type: (typeof READ_FACTS)[ReadFact]["type"], value: string
     // A full day (an impossible one, "2026-02-30", is no day and no month: it is never kept).
     if (isRealIsoDate(given)) {
       if (isoDaysIn(quote).includes(given)) return true;
+      // A day the quote writes with no year, in a year the story writes ("They were supposed to be finished by May 29.",
+      // "In March 2026 ...": T3): the events' rule (storyEvents.ts monthAndDayWritten), one year rule for every date read
+      // from the story (build spec s. 3, 22 Dec 2026; before, T3's finish date was refused while the same day as an event
+      // was kept).
+      if (story && monthAndDayWritten(given, quote, story)) return true;
       return isoDaysIn(story || quote).some((day) => withinDays(day, given, 31));
     }
     // A month and year: the story writes that month and year, or a day in it. One date only: "March 2026; refund demand
@@ -677,6 +798,29 @@ function workSite(between: readonly string[]): boolean {
 }
 /** Where a clause starts, read back from a word: a conjunction, or a word a comma or a semicolon ends. */
 const endsClause = (token: string) => /[,;]$/.test(token) || /^(?:and|but|while|whereas)$/i.test(bareWord(token));
+/** The person bringing the claim against someone: "We are suing <name>", "I am making a claim against <name>". */
+const SUE_WORD = /^(?:suing|sue|sued|against)$/i;
+/**
+ * The words before a value, read back, with a relative clause about a party taken out: "TEST Gary Northwood, who signed our
+ * contract personally, of 18 TEST Lakeview Road" (S1 of the build spec, paid run 51358604576: "our" in the clause made Gary's
+ * address the couple's own). The clause is read back from a word a comma ends to "who" or "which" just after a word a comma
+ * ends, with no other clause end between; it says something about the party, never whose the address is.
+ */
+function pastRelativeClause(before: readonly string[]): string[] {
+  for (let start = 0; start < before.length; start += 1) {
+    if (!/,$/.test(before[start])) continue;
+    const who = before.findIndex((token, at) => at > start && /^(?:who|which)$/i.test(bareWord(token)));
+    if (who < 0 || !/,$/.test(before[who + 1] ?? "")) continue;
+    if (before.slice(start + 1, who).some(endsClause)) continue;
+    return [...before.slice(0, start), ...before.slice(who + 1)];
+  }
+  return [...before];
+}
+/** The words after a value up to the end of its clause: "and", "but", a semicolon (never a comma: "12 King St, Hamilton"). */
+function restOfClause(after: readonly string[]): string[] {
+  const end = after.findIndex((token, at) => at > 0 && (/^(?:and|but|while|whereas)$/i.test(bareWord(token)) || /;$/.test(after[at - 1])));
+  return end < 0 ? [...after] : after.slice(0, end);
+}
 /**
  * Whether the quote gives the value of the other side, in at least one place it writes it, read in that place's sentence
  * (the one sentence splitter: "St." does not end one): the nearest word naming someone before the value names the other
@@ -689,7 +833,10 @@ const endsClause = (token: string) => /[,;]$/.test(token) || /^(?:and|but|while|
  * person ("The plaintiff, Jane Doe, lives at ...") is left to the reading's instruction: code cannot tell who is speaking.
  * Returns why it is refused, or null when it is the other side's.
  */
-function whyNotOtherSide(value: string, quote: string): "the person's own address" | "names no one" | null {
+function whyNotOtherSide(value: string, quote: string, otherNames: ReadonlySet<string> = new Set()): "the person's own address" | "names no one" | null {
+  // A word of the other side's own name names them too ("Brandon's phone is ...", "Kayla's email is ...": F-1, build spec
+  // round of 22 Dec 2026; before, only a pronoun or a role word did, and both phones were refused as naming no one).
+  const otherSideWord = (token: string) => OTHER_SIDE_WORD.test(bareWord(token)) || otherNames.has(bareWord(token));
   const flat = quote.replace(/[‘’‛]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
   const lower = flat.toLowerCase();
   const wanted = normal(value).replace(/[.,]+$/, "");
@@ -698,8 +845,8 @@ function whyNotOtherSide(value: string, quote: string): "the person's own addres
   for (let at = lower.indexOf(wanted); at >= 0; at = lower.indexOf(wanted, at + 1)) {
     const span = spans.find((each) => at >= each.start && at < each.end);
     if (!span) continue;
-    const before = flat.slice(span.start, at).split(" ").filter(Boolean).reverse();
-    const index = before.findIndex((token) => isPersonWord(token) || OTHER_SIDE_WORD.test(bareWord(token)));
+    const before = pastRelativeClause(flat.slice(span.start, at).split(" ").filter(Boolean).reverse());
+    const index = before.findIndex((token) => isPersonWord(token) || otherSideWord(token));
     if (index < 0) continue;
     why = "the person's own address";
     const nearest = before[index];
@@ -713,11 +860,17 @@ function whyNotOtherSide(value: string, quote: string): "the person's own addres
     }
     if (OWNABLE_WORD.test(bareWord(nearest)) && isPossessive(before[index + 1])) continue;
     // The rest of the clause, read back past the other side's word ("my" just before it is "my landlord", not the person).
+    // The person who sues them is not at their address: "We are suing TEST Northwood Pools Ltd., a corporation at 400 ..."
+    // (S1, paid run 51358604576), so the clause is read back only to "suing" or "against".
     const rest = before.slice(index + 1);
     const clauseEnd = rest.findIndex(endsClause);
-    const clause = clauseEnd < 0 ? rest : rest.slice(0, clauseEnd);
+    const clauseAll = clauseEnd < 0 ? rest : rest.slice(0, clauseEnd);
+    const sued = clauseAll.findIndex((token) => SUE_WORD.test(bareWord(token)));
+    const clause = sued < 0 ? clauseAll : clauseAll.slice(0, sued);
     if (clause.some((token, at2) => isPersonWord(token) && !(at2 === 0 && isPossessive(token)))) continue;
-    const after = flat.slice(at + wanted.length, span.end).split(" ").filter(Boolean);
+    // The person named after the value, in its own clause ("the house at 12 King St that I rent"); a later clause about
+    // another party ("..., and its owner TEST Gary Northwood, who signed our contract ...") says nothing of this address.
+    const after = restOfClause(flat.slice(at + wanted.length, span.end).split(" ").filter(Boolean));
     if (after.some(isPersonWord)) continue;
     return null;
   }
@@ -762,7 +915,6 @@ export const HELD_SENTENCE_WORDS = 25;
 const digitsOf = (value: string) => value.replace(/\D/g, "");
 const OWN_DETAILS: ReadonlySet<string> = new Set(["yourStreet", "yourCity", "yourProvince", "yourPostalCode", "yourPhone", "yourEmail"]);
 const OTHER_DETAILS: ReadonlySet<string> = new Set(["otherPartyProvince", "otherPartyPostalCode", "otherPartyPhone", "otherPartyEmail"]);
-const PROVINCE_WORD = /^(?:ON|Ont\.?|Ontario|QC|Qc|Que\.?|Québec|Quebec|AB|Alta\.?|Alberta|BC|B\.C\.|British Columbia|MB|Man\.?|Manitoba|NB|New Brunswick|NL|Newfoundland and Labrador|NS|Nova Scotia|PE|PEI|Prince Edward Island|SK|Sask\.?|Saskatchewan|NT|Northwest Territories|NU|Nunavut|YT|Yukon)$/;
 
 /**
  * A PARTY DETAIL, CHECKED (T4 round of 20 Dec 2026, item 1b: "Code checks each value appears in the story text (names and
@@ -773,7 +925,7 @@ const PROVINCE_WORD = /^(?:ON|Ont\.?|Ontario|QC|Qc|Que\.?|Québec|Quebec|AB|Alta
  * side's). The person's own name and kind by their own sentence; a representative's "none" only when the quote says so.
  * Returns why it is dropped, or null when it is kept.
  */
-function partyDetailWhy(id: string, value: string, quote: string): StatedRejection["why"] | null {
+function partyDetailWhy(id: string, value: string, quote: string, otherNames: ReadonlySet<string> = new Set()): StatedRejection["why"] | null {
   const written = contactValuesIn(quote);
   const wordForWord = normal(quote).includes(normal(value).replace(/[.,]+$/, ""));
   if (/PostalCode$/.test(id) && !written.some((item) => item.kind === "postal code" && item.value === value.trim())) return "not a postal code";
@@ -782,10 +934,10 @@ function partyDetailWhy(id: string, value: string, quote: string): StatedRejecti
   if (/(?:Street|City|Province)$/.test(id) && !wordForWord) return "value not in the quote";
   if (id === "yourStreet" && !(STREET_ADDRESS.test(value) && STREET_WORD.test(value))) return "not a street address";
   if (id === "yourCity" && (!isPlaceName(value) || NOT_A_CITY.test(value.trim().replace(/[.]+$/, "")))) return "not a place name";
-  if (/Province$/.test(id) && !PROVINCE_WORD.test(value.trim())) return "not a province";
+  if (/Province$/.test(id) && !isProvinceWord(value)) return "not a province";
   // Whose it is: the person's own details in a sentence about them, the other side's in one about the other side.
-  if (OWN_DETAILS.has(id) && whyNotOtherSide(value, quote) !== "the person's own address") return "the other side's detail";
-  if (OTHER_DETAILS.has(id)) { const whose = whyNotOtherSide(value, quote); if (whose) return whose; }
+  if (OWN_DETAILS.has(id) && whyNotOtherSide(value, quote, otherNames) !== "the person's own address") return "the other side's detail";
+  if (OTHER_DETAILS.has(id)) { const whose = whyNotOtherSide(value, quote, otherNames); if (whose) return whose; }
   if (id === "yourName" && !FIRST_PERSON.test(quote)) return "the other side's detail";
   if (id === "yourOtherName" && !ownOtherNameIn(quote)) return "the other side's detail";
   if (id === "yourKind") {
@@ -808,6 +960,25 @@ function partyDetailWhy(id: string, value: string, quote: string): StatedRejecti
 export function checkedPeople(people: unknown, story: string, parties: readonly string[] = []): ReadPerson[] {
   const whole = normal(story);
   const kept: ReadPerson[] = [];
+  // A NAMED PERSON'S DETAILS ATTACH TO THAT PERSON (site owner's fix list of 22 Dec 2026, item 6a; T5: "Natalie Gagnon's
+  // address is 212 TEST Bank Street, Ottawa, Ontario K2P 1X1, and her phone is 613-555-0171." was dropped, her quote being
+  // the sentence where she saw it happen). A detail is kept from the person's quote, or from a story sentence that writes
+  // this person's name and no other person's or party's name. A name is matched by its last two words ("TEST Natalie
+  // Gagnon" by "Natalie Gagnon"), so a label before it does not stop the match.
+  const coreOf = (name: string): string => normal(name.trim().split(/\s+/).slice(-2).join(" "));
+  const allNames = [
+    ...(Array.isArray(people) ? people : []).map((entry) => { const value = ((entry ?? {}) as Record<string, unknown>).name; return typeof value === "string" ? value : ""; }),
+    ...parties,
+  ].map(coreOf).filter((core) => core.length > 2);
+  const storySentences = sentences(story);
+  const namingSentences = (name: string): string[] => {
+    const core = coreOf(name);
+    if (core.length <= 2) return [];
+    return storySentences.filter((sentence) => {
+      const said = normal(sentence);
+      return said.includes(core) && !allNames.some((other) => other !== core && !core.includes(other) && said.includes(other));
+    });
+  };
   for (const entry of Array.isArray(people) ? people : []) {
     const item = (entry ?? {}) as Record<string, unknown>;
     const text = (key: string) => (typeof item[key] === "string" ? (item[key] as string).trim() : "");
@@ -818,7 +989,9 @@ export function checkedPeople(people: unknown, story: string, parties: readonly 
     if (!valueInQuote("name", name, quote) || parties.some((party) => normal(party) === normal(name))) continue;
     if (kept.some((person) => normal(person.details.fullName ?? "") === normal(name))) continue;
     const details: ReadPerson["details"] = { fullName: name };
-    const inQuote = (value: string) => normal(quote).includes(normal(value).replace(/[.,]+$/, ""));
+    // Where a detail may be written: the person's quote, or a sentence naming this person only (item 6a, above).
+    const sources = [quote, ...namingSentences(name).filter((sentence) => normal(sentence) !== normal(quote))];
+    const inQuote = (value: string) => sources.some((source) => normal(source).includes(normal(value).replace(/[.,]+$/, "")));
     const organisation = text("organisation");
     if (organisation && inQuote(organisation)) details.organisation = organisation;
     const title = text("title");
@@ -828,8 +1001,8 @@ export function checkedPeople(people: unknown, story: string, parties: readonly 
     const city = text("city");
     if (city && inQuote(city) && isPlaceName(city)) details.city = city;
     const province = text("province");
-    if (province && inQuote(province) && PROVINCE_WORD.test(province)) details.province = province;
-    const written = contactValuesIn(quote);
+    if (province && inQuote(province) && isProvinceWord(province)) details.province = provinceCode(province);
+    const written = sources.flatMap((source) => contactValuesIn(source));
     const postalCode = text("postalCode");
     if (postalCode && written.some((value) => value.kind === "postal code" && value.value === postalCode)) details.postalCode = postalCode;
     const phone = text("phone");
@@ -837,7 +1010,14 @@ export function checkedPeople(people: unknown, story: string, parties: readonly 
     const email = text("email");
     if (email && written.some((value) => value.kind === "email address" && value.value === email)) details.email = email;
     const did = text("did");
-    kept.push({ role: role as PersonRole, details, ...(did && valueInQuote("words", did, quote) ? { did } : {}), quote });
+    // A witness saw or heard what happened (CASE_PEOPLE.roleHint). One whose quote and "did" say neither, such as the
+    // company that towed the car, is also involved, never a witness (fix list 22 Dec 2026, item 6b; T5: TEST Capital Towing).
+    const sawOrHeard = /\b(?:saw|seen|sees|see|watched|witness(?:ed|es)?|heard|hear|overheard|was there|were there|present)\b/i.test(`${quote} ${did}`);
+    // An expert examined something and reported on it (the same item: "an expert is a person who examined and reported").
+    // One whose quote and "did" say neither, such as the shop that only did the repair, is also involved.
+    const examinedOrReported = /\b(?:examin\w*|inspect\w*|diagnos\w*|assess\w*|apprais\w*|evaluat\w*|tested|report\w*|estimat\w*|quot(?:e|ed|es)|opinion|found)\b/i.test(`${quote} ${did}`);
+    const heldRole: PersonRole = (role === "witness" && !sawOrHeard) || (role === "expert" && !examinedOrReported) ? "involved" : (role as PersonRole);
+    kept.push({ role: heldRole, details, ...(did && valueInQuote("words", did, quote) ? { did } : {}), quote });
   }
   return kept;
 }
@@ -855,6 +1035,15 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
   // Each party's own name as the reading gives it, so its other name is never the same name again (21 Dec 2026).
   const ownNameOf = (wanted: string): string => { const found = (Array.isArray(stated) ? stated : []).find((entry) => ((entry ?? {}) as Record<string, unknown>).fact === wanted) as Record<string, unknown> | undefined; return typeof found?.value === "string" ? normal(found.value) : ""; };
   const sameAsOwnName: Record<string, string> = { yourOtherName: ownNameOf("yourName"), otherPartyBusinessName: ownNameOf("otherParty") };
+  // The words of the other side's names that are theirs alone (not the person's own: "TEST" in both), each written with a
+  // capital: a detail's quote that names one of them names the other side (whyNotOtherSide).
+  const ownWords = new Set(ownNameOf("yourName").split(/\s+/).filter(Boolean));
+  const otherNames: ReadonlySet<string> = new Set(named.filter((word) => /^\p{Lu}\p{L}{2,}$/u.test(word) && !ownWords.has(normal(word))));
+  // Every word of every party's name the reading gives, on either side: a label of whose a phone or email is.
+  const partyNameWords: ReadonlySet<string> = new Set((Array.isArray(stated) ? stated : []).flatMap((entry) => {
+    const { fact, value } = (entry ?? {}) as Record<string, unknown>;
+    return (fact === "yourName" || fact === "otherParty") && typeof value === "string" ? value.trim().split(/\s+/) : [];
+  }));
   for (const entry of Array.isArray(stated) ? stated : []) {
     const { fact, value, quote } = (entry ?? {}) as Record<string, unknown>;
     const id = typeof fact === "string" ? fact : "";
@@ -871,15 +1060,24 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     // (the after-run of scripts/eval/whenHappenedStability.ts, 16 Dec 2026: T2's reading gave "2026-07" in 5 of 10 runs, the
     // right month, and each was dropped as "value not in the quote").
     const monthWritten = id === "whenHappened" && /^\d{4}-(?:0[1-9]|1[0-2])$/.test(firstClause) ? formatForCourt(`${firstClause}-01`, "month") : firstClause;
-    const words = id === "whenHappened" ? startOfMonthRange(monthWritten) ?? monthWritten : given;
+    // A phone or email the reading labels with whose it is ("James: 905-555-0131" for S1's "(James 905-555-0131, ...", paid run
+    // 51358604576): the label is a word of a name the reading gives, and the value is what follows it; whose it is is then
+    // read where the story writes it (otherPartiesRead.ts), as for any value.
+    const labelled = /(?:Phone|Email)$/.test(id) ? /^(\p{Lu}\p{L}+):\s+(\S.*)$/u.exec(given) : null;
+    const contact = labelled && partyNameWords.has(labelled[1]) ? labelled[2].trim() : given;
+    const words = id === "whenHappened" ? startOfMonthRange(monthWritten) ?? monthWritten : contact;
     const said = typeof quote === "string" ? quote.trim() : "";
     if (!words || said.split(/\s+/).length < 3) { rejected.push({ fact: id, why: "no words" }); continue; }
     // Every check of one quote, as one function: the quote kept is checked by the same checks (shownQuote).
     const refusal = (said: string): StatedRejection["why"] | null => {
       if (!whole.includes(normal(said))) return "quote not in the story";
       const partyDetail = (PARTY_READ_FACTS as readonly string[]).includes(id);
-      if (!(partyDetail && READ_FACTS[id as ReadFact].type === "words") && !valueInQuote(READ_FACTS[id as ReadFact].type, words, said, story, id === "whenHappened")) return "value not in the quote";
-      if (partyDetail) { const why = partyDetailWhy(id, words, said); if (why) return why; }
+      // What interest is claimed under, and its rate, have their own checks below (a word the quote need not write, "agreement"
+      // for "as the note says"; a number written with %).
+      // "Nothing" for a sentence denying owing any of it (deniesOwing; site owner, 24 Dec 2026): a value the quote need not write.
+      const ownCheck = id === "interestUnder" || id === "interestRate" || (id === "admission" && deniesOwing(said));
+      if (!(partyDetail && READ_FACTS[id as ReadFact].type === "words") && !ownCheck && !valueInQuote(READ_FACTS[id as ReadFact].type, words, said, story, id === "whenHappened")) return "value not in the quote";
+      if (partyDetail) { const why = partyDetailWhy(id, words, said, otherNames); if (why) return why; }
       if (sameAsOwnName[id] && normal(words) === sameAsOwnName[id]) return "fact already read";
       // A value whose own words or quote say the opposite of its line (E1, round of 15 Dec 2026): "What was paid" never holds
       // what was not paid ("he never paid"), "Evidence you have" never what the person does not have.
@@ -891,6 +1089,9 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
       // What the person did to settle it is the person's own act (recorded reading of story 11: "Rebecca refuses to take it
       // back" held as their effort). The quote says "I" or "we" did it, or "my" or "our" letter.
       if (id === "settlementEfforts" && !FIRST_PERSON.test(said)) return "value not in the quote";
+      // What the person being sued wants only from a sentence that names an outcome (statesAnOutcome; site owner, 24 Dec
+      // 2026): never a denial ("if anyone owes her it's Stoneline, not me"), so page 1 asks its question.
+      if (id === "outcome" && !statesAnOutcome(said)) return "the quote does not show the answer";
       // Person or company (decision 2, 9 Dec 2026): "person" or "company", and the quote shows it the way the owner set out (a
       // pronoun for a person; a business word or suffix for a company).
       if (id === "otherPartyKind" && !kindShownBy(words, said)) return "the quote does not show the answer";
@@ -909,11 +1110,17 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
       // one's address, so whose it is is not asked.
       if ((id === "otherPartyCity" || id === "whereHappened") && (!isPlaceName(words) || NOT_A_CITY.test(words.trim().replace(/[.]+$/, "")))) return "not a place name";
       if ((id === "otherPartyCity" || id === "whereHappened") && besideCourt(words, said)) return "a court's place";
-      if (id === "otherPartyStreet" || id === "otherPartyCity") { const whose = whyNotOtherSide(words, said); if (whose) return whose; }
+      if (id === "otherPartyStreet" || id === "otherPartyCity") { const whose = whyNotOtherSide(words, said, otherNames); if (whose) return whose; }
       // The day a defence was filed and the day of a settlement conference (round of 10 Dec 2026, Part 2.1): a full day, and
       // a quote that names that moment. The conference is a day the court set, so its day is written in the quote (with its
       // year), never worked out: valueInQuote's day within a month of a story day fits a defence filed "on December 2" in a
       // story dated November 2026, never a court date.
+      // Form 7A's interest (site owner, 21 Dec 2026): a quote about the interest claimed; the day written in it, never worked
+      // out; the law only the Courts of Justice Act, named in the quote.
+      if ((id === "interestFrom" || id === "interestUnder" || id === "interestRate") && !INTEREST_WORD.test(said)) return "the quote names another moment";
+      if (id === "interestFrom" && !(isRealIsoDate(words) && dateWrittenIn(said, words))) return "value not in the quote";
+      if (id === "interestUnder" && !((COURTS_OF_JUSTICE_ACT.test(words.trim()) && COURTS_OF_JUSTICE_ACT_IN.test(said)) || (AGREEMENT_VALUE.test(words.trim()) && AGREEMENT_WORD_IN.test(said) && ratesWrittenIn(said).length > 0))) return "value not in the quote";
+      if (id === "interestRate" && !(rateOf(words) && ratesWrittenIn(said).includes(rateOf(words)))) return "value not in the quote";
       if (id === "defenceFiledDate" || id === "conferenceDate") {
         if (!isRealIsoDate(words)) return "value not in the quote";
         if (!(id === "defenceFiledDate" ? DEFENCE_WORD : SETTLEMENT_CONFERENCE_WORD).test(said)) return "the quote names another moment";
@@ -922,12 +1129,48 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
         // and my defence is due December 3": review of 13 Dec 2026). Refused: the day it was filed is not that sentence's.
         if (id === "defenceFiledDate" && (SERVED_WORDS.test(said) || DUE_WORD.test(said))) return "the quote names another moment";
       }
+      // The step's other days (fix list of 22 Dec 2026, item 5): a full day the quote writes, in a quote that names that
+      // moment (a trial, a motion, an order, a notice of dismissal, a judgment learned of, the defence served).
+      if (id in MOMENT_OF) {
+        if (!isRealIsoDate(words) || !dateWrittenIn(said, words)) return "value not in the quote";
+        if (!MOMENT_OF[id as keyof typeof MOMENT_OF].test(said)) return "the quote names another moment";
+      }
+      // A claim number as the story writes it, with its digits.
+      if (id === "courtFileNumber" && !(/\d/.test(words) && normal(said).includes(normal(words)))) return "value not in the quote";
       return null;
     };
-    const why = refusal(said);
+    // THE QUOTE IS TAKEN BY CODE (build spec s. 3, site owner, 22 Dec 2026: "Quotes shown as 'from your story' are the whole
+    // sentence the value came from, taken by code, never retyped by the AI"). When the reading's quote does not hold its value
+    // (T3, both real readings: the finish date 2026-05-29 quoted with "In March 2026 I hired a company ...", while the story's
+    // "They were supposed to be finished by May 29." holds it), the story sentence that holds it is the quote: only when exactly
+    // one sentence passes every check of this fact, and never for a fact whose value is the reading's own words, a yes/no or a
+    // choice (those are shown by their quote, not written in it).
+    let quoted = said;
+    let why = refusal(said);
+    const writtenValue = !["words", "yes-no", "choice"].includes(READ_FACTS[id as ReadFact].type);
+    if ((why === "value not in the quote" || why === "quote not in the story") && writtenValue) {
+      const own = sentences(story).map((sentence) => sentence.trim()).filter((sentence) => sentence.split(/\s+/).length >= 3 && refusal(sentence) === null);
+      if (own.length === 1) { quoted = own[0]; why = null; }
+    }
     if (why) { rejected.push({ fact: id, why }); continue; }
-    if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
-    kept.push({ fact: id as ReadFact, value: words, quote: shownQuote(id as ReadFact, said, story, (narrower) => refusal(narrower) === null) });
+    // Evidence comes one entry for each piece (fix list of 22 Dec 2026, item 6c): each is checked on its own above, the
+    // same piece twice is refused, and at most MAX_EVIDENCE_ITEMS are kept. Every other fact is read once.
+    if (id === "evidence") {
+      const pieces = kept.filter((item) => item.fact === "evidence");
+      if (pieces.some((item) => normal(item.value) === normal(words)) || pieces.length >= MAX_EVIDENCE_ITEMS) { rejected.push({ fact: id, why: "fact already read" }); continue; }
+    } else if (EACH_OWN_PARTY_FACTS.has(id) && kept.some((item) => item.fact === id)) {
+      // The person's own facts, once for each party on their side (EACH_OWN_PARTY_FACTS).
+      const same = kept.filter((item) => item.fact === id);
+      const sameValue = same.some((item) => normal(item.value) === normal(words) && (id === "yourName" || normal(item.quote).includes(normal(quoted)) || normal(quoted).includes(normal(item.quote))));
+      const partOfName = id === "yourName" && same.some((item) => normal(item.value).includes(normal(words)) || normal(words).includes(normal(item.value)));
+      if (sameValue || partOfName || (id === "yourName" && !SPEAKS_FOR_MANY.test(quoted)) || same.length >= MAX_EACH_OTHER_PARTY) { rejected.push({ fact: id, why: "fact already read" }); continue; }
+    } else if (EACH_OTHER_PARTY_FACTS.has(id)) {
+      // The other side's facts, once for each party (EACH_OTHER_PARTY_FACTS): the same value from the same words is refused.
+      const same = kept.filter((item) => item.fact === id);
+      if (same.some((item) => normal(item.value) === normal(words) && (id === "otherParty" || normal(item.quote).includes(normal(quoted)) || normal(quoted).includes(normal(item.quote)))) || same.length >= MAX_EACH_OTHER_PARTY) { rejected.push({ fact: id, why: "fact already read" }); continue; }
+    } else if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
+    // A sentence denying owing any of it is "Nothing" accepted, its words kept as the quote (deniesOwing; site owner, 24 Dec 2026).
+    kept.push({ fact: id as ReadFact, value: id === "admission" && deniesOwing(quoted) ? ADMISSION_NONE : words, quote: shownQuote(id as ReadFact, quoted, story, (narrower) => refusal(narrower) === null) });
   }
   return { kept, rejected };
 }

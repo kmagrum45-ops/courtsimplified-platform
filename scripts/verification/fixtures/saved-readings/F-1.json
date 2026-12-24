@@ -1,0 +1,579 @@
+{
+  "id": "F-1",
+  "name": "Kingston loan to a married couple, two defendants, interest by agreement",
+  "city": "Kingston",
+  "start": "nothing-filed",
+  "story": "My name is TEST Omar Haddad. I live at 47 TEST Princess Street, Unit 2, Kingston, Ontario K7L 1A8. My phone is 613-555-0144 and my email is omar.haddad@test-mail.example. I am an individual, over 18, with no lawyer or representative.\nI am suing two people, a married couple: TEST Brandon Hughes and TEST Kayla Hughes. They both live at 310 TEST Bath Road, Kingston, Ontario K7M 4X6. Brandon's phone is 613-555-0156 and his email is brandon.hughes@test-mail.example. Kayla's phone is 613-555-0157 and her email is kayla.hughes@test-mail.example. They are both over 18.\nI lent them money to help them pay for a car. On Monday, March 2, 2026, I sent them $4,000 by e-transfer, and on Friday, March 20, 2026, I sent another $2,500 by e-transfer, $6,500 in total. On March 2, 2026, they both signed a handwritten note promising to repay the full $6,500 by Friday, July 31, 2026, with interest at 5% per year. My sister, TEST Leah Haddad, of 15 TEST Union Street, Kingston, Ontario K7L 2N7, phone 613-555-0182, was there when they signed it.\nThey paid me back $1,000 by e-transfer on Friday, May 15, 2026. They paid nothing by July 31, 2026, so $5,500 is still owed. On Tuesday, August 4, 2026, Brandon texted me: 'We know we owe you the $5,500, we'll pay when we can.'\nOn Tuesday, September 8, 2026, I sent them a demand letter by registered mail asking for $5,500 plus interest by Friday, September 25, 2026. Canada Post shows it was delivered on Friday, September 11, 2026. They never replied and have paid nothing more.\nI want $5,500 plus interest at 5% per year from July 31, 2026 as the note says, and my court costs. I have not filed anything yet. I want to file at the Small Claims Court in Kingston, where we all live.",
+  "note": "Real readings from the paid live run of 22 Dec 2026 (desktop 51220747902 = r1, phone 51220752083 = r2) on commit 821f422eb. `stated` and `missing` are the model's own output, word for word, before the site's checks (the run's /api/case/understand listener). The run did not save the reading's events and people: `events` and `people` are what page 2 showed after the site's checks, read back from that run's saved page-2 text (a quote the screen did not show is the story sentence holding the date, marked). The reading's kinds were not saved either: `kindShown` is the kind page 2 showed from the reading (\"from your story\"). Its step, court and matters were not saved by that run. The events' act marks were not saved either: the one event the run's case page names (\"Counted from <day> (<event>)\") carries its act again (`actFrom`); `countedFrom` is that line.",
+  "readings": [
+    {
+      "reading": "r1",
+      "run": "51220747902",
+      "platform": "desktop",
+      "commit": "821f422ebfa75aa3b873d209a55b13ea7f8b10cf",
+      "readSeconds": 25,
+      "given": [
+        {
+          "what": "Which Small Claims court office will you file your claim at?",
+          "value": "Kingston",
+          "where": "choice",
+          "facts": []
+        }
+      ],
+      "stated": [
+        {
+          "fact": "yourName",
+          "value": "TEST Omar Haddad",
+          "quote": "My name is TEST Omar Haddad."
+        },
+        {
+          "fact": "yourStreet",
+          "value": "47 TEST Princess Street, Unit 2",
+          "quote": "I live at 47 TEST Princess Street, Unit 2, Kingston, Ontario K7L 1A8."
+        },
+        {
+          "fact": "yourCity",
+          "value": "Kingston",
+          "quote": "I live at 47 TEST Princess Street, Unit 2, Kingston, Ontario K7L 1A8."
+        },
+        {
+          "fact": "yourProvince",
+          "value": "Ontario",
+          "quote": "I live at 47 TEST Princess Street, Unit 2, Kingston, Ontario K7L 1A8."
+        },
+        {
+          "fact": "yourPostalCode",
+          "value": "K7L 1A8",
+          "quote": "I live at 47 TEST Princess Street, Unit 2, Kingston, Ontario K7L 1A8."
+        },
+        {
+          "fact": "yourPhone",
+          "value": "613-555-0144",
+          "quote": "My phone is 613-555-0144 and my email is omar.haddad@test-mail.example."
+        },
+        {
+          "fact": "yourEmail",
+          "value": "omar.haddad@test-mail.example",
+          "quote": "My phone is 613-555-0144 and my email is omar.haddad@test-mail.example."
+        },
+        {
+          "fact": "yourKind",
+          "value": "person",
+          "quote": "I am an individual, over 18, with no lawyer or representative."
+        },
+        {
+          "fact": "yourOver18",
+          "value": "Yes",
+          "quote": "I am an individual, over 18, with no lawyer or representative."
+        },
+        {
+          "fact": "yourRepresentative",
+          "value": "none",
+          "quote": "I am an individual, over 18, with no lawyer or representative."
+        },
+        {
+          "fact": "otherPartyKind",
+          "value": "person",
+          "quote": "I am suing two people, a married couple: TEST Brandon Hughes and TEST Kayla Hughes."
+        },
+        {
+          "fact": "otherParty",
+          "value": "TEST Brandon Hughes",
+          "quote": "I am suing two people, a married couple: TEST Brandon Hughes and TEST Kayla Hughes."
+        },
+        {
+          "fact": "otherParty",
+          "value": "TEST Kayla Hughes",
+          "quote": "I am suing two people, a married couple: TEST Brandon Hughes and TEST Kayla Hughes."
+        },
+        {
+          "fact": "otherPartyStreet",
+          "value": "310 TEST Bath Road",
+          "quote": "They both live at 310 TEST Bath Road, Kingston, Ontario K7M 4X6."
+        },
+        {
+          "fact": "otherPartyCity",
+          "value": "Kingston",
+          "quote": "They both live at 310 TEST Bath Road, Kingston, Ontario K7M 4X6."
+        },
+        {
+          "fact": "otherPartyProvince",
+          "value": "Ontario",
+          "quote": "They both live at 310 TEST Bath Road, Kingston, Ontario K7M 4X6."
+        },
+        {
+          "fact": "otherPartyPostalCode",
+          "value": "K7M 4X6",
+          "quote": "They both live at 310 TEST Bath Road, Kingston, Ontario K7M 4X6."
+        },
+        {
+          "fact": "otherPartyPhone",
+          "value": "613-555-0156",
+          "quote": "Brandon's phone is 613-555-0156 and his email is brandon.hughes@test-mail.example."
+        },
+        {
+          "fact": "otherPartyEmail",
+          "value": "brandon.hughes@test-mail.example",
+          "quote": "Brandon's phone is 613-555-0156 and his email is brandon.hughes@test-mail.example."
+        },
+        {
+          "fact": "otherPartyPhone",
+          "value": "613-555-0157",
+          "quote": "Kayla's phone is 613-555-0157 and her email is kayla.hughes@test-mail.example."
+        },
+        {
+          "fact": "otherPartyEmail",
+          "value": "kayla.hughes@test-mail.example",
+          "quote": "Kayla's phone is 613-555-0157 and her email is kayla.hughes@test-mail.example."
+        },
+        {
+          "fact": "otherPartyOver18",
+          "value": "Yes",
+          "quote": "They are both over 18."
+        },
+        {
+          "fact": "partyIsMinor",
+          "value": "No",
+          "quote": "I am an individual, over 18, with no lawyer or representative."
+        },
+        {
+          "fact": "amount",
+          "value": "5500",
+          "quote": "They paid nothing by July 31, 2026, so $5,500 is still owed."
+        },
+        {
+          "fact": "wants",
+          "value": "$5,500 plus interest at 5% per year from July 31, 2026, and court costs.",
+          "quote": "I want $5,500 plus interest at 5% per year from July 31, 2026 as the note says, and my court costs."
+        },
+        {
+          "fact": "agreementTerms",
+          "value": "Both borrowers signed a handwritten note on March 2, 2026 promising to repay $6,500 by July 31, 2026, with interest at 5% per year.",
+          "quote": "On March 2, 2026, they both signed a handwritten note promising to repay the full $6,500 by Friday, July 31, 2026, with interest at 5% per year."
+        },
+        {
+          "fact": "evidence",
+          "value": "E-transfer records for $4,000 on March 2, 2026 and $2,500 on March 20, 2026.",
+          "quote": "On Monday, March 2, 2026, I sent them $4,000 by e-transfer, and on Friday, March 20, 2026, I sent another $2,500 by e-transfer, $6,500 in total."
+        },
+        {
+          "fact": "evidence",
+          "value": "Handwritten repayment note signed by both borrowers.",
+          "quote": "On March 2, 2026, they both signed a handwritten note promising to repay the full $6,500 by Friday, July 31, 2026, with interest at 5% per year."
+        },
+        {
+          "fact": "evidence",
+          "value": "TEST Leah Haddad, who witnessed both borrowers signing the note.",
+          "quote": "My sister, TEST Leah Haddad, of 15 TEST Union Street, Kingston, Ontario K7L 2N7, phone 613-555-0182, was there when they signed it."
+        },
+        {
+          "fact": "evidence",
+          "value": "E-transfer record for the $1,000 repayment on May 15, 2026.",
+          "quote": "They paid me back $1,000 by e-transfer on Friday, May 15, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "August 4, 2026 text from Brandon acknowledging that $5,500 is owed.",
+          "quote": "On Tuesday, August 4, 2026, Brandon texted me: 'We know we owe you the $5,500, we'll pay when we can.' On Tuesday, September 8, 2026, I sent them a demand letter by registered mail asking for $5,500 plus interest by Friday, September 25, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "September 8, 2026 demand letter sent by registered mail.",
+          "quote": "On Tuesday, August 4, 2026, Brandon texted me: 'We know we owe you the $5,500, we'll pay when we can.' On Tuesday, September 8, 2026, I sent them a demand letter by registered mail asking for $5,500 plus interest by Friday, September 25, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "Canada Post delivery confirmation for September 11, 2026.",
+          "quote": "Canada Post shows it was delivered on Friday, September 11, 2026."
+        },
+        {
+          "fact": "paymentHistory",
+          "value": "Lent $4,000 on March 2, 2026 and $2,500 on March 20, 2026. Received $1,000 back on May 15, 2026; no further payments were made, leaving $5,500 unpaid.",
+          "quote": "On Monday, March 2, 2026, I sent them $4,000 by e-transfer, and on Friday, March 20, 2026, I sent another $2,500 by e-transfer, $6,500 in total."
+        },
+        {
+          "fact": "amountPaid",
+          "value": "1000",
+          "quote": "They paid me back $1,000 by e-transfer on Friday, May 15, 2026."
+        },
+        {
+          "fact": "settlementEfforts",
+          "value": "Sent a registered demand letter on September 8, 2026 asking for $5,500 plus interest by September 25, 2026. It was delivered on September 11, 2026, but the borrowers did not reply or pay anything more.",
+          "quote": "On Tuesday, August 4, 2026, Brandon texted me: 'We know we owe you the $5,500, we'll pay when we can.' On Tuesday, September 8, 2026, I sent them a demand letter by registered mail asking for $5,500 plus interest by Friday, September 25, 2026. Canada Post shows it was delivered on Friday, September 11, 2026. They never replied and have paid nothing more."
+        },
+        {
+          "fact": "interestFrom",
+          "value": "2026-07-31",
+          "quote": "I want $5,500 plus interest at 5% per year from July 31, 2026 as the note says, and my court costs."
+        },
+        {
+          "fact": "interestUnder",
+          "value": "an agreement",
+          "quote": "On March 2, 2026, they both signed a handwritten note promising to repay the full $6,500 by Friday, July 31, 2026, with interest at 5% per year."
+        },
+        {
+          "fact": "interestRate",
+          "value": "5%",
+          "quote": "On March 2, 2026, they both signed a handwritten note promising to repay the full $6,500 by Friday, July 31, 2026, with interest at 5% per year."
+        }
+      ],
+      "missing": [
+        "otherPartyRepresentative",
+        "whenHappened",
+        "whereHappened"
+      ],
+      "events": [
+        {
+          "date": "2026-03-02",
+          "label": "Sent $4,000 by e-transfer",
+          "quote": "On Monday, March 2, 2026, I sent them $4,000 by e-transfer, and on Friday, March 20, 2026, I sent another $2,500 by e-transfer, $6,500 in total.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)",
+          "act": "loan",
+          "actFrom": "the run's case page: Counted from this event"
+        },
+        {
+          "date": "2026-03-02",
+          "label": "Both signed handwritten repayment note",
+          "quote": "On March 2, 2026, they both signed a handwritten note promising to repay the full $6,500 by Friday, July 31, 2026, with interest at 5% per year.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-03-20",
+          "label": "Sent another $2,500 by e-transfer",
+          "quote": "On Monday, March 2, 2026, I sent them $4,000 by e-transfer, and on Friday, March 20, 2026, I sent another $2,500 by e-transfer, $6,500 in total.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-05-15",
+          "label": "Paid back $1,000 by e-transfer",
+          "quote": "They paid me back $1,000 by e-transfer on Friday, May 15, 2026.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-09-08",
+          "label": "Sent demand letter by registered mail",
+          "quote": "On Tuesday, August 4, 2026, Brandon texted me: 'We know we owe you the $5,500, we'll pay when we can.' On Tuesday, September 8, 2026, I sent them a demand letter by registered mail asking for $5,500 plus interest by Friday, September 25, 2026.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-09-11",
+          "label": "Demand letter delivered",
+          "quote": "Canada Post shows it was delivered on Friday, September 11, 2026.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-09-25",
+          "label": "Demand deadline passed; nothing more paid",
+          "quote": "They never replied and have paid nothing more.",
+          "quoteFrom": "screen"
+        }
+      ],
+      "countedFrom": {
+        "date": "2026-03-02",
+        "label": "Sent $4,000 by e-transfer"
+      },
+      "people": [
+        {
+          "role": "witness",
+          "name": "TEST Leah Haddad",
+          "line": "TEST Leah Haddad, 15 TEST Union Street, Kingston ON, K7L 2N7, 613-555-0182",
+          "quote": "My sister, TEST Leah Haddad, of 15 TEST Union Street, Kingston, Ontario K7L 2N7, phone 613-555-0182, was there when they signed it.",
+          "did": "Your sister; present when both borrowers signed the note.",
+          "phone": "613-555-0182",
+          "postalCode": "K7L 2N7",
+          "street": "15 TEST Union Street",
+          "city": "Kingston",
+          "province": "ON"
+        }
+      ],
+      "kindShown": "Money lent to someone you know"
+    },
+    {
+      "reading": "r2",
+      "run": "51220752083",
+      "platform": "phone",
+      "commit": "821f422ebfa75aa3b873d209a55b13ea7f8b10cf",
+      "readSeconds": 27,
+      "given": [
+        {
+          "what": "Which Small Claims court office will you file your claim at?",
+          "value": "Kingston",
+          "where": "choice",
+          "facts": []
+        }
+      ],
+      "stated": [
+        {
+          "fact": "yourName",
+          "value": "TEST Omar Haddad",
+          "quote": "My name is TEST Omar Haddad."
+        },
+        {
+          "fact": "yourStreet",
+          "value": "47 TEST Princess Street, Unit 2",
+          "quote": "I live at 47 TEST Princess Street, Unit 2, Kingston, Ontario K7L 1A8."
+        },
+        {
+          "fact": "yourCity",
+          "value": "Kingston",
+          "quote": "I live at 47 TEST Princess Street, Unit 2, Kingston, Ontario K7L 1A8."
+        },
+        {
+          "fact": "yourProvince",
+          "value": "Ontario",
+          "quote": "I live at 47 TEST Princess Street, Unit 2, Kingston, Ontario K7L 1A8."
+        },
+        {
+          "fact": "yourPostalCode",
+          "value": "K7L 1A8",
+          "quote": "I live at 47 TEST Princess Street, Unit 2, Kingston, Ontario K7L 1A8."
+        },
+        {
+          "fact": "yourPhone",
+          "value": "613-555-0144",
+          "quote": "My phone is 613-555-0144 and my email is omar.haddad@test-mail.example."
+        },
+        {
+          "fact": "yourEmail",
+          "value": "omar.haddad@test-mail.example",
+          "quote": "My phone is 613-555-0144 and my email is omar.haddad@test-mail.example."
+        },
+        {
+          "fact": "yourKind",
+          "value": "person",
+          "quote": "I am an individual, over 18, with no lawyer or representative."
+        },
+        {
+          "fact": "yourOver18",
+          "value": "Yes",
+          "quote": "I am an individual, over 18, with no lawyer or representative."
+        },
+        {
+          "fact": "yourRepresentative",
+          "value": "none",
+          "quote": "I am an individual, over 18, with no lawyer or representative."
+        },
+        {
+          "fact": "otherPartyKind",
+          "value": "person",
+          "quote": "I am suing two people, a married couple: TEST Brandon Hughes and TEST Kayla Hughes."
+        },
+        {
+          "fact": "otherParty",
+          "value": "TEST Brandon Hughes",
+          "quote": "I am suing two people, a married couple: TEST Brandon Hughes and TEST Kayla Hughes."
+        },
+        {
+          "fact": "otherParty",
+          "value": "TEST Kayla Hughes",
+          "quote": "I am suing two people, a married couple: TEST Brandon Hughes and TEST Kayla Hughes."
+        },
+        {
+          "fact": "otherPartyStreet",
+          "value": "310 TEST Bath Road",
+          "quote": "They both live at 310 TEST Bath Road, Kingston, Ontario K7M 4X6."
+        },
+        {
+          "fact": "otherPartyCity",
+          "value": "Kingston",
+          "quote": "They both live at 310 TEST Bath Road, Kingston, Ontario K7M 4X6."
+        },
+        {
+          "fact": "otherPartyProvince",
+          "value": "Ontario",
+          "quote": "They both live at 310 TEST Bath Road, Kingston, Ontario K7M 4X6."
+        },
+        {
+          "fact": "otherPartyPostalCode",
+          "value": "K7M 4X6",
+          "quote": "They both live at 310 TEST Bath Road, Kingston, Ontario K7M 4X6."
+        },
+        {
+          "fact": "otherPartyPhone",
+          "value": "613-555-0156",
+          "quote": "Brandon's phone is 613-555-0156 and his email is brandon.hughes@test-mail.example."
+        },
+        {
+          "fact": "otherPartyEmail",
+          "value": "brandon.hughes@test-mail.example",
+          "quote": "Brandon's phone is 613-555-0156 and his email is brandon.hughes@test-mail.example."
+        },
+        {
+          "fact": "otherPartyPhone",
+          "value": "613-555-0157",
+          "quote": "Kayla's phone is 613-555-0157 and her email is kayla.hughes@test-mail.example."
+        },
+        {
+          "fact": "otherPartyEmail",
+          "value": "kayla.hughes@test-mail.example",
+          "quote": "Kayla's phone is 613-555-0157 and her email is kayla.hughes@test-mail.example."
+        },
+        {
+          "fact": "otherPartyOver18",
+          "value": "Yes",
+          "quote": "They are both over 18."
+        },
+        {
+          "fact": "partyIsMinor",
+          "value": "No",
+          "quote": "I am an individual, over 18, with no lawyer or representative."
+        },
+        {
+          "fact": "amount",
+          "value": "5500",
+          "quote": "They paid nothing by July 31, 2026, so $5,500 is still owed."
+        },
+        {
+          "fact": "wants",
+          "value": "$5,500 plus interest at 5% per year from July 31, 2026, and court costs.",
+          "quote": "I want $5,500 plus interest at 5% per year from July 31, 2026 as the note says, and my court costs."
+        },
+        {
+          "fact": "agreementTerms",
+          "value": "Both borrowers signed a handwritten note on March 2, 2026, promising to repay the full $6,500 by July 31, 2026, with interest at 5% per year.",
+          "quote": "On March 2, 2026, they both signed a handwritten note promising to repay the full $6,500 by Friday, July 31, 2026, with interest at 5% per year."
+        },
+        {
+          "fact": "evidence",
+          "value": "March 2, 2026 e-transfer of $4,000.",
+          "quote": "On Monday, March 2, 2026, I sent them $4,000 by e-transfer, and on Friday, March 20, 2026, I sent another $2,500 by e-transfer, $6,500 in total."
+        },
+        {
+          "fact": "evidence",
+          "value": "March 20, 2026 e-transfer of $2,500.",
+          "quote": "On Monday, March 2, 2026, I sent them $4,000 by e-transfer, and on Friday, March 20, 2026, I sent another $2,500 by e-transfer, $6,500 in total."
+        },
+        {
+          "fact": "evidence",
+          "value": "Handwritten repayment note signed by both borrowers.",
+          "quote": "On March 2, 2026, they both signed a handwritten note promising to repay the full $6,500 by Friday, July 31, 2026, with interest at 5% per year."
+        },
+        {
+          "fact": "evidence",
+          "value": "TEST Leah Haddad, who witnessed both borrowers signing the note.",
+          "quote": "My sister, TEST Leah Haddad, of 15 TEST Union Street, Kingston, Ontario K7L 2N7, phone 613-555-0182, was there when they signed it."
+        },
+        {
+          "fact": "evidence",
+          "value": "May 15, 2026 e-transfer repayment of $1,000.",
+          "quote": "They paid me back $1,000 by e-transfer on Friday, May 15, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "August 4, 2026 text from Brandon acknowledging the $5,500 debt.",
+          "quote": "On Tuesday, August 4, 2026, Brandon texted me: 'We know we owe you the $5,500, we'll pay when we can.' On Tuesday, September 8, 2026, I sent them a demand letter by registered mail asking for $5,500 plus interest by Friday, September 25, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "September 8, 2026 demand letter sent by registered mail.",
+          "quote": "On Tuesday, August 4, 2026, Brandon texted me: 'We know we owe you the $5,500, we'll pay when we can.' On Tuesday, September 8, 2026, I sent them a demand letter by registered mail asking for $5,500 plus interest by Friday, September 25, 2026."
+        },
+        {
+          "fact": "evidence",
+          "value": "Canada Post delivery confirmation dated September 11, 2026.",
+          "quote": "Canada Post shows it was delivered on Friday, September 11, 2026."
+        },
+        {
+          "fact": "paymentHistory",
+          "value": "$6,500 lent in two e-transfers; $1,000 repaid on May 15, 2026. No further payments were made, leaving $5,500 unpaid.",
+          "quote": "On Monday, March 2, 2026, I sent them $4,000 by e-transfer, and on Friday, March 20, 2026, I sent another $2,500 by e-transfer, $6,500 in total."
+        },
+        {
+          "fact": "amountPaid",
+          "value": "1000",
+          "quote": "They paid me back $1,000 by e-transfer on Friday, May 15, 2026."
+        },
+        {
+          "fact": "settlementEfforts",
+          "value": "Sent a registered demand letter on September 8, 2026 asking for $5,500 plus interest by September 25, 2026. It was delivered September 11, 2026; the borrowers did not reply or pay anything more.",
+          "quote": "On Tuesday, August 4, 2026, Brandon texted me: 'We know we owe you the $5,500, we'll pay when we can.' On Tuesday, September 8, 2026, I sent them a demand letter by registered mail asking for $5,500 plus interest by Friday, September 25, 2026. Canada Post shows it was delivered on Friday, September 11, 2026. They never replied and have paid nothing more."
+        },
+        {
+          "fact": "interestFrom",
+          "value": "2026-07-31",
+          "quote": "I want $5,500 plus interest at 5% per year from July 31, 2026 as the note says, and my court costs."
+        },
+        {
+          "fact": "interestUnder",
+          "value": "an agreement",
+          "quote": "On March 2, 2026, they both signed a handwritten note promising to repay the full $6,500 by Friday, July 31, 2026, with interest at 5% per year."
+        },
+        {
+          "fact": "interestRate",
+          "value": "5%",
+          "quote": "On March 2, 2026, they both signed a handwritten note promising to repay the full $6,500 by Friday, July 31, 2026, with interest at 5% per year."
+        }
+      ],
+      "missing": [
+        "otherPartyRepresentative",
+        "whenHappened",
+        "whereHappened"
+      ],
+      "events": [
+        {
+          "date": "2026-03-02",
+          "label": "Sent $4,000 by e-transfer",
+          "quote": "On Monday, March 2, 2026, I sent them $4,000 by e-transfer, and on Friday, March 20, 2026, I sent another $2,500 by e-transfer, $6,500 in total.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)",
+          "act": "loan",
+          "actFrom": "the run's case page: Counted from this event"
+        },
+        {
+          "date": "2026-03-02",
+          "label": "Both signed a handwritten note",
+          "quote": "On March 2, 2026, they both signed a handwritten note promising to repay the full $6,500 by Friday, July 31, 2026, with interest at 5% per year.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-03-20",
+          "label": "Sent another $2,500 by e-transfer",
+          "quote": "On Monday, March 2, 2026, I sent them $4,000 by e-transfer, and on Friday, March 20, 2026, I sent another $2,500 by e-transfer, $6,500 in total.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-05-15",
+          "label": "Paid back $1,000 by e-transfer",
+          "quote": "They paid me back $1,000 by e-transfer on Friday, May 15, 2026.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-09-08",
+          "label": "Sent demand letter by registered mail",
+          "quote": "On Tuesday, August 4, 2026, Brandon texted me: 'We know we owe you the $5,500, we'll pay when we can.' On Tuesday, September 8, 2026, I sent them a demand letter by registered mail asking for $5,500 plus interest by Friday, September 25, 2026.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-09-11",
+          "label": "Demand letter delivered",
+          "quote": "Canada Post shows it was delivered on Friday, September 11, 2026.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-09-25",
+          "label": "Demand letter deadline passed, nothing more paid",
+          "quote": "They never replied and have paid nothing more.",
+          "quoteFrom": "screen"
+        }
+      ],
+      "countedFrom": {
+        "date": "2026-03-02",
+        "label": "Sent $4,000 by e-transfer"
+      },
+      "people": [
+        {
+          "role": "witness",
+          "name": "TEST Leah Haddad",
+          "line": "TEST Leah Haddad, 15 TEST Union Street, Kingston ON, K7L 2N7, 613-555-0182",
+          "quote": "My sister, TEST Leah Haddad, of 15 TEST Union Street, Kingston, Ontario K7L 2N7, phone 613-555-0182, was there when they signed it.",
+          "did": "Your sister was present when both borrowers signed the handwritten note.",
+          "phone": "613-555-0182",
+          "postalCode": "K7L 2N7",
+          "street": "15 TEST Union Street",
+          "city": "Kingston",
+          "province": "ON"
+        }
+      ],
+      "kindShown": "Money lent to someone you know"
+    }
+  ]
+}

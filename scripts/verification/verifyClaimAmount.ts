@@ -15,7 +15,7 @@
  *
  * Run: npm run test:claim-amount
  */
-import { claimAmountFromStory } from "../../src/lib/case-system/claimAmount";
+import { claimAmountFromStory, moneyMentions } from "../../src/lib/case-system/claimAmount";
 import { amountFromStory } from "../../app/builder/_components/storyAnswers";
 import { extractNarrativePrefill } from "../../src/lib/case-system/intelligence/narrativePrefill";
 
@@ -66,6 +66,19 @@ for (const [name, story, want] of CASES) {
   check(`${name}: the review's suggestion reads it the same way`, (amountFromStory(story)?.value ?? null) === want);
   const form = extractNarrativePrefill({ narrative: story, courtPath: "small-claims" }).facts.find((fact) => fact.field === "amountClaimed");
   check(`${name}: the Small Claims form's own box reads it the same way`, (form ? String(form.value) : null) === want, JSON.stringify(form ?? null));
+}
+
+// Build spec Appendix A, S3 (23 Dec 2026): the claim number "SC-26-00412" was offered as an amount of $412, and "She claims
+// $3,200" as the person's own claim. A number that is part of a reference is never money, and what the other side claims
+// is the claim against the person.
+{
+  const reference = "On November 2, 2026, I was handed a Plaintiff's Claim, claim number SC-26-00412, from the Small Claims Court in Hamilton.";
+  check("a claim number's digits are never money", moneyMentions(reference).length === 0, JSON.stringify(moneyMentions(reference)));
+  check("a number joined by a dash or a slash to a reference is never money", moneyMentions("My file is CV-25-1234/B and unit 7.").length === 0, JSON.stringify(moneyMentions("My file is CV-25-1234/B and unit 7.")));
+  const theirs = "She claims $3,200 because a branch from my maple tree fell on her garage roof.";
+  check("what she claims is the claim against the person", moneyMentions(theirs).every((mention) => mention.kind === "against") && moneyMentions(theirs).length === 1, JSON.stringify(moneyMentions(theirs)));
+  check("what she claims is never offered as the person's own amount", claimAmountFromStory(`${reference} ${theirs}`) === null, JSON.stringify(claimAmountFromStory(`${reference} ${theirs}`)));
+  check("the person's own claim beside it still reads", claimAmountFromStory("I am suing for $9,000.")?.value === "$9,000");
 }
 
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }

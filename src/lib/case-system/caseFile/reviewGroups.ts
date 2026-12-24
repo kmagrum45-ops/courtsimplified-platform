@@ -10,7 +10,7 @@ import type { TogetherGroup } from "../copy/flowCopy";
 export const REVIEW_GROUP_OF_FACT: Readonly<Record<string, Exclude<TogetherGroup, "you" | "other" | "people">>> = {
   claimKind: "happened", whenHappened: "happened", agreementTerms: "happened", completionDate: "happened", noticeToContractor: "happened",
   publication: "happened", publishedInNewspaperOrBroadcast: "happened", responseFacts: "happened", settlementEfforts: "happened",
-  amount: "money", wants: "money", contractPrice: "money", amountPaid: "money", paymentHistory: "money", claimAgainst: "money",
+  amount: "money", wants: "money", contractPrice: "money", amountPaid: "money", interestFrom: "money", interestUnder: "money", interestRate: "money", paymentHistory: "money", claimAgainst: "money",
   admission: "money", ownClaimAmount: "money", estimateExceeded: "money",
   side: "court", claimServed: "court", claimIssuedDate: "court", claimAgainstYouServedDate: "court", servedDate: "court",
   courtLocation: "court", courtFileNumber: "court", defenceFiled: "court", defenceFiledDate: "court", conferenceDate: "court",

@@ -22,10 +22,14 @@ import { partyBoxes } from "../partyBoxes";
 import { withSections } from "./boxSections";
 import { splitToBoxes } from "../textFit";
 import { extraAnswerOf } from "../../flow/storyStated";
+import { ADMISSION_QUESTION, responseOf } from "../admission";
+import { claimReasonsOf } from "../claimReasons";
+
+export { ADMISSION_QUESTION };
 
 const PDF_FILE = "docs/sources/forms/scr-9a-aug22-en-fil.pdf";
 /** The reasons over the page 2 box and the page 3 continued box, as many whole sentences as each holds (textFit.ts, measured), then the rest. */
-const reasons = (ctx: FormContext) => splitToBoxes(PDF_FILE, ["Reasons for disputing the claim and details", "Reasons for disputing the claim and details, continued"], ctx.reasons);
+const reasons = (ctx: FormContext) => splitToBoxes(PDF_FILE, ["Reasons for disputing the claim and details", "Reasons for disputing the claim and details, continued"], claimReasonsOf(ctx));
 /** The story is a defence only when the record says the person is the defendant (site owner, 15 Nov 2026). */
 const notTheDefendant = (ctx: FormContext): string | null => (respondsToTheCase(ctx.file) ? null : "Filled from your own words only when the case record says you are the defendant.");
 /**
@@ -55,25 +59,8 @@ const TERMS = "the terms of payment the person proposes (amount, per week or mon
 const termsBox = blank(FORM_BOX_WHY.termsByHand, TERMS);
 const signedBox = blank(FORM_BOX_WHY.writtenOnTheDay);
 
-/**
- * WHAT THE PERSON SAYS TO THE CLAIM (site owner, 1 Dec 2026, finding 6: they said they dispute it, and the form printed
- * "Left blank: The site does not ask yet..."). Read from their own answer to "Is there any part of this claim you accept
- * you owe?" (questionBank.ts sc-defendant-admission-payment, fact "admission"). Only a plain "no" ticks a box: accepting
- * none of the claim is disputing all of it. Any other words tick nothing and are quoted back, with the box to tick by hand,
- * because which box they mean (admit all, admit part) is the person's choice to make on the form. "I'm not sure" ticks
- * nothing and is never asked again; not answered, the dispute box is missing and its Add link goes to that question.
- */
-export const ADMISSION_QUESTION = "sc-defendant-admission-payment";
+// What the person says to the claim: its one reader (forms/admission.ts), read by these boxes and by the drafted reasons.
 const RESPONSE_FACT = `answers["${ADMISSION_QUESTION}"]`;
-/** "No", "none", "nothing", "no part of it", "I don't owe any of it", "I owe nothing": and no "but", "except" or amount after. */
-const NONE_ACCEPTED = /^\s*(?:no|nope|none|nothing|no part|not any|zero|i (?:do not|don't|dont) (?:accept|owe)|i owe (?:\w+ )?nothing|i dispute (?:it|all|the whole|the claim))\b(?![\s\S]*(?:\bbut\b|\bexcept\b|\bapart from\b|\bother than\b|\bonly\b|\$\s?\d))/i;
-type Response = { said: "none" } | { said: "words"; words: string } | { said: "unsure" } | { said: "nothing" };
-function responseOf(ctx: FormContext): Response {
-  const words = (ctx.file.answers?.[ADMISSION_QUESTION] ?? "").trim();
-  if (ctx.file.unknownQuestions?.includes(ADMISSION_QUESTION) || (words && isUnsureAnswer(words))) return { said: "unsure" };
-  if (!words) return { said: "nothing" };
-  return NONE_ACCEPTED.test(words) ? { said: "none" } : { said: "words", words };
-}
 /** Why a response box is left blank, or null when it is filled (or, for the dispute box, missing). */
 const responseBlank = (forDispute: boolean) => (ctx: FormContext): string | null => {
   const reason = notTheDefendant(ctx);

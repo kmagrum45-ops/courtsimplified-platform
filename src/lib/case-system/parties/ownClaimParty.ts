@@ -13,6 +13,7 @@ import { otherPartyOf, servedPartiesOf, type ServedParties } from "../caseFile/o
 import { readingOfSections, storyReadOf, withStoryStated } from "../flow/storyStated";
 import { againstOfFile, OWN_CLAIM_PARTY_ID, type OwnClaimAgainst } from "../forms/maps/form10A";
 import { isCompanyName, type PartyKind } from "./parties";
+import { isOntario, provinceCode } from "./province";
 
 export type OwnClaimPartyOffer = {
   /** The name as the story writes it. */
@@ -61,7 +62,7 @@ export function heldOwnClaimPartyName(file: CaseFile): string | null {
 export function heldOwnClaimPartyDetails(file: CaseFile): { street: string; city: string; province: string; postalCode: string; phone: string; email: string } {
   const answers = file.answers ?? {};
   const one = (detail: string) => (answers[`${OWN_CLAIM_PARTY_ID}${detail}`] ?? "").trim();
-  return { street: one("street"), city: one("city"), province: one("province"), postalCode: one("postalCode"), phone: one("phone"), email: one("email") };
+  return { street: one("street"), city: one("city"), province: provinceCode(one("province")), postalCode: one("postalCode"), phone: one("phone"), email: one("email") };
 }
 
 /**
@@ -73,7 +74,6 @@ export function heldOwnClaimPartyDetails(file: CaseFile): { street: string; city
  * no name is held for it; `served` is null when a party's kind is not known (every service line is shown).
  */
 export type OwnClaimAgainstView = { against: OwnClaimAgainst; name: string; served: ServedParties | null };
-const ONTARIO = /^(?:on|ont\.?|ontario)$/i;
 export function ownClaimAgainstOf(file: CaseFile | null | undefined): OwnClaimAgainstView | null {
   const against = againstOfFile(file);
   if (!file || !against) return null;
@@ -82,7 +82,7 @@ export function ownClaimAgainstOf(file: CaseFile | null | undefined): OwnClaimAg
   const answers = file.answers ?? {};
   const someoneKind: PartyKind = answers[`${OWN_CLAIM_PARTY_ID}kind`] === "company" || ((answers[`${OWN_CLAIM_PARTY_ID}companyName`] ?? "").trim() && !(answers[`${OWN_CLAIM_PARTY_ID}lastName`] ?? "").trim()) ? "company" : "person";
   const someoneProvince = (answers[`${OWN_CLAIM_PARTY_ID}province`] ?? "").trim();
-  const someoneServed: ServedParties | null = someone ? { kinds: [someoneKind], outsideOntario: Boolean(someoneProvince) && !ONTARIO.test(someoneProvince) } : null;
+  const someoneServed: ServedParties | null = someone ? { kinds: [someoneKind], outsideOntario: Boolean(someoneProvince) && !isOntario(someoneProvince) } : null;
   const otherName = other.held ? other.words : "";
   const otherServed = servedPartiesOf(file);
   if (against === "other-party") return { against, name: otherName, served: otherServed };

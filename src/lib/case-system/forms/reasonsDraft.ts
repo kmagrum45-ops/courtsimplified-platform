@@ -1,0 +1,282 @@
+/**
+ * THE DRAFTED REASONS (A1b; site owner, 23 Dec 2026: "build A1b ... exactly to the frames approved on 20 Dec with changes
+ * a-g"; "Code checks every name, date and amount in the draft against the confirmed record and drops any that don't
+ * match"). The AI (intelligence/reasonsDraftModel.ts, server only) writes the paragraphs of what happened, as a lawyer itemizes a
+ * claim: the agreement and its payment terms, the payments, what went wrong in date order, what was not finished and what
+ * has problems, the demand and the reply, the cost to fix (Form 7A); what happened, in date order (Form 9A). Everything
+ * else on the form's reasons is built by code (forms/claimReasons.ts): the parties, the amount and its calculation lines,
+ * the interest and costs sentence, what the person accepts and asks for (9A), the documents.
+ *
+ * This module is the one checker of what the AI returns, and the one reader of a draft the case holds. Nothing is taken on
+ * the model's word. Each sentence is kept only when:
+ *   - every word in it is the person's (their reasons, a confirmed event) or one of the approved frames'
+ *     own words (FRAME_WORDS) or a plain joining word (JOINING_WORDS);
+ *   - every day it writes is a day of the case's confirmed events, or one the person wrote with its year; a day written
+ *     without its year is one the person wrote, and takes the year of the one confirmed event on that day
+ *     (storyEvents.ts withEventYears);
+ *   - every amount it writes is one the person wrote or the amount claimed, or the total of the other amounts in it;
+ *   - every other number in it is one the person wrote;
+ *   - it carries no word of law (storyEvents.ts lawWordsIn) and no court step or filing ("I want to file in", "nothing
+ *     filed yet", "I was served"; owner, 23 Dec 2026: "No filing lines").
+ * A sentence that fails is dropped. Then, so nothing the person told is lost, every day and every amount their reasons
+ * write (court steps and filing aside) must still be in what is kept; if one is not, the whole draft is refused and the
+ * form keeps the reasons built by code (A1a).
+ *
+ * The calculation lines are the code's (owner: "the calculation lines done by CODE from confirmed amounts"): each line's
+ * amount is one the person wrote, in the words the AI quotes from their reasons, and the lines must add up, by code, to the
+ * amount the record holds; if they do not, there are no calculation lines.
+ *
+ * A draft is a suggestion (CLAUDE.md s. 4): the person reads it and chooses "Use these reasons" or keeps their own. The one
+ * they chose is held in the case file (flow.reasonsDraft, written by POST /api/cases/facts) with the words it was drafted
+ * from, and read only while the reasons, the amount and the side are still the ones it was drafted for.
+ *
+ * Pure: no React, no network, no AI call. States no law and judges nothing (s. 3).
+ */
+import { amountNumber, dollarFiguresIn } from "../format/dollarFigures";
+import { daysWithYearsIn, lawWordsIn, withEventYears } from "../caseFile/storyEvents";
+import { storyKeyOf } from "../results/storyFit";
+import { storySentences } from "../parties/parties";
+import { isRealIsoDate } from "../dates";
+
+export type ReasonsForm = "7A" | "9A";
+
+/** One of the case's confirmed events (the case's saved events list): its day ("2026-03-03", or a month "2026-03"), its label and the person's words. */
+export type ConfirmedEvent = { date: string; title: string; basis: string };
+
+/** One calculation line: its words, its amount, and whether it is taken off ("Less the unpaid contract balance"). */
+export type CalculationLine = { label: string; amount: number; less: boolean };
+
+export type ReasonsDraft = {
+  form: ReasonsForm;
+  /** The person's reasons it was drafted from (formContext.ts reasonsOf), keyed: other words, no draft. */
+  reasonsKey: string;
+  /** The amount the record held when it was drafted: another amount, no draft. */
+  amount: number | null;
+  /** The paragraphs of what happened, checked (checkedReasonsDraft). */
+  paragraphs: string[];
+  /** The calculation lines, checked to add up to `amount`; none when they do not. */
+  calculation: CalculationLine[];
+  /** The documents paragraph, built by code from the case's numbered exhibits when it was drafted; "" when none. */
+  documents: string;
+  draftedAt: string;
+};
+
+/** What the checker checks a draft against: the confirmed record. */
+export type DraftInput = {
+  form: ReasonsForm;
+  /** The person's reasons (formContext.ts reasonsOf). */
+  reasons: string;
+  amount: number | null;
+  events: readonly ConfirmedEvent[];
+};
+
+/** Plain joining words: they add no fact. */
+const JOINING_WORDS = new Set(
+  ("a an the and or but nor so yet of to for by in on at with from into onto over under about around after before during until " +
+    "since than then that this these those there here it its it's is are was were be been being am do does did done doing have " +
+    "has had having i me my mine we us our ours you your he him his she her hers they them their theirs who whom whose which " +
+    "what when where while as if also not no any all each both either neither some such only same other another more most very " +
+    "can could would will may might shall up out off again once just still even too back down away per via etc one two three four " +
+    "five six seven eight nine ten first second third last next").split(/\s+/),
+);
+
+/**
+ * The approved frames' own words (A1 frames, approved by the site owner with changes a-g on 20 Dec 2026): the words the
+ * frames supply that are not the person's ("I sent the defendant a demand letter ... asking ...", "The work was not
+ * finished: ...", "Some of the work done has problems: ...", "estimated ... to ...", "a total of", "The defendant did not
+ * reply", "On ..., the defendant replied that ..."). Words that would add a fact ("written", "signed", "registered",
+ * "delivered", "contract", "including") are not here: they must be the person's.
+ */
+const FRAME_WORDS = new Set(
+  ("defendant defendants plaintiff plaintiffs paid total sent asking asked demand letter reply replied work finished problems " +
+    "estimated claim claimed amount less around").split(/\s+/),
+);
+
+/**
+ * A court step or a filing line: never in the reasons (owner, 23 Dec 2026: "No filing lines ('I want to file in…',
+ * 'nothing filed yet')"; the 9A frame: "Court steps ('I was served', 'I filed') are never included"). A complaint or a
+ * report someone filed elsewhere is what happened, and stays; a demand letter someone served stays too. The court's claim
+ * document is caught by its name ("someone's claim", "the claim form", "Form 7A"), never by who brought it.
+ */
+const COURT_STEP = /\bnothing\s+(?:has\s+been\s+|is\s+|was\s+)?filed\b|\b(?:was|were|got|been|being)\s+served\b|\bsmall claims court\b|\bcourt office\b|\bsettlement conference\b|\bnotice of (?:trial|hearing|motion)\b|\bstatement of claim\b|\b\w+['’]s claim\b|\bclaim form\b|\bform \d+[a-z]\b/i;
+/** "I want to file", "we filed": the person filing, unless what they filed is a complaint, a report or an insurance claim. */
+const SELF = /\b(?:I|we)\b/i;
+const FILING = /\b(?:file|filed|filing)\b/i;
+const FILED_ELSEWHERE = /\b(?:complaint|report|police|insurance|claim with)\b/i;
+
+/**
+ * Whether one sentence (storySentences gives them) is a court step or a filing line: left out of the reasons, drafted or
+ * built by code.
+ */
+export const isCourtStep = (sentence: string): boolean =>
+  COURT_STEP.test(sentence) || (SELF.test(sentence) && FILING.test(sentence) && !FILED_ELSEWHERE.test(sentence));
+
+const norm = (text: string): string => text.replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
+
+/** A word's stem, so "installed" is the person's "install" and "crews" their "crew". */
+function stem(word: string): string {
+  let out = word.toLowerCase().replace(/[’‘]/g, "'").replace(/'s$/, "").replace(/'$/, "");
+  for (const ending of ["ing", "ed", "es", "s", "ly"]) if (out.length > ending.length + 2 && out.endsWith(ending)) { out = out.slice(0, -ending.length); break; }
+  return out.replace(/e$/, "");
+}
+
+/** The words of a text, as written (letters, apostrophes, hyphens). */
+const wordsOf = (text: string): string[] => text.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’-]*/g) ?? [];
+
+/** The month names: a court date's own words. */
+const MONTH_WORDS = new Set("january february march april may june july august september october november december".split(" "));
+
+/** The figures a text writes, in cents. */
+const centsIn = (text: string): number[] => dollarFiguresIn(text).map((figure) => Math.round(figure.value * 100));
+
+/** Whether a quote is the person's own words (spacing, case and curly quotes aside). */
+export const quotedFrom = (reasons: string, quote: string): boolean => Boolean(quote.trim()) && norm(reasons).includes(norm(quote));
+
+/** What the record supplies to check against. */
+function supplied(input: DraftInput) {
+  const told = [input.reasons, ...input.events.flatMap((event) => [event.title, event.basis])].join(" \n ");
+  const words = new Set(wordsOf(told).flatMap((word) => [word.toLowerCase(), stem(word)]));
+  for (const word of wordsOf(told)) for (const part of word.split("-")) words.add(stem(part));
+  const days = daysWithYearsIn(told);
+  const eventDays = input.events.map((event) => event.date).filter(isRealIsoDate);
+  const fullDays = new Set([...days.full, ...eventDays]);
+  const cents = new Set(centsIn(told));
+  if (input.amount !== null) cents.add(Math.round(input.amount * 100));
+  const numbers = new Set((told.match(/\d+/g) ?? []).map((digits) => String(Number(digits))));
+  return { words, fullDays, noYear: new Set(days.noYear), cents, numbers, eventDays };
+}
+
+type Supplied = ReturnType<typeof supplied>;
+
+/** Why a sentence is dropped, or null when it is kept. */
+function sentenceProblem(sentence: string, record: Supplied): string | null {
+  if (lawWordsIn(sentence)) return "law";
+  if (isCourtStep(sentence)) return "court step";
+  for (const word of wordsOf(sentence)) {
+    const lower = word.toLowerCase().replace(/[’‘]/g, "'");
+    if (JOINING_WORDS.has(lower) || FRAME_WORDS.has(lower) || MONTH_WORDS.has(lower) || record.words.has(lower) || record.words.has(stem(word))) continue;
+    if (word.includes("-") && word.split("-").every((part) => record.words.has(stem(part)))) continue;
+    return `word: ${word}`;
+  }
+  const days = daysWithYearsIn(sentence);
+  for (const day of days.full) if (!record.fullDays.has(day)) return `date: ${day}`;
+  for (const day of days.noYear) if (!record.noYear.has(day)) return `date: ${day}`;
+  const cents = centsIn(sentence);
+  for (const [at, value] of cents.entries()) {
+    if (record.cents.has(value)) continue;
+    const others = cents.filter((_, index) => index !== at);
+    if (others.length >= 2 && others.reduce((sum, each) => sum + each, 0) === value) continue;
+    return `amount: ${value / 100}`;
+  }
+  // Every other number (a year, a day, a count) is one the person wrote; the amounts are checked above.
+  let plain = sentence;
+  // The amounts (the one figure reader's "$" figures, and its bare figures written with a thousands comma) are checked above.
+  for (const figure of [...dollarFiguresIn(sentence), ...dollarFiguresIn(sentence, { bare: true }).filter((each) => each.text.includes(","))]) plain = plain.split(figure.text).join(" ");
+  for (const digits of plain.match(/\d+/g) ?? []) if (!record.numbers.has(String(Number(digits)))) return `number: ${digits}`;
+  return null;
+}
+
+/** The days and amounts the person's reasons write that the draft must keep (court steps and filing lines aside). */
+function mustKeep(input: DraftInput): { days: string[]; cents: number[] } {
+  const kept = storySentences(input.reasons).filter((sentence) => !isCourtStep(sentence));
+  const days = new Set<string>();
+  const cents = new Set<number>();
+  for (const sentence of kept) {
+    const written = daysWithYearsIn(sentence);
+    written.full.forEach((day) => days.add(day.slice(5)));
+    written.noYear.forEach((day) => days.add(day));
+    centsIn(sentence).forEach((value) => cents.add(value));
+  }
+  return { days: [...days], cents: [...cents] };
+}
+
+const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+const MAX_PARAGRAPHS = 12;
+const MAX_SENTENCE = 600;
+
+/** The checked calculation lines: each amount the person's, quoted from their reasons, adding up to the amount claimed; else none. */
+function checkedCalculation(raw: unknown, input: DraftInput, record: Supplied): CalculationLine[] {
+  if (!Array.isArray(raw) || input.amount === null || input.form !== "7A") return [];
+  const lines: CalculationLine[] = [];
+  for (const entry of raw.slice(0, 8)) {
+    const item = (entry && typeof entry === "object" ? entry : {}) as Record<string, unknown>;
+    const label = text(item.label).replace(/[.:;]+$/, "");
+    const quote = text(item.quote);
+    const amount = typeof item.amount === "number" ? item.amount : amountNumber(item.amount) ?? NaN;
+    if (!label || !Number.isFinite(amount) || amount <= 0 || !quotedFrom(input.reasons, quote)) return [];
+    if (!centsIn(quote).includes(Math.round(amount * 100))) return [];
+    if (sentenceProblem(label, record) || centsIn(label).length) return [];
+    lines.push({ label, amount, less: item.less === true });
+  }
+  if (lines.length < 2) return [];
+  const total = lines.reduce((sum, line) => sum + (line.less ? -1 : 1) * Math.round(line.amount * 100), 0);
+  return total === Math.round(input.amount * 100) ? lines : [];
+}
+
+export type CheckedDraft = {
+  /** The checked paragraphs and calculation, or null when the draft is refused (it lost a day or an amount, or kept nothing). */
+  draft: Pick<ReasonsDraft, "paragraphs" | "calculation"> | null;
+  /** Each dropped sentence and why. */
+  dropped: { sentence: string; why: string }[];
+  /** The days ("MM-DD") and amounts the person wrote that the kept paragraphs lost. */
+  missing: string[];
+};
+
+/** The one checker of what the AI drafted (see the header). */
+export function checkedReasonsDraft(raw: unknown, input: DraftInput): CheckedDraft {
+  const answer = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const record = supplied(input);
+  const dropped: CheckedDraft["dropped"] = [];
+  const paragraphs: string[] = [];
+  for (const entry of Array.isArray(answer.paragraphs) ? answer.paragraphs.slice(0, MAX_PARAGRAPHS) : []) {
+    const words = text(typeof entry === "string" ? entry : (entry as Record<string, unknown> | null)?.text);
+    const kept: string[] = [];
+    for (const sentence of storySentences(words)) {
+      const dated = withEventYears(sentence.trim(), record.eventDays, { allowed: record.fullDays, writtenNoYear: record.noYear });
+      const why = dated.length > MAX_SENTENCE ? "too long" : sentenceProblem(dated, record);
+      if (why) dropped.push({ sentence, why });
+      else kept.push(/[.!?]["'”’)]*$/.test(dated) ? dated : `${dated}.`);
+    }
+    if (kept.length) paragraphs.push(kept.join(" "));
+  }
+  const calculation = checkedCalculation(answer.calculation, input, record);
+  const all = [...paragraphs, ...calculation.map((line) => `${line.label} $${line.amount}`)].join(" ");
+  const keptDays = new Set([...daysWithYearsIn(all).full.map((day) => day.slice(5)), ...daysWithYearsIn(all).noYear]);
+  const keptCents = new Set([...centsIn(all), ...calculation.map((line) => Math.round(line.amount * 100)), ...(input.amount === null ? [] : [Math.round(input.amount * 100)])]);
+  const need = mustKeep(input);
+  const missing = [...need.days.filter((day) => !keptDays.has(day)), ...need.cents.filter((value) => !keptCents.has(value)).map((value) => `$${(value / 100).toFixed(2)}`)];
+  return { draft: paragraphs.length && !missing.length ? { paragraphs, calculation } : null, dropped, missing };
+}
+
+/** A draft as held in the case file, if it is well formed; else null. */
+export function readReasonsDraft(value: unknown): ReasonsDraft | null {
+  const held = (value && typeof value === "object" && !Array.isArray(value) ? value : null) as Record<string, unknown> | null;
+  if (!held || (held.form !== "7A" && held.form !== "9A") || typeof held.reasonsKey !== "string" || !Array.isArray(held.paragraphs)) return null;
+  const paragraphs = held.paragraphs.filter((each): each is string => typeof each === "string" && each.trim().length > 0).slice(0, MAX_PARAGRAPHS);
+  if (!paragraphs.length) return null;
+  const calculation = (Array.isArray(held.calculation) ? held.calculation : []).flatMap((each): CalculationLine[] => {
+    const line = (each && typeof each === "object" ? each : {}) as Record<string, unknown>;
+    return typeof line.label === "string" && typeof line.amount === "number" && Number.isFinite(line.amount) ? [{ label: line.label, amount: line.amount, less: line.less === true }] : [];
+  });
+  const amount = typeof held.amount === "number" && Number.isFinite(held.amount) ? held.amount : null;
+  return { form: held.form, reasonsKey: held.reasonsKey, amount, paragraphs, calculation, documents: typeof held.documents === "string" ? held.documents : "", draftedAt: typeof held.draftedAt === "string" ? held.draftedAt : "" };
+}
+
+/** The key of the person's reasons a draft is held for. */
+export const reasonsKeyOf = (reasons: string): string => storyKeyOf(reasons);
+
+/** The draft the case holds for this form, only while the reasons and the amount are the ones it was drafted for. */
+export function heldReasonsDraft(value: unknown, form: ReasonsForm, reasons: string, amount: number | null): ReasonsDraft | null {
+  const draft = readReasonsDraft(value);
+  if (!draft || draft.form !== form || draft.reasonsKey !== reasonsKeyOf(reasons)) return null;
+  const cents = (each: number | null) => (each === null ? null : Math.round(each * 100));
+  return cents(draft.amount) === cents(amount) ? draft : null;
+}
+
+/** The intake's `flow` section with the person's chosen draft (or none, null), as saved JSON (POST /api/cases/facts). */
+export function flowWithReasonsDraft(flow: unknown, draft: ReasonsDraft | null): Record<string, unknown> {
+  const section = flow && typeof flow === "object" && !Array.isArray(flow) ? { ...(flow as Record<string, unknown>) } : {};
+  if (draft) section.reasonsDraft = JSON.parse(JSON.stringify(draft)) as unknown;
+  else delete section.reasonsDraft;
+  return section;
+}

@@ -32,7 +32,7 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
-import { pageOneHref, pageTwoHref } from "../../../src/lib/case-system/flow/pageAddress";
+import { pageOneHref } from "../../../src/lib/case-system/flow/pageAddress";
 import { CLAIM_NUMBER_QUESTION } from "../../../src/lib/case-system/caseFile/claimNumber";
 import { SETTLEMENT_CONFERENCE_QUESTION } from "../../../src/lib/case-system/caseFile/conferenceNotice";
 import { OWN_CLAIM_PARTY_ID, ownClaimChoice } from "../../../src/lib/case-system/forms/maps/form10A";
@@ -383,15 +383,15 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
       if (caseFileRows.some((row) => /\.pdf/i.test(row))) failed.push("the Case file names a file");
       if (!caseFileRows.some((row) => row.includes(story.docs[0].label) && row.includes(story.element.name))) failed.push(`the Case file does not show "${story.docs[0].label}" linked to "${story.element.name}"`);
 
-      // (A4) Page 2, the person being sued: a point she may raise, its document picker naming each document by what it is
+      // (A4) The case page (the checklist moved there from page 2, fix list of 22 Dec 2026, items 2 and 3), the person being sued: a point she may raise, its document picker naming each document by what it is
       // ("Exhibit N: <label>"), never a file name; one linked through the page's own control (the real save path) and shown.
       if (story.kind) {
-        await page.goto(pageTwoHref({ caseId, flowId: null }));
+        await page.goto(`/cases/${caseId}`);
         await passNotice(page);
         const point = page.getByTestId("results-raise").first();
         if (!(await point.waitFor({ state: "visible", timeout: 120_000 }).then(() => true, () => false))) {
-          checks.cannot(failed, "(A4) a point to raise, its picker naming each document by exhibit and label", "page 2 shows no point to raise");
-          checks.cannot(failed, "(A4) the linked document is kept after a reload", "page 2 shows no point to raise, so nothing was linked");
+          checks.cannot(failed, "(A4) a point to raise, its picker naming each document by exhibit and label", "the case page shows no point to raise");
+          checks.cannot(failed, "(A4) the linked document is kept after a reload", "the case page shows no point to raise, so nothing was linked");
         } else {
           checks.mark("(A4) a point to raise, its picker naming each document by exhibit and label");
           seen["Point to raise"] = flat(await point.locator("span.font-semibold").first().innerText().catch(() => ""));

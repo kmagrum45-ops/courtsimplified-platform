@@ -104,7 +104,7 @@ const route = readFileSync("app/api/cases/facts/route.ts", "utf8");
 const panel = readFileSync("app/cases/_components/CaseWorkspace.tsx", "utf8");
 const docCheck = route.indexOf('.from("workspace_documents")');
 check("5. the route reads the links and checks each document is the person's own in the case, not a court decision, before it saves",
-  /readDocumentLinks\(body\)/.test(route) && docCheck > 0 && /COURT_DECISION_TYPE/.test(route) && /\.eq\("case_id", caseId\)\.is\("deleted_at", null\)/.test(route) && docCheck < route.indexOf("await saveFactWrites(") && /linked\.links\)/.test(route));
+  /readDocumentLinks\(body\)/.test(route) && docCheck > 0 && /COURT_DECISION_TYPE/.test(route) && /\.eq\("case_id", caseId\)\.is\("deleted_at", null\)/.test(route) && docCheck < route.indexOf("await saveFactWrites(") && /linked\.links[,)]/.test(route));
 const linksPanel = panel.slice(panel.indexOf("function DocumentLinks("), panel.indexOf("function ExhibitNumbering("));
 check("5. the details panel lists the results page's items and reads each link through linkedNow",
   /scResults\(caseFileOfMaster\(/.test(linksPanel) && /linkedNow\(line, existing\)/.test(linksPanel) && /\.\.\.results\.elements, \.\.\.results\.raise/.test(linksPanel));

@@ -30,6 +30,7 @@ import { FORM_7A } from "../../src/lib/case-system/forms/maps/form7A";
 import { FORM_1A, additionalParties, form1ACopies } from "../../src/lib/case-system/forms/maps/form1A";
 import { fillForm, pdfValues, type FormContext, type FormMapDefinition } from "../../src/lib/case-system/forms/formMap";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
+import { claimReasonsOf } from "../../src/lib/case-system/forms/claimReasons";
 import { fillOfficialPdf, officialPdfBytes, pdfBoxes } from "../../src/lib/case-system/forms/officialPdf";
 import { BOX_GEOMETRY, MIN_FONT_SIZE } from "../../src/lib/case-system/forms/textFit";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
@@ -101,7 +102,8 @@ async function main() {
       const attached = results.find((result) => result.box === "Additional pages attached because more room was needed");
       assert.ok(attached?.state === "filled" && attached.value === true, "the attached-pages box is not ticked");
       const onForm = words(text);
-      const all = words(ctx.reasons);
+      // Form 7A's reasons are the numbered paragraphs (claimReasons.ts, 23 Dec 2026); Form 9A's, the person's words.
+      const all = words(map === FORM_7A ? claimReasonsOf(ctx) : ctx.reasons);
       assert.deepEqual(onForm, all.slice(0, onForm.length), "the boxes do not hold the start of the reasons, in order");
       assert.ok(onForm.length > 200 && onForm.length < all.length, `${onForm.length} of ${all.length} words in the boxes`);
     });

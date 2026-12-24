@@ -16,6 +16,8 @@ import { COURT_LOCATIONS } from "../../content-library/courts/courtLocations";
 import { isUnsureAnswer } from "./unsureAnswer";
 import type { CaseFile } from "./caseFile";
 import { storyReadOf } from "../flow/storyStated";
+import { sentences } from "../sentences";
+import { choosesOfficeToFile, contextOfFile } from "./factRegistry";
 
 /** The Questions page's question for the court office (its answer is the one source). */
 export const COURT_OFFICE_QUESTION = "sc-court-office";
@@ -60,6 +62,46 @@ export function courtCityIn(words: string): string | null {
   const found = CITY.exec(words ?? "");
   if (!found) return null;
   return SMALL_CLAIMS_CITIES.find((city) => city.toLowerCase().replace(/’/g, "'") === found[1].toLowerCase().replace(/’/g, "'")) ?? null;
+}
+
+/**
+ * THE COURT OFFICE THE STORY NAMES, READ BY CODE FROM THE OFFICIAL LIST (build spec s. 3, site owner, 22 Dec 2026: "Code
+ * first, instantly: ... court office names from the official list"). T4, T5 and F-1 write "I want to file at the Small Claims
+ * Court in Barrie / Ottawa / Kingston", S1, S2 and S4 "I want to file in Oshawa / Toronto / London", S3 "a Plaintiff's Claim
+ * ... from the Small Claims Court in Hamilton"; page 1 asked every one of them which office. A saved Small Claims city is the
+ * court's when its sentence writes it right after a court ("the Small Claims Court in Kingston", "the court in Ottawa", "the
+ * courthouse at Barrie") or just before one ("the Ottawa Small Claims Court"), or right after filing or starting the claim
+ * "in" or "at" it ("file in Oshawa", "filed it at the Toronto ..."). A street named Court ("12 Oak Court, Ottawa") is not a
+ * court: "Court" counts only lower case, as "courthouse", or after "Claims", "Superior", "Justice", "Family" or "the".
+ * The quote is the whole sentence, taken by code. Two different cities named so: null (never chosen between). States no law.
+ */
+const COURT_NAMED = String.raw`(?:(?<![\p{L}])(?:court(?:house)?|courthouse)|(?:Claims|Superior|Justice|Family|the|The)\s+Court(?:house)?)(?![\p{L}])`;
+const COURT_THEN_CITY = new RegExp(String.raw`${COURT_NAMED}(?:\s+(?:office|location))?\s+(?:in|at|of)\s+(?:the\s+)?(${COURT_CITY_WORDS})(?![\p{L}])`, "u");
+const CITY_THEN_COURT = new RegExp(String.raw`(?<![\p{L}])(${COURT_CITY_WORDS})\s+(?:Small\s+Claims\s+Court(?:house)?|court(?:house)?|Courthouse)(?![\p{L}])`, "u");
+const FILE_THEN_CITY = new RegExp(String.raw`(?<![\p{L}])(?:file|filed|filing|start|started|starting|issue|issued)(?![\p{L}])(?:\s+(?:it|my|our|the|a|this|claim|case))*\s+(?:in|at)\s+(?:the\s+)?(${COURT_CITY_WORDS})(?![\p{L}])`, "iu");
+
+function courtOfficeNamedIn(story: string): { city: string; quote: string } | null {
+  const found: { city: string; quote: string }[] = [];
+  for (const sentence of sentences(story ?? "")) {
+    // Every court city the sentence names so ("I filed a claim in Ottawa and the clerk told me it should have been filed in
+    // Kingston" names two: neither is held).
+    for (const pattern of [COURT_THEN_CITY, CITY_THEN_COURT, FILE_THEN_CITY]) {
+      for (const match of sentence.matchAll(new RegExp(pattern.source, `${pattern.flags}g`))) {
+        const city = courtCityIn(match[1]);
+        if (city) found.push({ city, quote: sentence.trim() });
+      }
+    }
+  }
+  const cities = new Set(found.map((item) => item.city));
+  return cities.size === 1 ? found[0] : null;
+}
+
+/** The rules layer's facts with the court office the story names added where they hold none (courtOfficeNamedIn). Called
+ *  only by flow/storyStated.ts storyReadOf, the one place (the reading's court office wins over it there). */
+export function withCourtOfficeNamed<T extends Record<string, unknown>>(facts: T, story: string): T & { courtLocation?: { value: string; quote: string } } {
+  if (facts.courtLocation) return facts;
+  const office = courtOfficeNamedIn(story);
+  return office ? { ...facts, courtLocation: { value: office.city, quote: office.quote } } : facts;
 }
 
 /** The step of a claim filed in the wrong place (stageMap.ts), where the office list is where the claim belongs. */
@@ -119,9 +161,11 @@ export function heldSmallClaimsOffice(file: OfficeFile | null | undefined): Smal
 /**
  * The office the next-step card shows for a step: on the filed-in-the-wrong-place step, where the claim belongs when the
  * reading stated it (`belongs`); otherwise, and on that step when no belongs-in city was stated, where it was filed. So the
- * card never says "not recorded" while the case page names the recorded office.
+ * card never says "not recorded" while the case page names the recorded office. `willFile`: nothing is filed yet and the person
+ * is bringing the case (factRegistry.ts choosesOfficeToFile, the one owner), so the card says where they will file, never
+ * "the claim is filed in" (owner's fix list of 22 Dec 2026, item 8).
  */
-export function stepOfficeOf(file: (OfficeFile & { readStated?: Partial<Record<string, { value: string }>> }) | null | undefined, stepId: string): { city: string; belongs: boolean } {
+export function stepOfficeOf(file: (OfficeFile & { readStated?: Partial<Record<string, { value: string }>> }) | null | undefined, stepId: string): { city: string; belongs: boolean; willFile: boolean } {
   const belongs = stepId === WRONG_PLACE_STEP ? rightCourtCityOf(file) : "";
-  return belongs ? { city: belongs, belongs: true } : { city: courtCityOf(file), belongs: false };
+  return belongs ? { city: belongs, belongs: true, willFile: false } : { city: courtCityOf(file), belongs: false, willFile: stepId !== WRONG_PLACE_STEP && choosesOfficeToFile(contextOfFile(file)) };
 }

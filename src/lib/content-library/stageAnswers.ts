@@ -217,6 +217,23 @@ const STATUTORY_WEEKEND_WARNING =
   "filing at an office. If that place is not open during its regular hours on the last " +
   "day, the deadline moves to the next day it is open during its regular hours (s. 89 (2)).";
 
+/**
+ * A forward period's opening sentences, as the deadline section words them: "{what}. You have {n unit} after {countFrom}.",
+ * with the anniversary sentence for a period in years. renderDeadlineSection builds every such paragraph with it, and the
+ * full answer finds the two-year limitation's opening by it (stageAnswerView.ts withOneLimitationSentence; owner's fix list
+ * of 22 Dec 2026, item 4), so the two cannot drift.
+ */
+export function periodOpening(deadline: { what: string; countFrom: string; length: { unit: "days" | "months" | "years"; count: number } }): string {
+  const period = `${deadline.length.count} ${deadline.length.count === 1 ? deadline.length.unit.replace(/s$/, "") : deadline.length.unit}`;
+  // 2026-10-05 review: a period in years ends on the anniversary (Limitations Act s. 4: "after the second anniversary of
+  // the day"), which deadlineEngine's addYears already computes; the sentence says so.
+  const anniversary =
+    deadline.length.unit === "years"
+      ? ` The last day is the anniversary of that day, ${period} later. If that day was February 29, the anniversary is February 28, except in a leap year.`
+      : "";
+  return `${deadline.what}. You have ${period} after ${deadline.countFrom}.${anniversary}`;
+}
+
 export function renderDeadlineSection(
   deadlines: Array<{
     what: string;
@@ -279,22 +296,13 @@ export function renderDeadlineSection(
         return `${deadline.what}. They have ${period} after ${deadline.countFrom}.${qualifier}`;
       }
 
-      // 2026-10-05 review: "You have 2 years, counted from the day the claim was
-      // discovered" next to "the day the time is counted from is not itself
-      // counted" read as "start the day after, then count two years" -- one day
-      // late. A period in years ends on the anniversary (Limitations Act s. 4:
-      // "after the second anniversary of the day"), which deadlineEngine's
-      // addYears already computes; the sentence now says so.
-      const anniversary =
-        deadline.length.unit === "years"
-          ? ` The last day is the anniversary of that day, ${period} later. If that day was February 29, the anniversary is February 28, except in a leap year.`
-          : "";
+      // The opening, with the anniversary sentence for years: periodOpening, above.
       // 2026-10-05 review: "counted from the incident" did not say whether the
       // incident day counts, and read like Legislation Act s. 89 (4) (a period
       // "beginning ... on" a day includes it). The rules say "within N days
       // after"; so does the sentence now, which is what s. 89 (5) and the
       // small-claims counting rule both key on.
-      return `${deadline.what}. You have ${period} after ${deadline.countFrom}.${anniversary}${qualifier}`;
+      return `${periodOpening(deadline)}${qualifier}`;
     })
     .join("\n\n")
     // A deadline with no number gets its court's counting paragraph only where it asks for it (changes 119 and 123,

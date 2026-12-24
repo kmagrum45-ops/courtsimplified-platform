@@ -234,6 +234,11 @@ function main(): void {
     // numbers and part numbers only; code drops any not in the kind's own list
     // (storyFit.ts checkedStoryFit). It writes no text that is shown.
     "src/lib/case-system/results/storyFitModel.ts",
+    // Added 2026-12-23: the drafted reasons of Form 7A / 9A (A1b). JSON output; every sentence is
+    // checked by code against the person's reasons and confirmed events, and dropped when a word,
+    // day, amount or number is not theirs (forms/reasonsDraft.ts checkedReasonsDraft); shown only as
+    // a suggestion the person chooses.
+    "src/lib/case-system/intelligence/reasonsDraftModel.ts",
   ];
 
   for (const file of callSites) {

@@ -84,7 +84,7 @@ export function changeBoxText(current: unknown): string {
   return slotText({ state: "answered", value: current } as Slot, (iso) => formatForCourt(iso)).trim();
 }
 
-export default function ChangeAnswer({ fact, court, startOpen = false, current, adding = false }: { fact: SlotFact; court: string | null | undefined; startOpen?: boolean; current?: unknown; /** For a fact not answered yet ("I don't know"): "Add it", nothing to remove (askCopy.ts NOT_KNOWN_YET). */ adding?: boolean }) {
+export default function ChangeAnswer({ fact, court, startOpen = false, current, adding = false, openLabel }: { fact: SlotFact; court: string | null | undefined; startOpen?: boolean; current?: unknown; /** The open button's words when not "Change" (page 2's exact day: askCopy.ts ADD_EXACT_DATE). */ openLabel?: string; /** For a fact not answered yet ("I don't know"): "Add it", nothing to remove (askCopy.ts NOT_KNOWN_YET). */ adding?: boolean }) {
   const recovery = useIntakeRecovery();
   const [open, setOpen] = useState(startOpen);
   // The box opens with the answer held, in the words every page shows it (round of 15 Dec 2026, E4: T1's "Evidence you
@@ -151,7 +151,7 @@ export default function ChangeAnswer({ fact, court, startOpen = false, current, 
   const heldBack = notSavedYet(changes).some((waiting) => waiting.fact === fact);
   if (!recovery || !choices) return null;
   const saveTyped = () => { saveUnsent(); };
-  if (!open) return <span data-testid="change-answer" data-fact={fact}>{" "}<button type="button" data-testid="change-answer-open" onClick={() => { setTyped(held); setOpen(true); }} className="font-semibold text-[#2f7d67] underline">{adding ? ADD_IT_LATER : "Change"}</button>{heldBack ? <span role="alert" data-testid="change-answer-not-saved" className="mt-1 block text-sm text-[#8a4b12]">{CHANGE_NOT_SAVED}</span> : null}</span>;
+  if (!open) return <span data-testid="change-answer" data-fact={fact}>{" "}<button type="button" data-testid="change-answer-open" onClick={() => { setTyped(held); setOpen(true); }} className="font-semibold text-[#2f7d67] underline">{openLabel ?? (adding ? ADD_IT_LATER : "Change")}</button>{heldBack ? <span role="alert" data-testid="change-answer-not-saved" className="mt-1 block text-sm text-[#8a4b12]">{CHANGE_NOT_SAVED}</span> : null}</span>;
   return (
     <span ref={box} data-testid="change-answer" data-fact={fact} data-open="true" className="mt-2 block rounded-xl border border-[#d8e6df] p-3">
       <span className="block font-semibold">{adding ? "Add" : "Change"}: {label}</span>

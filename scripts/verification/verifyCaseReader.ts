@@ -198,7 +198,9 @@ async function main() {
     const fromReading = stepAndQuoteFromPicture("small-claims", reading, false, true);
     check("the reading's step wins over the story's words", Boolean(fromReading.step) && fromReading.step !== named.step && JSON.stringify(stepAndQuoteFromStory("small-claims", reading, false, true, WORDS)) === JSON.stringify(fromReading), JSON.stringify(fromReading));
     check("with no reading, the story's words give the step", JSON.stringify(stepAndQuoteFromStory("small-claims", null, false, true, STORY_11)) === JSON.stringify(named));
-    check("page 2 takes the story's step from stepAndQuoteFromStory", /stepAndQuoteFromStory\(/.test(builder));
+    // Page 2 reads and stores the picture; the next-step card that shows the step is the Overview's since the fix list of 22
+    // Dec 2026 (items 2 and 3), and it takes the step from the same one function.
+    check("the Overview's next-step card takes the story's step from stepAndQuoteFromStory, and page 2 stores the reading for it", /stepAndQuoteFromStory\(/.test(readFileSync(path.join(ROOT, "app/cases/[id]/page.tsx"), "utf8")) && /readAndStoreCasePicture\(/.test(builder));
   }
   // Read once per case (live run of #644, story 11): a reload uses the reading stored for the same intake.
   {

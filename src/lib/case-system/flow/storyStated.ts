@@ -18,6 +18,10 @@
  * Used only by the new Small Claims flow (behind SC_FLOW_V2): the old screens read the record as before.
  * Pure: no React, no network, no AI call. States no law.
  */
+import { otherPartiesRead, ownPartiesRead } from "../caseFile/otherPartiesRead";
+import { withObligationDates } from "../caseFile/obligationDates";
+import { withCourtOfficeNamed } from "../caseFile/courtCity";
+import { withClaimNumberNamed } from "../caseFile/claimNumber";
 import { amountNumber } from "../format/dollarFigures";
 import { formatAmount, parseRecordedAmount } from "../format/recordedAmount";
 import { describedAsYours } from "../caseFile/otherParty";
@@ -28,13 +32,13 @@ import { offeredOtherParty, readingFactsOf, type ReadingFact } from "../caseFile
 import { quotesOf, statedInStory } from "../intakeReview";
 import { CLAIM_TYPES, type ClaimType } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
-import { sentences } from "../sentences";
+import { endsWithCompanyAbbreviation, sentences } from "../sentences";
 import { PARTY_READ_FACTS } from "../caseFile/partyReadFacts";
-import { PARTY_IS_MINOR_OFFER, checkedPeople, checkedStated, heldValueOf, namedAsBusiness, readFactIds } from "../caseFile/readingStated";
+import { EVIDENCE_JOIN, PARTY_IS_MINOR_OFFER, checkedPeople, checkedStated, heldValueOf, namedAsBusiness, readFactIds, statesAnOutcome, type StatedEntry } from "../caseFile/readingStated";
 import { isAdviceId } from "../results/lawAdvice";
-import { contextOfFile, factApplies } from "../caseFile/factRegistry";
+import { contextOfFile, factApplies, wantsFactOf } from "../caseFile/factRegistry";
 import { stepAsksDateQuestion } from "../caseFile/stepAsks";
-import { checkedEvents } from "../caseFile/storyEvents";
+import { checkedEvents, withStoryDates } from "../caseFile/storyEvents";
 import { earlierClaimEvent, limitationEventOf, heldWordsOfEvent } from "../caseFile/limitationStart";
 
 /** The facts the Understood step can hold from the story, in the order it shows them. */
@@ -52,9 +56,13 @@ export const STATED_FACTS = ["claimKind", "amount", "whenHappened", "wants", "ot
 // each with its quote (story b0: contract $6,000, deposit $2,000 paid); held as "$6,000" (withStoryStated).
 // "defenceFiledDate" (round of 10 Dec 2026, Part 2.1; T2 "I filed my defence on December 2." was asked again): held under its
 // date question (sc-date-defence-filed), so page 1 does not ask it; from the story until confirmed, it counts no deadline.
-export const STATED_EXTRAS = ["paymentHistory", "settlementEfforts", "completionDate", "responseFacts", "claimAgainst", "contractPrice", "amountPaid", "defenceFiledDate"] as const;
+// "interestFrom", "interestUnder" (site owner, 21 Dec 2026, Form 7A's interest boxes: "Yes, fill from the story"): the day
+// the interest claimed runs from, as the story writes it, and the law it is claimed under, only the Courts of Justice Act.
+// "interestRate" and "an agreement" as what it is claimed under (site owner, 22 Dec 2026, decision 1; F-1's 5% from the note).
+// Held from the story until "Yes, this is right"; Forms 7A and 10A read them only then (mapHelpers.ts interestBoxes).
+export const STATED_EXTRAS = ["paymentHistory", "settlementEfforts", "completionDate", "responseFacts", "claimAgainst", "contractPrice", "amountPaid", "defenceFiledDate", "interestFrom", "interestUnder", "interestRate"] as const;
 /** The stated extras that are days: a day is not a sentence, so it never shares or loses one (sentenceHeldElsewhere). */
-const DAY_EXTRAS: ReadonlySet<string> = new Set(["defenceFiledDate"]);
+const DAY_EXTRAS: ReadonlySet<string> = new Set(["defenceFiledDate", "interestFrom"]);
 /** The stated extras that are figures, held as money ("$6,000"), never as the words the reading wrote ("6000"). */
 const FIGURE_EXTRAS: ReadonlySet<string> = new Set(["contractPrice", "amountPaid"]);
 /** The id an extra's answer is kept under: its question's when a question asks it, else the fact's own. */
@@ -70,7 +78,10 @@ export const extraAnswerOf = (record: Pick<CaseFile, "answers">, fact: (typeof S
  * The defence's day and the conference's day (round of 10 Dec 2026, Part 2.1) are the reading's only too: the site owner's
  * design for Part 2 is the reading checked by code, never a new story pattern.
  */
-export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "paymentHistory", "settlementEfforts", "responseFacts", "contractPrice", "amountPaid", "otherPartyDescribed", "otherPartyStreet", "otherPartyCity", "whereHappened", "defenceFiledDate", "conferenceDate", "ownClaimParty", ...PARTY_READ_FACTS]);
+export const READING_ONLY_FACTS: ReadonlySet<string> = new Set(["otherParty", "paymentHistory", "settlementEfforts", "responseFacts", "contractPrice", "amountPaid", "otherPartyDescribed", "otherPartyStreet", "otherPartyCity", "whereHappened", "defenceFiledDate", "interestFrom", "interestUnder", "interestRate", "conferenceDate", "ownClaimParty", ...PARTY_READ_FACTS]);
+
+/** A sentence in which the person says what they want ("I want the claim dismissed.", "We would like ..."), first person. */
+const STATES_A_WISH = /\b(?:i|we)(?:\s+(?:just|only|really|also))?\s+(?:want|would like|'d like|wish|ask|am asking|are asking|seek|am seeking|are seeking|hope)\b/i;
 
 /**
  * WHAT THE STORY STATES, THE ONE READING FOR EVERY PAGE (3 Dec 2026), read from the case record: the checked AI reading's
@@ -86,7 +97,11 @@ export function storyReadOf(record: CaseFile | null | undefined): Record<string,
   // one; the rules reader fills only what the reading did not keep, never replacing it. Removed here (site owner, 9 Dec
   // 2026: code checks the reading, never replaces it): the regex that replaced the reading's amount with another figure
   // (audit of 9 Dec 2026, storyStated.ts:82-86).
-  const patterns = Object.fromEntries(Object.entries(quotesOf(statedInStory(story, [], "small-claims"))).filter(([fact]) => !READING_ONLY_FACTS.has(fact)));
+  // The court office the story names is read by code from the official list (build spec s. 3: court office names are read
+  // by code first; caseFile/courtCity.ts withCourtOfficeNamed): "I want to file at the Small Claims Court in Kingston" is the office page 1
+  // asked for again (T4, T5, F-1, S1, S2, S4). Part of the rules layer, so a court office the reading kept wins over it.
+  // The claim number the story writes, the same way (caseFile/claimNumber.ts withClaimNumberNamed; S3).
+  const patterns = withClaimNumberNamed(withCourtOfficeNamed(Object.fromEntries(Object.entries(quotesOf(statedInStory(story, [], "small-claims"))).filter(([fact]) => !READING_ONLY_FACTS.has(fact))), story), story);
   const merged = { ...patterns, ...(record?.readStated ?? {}) } as Record<string, { value: string | string[]; quote: string } | undefined>;
   // A check on the reading, not a replacement: when the story states the person's own claim AND a claim against them, a
   // reading amount equal to the claim against them is rejected (story 26: the reading said $1,800, the claim against
@@ -96,6 +111,21 @@ export function storyReadOf(record: CaseFile | null | undefined): Record<string,
   if (claims.own && claims.against && amount && typeof amount.value === "string" && (amountNumber(amount.value) ?? Number.NaN) === (amountNumber(claims.against.value) ?? Number.NaN)) merged.amount = { value: claims.own.value, quote: claims.own.quote };
   // The claim against the person, beside their own claim: offered once as a story fact (caseFile/amounts.ts), never asked.
   if (claims.own && claims.against) merged.claimAgainst = { value: claims.against.value, quote: claims.against.quote };
+  // What the person being sued says they want is their outcome (factRegistry.ts wantsFactOf), the answer to page 1's
+  // question "What do you want to happen with the claim against you?" (site owner, 20 Dec 2026, A5: it "comes only from
+  // their answer"), filled from their own words like every page-1 answer the story gives (pageOneReading.ts; build spec
+  // s. 3, S3: "I want the claim dismissed."). Never the sentence that states the claim against them, nor its figure, and
+  // only a sentence in which they say what they want (STATES_A_WISH): paid run 51358604576, T2 desktop, the reading kept
+  // "I think if anyone owes her it's Stoneline, not me." as wants, page 1 never asked, and the Your story draft printed it
+  // under "What you want".
+  const wanted = merged.wants;
+  if (record && wantsFactOf(contextOfFile(record)) === "outcome" && !merged.outcome && wanted && words(wanted.value)
+    && STATES_A_WISH.test(wanted.quote)
+    // Only a sentence naming an outcome (the claim dismissed, to pay less, time to pay), never a denial (statesAnOutcome; site
+    // owner, 24 Dec 2026).
+    && statesAnOutcome(wanted.quote)
+    && !claimSentenceOf(story, wanted.quote, [merged.amount?.quote, claims.against?.quote])
+    && !namesClaimFigure(words(wanted.value), [merged.amount?.value, claims.against?.value])) merged.outcome = wanted;
   // A name with a business ending is a company by its own name, with the name's quote, when the reading left the kind
   // open (site owner, 9 Dec 2026, item 3: story 1's "TEST Fakebuild Contracting Inc." in all three readings).
   const named = merged.otherParty;
@@ -146,6 +176,14 @@ function sentenceOfAmounts(story: string): string {
  * its figure. Never a sentence that does not hold the value: a signed-in reading's amount carries the reading's own label
  * ("Amount claimed: $12,500") and was shown as quoted from the story's first sentence (28 Nov 2026). "" when none does.
  */
+/** The pieces of evidence in the order the story names them (by where each one's sentence is), the reading's order kept for
+ *  pieces in one sentence (fix list of 22 Dec 2026, item 6c). */
+function evidenceInStoryOrder(pieces: readonly StatedEntry[], story: string): StatedEntry[] {
+  const plain = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
+  const whole = plain(story);
+  return pieces.map((entry, index) => ({ entry, index, at: whole.indexOf(plain(entry.quote)) })).sort((a, b) => a.at - b.at || a.index - b.index).map(({ entry }) => entry);
+}
+
 function storyWords(story: string, quote: string, value: string): string {
   if (quote && story.includes(quote)) return quote;
   const year = /(?:^|\D)(\d{4})(?:\D|$)/.exec(value)?.[1];
@@ -184,7 +222,8 @@ export function sentenceHeldElsewhere(read: Partial<Record<string, { value: stri
   const normal = (value: string) => value.toLowerCase().replace(/[‘’]/g, "'").replace(/[.,;:!?\s]+/g, " ").trim();
   // A figure is not a sentence ("Amount paid: $2,000"): it never shares or loses a sentence (everywhere review of #713:
   // "2000" was dropped as held in "she gave me 2000 ...", and "500" would match any sentence with "1500" in it).
-  const candidates = STATED_EXTRAS.flatMap((fact) => { const found = read[fact]; const said = found && !FIGURE_EXTRAS.has(fact) && !DAY_EXTRAS.has(fact) ? normal(words(found.value)) : ""; return said && factApplies(fact, context) ? [{ fact, said }] : []; });
+  // Nor is a law's name ("Courts of Justice Act", the interest claimed under it, 21 Dec 2026): it never shares or loses one.
+  const candidates = STATED_EXTRAS.flatMap((fact) => { const found = read[fact]; const said = found && !FIGURE_EXTRAS.has(fact) && !DAY_EXTRAS.has(fact) && fact !== "interestUnder" && fact !== "interestRate" ? normal(words(found.value)) : ""; return said && factApplies(fact, context) ? [{ fact, said }] : []; });
   const dropped = new Set<string>();
   for (const [index, one] of candidates.entries()) {
     for (const [other, two] of candidates.entries()) {
@@ -217,13 +256,37 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   const minorSetAside = minorChoice === "no" || minorChoice === "unsure";
   const checked = (reading?.stated?.length ? checkedStated(reading.stated, story).kept : []).filter((entry) => !(minorSetAside && entry.fact === "partyIsMinor"));
   // Each fact the reading kept, in its own words with its quote as the source (heldValueOf).
-  const kept = Object.fromEntries(checked.map((entry) => [entry.fact, { value: heldValueOf(entry, story), quote: entry.quote }]));
+  // The pieces of evidence, one entry each (fix list of 22 Dec 2026, item 6c), are held as the one "Evidence you have" value,
+  // in the story's order, with the first piece's quote as its source: one fact, stored once.
+  const pieces = evidenceInStoryOrder(checked.filter((entry) => entry.fact === "evidence"), story);
+  // One value for each fact: the first the reading kept. The other side's facts may come once for each party
+  // (readingStated.ts EACH_OTHER_PARTY_FACTS): the first party's are held here, and every party's below (readOthers).
+  const firstOfFact = checked.filter((entry, at) => entry.fact !== "evidence" && checked.findIndex((other) => other.fact === entry.fact) === at);
+  const kept = Object.fromEntries(firstOfFact.map((entry) => [entry.fact, { value: heldValueOf(entry, story), quote: entry.quote }]));
+  // Every other party the reading named, each with their own details (caseFile/otherPartiesRead.ts; build spec s. 3, F-1's
+  // two defendants): offered on the Parties step and page 2, one party each (otherPartySuggestion.ts readPartyDetails).
+  const others = otherPartiesRead(checked);
+  if (others.length) next.readOthers = others;
+  else delete next.readOthers;
+  // Every party on the person's own side, each with their own details (S1's two plaintiffs): the first is the person.
+  const yours = ownPartiesRead(checked);
+  if (yours.length) next.readYours = yours;
+  else delete next.readYours;
+  // A piece's own full stop is not kept before the next piece: the pages showed "... a fine transmission.; Bill of sale ..."
+  // (paid run 51358604576, T1, T3 and others). A company's abbreviation keeps its period ("Capital Towing Inc."), by the
+  // sentence splitter's own list.
+  const evidence = pieces.map((entry) => heldValueOf(entry, story));
+  if (pieces.length) kept.evidence = { value: evidence.map((value, index) => (index < evidence.length - 1 && !endsWithCompanyAbbreviation(value) ? value.replace(/\s*\.+\s*$/, "") : value)).join(EVIDENCE_JOIN), quote: pieces[0].quote };
   // The story's dated events the reading gave, kept only when checkedEvents finds each quote in the story, its date in or
   // worked out from the quote, and its label in the quote's words (C4; caseFile/storyEvents.ts). Page 2 offers them once.
-  const events = checkedEvents(reading?.events, story);
+  // Then every other full day the story writes, read by code (storyEvents.ts withStoryDates; build spec s. 3, F-1's July 31
+  // and August 4): never lost because the reading gave no event for it.
+  // The days the story says something was due are marked by code first (caseFile/obligationDates.ts; site owner, 23 Dec
+  // 2026): F-1's "promising to repay ... by Friday, July 31, 2026" is "Payment due", the day the limitation counts from.
+  const events = withStoryDates(withObligationDates(checkedEvents(reading?.events, story), story), story);
   if (events.length) next.readEvents = events;
   // The witnesses, experts and contact people the story names (T4 round, item 1b), each checked (checkedPeople).
-  const partyNames = [kept.yourName?.value, kept.yourOtherName?.value, kept.otherParty?.value, kept.otherPartyBusinessName?.value].filter((name): name is string => typeof name === "string" && Boolean(name.trim()));
+  const partyNames = [kept.yourName?.value, kept.yourOtherName?.value, kept.otherParty?.value, kept.otherPartyBusinessName?.value, ...others.map((party) => party.name), ...yours.map((party) => party.name)].filter((name): name is string => typeof name === "string" && Boolean(name.trim()));
   const people = checkedPeople(reading?.people, story, partyNames);
   if (people.length) next.readPeople = people;
   // "When it happened" never later than the act or omission the claim is based on (site owner, 16 Dec 2026; T1 on main run
@@ -262,6 +325,10 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
     // The story's ONE served day goes to the slot of the document the person's step asks about (the stage map, stepAsks.ts): the day the claim against them
     // was served when their step counts from it, else the day the case's first papers were served. Offered with its quote, confirmed once.
     if (fact === "claimAgainstYouServedDate" && !stepAsksDateQuestion(record.stage?.value, "sc-date-defendants-claim-served")) continue;
+    // "What you want" is never held from the story for a person it does not apply to (factRegistry.ts wantsFactOf): for the
+    // person being sued in Small Claims it is their outcome, which "comes only from their answer" (site owner, 20 Dec 2026,
+    // A5). S3's "I want the claim dismissed." was held as `wants`: page 2 listed it as read, every other page hid it.
+    if (fact === "wants" && !factApplies("wants", contextOfFile(record))) continue;
     const found = fact === "claimAgainstYouServedDate" ? read.servedDate : read[fact];
     if (!found || !words(found.value) || !open(record[fact]) || saidNo.has(fact)) continue;
     // The person being sued: what they want is never the sentence that states the claim against them (site owner, 8 Dec

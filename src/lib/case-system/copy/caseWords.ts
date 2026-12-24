@@ -24,6 +24,19 @@ export const CASE_FILE_PREPARING = "Preparing your case file…";
 export const CASE_DETAILS_LINK = "Your case details";
 /** The Overview's facts list's anchor, the link's target. */
 export const CASE_DETAILS_ANCHOR = "case-details";
+/**
+ * The Forms tab's one header line (site owner, 22 Dec 2026: "You're suing TEST Rideau Auto Care Inc. for $8,895 · Ottawa court
+ * office · Your case details"; caseFile/formsHeader.ts). Parts joined by `sep`, the link last (CASE_DETAILS_LINK). The person
+ * being sued's words follow the owner's pattern (needs review).
+ */
+export const FORMS_HEADER = {
+  suing: "You're suing",
+  suedBy: "You're being sued by",
+  sued: "You're being sued",
+  for: "for",
+  office: "court office",
+  sep: " · ",
+} as const;
 
 /**
  * The Overview's Timeline card (round of 10 Dec 2026, Part 1.3): what the Timeline tab lists. Its key dates
@@ -51,15 +64,22 @@ export const GO_TO_NEXT_STEP = "Go to your next step";
  * THE CASE CHECK'S WORDS (BIG TEST 1, item 3): each item by name, from caseReview/caseCheck.ts caseCheckOf, the one owner of
  * "Check my case file", "Missing information" and "To check before filing". Plain facts about the record, never a grade.
  */
+/** The two-year limitation deadline, not yet counted from a confirmed date: site owner's words, 21 Dec 2026. The preparation
+ * bar's (d), and every place that shows the deadline uncounted (periodWords.ts; owner's fix list of 22 Dec 2026, item 4). */
+export const LIMITATION_NOT_COUNTED = "Your two-year deadline isn't counted yet. Confirm the date on Your case, together.";
+
 export const CASE_CHECK_WORDS = {
   formBlank: (form: string, what: string) => `Form ${form}: ${what}.`,
+  /** A form the person signs on paper (site owner, 22 Dec 2026, decision 1, the owner's words): a reminder under "Still to do",
+   *  never counted on the preparation bar. */
+  signWhenFiling: (form: string) => `When you file: sign and date Form ${form}.`,
   evidenceWithoutDocument: (name: string) => `${name}: you said you have this, but no document is saved for it yet.`,
   /** A checklist item of the kind with no document linked, whatever the person answered (the preparation bar's (a)). */
   evidenceToGather: (name: string) => `${name}: no document is saved for it yet.`,
   /** The limitation deadline, not yet counted from a confirmed date (the preparation bar's (d)). */
   // Site owner's words, 21 Dec 2026. Every limitation deadline the check counts is two years (Limitations Act, 2002, s. 4;
   // test:case-check asserts it, so the words stay true).
-  limitationNotCounted: "Your two-year deadline isn't counted yet. Confirm the date on Your case, together.",
+  limitationNotCounted: LIMITATION_NOT_COUNTED,
   witnessNotAdded: (who: string) => `Your story names a witness (${who}), but no witness is added to your case yet.`,
   wordsForADate: (label: string) => `${label}: this is saved as words, not as a date.`,
   wordsForAnAmount: (label: string) => `${label}: this is saved as words, not as an amount.`,
@@ -88,7 +108,13 @@ export const PREPARATION_WORDS = {
   stillToDo: "Still to do",
   nothingYet: "Nothing to count yet.",
   allDone: "Everything counted here is done.",
-  upload: (name: string) => `Upload your ${name.charAt(0).toLowerCase()}${name.slice(1)}`,
+  // An example that starts with its own article keeps the words after it as written ("The Plaintiff's Claim (Form 7A) and every
+  // attached page" is "Upload your Plaintiff's Claim (Form 7A) …", never "Upload your the Plaintiff's Claim", paid phone run
+  // 51220752083, T2's preparation bar).
+  upload: (name: string) => {
+    const rest = name.replace(/^(?:the|a|an|your)\s+/i, "");
+    return `Upload your ${rest !== name ? rest : `${name.charAt(0).toLowerCase()}${name.slice(1)}`}`;
+  },
   fillIn: (what: string, form: string) => `Fill in ${what.charAt(0).toLowerCase()}${what.slice(1)} on Form ${form}`,
   confirm: "Confirm your case details",
   seeAll: "See everything to check",

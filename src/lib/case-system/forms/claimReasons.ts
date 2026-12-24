@@ -1,0 +1,343 @@
+/**
+ * FORM 7A'S REASONS FOR CLAIM, AS NUMBERED PARAGRAPHS (site owner, 20 Dec 2026: the A1 frames approved with changes a-g,
+ * A1a built by code now; 23 Dec 2026: "proper numbered paragraphs like a lawyer would do ... it uses their story to itemize
+ * it properly without putting in new information").
+ *
+ * What the reasons must hold, from the official text:
+ *   - O. Reg. 258/98, r. 7.01 (2) 1 (docs/sources/corpus/oreg-258-98-small-claims-rules.txt): "in concise and non-technical
+ *     language", "The full names of the parties", "The nature of the claim, with reasonable certainty and detail, including
+ *     the date, place and nature of the occurrences on which the claim is based", "The amount of the claim and the relief
+ *     requested";
+ *   - Form 7A's own box (SCR 7.01-7A, docs/sources/forms/scr-7a-aug22-en-fil.pdf): "Explain what happened, including where
+ *     and when. Then explain how much money you are claiming".
+ *
+ * Built by code from the case record, every word the person's own or the approved frame's, nothing added:
+ *   1.      the parties, by their confirmed names (frame 1; change f for several on a side): "I am ...", "The defendant is
+ *           ...", and "I dealt with {contact}, {title}." for a confirmed contact person;
+ *   2 to n. the person's own sentences, in the order they wrote them, none reworded. Left out only: the site's questions
+ *           and what formContext.ts reasonsOf leaves out, and a sentence that only gives a party's details (where they
+ *           live, their phone, that they are over 18 or have no lawyer: onlyPartyDetails), which Form 7A's party boxes
+ *           carry. The person's sentences asking for the amount and the interest move to the last paragraph. A new
+ *           paragraph starts at a sentence naming a new day, or after five sentences naming none. Three tidy-ups only,
+ *           none adding a fact: a full day written in words is written as a court writes it ("August 15, 2026"); "a
+ *           company called X" or "a guy named X" for the one defendant reads "the defendant" (paragraph 1 names them);
+ *           each sentence starts with a capital and ends with a full stop;
+ *   last.   the amount: "I claim {amount}." (frame 7), then the person's own sentence asking for it ("I want ...", moved here
+ *           from where they wrote it) when it says more than the amount, then change e's sentence when the confirmed
+ *           record claims interest under the Courts of Justice Act.
+ *
+ * A filing line ("I want to file in Ottawa", "I have not filed anything yet") that names no day and no amount is left out
+ * too (owner, 23 Dec 2026: "No filing lines"; reasonsDraft.ts isCourtStep).
+ *
+ * THE DRAFTED REASONS (A1b, owner 23 Dec 2026): once the person chose a draft (forms/reasonsDraft.ts; drafted by
+ * POST /api/case/reasons-draft, chosen on the filled form, ReasonsDraft.tsx), and only while it is for these reasons and this
+ * amount (chosenDraftOf), Form 7A prints: the parties (as above), the draft's checked paragraphs (the agreement and its
+ * payment terms, the payments, what went wrong in date order, what was not finished and what has problems, the demand and
+ * the reply, the cost to fix; each day with its year from the confirmed events), the amount paragraph with the code's
+ * calculation lines ("I claim $X, worked out as follows: ..."), the person's own amount and interest sentences and change
+ * e's, then the documents paragraph (frame 8, the numbered exhibits). Form 9A (defenceParagraphsOf) prints the parties, what
+ * they accept and what they ask for (their own answers only), the draft's paragraphs of what happened, and the documents.
+ * 9A's change g (the points they raise, each in their own words; site owner, 24 Dec 2026): their own sentence denying they
+ * owe any of it, once confirmed (forms/admission.ts denialInOwnWords), after what happened. The points' own wording is the
+ * site's and is never printed. Without a chosen draft the person being sued keeps their own words (formContext.ts
+ * reasonsOf), as before.
+ *
+ * Pure. States no law and judges nothing (CLAUDE.md s. 3).
+ */
+import { formatAmountForForm } from "../format/recordedAmount";
+import { dollarFiguresIn } from "../format/dollarFigures";
+import { knownSideOf, respondsToTheCase } from "../caseFile/caseFile";
+import { daysWrittenIn, withCourtDates } from "../caseFile/storyEvents";
+import { readingOfSections, storyReadOf, withStoryStated } from "../flow/storyStated";
+import { contactValuesIn, partyName, peopleOf, personName, storySentences, type Party } from "../parties/parties";
+import type { FormContext } from "./formMap";
+import { heldReasonsDraft, isCourtStep, type ReasonsDraft, type ReasonsForm } from "./reasonsDraft";
+import { denialInOwnWords, responseOf } from "./admission";
+
+/** Undated sentences a paragraph holds before the next starts a new one, so no paragraph runs on. */
+const MOST_UNDATED = 5;
+
+/** "A, B and C". */
+const listed = (names: readonly string[]): string => (names.length < 2 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+
+/** A party that is a company, by its record: the court calls it by its name, never "I". */
+const isCompany = (party: Party): boolean => party.kind === "company" || (!!party.details.companyName && party.kind !== "person");
+
+/** A name as the end of a sentence: "Inc." keeps its one full stop. */
+const ending = (name: string): string => (/[.!?]$/.test(name) ? name : `${name}.`);
+
+/**
+ * Paragraph 1: who the parties are, by their confirmed names; a side with no confirmed name is left out. The contact
+ * person is named here only when the person's own sentences do not already name them (`told`: the paragraphs after).
+ */
+function partiesParagraph(ctx: FormContext, told: string): string {
+  const plaintiffs = ctx.plaintiffs.map((party) => ({ party, name: partyName(party) })).filter((each) => each.name);
+  const defendants = ctx.defendants.map(partyName).filter(Boolean);
+  const people = peopleOf(ctx.file.parties.people, ["contact"]).map((person) => ({ name: personName(person), title: (person.details.title ?? "").trim() })).filter((person) => person.name && !normalWords(told).includes(normalWords(person.name)));
+  const several = ctx.plaintiffs.length > 1;
+  const sentences: string[] = [];
+  const own = plaintiffs.find((each) => each.party.you);
+  if (several && plaintiffs.length) sentences.push(`We are ${ending(listed(plaintiffs.map((each) => each.name)))}`);
+  else if (own && !isCompany(own.party)) sentences.push(`I am ${ending(own.name)}`);
+  else if (plaintiffs.length) sentences.push(`The plaintiff is ${ending(plaintiffs[0].name)}`);
+  if (defendants.length) sentences.push(defendants.length > 1 ? `The defendants are ${ending(listed(defendants))}` : `The defendant is ${ending(defendants[0])}`);
+  if (people.length) sentences.push(`${several ? "We" : "I"} dealt with ${ending(listed(people.map((person) => (person.title ? `${person.name}, ${person.title}` : person.name))))}`);
+  return sentences.join(" ");
+}
+
+// The days a sentence writes, and its full days as a court writes them, are the story events' owner's (caseFile/
+// storyEvents.ts daysWrittenIn, withCourtDates). A day written without its year keeps the person's words: the year is the
+// confirmed event's, and a form does not read the case's saved events list (the events the reading gave are offers until
+// page 2's Yes saves them; flowCaseFile.ts).
+const daysNamed = daysWrittenIn;
+const courtDates = withCourtDates;
+
+/** How the person described the one defendant before naming them ("a company called", "a guy named"). */
+const DESCRIBED_AS = /\b(?:a|an|this|some|one)\s+(?:guy|man|woman|lady|person|company|business|contractor|firm|dealer|seller|landlord|tenant|shop|store|garage|mechanic|builder|renovator|roofer|plumber|electrician)\s+(?:named|called)\s+$/i;
+
+/** "a company called X" for the one defendant, as "the defendant": paragraph 1 names them. */
+function defendantNamed(sentence: string, ctx: FormContext): string {
+  if (ctx.defendants.length !== 1) return sentence;
+  const name = partyName(ctx.defendants[0]);
+  if (!name) return sentence;
+  const variants = [...new Set([name, name.replace(/,?\s+(?:inc|ltd|limited|corp|corporation|co|llc)\.?$/i, "")])].filter(Boolean);
+  for (const variant of variants) {
+    const at = sentence.toLowerCase().indexOf(variant.toLowerCase());
+    if (at <= 0) continue;
+    const before = sentence.slice(0, at);
+    const described = DESCRIBED_AS.exec(before);
+    if (described) return `${before.slice(0, described.index)}the defendant${sentence.slice(at + variant.length)}`;
+  }
+  return sentence;
+}
+
+/** A capital to start and a full stop to end; the words between are the person's. */
+function asSentence(text: string): string {
+  const trimmed = text.trim().replace(/\bi\b/g, "I");
+  if (!trimmed) return "";
+  const capital = trimmed[0].toUpperCase() + trimmed.slice(1);
+  return /[.!?]["'”’)\]]*$/.test(capital) ? capital : `${capital}.`;
+}
+
+/** The person saying what they ask for ("I want", "I am claiming"), never a letter that asked ("asking for $4,500"). */
+const ASKS = /\b(?:I|we)\s+(?:(?:just\s+|only\s+|really\s+)?want|would like|am claiming|are claiming|claim|am asking for|are asking for|am seeking|are seeking|seek)\b/i;
+
+/** The money figures a sentence writes, as numbers, read by the one reader (format/dollarFigures.ts). */
+const figuresIn = (sentence: string): number[] => dollarFiguresIn(sentence).map((figure) => figure.value);
+
+/**
+ * The person's last sentence asking for the amount the record holds, by its figures: the amount itself, or figures that add
+ * up to it ("$5,000 for pain and suffering, $450 in lost wages and $18.45 for medicine"). It goes to the amount paragraph,
+ * where it explains the amount. None, -1.
+ */
+function amountSentence(ctx: FormContext, sentences: readonly string[]): number {
+  const amount = ctx.amount;
+  if (amount === null) return -1;
+  const cents = (value: number) => Math.round(value * 100);
+  const explains = (figures: number[]) => figures.includes(amount) || (figures.length > 1 && cents(figures.reduce((sum, value) => sum + value, 0)) === cents(amount));
+  for (let at = sentences.length - 1; at >= 0; at -= 1) if (ASKS.test(sentences[at]) && explains(figuresIn(sentences[at]))) return at;
+  return -1;
+}
+
+/** The person's sentence asking for the amount says nothing more than the amount ("I want my $4,500."). */
+const onlyTheAmount = (sentence: string): boolean => figuresIn(sentence).length === 1 && sentence.trim().split(/\s+/).length <= 5;
+
+/**
+ * The story's facts that are only a party's details (the person's own: "your" and a detail; the other side's: "otherParty"
+ * and a detail, never "otherParty", their name, which the claim's own sentence may give; and whether a party is under 18):
+ * Form 7A's party boxes carry them, never the reasons.
+ */
+const isPartyDetailFact = (fact: string): boolean => /^(?:your|otherParty)[A-Z]/.test(fact) || fact === "partyIsMinor";
+/** The checked reading's facts that are the interest claimed: the amount paragraph takes the sentence that gives them. */
+const INTEREST_FACTS: ReadonlySet<string> = new Set(["interestFrom", "interestUnder", "interestRate"]);
+
+const normalWords = (text: string): string => text.replace(/\s+/g, " ").trim().toLowerCase();
+
+/**
+ * The facts the story was read to state, by the sentence each was read from: the one reader of what the story states
+ * (flow/storyStated.ts storyReadOf: the checked reading first, for a signed-in person only, then the rules). Used only to
+ * leave out a sentence that gives nothing but a party's details; no value of it fills anything.
+ */
+function factsBySentence(ctx: FormContext, sentences: readonly string[]): string[][] {
+  const held = ctx.held ?? ctx.file;
+  const story = held.storyText ?? "";
+  if (!story.trim()) return sentences.map(() => []);
+  const signedIn = Boolean(ctx.story?.signedIn);
+  const read = Object.entries(storyReadOf(withStoryStated(held, { story, reading: signedIn ? readingOfSections(ctx.story?.sections, story) : null, signedIn })));
+  return sentences.map((sentence) => {
+    const words = normalWords(sentence);
+    return read.filter(([, entry]) => { const quote = normalWords(entry?.quote ?? ""); return Boolean(quote) && (quote.includes(words) || words.includes(quote)); }).map(([fact]) => fact);
+  });
+}
+
+/** A confirmed party's address, phone or email, as written: a sentence that gives one gives party details. */
+function heldContactWords(ctx: FormContext): string[] {
+  return [...ctx.plaintiffs, ...ctx.defendants].flatMap((party) => [party.details.street, party.details.postalCode, party.details.phone, party.details.email]).map((value) => normalWords(value ?? "")).filter((value) => value.length >= 5);
+}
+
+/**
+ * A sentence that only gives a party's details (where they live, their phone, that they are over 18, that they have no
+ * lawyer): every fact the checked reading read from it is a party's detail, or it writes a confirmed party's address, phone
+ * or email, or any phone number, email or postal code at all (the one contact reader, parties.ts contactValuesIn); and it
+ * names no day and no amount, so it tells nothing that happened ("On April 6, 2026, I signed a quote ... at 27 Cedar Lane
+ * for $8,400" stays). Paid run 51605406798 (24 Dec 2026): with the parties not yet confirmed, F-1's "Brandon's phone is
+ * 613-555-0156 and his email is ...", and T5's witness's "address is ... and her phone is ...", were printed in Form 7A's
+ * reasons. Contact details go in the party boxes, never in the reasons.
+ */
+function onlyPartyDetails(sentence: string, facts: readonly string[], contact: readonly string[]): boolean {
+  if (daysNamed(sentence).size || figuresIn(sentence).length) return false;
+  if (facts.length && facts.every(isPartyDetailFact)) return true;
+  if (contactValuesIn(sentence).some((each) => each.kind !== "street address")) return true;
+  const words = normalWords(sentence);
+  return contact.some((value) => words.includes(value));
+}
+
+/**
+ * The reasons as numbered paragraphs, one per line, for the person bringing the claim; anyone else, or a record whose side
+ * is not known, keeps the person's own words (formContext.ts reasonsOf), as before.
+ */
+export function claimReasonsOf(ctx: FormContext): string {
+  const numbered = (paragraphs: readonly string[]) => paragraphs.map((paragraph, index) => `${index + 1}. ${paragraph}`).join("\n");
+  if (knownSideOf(ctx.file) === "bringing") return numbered(claimParagraphsOf(ctx));
+  // The person being sued: the defence's paragraphs once they chose a drafted one (A1b); until then their own words.
+  const defence = respondsToTheCase(ctx.file) ? defenceParagraphsOf(ctx) : [];
+  return defence.length ? numbered(defence) : ctx.reasons;
+}
+
+/** The draft the person chose for this form (forms/reasonsDraft.ts), only while it is still for these reasons and this amount. */
+export function chosenDraftOf(ctx: FormContext, form: ReasonsForm): ReasonsDraft | null {
+  return heldReasonsDraft(ctx.file.reasonsDraft, form, ctx.reasons, ctx.amount);
+}
+
+/** "The documents I rely on are attached: ..." as the draft holds it, for the last paragraph (frame 8). */
+const documentsOf = (draft: ReasonsDraft | null): string[] => (draft?.documents.trim() ? [draft.documents.trim()] : []);
+
+/**
+ * The amount paragraph with the code's calculation lines (frame 7; owner, 23 Dec 2026: "the calculation lines done by CODE
+ * from confirmed amounts"): "I claim $9,700.00, worked out as follows: Cost to finish and repair (...): $19,700.00. Less the
+ * unpaid contract balance: $10,000.00. Amount claimed: $9,700.00."
+ */
+function calculatedAmount(ctx: FormContext, draft: ReasonsDraft): string {
+  const money = (value: number) => formatAmountForForm(String(value));
+  const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+  const lines = draft.calculation.map((line) => (line.less ? `Less ${line.label.charAt(0).toLowerCase()}${line.label.slice(1)}: ${money(line.amount)}.` : `${capital(line.label)}: ${money(line.amount)}.`));
+  const we = ctx.plaintiffs.length > 1;
+  return `${we ? "We" : "I"} claim ${money(ctx.amount as number)}, worked out as follows: ${lines.join(" ")} Amount claimed: ${money(ctx.amount as number)}.`;
+}
+
+/** Change e's sentence, when the confirmed record claims the Act's interest and the words before do not already say so. */
+function interestSentence(ctx: FormContext, before: string): string {
+  const cja = /courts of justice act/i;
+  if (!cja.test(ctx.file.answers?.interestUnder ?? "") || cja.test(before)) return "";
+  return ctx.plaintiffs.length > 1 ? "We also claim interest under the Courts of Justice Act and our costs." : "I also claim interest under the Courts of Justice Act and my costs.";
+}
+
+/**
+ * Form 9A's paragraphs once the person chose a drafted defence (A1b; the 9A frames approved on 20 Dec 2026): who the parties
+ * are, what they accept (their own answer only), what happened (the draft), what they ask for (their own answer only), the
+ * documents. Change g (site owner, 24 Dec 2026): their own confirmed sentence denying they owe any of it, after what happened,
+ * word for word, unless the draft already holds it. No draft chosen, none.
+ */
+export function defenceParagraphsOf(ctx: FormContext): string[] {
+  const draft = chosenDraftOf(ctx, "9A");
+  if (!draft) return [];
+  const own = ctx.defendants.map((party) => ({ party, name: partyName(party) })).filter((each) => each.name);
+  const plaintiffs = ctx.plaintiffs.map(partyName).filter(Boolean);
+  const parties: string[] = [];
+  if (own.length > 1) parties.push(`We are ${listed(own.map((each) => each.name))}, the defendants.`);
+  else if (own.length && !isCompany(own[0].party)) parties.push(`I am ${own[0].name}, the defendant.`);
+  else if (own.length) parties.push(`The defendant is ${ending(own[0].name)}`);
+  if (plaintiffs.length) parties.push(plaintiffs.length > 1 ? `The plaintiffs are ${ending(listed(plaintiffs))}` : `The plaintiff is ${ending(plaintiffs[0])}`);
+  return [parties.join(" "), acceptedSentence(ctx), ...draft.paragraphs, raisedSentence(ctx, draft.paragraphs.join(" ")), askedSentence(ctx), ...documentsOf(draft)].filter(Boolean);
+}
+
+/** Change g: the person's own confirmed words denying they owe any of it, as they wrote them, unless the draft already holds them. */
+function raisedSentence(ctx: FormContext, told: string): string {
+  const denial = denialInOwnWords(ctx.file);
+  if (!denial?.confirmed || normalWords(told).includes(normalWords(denial.words))) return "";
+  return asSentence(denial.words);
+}
+
+/** Words that take back what a figure says ("I don't owe the $500"): no "I accept" is read from them. */
+const DENIES = /\b(?:no|not|don't|dont|never|nothing|none|dispute|deny|refuse)\b/i;
+
+/** Frame 2 of 9A, from the person's own answer only (forms/admission.ts): "I do not accept ..." / "I accept that I owe {amount} of the {amount} claimed." */
+function acceptedSentence(ctx: FormContext): string {
+  const response = responseOf(ctx);
+  if (response.said === "none") return "I do not accept that I owe any of the amount claimed.";
+  if (response.said !== "words" || ctx.amount === null || DENIES.test(response.words)) return "";
+  const figures = figuresIn(response.words);
+  return figures.length === 1 && figures[0] < ctx.amount ? `I accept that I owe ${formatAmountForForm(String(figures[0]))} of the ${formatAmountForForm(String(ctx.amount))} claimed.` : "";
+}
+
+/** Frame 4 of 9A, from the person's own answer to "What do you want to happen with the claim against you?" only. */
+function askedSentence(ctx: FormContext): string {
+  const slot = ctx.file.outcome;
+  const words = slot?.state === "answered" && typeof slot.value === "string" ? slot.value : "";
+  if (!words.trim()) return "";
+  if (/\bdismiss/i.test(words)) return "I ask that the claim be dismissed.";
+  if (/\btime to pay\b|\binstal+ments?\b|\bpayment plan\b|\bterms of payment\b/i.test(words)) return "I ask for time to pay, on the terms set out on this form.";
+  const figures = figuresIn(words);
+  return /\b(?:only|part)\b/i.test(words) && figures.length === 1 ? `I ask to pay only ${formatAmountForForm(String(figures[0]))}.` : "";
+}
+
+/**
+ * The paragraphs, unnumbered: the parties, what happened, the amount. Nothing held, none. With a drafted claim the person
+ * chose (A1b, forms/reasonsDraft.ts), what happened is the draft's paragraphs, the amount paragraph carries the code's
+ * calculation lines when the draft has them, and the documents paragraph ends it.
+ */
+export function claimParagraphsOf(ctx: FormContext): string[] {
+  const sentences = storySentences(ctx.reasons);
+  const askedAt = amountSentence(ctx, sentences);
+  const facts = factsBySentence(ctx, sentences);
+  const contact = heldContactWords(ctx);
+  const interestAt = ctx.amount === null ? -1 : facts.findIndex((each, at) => at !== askedAt && each.length > 0 && each.some((fact) => INTEREST_FACTS.has(fact)) && each.every((fact) => INTEREST_FACTS.has(fact) || fact === "wants" || fact === "amount") && figuresIn(sentences[at]).length === 0);
+  // The last paragraph: the claim (or the code's calculation), then the person's own sentence asking for the amount (moved
+  // here) when it says more than the amount, their interest sentence, and change e's sentence when the record claims the
+  // Act's interest and their words do not already say so; "we" and "our" for several plaintiffs (change f).
+  const own = (at: number) => (at >= 0 ? asSentence(defendantNamed(courtDates(sentences[at]), ctx)) : "");
+  const asked = askedAt >= 0 && !onlyTheAmount(sentences[askedAt]) ? own(askedAt) : "";
+  const interestWords = own(interestAt);
+  const amountParagraph = (head: string) => [head, asked, interestWords, interestSentence(ctx, `${asked} ${interestWords}`)].filter(Boolean).join(" ");
+  const claimed = () => `${ctx.plaintiffs.length > 1 ? "We" : "I"} claim ${formatAmountForForm(String(ctx.amount))}.`;
+
+  const draft = chosenDraftOf(ctx, "7A");
+  if (draft) {
+    const parties = partiesParagraph(ctx, draft.paragraphs.join(" "));
+    const last = ctx.amount === null ? "" : amountParagraph(draft.calculation.length ? calculatedAmount(ctx, draft) : claimed());
+    return [parties, ...draft.paragraphs, last, ...documentsOf(draft)].filter(Boolean);
+  }
+  const paragraphs: string[] = [];
+
+  let current: string[] = [];
+  let currentDays = new Set<string>();
+  let undated = 0;
+  const close = () => {
+    if (current.length) paragraphs.push(current.join(" "));
+    current = [];
+    currentDays = new Set();
+    undated = 0;
+  };
+  sentences.forEach((sentence, index) => {
+    if ((index === askedAt || index === interestAt) && ctx.amount !== null) return;
+    if (onlyPartyDetails(sentence, facts[index], contact)) return;
+    // A filing line ("I want to file in Ottawa", "I have not filed anything yet"; owner, 23 Dec 2026: "No filing lines")
+    // that tells no day and no amount: it is about the court case, not what happened.
+    if (isCourtStep(sentence) && !daysNamed(sentence).size && !figuresIn(sentence).length) return;
+    const days = daysNamed(sentence);
+    const newDay = days.size > 0 && currentDays.size > 0 && ![...days].some((day) => currentDays.has(day));
+    if (newDay || (!days.size && undated >= MOST_UNDATED)) close();
+    if (days.size) days.forEach((day) => currentDays.add(day));
+    else undated += 1;
+    const words = asSentence(defendantNamed(courtDates(sentence), ctx));
+    if (words) current.push(words);
+  });
+  close();
+  // Nothing told of what happened: no reasons, so the box says what is missing (form7A.ts), never parties and an amount alone.
+  if (!paragraphs.length) return [];
+  const parties = partiesParagraph(ctx, paragraphs.join(" "));
+  if (parties) paragraphs.unshift(parties);
+
+  if (ctx.amount !== null) paragraphs.push(amountParagraph(claimed()));
+  return paragraphs;
+}

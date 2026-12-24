@@ -52,6 +52,9 @@
  *      "Ruiz Landscaping") and a company's trading name (T5's "Rideau Auto Care" beside "TEST Rideau Auto Care Inc.") are
  *      kept and offered as "Also known as"; the person's other name only from their own sentence, and neither the party's
  *      own name again.
+ *  33. "Your evidence" lists every document or record the story names (fix list of 22 Dec 2026, item 6c): one "evidence"
+ *      entry for each piece, each with its own sentence, each checked on its own (the same piece twice kept once, a piece
+ *      not in its sentence refused, at most 12); the page's record holds all nine of T5's pieces, in the story's order.
  *
  * WHAT FAILURE THIS CATCHES: a fact on page 1 taken on the model's word: an invented amount or date, a quote the person
  * never wrote, a model's wording shown in place of the story's, or a value shown under a line it contradicts.
@@ -63,6 +66,7 @@ import { servedDateAt } from "../../src/lib/case-system/servedWords";
 import { startOfMonthRange } from "../../src/lib/case-system/dates";
 import { checkedPeople, checkedStated, HELD_SENTENCE_WORDS, heldValueOf, kindShownBy, NEWSPAPER_QUESTION, quoteShowsAnswer, READ_FACTS, readFactsCatalogue, readingAnswersOf, saysTheOpposite } from "../../src/lib/case-system/caseFile/readingStated";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
+import { otherPartiesRead, ownPartiesRead } from "../../src/lib/case-system/caseFile/otherPartiesRead";
 import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
 import { sentences } from "../../src/lib/case-system/sentences";
@@ -71,7 +75,7 @@ import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
 import { COURT_OFFICE_QUESTION, courtOfficeOf } from "../../src/lib/case-system/caseFile/courtCity";
 import { fullDayIn } from "../../src/lib/case-system/casePosition";
 import { storyAnswerKey, storyHeldOf } from "../../src/lib/case-system/flow/storyAnswers";
-import { dateWorkedOut, dateWrittenIn, PARTY_IS_MINOR_ANSWER, PARTY_IS_MINOR_OFFER } from "../../src/lib/case-system/caseFile/readingStated";
+import { dateWorkedOut, dateWrittenIn, EVIDENCE_JOIN, MAX_EVIDENCE_ITEMS, PARTY_IS_MINOR_ANSWER, PARTY_IS_MINOR_OFFER } from "../../src/lib/case-system/caseFile/readingStated";
 import { storyNotesBelowHeldLines, storyNotesForPage, storyNoteWithoutQuote } from "../../src/lib/case-system/flow/storyNotes";
 import { storyDayWaiting } from "../../src/lib/case-system/caseFile/factStatus";
 import { storyReadOf } from "../../src/lib/case-system/caseFile/missingFacts";
@@ -345,6 +349,20 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     { fact: "otherPartyOver18", value: "Yes", quote: "I am over 18 and he broke my fence.", kept: false },
     { fact: "otherPartyOver18", value: "No", quote: "He is under 18, the boy next door.", kept: true },
     { fact: "otherPartyOver18", value: "No", quote: "He is over 18.", kept: false },
+    // Charged over the other side's estimate (fix list of 22 Dec 2026, item 5): both the estimate and a higher charge in the
+    // quote; never another business's estimate, a fixed price or an estimate the story says was never given.
+    { fact: "estimateExceeded", value: "Yes", quote: "They gave me a written estimate of $680 and then charged me $2,140.", kept: true },
+    { fact: "estimateExceeded", value: "Yes", quote: "Another mechanic gave me an estimate of $6,850 and charged me $7,000.", kept: false },
+    { fact: "estimateExceeded", value: "Yes", quote: "He never gave me a quote and charged me $2,000.", kept: false },
+    { fact: "estimateExceeded", value: "Yes", quote: "I paid the invoice by credit card.", kept: false },
+    { fact: "estimateExceeded", value: "No", quote: "They gave me a quote of $500 and charged exactly the quote.", kept: true },
+    { fact: "estimateExceeded", value: "No", quote: "They gave me a written estimate of $680 and then charged me $2,140.", kept: false },
+    // The person's own filed claim served (item 5): their own service said, or the story saying it is not served yet.
+    { fact: "claimServed", value: "Yes", quote: "I served him with the claim on November 3.", kept: true },
+    { fact: "claimServed", value: "Yes", quote: "I filed the claim at the courthouse.", kept: false },
+    { fact: "claimServed", value: "Yes", quote: "The claim has not been served yet.", kept: false },
+    { fact: "claimServed", value: "No", quote: "I filed the claim but it has not been served yet.", kept: true },
+    { fact: "claimServed", value: "No", quote: "I served him with the claim on November 3.", kept: false },
   ];
   for (const item of CASES) {
     const result = why(item.quote, { fact: item.fact, value: item.value, quote: item.quote });
@@ -495,7 +513,11 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   const sued = recordOf(SUED, [{ fact: "amount", value: "1800", quote: "They say I owe them 1800 for a TV I broke." }, { fact: "wants", value: "the money they say I owe", quote: "They say I owe them 1800 for a TV I broke." }], "responding");
   check("17. the person being sued: what they want is never the sentence that states the claim against them", sued.wants.state !== "answered" || !/1800|owe them/i.test(String(sued.wants.value ?? "")), JSON.stringify(sued.wants));
   const suedOwn = recordOf(SUED, [{ fact: "wants", value: "I want this thrown out.", quote: "I want this thrown out." }], "responding");
-  check("17. the person being sued keeps their own outcome", suedOwn.wants.state === "answered" && /thrown out/i.test(String(suedOwn.wants.value)), JSON.stringify(suedOwn.wants));
+  // Their own words are kept as THEIR fact, the outcome, the answer to page 1's outcome question (site owner, 20 Dec 2026,
+  // A5: "comes only from their answer"; build spec S3), never as `wants`, which does not apply to them and no page shows.
+  const ownOutcome = storyAnswers(suedOwn)["sc-defendant-outcome"] ?? "";
+  check("17. the person being sued keeps their own outcome", /thrown out/i.test(ownOutcome) && suedOwn.wants.state !== "answered", JSON.stringify({ outcomeAnswer: ownOutcome, wants: suedOwn.wants }));
+  check("17. ... and the claim against them is never their outcome", !/1800|owe them/i.test(storyAnswers(sued)["sc-defendant-outcome"] ?? ""), JSON.stringify(storyAnswers(sued)));
   const LANDLORD = "i did some work for my landlord Jordan Testfield and he never paid me the 900 he owes me.";
   const landlord = recordOf(LANDLORD, [{ fact: "otherPartyDescribed", value: "my landlord", quote: "i did some work for my landlord Jordan Testfield" }]);
   check("17. no \"name not given\" when the story names someone (the rules reader finds Jordan Testfield)", !landlord.otherPartyDescribed && otherPartyOf(landlord).described === "", JSON.stringify(landlord.otherPartyDescribed));
@@ -590,6 +612,13 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     const page = storyNotesForPage();
     const shown = [page.pending({ quote: FRIDGE }), page.pending({ quote: FRIDGE }), page.pending({ quote: FRIDGE }), page.pending({ quote: FRIDGE })];
     check("21. four lines read from one sentence quote it once on the page; the others still say \"from your story, not yet confirmed\"", shown.join(" ").split("Testfix Appliance").length - 1 === 1 && shown.every((note) => note.includes("from your story, not yet confirmed")), JSON.stringify(shown));
+    // A line showing only "Yes" or "No" always quotes its sentence (site owner, 24 Dec 2026; paid run 51633902872, T4: "Whether
+    // the contractor was told first: Yes" showed no quote, the line above having quoted "I texted Daniel the same day with photos.").
+    const TEXTED = "I texted Daniel the same day with photos.";
+    const t4 = storyNotesForPage();
+    const settle = t4.pending({ quote: TEXTED }, "Reported the problem with photos on August 3");
+    const told = t4.pending({ quote: TEXTED }, "Yes");
+    check("21. a bare \"Yes\" line quotes its sentence even when a line above quoted it (T4's \"told first\")", settle.includes(TEXTED) && told.includes(TEXTED), JSON.stringify([settle, told]));
     const later = storyNotesForPage();
     const parts = [later.pending({ quote: "I paid $1,850. I want my $1,850 back." }), later.pending({ quote: "I want my $1,850 back." }), later.pending({ quote: "I paid $1,850. She never came." })];
     check("21. a sentence already quoted is dropped from a longer quote, and a new one is still quoted", !parts[1].includes("want my") && parts[2].includes("She never came") && !parts[2].includes("I paid $1,850"), JSON.stringify(parts));
@@ -1126,7 +1155,8 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("26. a story the reading says nothing about shows no child item (hidden by default)", silent.results.leading.length === 0);
   check("26. the list the reading is given asks for a party under 18 with the story's words", READ_FACTS.partyIsMinor.type === "yes-no" && /under 18/.test(READ_FACTS.partyIsMinor.means));
   const blocks = readFileSync("app/builder/_flow/ResultsBlocks.tsx", "utf8");
-  check("26. page 2 draws the leading items before the own claim, the deadlines and the checklist", blocks.indexOf("results.leading.map") > 0 && blocks.indexOf("results.leading.map") < blocks.indexOf("<OwnClaimCard") && blocks.indexOf("results.leading.map") < blocks.indexOf("results-deadlines"));
+  // The blocks are the Overview's, under its step card and the own claim's card, since the fix list of 22 Dec 2026 (items 2 and 3).
+  check("26. the results draw the leading items first, before the deadlines and the checklist; the own claim's card is the Overview's, drawn once", blocks.indexOf("results.leading.map") > 0 && blocks.indexOf("results.leading.map") < blocks.indexOf("results-deadlines") && blocks.indexOf("results.leading.map") < blocks.indexOf("results-checklist") && !blocks.includes("<OwnClaimCard") && (readFileSync("app/cases/[id]/page.tsx", "utf8").match(/<OwnClaimCard\b/g) ?? []).length === 1);
 
   // 26b. Part 3.6, second part: the Parties step asks the person suing for the parent's name, read from page 2's leading
   // child item (scResults.ts parentIsAsked), never from partyIsMinor alone, which also covers a child who was hurt.
@@ -1247,6 +1277,26 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     ["yourRepresentative", "none", ME, "\"none\" from a sentence that does not say it"],
     ["yourKind", "person", SUING, "the person's kind from a sentence about the other side"],
   ] as const) check(`29. T4: dropped, ${reason}`, why(T4, { fact, value, quote }) !== "kept", why(T4, { fact, value, quote }));
+  // Typed without apostrophes (F-3, paid run 51605406798: "im over 18 and dont have a lawyer" was printed in Form 7A's
+  // reasons because neither fact was kept, so the sentence did not read as a party detail).
+  const TYPED = "hi my name is TEST Daniel Okafor. im over 18 and dont have a lawyer. we hired a photographer for our wedding.";
+  const TYPED_ALONE = "im over 18 and dont have a lawyer.";
+  check("29. typed without apostrophes: \"im over 18\" is the person's age", why(TYPED, { fact: "yourOver18", value: "Yes", quote: TYPED_ALONE }) === "kept", why(TYPED, { fact: "yourOver18", value: "Yes", quote: TYPED_ALONE }));
+  check("29. typed without apostrophes: \"dont have a lawyer\" is no representative", why(TYPED, { fact: "yourRepresentative", value: "none", quote: TYPED_ALONE }) === "kept", why(TYPED, { fact: "yourRepresentative", value: "none", quote: TYPED_ALONE }));
+  check("29. typed without apostrophes: still never the other side's age", why(TYPED, { fact: "otherPartyOver18", value: "Yes", quote: TYPED_ALONE }) !== "kept", why(TYPED, { fact: "otherPartyOver18", value: "Yes", quote: TYPED_ALONE }));
+  // The person being sued denying they owe it (site owner, 24 Dec 2026, T2; paid run 51633902872: the reading kept "I think if
+  // anyone owes her it's Stoneline, not me" as what they accept they owe AND as the outcome they want, so page 1 never asked
+  // "What do you want to happen with the claim against you?"). "Nothing" accepted, its sentence the quote; never an outcome.
+  const DENIAL = "I think if anyone owes her it's Stoneline, not me.";
+  const SUED = `I'm a contractor and I built a patio for TEST Jane Doe last July. ${DENIAL} I want the claim dismissed. I owe her $2,000 at most, not the $12,000 she claims.`;
+  const keptOf = (entry: Record<string, unknown>) => checkedStated([entry], SUED).kept[0];
+  const denied = keptOf({ fact: "admission", value: "If anyone owes her it's Stoneline, not me", quote: DENIAL });
+  check("30. T2: a sentence denying owing any of it is \"Nothing\" accepted, with that sentence as its quote", denied?.value === "Nothing" && denied.quote === DENIAL, JSON.stringify(denied));
+  check("30. T2: the reading's own \"Nothing\" for that sentence is kept too", keptOf({ fact: "admission", value: "Nothing", quote: DENIAL })?.value === "Nothing", why(SUED, { fact: "admission", value: "Nothing", quote: DENIAL }));
+  check("30. T2: a denial is never the outcome the person wants", why(SUED, { fact: "outcome", value: "If anyone owes her it's Stoneline, not me", quote: DENIAL }) !== "kept", why(SUED, { fact: "outcome", value: "If anyone owes her it's Stoneline, not me", quote: DENIAL }));
+  check("30. an outcome named in their words is kept (\"I want the claim dismissed\")", why(SUED, { fact: "outcome", value: "the claim dismissed", quote: "I want the claim dismissed." }) === "kept", why(SUED, { fact: "outcome", value: "the claim dismissed", quote: "I want the claim dismissed." }));
+  const part = keptOf({ fact: "admission", value: "$2,000", quote: "I owe her $2,000 at most, not the $12,000 she claims." });
+  check("30. a sentence with a figure is never read as \"Nothing\" (it accepts part)", part?.value !== "Nothing", JSON.stringify(part));
   const people = checkedPeople([
     { role: "witness", name: "TEST Ravi Mehta", street: "29 TEST Cedar Lane", city: "Barrie", province: "Ontario", postalCode: "L4N 2K9", phone: "705-555-0162", did: "watched the fence being built and saw how shallow the posts were", quote: RAVI },
     { role: "expert", name: "TEST Laura Chen", organisation: "TEST Simcoe Fence & Deck Ltd.", did: "inspected the fence", quote: LAURA },
@@ -1258,14 +1308,38 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("29. T4: the witness TEST Ravi Mehta is kept with his address and phone", ravi?.role === "witness" && ravi.details.street === "29 TEST Cedar Lane" && ravi.details.postalCode === "L4N 2K9" && ravi.details.phone === "705-555-0162" && Boolean(ravi.did), JSON.stringify(ravi));
   check("29. T4: the expert TEST Laura Chen is kept with her organisation", laura?.role === "expert" && laura.details.organisation === "TEST Simcoe Fence & Deck Ltd.", JSON.stringify(laura));
   check("29. T4: a party is never a witness, and a person is kept once (the second, wrong phone never replaces the first)", people.length === 2, JSON.stringify(people.map((person) => person.details.fullName)));
+  // A named person's details attach to that person (owner's fix list of 22 Dec 2026, item 6a; T5's run 50957001914: her
+  // address and phone, in the story's last sentence, were dropped because her quote is another sentence).
+  const NATALIE_SAW = "My friend TEST Natalie Gagnon was in the car with me and saw it happen.";
+  const NATALIE_DETAILS = "Natalie Gagnon's address is 212 TEST Bank Street, Ottawa, Ontario K2P 1X1, and her phone is 613-555-0171.";
+  const T5_PEOPLE = `${NATALIE_SAW} TEST Capital Towing towed the car to TEST Barrhaven Honda for $165, which I paid that day. ${NATALIE_DETAILS}`;
+  const natalie = checkedPeople([{ role: "witness", name: "TEST Natalie Gagnon", street: "212 TEST Bank Street", city: "Ottawa", province: "Ontario", postalCode: "K2P 1X1", phone: "613-555-0171", quote: NATALIE_SAW }], T5_PEOPLE, ["TEST Sophie Tremblay", "TEST Rideau Auto Care Inc."])[0];
+  check("29. T5: a witness's address and phone in another sentence that names her attach to her", natalie?.details.street === "212 TEST Bank Street" && natalie.details.postalCode === "K2P 1X1" && natalie.details.phone === "613-555-0171" && natalie.details.city === "Ottawa", JSON.stringify(natalie));
+  const SHARED = "TEST Priya Shah's phone is 613-555-0199, and so is Natalie Gagnon's office.";
+  const notHers = checkedPeople([{ role: "witness", name: "TEST Natalie Gagnon", phone: "613-555-0199", quote: NATALIE_SAW }, { role: "expert", name: "TEST Priya Shah", quote: "On Tuesday, October 6, 2026, TEST Barrhaven Honda gave me a written diagnosis signed by their technician, TEST Priya Shah." }], `${NATALIE_SAW} On Tuesday, October 6, 2026, TEST Barrhaven Honda gave me a written diagnosis signed by their technician, TEST Priya Shah. ${SHARED}`, ["TEST Sophie Tremblay"])[0];
+  check("29. a detail in a sentence that also names someone else is not attached to her", notHers !== undefined && notHers.details.phone === undefined, JSON.stringify(notHers));
+  // Businesses that provided a service are others involved, not witnesses (fix list 22 Dec 2026, item 6b).
+  const towing = checkedPeople([{ role: "witness", name: "TEST Capital Towing", did: "Towed the car to TEST Barrhaven Honda.", quote: "TEST Capital Towing towed the car to TEST Barrhaven Honda for $165, which I paid that day." }], T5_PEOPLE, [])[0];
+  check("29. T5: the company that towed the car is also involved, not a witness", towing?.role === "involved", JSON.stringify(towing));
+  check("29. T5: the friend who saw it happen stays a witness", natalie?.role === "witness", JSON.stringify(natalie));
+  // An expert examined something and reported on it (the same item); a shop that only did the work is also involved.
+  const SHAH = "On Tuesday, October 6, 2026, TEST Barrhaven Honda gave me a written diagnosis signed by their technician, TEST Priya Shah.";
+  const shah = checkedPeople([{ role: "expert", name: "TEST Priya Shah", organisation: "TEST Barrhaven Honda", did: "Signed the written diagnosis.", quote: SHAH }], `${T5_PEOPLE} ${SHAH}`, [])[0];
+  check("29. T5: the technician who signed the written diagnosis stays an expert", shah?.role === "expert", JSON.stringify(shah));
+  const RENTAL = "I rented a car from TEST Ottawa Car Rentals from October 1 to October 14, 2026, for $420 in total.";
+  const rental = checkedPeople([{ role: "expert", name: "TEST Ottawa Car Rentals", did: "Rented a car to me.", quote: RENTAL }], `${T5_PEOPLE} ${RENTAL}`, [])[0];
+  check("29. T5: a business that only rented a car is also involved, not an expert", rental?.role === "involved", JSON.stringify(rental));
+  const wrongDigits = checkedPeople([{ role: "witness", name: "TEST Natalie Gagnon", phone: "613-555-0172", quote: NATALIE_SAW }], T5_PEOPLE, [])[0];
+  check("29. a phone from her naming sentence is still checked by its digits", wrongDigits !== undefined && wrongDigits.details.phone === undefined, JSON.stringify(wrongDigits));
   // Through the one owner (storyReadOf) to the Parties step's offers, for the person and for the other side.
   const heldT4 = { story: { text: T4 }, home: { readFrom: T4, understood: { understanding: { stated: right, missing: [], kinds: [] } } } };
   const fileT4 = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000704", courtPath: "small-claims", revision: "r", sections: heldT4 } as unknown as Checkpoint);
   const details = readPartyDetails(fileT4, heldT4, true);
   const offeredT4 = storyPartyOffers(T4, { version: 1, list: [{ id: "you", you: true, side: "yours", details: {}, unsure: [] }], declined: [] }, { value: "TEST Daniel Kovac", quote: SUING }, { readDetails: details });
   const offer = (party: string, detail: string) => offeredT4.find((item) => item.party === party && item.detail === detail)?.value;
-  const expectYou: [string, string][] = [["fullName", "TEST Marcus Bell"], ["street", "27 TEST Cedar Lane"], ["city", "Barrie"], ["province", "Ontario"], ["postalCode", "L4N 2K9"], ["phone", "705-555-0134"], ["email", "marcus.bell@test-mail.example"]];
-  const expectOther: [string, string][] = [["fullName", "TEST Daniel Kovac"], ["alsoKnownAs", "TEST Kovac Fencing"], ["street", "112 TEST Bayfield Street"], ["city", "Barrie"], ["province", "Ontario"], ["postalCode", "L4M 3B5"], ["phone", "705-555-0187"], ["email", "dan@kovacfencing-test.example"]];
+  // The reading's "Ontario" is offered as its code "ON" (parties/province.ts; owner fix list 22 Dec 2026, item 7).
+  const expectYou: [string, string][] = [["fullName", "TEST Marcus Bell"], ["street", "27 TEST Cedar Lane"], ["city", "Barrie"], ["province", "ON"], ["postalCode", "L4N 2K9"], ["phone", "705-555-0134"], ["email", "marcus.bell@test-mail.example"]];
+  const expectOther: [string, string][] = [["fullName", "TEST Daniel Kovac"], ["alsoKnownAs", "TEST Kovac Fencing"], ["street", "112 TEST Bayfield Street"], ["city", "Barrie"], ["province", "ON"], ["postalCode", "L4M 3B5"], ["phone", "705-555-0187"], ["email", "dan@kovacfencing-test.example"]];
   const wrongYou = expectYou.filter(([detail, value]) => offer("you", detail) !== value).map(([detail, value]) => `${detail}: ${offer("you", detail)} (wanted ${value})`);
   const wrongOther = expectOther.filter(([detail, value]) => offer("other:1", detail) !== value).map(([detail, value]) => `${detail}: ${offer("other:1", detail)} (wanted ${value})`);
   check("29. T4: the Parties step offers every one of the person's details from the reading", wrongYou.length === 0, wrongYou.join("; "));
@@ -1349,6 +1423,149 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   const aka = (party: string) => offered.find((item) => item.party === party && item.detail === "alsoKnownAs")?.value;
   check("32. T5: the person is offered \"Also known as: TEST Sophie Roy\"", aka("you") === "TEST Sophie Roy", String(aka("you")));
   check("32. T5: the company is offered \"Also known as: Rideau Auto Care\"", aka("other:1") === "Rideau Auto Care", String(aka("other:1")));
+}
+
+// 33. "Your evidence" lists every document or record the story names (owner's fix list of 22 Dec 2026, item 6c; T5's run
+// 50957001914 held one sentence, the demand letter). The reading gives one "evidence" entry for each piece, each with its
+// own sentence (a quote is one stretch of the story: understandCase.ts withSentenceQuotes); each is checked on its own, and
+// the kept pieces are the one "Evidence you have" value, in the story's order.
+{
+  check("33. the reading is asked for one \"evidence\" entry for each piece, each with its own sentence", /one "evidence" entry for each piece/.test(READ_FACTS.evidence.means) && /each with the sentence that names it/.test(READ_FACTS.evidence.means));
+  const ESTIMATE = "Kevin O'Brien gave me a written estimate of $680 including HST for front and rear brakes.";
+  const PAID = "I said I had not agreed to it, but they would not give me my car back unless I paid, so I paid the full $2,140 by credit card that day under protest.";
+  const TOW = "TEST Capital Towing towed the car to TEST Barrhaven Honda for $165, which I paid that day.";
+  const RENTAL = "I rented a car from TEST Ottawa Car Rentals from October 1 to October 14, 2026, for $420 in total.";
+  const DIAGNOSIS = "On Tuesday, October 6, 2026, TEST Barrhaven Honda gave me a written diagnosis signed by their technician, TEST Priya Shah.";
+  const ENGINE = "They quoted $6,850 including HST to replace the engine, and I paid them that amount when the work was done on October 14, 2026.";
+  const DEMAND = "On Tuesday, October 20, 2026, I sent Rideau Auto Care a demand letter by email and by registered mail asking them to pay me $8,895 by November 6, 2026.";
+  const POST = "Canada Post shows the letter was delivered on Friday, October 23, 2026.";
+  const REPLY = "On Monday, October 26, 2026, Kevin O'Brien emailed me back saying the shop was not responsible and would not pay anything.";
+  const STORY_T5 = [
+    "My name is TEST Sophie Tremblay. I am suing TEST Rideau Auto Care Inc.",
+    `On Monday, September 14, 2026, I brought my 2019 Honda Civic to Rideau Auto Care for a brake job. ${ESTIMATE} I did not agree to any other work. When I picked up the car on Wednesday, September 16, 2026, they charged me $2,140 including HST. ${PAID}`,
+    `On Wednesday, September 30, 2026, while I was driving on Highway 417, the oil light came on and the engine seized. ${TOW} ${RENTAL}`,
+    `${DIAGNOSIS} It says the oil drain plug was left loose after the oil change on September 16, all the oil leaked out, and the engine was destroyed. ${ENGINE}`,
+    `${DEMAND} ${POST} ${REPLY}`,
+  ].join("\n");
+  // The owner's T5 list, one entry each (given out of order, as a reading may).
+  const PIECES = [
+    { fact: "evidence", value: "the $6,850 engine invoice", quote: ENGINE },
+    { fact: "evidence", value: "the written estimate of $680", quote: ESTIMATE },
+    { fact: "evidence", value: "the $2,140 invoice and credit card record", quote: PAID },
+    { fact: "evidence", value: "the $165 tow receipt", quote: TOW },
+    { fact: "evidence", value: "the $420 rental receipt", quote: RENTAL },
+    { fact: "evidence", value: "the written diagnosis signed by TEST Priya Shah", quote: DIAGNOSIS },
+    { fact: "evidence", value: "the demand letter", quote: DEMAND },
+    { fact: "evidence", value: "Canada Post's delivery record", quote: POST },
+    { fact: "evidence", value: "Kevin O'Brien's email of October 26, 2026", quote: REPLY },
+  ];
+  const checked = checkedStated(PIECES, STORY_T5);
+  check("33. T5: every piece the story names is kept, each by its own sentence (9 of 9)", checked.kept.filter((entry) => entry.fact === "evidence").length === 9, JSON.stringify(checked.rejected));
+  const twice = checkedStated([PIECES[1], { ...PIECES[1] }], STORY_T5);
+  check("33. the same piece twice is kept once", twice.kept.length === 1 && twice.rejected.some((item) => item.why === "fact already read"), JSON.stringify(twice));
+  const wrongSentence = checkedStated([{ fact: "evidence", value: "the bill of sale", quote: TOW }], STORY_T5);
+  check("33. a piece whose words are not in its own sentence is refused", wrongSentence.kept.length === 0 && wrongSentence.rejected[0]?.why === "value not in the quote", JSON.stringify(wrongSentence));
+  const many = checkedStated(Array.from({ length: MAX_EVIDENCE_ITEMS + 3 }, (_, index) => ({ fact: "evidence", value: `the ${index + 1}th receipt of $165`, quote: TOW })), STORY_T5);
+  check(`33. at most ${MAX_EVIDENCE_ITEMS} pieces are kept`, many.kept.length === MAX_EVIDENCE_ITEMS, String(many.kept.length));
+  // Through the page's record (withStoryStated, signed in): the one "Evidence you have" slot holds every piece, in the
+  // story's order, with the first piece's sentence as its source.
+  const sections = { story: { text: STORY_T5 }, home: { readFrom: STORY_T5, understood: { understanding: { stated: PIECES, kinds: [] } } } };
+  const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000633", courtPath: "small-claims", revision: "r", sections } as unknown as Checkpoint);
+  const record = withStoryStated(base, { story: STORY_T5, reading: readingOfSections(sections, STORY_T5), signedIn: true });
+  const held = String(record.evidence?.value ?? "");
+  const order = ["written estimate", "$2,140 invoice", "$165 tow receipt", "$420 rental receipt", "written diagnosis", "$6,850 engine invoice", "demand letter", "Canada Post", "Kevin O'Brien's email"];
+  const at = order.map((piece) => held.indexOf(piece));
+  check("33. T5: \"Evidence you have\" holds every piece", at.every((index) => index >= 0), held);
+  check("33. T5: ... in the story's order", at.every((index, n) => n === 0 || index > at[n - 1]), held);
+  check("33. T5: ... one piece apart from the next", held.split(EVIDENCE_JOIN).length === 9, held);
+  check("33. T5: ... from the story, not yet confirmed, with the first piece's sentence as its source", record.evidence?.confirmed === false && record.evidence?.source?.kind === "story" && (record.evidence.source as { quote?: string }).quote === ESTIMATE, JSON.stringify(record.evidence));
+}
+
+// 34. Form 7A's interest (site owner, 21 Dec 2026: "Yes, fill from the story"): the day the interest runs from only as the
+// story writes it, beside the word interest; the law only the Courts of Justice Act, named in the quote.
+{
+  const t4 = journeys.find((journey) => journey.id === "T4");
+  const story = t4?.story ?? "";
+  const INTEREST = "I also want pre-judgment and post-judgment interest under the Courts of Justice Act starting from August 3, 2026, and my court costs.";
+  check("34. T4's story still writes its interest sentence (the checks below read it)", story.includes(INTEREST));
+  const kept = checkedStated([{ fact: "interestFrom", value: "2026-08-03", quote: INTEREST }, { fact: "interestUnder", value: "Courts of Justice Act", quote: INTEREST }], story);
+  check("34. T4: the interest day and the Courts of Justice Act are kept", kept.rejected.length === 0 && kept.kept.length === 2, JSON.stringify(kept.rejected));
+  const whyNot = (fact: string, value: string, quote: string, text = story): string => checkedStated([{ fact, value, quote }], text).rejected[0]?.why ?? "kept";
+  check("34. an interest day the quote does not write is refused", whyNot("interestFrom", "2026-08-04", INTEREST) === "value not in the quote");
+  const EVENTS = "I first saw the problem on August 3, 2026.";
+  check("34. a day whose quote is not about interest is refused", whyNot("interestFrom", "2026-08-03", EVENTS, `${story} ${EVENTS}`) === "the quote names another moment");
+  // An agreement's rate (site owner, 22 Dec 2026, decision 1: "an agreement at the rate of" + rate + start date). Synthetic
+  // sentences: the fresh story F-1 stays out of the test set until after its live run (owner, 22 Dec 2026).
+  const NOTE = "The signed note says they repay me with interest at 7.5% per year.";
+  const withNote = `${story} ${NOTE}`;
+  check("34. interest at a rate the signed note sets is kept as under an agreement", whyNot("interestUnder", "an agreement", NOTE, withNote) === "kept");
+  check("34. ... and its rate is kept as the quote writes it", whyNot("interestRate", "7.5%", NOTE, withNote) === "kept" && whyNot("interestRate", "7.5", NOTE, withNote) === "kept");
+  check("34. a rate the quote does not write is refused", whyNot("interestRate", "5%", NOTE, withNote) === "value not in the quote");
+  const NO_RATE = "I want interest as our contract says.";
+  check("34. an agreement with no rate written is refused", whyNot("interestUnder", "an agreement", NO_RATE, `${story} ${NO_RATE}`) === "value not in the quote");
+  const NO_AGREEMENT = "I want interest at 5% a year.";
+  check("34. a rate with no agreement written is refused as what interest is claimed under", whyNot("interestUnder", "an agreement", NO_AGREEMENT, `${story} ${NO_AGREEMENT}`) === "value not in the quote");
+  const OTHER_LAW = "I want interest under the Consumer Protection Act at 5% as agreed.";
+  check("34. a law other than the Courts of Justice Act is never kept as what interest is claimed under", whyNot("interestUnder", "Consumer Protection Act", OTHER_LAW, `${story} ${OTHER_LAW}`) === "value not in the quote");
+  const RATE_ELSEWHERE = "The note was signed on March 2 and the price went up 5% later.";
+  check("34. a rate whose quote is not about interest is refused", whyNot("interestRate", "5%", RATE_ELSEWHERE, `${story} ${RATE_ELSEWHERE}`) === "the quote names another moment");
+  const NO_LAW = "I also want interest.";
+  check("34. interest with no law named keeps no law", whyNot("interestUnder", "Courts of Justice Act", NO_LAW, `${story} ${NO_LAW}`) === "value not in the quote");
+}
+
+// 35. Two other parties in one "We are suing ..." sentence, and two people on the person's own side (S1 of the build spec;
+// paid run 51358604576, 23 Dec 2026: every detail of the corporation and its owner was refused as "the person's own address",
+// the couple's phones and emails were refused for their "James: " label, and the owner was held as a company). Synthetic
+// sentences of the same shape.
+{
+  const SUING = "We are suing TEST Acme Pools Ltd., a corporation at 400 TEST Main Street, Oshawa, Ontario L1G 4S9 (905-555-0190), and its owner TEST Gary Smith, who signed our contract personally, of 18 TEST Lake Road, Whitby, Ontario L1N 5R2 (905-555-0191).";
+  const US = "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Elm Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example).";
+  const story = `${US} ${SUING}`;
+  const entries = [
+    { fact: "yourName", value: "TEST James Porter", quote: US },
+    { fact: "yourName", value: "TEST Linda Porter", quote: US },
+    { fact: "yourPhone", value: "James: 905-555-0131", quote: US },
+    { fact: "yourPhone", value: "Linda: 905-555-0132", quote: US },
+    { fact: "yourEmail", value: "James: james.porter@test-mail.example", quote: US },
+    { fact: "otherParty", value: "TEST Acme Pools Ltd.", quote: SUING },
+    { fact: "otherPartyKind", value: "company", quote: SUING },
+    { fact: "otherPartyStreet", value: "400 TEST Main Street", quote: SUING },
+    { fact: "otherPartyPhone", value: "905-555-0190", quote: SUING },
+    { fact: "otherParty", value: "TEST Gary Smith", quote: SUING },
+    { fact: "otherPartyStreet", value: "18 TEST Lake Road", quote: SUING },
+    { fact: "otherPartyPhone", value: "905-555-0191", quote: SUING },
+  ];
+  const { kept, rejected } = checkedStated(entries, story);
+  const holds = (fact: string, value: string) => kept.some((entry) => entry.fact === fact && entry.value === value);
+  check("35. \"We are suing <company>, a corporation at <address>\": the address is the company's, not the person's", holds("otherPartyStreet", "400 TEST Main Street") && holds("otherPartyPhone", "905-555-0190"), JSON.stringify(rejected));
+  check("35. \"<owner>, who signed our contract personally, of <address>\": the address is the owner's (the \"who\" clause says nothing of whose)", holds("otherPartyStreet", "18 TEST Lake Road") && holds("otherPartyPhone", "905-555-0191"), JSON.stringify(rejected));
+  check("35. a phone or email labelled with a party's name (\"James: 905-...\") is kept as the value after the label", holds("yourPhone", "905-555-0131") && holds("yourPhone", "905-555-0132") && holds("yourEmail", "james.porter@test-mail.example"), JSON.stringify(rejected));
+  const others = otherPartiesRead(kept);
+  const acme = others.find((party) => party.name === "TEST Acme Pools Ltd.");
+  const gary = others.find((party) => party.name === "TEST Gary Smith");
+  check("35. each other party keeps their own address and phone", acme?.facts.otherPartyStreet?.value === "400 TEST Main Street" && acme?.facts.otherPartyPhone?.value === "905-555-0190" && gary?.facts.otherPartyStreet?.value === "18 TEST Lake Road" && gary?.facts.otherPartyPhone?.value === "905-555-0191", JSON.stringify(others.map((party) => [party.name, party.facts])));
+  check("35. a kind the sentence does not write is the party it follows in the reading: the company's, never the owner's too", acme?.facts.otherPartyKind?.value === "company" && !gary?.facts.otherPartyKind, JSON.stringify(gary?.facts.otherPartyKind));
+  const ours = ownPartiesRead(kept);
+  check("35. each person on the person's own side keeps their own phone", ours.find((party) => party.name === "TEST James Porter")?.facts.yourPhone?.value === "905-555-0131" && ours.find((party) => party.name === "TEST Linda Porter")?.facts.yourPhone?.value === "905-555-0132", JSON.stringify(ours.map((party) => [party.name, party.facts.yourPhone])));
+  // Negative controls: the person's own address in a suing sentence stays theirs; a label that names no party is not taken off.
+  const OURS = "We are suing TEST Acme Pools Ltd. about the pool at our house at 22 TEST Elm Drive.";
+  check("35. control: \"... the pool at our house at <address>\" in a suing sentence is still the person's own", checkedStated([{ fact: "otherParty", value: "TEST Acme Pools Ltd.", quote: OURS }, { fact: "otherPartyStreet", value: "22 TEST Elm Drive", quote: OURS }], `${story} ${OURS}`).rejected.some((item) => item.fact === "otherPartyStreet" && item.why === "the person's own address"));
+  const CELL = "My email is cell@test-mail.example.";
+  check("35. control: an email labelled with a word that names no party keeps its label and is refused", checkedStated([{ fact: "yourName", value: "TEST James Porter", quote: US }, { fact: "yourEmail", value: "Cell: cell@test-mail.example", quote: CELL }], `${story} ${CELL}`).rejected.some((item) => item.fact === "yourEmail" && item.why === "not an email address"));
+}
+
+// 36. The checked reading's kind for one other party wins over the name's look (paid run 51358604576, T3: "a company called
+// Brightline Renovations" has no "Inc." or "Ltd.", was offered as a person's full name, and Form 7A split it into first name
+// "Brightline" and last name "Renovations"). Synthetic story of the same shape.
+{
+  const HIRED = "I hired a company called TEST Maple Kitchens to redo my kitchen.";
+  const blank: PartiesRecord = { version: 1, list: [{ id: "you", you: true, side: "yours", details: {}, unsure: [] }], declined: [] };
+  const nameOffers = (otherKind?: "person" | "company") => storyPartyOffers(HIRED, blank, { value: "TEST Maple Kitchens", quote: HIRED }, { readDetails: otherKind ? { otherKind } : {} })
+    .filter((offer) => offer.party === "other:1" && ["fullName", "companyName", "firstName"].includes(offer.detail));
+  const company = nameOffers("company");
+  check("36. a reading that says company: the one other party is offered by its company name, as a company", company.length > 0 && company.every((offer) => offer.detail === "companyName" && offer.kind === "company"));
+  check("36. control: with no kind read, the name's look decides, as before (a person's full name)", nameOffers().some((offer) => offer.detail === "fullName" && offer.kind === "person"));
+  check("36. control: a reading that says person keeps a person's full name", nameOffers("person").every((offer) => offer.detail === "fullName" && offer.kind === "person") && nameOffers("person").length > 0);
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

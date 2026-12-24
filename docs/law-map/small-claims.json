@@ -1,7 +1,7 @@
 {
   "area": "small-claims",
   "title": "Small Claims Court",
-  "updated": "2026-12-02",
+  "updated": "2026-12-22",
   "items": [
     {
       "id": "sc.statute.rules",
@@ -2606,6 +2606,25 @@
       }
     },
     {
+      "id": "sc.step.court-dismiss-written-submission",
+      "kind": "step",
+      "title": "The plaintiff's written submission when the court is considering dismissal",
+      "says": "Unless the court orders otherwise, when the clerk mails notice that the court is considering staying or dismissing the action on its own initiative, the plaintiff may, within 20 days after receiving it, file a written submission of no more than four pages responding to the notice. If the plaintiff does not file a written submission that meets those requirements, the court may make the order without any further notice to the plaintiff or to any other party.",
+      "source": {
+        "corpusId": "oreg-258-98-small-claims-rules",
+        "pinpoint": "r. 12.02(4)",
+        "expect": "file with the court a written submission"
+      },
+      "leadsTo": [],
+      "note": "Owner's fix list of 22 Dec 2026, item 13 (gap B, step plaintiff:court-considering-dismissal: the deadline says file, the card has no filing line). Where and how to file it is not in the saved sources (scj-filing-for-small-claims.txt, ontario-file-small-claims-online.txt): unconfirmed.",
+      "review": {
+        "verdict": "wrong",
+        "date": "2026-12-22",
+        "problem": "Para. 3 says a written submission \"that complies with paragraph 2\": a late or longer submission counts as none; the first draft dropped that condition (and \"Unless the court orders otherwise\").",
+        "fixed": "2026-12-22"
+      }
+    },
+    {
       "id": "sc.step.settlement-conference",
       "kind": "step",
       "title": "Settlement conference in every defended case",
@@ -4185,6 +4204,27 @@
         "verdict": "unsupported",
         "problem": "How the notice of examination is served (personally or by alternative to personal service) is in r. 8.01(10); r. 8.01(12) sets only the timing, and adds that the financial information form goes with it if applicable.",
         "fixed": "2026-10-13"
+      }
+    },
+    {
+      "id": "sc.service.exam-notice-manner",
+      "kind": "deadline",
+      "title": "How the notice of examination is served",
+      "says": "The creditor serves the notice of examination (Form 20H) on the debtor or other person to be examined, personally or by an alternative to personal service. When the person examined is an individual debtor, a blank financial information form (Form 20I) is served with it.",
+      "source": {
+        "corpusId": "oreg-258-98-small-claims-rules",
+        "pinpoint": "r. 8.01(10)",
+        "expect": "by an alternative to personal service"
+      },
+      "form": "20H",
+      "leadsTo": [
+        "sc.deadline.exam-service"
+      ],
+      "note": "Owner's fix list of 22 Dec 2026, item 13 (gap B, step plaintiff:debtor-examination: the card has no service line; it needs its own service kind, since the 'originating' lines quote r. 8.01 (1), about claims). r. 8.01 (11) is the Form 20I sentence.",
+      "review": {
+        "verdict": "ok",
+        "date": "2026-12-22",
+        "note": "The second sentence is r. 8.01 (11), as the item's note says."
       }
     },
     {

@@ -15,7 +15,7 @@ import { partyName } from "../../parties/parties";
 import type { FormContext, FormMapDefinition } from "../formMap";
 import { familySideBoxes, municipalityAndProvince, you } from "../familyPartyBoxes";
 import { blank, each } from "../mapHelpers";
-import { financesByHand } from "../../copy/formBoxCopy";
+import { FORM_BOX_WHY, financesByHand } from "../../copy/formBoxCopy";
 import { sideTick } from "./signerBoxes";
 import { withSections } from "./boxSections";
 
@@ -393,6 +393,6 @@ export const FAMILY_FORM_13_1: FormMapDefinition = {
 
     // ---- Swearing (pages 1 and 9)
     ...each(["date sworn/affirmed", "municipality", "province, state or country", "date", "Name of commissioner for taking affidavits"], sworn),
-    ...each(["Signature of commissioner for taking affidavits", "Signature"], blank("Signed by hand, before the commissioner.")),
+    ...each(["Signature of commissioner for taking affidavits", "Signature"], blank(FORM_BOX_WHY.signedBeforeCommissioner)),
   }),
 };

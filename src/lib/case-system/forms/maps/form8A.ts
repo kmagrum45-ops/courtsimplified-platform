@@ -14,6 +14,7 @@ import { partyName, type Party } from "../../parties/parties";
 import type { FormMapDefinition } from "../formMap";
 import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, each } from "../mapHelpers";
 import { withSections } from "./boxSections";
+import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 
 const DEPONENT = "who served the papers (the person swearing this affidavit): their full name and the municipality and province they live in";
 const SERVICE = "the service itself: whom the papers were served on, on what day, at what address or email, and which papers";
@@ -26,7 +27,7 @@ const deponent = blank("Who served the papers is not recorded. The person who se
 const service = blank("The service is not recorded. Fill in what was served, on whom, when and where.", SERVICE);
 const method = blank("How the papers were served is not recorded. Tick and fill in the method used.", METHOD);
 const sworn = blank("Filled in when the affidavit is sworn or affirmed before a commissioner.");
-const signed = blank("Signed by hand, before the commissioner.");
+const signed = blank(FORM_BOX_WHY.signedBeforeCommissioner);
 const names = (parties: readonly Party[]): string | null => { const all = parties.map(partyName); return all.length && all.every(Boolean) ? all.join("; ") : null; };
 
 const IN_PERSON = "Complete if affidavit is being sworn or affirmed in person";

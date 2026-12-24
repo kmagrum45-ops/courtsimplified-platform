@@ -19,6 +19,7 @@ import { smallClaimsOfficeOf, type SmallClaimsOffice } from "./courtCity";
 import { heldLocation, type CaseFile } from "./caseFile";
 import { otherPartyOf } from "./otherParty";
 import { storyReadOf } from "../flow/storyStated";
+import { withoutOntario } from "../parties/province";
 
 export type CourtOfficeBasis = "happened" | "otherParty";
 /** Where a suggestion's city came from: the story (the checked reading) or the address the person gave for the other party. */
@@ -31,7 +32,7 @@ export type CourtOfficeSuggestions = { offices: CourtOfficeSuggestion[]; noOffic
 const NEIGHBOUR = /\bneighbou?rs?\b|\bnext door\b/i;
 
 /** A place as written, without a trailing province ("Stoney Creek, Ontario" -> "Stoney Creek"). */
-const placeOf = (words: string) => words.trim().replace(/[.,;:]+$/, "").replace(/(?:,\s*|\s+)(?:ontario|on)$/i, "").trim();
+const placeOf = (words: string) => withoutOntario(words.trim().replace(/[.,;:]+$/, ""));
 
 function cityOfRead(file: CaseFile, fact: "whereHappened" | "otherPartyCity"): string {
   const value = storyReadOf(file)?.[fact]?.value;

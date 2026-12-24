@@ -1,0 +1,174 @@
+/**
+ * THE FREE REGRESSION CHECK: EVERY PAGE REBUILT FROM SAVED REAL READINGS, NO AI CALL (build spec s. 12; site owner,
+ * 22 Dec 2026: "on every change, rebuild every page from saved readings with no AI calls; fail if anything that passed
+ * before now fails").
+ *
+ * For each story of the set (scripts/verification/fixtures/saved-readings: T1 to T5 and F-1 with the real readings of the
+ * paid run of 22 Dec 2026, S1 to S4 with those of 23 Dec 2026, desktop and phone; and every story with no reading too), the
+ * case is saved the way the browser saves it
+ * (savedReadings/savedCase.ts: the home page's save, page 1's writes through the one writer, "Show me my case", page 2's one
+ * "Yes, this is right"), and each page's values are built by the same shared functions the page renders from
+ * (savedReadings/pages.ts). Each expected value of the story (savedReadings/expected.ts) is looked for in each place it must
+ * appear: one row per value and place, PASS or FAIL.
+ *
+ *   1. A row that passed before must still pass. The rows that pass are kept in fixtures/saved-readings/baseline.json; a row
+ *      in it that now fails fails this suite. A row that passes and is not in it yet is reported as new and fails nothing
+ *      (run with --update to keep it). Improvements never fail; only a lost pass does.
+ *   2. Every page is drawn and holds something, and no press is refused (a refused "Show me my case" is a FAIL row).
+ *      The Case file prints the case page's fact lines (app/cases/[id]/case-file/page.tsx, CaseFactsPanel): every value
+ *      expected on the Overview is looked for on the Case file too (place "caseFile"). The Drafts page (place "drafts")
+ *      holds each draft the page offers, made from the case (savedReadings/draftsOffered.ts, a copy of the page's rules), with the rows
+ *      expected.ts gives it (owner, 23 Dec 2026: "add the Case file and Drafts pages to the free check").
+ *   3. Self-test: a baseline naming a row that fails today is caught (negative control), so the comparison is real.
+ *   4. The due days are code's own (site owner, 23 Dec 2026): with no AI reading at all, code alone marks F-1's July 31,
+ *      S1's May 15, S2's April 30 and May 31 and T3's May 29 (caseFile/obligationDates.ts), and the limitation rule counts
+ *      from the earliest; and code marks none in T1, T2, T4, T5, S3 and S4, whose only "by <day>" is the person's own demand.
+ * With no reading, a value only the AI reading gives is "for the paid run", never PASS or FAIL.
+ * A row marked `absent` (expected.ts) passes only when its place does NOT hold the value: what the story never gives and a page
+ * once invented (S4's second defendant "I dealt with their manager", paid run 51358604576), checked for every story.
+ *
+ * WHAT FAILURE THIS CATCHES: a change that makes any page worse for a story the site already handles: a lost step (the paid
+ * run of 22 Dec 2026 on 821f422eb: no step for any case starting a claim), a lost party detail, a box no longer filled, a
+ * question asked again, a deadline counted from another day. With no browser and no AI: seconds, free, on every change.
+ *
+ * Run: npm run test:saved-readings [-- --update] [-- --report <file.md>]
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { savedStories, SAVED_READINGS_DIR } from "./savedReadings/savedCase";
+import { pageViews, type PageViews } from "./savedReadings/pages";
+import { EXPECTED, type Expect } from "./savedReadings/expected";
+import { withObligationDates } from "../../src/lib/case-system/caseFile/obligationDates";
+import { limitationEventOf } from "../../src/lib/case-system/caseFile/limitationStart";
+
+type Row = { key: string; story: string; reading: string; what: string; place: string; status: "PASS" | "FAIL" | "PAID RUN"; seen: string };
+const BASELINE = path.join(SAVED_READINGS_DIR, "baseline.json");
+const args = process.argv.slice(2);
+const update = args.includes("--update");
+const reportAt = args.indexOf("--report") >= 0 ? args[args.indexOf("--report") + 1] : null;
+
+function placeHolds(views: PageViews, place: string, pattern: string): { ok: boolean; seen: string } {
+  const re = new RegExp(pattern, "is");
+  if (place === "notAsked") {
+    const asked = views.page1.split("\n").filter((line) => line.startsWith("asks: "));
+    const hit = asked.find((line) => re.test(line));
+    return { ok: !hit, seen: hit ?? "not asked" };
+  }
+  if (place === "step") return { ok: re.test(views.step), seen: views.step || "(no step)" };
+  if (place.startsWith("form:")) {
+    const [, form, box] = place.split(":");
+    // A row naming no box is about the form's own boxes: never the reasons boxes, which print the person's story as they
+    // wrote it until the A1 frames are built (39 rows passed on the story's words there, T4's phone with no reading among
+    // them, though no box of the form held it). A row naming a reasons box still reads it.
+    const entries = Object.entries(views.forms).filter(([key]) => (form === "1A" ? key.startsWith("1A-") : key.startsWith(`${form}:`)) && (box ? new RegExp(`^${form}:${box}$`).test(key) : !/^[^:]+:Reasons for /.test(key)));
+    // A person's name as the form holds it, in its first-name and last-name boxes read together ("Jordan" and "Pell" are
+    // "Jordan Pell"), for a row naming no box.
+    const wholeNames: [string, string][] = box ? [] : entries.flatMap(([key, first]): [string, string][] => {
+      const who = /^(.+?)first name$/.exec(key)?.[1];
+      const last = who ? entries.find(([other]) => other.startsWith(who) && /last name/.test(other))?.[1] : undefined;
+      return who && last && !key.endsWith(" (by hand)") ? [[`${who}first and last name`, `${first} ${last}`]] : [];
+    });
+    const hit = [...entries, ...wholeNames].find(([, value]) => re.test(value));
+    // A blank box's "write it by hand" line (pages.ts, key ending "(by hand)") holds a value too, but is not a filled box.
+    const filled = entries.filter(([key]) => !key.endsWith(" (by hand)")).length;
+    return { ok: Boolean(hit), seen: hit ? `${hit[0]} = ${hit[1].slice(0, 80)}` : filled ? `no box holds it (${filled} boxes filled)` : "no box of this form filled" };
+  }
+  const text = views[place as "page1" | "page2" | "overview" | "events" | "deadline" | "caseFile" | "drafts"] ?? "";
+  const line = text.split("\n").find((each) => re.test(each));
+  return { ok: Boolean(line) || re.test(text), seen: line ? line.slice(0, 120) : text ? "not on this page" : "(the page is empty)" };
+}
+
+export function savedReadingRows(): Row[] {
+  const rows: Row[] = [];
+  for (const story of savedStories()) {
+    const expected: Expect[] = EXPECTED[story.id] ?? [];
+    // Each saved reading, and no reading at all: "If the AI is slow or fails, code-found values stay on the page" (build spec
+    // s. 3), so a story's code-read rows are checked with no reading too (S1 to S4's were, before their readings were saved).
+    const readings = [...story.readings, null];
+    for (const reading of readings) {
+      const name = reading?.reading ?? "none";
+      const { views } = pageViews(story, reading);
+      const row = (what: string, place: string, status: Row["status"], seen: string) => rows.push({ key: `${story.id}|${name}|${what}|${place}`, story: story.id, reading: name, what, place, status, seen });
+      for (const page of ["page1", "page2", "overview", "caseFile", "drafts"] as const) row(`${page} is drawn and holds the story's facts`, page, views[page].trim() ? "PASS" : "FAIL", views[page].trim() ? "drawn" : "(empty)");
+      // A story checked with no reading has none of the paid run's page-1 answers either, so "Show me my case" is
+      // refused for the questions still unanswered: for the paid run. Any other refusal fails, as it does with a reading.
+      const waitsForAnswers = !reading && views.refused.length > 0 && views.refused.every((why) => /Answer the remaining initial questions/.test(why));
+      row("every press goes through (Show me my case, Yes)", "presses", waitsForAnswers ? "PAID RUN" : views.refused.length ? "FAIL" : "PASS", views.refused.join("; ") || "ok");
+      // The Case file prints the Overview's fact lines: each value expected there is expected on the Case file too.
+      for (const item of expected) for (const place of item.places.includes("overview") && !item.places.includes("caseFile") ? [...item.places, "caseFile"] : item.places) {
+        if (item.reading && !reading) { row(item.what, place, "PAID RUN", "needs the AI reading"); continue; }
+        const { ok, seen } = placeHolds(views, place, item.pattern);
+        // An `absent` row passes only when the place does not hold it (expected.ts): what it shows is what it found.
+        if (item.absent) row(item.what, place, ok ? "FAIL" : "PASS", ok ? `holds it: ${seen}` : "absent");
+        else row(item.what, place, ok ? "PASS" : "FAIL", seen);
+      }
+    }
+  }
+  return rows;
+}
+
+function main() {
+  const rows = savedReadingRows();
+  const baseline: string[] = fs.existsSync(BASELINE) ? (JSON.parse(fs.readFileSync(BASELINE, "utf8")) as { passing: string[] }).passing : [];
+  const now = new Map(rows.map((row) => [row.key, row]));
+  const lostOf = (kept: readonly string[]) => kept.filter((key) => now.get(key)?.status === "FAIL");
+  const lost = lostOf(baseline);
+  const gone = baseline.filter((key) => !now.has(key));
+  const fresh = rows.filter((row) => row.status === "PASS" && !baseline.includes(row.key));
+  let failures = 0;
+  const say = (ok: boolean, name: string, detail = "") => { console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok || !detail ? "" : `\n      ${detail}`}`); if (!ok) failures += 1; };
+
+  // Per story, the count.
+  for (const story of [...new Set(rows.map((row) => row.story))]) {
+    const mine = rows.filter((row) => row.story === story);
+    console.log(`      ${story}: ${mine.filter((r) => r.status === "PASS").length} PASS, ${mine.filter((r) => r.status === "FAIL").length} FAIL, ${mine.filter((r) => r.status === "PAID RUN").length} for the paid run`);
+  }
+  say(lost.length === 0, `1. every row that passed before still passes (${baseline.length} kept passes)`, lost.map((key) => `${key} -> ${now.get(key)?.seen}`).join("\n      "));
+  if (gone.length) console.log(`      note: ${gone.length} kept passes name a row no longer checked (dropped on --update): ${gone.slice(0, 5).join("; ")}`);
+  if (fresh.length) console.log(`      ${fresh.length} rows pass that are not kept yet (run with --update to keep them)`);
+  say(rows.some((row) => row.story === "F-1"), "2. the set includes every story with a saved reading (F-1 present)");
+
+  // 3. Self-test: a kept pass that fails today is caught.
+  // With no row failing today (every story passing), the planted failure is a row built the same way whose value no page can
+  // hold (the pattern "(?!)" never matches), so the self-test always runs rather than quietly skipping once all is green.
+  const failingToday = rows.find((row) => row.status === "FAIL") ?? (() => {
+    const story = savedStories()[0];
+    const { ok, seen } = placeHolds(pageViews(story, story.readings[0] ?? null).views, "page1", "(?!)");
+    const planted: Row = { key: `${story.id}|self-test|a value no page holds|page1`, story: story.id, reading: "self-test", what: "a value no page holds", place: "page1", status: ok ? "PASS" : "FAIL", seen };
+    now.set(planted.key, planted);
+    return planted;
+  })();
+  const passingToday = rows.find((row) => row.status === "PASS");
+  say(Boolean(passingToday) && failingToday.status === "FAIL", "3a. the self-test has a passing row and a failing row to plant");
+  if (failingToday && passingToday) say(lostOf([passingToday.key, failingToday.key]).join() === failingToday.key, "3. negative control: a planted kept pass that fails today is named, and one that passes is not", failingToday.key);
+
+  // 4. The due days, marked by code alone (no reading): the owner's four stories, and no false due day in the other six.
+  const dueWanted: Record<string, string[]> = { "F-1": ["2026-07-31"], S1: ["2026-05-15"], S2: ["2026-04-30", "2026-05-31"], T3: ["2026-05-29"] };
+  const countedWanted: Record<string, string> = { "F-1": "2026-07-31", S1: "2026-05-15", S2: "2026-04-30", T3: "2026-05-29" };
+  const dueProblems: string[] = [];
+  for (const story of savedStories()) {
+    const due = withObligationDates([], story.story);
+    const days = due.map((event) => event.date).join(",");
+    const wanted = (dueWanted[story.id] ?? []).join(",");
+    if (days !== wanted) dueProblems.push(`${story.id}: due days ${days || "none"}, wanted ${wanted || "none"}`);
+    const counted = limitationEventOf(withObligationDates([], story.story))?.date ?? "";
+    if ((countedWanted[story.id] ?? "") !== counted && countedWanted[story.id]) dueProblems.push(`${story.id}: counted from ${counted || "nothing"}, wanted ${countedWanted[story.id]}`);
+  }
+  say(dueProblems.length === 0, "4. with no AI reading, code marks every due day the owner listed (F-1, S1, S2, T3), the limitation counts from the earliest, and no demand day is marked", dueProblems.join("\n      "));
+
+  if (update) {
+    const keep = [...new Set([...baseline.filter((key) => now.get(key)?.status === "PASS"), ...fresh.map((row) => row.key)])].sort();
+    if (lost.length) console.log(`      --update: ${lost.length} lost passes are NOT dropped silently; fix them, or remove them by hand with the reason in the commit`);
+    fs.writeFileSync(BASELINE, `${JSON.stringify({ note: "Rows of test:saved-readings that pass. A row here that fails fails the suite. Written by npm run test:saved-readings -- --update (adds passes; never drops a lost one).", passing: [...new Set([...keep, ...lost])].sort() }, null, 2)}\n`);
+    console.log(`      baseline written: ${keep.length + lost.length} rows`);
+  }
+  if (reportAt) {
+    const table = ["| Story | Reading | Value | Place | Result | Seen |", "|---|---|---|---|---|---|", ...rows.map((row) => `| ${row.story} | ${row.reading} | ${row.what.replace(/\|/g, "/")} | ${row.place} | ${row.status} | ${row.seen.replace(/\|/g, "/").replace(/\n/g, " ")} |`)];
+    fs.writeFileSync(reportAt, `${table.join("\n")}\n`);
+    console.log(`      report: ${reportAt}`);
+  }
+  console.log(failures ? `\n${failures} check(s) failed.` : "\nAll saved-readings checks passed.");
+  process.exit(failures ? 1 : 0);
+}
+
+if (process.argv[1] && /verifySavedReadings\.ts$/.test(process.argv[1])) main();

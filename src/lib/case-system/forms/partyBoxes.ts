@@ -5,6 +5,7 @@
  */
 import { partyName, type Party, type PartyDetail } from "../parties/parties";
 import type { BoxEntry, FormContext } from "./formMap";
+import { provinceCode } from "../parties/province";
 
 export type PartyBoxNames = {
   lastOrCompany: string; first: string; second: string; alsoKnownAs?: string;
@@ -42,7 +43,7 @@ export function partyBoxes(names: PartyBoxNames, pick: (ctx: FormContext) => Par
     [names.second]: { kind: "fill", fact: `${factBase}.secondName`, read: (ctx) => detail(pick(ctx), "secondName"), missing: nameMissing("second name"), optional: true, blankWhen: (ctx) => (company(ctx) ? "Not used for a company." : null) },
     [names.street]: { kind: "fill", fact: `${factBase}.street`, read: (ctx) => detail(pick(ctx), "street"), missing: { what: `${who}'s street address`, addAt: "parties" } },
     [names.city]: { kind: "fill", fact: `${factBase}.city`, read: (ctx) => detail(pick(ctx), "city"), missing: { what: `${who}'s city or town`, addAt: "parties" } },
-    [names.province]: { kind: "fill", fact: `${factBase}.province`, read: (ctx) => detail(pick(ctx), "province"), missing: { what: `${who}'s province`, addAt: "parties" } },
+    [names.province]: { kind: "fill", fact: `${factBase}.province`, read: (ctx) => provinceCode(detail(pick(ctx), "province")), missing: { what: `${who}'s province`, addAt: "parties" } },
     [names.postalCode]: { kind: "fill", fact: `${factBase}.postalCode`, read: (ctx) => detail(pick(ctx), "postalCode"), missing: { what: `${who}'s postal code`, addAt: "parties" } },
     [names.phone]: { kind: "fill", fact: `${factBase}.phone`, read: (ctx) => detail(pick(ctx), "phone"), missing: { what: `${who}'s phone number`, addAt: "parties" }, ...(own ? {} : { optional: true as const }) },
     [names.email]: { kind: "fill", fact: `${factBase}.email`, read: (ctx) => detail(pick(ctx), "email"), missing: { what: `${who}'s email address`, addAt: "parties" }, ...(own ? {} : { optional: true as const }) },
@@ -50,7 +51,7 @@ export function partyBoxes(names: PartyBoxNames, pick: (ctx: FormContext) => Par
     [names.repLso]: { kind: "fill", fact: `${factBase}.repLso`, read: (ctx) => detail(pick(ctx), "repLso"), missing: { what: `the representative's Law Society of Ontario number`, addAt: "parties" }, optional: true },
     [names.repStreet]: { kind: "fill", fact: `${factBase}.repStreet`, read: (ctx) => detail(pick(ctx), "repStreet"), missing: { what: "the representative's street address", addAt: "parties" }, optional: true },
     [names.repCity]: { kind: "fill", fact: `${factBase}.repCity`, read: (ctx) => detail(pick(ctx), "repCity"), missing: { what: "the representative's city or town", addAt: "parties" }, optional: true },
-    [names.repProvince]: { kind: "fill", fact: `${factBase}.repProvince`, read: (ctx) => detail(pick(ctx), "repProvince"), missing: { what: "the representative's province", addAt: "parties" }, optional: true },
+    [names.repProvince]: { kind: "fill", fact: `${factBase}.repProvince`, read: (ctx) => provinceCode(detail(pick(ctx), "repProvince")), missing: { what: "the representative's province", addAt: "parties" }, optional: true },
     [names.repPhone]: { kind: "fill", fact: `${factBase}.repPhone`, read: (ctx) => detail(pick(ctx), "repPhone"), missing: { what: "the representative's phone number", addAt: "parties" }, optional: true },
     [names.repPostalCode]: { kind: "fill", fact: `${factBase}.repPostalCode`, read: (ctx) => detail(pick(ctx), "repPostalCode"), missing: { what: "the representative's postal code", addAt: "parties" }, optional: true },
     [names.repEmail]: { kind: "fill", fact: `${factBase}.repEmail`, read: (ctx) => detail(pick(ctx), "repEmail"), missing: { what: "the representative's email address", addAt: "parties" }, optional: true },

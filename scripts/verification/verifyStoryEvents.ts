@@ -102,7 +102,10 @@ const invented = { date: "2026-10-01", label: "Transmission died again", quote: 
 const signedIn = recordOf(T1, [...T1_EVENTS, invented], true);
 check("3. signed in: the checked events are the record's readEvents", signedIn.readEvents?.length === 4 && signedIn.readEvents.some((event) => event.date === "2026-09-05"), JSON.stringify(signedIn.readEvents));
 check("3. a refused event is never on the record", !signedIn.readEvents?.some((event) => event.date === "2026-10-01"));
-check("3. a guest's reading gives no events", !recordOf(T1, T1_EVENTS, false).readEvents);
+// A guest gets no AI reading, so none of its events; the days the story writes are read by code for everyone (build spec s. 3,
+// 22 Dec 2026: storyEvents.ts withStoryDates), each quoted from the story's own sentence.
+const guestEvents = recordOf(T1, T1_EVENTS, false).readEvents ?? [];
+check("3. a guest's record holds none of the reading's events, only days the story writes, each from its own sentence", guestEvents.every((event) => !T1_EVENTS.some((read: { label: string }) => read.label === event.label) && !event.act && T1.includes(event.quote)), JSON.stringify(guestEvents));
 check("3. the reading's events are parsed as strings only, at most 20", eventEntries([{ date: 5, label: "x", quote: "y" }, ...Array.from({ length: 30 }, () => T1_EVENTS[1])]).length === 20);
 
 // 4: saved as a row the real parser accepts, once.
@@ -176,7 +179,7 @@ check("7. T1's September 30 payment deadline, returned with the story's words, i
 const page = read("app/builder/page.tsx");
 const together = read("app/builder/_flow/CaseTogether.tsx");
 const surface = read("app/builder/_flow/StoryEvents.tsx");
-check("7. page 2 gives \"What we have\" its court, and draws the events only there", /<WhatWeHave courtPath=\{courtPath\} \/>/.test(page) && !/<StoryEvents/.test(page) && /const storyEvents = useStoryEvents\(courtPath\)/.test(together));
+check("7. page 2 gives \"What we have\" its court, and draws the events only there", /<WhatWeHave courtPath=\{courtPath\}[^>]*\/>/.test(page) && !/<StoryEvents/.test(page) && /const storyEvents = useStoryEvents\(courtPath\)/.test(together));
 // 8: each story sentence quoted once on page 2 (rules (f) and (p); the first live run of C4 quoted T1's first sentence on
 // its "When it happened" line and again on its event, and "On September 5 ..." on two events read from it). An event not
 // yet saved is marked as every other line is ("from your story, not yet confirmed").

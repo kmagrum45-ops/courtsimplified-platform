@@ -28,7 +28,7 @@ const WHAT = "what the person withdraws (the application, answer, notice of defa
 const fileNumber = blank(FORM_BOX_WHY.fileNumberFromApplication, FILE_NUMBER);
 const court = blank(FORM_BOX_WHY.courtOfficeFromApplication, COURT_OFFICE);
 const what = blank(FORM_BOX_WHY.fillByHand, WHAT);
-const signed = blank("Signed and dated by hand.");
+const signed = blank(FORM_BOX_WHY.signedAndDatedByHand);
 
 const applicants = (ctx: FormContext) => ctx.plaintiffs;
 const respondents = (ctx: FormContext) => ctx.defendants;

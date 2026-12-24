@@ -204,7 +204,8 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
   }, [caseRecord, load]);
   // The case every tab fills forms from, read once (FillFromCase.tsx useCaseFill; round of 10 Dec 2026, Part 4.2): the step card's
   // "Fill in Form N from my case" on the Overview and the Forms tab.
-  const fill = useCaseFill(caseRecord?.id, caseRecord?.master_result, caseRecord?.court_path, caseRecord ? builderHref(caseRecord, { openReview: true }) : "");
+  // `load` reads the case again after a save made on a filled form (the drafted reasons, ReasonsDraft.tsx).
+  const fill = useCaseFill(caseRecord?.id, caseRecord?.master_result, caseRecord?.court_path, caseRecord ? builderHref(caseRecord, { openReview: true }) : "", load);
   // The case check, read once for every case page (BIG TEST 1 item 9, the preparation bar; site owner, 20 Dec 2026): the step's
   // forms the Forms tab fills (casePractical.ts), read again when the page shown or the case's last save changes.
   // Worked out as the case home is above (the side, the step), from the case row.
@@ -214,7 +215,10 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
     const courtPath = courtPathAsPathway(caseRecord.court_path);
     const responding = respondsToTheCase(caseFileOfMaster(master, caseRecord.court_path));
     const stepId = stepOfCase(master, courtPath);
-    return (casePracticalOf({ master, courtPath, stepId, city: readCaseRecord(master, caseRecord.court_path).city, responding }).practical?.forms ?? []).map((form) => form.number);
+    // The current step's forms in the case's own court only (site owner, 22 Dec 2026, item 9: "count only what applies to the
+    // person's CURRENT step and side"): a step that names the other court's form ("civil:14A" beside Form 7A) never has that
+    // form's boxes counted under this court's form of the same number.
+    return (casePracticalOf({ master, courtPath, stepId, city: readCaseRecord(master, caseRecord.court_path).city, responding }).practical?.forms ?? []).filter((form) => form.court === caseRecord.court_path).map((form) => form.number);
   }, [caseRecord]);
   const check = useCaseCheck(caseRecord?.id, checkForms, `${pathname ?? ""}|${caseRecord?.updated_at ?? ""}`);
   const caseCheck = useMemo(() => caseRecord ? { check, checkForms, fixHref: (fix: CaseCheckFix) => caseCheckHref(fix, caseRecord.id, builderHref(caseRecord, { openReview: true }), fill ? fill.addHref : null) } : null, [caseRecord, check, checkForms, fill]);

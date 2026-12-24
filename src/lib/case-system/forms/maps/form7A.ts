@@ -5,7 +5,7 @@
  *
  * The parties: Plaintiff No. 1 and Defendant No. 1 are the first party on each side (parties.ts partiesByRole); every
  * party after them is its own entry on Form 1A (form1A.ts), and the "listed on attached Form 1A" boxes are ticked.
- * The reasons for the claim are the person's own words (no site question, no sentence that only gives party details).
+ * The reasons for the claim are numbered paragraphs built from the record and the person's own sentences (claimReasons.ts).
  *
  * Pure. States no law: a box the site has no wording for is left blank and listed (needsWording).
  */
@@ -13,7 +13,8 @@ import { formatAmountForForm } from "../../format/recordedAmount";
 import type { AttachedSection, FormMapDefinition, FormContext } from "../formMap";
 import { partyBoxes } from "../partyBoxes";
 import { splitToBoxes } from "../textFit";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, needsWording } from "../mapHelpers";
+import { claimReasonsOf } from "../claimReasons";
+import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, interestBoxes, needsWording } from "../mapHelpers";
 import { FORM_BOX_WHY, alsoKnownAsByHand } from "../../copy/formBoxCopy";
 
 const PDF_FILE = "docs/sources/forms/scr-7a-aug22-en-fil.pdf";
@@ -32,7 +33,7 @@ export function splitReasons(text: string): [string, string, string] {
  * The reasons that did not fit either box, for the attached pages: headed with the official form's own words (page 1's
  * "Form 7A" and "Plaintiff's Claim"; page 2's "REASONS FOR CLAIM AND DETAILS"), "(continued)".
  */
-const reasonsAttached = (ctx: FormContext): AttachedSection[] => [{ title: "Form 7A, Plaintiff's Claim", heading: "REASONS FOR CLAIM AND DETAILS (continued)", text: splitReasons(ctx.reasons)[2] }];
+const reasonsAttached = (ctx: FormContext): AttachedSection[] => [{ title: "Form 7A, Plaintiff's Claim", heading: "REASONS FOR CLAIM AND DETAILS (continued)", text: splitReasons(claimReasonsOf(ctx))[2] }];
 
 const plaintiff = (ctx: FormContext) => ctx.plaintiffs[0];
 const defendant = (ctx: FormContext) => ctx.defendants[0];
@@ -80,18 +81,16 @@ export const FORM_7A: FormMapDefinition = {
       repName: "Defendant's representative's name", repLso: "Defendant's representative's Law Society of Ontario number", repStreet: "Defendant's representative's address (street number, apartment, unit number)", repCity: "Defendant's representative's City/Town", repProvince: "Defendant's representative's province", repPhone: "Defendant's representative's phone number", repPostalCode: "Defendant's representative's postal code", repEmail: "Defendant's representative's email address",
     }, defendant, "defendants[0]", "the defendant", false),
 
-    // ---- Pages 2 and 3: the reasons, in the person's own words
-    "Reasons for claim and details": { kind: "fill", fact: "story (the person's own words)", read: (ctx) => splitReasons(ctx.reasons)[0], missing: { what: "what happened, in your own words", addAt: "story" } },
-    "Reasons for claim and details_continued": { kind: "fill", fact: "story, continued", read: (ctx) => splitReasons(ctx.reasons)[1], missing: { what: "", addAt: "story" }, optional: true },
+    // ---- Pages 2 and 3: the reasons, as numbered paragraphs (claimReasons.ts: the parties, the person's own sentences, the amount)
+    "Reasons for claim and details": { kind: "fill", fact: "story, as numbered paragraphs (claimReasons.ts)", read: (ctx) => splitReasons(claimReasonsOf(ctx))[0], missing: { what: "what happened, in your own words", addAt: "story" } },
+    "Reasons for claim and details_continued": { kind: "fill", fact: "story, continued", read: (ctx) => splitReasons(claimReasonsOf(ctx))[1], missing: { what: "", addAt: "story" }, optional: true },
     // Ticked exactly when pages are attached: the same sections the download attaches (officialPdf.ts filledFormPdf).
     "Additional pages attached because more room was needed": { kind: "fill", fact: "story longer than both boxes (the attached pages)", read: (ctx) => reasonsAttached(ctx).some((section) => section.text.trim().length > 0), missing: { what: "", addAt: "story" } },
 
     // ---- Page 3: how much, interest, dates and signatures
     "Principal amount claimed": { kind: "fill", fact: "amount", read: (ctx) => (ctx.amount === null ? null : formatAmountForForm(String(ctx.amount)).replace(/^\$/, "")), missing: { what: "the amount you are claiming", addAt: "amount" } },
-    "Start date for accruing prejudgement interest": needsWording(FORM_BOX_WHY.interestByHand),
-    "the Courts of Justice Act": needsWording(FORM_BOX_WHY.interestUnderByHand),
-    "an agreement at the rate of": needsWording(FORM_BOX_WHY.interestUnderByHand),
-    "Percentage": needsWording(FORM_BOX_WHY.interestRateByHand),
+    // The interest boxes, one owner for Forms 7A and 10A (mapHelpers.ts interestBoxes): from the confirmed record only.
+    ...interestBoxes({ from: "Start date for accruing prejudgement interest", cja: "the Courts of Justice Act", agreement: "an agreement at the rate of", rate: "Percentage" }),
     "Day and month prepared": { kind: "blank", why: "Written by hand on the day you sign." },
     "Year prepared (yy)": { kind: "blank", why: "Written by hand on the day you sign." },
     "Signature of plaintiff or representative": { kind: "blank", why: "Signed by hand." },

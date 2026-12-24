@@ -377,3 +377,101 @@ which the claim is based took place, unless the contrary is proved"). Row 61's s
 | 134 | Under that deadline, wherever it is listed (`flowCopy.ts` COUNTED_FROM with the last day; `app/_components/CountedFrom.tsx`) | "Counted from <day> (<the event's label>): your last day is <the engine's last day>." On a statutory last day an office keeping weekday hours is closed, "the last day counted is <day>.", the card's closed-day line following. Before "Yes, this is right" the event carries "(from your story, not yet confirmed)". T4: "Counted from Thursday, May 14, 2026 (He finished the fence) (from your story, not yet confirmed): your last day is Monday, May 15, 2028." | the deadline engine's date (Legislation Act s. 88 (2), s. 89 (1)); the event is the person's own | the owner's sentence; three differences are ours: (1) the event in brackets is the reading's label ("He finished the fence"), not the owner's "the fence was finished"; (2) the last day is the engine's, Monday, May 15, 2028, not the owner's "Sunday, May 14, 2028" (the owner asked that the weekday and any weekend move come from the deadline owner); (3) screens write the weekday (owner, 16 Dec 2026) | needs review |
 | 135 | Below that line, when the story gives a later day the person first saw the problem (`flowCopy.ts` LATER_START) | "Your story says you first saw the problem on <day>. If you can show you could not have known before then, the two years may start that day instead (Limitations Act, s. 4 and 5(1)). We count from the earlier date so you don't miss it." | s. 4, s. 5 (1) | the owner's words, with the day | owner's words, 20 Dec 2026 |
 | 136 | The preparation bar's "Still to do" and the case check, when the step's limitation deadline is not counted from a confirmed date (`caseWords.ts` CASE_CHECK_WORDS.limitationNotCounted; PR #930) | "Your two-year deadline isn't counted yet. Confirm the date on Your case, together." | Limitations Act, 2002, S.O. 2002, c. 24, Sched. B, s. 4, https://www.ontario.ca/laws/statute/02l24 (the map's basic limitation deadlines, every one two years; test:case-check asserts it) | ours (the site owner's words, 21 Dec 2026) | approved by the site owner, 21 Dec 2026 |
+
+## 20. One sentence for the two-year deadline (site owner's fix list of 22 Dec 2026, item 4)
+
+"Delete "2 years after the day the claim was discovered"; every place shows the counted date from the one owner or links
+to it." No new words: the owner's sentence of 21 Dec 2026 (row 136) now also shows wherever the limitation is not counted
+yet, in place of the stage map's period words. Counted, rows 133 to 135 are unchanged. Places list:
+`docs/status/places/fix-one-deadline-sentence.md`; check: `test:one-deadline-sentence`.
+
+| # | Where it shows | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 137 | Page 2's Deadlines box (`scResults.ts` limitationLine), the next-step card's period line (`StageAnswerPanel.tsx` periodItem, Civil) and the full answer's "Your deadline" (`stageAnswerView.ts` withOneLimitationSentence, Civil and Family), when the two-year limit is not counted yet; replaces "2 years after the day the claim was discovered." and, in the full answer, "You have 2 years after the day the claim was discovered. The last day is the anniversary of that day, 2 years later. If that day was February 29, the anniversary is February 28, except in a leap year." | "The general deadline to start a court case. Your two-year deadline isn't counted yet. Confirm the date on Your case, together." (counted, the full answer keeps "The general deadline to start a court case." and the counted sentence follows under "How that was counted") | the owner's words (row 136); the deadline's name is the stage map's | ours (owner's) | approved words, new places: needs review |
+## 22. The people the story names: "also involved" (site owner's fix list of 22 Dec 2026, item 6b)
+
+The owner's words: "businesses that provided a service are "others involved", not witnesses". No law is stated. Places
+list: `docs/status/places/fix-person-details-attach.md`.
+
+| # | Where it shows | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 140 | Page 2's "Witnesses and others" and the Parties step's people, the role's name (`flowCopy.ts` CASE_PEOPLE.role.involved) | "Also involved" | none (not law) | ours, from the owner's "others involved" | needs review |
+| 141 | Under it (CASE_PEOPLE.roleHint.involved) | "A person or business that was part of what happened, such as a tow company or a car rental, but did not see or hear it." | none (not law) | ours | needs review |
+| 142 | The add button (CASE_PEOPLE.add.involved) | "Add someone else involved" | none (not law) | ours | needs review |
+## 21. Library text under the heading it answers (site owner's fix list of 22 Dec 2026, item 11)
+
+Three Small Claims checklist explanations answered another heading (the court's $50,000 limit). Nothing new is written:
+two are given the guide's words other amount elements already carry, one keeps its own words without the limit. Checked
+against `docs/sources/corpus/guide-making-a-claim.txt` lines 60 and 61. Places list:
+`docs/status/places/fix-library-under-right-heading.md`; check: `test:library-headings`.
+
+| # | Where it shows | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 138 | "What you will need to show", the case check and "Still to do": "The amount claimed reflects the injury or damage" (dog bite) and "The amount claimed reflects the overcharge or repair loss" (vehicle repair), `claimTypes.ts` GUIDE_AMOUNT_EXPLANATION, replacing "Small Claims Court's jurisdiction covers claims for money, up to $50,000, not counting interest and costs." | "Ontario's Small Claims Court guide says the reasons for a claim should "calculate and explain the amount of money and any interest you are claiming", with copies of supporting documents attached to the claim. This part of the checklist is about the amount claimed and how it is calculated." | ontario.ca, Guide to procedures in Small Claims Court, making a claim (saved: guide-making-a-claim.txt, lines 60, 61) | quote, with our framing (already shown under loss-amount-goods and loss-amount-services) | needs review |
+| 139 | The same places: "Services were provided, or money was loaned or is owed" (`claimTypes.ts` services-or-money-provided), the limit sentence removed | "Ontario's Small Claims Court guide says the reasons for a claim should "give a full explanation of what happened, including the dates and places and nature of the occurrences involved." This part of the checklist is about the work or service that was done, or the money that was advanced, and the records that show it." | the same, line 60 | quote, with our framing (unchanged words after the cut) | needs review |
+| 145 | Page 2 once confirmed, and the Overview's checklist (fix list of 22 Dec 2026, items 2 and 3; branch fix/page-two-facts-only). No new words: page 2 folded shows STORY_CONFIRMED, the one filled button GO_TO_NEXT_STEP and the link CASE_DETAILS_LINK; the exact day is asked in the fact's own line with EXACT_DAY_ASK (the end of HELD_ROUGH_DATE, split out), ADD_EXACT_DATE and DONT_KNOW_EXACT_DAY; a checklist answer that does not save says STORY_EVENTS_COPY.failed (RESULTS_ELEMENT_NOT_SAVED) | "Confirmed. These are now your answers." / "Go to your next step" / "Your case details" / "Can you give the exact date?" / "Add the date" / "I don't know the day" / "This could not be saved. Try again." | None (screen words, no legal statement) | Ours, all approved before; only their place is new | needs review (placement only) |
+| 143 | The Forms tab, one line per form (`flowCopy.ts` FORMS_STEPS.line; `app/cases/_components/CaseFormLines.tsx`; fix list of 22 Dec 2026, item 3) | "Form <number>: <the court's title>, <n> box(es) filled, <n> to fill by hand" (the counts only for a form the case fills; one box: "1 box filled") | none (not law; the title is the court's own) | the owner's words of 22 Dec 2026, plural for one box ours | needs review |
+| 144 | The Forms tab: the line's button, and the folded catalogue (FORMS_STEPS.open, close, all) | "Open" / "Close"; "All court forms" | none (not law) | "Open" the owner's; "Close" ours; "All court forms" from the option the owner chose on 22 Dec 2026 | needs review |
+| 146 | The Forms tab's one header line (`caseWords.ts` FORMS_HEADER; `caseFile/formsHeader.ts`; site owner, 22 Dec 2026) | "You're suing <the other party> for <amount> · <city> court office · Your case details"; the person being sued: "You're being sued by <the other party> for <amount> · ..." (no name held: "You're being sued for <amount>"); a part the case does not hold is left out | None (screen words, no legal statement) | Ours: the person suing's line is the owner's own example; the person being sued's follows its pattern | needs review (the person being sued's words) |
+
+## 23. The site owner's decisions 1 and 2 of 22 Dec 2026: the bar's signature reminder, the interest boxes, the document rule
+
+Decision 1: "do NOT count the signature and the date signed ... Show them under 'Still to do' as a reminder only"; the
+interest start date and rate are filled from the confirmed record (Form 7A and 10A; the Courts of Justice Act tick, or "an
+agreement at the rate of" with the rate). Decision 2: the two "amount claimed" entries quote r. 7.01 (2), para. 2, in the
+official words, checked by a second agent (supported). Places list: `docs/status/places/test-fix-list-22dec-all.md`;
+checks: `test:case-check` section 12, `test:story-values-wait` section 7, `test:reading-stated` section 34,
+`test:catalogue-verified`.
+
+| # | Where it shows | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 147 | The preparation bar's "Still to do", one line per current-step form the person signs (`caseWords.ts` CASE_CHECK_WORDS.signWhenFiling) | "When you file: sign and date Form <N>." | none (not law) | the owner's words | approved 22 Dec 2026 |
+| 148 | Form 7A / 10A, the interest box not chosen (`formBoxCopy.ts` FORM_BOX_WHY.interestUnderOther) | "Your interest is claimed under the other choice, so this box stays unticked." | none (not law) | ours | needs review |
+| 149 | Form 7A / 10A, the rate box when the interest is under the Act (FORM_BOX_WHY.interestRateNotAgreed) | "Your interest is claimed under the Courts of Justice Act, so no rate goes here." | none (not law) | ours | needs review |
+| 150 | Page 2's lines for the story's interest (`flowCopy.ts` UNDERSTOOD_EXTRA_LABELS) | "Interest claimed from"; "Interest claimed under"; "Interest rate agreed" | none (not law) | ours | needs review |
+| 151 | "What you will need to show", the case check and "Still to do": the dog bite and vehicle repair "amount claimed" entries (`claimTypes.ts` GUIDE_AMOUNT_EXPLANATION) | "The Rules of the Small Claims Court say: "If the plaintiff's claim is based in whole or in part on a document, a copy of the document shall be attached to each copy of the claim, unless it is unavailable, in which case the claim shall state the reason why the document is not attached." (O. Reg. 258/98, r. 7.01 (2), para. 2)." | O. Reg. 258/98, r. 7.01 (2), para. 2 (https://www.ontario.ca/laws/docs/980258_e.doc; docs/sources/corpus/oreg-258-98-small-claims-rules.txt lines 920-923) | quote (the owner's approval of 22 Dec 2026; the owner's sentence was a shorter paraphrase, the official words are used) | approved 22 Dec 2026, word for word |
+
+## 24. Fixes from the paid run of 22 Dec 2026 (branch test/fix-list-22dec-all, PR #942)
+
+The paid live run of 22 Dec 2026 (desktop 51220747902, phone 51220752083) showed T2, the person being sued, the question
+"How is your claim against the other person connected to the claim made against you?", which reads as if she were the one
+suing (row (sued)). The words now name her own claim. Check: the run's (sued) row.
+
+| # | Where it shows | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 152 | Page 1, the person being sued with a claim of their own (`questionBank.ts` sc-own-claim-connection) | "How is your own claim against the other person connected to the claim made against you?" | none (not law) | ours | needs review |
+
+## 25. Form 7A's reasons as numbered paragraphs (A1a; the A1 frames approved by the owner with changes a-g, 20 Dec 2026)
+
+Owner, 23 Dec 2026: "proper numbered paragraphs like a lawyer would do ... it uses their story to itemize it properly
+without putting in new information". Built by code in `forms/claimReasons.ts`; every other word is the person's own. What
+the reasons must hold comes from O. Reg. 258/98, r. 7.01 (2) 1 and Form 7A's own box (both quoted in the file's header),
+neither changed. Rows 153 to 156 are the approved frames' words; rows 157 and 158 are new and need review.
+
+| # | Where it shows | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 153 | Form 7A reasons and the claim draft, paragraph 1 (frame 1; change f) | "I am {name}." / "We are {names}." / "The defendant is {name}." / "The defendants are {names}." / "I dealt with {contact}, {title}." | none (not law) | ours | approved 20 Dec 2026 (frame 1, change f) |
+| 154 | Form 7A reasons, last paragraph (frame 7) | "I claim {amount}." / "We claim {amount}." | none (not law) | ours | approved 20 Dec 2026 (frame 7, change f) |
+| 155 | Form 7A reasons, last paragraph (change e), only when the confirmed record claims the Act's interest and the person's own words do not already say so | "I also claim interest under the Courts of Justice Act and my costs." | none (states what the person claims) | ours | approved 20 Dec 2026 (change e) |
+| 156 | The same, several plaintiffs (change f) | "We also claim interest under the Courts of Justice Act and our costs." | none | ours | approved 20 Dec 2026 (change e with change f) |
+| 157 | Form 7A reasons, paragraph 1, when the person's own party is a company | "The plaintiff is {company}." | none (not law) | ours | approved 23 Dec 2026 (owner: "Approved wording: row 157") |
+| 158 | Form 7A reasons, the person's own sentence where they described the one defendant before naming them ("a guy named Jordan Pell") | "the defendant" | none (not law) | ours | approved 23 Dec 2026 (owner: "row 158 \"the defendant\" replacing the person's description") |
+
+## 26. The drafted reasons, Forms 7A and 9A (A1b; owner, 23 Dec 2026: "build A1b ... exactly to the frames approved on 20 Dec with changes a-g")
+
+The AI's paragraphs are the person's own words in the approved frames' shapes, each sentence checked by code (forms/reasonsDraft.ts); the rows below are the words code adds, and the screen's words. The frames' own words (rows 159 to 164) are the approved frames'; their exact sentence forms as built here, and every screen line, are ours and need review.
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 159 | Form 7A drafted reasons, the amount paragraph (frame 7, the code's calculation) | "I claim {amount}, worked out as follows: {item}: {amount}. Less {item}: {amount}. Amount claimed: {amount}." (several plaintiffs: "We claim ...") | none (not law) | ours (frame 7) | approved 20 Dec 2026 (frame 7); the "Less" line form needs review |
+| 160 | Form 9A drafted reasons, paragraph 1 (9A frame 1; change f) | "I am {name}, the defendant." / "We are {names}, the defendants." / "The defendant is {company}." then "The plaintiff is {name}." / "The plaintiffs are {names}." | none (not law) | ours (9A frame 1) | approved 20 Dec 2026 (9A frame 1); the company and several-party forms need review |
+| 161 | Form 9A drafted reasons, what the person accepts (9A frame 2), only from their own answer: a plain "no", or one amount with no denial | "I do not accept that I owe any of the amount claimed." / "I accept that I owe {amount} of the {amount} claimed." | none (states the person's own answer) | ours (9A frame 2) | approved 20 Dec 2026 (9A frame 2) |
+| 162 | Form 9A drafted reasons, what the person asks for (9A frame 4), only from their own answer to "What do you want to happen with the claim against you?" | "I ask that the claim be dismissed." / "I ask to pay only {amount}." / "I ask for time to pay, on the terms set out on this form." | none (states the person's own answer) | ours (9A frame 4) | approved 20 Dec 2026 (9A frame 4) |
+| 163 | Forms 7A and 9A drafted reasons, the documents paragraph (frame 8), only from exhibits the person numbered | "The documents I rely on are attached: Exhibit {n}: {name} ({date}); ..." (several: "we rely on") | none (not law) | ours (frame 8) | approved 20 Dec 2026 (frame 8) |
+| 164 | The AI's instructions (intelligence/reasonsDraftModel.ts): the 7A frames 2 to 6 with changes a to d, the 9A "what happened" frame, and the rules (no law, no filing lines, the person's words) | as in the file; never shown to a person | O. Reg. 258/98 r. 7.01 (2) 1 quoted in the instructions ("in concise and non-technical language"; "the date, place and nature of the occurrences on which the claim is based") | quote (the rule) and ours | needs review |
+| 165 | The filled Form 7A or 9A, the button | "Draft the reasons on Form {N} as numbered paragraphs" | none | ours | needs review |
+| 166 | While it drafts | "Drafting your reasons. This can take up to a minute." | none | ours | needs review |
+| 167 | Above the offered draft (s. 4) | "A suggested draft, made only from your own words and your confirmed case. Read it, then choose." | none | ours | needs review |
+| 168 | The two choices | "Use these reasons" / "Keep my own words" | none | ours | needs review |
+| 169 | Once chosen, and its undo | "The reasons on Form {N} are the drafted paragraphs you chose." / "Go back to my own words" | none | ours | needs review |
+| 170 | When no draft is offered | "A draft could not be made just now. Your form keeps its reasons as they are. You can try again." / "The draft did not match your case exactly, so it was not offered. Your form keeps its reasons as they are." / "That could not be saved just now. Please try again." | none | ours | needs review |

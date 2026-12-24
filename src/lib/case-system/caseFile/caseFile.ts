@@ -31,6 +31,8 @@
  *
  * Pure: no React, no network. States no law.
  */
+import type { ReadOtherParty } from "./otherPartiesRead";
+import type { StoryEvent } from "./storyEvents";
 import type { Checkpoint } from "../intakeCheckpoint";
 import { freshSections } from "../storyBasis";
 import { isTypedUnsure, isUnsureAnswer } from "./unsureAnswer";
@@ -106,7 +108,7 @@ export type CaseFile = Record<SlotFact, Slot> & {
   unknownQuestions?: string[];
   /** The new Small Claims flow only (flow/storyStated.ts): a fact with no slot of its own that the story states, not yet
    * confirmed (what was paid, what was tried to settle it). Never set by caseFileOf. Additive. */
-  storyStated?: Partial<Record<"paymentHistory" | "settlementEfforts" | "completionDate" | "responseFacts" | "claimAgainst" | "contractPrice" | "amountPaid" | "defenceFiledDate", { value: string; quote: string }>>;
+  storyStated?: Partial<Record<"paymentHistory" | "settlementEfforts" | "completionDate" | "responseFacts" | "claimAgainst" | "contractPrice" | "amountPaid" | "defenceFiledDate" | "interestFrom" | "interestUnder" | "interestRate", { value: string; quote: string }>>;
   /** Who the other side is when the story gives no name ("your client"), with its story quote (flow/storyStated.ts, set
    * only by withStoryStated). Read only through otherParty.ts otherPartyOf; never a name, never saved as an answer. */
   otherPartyDescribed?: { value: string; quote: string };
@@ -157,10 +159,16 @@ export type CaseFile = Record<SlotFact, Slot> & {
   readUnclear?: string[];
   /** The story's dated events the AI reading gave, each kept only after caseFile/storyEvents.ts checkedEvents (C4): offered
    *  once on page 2 ("What happened, in order"); the ones the person confirms are saved to the case's events list. */
-  readEvents?: { date: string; label: string; quote: string; claimBasis?: true }[];
+  readEvents?: StoryEvent[];
   /** The witnesses, experts and contact people the checked reading read from the story (T4 round, item 1b; readingStated.ts
    *  checkedPeople): held for the one confirmation on page 2, never in the parties record until the person confirms. */
   readPeople?: ReadPerson[];
+  /** Every other party the checked reading named, each with their own details, when it named two or more (build spec s. 3;
+   *  caseFile/otherPartiesRead.ts): held for the Parties step and page 2, never in the parties record until confirmed. */
+  readOthers?: ReadOtherParty[];
+  /** Every party on the person's own side the checked reading named, when it named two or more (S1's two plaintiffs; the
+   *  first is the person): held for page 2's one confirmation, never in the parties record until confirmed. */
+  readYours?: ReadOtherParty[];
   /** The person's changes to those events and the ones they removed on page 2 (builder.storyEventsChanged and
    *  builder.storyEventsSetAside), read here once so every page reads the list as they left it (storyEvents.ts eventsAsLeft;
    *  countedFrom.ts: the event a deadline is counted from, owner 16 Dec 2026). Not fact values. */
@@ -171,6 +179,10 @@ export type CaseFile = Record<SlotFact, Slot> & {
    *  owner, 14 Dec 2026, round 3.5): the checkpoint's flow.storyFit, which page 2 writes through the one writer (useStoryFit.ts) from what /api/case/story-fit read. Read only
    *  through storyFit.ts storyFitOf, which keeps it only for the kind and story the case holds now. */
   storyFit?: unknown;
+  /** The drafted reasons the person chose for Form 7A or 9A (A1b; site owner, 23 Dec 2026): the checkpoint's flow.reasonsDraft,
+   *  written by POST /api/cases/facts on their "Use these reasons". Read only through forms/reasonsDraft.ts heldReasonsDraft,
+   *  which keeps it only while the reasons and the amount are the ones it was drafted for. Not a fact value. */
+  reasonsDraft?: unknown;
   /** The story's words a ticked suggestion was shown with (kept with the tick). */
   claimKindQuote?: string;
   /**
@@ -366,6 +378,8 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
   const sections = checkpoint ? freshSections(checkpoint) : {};
   // The story fit page 2 wrote (flow.storyFit; results/storyFit.ts reads it, for this kind and story only).
   if (object(sections.flow).storyFit !== undefined) file.storyFit = object(sections.flow).storyFit;
+  // The drafted reasons the person chose (flow.reasonsDraft; forms/reasonsDraft.ts reads it, for these reasons and amount only).
+  if (object(sections.flow).reasonsDraft !== undefined) file.reasonsDraft = object(sections.flow).reasonsDraft;
   // The person's changes to the story's events and their removals (page 2, C4): the list as they left it (countedFrom.ts).
   const eventEdits = object(sections.builder);
   if (eventEdits.storyEventsChanged !== undefined || eventEdits.storyEventsSetAside !== undefined) file.storyEventEdits = { changed: eventEdits.storyEventsChanged, removed: eventEdits.storyEventsSetAside };
@@ -1564,12 +1578,21 @@ export function slotsOfQuestion(questionId: string, surface?: string): SlotFact[
   return slotsOf(questionId, surface);
 }
 
+/**
+ * Whether a slot holds a rough time without its day ("March 2026", "last summer"), shown "March 2026 (day not given yet)":
+ * THE ONE RULE, read by slotText and by page 2's fact line, which asks the exact day (site owner, 8 Dec 2026, decision 1;
+ * 21 Dec 2026, decision 1: "When it happened: March 2026. Which day?").
+ */
+export function dayNotGiven(slot: Slot | undefined): boolean {
+  return Boolean(slot) && (slot!.state === "unsure" || isTypedUnsure(slot!.value)) && typeof slot!.value === "string" && Boolean(slot!.value.trim()) && !isUnsureAnswer(slot!.value);
+}
+
 /** A slot's value in plain words, as the person gave it: a day as the court writes it, Yes or No, a list joined. */
 export function slotText(slot: Slot, formatDay: (iso: string) => string): string {
   // A rough time given ("July 2026", "last summer") is shown as given: the day is what is not known yet
   // (#477 re-test, item 6: "When it happened" showed "Not sure yet" after a date was given).
   // Typed "I do not know yet" held as a value is not an answer to show (the one reader, unsureAnswer.ts).
-  if (slot.state === "unsure" || isTypedUnsure(slot.value)) return typeof slot.value === "string" && slot.value.trim() && !isUnsureAnswer(slot.value) ? `${slot.value.trim()} (day not given yet)` : "Not sure yet";
+  if (slot.state === "unsure" || isTypedUnsure(slot.value)) return dayNotGiven(slot) ? `${String(slot.value).trim()} (day not given yet)` : "Not sure yet";
   const value = slot.value;
   if (typeof value === "boolean") return value ? "Yes" : "No";
   // An amount as every screen writes it, cents only when there are cents: "$2,500" (#477 re-test: "twenty five hundred";

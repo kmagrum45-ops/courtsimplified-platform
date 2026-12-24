@@ -20,6 +20,7 @@ import { otherPartyOf } from "../caseFile/otherParty";
 import { offeredOtherParty, readingFactsOf } from "../caseFile/storyOffers";
 import { readingOfSections, storyReadOf, withStoryStated } from "../flow/storyStated";
 import { READ_FACT_DETAILS } from "../caseFile/partyReadFacts";
+import { provinceCode } from "./province";
 import { heldOwnClaimPartyName, sameParty } from "./ownClaimParty";
 import { partyOfOffer, startConflicts, withoutStartHeld, storyPartyOffers, withStartLocation, type ReadPerson, type StartConflict, type GivenElsewhere, type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer, type ReadDetails } from "./parties";
 
@@ -62,19 +63,46 @@ type Read = { value: string; quote: string };
 export function readPartyDetails(file: CaseFile, sections: Record<string, unknown> | undefined, signedIn: boolean): NonNullable<GivenElsewhere["readDetails"]> {
   if (!signedIn) return {};
   const story = storyOfFile(file);
-  const read = storyReadOf(withStoryStated(file, { story, reading: readingOfSections(sections, story), signedIn }));
+  const stated = withStoryStated(file, { story, reading: readingOfSections(sections, story), signedIn });
+  const read = storyReadOf(stated);
   const one = (fact: string): Read | undefined => {
     const entry = read[fact];
     return entry && typeof entry.value === "string" && entry.value.trim() && !/^none$/i.test(entry.value.trim()) ? { value: entry.value.trim(), quote: entry.quote } : undefined;
   };
-  const details = (facts: Partial<Record<string, PartyDetail>>): ReadDetails => Object.fromEntries(Object.entries(facts).flatMap(([fact, detail]) => { const value = one(fact); return value && detail ? [[detail, value]] : []; }));
+  const details = (facts: Partial<Record<string, PartyDetail>>): ReadDetails => Object.fromEntries(Object.entries(facts).flatMap(([fact, detail]) => { const value = one(fact); return value && detail ? [[detail, detail === "province" ? { ...value, value: provinceCode(value.value) } : value]] : []; }));
   const kindRead = one("yourKind")?.value.toLowerCase();
   const yourKind: PartyKind | undefined = kindRead === "person" || kindRead === "company" ? kindRead : undefined;
+  // The other party's kind, as the checks kept it (readingStated.ts kindShownBy: the story's own words say it), for one other
+  // party: "a company called Brightline Renovations" is a company (paid run 51358604576, T3: Form 7A split it as first name
+  // "Brightline", last name "Renovations"). With two or more, each one's own kind comes with them (partyOf below).
+  const otherKindRead = one("otherPartyKind")?.value.toLowerCase();
+  const otherKind: PartyKind | undefined = otherKindRead === "person" || otherKindRead === "company" ? otherKindRead : undefined;
   const you = details(READ_FACT_DETAILS.you);
   const name = one("yourName");
   if (name) you[yourKind === "company" ? "companyName" : name.value.includes(" ") ? "fullName" : "firstName"] = name;
   const other = details(READ_FACT_DETAILS.other);
-  return { ...(Object.keys(you).length ? { you } : {}), ...(yourKind ? { yourKind } : {}), ...(Object.keys(other).length ? { other } : {}) };
+  // Every other party the reading named, each with their own details, when it named two or more (caseFile/otherPartiesRead.ts;
+  // build spec s. 3, F-1's two defendants). Each is offered under their own name, so a detail is never offered for the wrong one.
+  const partyOf = (party: { name: string; quote: string; facts: Partial<Record<string, { value: string; quote: string }>> }, facts: Partial<Record<string, PartyDetail>>, kindFact: string) => {
+    const own = (fact: string): Read | undefined => { const entry = party.facts[fact]; return entry && entry.value.trim() && !/^none$/i.test(entry.value.trim()) ? { value: entry.value.trim(), quote: entry.quote } : undefined; };
+    const kindOf = own(kindFact)?.value.toLowerCase();
+    const partyDetails: ReadDetails = Object.fromEntries(Object.entries(facts).flatMap(([fact, detail]) => { const value = own(fact); return value && detail ? [[detail, detail === "province" ? { ...value, value: provinceCode(value.value) } : value]] : []; }));
+    return { name: party.name.trim(), quote: party.quote, ...(kindOf === "person" || kindOf === "company" ? { kind: kindOf as PartyKind } : {}), details: partyDetails };
+  };
+  // Every party on the person's own side the reading named, when two or more (S1): the first is the person, whose details are
+  // then their own share of what the reading read (not the first value of each fact, which may be the second plaintiff's).
+  const yours = (stated.readYours ?? []).map((party) => partyOf(party, READ_FACT_DETAILS.you, "yourKind"));
+  if (yours.length > 1) {
+    for (const detail of Object.keys(you) as PartyDetail[]) if (!["fullName", "companyName", "firstName"].includes(detail)) delete you[detail];
+    Object.assign(you, yours[0].details);
+  }
+  const others = (stated.readOthers ?? []).map((party) => {
+    const own = (fact: string): Read | undefined => { const entry = party.facts[fact]; return entry && entry.value.trim() && !/^none$/i.test(entry.value.trim()) ? { value: entry.value.trim(), quote: entry.quote } : undefined; };
+    const kindOf = own("otherPartyKind")?.value.toLowerCase();
+    const partyDetails: ReadDetails = Object.fromEntries(Object.entries(READ_FACT_DETAILS.other).flatMap(([fact, detail]) => { const value = own(fact); return value && detail ? [[detail, detail === "province" ? { ...value, value: provinceCode(value.value) } : value]] : []; }));
+    return { name: party.name.trim(), quote: party.quote, ...(kindOf === "person" || kindOf === "company" ? { kind: kindOf as PartyKind } : {}), details: partyDetails };
+  });
+  return { ...(Object.keys(you).length ? { you } : {}), ...(yourKind ? { yourKind } : {}), ...(Object.keys(other).length ? { other } : {}), ...(otherKind ? { otherKind } : {}), ...(others.length > 1 ? { others } : {}), ...(yours.length > 1 ? { yours: yours.slice(1) } : {}) };
 }
 
 /**

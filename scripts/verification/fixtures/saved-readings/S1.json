@@ -1,0 +1,617 @@
+{
+  "id": "S1",
+  "name": "two plaintiffs; company and its owner",
+  "city": "Oshawa",
+  "start": "nothing-filed",
+  "story": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example). We are over 18 and have no lawyer. We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191). On March 9, 2026, we signed a contract to install an inground pool for $42,000 and paid a $9,000 deposit by bank draft that day. Work was to start by May 15, 2026. Nobody came. On June 1, 2026, we emailed asking for our deposit back; Gary replied on June 3, 2026 that the deposit was non-refundable. The contract says the deposit is refundable if work does not start by May 15. We sent a demand letter by registered mail on July 6, 2026, delivered July 8, 2026; no reply. We want our $9,000 back, interest under the Courts of Justice Act from May 15, 2026, and costs. Nothing is filed yet. We want to file in Oshawa.",
+  "note": "The owner's story from docs/spec/BUILD-SPEC.md, Appendix A (22 Dec 2026). Real readings from the paid live run of 23 Dec 2026 (desktop 51358604576 = r1, phone 51358610306 = r2) on commit c5f2489bb, taken the same way as T1 to T5's: `stated` and `missing` are the model's own output, word for word, before the site's checks; `events` and `people` are what page 2 showed after the site's checks, read back from that run's saved page-2 text; `kindShown` is the kind page 2 showed; `countedFrom` is the case page's \"Counted from\" line.",
+  "readings": [
+    {
+      "reading": "r1",
+      "run": "51358604576",
+      "platform": "desktop",
+      "commit": "c5f2489bb45f9dfadd7fc3e7fe84ee61e0952735",
+      "readSeconds": 23,
+      "given": [
+        {
+          "what": "The other party",
+          "value": "Northwood Pools",
+          "where": "chat-yes",
+          "facts": [
+            "otherParty"
+          ]
+        }
+      ],
+      "stated": [
+        {
+          "fact": "yourName",
+          "value": "TEST James Porter",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourName",
+          "value": "TEST Linda Porter",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourKind",
+          "value": "person",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourStreet",
+          "value": "22 TEST Maple Drive",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourCity",
+          "value": "Oshawa",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourProvince",
+          "value": "Ontario",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourPostalCode",
+          "value": "L1G 3T4",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourPhone",
+          "value": "James: 905-555-0131",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourPhone",
+          "value": "Linda: 905-555-0132",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourEmail",
+          "value": "James: james.porter@test-mail.example",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourEmail",
+          "value": "Linda: linda.porter@test-mail.example",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourOver18",
+          "value": "Yes",
+          "quote": "We are over 18 and have no lawyer."
+        },
+        {
+          "fact": "partyIsMinor",
+          "value": "No",
+          "quote": "We are over 18 and have no lawyer."
+        },
+        {
+          "fact": "yourRepresentative",
+          "value": "none",
+          "quote": "We are over 18 and have no lawyer."
+        },
+        {
+          "fact": "otherParty",
+          "value": "TEST Northwood Pools Ltd.",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyKind",
+          "value": "company",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyStreet",
+          "value": "400 TEST Simcoe Street North",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyCity",
+          "value": "Oshawa",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyProvince",
+          "value": "Ontario",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyPostalCode",
+          "value": "L1G 4S9",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyPhone",
+          "value": "905-555-0190",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyEmail",
+          "value": "sales@northwoodpools-test.example",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherParty",
+          "value": "TEST Gary Northwood",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyKind",
+          "value": "person",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyStreet",
+          "value": "18 TEST Lakeview Road",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyCity",
+          "value": "Whitby",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyProvince",
+          "value": "Ontario",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyPostalCode",
+          "value": "L1N 5R2",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyPhone",
+          "value": "905-555-0191",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "amount",
+          "value": "9000",
+          "quote": "We want our $9,000 back, interest under the Courts of Justice Act from May 15, 2026, and costs."
+        },
+        {
+          "fact": "whenHappened",
+          "value": "2026-05-15",
+          "quote": "Work was to start by May 15, 2026."
+        },
+        {
+          "fact": "wants",
+          "value": "Return of the $9,000 deposit, interest under the Courts of Justice Act from May 15, 2026, and costs.",
+          "quote": "We want our $9,000 back, interest under the Courts of Justice Act from May 15, 2026, and costs."
+        },
+        {
+          "fact": "agreementTerms",
+          "value": "Contract signed March 9, 2026 for installation of an inground pool for $42,000, with a $9,000 deposit. Work was to start by May 15, 2026, and the deposit was refundable if work did not start by May 15. The owner signed the contract personally.",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "evidence",
+          "value": "Signed pool installation contract with deposit refund provision.",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "evidence",
+          "value": "Bank draft for the $9,000 deposit.",
+          "quote": "On March 9, 2026, we signed a contract to install an inground pool for $42,000 and paid a $9,000 deposit by bank draft that day."
+        },
+        {
+          "fact": "evidence",
+          "value": "June 1, 2026 email requesting return of the deposit.",
+          "quote": "On June 1, 2026, we emailed asking for our deposit back; Gary replied on June 3, 2026 that the deposit was non-refundable."
+        },
+        {
+          "fact": "evidence",
+          "value": "June 3, 2026 reply saying the deposit was non-refundable.",
+          "quote": "On June 1, 2026, we emailed asking for our deposit back; Gary replied on June 3, 2026 that the deposit was non-refundable."
+        },
+        {
+          "fact": "evidence",
+          "value": "Demand letter sent by registered mail July 6, 2026 and delivered July 8, 2026.",
+          "quote": "We sent a demand letter by registered mail on July 6, 2026, delivered July 8, 2026; no reply."
+        },
+        {
+          "fact": "paymentHistory",
+          "value": "Paid a $9,000 deposit by bank draft on March 9, 2026; the deposit has not been returned.",
+          "quote": "On March 9, 2026, we signed a contract to install an inground pool for $42,000 and paid a $9,000 deposit by bank draft that day."
+        },
+        {
+          "fact": "contractPrice",
+          "value": "42000",
+          "quote": "On March 9, 2026, we signed a contract to install an inground pool for $42,000 and paid a $9,000 deposit by bank draft that day."
+        },
+        {
+          "fact": "amountPaid",
+          "value": "9000",
+          "quote": "On March 9, 2026, we signed a contract to install an inground pool for $42,000 and paid a $9,000 deposit by bank draft that day."
+        },
+        {
+          "fact": "settlementEfforts",
+          "value": "Requested the deposit back by email on June 1, 2026; the June 3 reply said it was non-refundable. Sent a demand letter by registered mail on July 6, delivered July 8, with no reply.",
+          "quote": "On June 1, 2026, we emailed asking for our deposit back; Gary replied on June 3, 2026 that the deposit was non-refundable. The contract says the deposit is refundable if work does not start by May 15. We sent a demand letter by registered mail on July 6, 2026, delivered July 8, 2026; no reply."
+        },
+        {
+          "fact": "defenceFiled",
+          "value": "No",
+          "quote": "Nothing is filed yet."
+        },
+        {
+          "fact": "interestFrom",
+          "value": "2026-05-15",
+          "quote": "We want our $9,000 back, interest under the Courts of Justice Act from May 15, 2026, and costs."
+        },
+        {
+          "fact": "interestUnder",
+          "value": "Courts of Justice Act",
+          "quote": "We want our $9,000 back, interest under the Courts of Justice Act from May 15, 2026, and costs."
+        },
+        {
+          "fact": "noticeToContractor",
+          "value": "Yes",
+          "quote": "On June 1, 2026, we emailed asking for our deposit back; Gary replied on June 3, 2026 that the deposit was non-refundable. The contract says the deposit is refundable if work does not start by May 15. We sent a demand letter by registered mail on July 6, 2026, delivered July 8, 2026; no reply."
+        }
+      ],
+      "missing": [
+        "otherPartyOver18",
+        "whereHappened"
+      ],
+      "events": [
+        {
+          "date": "2026-03-09",
+          "label": "Contract signed to install inground pool",
+          "quote": "On March 9, 2026, we signed a contract to install an inground pool for $42,000 and paid a $9,000 deposit by bank draft that day.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-03-09",
+          "label": "$9,000 deposit paid by bank draft",
+          "quote": "On March 9, 2026, we signed a contract to install an inground pool for $42,000 and paid a $9,000 deposit by bank draft that day.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-05-15",
+          "label": "Work was to start; nobody came",
+          "quote": "Work was to start by May 15, 2026.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-06-01",
+          "label": "Emailed asking for deposit back",
+          "quote": "On June 1, 2026, we emailed asking for our deposit back; Gary replied on June 3, 2026 that the deposit was non-refundable.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-06-03",
+          "label": "Reply said deposit was non-refundable",
+          "quote": "On June 1, 2026, we emailed asking for our deposit back; Gary replied on June 3, 2026 that the deposit was non-refundable.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-07-06",
+          "label": "Demand letter sent by registered mail",
+          "quote": "We sent a demand letter by registered mail on July 6, 2026, delivered July 8, 2026; no reply.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-07-08",
+          "label": "Demand letter delivered",
+          "quote": "We sent a demand letter by registered mail on July 6, 2026, delivered July 8, 2026; no reply.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        }
+      ],
+      "countedFrom": {
+        "date": "2026-05-15",
+        "label": "Work was to start; nobody came"
+      },
+      "people": [],
+      "kindShown": "A deposit nobody gave back"
+    },
+    {
+      "reading": "r2",
+      "run": "51358610306",
+      "platform": "phone",
+      "commit": "c5f2489bb45f9dfadd7fc3e7fe84ee61e0952735",
+      "readSeconds": 24,
+      "given": [
+        {
+          "what": "The other party",
+          "value": "Northwood Pools",
+          "where": "chat-yes",
+          "facts": [
+            "otherParty"
+          ]
+        }
+      ],
+      "stated": [
+        {
+          "fact": "yourName",
+          "value": "TEST James Porter",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourName",
+          "value": "TEST Linda Porter",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourKind",
+          "value": "person",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourStreet",
+          "value": "22 TEST Maple Drive",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourCity",
+          "value": "Oshawa",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourProvince",
+          "value": "Ontario",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourPostalCode",
+          "value": "L1G 3T4",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourPhone",
+          "value": "James: 905-555-0131",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourPhone",
+          "value": "Linda: 905-555-0132",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourEmail",
+          "value": "James: james.porter@test-mail.example",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourEmail",
+          "value": "Linda: linda.porter@test-mail.example",
+          "quote": "We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example)."
+        },
+        {
+          "fact": "yourOver18",
+          "value": "Yes",
+          "quote": "We are over 18 and have no lawyer."
+        },
+        {
+          "fact": "partyIsMinor",
+          "value": "No",
+          "quote": "We are over 18 and have no lawyer."
+        },
+        {
+          "fact": "yourRepresentative",
+          "value": "none",
+          "quote": "We are over 18 and have no lawyer."
+        },
+        {
+          "fact": "otherParty",
+          "value": "TEST Northwood Pools Ltd.",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyKind",
+          "value": "company",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyStreet",
+          "value": "400 TEST Simcoe Street North",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyCity",
+          "value": "Oshawa",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyProvince",
+          "value": "Ontario",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyPostalCode",
+          "value": "L1G 4S9",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyPhone",
+          "value": "905-555-0190",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyEmail",
+          "value": "sales@northwoodpools-test.example",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherParty",
+          "value": "TEST Gary Northwood",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyKind",
+          "value": "person",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyStreet",
+          "value": "18 TEST Lakeview Road",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyCity",
+          "value": "Whitby",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyProvince",
+          "value": "Ontario",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyPostalCode",
+          "value": "L1N 5R2",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "otherPartyPhone",
+          "value": "905-555-0191",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "amount",
+          "value": "9000",
+          "quote": "We want our $9,000 back, interest under the Courts of Justice Act from May 15, 2026, and costs."
+        },
+        {
+          "fact": "whenHappened",
+          "value": "2026-05-15",
+          "quote": "Work was to start by May 15, 2026."
+        },
+        {
+          "fact": "wants",
+          "value": "Return of the $9,000 deposit, interest under the Courts of Justice Act from May 15, 2026, and costs.",
+          "quote": "We want our $9,000 back, interest under the Courts of Justice Act from May 15, 2026, and costs."
+        },
+        {
+          "fact": "agreementTerms",
+          "value": "Contract signed March 9, 2026 for installation of an inground pool for $42,000, with a $9,000 deposit. Work was to start by May 15, 2026; the deposit was refundable if work did not start by May 15. The owner signed the contract personally.",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "evidence",
+          "value": "Signed pool installation contract with deposit refund provision.",
+          "quote": "We are suing TEST Northwood Pools Ltd., a corporation at 400 TEST Simcoe Street North, Oshawa, Ontario L1G 4S9 (905-555-0190, sales@northwoodpools-test.example), and its owner TEST Gary Northwood, who signed our contract personally, of 18 TEST Lakeview Road, Whitby, Ontario L1N 5R2 (905-555-0191)."
+        },
+        {
+          "fact": "evidence",
+          "value": "Bank draft for the $9,000 deposit.",
+          "quote": "On March 9, 2026, we signed a contract to install an inground pool for $42,000 and paid a $9,000 deposit by bank draft that day."
+        },
+        {
+          "fact": "evidence",
+          "value": "June 1, 2026 email requesting return of the deposit.",
+          "quote": "On June 1, 2026, we emailed asking for our deposit back; Gary replied on June 3, 2026 that the deposit was non-refundable."
+        },
+        {
+          "fact": "evidence",
+          "value": "June 3, 2026 reply stating the deposit was non-refundable.",
+          "quote": "On June 1, 2026, we emailed asking for our deposit back; Gary replied on June 3, 2026 that the deposit was non-refundable."
+        },
+        {
+          "fact": "evidence",
+          "value": "Demand letter sent by registered mail July 6, 2026 and delivered July 8, 2026.",
+          "quote": "We sent a demand letter by registered mail on July 6, 2026, delivered July 8, 2026; no reply."
+        },
+        {
+          "fact": "paymentHistory",
+          "value": "Paid a $9,000 deposit by bank draft on March 9, 2026; the deposit has not been returned.",
+          "quote": "On March 9, 2026, we signed a contract to install an inground pool for $42,000 and paid a $9,000 deposit by bank draft that day."
+        },
+        {
+          "fact": "contractPrice",
+          "value": "42000",
+          "quote": "On March 9, 2026, we signed a contract to install an inground pool for $42,000 and paid a $9,000 deposit by bank draft that day."
+        },
+        {
+          "fact": "amountPaid",
+          "value": "9000",
+          "quote": "On March 9, 2026, we signed a contract to install an inground pool for $42,000 and paid a $9,000 deposit by bank draft that day."
+        },
+        {
+          "fact": "settlementEfforts",
+          "value": "Requested the deposit back by email on June 1, 2026; the owner refused on June 3, saying it was non-refundable. Sent a registered demand letter July 6, delivered July 8, with no reply.",
+          "quote": "On June 1, 2026, we emailed asking for our deposit back; Gary replied on June 3, 2026 that the deposit was non-refundable. The contract says the deposit is refundable if work does not start by May 15. We sent a demand letter by registered mail on July 6, 2026, delivered July 8, 2026; no reply."
+        },
+        {
+          "fact": "defenceFiled",
+          "value": "No",
+          "quote": "Nothing is filed yet."
+        },
+        {
+          "fact": "interestFrom",
+          "value": "2026-05-15",
+          "quote": "We want our $9,000 back, interest under the Courts of Justice Act from May 15, 2026, and costs."
+        },
+        {
+          "fact": "interestUnder",
+          "value": "Courts of Justice Act",
+          "quote": "We want our $9,000 back, interest under the Courts of Justice Act from May 15, 2026, and costs."
+        },
+        {
+          "fact": "noticeToContractor",
+          "value": "Yes",
+          "quote": "On June 1, 2026, we emailed asking for our deposit back; Gary replied on June 3, 2026 that the deposit was non-refundable. The contract says the deposit is refundable if work does not start by May 15. We sent a demand letter by registered mail on July 6, 2026, delivered July 8, 2026; no reply."
+        }
+      ],
+      "missing": [
+        "otherPartyOver18",
+        "otherPartyRepresentative",
+        "whereHappened"
+      ],
+      "events": [
+        {
+          "date": "2026-03-09",
+          "label": "Contract signed to install inground pool",
+          "quote": "On March 9, 2026, we signed a contract to install an inground pool for $42,000 and paid a $9,000 deposit by bank draft that day.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-03-09",
+          "label": "$9,000 deposit paid by bank draft",
+          "quote": "On March 9, 2026, we signed a contract to install an inground pool for $42,000 and paid a $9,000 deposit by bank draft that day.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-05-15",
+          "label": "Work was to start; nobody came",
+          "quote": "Work was to start by May 15, 2026.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-06-01",
+          "label": "Emailed asking for deposit back",
+          "quote": "On June 1, 2026, we emailed asking for our deposit back; Gary replied on June 3, 2026 that the deposit was non-refundable.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-06-03",
+          "label": "Reply said deposit was non-refundable",
+          "quote": "On June 1, 2026, we emailed asking for our deposit back; Gary replied on June 3, 2026 that the deposit was non-refundable.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-07-06",
+          "label": "Demand letter sent by registered mail",
+          "quote": "We sent a demand letter by registered mail on July 6, 2026, delivered July 8, 2026; no reply.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-07-08",
+          "label": "Demand letter delivered",
+          "quote": "We sent a demand letter by registered mail on July 6, 2026, delivered July 8, 2026; no reply.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        }
+      ],
+      "countedFrom": {
+        "date": "2026-05-15",
+        "label": "Work was to start; nobody came"
+      },
+      "people": [],
+      "kindShown": "A deposit nobody gave back"
+    }
+  ]
+}

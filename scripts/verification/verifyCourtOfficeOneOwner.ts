@@ -44,7 +44,7 @@ import { FORM_8A } from "../../src/lib/case-system/forms/maps/form8A";
 import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
 import { NOT_KNOWN_YET } from "../../src/lib/case-system/copy/flowCopy";
 import { caseContextForAi } from "../../src/lib/case-system/caseFile/aiContext";
-import { CLAIM_NUMBER_ISSUED_QUESTION, CLAIM_NUMBER_QUESTION, claimNumberIn, claimNumberOf } from "../../src/lib/case-system/caseFile/claimNumber";
+import { CLAIM_NUMBER_ISSUED_QUESTION, CLAIM_NUMBER_QUESTION, claimNumberIn, claimNumberOf, withClaimNumberNamed } from "../../src/lib/case-system/caseFile/claimNumber";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -68,9 +68,9 @@ check("\"not sure\" said, typed or emptied: held, not known, no city, no words",
 check("no answer: not held", !courtOfficeOf(fileOf({})).held && !courtOfficeOf(null).held);
 check("courtCityOf is the owner's city", courtCityOf(fileOf({ [COURT_OFFICE_QUESTION]: "Ottawa" })) === "Ottawa" && courtCityOf(fileOf({ [COURT_OFFICE_QUESTION]: "the one downtown" })) === "");
 const withBelongs = { ...fileOf({ [COURT_OFFICE_QUESTION]: "Ottawa" }), readStated: { rightCourtLocation: { value: "Kingston" } } } as unknown as CaseFile;
-check("the wrong-place step: the stated belongs-in city", JSON.stringify(stepOfficeOf(withBelongs, WRONG_PLACE_STEP)) === JSON.stringify({ city: "Kingston", belongs: true }));
-check("the wrong-place step with no belongs-in city stated: the recorded filed-at office, never nothing", JSON.stringify(stepOfficeOf(fileOf({ [COURT_OFFICE_QUESTION]: "Ottawa" }), WRONG_PLACE_STEP)) === JSON.stringify({ city: "Ottawa", belongs: false }));
-check("any other step: the filed-at office, even when a belongs-in city is stated", JSON.stringify(stepOfficeOf(withBelongs, "defendant:served-defence-period-running")) === JSON.stringify({ city: "Ottawa", belongs: false }));
+check("the wrong-place step: the stated belongs-in city", JSON.stringify(stepOfficeOf(withBelongs, WRONG_PLACE_STEP)) === JSON.stringify({ city: "Kingston", belongs: true, willFile: false }));
+check("the wrong-place step with no belongs-in city stated: the recorded filed-at office, never nothing", JSON.stringify(stepOfficeOf(fileOf({ [COURT_OFFICE_QUESTION]: "Ottawa" }), WRONG_PLACE_STEP)) === JSON.stringify({ city: "Ottawa", belongs: false, willFile: false }));
+check("any other step: the filed-at office, even when a belongs-in city is stated", JSON.stringify(stepOfficeOf(withBelongs, "defendant:served-defence-period-running")) === JSON.stringify({ city: "Ottawa", belongs: false, willFile: false }));
 
 // 1b. The AI is given the court office from the same owner, in the same words (aiContext/courtOffice.ts).
 const aiOffice = (file: CaseFile) => caseContextForAi(file).courtOffice;
@@ -138,6 +138,15 @@ const fromClaim = claimNumberIn(`ONTARIO Superior Court of Justice  Plaintiff's 
 check("the claim number read from a court paper's own words, once, with the words it was read from", fromClaim.length === 1 && fromClaim[0].value === NUMBER && fromClaim[0].words === `Claim No. ${NUMBER}`, JSON.stringify(fromClaim));
 check("a court paper by its saved type is read too", claimNumberIn(`Claim Number: ${NUMBER}`, "court-notice")[0]?.value === NUMBER);
 check("an insurance letter's claim number is never offered", claimNumberIn("Northbridge Insurance. Your claim number 88-12345 is being reviewed.", "insurance-document").length === 0 && claimNumberIn("Your claim number 88-12345").length === 0);
+// The story's own claim number, read by code for the rules layer (claimNumber.ts withClaimNumberNamed; build spec Appendix A,
+// S3): only from a sentence naming a court paper, one number only, and never over a value the facts already hold.
+{
+  const s3 = "On November 2, 2026, I was handed a Plaintiff's Claim, claim number SC-26-00412, from the Small Claims Court in Hamilton.";
+  check("the story's claim number is read from a sentence naming a court paper", withClaimNumberNamed({}, s3).courtFileNumber?.value === "SC-26-00412", JSON.stringify(withClaimNumberNamed({}, s3)));
+  check("an insurance claim number in the story is never read", !withClaimNumberNamed({}, "My insurer gave me claim number 88-12345.").courtFileNumber);
+  check("two different claim numbers in the story hold none", !withClaimNumberNamed({}, `${s3} The Small Claims Court later wrote claim number SC-26-00999.`).courtFileNumber);
+  check("a claim number the facts already hold is kept", withClaimNumberNamed({ courtFileNumber: { value: "SC-1", quote: "q" } }, s3).courtFileNumber?.value === "SC-1");
+}
 // The exhibit book's cover reads the owner for a Small Claims case (its "Court File No." line).
 const exhibitRoute = fs.readFileSync(path.join(process.cwd(), "app/api/workspace/exhibit-book/route.ts"), "utf8");
 check("the exhibit book's cover reads the claim number's owner for a Small Claims case", /claimNumberOf\(held\)\.words/.test(exhibitRoute));
@@ -212,7 +221,6 @@ const OWNER = "src/lib/case-system/caseFile/courtCity.ts";
 /** Files that still have sites: the count and why. May only shrink. */
 const DECLARED: Record<string, { count: number; why: string }> = {
   "src/lib/case-system/caseFile/readingStated.ts": { count: 4, why: "the AI reading's fact list asks for the stated office (courtLocation, rightCourtLocation) and keeps it only as a saved city in its quote: the owner's input, not a reading of it" },
-  "app/builder/_components/StageAnswerPanel.tsx": { count: 3, why: "STILL OWN-WAY (places row 13): picks rightCourtCityOf on WRONG_PLACE_STEP itself; moves to stepOfficeOf once PRs #682 and #683 (both edit this file) merge" },
 };
 const found = new Map<string, string[]>();
 for (const file of ["app", "src"].flatMap(walk)) {

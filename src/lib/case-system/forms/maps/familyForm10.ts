@@ -31,7 +31,7 @@ const court = blank(FORM_BOX_WHY.courtOfficeFromApplication, COURT_OFFICE);
 const added = blank(FORM_BOX_WHY.fillByHandIfItApplies, ADDED);
 const position = blank(FORM_BOX_WHY.positionByHand, POSITION);
 const ownClaims = blank(FORM_BOX_WHY.ownClaimsByHand, OWN_CLAIMS);
-const signed = blank("Signed and dated by hand.");
+const signed = blank(FORM_BOX_WHY.signedAndDatedByHand);
 const lawyer = blank("Completed by your lawyer, if you have one.");
 
 const applicants = (ctx: FormContext) => ctx.plaintiffs;

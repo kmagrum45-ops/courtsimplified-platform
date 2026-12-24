@@ -430,7 +430,11 @@ for (const story of ACCEPTANCE) {
     check(`13c ${story.id}: page 1 holds the court office the story names (${said})`, Boolean(said) && held[COURT_OFFICE_QUESTION] === said, JSON.stringify(held));
     check(`13c ${story.id}: and never asks it`, !asked.includes(COURT_OFFICE_QUESTION), asked.join(", "));
   }
-  check("13c a story the reading gives no court office for is not held (no pattern reader reads one)", storyAnswers(at("I filed a claim in Ottawa and the clerk told me it should have been filed in Kingston.", FILED))[COURT_OFFICE_QUESTION] === undefined);
+  // The court office the story names is read by code from the official list (build spec s. 3, 22 Dec 2026; before, no code
+  // read one): held with no reading, and never one of two cities a story names (never chosen between).
+  check("13c a story that names the office, with no reading, holds it (code reads court offices from the official list)", storyAnswers(at("I filed my claim at the Small Claims Court in Ottawa on May 2, 2026.", FILED))[COURT_OFFICE_QUESTION] === "Ottawa");
+  check("13c a sentence naming two court cities holds neither (never chosen between)", storyAnswers(at("I filed a claim in Ottawa and the clerk told me it should have been filed in Kingston.", FILED))[COURT_OFFICE_QUESTION] === undefined);
+  check("13c a city that is a street's name, or a city where nothing is filed, is never held as the office", storyAnswers(at("I live at 12 Ottawa Court, Kingston. The shop is in Ottawa.", FILED))[COURT_OFFICE_QUESTION] === undefined);
   check("13c a court office whose quote does not write that city is never held", storyAnswers(at("I filed a claim against Test Car Ltd. last spring.", FILED, {}, [], [{ fact: "courtLocation", value: "Ottawa", quote: "I filed a claim against Test Car Ltd. last spring." }]))[COURT_OFFICE_QUESTION] === undefined);
   // A claim filed in the wrong place (owner's key, story 6): where it belongs, from the reading, for that step's office list.
   const WRONG = "I filed a claim against Testcar Sales Inc. for $4,000 in Ottawa, but the court office told me it should have been filed in Kingston, where the car was sold.";
@@ -619,7 +623,9 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   check("24b. a name and an address held: the name first, then the street and the city, each on its own line", full.map((line) => `${line.fact}=${line.value}`).join("|") === "you:name=Sam Testperson|you:street=100 Test Street|you:city=Hamilton", JSON.stringify(full));
   check("24b. the case page lists the same lines (heldExtraLines reads ownPartyLines), with no empty name line", JSON.stringify(heldExtraLines(t1).filter((line) => line.fact.startsWith("you:"))) === JSON.stringify(ownPartyLines(t1)) && !heldExtraLines(t1).some((line) => line.fact === "you:name"));
   const together = readFileSync(path.join(ROOT, "app/builder/_flow/CaseTogether.tsx"), "utf8");
-  check("24b. page 2 draws ownPartyLines(record, { nameAlways: true }) before the other party's line, with Change to the Parties step", /ownPartyLines\([^\n]*\{ nameAlways: true[,} ]/.test(together) && together.indexOf("ownLines.map((line) => partyLine(line, partiesHref))") >= 0 && together.indexOf("ownLines.map((line) => partyLine(line, partiesHref))") < together.indexOf('data-fact="otherParty" ') && /line\.value \|\| NOT_KNOWN_YET/.test(together) && /flow-review-change-\$\{line\.fact\.replace\(":", "-"\)\}`\} href=\{href\}/.test(together));
+  // The lines are worked out once, for the page and the free check (flow/pageTwoParties.ts, 22 Dec 2026); the page reads them.
+  const pageTwoPartiesSource = readFileSync(path.join(ROOT, "src/lib/case-system/flow/pageTwoParties.ts"), "utf8");
+  check("24b. page 2 draws ownPartyLines(record, { nameAlways: true }) before the other party's line, with Change to the Parties step", /ownPartyLines\([^\n]*\{ nameAlways: true[,} ]/.test(pageTwoPartiesSource) && /pageTwoParties\(record, toConfirm\)/.test(together) &&together.indexOf("ownLines.map((line) => partyLine(line, partiesHref))") >= 0 && together.indexOf("ownLines.map((line) => partyLine(line, partiesHref))") < together.indexOf('data-fact="otherParty" ') && /line\.value \|\| NOT_KNOWN_YET/.test(together) && /flow-review-change-\$\{line\.fact\.replace\(":", "-"\)\}`\} href=\{href\}/.test(together));
   // Since T4 items 2 and 3 (20 Dec 2026) the own lines also carry the story's waiting values (ownPartyLines' `waiting`), drawn by
   // one partyLine whose held lines link to the Parties step and whose waiting ones open the Change box (WaitingChange).
   // 24c. E3 (owner's round of 18 Dec 2026): the business name the person gave on the Parties step ("Ruiz Landscaping", T2)

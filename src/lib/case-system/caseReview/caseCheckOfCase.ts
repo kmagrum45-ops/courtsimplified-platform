@@ -12,7 +12,7 @@ import { createClient } from "@supabase/supabase-js";
 import { evidenceDocumentOfRow, evidenceRecordOf, type EvidenceDocumentIn } from "../evidence/evidenceRecord";
 import { COURT_DECISION_TYPE } from "../../case-workspace/courtDecisionStore";
 import { caseFileOfMaster } from "../caseFile/caseFileOfMaster";
-import { evidenceExampleOf } from "../results/scResults";
+import { evidenceExampleOf, scResults } from "../results/scResults";
 import { formContextOf } from "../forms/formContext";
 import { readCheckpoint } from "../intakeCheckpoint";
 import type { CaseReviewFinding } from "./caseReview";
@@ -58,6 +58,12 @@ export function caseCheckOfCase(caseId: string, master: unknown, courtPath: stri
   const file = caseFileOfMaster(held, courtPath);
   const court = courtPath ?? "";
   const ctx = court === "small-claims" || court === "civil" || court === "family" ? formContextOf(readCheckpoint(held.intakeCheckpoint, court, caseId), held) : null;
+  const stepId = stepOfCase(held, courtPathAsPathway(courtPath));
+  // The kind's checklist for the current step and side, as the Overview shows it (ResultsBlocks: the elements and the points to
+  // raise): the preparation bar's (a) (site owner, 22 Dec 2026, item 9). Small Claims only, as the checklist is: Civil and Family
+  // have no Overview checklist yet, so there the checklist answers the case holds stand for it, as before.
+  const results = court === "small-claims" ? scResults(file, undefined, undefined, stepId || null) : null;
+  const checklist = results ? [...results.elements, ...results.raise].map((line) => ({ elementId: line.elementId, name: line.name })) : undefined;
   return caseCheckOf({
     file,
     evidence: evidenceRecordOf(file, documents),
@@ -65,8 +71,9 @@ export function caseCheckOfCase(caseId: string, master: unknown, courtPath: stri
     findings,
     events,
     // The step's limitation deadline, counted (or not) from confirmed dates, as the Overview's step card counts it.
-    limitation: stepLimitationOf(held, courtPath, stepOfCase(held, courtPathAsPathway(courtPath))),
+    limitation: stepLimitationOf(held, courtPath, stepId),
     // The document each checklist item's "Upload your …" names, from the kind's evidence examples as page 2 shows them.
     evidenceExample: (elementId) => evidenceExampleOf(file, elementId),
+    checklist,
   });
 }

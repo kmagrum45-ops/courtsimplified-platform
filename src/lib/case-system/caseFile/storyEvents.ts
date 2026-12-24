@@ -20,6 +20,7 @@
 import { findDates, findDayMonthWithoutYear, formatForCourt, formatForPerson, isRealIsoDate, namesMonthWithoutYear } from "../dates";
 import { dateWrittenIn, eventDateRead, quoteInStory, sharesWordWith } from "./readingStated";
 import { EVENT_ACTS, type EventAct } from "./limitationStart";
+import { sentences } from "../sentences";
 
 export type StoryEvent = {
   /** YYYY-MM-DD, or YYYY-MM when the story gives the month only. */
@@ -63,13 +64,81 @@ function dateWords(date: string): string {
 const writesADay = (quote: string): boolean => findDates(quote).some((date) => date.precision === "day") || findDayMonthWithoutYear(quote).length > 0;
 
 /**
+ * The days one of the person's sentences writes, as "MM-DD": a full date, or a day and month with no year (dates.ts, the
+ * one date reader); never a month alone, a date that reads two ways, or "10/06". Form 7A's reasons start a new paragraph
+ * at a sentence naming a new day (forms/claimReasons.ts).
+ */
+export function daysWrittenIn(sentence: string): Set<string> {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const days = new Set<string>();
+  for (const date of findDates(sentence)) if (date.precision === "day" && !date.ambiguous) days.add(date.iso.slice(5));
+  for (const date of findDayMonthWithoutYear(sentence)) if (!date.numeric) days.add(`${pad(date.month)}-${pad(date.day)}`);
+  return days;
+}
+
+/**
+ * The sentence with each full day it writes in words written as a court writes it ("August 15 2026" reads "August 15,
+ * 2026"); a day with no year, a numeric date and every other word stay as the person wrote them (forms/claimReasons.ts).
+ */
+export function withCourtDates(sentence: string): string {
+  let out = sentence;
+  for (const date of findDates(sentence)) {
+    if (date.precision !== "day" || date.ambiguous || !/[a-z]/i.test(date.source)) continue;
+    out = out.split(date.source).join(formatForCourt(date.iso));
+  }
+  return out;
+}
+
+/**
+ * The days a sentence writes (A1b's check, forms/reasonsDraft.ts): each full day as its ISO day ("2026-03-03"), each day
+ * written without its year as "MM-DD"; never a month alone, a date that reads two ways, or "10/06".
+ */
+export function daysWithYearsIn(sentence: string): { full: string[]; noYear: string[] } {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return {
+    full: [...new Set(findDates(sentence).filter((date) => date.precision === "day" && !date.ambiguous).map((date) => date.iso))],
+    noYear: [...new Set(findDayMonthWithoutYear(sentence).filter((date) => !date.numeric).map((date) => `${pad(date.month)}-${pad(date.day)}`))],
+  };
+}
+
+/**
+ * The sentence with each full day as a court writes it (withCourtDates), and each day written without its year given the
+ * year of the one confirmed event on that day ("March 3" reads "March 3, 2026" when the case's saved events hold March 3,
+ * 2026 and no other March 3; site owner, 23 Dec 2026: "Court-style dates WITH the year, from the confirmed events"). A
+ * day no confirmed event holds, or two hold in different years, keeps the words as written.
+ */
+export function withEventYears(sentence: string, eventDays: readonly string[], unconfirmed?: { allowed: ReadonlySet<string>; writtenNoYear: ReadonlySet<string> }): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  let out = sentence;
+  // A year the record does not give is taken off a day the person wrote without one ("March 3, 2026" back to "March 3",
+  // when no confirmed event holds March 3, 2026 and the person wrote "March 3"): the day stays, the year is not added.
+  if (unconfirmed) {
+    for (const date of findDates(out)) {
+      if (date.precision !== "day" || date.ambiguous || unconfirmed.allowed.has(date.iso) || !unconfirmed.writtenNoYear.has(date.iso.slice(5))) continue;
+      out = out.split(date.source).join(formatForCourt(date.iso).replace(/,\s*\d{4}$/, ""));
+    }
+  }
+  out = withCourtDates(out);
+  const found = findDayMonthWithoutYear(out).filter((date) => !date.numeric).sort((a, b) => b.index - a.index);
+  for (const date of found) {
+    const years = [...new Set(eventDays.filter((day) => isRealIsoDate(day) && day.slice(5) === `${pad(date.month)}-${pad(date.day)}`))];
+    if (years.length !== 1) continue;
+    out = `${out.slice(0, date.index)}${formatForCourt(years[0])}${out.slice(date.index + date.source.length)}`;
+  }
+  return out;
+}
+
+/** Words that say what something means in law, never what happened (the events' own list): A1b's draft carries none. */
+export const lawWordsIn = (text: string): boolean => LAW_WORDS.test(text);
+
+/**
  * Whether the quote writes the day's month and day with no year ("I sent him a demand letter on September 20"), or the
  * month alone ("the patio I built ... in July"), and the story writes its year: a story dates the first thing in full and
  * the rest by month and day (T1, round of 15 Dec 2026: "September 20" is 36 days after "August 15 2026", past the date
  * facts' one-month rule; T2's "in July", with the year "November 13 2026" gives). Read by dates.ts findDayMonthWithoutYear
  * and namesMonthWithoutYear (never "may" the verb, never a name).
  */
-function monthAndDayWritten(day: string, quote: string, story: string): boolean {
+export function monthAndDayWritten(day: string, quote: string, story: string): boolean {
   const [year, month, date] = isRealIsoDate(day) ? day.split("-").map(Number) : MONTH.test(day) ? [...day.split("-").map(Number), 0] : [0, 0, 0];
   if (!year) return false;
   const yearWritten = findDates(story).some((found) => found.iso.slice(0, 4) === String(year));
@@ -110,6 +179,50 @@ export function checkedEvents(events: unknown, story: string): StoryEvent[] {
   }
   // In order: a month before the days in it, then by day (a stable sort keeps the story's order within a date).
   return kept.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * EVERY DAY THE STORY WRITES IS AN EVENT (build spec s. 3, site owner, 22 Dec 2026: code reads dates first; "every date as its
+ * own event, including due dates, finish dates, deadlines in letters, and dated messages"). F-1's real readings gave no event
+ * for "They paid nothing by July 31, 2026" (the day the money was due) or "On Tuesday, August 4, 2026, Brandon texted me",
+ * so neither reached page 2, the Timeline or the Chronology. A full day the story writes that no event the reading gave
+ * holds is added by code: its quote the whole sentence (a sentence that writes it first, before any other day, when there is
+ * one), its label the person's own words beside it (after "On <day>," up to the clause's end, else the clause before the
+ * day, without the "by", "on" or "in" that leads into it; at most 12 words, never ending on "on", "and" or the like). It carries no limitation mark (act): that is
+ * the reading's to give. Pure; states no law.
+ */
+const LEADS_INTO_DAY = /\s+(?:on|by|in|at|dated|until|before|from|of)\s*$/i;
+/** Words a label never ends on: one that leads into the next words ("... for my wedding on", "... double-booked and"). */
+const OPEN_END = /\s+(?:on|by|in|at|dated|until|before|from|of|and|or|but|so|that|to|for|the|a|an)$/i;
+/** A clause ends at a comma, colon or semicolon followed by a space ("$2,400" is one figure). */
+const CLAUSE_END = /[,;:](?=\s)|\s+-\s+/;
+const MOST_LABEL_WORDS = 12;
+function labelBesideDay(sentence: string, source: string): string {
+  const at = sentence.indexOf(source);
+  const lead = sentence.slice(0, at);
+  const after = sentence.slice(at + source.length).replace(/^[\s,]+/, "").split(CLAUSE_END)[0] ?? "";
+  const before = (lead.split(CLAUSE_END).pop() ?? "").replace(/^\s*\d{4}\b/, "").replace(/^\s*(?:and|but|so|then|which|that|because|when|after|while)\s+/i, "").replace(LEADS_INTO_DAY, "").trim();
+  const opensWithDay = /^\s*(?:On\s+)?(?:\p{L}+,\s*)?$/u.test(lead);
+  const words = (opensWithDay || !before ? after : before).replace(/[.!?'"‘’“”]+$/g, "").trim().split(/\s+/).filter(Boolean);
+  let label = (opensWithDay || !before ? words.slice(0, MOST_LABEL_WORDS) : words.slice(-MOST_LABEL_WORDS)).join(" ");
+  while (OPEN_END.test(label)) label = label.replace(OPEN_END, "");
+  return label ? label.charAt(0).toUpperCase() + label.slice(1) : "";
+}
+
+export function withStoryDates(events: readonly StoryEvent[], story: string): StoryEvent[] {
+  const written = new Map<string, { sentence: string; source: string; first: boolean }[]>();
+  for (const sentence of sentences(story ?? "").map((each) => each.trim())) {
+    const days = findDates(sentence).filter((date) => date.precision === "day" && isRealIsoDate(date.iso));
+    days.forEach((date, at) => written.set(date.iso, [...(written.get(date.iso) ?? []), { sentence, source: date.source, first: at === 0 }]));
+  }
+  const added: StoryEvent[] = [];
+  for (const [day, places] of written) {
+    if (events.some((event) => event.date === day)) continue;
+    const place = places.find((each) => each.first) ?? places[0];
+    const label = labelBesideDay(place.sentence, place.source);
+    if (label) added.push({ date: day, label, quote: place.sentence });
+  }
+  return [...events, ...added].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /** The words the quote writes the event's day in ("September 5", "August 15 2026"), else the day in the court's words. */

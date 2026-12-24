@@ -20,6 +20,13 @@ Generated in part from the maps: `neededWording()` in `src/lib/case-system/forms
 
 ## 1. Form 7A, the interest boxes (4 boxes)
 
+**Since 21 Dec 2026 (site owner: "Yes, fill from the story"):** "Start date for accruing prejudgement interest" and "the
+Courts of Justice Act" are filled from the story when it says so, once the person confirms it on page 2 (`form7A.ts`):
+the day as the story writes it, the tick only for the Courts of Justice Act. **Since 22 Dec 2026 (site owner, decision 1):**
+"an agreement at the rate of" and "Percentage" are filled the same way when the story claims interest at a rate an
+agreement sets, and Form 10A's four interest boxes too (mapHelpers.ts interestBoxes, one owner). Otherwise they are
+written by hand as below. The wording below is still needed for the person whose story says nothing about interest.
+
 **Boxes:** "Start date for accruing prejudgement interest", "the Courts of Justice Act", "an agreement at the rate of",
 "Percentage".
 

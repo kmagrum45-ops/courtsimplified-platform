@@ -112,12 +112,15 @@
     },
     "owner-20dec-item7": {
       "ownerRule": "Site owner, 20 Dec 2026, item 7 (CPA s. 10): \"Hide the point everywhere until the case holds a confirmed fact 'the price the person being sued gave was an estimate, and they charged more than it'.\" Approved question: \"Did {the other side} give you an estimate of the price before doing the work, and then charge you more than that estimate?\" Yes / No, asked once on page 1. \"Live rows: T3 never asked and never shown; a fixture where the contractor quoted $5,000 and billed $6,200 is asked and, on Yes, shown.\""
-      },
+    },
     "owner-t4": {
       "ownerRule": "Site owner, live test of 20 Dec 2026, the \"fence\" story: \"T4 STORY (add as a live story; every row below is a live row).\" Parties TEST Marcus Bell (Barrie) v. TEST Daniel Kovac, carrying on business as TEST Kovac Fencing; court office Barrie. What the owner saw right: \"amount $7,150; what you want with interest from August 3, 2026 and costs; what was agreed incl. posts 4 feet deep; what was paid $4,200 + $4,200 = $8,400\". Gates: \"live runs T1, T2, T3 and T4, desktop and phone, 0 FAIL, every row PASS or FAIL.\""
     },
     "owner-t5": {
       "ownerRule": "Site owner, 21 Dec 2026: \"NEW LIVE STORY T5 (the owner's story, exactly)\" and \"T5 expected after the reading: ... amount $8,895 = $1,460 + $6,850 + $165 + $420; interest under the Courts of Justice Act from September 30, 2026; costs\". Parties TEST Sophie Tremblay (also known as TEST Sophie Roy) v. TEST Rideau Auto Care Inc., carrying on business as Rideau Auto Care; court office Ottawa."
+    },
+    "owner-spec-appendix-a": {
+      "ownerRule": "Site owner, 22 Dec 2026, CourtSimplified-build-spec.md (docs/spec/BUILD-SPEC.md), s. 13 \"The story set (all must pass)\" and Appendix A \"story texts and expected values (F-1, S1-S4)\": each story's \"Expected:\" list, in the owner's words."
     }
   },
   "groups": {
@@ -1133,6 +1136,230 @@
           "side": "bringing",
           "otherParty": "Rideau Auto Care",
           "amount": "$8,895"
+        }
+      }
+    },
+    "F-1": {
+      "name": "Kingston unpaid loan, two borrowers",
+      "groups": [
+        "plaintiff"
+      ],
+      "note": "From BUILD-SPEC.md Appendix A (added 23 Dec 2026): story F-1's owner-written \"Expected:\" values that page 2 shows. The rest of its expected values are checked on every page by the free check (scripts/verification/savedReadings/expected.ts) and by the live rows.",
+      "show": [
+        {
+          "label": "the $5,500 claimed",
+          "pattern": "\\$5,500\\b",
+          "source": "owner-spec-appendix-a"
+        },
+        {
+          "label": "the first defendant TEST Brandon Hughes",
+          "pattern": "TEST Brandon Hughes",
+          "source": "owner-spec-appendix-a"
+        },
+        {
+          "label": "the second defendant TEST Kayla Hughes",
+          "pattern": "TEST Kayla Hughes",
+          "source": "owner-spec-appendix-a"
+        },
+        {
+          "label": "the witness TEST Leah Haddad",
+          "pattern": "TEST Leah Haddad",
+          "source": "owner-spec-appendix-a"
+        },
+        {
+          "label": "the last day to start the claim, counted from July 31, 2026 (the day repayment was due)",
+          "pattern": "July 31, 2028",
+          "source": "owner-spec-appendix-a"
+        }
+      ],
+      "never": [
+        {
+          "label": "never counted from the day the money was lent (March 2, 2028)",
+          "pattern": "March 2, 2028",
+          "source": "owner-spec-appendix-a"
+        }
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). The values are the owner's (BUILD-SPEC.md, Appendix A).",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Brandon Hughes",
+          "amount": "$5,500"
+        }
+      }
+    },
+    "S1": {
+      "name": "Oshawa pool deposit, two plaintiffs",
+      "groups": [
+        "plaintiff"
+      ],
+      "note": "From BUILD-SPEC.md Appendix A (added 23 Dec 2026): story S1's owner-written \"Expected:\" values that page 2 shows. The rest of its expected values are checked on every page by the free check (scripts/verification/savedReadings/expected.ts) and by the live rows.",
+      "show": [
+        {
+          "label": "the $9,000 claimed",
+          "pattern": "\\$9,000\\b",
+          "source": "owner-spec-appendix-a"
+        },
+        {
+          "label": "the second plaintiff TEST Linda Porter",
+          "pattern": "TEST Linda Porter",
+          "source": "owner-spec-appendix-a"
+        },
+        {
+          "label": "the defendant TEST Northwood Pools Ltd.",
+          "pattern": "TEST Northwood Pools Ltd",
+          "source": "owner-spec-appendix-a"
+        },
+        {
+          "label": "the second defendant TEST Gary Northwood",
+          "pattern": "TEST Gary Northwood",
+          "source": "owner-spec-appendix-a"
+        },
+        {
+          "label": "the last day to start the claim, counted from May 15, 2026 (the start date passed)",
+          "pattern": "May 15, 2028",
+          "source": "owner-spec-appendix-a"
+        }
+      ],
+      "never": [
+        {
+          "label": "never counted from the day the contract was signed (March 9, 2028)",
+          "pattern": "March 9, 2028",
+          "source": "owner-spec-appendix-a"
+        }
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). The values are the owner's (BUILD-SPEC.md, Appendix A).",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Northwood Pools",
+          "amount": "$9,000"
+        }
+      }
+    },
+    "S2": {
+      "name": "Toronto cleaning invoices, a business suing",
+      "groups": [
+        "plaintiff"
+      ],
+      "note": "From BUILD-SPEC.md Appendix A (added 23 Dec 2026): story S2's owner-written \"Expected:\" values that page 2 shows. The rest of its expected values are checked on every page by the free check (scripts/verification/savedReadings/expected.ts) and by the live rows.",
+      "show": [
+        {
+          "label": "the $4,250 claimed",
+          "pattern": "\\$4,250\\b",
+          "source": "owner-spec-appendix-a"
+        },
+        {
+          "label": "the defendant TEST Carter Property Management Inc.",
+          "pattern": "TEST Carter Property Management Inc",
+          "source": "owner-spec-appendix-a"
+        },
+        {
+          "label": "the contact TEST Alex Carter",
+          "pattern": "TEST Alex Carter",
+          "source": "owner-spec-appendix-a"
+        },
+        {
+          "label": "the last day to start the claim, counted from April 30, 2026 (the earlier due date): two years ends on Sunday, April 30, 2028, so the last day is Monday, May 1, 2028 (paid run 51358604576 showed it; the deadline engine moves a last day off a Sunday)",
+          "pattern": "May 1, 2028",
+          "source": "owner-spec-appendix-a"
+        }
+      ],
+      "never": [
+        {
+          "label": "never counted from the agreement's date (January 5, 2028)",
+          "pattern": "January 5, 2028",
+          "source": "owner-spec-appendix-a"
+        }
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). The values are the owner's (BUILD-SPEC.md, Appendix A).",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Carter Property Management",
+          "amount": "$4,250"
+        }
+      }
+    },
+    "S3": {
+      "name": "Hamilton tree branch, sued",
+      "groups": [
+        "served"
+      ],
+      "note": "From BUILD-SPEC.md Appendix A (added 23 Dec 2026): story S3's owner-written \"Expected:\" values that page 2 shows. The rest of its expected values are checked on every page by the free check (scripts/verification/savedReadings/expected.ts) and by the live rows.",
+      "show": [
+        {
+          "label": "the claim number SC-26-00412",
+          "pattern": "SC-26-00412",
+          "source": "owner-spec-appendix-a"
+        },
+        {
+          "label": "the plaintiff TEST Paula Grant",
+          "pattern": "TEST Paula Grant",
+          "source": "owner-spec-appendix-a"
+        },
+        {
+          "label": "the $3,200 claimed",
+          "pattern": "\\$3,200\\b",
+          "source": "owner-spec-appendix-a"
+        },
+        {
+          "label": "the expert TEST Sam Patel",
+          "pattern": "TEST Sam Patel",
+          "source": "owner-spec-appendix-a"
+        }
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). The values are the owner's (BUILD-SPEC.md, Appendix A).",
+        "page1": {
+          "side": "responding",
+          "otherParty": "Paula Grant",
+          "amount": "$3,200",
+          "servedDate": "Nov. 2, 2026"
+        }
+      }
+    },
+    "S4": {
+      "name": "London event hall deposit",
+      "groups": [
+        "plaintiff"
+      ],
+      "note": "From BUILD-SPEC.md Appendix A (added 23 Dec 2026): story S4's owner-written \"Expected:\" values that page 2 shows. The rest of its expected values are checked on every page by the free check (scripts/verification/savedReadings/expected.ts) and by the live rows.",
+      "show": [
+        {
+          "label": "the $6,200 claimed",
+          "pattern": "\\$6,200\\b",
+          "source": "owner-spec-appendix-a"
+        },
+        {
+          "label": "the defendant TEST Lakeshore Event Hall Inc.",
+          "pattern": "TEST Lakeshore Event Hall Inc",
+          "source": "owner-spec-appendix-a"
+        },
+        {
+          "label": "the contact TEST Rachel Moore",
+          "pattern": "TEST Rachel Moore",
+          "source": "owner-spec-appendix-a"
+        },
+        {
+          "label": "the last day to start the claim, counted from August 1, 2026 (the date cancelled)",
+          "pattern": "August 1, 2028",
+          "source": "owner-spec-appendix-a"
+        }
+      ],
+      "never": [
+        {
+          "label": "never counted from the booking day (February 10, 2028)",
+          "pattern": "February 10, 2028",
+          "source": "owner-spec-appendix-a"
+        }
+      ],
+      "factsGiven": {
+        "_about": "Facts the story gives on page 1 (the story and the start questions), as the agreement check reads them (tests/browser/acceptance/agreement.ts). The values are the owner's (BUILD-SPEC.md, Appendix A).",
+        "page1": {
+          "side": "bringing",
+          "otherParty": "Lakeshore Event Hall",
+          "amount": "$6,200"
         }
       }
     }

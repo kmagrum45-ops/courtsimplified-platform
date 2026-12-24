@@ -25,7 +25,7 @@ const parties = fs.readFileSync("app/_components/PartiesStep.tsx", "utf8");
 const at = parties.indexOf('data-testid="parties-detail-change"');
 const handler = at >= 0 ? parties.slice(at, parties.indexOf("}}>Change</button>", at)) : "";
 check("1. Change opens the same box, pre-filled with the held value", /setDrafts\(\(current\) => \(\{ \.\.\.current, \[key\]: party\.details\[detail\] \?\? "" \}\)\)/.test(handler) && /setInEntry\(party\.id\)/.test(handler) && /setTypedHere\(\(current\) => \(\{ \.\.\.current, \[key\]: true \}\)\)/.test(handler));
-check("2. Change puts the cursor in that box, in the same party's entry, once it is drawn", /requestAnimationFrame/.test(handler) && /element\.dataset\.partyId === party\.id/.test(handler) && /input\[data-testid="parties-input-\$\{detail\}"\]/.test(handler) && /\?\.focus\(\)/.test(handler));
+check("2. Change puts the cursor in that box, in the same party's entry, once it is drawn", /requestAnimationFrame/.test(handler) && /element\.dataset\.partyId === party\.id/.test(handler) && /\[data-testid="parties-input-\$\{detail\}"\]/.test(handler) && /\?\.focus\(\)/.test(handler));
 check("3. an entry folds only when the focus is outside it", /if \(entry && entry\.contains\(document\.activeElement\)\) return;/.test(parties));
 
 const spec = fs.readFileSync("tests/browser/acceptance/small-claims-journeys.spec.ts", "utf8");

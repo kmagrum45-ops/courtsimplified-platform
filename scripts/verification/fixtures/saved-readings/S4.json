@@ -1,0 +1,489 @@
+{
+  "id": "S4",
+  "name": "a company kept a deposit",
+  "city": "London",
+  "start": "nothing-filed",
+  "story": "My name is TEST Aisha Khan, 300 TEST Richmond Street, Apartment 12, London, Ontario N6A 3K4, phone 519-555-0145, email aisha.khan@test-mail.example. I am over 18 and have no lawyer. I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore. On February 10, 2026, I booked the hall for my wedding on September 12, 2026 and paid a $5,000 deposit by credit card. On August 1, 2026, Rachel emailed that the hall had double-booked and cancelled my date. She refused to return the deposit. I had to book another hall for $1,200 more. I sent a demand letter by registered mail on August 20, 2026, delivered August 24, 2026; no reply. I want $6,200 ($5,000 deposit and $1,200 extra), interest under the Courts of Justice Act from August 1, 2026, and costs. Nothing filed; I want to file in London.",
+  "note": "The owner's story from docs/spec/BUILD-SPEC.md, Appendix A (22 Dec 2026). Real readings from the paid live run of 23 Dec 2026 (desktop 51358604576 = r1, phone 51358610306 = r2) on commit c5f2489bb, taken the same way as T1 to T5's: `stated` and `missing` are the model's own output, word for word, before the site's checks; `events` and `people` are what page 2 showed after the site's checks, read back from that run's saved page-2 text; `kindShown` is the kind page 2 showed; `countedFrom` is the case page's \"Counted from\" line.",
+  "readings": [
+    {
+      "reading": "r1",
+      "run": "51358604576",
+      "platform": "desktop",
+      "commit": "c5f2489bb45f9dfadd7fc3e7fe84ee61e0952735",
+      "readSeconds": 22,
+      "given": [
+        {
+          "what": "The other party",
+          "value": "Lakeshore Event Hall",
+          "where": "chat-yes",
+          "facts": [
+            "otherParty"
+          ]
+        }
+      ],
+      "stated": [
+        {
+          "fact": "yourName",
+          "value": "TEST Aisha Khan",
+          "quote": "My name is TEST Aisha Khan, 300 TEST Richmond Street, Apartment 12, London, Ontario N6A 3K4, phone 519-555-0145, email aisha.khan@test-mail.example."
+        },
+        {
+          "fact": "yourKind",
+          "value": "person",
+          "quote": "My name is TEST Aisha Khan, 300 TEST Richmond Street, Apartment 12, London, Ontario N6A 3K4, phone 519-555-0145, email aisha.khan@test-mail.example."
+        },
+        {
+          "fact": "yourStreet",
+          "value": "300 TEST Richmond Street, Apartment 12",
+          "quote": "My name is TEST Aisha Khan, 300 TEST Richmond Street, Apartment 12, London, Ontario N6A 3K4, phone 519-555-0145, email aisha.khan@test-mail.example."
+        },
+        {
+          "fact": "yourCity",
+          "value": "London",
+          "quote": "My name is TEST Aisha Khan, 300 TEST Richmond Street, Apartment 12, London, Ontario N6A 3K4, phone 519-555-0145, email aisha.khan@test-mail.example."
+        },
+        {
+          "fact": "yourProvince",
+          "value": "Ontario",
+          "quote": "My name is TEST Aisha Khan, 300 TEST Richmond Street, Apartment 12, London, Ontario N6A 3K4, phone 519-555-0145, email aisha.khan@test-mail.example."
+        },
+        {
+          "fact": "yourPostalCode",
+          "value": "N6A 3K4",
+          "quote": "My name is TEST Aisha Khan, 300 TEST Richmond Street, Apartment 12, London, Ontario N6A 3K4, phone 519-555-0145, email aisha.khan@test-mail.example."
+        },
+        {
+          "fact": "yourPhone",
+          "value": "519-555-0145",
+          "quote": "My name is TEST Aisha Khan, 300 TEST Richmond Street, Apartment 12, London, Ontario N6A 3K4, phone 519-555-0145, email aisha.khan@test-mail.example."
+        },
+        {
+          "fact": "yourEmail",
+          "value": "aisha.khan@test-mail.example",
+          "quote": "My name is TEST Aisha Khan, 300 TEST Richmond Street, Apartment 12, London, Ontario N6A 3K4, phone 519-555-0145, email aisha.khan@test-mail.example."
+        },
+        {
+          "fact": "yourOver18",
+          "value": "Yes",
+          "quote": "I am over 18 and have no lawyer."
+        },
+        {
+          "fact": "partyIsMinor",
+          "value": "No",
+          "quote": "I am over 18 and have no lawyer."
+        },
+        {
+          "fact": "yourRepresentative",
+          "value": "none",
+          "quote": "I am over 18 and have no lawyer."
+        },
+        {
+          "fact": "otherParty",
+          "value": "TEST Lakeshore Event Hall Inc.",
+          "quote": "I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore."
+        },
+        {
+          "fact": "otherPartyKind",
+          "value": "company",
+          "quote": "I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore. On February 10, 2026, I booked the hall for my wedding on September 12, 2026 and paid a $5,000 deposit by credit card."
+        },
+        {
+          "fact": "otherPartyStreet",
+          "value": "880 TEST Wellington Road",
+          "quote": "I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore."
+        },
+        {
+          "fact": "otherPartyCity",
+          "value": "London",
+          "quote": "I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore."
+        },
+        {
+          "fact": "otherPartyProvince",
+          "value": "Ontario",
+          "quote": "I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore."
+        },
+        {
+          "fact": "otherPartyPostalCode",
+          "value": "N6C 4R4",
+          "quote": "I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore."
+        },
+        {
+          "fact": "otherPartyPhone",
+          "value": "519-555-0196",
+          "quote": "I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore."
+        },
+        {
+          "fact": "otherPartyEmail",
+          "value": "bookings@lakeshorehall-test.example",
+          "quote": "I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore."
+        },
+        {
+          "fact": "amount",
+          "value": "6200",
+          "quote": "I want $6,200 ($5,000 deposit and $1,200 extra), interest under the Courts of Justice Act from August 1, 2026, and costs."
+        },
+        {
+          "fact": "whenHappened",
+          "value": "2026-08-01",
+          "quote": "On August 1, 2026, Rachel emailed that the hall had double-booked and cancelled my date. She refused to return the deposit."
+        },
+        {
+          "fact": "wants",
+          "value": "$6,200 for the deposit and extra cost of another hall, interest under the Courts of Justice Act from August 1, 2026, and costs.",
+          "quote": "I want $6,200 ($5,000 deposit and $1,200 extra), interest under the Courts of Justice Act from August 1, 2026, and costs."
+        },
+        {
+          "fact": "agreementTerms",
+          "value": "Hall booked on February 10, 2026 for a wedding on September 12, 2026, with a $5,000 deposit.",
+          "quote": "On February 10, 2026, I booked the hall for my wedding on September 12, 2026 and paid a $5,000 deposit by credit card."
+        },
+        {
+          "fact": "evidence",
+          "value": "Credit-card payment record for the $5,000 deposit.",
+          "quote": "On February 10, 2026, I booked the hall for my wedding on September 12, 2026 and paid a $5,000 deposit by credit card."
+        },
+        {
+          "fact": "evidence",
+          "value": "August 1, 2026 email saying the hall had double-booked and cancelling the date.",
+          "quote": "On August 1, 2026, Rachel emailed that the hall had double-booked and cancelled my date."
+        },
+        {
+          "fact": "evidence",
+          "value": "Booking invoice for the replacement hall costing $1,200 more.",
+          "quote": "I had to book another hall for $1,200 more."
+        },
+        {
+          "fact": "evidence",
+          "value": "Demand letter sent by registered mail on August 20, 2026 and delivered August 24, 2026.",
+          "quote": "I sent a demand letter by registered mail on August 20, 2026, delivered August 24, 2026; no reply."
+        },
+        {
+          "fact": "paymentHistory",
+          "value": "$5,000 deposit paid by credit card on February 10, 2026; return of the deposit refused.",
+          "quote": "On February 10, 2026, I booked the hall for my wedding on September 12, 2026 and paid a $5,000 deposit by credit card. On August 1, 2026, Rachel emailed that the hall had double-booked and cancelled my date. She refused to return the deposit."
+        },
+        {
+          "fact": "amountPaid",
+          "value": "5000",
+          "quote": "On February 10, 2026, I booked the hall for my wedding on September 12, 2026 and paid a $5,000 deposit by credit card."
+        },
+        {
+          "fact": "settlementEfforts",
+          "value": "Sent a demand letter by registered mail on August 20, 2026, delivered August 24, 2026; no reply.",
+          "quote": "I sent a demand letter by registered mail on August 20, 2026, delivered August 24, 2026; no reply."
+        },
+        {
+          "fact": "interestFrom",
+          "value": "2026-08-01",
+          "quote": "I want $6,200 ($5,000 deposit and $1,200 extra), interest under the Courts of Justice Act from August 1, 2026, and costs."
+        },
+        {
+          "fact": "interestUnder",
+          "value": "Courts of Justice Act",
+          "quote": "I want $6,200 ($5,000 deposit and $1,200 extra), interest under the Courts of Justice Act from August 1, 2026, and costs."
+        },
+        {
+          "fact": "whereHappened",
+          "value": "London",
+          "quote": "I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore. On February 10, 2026, I booked the hall for my wedding on September 12, 2026 and paid a $5,000 deposit by credit card."
+        }
+      ],
+      "missing": [
+        "otherPartyRepresentative",
+        "contractPrice"
+      ],
+      "events": [
+        {
+          "date": "2026-02-10",
+          "label": "Hall booked for wedding",
+          "quote": "On February 10, 2026, I booked the hall for my wedding on September 12, 2026 and paid a $5,000 deposit by credit card.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-02-10",
+          "label": "$5,000 deposit paid by credit card",
+          "quote": "On February 10, 2026, I booked the hall for my wedding on September 12, 2026 and paid a $5,000 deposit by credit card.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-08-01",
+          "label": "Email cancelling hall booking",
+          "quote": "On August 1, 2026, Rachel emailed that the hall had double-booked and cancelled my date.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-08-20",
+          "label": "Demand letter sent by registered mail",
+          "quote": "I sent a demand letter by registered mail on August 20, 2026, delivered August 24, 2026; no reply.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-08-24",
+          "label": "Demand letter delivered",
+          "quote": "I sent a demand letter by registered mail on August 20, 2026, delivered August 24, 2026; no reply.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-09-12",
+          "label": "Original wedding hall booking date",
+          "quote": "On February 10, 2026, I booked the hall for my wedding on September 12, 2026 and paid a $5,000 deposit by credit card.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        }
+      ],
+      "countedFrom": {
+        "date": "2026-08-01",
+        "label": "Email cancelling hall booking"
+      },
+      "people": [
+        {
+          "role": "contact",
+          "name": "TEST Rachel Moore",
+          "line": "TEST Rachel Moore, TEST Lakeshore Event Hall Inc., manager",
+          "quote": "I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore.",
+          "did": "Handled your dealings with the hall",
+          "organisation": "TEST Lakeshore Event Hall Inc.",
+          "title": "manager"
+        }
+      ],
+      "kindShown": "A wedding supplier who let you down"
+    },
+    {
+      "reading": "r2",
+      "run": "51358610306",
+      "platform": "phone",
+      "commit": "c5f2489bb45f9dfadd7fc3e7fe84ee61e0952735",
+      "readSeconds": 21,
+      "given": [
+        {
+          "what": "The other party",
+          "value": "Lakeshore Event Hall",
+          "where": "chat-yes",
+          "facts": [
+            "otherParty"
+          ]
+        }
+      ],
+      "stated": [
+        {
+          "fact": "yourName",
+          "value": "TEST Aisha Khan",
+          "quote": "My name is TEST Aisha Khan, 300 TEST Richmond Street, Apartment 12, London, Ontario N6A 3K4, phone 519-555-0145, email aisha.khan@test-mail.example."
+        },
+        {
+          "fact": "yourKind",
+          "value": "person",
+          "quote": "My name is TEST Aisha Khan, 300 TEST Richmond Street, Apartment 12, London, Ontario N6A 3K4, phone 519-555-0145, email aisha.khan@test-mail.example."
+        },
+        {
+          "fact": "yourStreet",
+          "value": "300 TEST Richmond Street, Apartment 12",
+          "quote": "My name is TEST Aisha Khan, 300 TEST Richmond Street, Apartment 12, London, Ontario N6A 3K4, phone 519-555-0145, email aisha.khan@test-mail.example."
+        },
+        {
+          "fact": "yourCity",
+          "value": "London",
+          "quote": "My name is TEST Aisha Khan, 300 TEST Richmond Street, Apartment 12, London, Ontario N6A 3K4, phone 519-555-0145, email aisha.khan@test-mail.example."
+        },
+        {
+          "fact": "yourProvince",
+          "value": "Ontario",
+          "quote": "My name is TEST Aisha Khan, 300 TEST Richmond Street, Apartment 12, London, Ontario N6A 3K4, phone 519-555-0145, email aisha.khan@test-mail.example."
+        },
+        {
+          "fact": "yourPostalCode",
+          "value": "N6A 3K4",
+          "quote": "My name is TEST Aisha Khan, 300 TEST Richmond Street, Apartment 12, London, Ontario N6A 3K4, phone 519-555-0145, email aisha.khan@test-mail.example."
+        },
+        {
+          "fact": "yourPhone",
+          "value": "519-555-0145",
+          "quote": "My name is TEST Aisha Khan, 300 TEST Richmond Street, Apartment 12, London, Ontario N6A 3K4, phone 519-555-0145, email aisha.khan@test-mail.example."
+        },
+        {
+          "fact": "yourEmail",
+          "value": "aisha.khan@test-mail.example",
+          "quote": "My name is TEST Aisha Khan, 300 TEST Richmond Street, Apartment 12, London, Ontario N6A 3K4, phone 519-555-0145, email aisha.khan@test-mail.example."
+        },
+        {
+          "fact": "yourOver18",
+          "value": "Yes",
+          "quote": "I am over 18 and have no lawyer."
+        },
+        {
+          "fact": "partyIsMinor",
+          "value": "No",
+          "quote": "I am over 18 and have no lawyer."
+        },
+        {
+          "fact": "yourRepresentative",
+          "value": "none",
+          "quote": "I am over 18 and have no lawyer."
+        },
+        {
+          "fact": "otherParty",
+          "value": "TEST Lakeshore Event Hall Inc.",
+          "quote": "I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore."
+        },
+        {
+          "fact": "otherPartyKind",
+          "value": "company",
+          "quote": "I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore. On February 10, 2026, I booked the hall for my wedding on September 12, 2026 and paid a $5,000 deposit by credit card. On August 1, 2026, Rachel emailed that the hall had double-booked and cancelled my date."
+        },
+        {
+          "fact": "otherPartyStreet",
+          "value": "880 TEST Wellington Road",
+          "quote": "I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore."
+        },
+        {
+          "fact": "otherPartyCity",
+          "value": "London",
+          "quote": "I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore."
+        },
+        {
+          "fact": "otherPartyProvince",
+          "value": "Ontario",
+          "quote": "I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore."
+        },
+        {
+          "fact": "otherPartyPostalCode",
+          "value": "N6C 4R4",
+          "quote": "I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore."
+        },
+        {
+          "fact": "otherPartyPhone",
+          "value": "519-555-0196",
+          "quote": "I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore."
+        },
+        {
+          "fact": "otherPartyEmail",
+          "value": "bookings@lakeshorehall-test.example",
+          "quote": "I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore."
+        },
+        {
+          "fact": "amount",
+          "value": "6200",
+          "quote": "I want $6,200 ($5,000 deposit and $1,200 extra), interest under the Courts of Justice Act from August 1, 2026, and costs."
+        },
+        {
+          "fact": "whenHappened",
+          "value": "2026-08-01",
+          "quote": "On August 1, 2026, Rachel emailed that the hall had double-booked and cancelled my date."
+        },
+        {
+          "fact": "wants",
+          "value": "$6,200 for the deposit and extra cost of another hall, interest under the Courts of Justice Act from August 1, 2026, and costs.",
+          "quote": "I want $6,200 ($5,000 deposit and $1,200 extra), interest under the Courts of Justice Act from August 1, 2026, and costs."
+        },
+        {
+          "fact": "agreementTerms",
+          "value": "Hall booked on February 10, 2026 for a wedding on September 12, 2026, with a $5,000 deposit.",
+          "quote": "On February 10, 2026, I booked the hall for my wedding on September 12, 2026 and paid a $5,000 deposit by credit card."
+        },
+        {
+          "fact": "evidence",
+          "value": "Credit card payment record for the $5,000 deposit.",
+          "quote": "On February 10, 2026, I booked the hall for my wedding on September 12, 2026 and paid a $5,000 deposit by credit card."
+        },
+        {
+          "fact": "evidence",
+          "value": "Email saying the hall had double-booked and cancelling the wedding date.",
+          "quote": "On August 1, 2026, Rachel emailed that the hall had double-booked and cancelled my date."
+        },
+        {
+          "fact": "evidence",
+          "value": "Booking invoice for the replacement hall costing $1,200 more.",
+          "quote": "I had to book another hall for $1,200 more."
+        },
+        {
+          "fact": "evidence",
+          "value": "Demand letter sent by registered mail on August 20, 2026 and delivered August 24, 2026.",
+          "quote": "I sent a demand letter by registered mail on August 20, 2026, delivered August 24, 2026; no reply."
+        },
+        {
+          "fact": "paymentHistory",
+          "value": "$5,000 deposit paid by credit card on February 10, 2026; return of the deposit refused.",
+          "quote": "On February 10, 2026, I booked the hall for my wedding on September 12, 2026 and paid a $5,000 deposit by credit card. On August 1, 2026, Rachel emailed that the hall had double-booked and cancelled my date. She refused to return the deposit."
+        },
+        {
+          "fact": "amountPaid",
+          "value": "5000",
+          "quote": "On February 10, 2026, I booked the hall for my wedding on September 12, 2026 and paid a $5,000 deposit by credit card."
+        },
+        {
+          "fact": "settlementEfforts",
+          "value": "Sent a demand letter by registered mail on August 20, 2026, delivered August 24, 2026; no reply.",
+          "quote": "I sent a demand letter by registered mail on August 20, 2026, delivered August 24, 2026; no reply."
+        },
+        {
+          "fact": "interestFrom",
+          "value": "2026-08-01",
+          "quote": "I want $6,200 ($5,000 deposit and $1,200 extra), interest under the Courts of Justice Act from August 1, 2026, and costs."
+        },
+        {
+          "fact": "interestUnder",
+          "value": "Courts of Justice Act",
+          "quote": "I want $6,200 ($5,000 deposit and $1,200 extra), interest under the Courts of Justice Act from August 1, 2026, and costs."
+        }
+      ],
+      "missing": [
+        "contractPrice",
+        "whereHappened"
+      ],
+      "events": [
+        {
+          "date": "2026-02-10",
+          "label": "Booked the hall for wedding",
+          "quote": "On February 10, 2026, I booked the hall for my wedding on September 12, 2026 and paid a $5,000 deposit by credit card.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-02-10",
+          "label": "Paid $5,000 deposit by credit card",
+          "quote": "On February 10, 2026, I booked the hall for my wedding on September 12, 2026 and paid a $5,000 deposit by credit card.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-08-01",
+          "label": "Email cancelled double-booked hall",
+          "quote": "On August 1, 2026, Rachel emailed that the hall had double-booked and cancelled my date.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-08-20",
+          "label": "Sent demand letter by registered mail",
+          "quote": "I sent a demand letter by registered mail on August 20, 2026, delivered August 24, 2026; no reply.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-08-24",
+          "label": "Demand letter delivered",
+          "quote": "I sent a demand letter by registered mail on August 20, 2026, delivered August 24, 2026; no reply.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        },
+        {
+          "date": "2026-09-12",
+          "label": "Original wedding hall booking date",
+          "quote": "On February 10, 2026, I booked the hall for my wedding on September 12, 2026 and paid a $5,000 deposit by credit card.",
+          "quoteFrom": "story sentence holding the date (the screen showed no quote)"
+        }
+      ],
+      "countedFrom": {
+        "date": "2026-08-01",
+        "label": "Email cancelled double-booked hall"
+      },
+      "people": [
+        {
+          "role": "contact",
+          "name": "TEST Rachel Moore",
+          "line": "TEST Rachel Moore, TEST Lakeshore Event Hall Inc., manager",
+          "quote": "I am suing TEST Lakeshore Event Hall Inc., 880 TEST Wellington Road, London, Ontario N6C 4R4, phone 519-555-0196, email bookings@lakeshorehall-test.example; I dealt with their manager, TEST Rachel Moore.",
+          "did": "Handled your dealings with the hall.",
+          "organisation": "TEST Lakeshore Event Hall Inc.",
+          "title": "manager"
+        }
+      ],
+      "kindShown": "A wedding supplier who let you down"
+    }
+  ]
+}

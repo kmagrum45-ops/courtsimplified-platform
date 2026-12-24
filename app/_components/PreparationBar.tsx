@@ -30,11 +30,17 @@ export default function PreparationBar({
   compact?: boolean;
   stillToDoHref?: string;
 }) {
-  const { done, total, todo } = check.preparation;
+  const { done, total, todo, counted = [] } = check.preparation;
+  // Each counted item by part, for the live run's report (item 9, 22 Dec 2026: "report the before/after count for T5 and what
+  // each item is"): "evidence 0/6 · facts 30/30 · boxes 9/11 · limitation 1/1", and every item, done or not, as JSON.
+  const parts = (["evidence", "facts", "boxes", "limitation"] as const).map((part) => {
+    const of = counted.filter((item) => item.part === part);
+    return `${part} ${of.filter((item) => item.done).length}/${of.length}`;
+  }).join(" · ");
   const colour = preparationColour(done, total);
   const share = total > 0 ? Math.round((done / total) * 100) : 0;
   return (
-    <section data-testid={compact ? "preparation-bar-compact" : "preparation-bar"} data-colour={colour} aria-label={PREPARATION_WORDS.label} className={compact ? "mt-4" : "rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm"}>
+    <section data-testid={compact ? "preparation-bar-compact" : "preparation-bar"} data-colour={colour} data-parts={parts} {...(compact ? {} : { "data-counted": JSON.stringify(counted) })} aria-label={PREPARATION_WORDS.label} className={compact ? "mt-4" : "rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm"}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className={compact ? "text-sm font-semibold text-[#10231f]" : "text-xl font-bold text-[#10231f]"}>{PREPARATION_WORDS.label}</h2>
         <p data-testid="preparation-count" className="text-sm font-semibold text-[#16302b]">{total > 0 ? PREPARATION_WORDS.count(done, total) : PREPARATION_WORDS.nothingYet}</p>

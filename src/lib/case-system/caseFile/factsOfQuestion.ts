@@ -32,6 +32,8 @@ export type CaseFact =
   | "claimAgainst"
   // The agreed price and the money paid as figures, offered once from the story, never asked (B0, 8 Dec 2026).
   | "contractPrice" | "amountPaid"
+  // Form 7A's interest boxes, from the story only (site owner, 21 Dec 2026): the day interest runs from, and the law named.
+  | "interestFrom" | "interestUnder" | "interestRate"
   // Who the other side is when the story gives no name, never asked (B0, 8 Dec 2026).
   | "otherPartyDescribed"
   // Whether the other side is a person or a company, from the story (B0 part 2, decision 2, 9 Dec 2026).

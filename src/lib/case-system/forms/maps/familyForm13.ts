@@ -17,7 +17,7 @@ import type { FormContext, FormMapDefinition } from "../formMap";
 import { partyName as familyName } from "../../parties/parties";
 import { familySideBoxes, municipalityAndProvince, you } from "../familyPartyBoxes";
 import { blank, each } from "../mapHelpers";
-import { financesByHand } from "../../copy/formBoxCopy";
+import { FORM_BOX_WHY, financesByHand } from "../../copy/formBoxCopy";
 import { withSections } from "./boxSections";
 
 const FILE_NUMBER = "the court file number of the case";
@@ -419,6 +419,6 @@ export const FAMILY_FORM_13: FormMapDefinition = {
 
     // ---- Swearing (page 6)
     ...each(["Date sworn/affirmed", "Municipality", "Province, state or country", "Date Sworn/Affirmed", "Commissioner for taking affidavits"], sworn),
-    "Signature": blank("Signed by hand, before the commissioner."),
+    "Signature": blank(FORM_BOX_WHY.signedBeforeCommissioner),
   }),
 };

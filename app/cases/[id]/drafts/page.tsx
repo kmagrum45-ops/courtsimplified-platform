@@ -37,7 +37,7 @@ import {
   type TimelineEntry,
 } from "@/src/lib/case-system/drafts/caseDrafts";
 import { startingDocumentDraft, startingDocumentTitle, type StartingDocumentIntake } from "@/src/lib/case-system/drafts/startingDocumentDraft";
-import { affidavitOutlineOfRecord, chronologyOfRecord, claimDraftOfRecord, draftEntries, ownClaimDraftOfRecord, stepDraftsOf, witnessListDraftOfRecord, yourStoryOfRecord } from "@/src/lib/case-system/drafts/recordDrafts";
+import { affidavitOutlineOfRecord, chronologyOfRecord, claimDraftOfRecord, defenceDraftOfRecord, draftEntries, ownClaimDraftOfRecord, stepDraftsOf, witnessListDraftOfRecord, yourStoryOfRecord } from "@/src/lib/case-system/drafts/recordDrafts";
 import type { EvidenceDocumentIn } from "@/src/lib/case-system/evidence/evidenceRecord";
 import { formContextOf } from "@/src/lib/case-system/forms/formContext";
 import { readCheckpoint } from "@/src/lib/case-system/intakeCheckpoint";
@@ -280,7 +280,7 @@ export default function CaseDraftsSection() {
     if (draft.kind === "your-story") return yourStoryOfRecord(recordCtx, given);
     if (draft.kind === "affidavit-outline") return affidavitOutlineOfRecord(recordCtx, given);
     if (draft.kind === "starting-document") return courtPath === "small-claims" ? claimDraftOfRecord(recordCtx, given) : startingDocumentDraft(courtPath, master.intakeData as StartingDocumentIntake | undefined, new Date(), fileNow);
-    if (draft.kind === "responding-document") return respondingDocumentDraft(courtPath, master.intakeData as RespondingDocumentIntake | undefined, new Date(), { you: partyNames(fileNow.parties.recorded ? fileNow.parties.list : []).you, others: otherPartyOf(fileNow, (master.intakeData as RespondingDocumentIntake | undefined)?.otherParty).names }, storyWordsOfFile(fileNow));
+    if (draft.kind === "responding-document") return courtPath === "small-claims" ? defenceDraftOfRecord(recordCtx, given) : respondingDocumentDraft(courtPath, master.intakeData as RespondingDocumentIntake | undefined, new Date(), { you: partyNames(fileNow.parties.recorded ? fileNow.parties.list : []).you, others: otherPartyOf(fileNow, (master.intakeData as RespondingDocumentIntake | undefined)?.otherParty).names }, storyWordsOfFile(fileNow));
     if (draft.kind === "witness-list") return witnessListDraftOfRecord(recordCtx, given);
     if (draft.kind === "own-claim") return ownClaimDraftOfRecord(recordCtx, given);
     return null;
@@ -428,7 +428,8 @@ export default function CaseDraftsSection() {
               description="Your response to the case, laid out from your answers, to compare with the official form."
               onClick={() => {
                 const held = caseFileOfMaster(master, courtPath);
-                const draft = respondingDocumentDraft(courtPath, master.intakeData as RespondingDocumentIntake | undefined, now(), { you: partyNames(held.parties.recorded ? held.parties.list : []).you, others: otherPartyOf(held, (master.intakeData as RespondingDocumentIntake | undefined)?.otherParty).names }, storyWordsOfFile(held));
+                // Small Claims: from the case record, as the claim draft is; civil and Family still from the saved intake.
+                const draft = courtPath === "small-claims" ? defenceDraftOfRecord(recordCtx, recordGiven(timeline ?? [])) : respondingDocumentDraft(courtPath, master.intakeData as RespondingDocumentIntake | undefined, now(), { you: partyNames(held.parties.recorded ? held.parties.list : []).you, others: otherPartyOf(held, (master.intakeData as RespondingDocumentIntake | undefined)?.otherParty).names }, storyWordsOfFile(held));
                 if (draft) void create(draft);
               }}
             />

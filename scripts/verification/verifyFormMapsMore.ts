@@ -1523,8 +1523,9 @@ async function main() {
     }));
     const shown = (ctx: FormContext) => Object.fromEntries(fillForm(FORM_13A, ctx).filter((result) => /Witness|Person \d/.test(result.box)).map((result) => [result.box, result.state === "filled" ? String(result.value).replace(/\s+/g, " ") : result.state]));
     const rows: Record<string, string> = {
-      "Name of Witness 1": "TEST Martin Okafor", "Address - Witness 1": "50 TEST Maple Crescent, Ottawa, Ontario K2C 3J7", "Phone Number - Witness 1": "613-555-0177", "Email Address - Witness 1": "not-given",
-      "Name of Witness 2": "TEST Alan Ferreira", "Address - Witness 2": "General Contractor, TEST Ridgeback Contracting Ltd., 915 TEST Bank Street, Ottawa, Ontario K1S 3W4", "Phone Number - Witness 2": "613-555-0123", "Email Address - Witness 2": "not-given",
+      // Saved as "Ontario", printed as its code "ON" (parties/province.ts; owner fix list 22 Dec 2026, item 7: one province, printed one way).
+      "Name of Witness 1": "TEST Martin Okafor", "Address - Witness 1": "50 TEST Maple Crescent, Ottawa, ON K2C 3J7", "Phone Number - Witness 1": "613-555-0177", "Email Address - Witness 1": "not-given",
+      "Name of Witness 2": "TEST Alan Ferreira", "Address - Witness 2": "General Contractor, TEST Ridgeback Contracting Ltd., 915 TEST Bank Street, Ottawa, ON K1S 3W4", "Phone Number - Witness 2": "613-555-0123", "Email Address - Witness 2": "not-given",
     };
     for (const n of [3, 4, 5]) for (const box of [`Name of Witness ${n}`, `Address - Witness ${n}`, `Phone Number - Witness ${n}`, `Email Address - Witness ${n}`]) rows[box] = "blank";
     for (const n of [1, 2]) for (const box of [`Name of Person ${n}`, `Address - Person ${n}`, `Phone Number - Person ${n}`, `Email Address - Person ${n}`]) rows[box] = "blank";

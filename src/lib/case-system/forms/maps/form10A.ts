@@ -33,13 +33,14 @@ import { respondsToTheCase } from "../../caseFile/caseFile";
 import { otherPartyOf } from "../../caseFile/otherParty";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import type { BoxEntry, FormMapDefinition, FormContext } from "../formMap";
-import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, needsWording } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, interestBoxes, needsWording } from "../mapHelpers";
 import { partyBoxes, type PartyBoxNames } from "../partyBoxes";
 import { withSections } from "./boxSections";
 import { PARTY_DETAILS, type Party, type PartyDetail } from "../../parties/parties";
 import { QUESTION_BANK } from "../../intake/questionBank";
 import { splitToBoxes } from "../textFit";
 import { formatAmountForForm } from "../../format/recordedAmount";
+import { provinceCode } from "../../parties/province";
 
 const PDF_FILE = "docs/sources/forms/scr-10a-aug22-fil-en.pdf";
 
@@ -95,7 +96,7 @@ export function ownClaimPartyOf(ctx: FormContext): Party | undefined {
   const details: Partial<Record<PartyDetail, string>> = {};
   for (const key of PARTY_DETAILS) {
     const value = (answers[`${OWN_CLAIM_PARTY_ID}${key}`] ?? "").trim();
-    if (value) details[key] = value;
+    if (value) details[key] = key === "province" ? provinceCode(value) : value;
   }
   if (!details.companyName && !details.lastName && !details.fullName) return undefined;
   const kind = answers[`${OWN_CLAIM_PARTY_ID}kind`] === "company" || (details.companyName && !details.lastName) ? "company" : "person";
@@ -189,10 +190,9 @@ export const FORM_10A: FormMapDefinition = {
 
     // ---- Page 3: how much, interest, dates and signatures
     "Principal amount claimed (in dollars)": { kind: "fill", fact: `answers["sc-own-claim-amount"] (${OWN_AMOUNT})`, read: (ctx) => (ownAnswer(ctx, "sc-own-claim-amount") ? formatAmountForForm(ownAnswer(ctx, "sc-own-claim-amount")).replace(/^\$/, "") : null), missing: { what: "the amount of your own claim", addAt: "amount" }, blankWhen: notTheDefendant },
-    "Date": needsWording(FORM_BOX_WHY.interestByHand),
-    "the Courts of Justice Act": needsWording(FORM_BOX_WHY.interestUnderByHand),
-    "an agreement at the rate of": needsWording(FORM_BOX_WHY.interestUnderByHand),
-    "percent": needsWording(FORM_BOX_WHY.interestRateByHand),
+    // The interest boxes, one owner for Forms 7A and 10A (mapHelpers.ts interestBoxes): the interest the person claims on
+    // their own claim, from the confirmed record only, and only when the person is the defendant.
+    ...interestBoxes({ from: "Date", cja: "the Courts of Justice Act", agreement: "an agreement at the rate of", rate: "percent" }, notTheDefendant),
     "Prepared on date (day and month)": signedOnTheDay,
     "year (yy)": signedOnTheDay,
     "Signature of plaintiff or representative": blank(FORM_BOX_WHY.signedByHand),

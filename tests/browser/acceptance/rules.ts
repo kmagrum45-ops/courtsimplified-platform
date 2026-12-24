@@ -11,13 +11,33 @@ import { boxLabel } from "../../../src/lib/case-system/forms/boxLabel";
 import { STEP_PRACTICAL } from "../../../src/lib/content-library/nextStepPractical";
 import { RESULTS_HEADINGS, RESULTS_NO_KIND } from "../../../src/lib/case-system/copy/flowCopy";
 import { KIND_NEUTRAL_NAMES, KIND_PARTS } from "../../../src/lib/case-system/copy/kindNames";
-export type Journey = { id: string; name: string; city: string; start: string; story: string; stated: Record<string, string>; neverShown: string[]; notStillToAdd?: string[];
-  /** For the person being sued: the amount claimed against them, as the story writes it ("2,000"). Rule (x). */ claimedAgainst?: string; answers?: { outcome?: string; ownDetails?: boolean; kind?: string; /** A yes/no page 1 asks that the story must not answer for the person (it is asked, not stated), by its fact: what the script picks. */ yesNo?: Record<string, "Yes" | "No"> } };
+import { EXACT_DAY_ASK } from "../../../src/lib/case-system/copy/askCopy";
+export type Journey = { id: string; /** A fresh story run once (runStoriesOf), judged as the owner's T stories are. */ fresh?: true; name: string; city: string; start: string; story: string; stated: Record<string, string>; neverShown: string[]; notStillToAdd?: string[];
+  /** The Small Claims court office the story itself names (build spec s. 3: read from the story, never asked), as the owner's
+   *  expected values give it; the Case file's office row (E7) reads it when page 1 asked nothing to choose. */ office?: string;
+  /** For the person being sued: the amount claimed against them, as the story writes it ("2,000"). Rule (x). */ claimedAgainst?: string; answers?: { outcome?: string; ownDetails?: boolean; kind?: string; /** The person being sued's answer to "a claim of your own?" when the story makes none (S3): "no"; else Yes (T2). */ ownClaim?: "no"; /** A yes/no page 1 asks that the story must not answer for the person (it is asked, not stated), by its fact: what the script picks. */ yesNo?: Record<string, "Yes" | "No"> } };
 export const DOC = "docs/acceptance/small-claims-journeys.md";
 
 /** The stories, from the doc's own `json` blocks. */
 export function journeysOf(markdown: string): Journey[] {
   return [...markdown.matchAll(/```json\n([\s\S]*?)\n```/g)].map((match) => JSON.parse(match[1]) as Journey);
+}
+
+/**
+ * The stories one live run plays: the doc's, and a FRESH story given to this run only (site owner, 22 Dec 2026: the fresh
+ * story F-1, "never seen by the site ... do not add it to the test set until after this run"). The acceptance workflow's
+ * `fresh_story` input reaches the run as FRESH_STORY, a story block shaped as the doc's own (id, name, city, start, story,
+ * stated, neverShown); it is never written to the doc or any file in the repository, so no check is tuned against it. Its id
+ * may not be one of the doc's. The spec and its report (reevaluate.ts, liveTable.ts) read the stories here; the offline
+ * checks read the doc alone (journeysOf). Checked by test:replay-every-story.
+ */
+export function runStoriesOf(markdown: string, fresh: string | undefined = process.env.FRESH_STORY): Journey[] {
+  const doc = journeysOf(markdown);
+  if (!fresh?.trim()) return doc;
+  const story = JSON.parse(fresh) as Journey;
+  if (!story.id || !story.story || !story.start || typeof story.stated !== "object" || !Array.isArray(story.neverShown)) throw new Error("FRESH_STORY: a story block needs id, story, start, stated and neverShown, as the doc's own");
+  if (doc.some((each) => each.id === story.id)) throw new Error(`FRESH_STORY: id "${story.id}" is already a story of the doc`);
+  return [...doc, { ...story, fresh: true }];
 }
 
 /** Strings no screen may show, for every story (the doc's rule (c)). The last seven are raw errors and internal names
@@ -149,8 +169,16 @@ export function expandKeyItem(item: RawKeyItem): KeyItem[] {
   return forms.map((form) => ({ label: `${item.label}: Form ${form}`, pattern: `\\bForm ${form.replace(/\./g, "\\.")}(?!\\w|\\.\\d)`, source: item.source }));
 }
 let keyCache: AnswerKey | null = null;
+/** A fresh story run once (runStoriesOf) brings its own answer key, never committed (owner, 22 Dec 2026: F-1 stays out of the
+ *  test set until after its run): its block's "answerKey" ({ groups, show, never }), beside the committed stories' keys. */
+function withFreshKey(key: AnswerKey, fresh: string | undefined = process.env.FRESH_STORY): AnswerKey {
+  if (!fresh?.trim()) return key;
+  const story = JSON.parse(fresh) as { id?: string; answerKey?: AnswerKey["stories"][string] };
+  if (!story.id || !story.answerKey || key.stories[story.id]) return key;
+  return { ...key, stories: { ...key.stories, [story.id]: { ...story.answerKey, groups: story.answerKey.groups ?? [] } } };
+}
 export function answerKey(): AnswerKey {
-  keyCache ??= JSON.parse(fs.readFileSync(path.join(process.cwd(), ANSWER_KEY), "utf8")) as AnswerKey;
+  keyCache ??= withFreshKey(JSON.parse(fs.readFileSync(path.join(process.cwd(), ANSWER_KEY), "utf8")) as AnswerKey);
   return keyCache;
 }
 /** The owner's name for a story (the answer keys), used in every report: "3 Rebecca defamation". */
@@ -393,7 +421,10 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
   // asks nothing. Neither is a question (site owner, 27 Nov 2026, item 4: a script defect, 22 + 22 rows on #568's
   // switch-on run). The Questions page's own questions are still counted.
   const cards = saved.flow === "v2" ? [] : cardsOn(saved.text);
-  const shownNotAsked = (q: string) => saved.flow === "v2" && REVIEW_LINE.test(q);
+  // A line held to the month that asks its exact day is the one ask the site owner set for page 2 (8 Dec 2026, decision 1;
+  // 21 Dec 2026, decision 1): the fact is held and shown, only its day is asked (paid run 51220747902 read T2's
+  // "When it happened: July 2026 (day not given yet). Can you give the exact date?" as asking when it happened again).
+  const shownNotAsked = (q: string) => saved.flow === "v2" && (REVIEW_LINE.test(q) || q.includes(EXACT_DAY_ASK));
   // A card's whole text passed as a question is the same card cardsOn reads: counted once (a script defect, 27 Nov).
   // A new-flow question is its first line, the question bank's words: the rest of its box is the "why we ask" line and,
   // for the kind, every kind's name as an option ("What kind of dispute is this?" read as asking the date and the other
@@ -440,8 +471,10 @@ export function screenRows(journey: Journey, saved: SavedScreen): Row[] {
   // Phone size (owner, 2 Dec 2026, item 5): nothing cut off. The page never runs past the screen's width, and no button, box
   // or link sits past its edge (buttons reachable; autosave is the same rules' (saved) and reload rows at phone size).
   if (saved.phone) rows.push(row("(phone) nothing cut off", [...(saved.phone.overflowPx > 1 ? [`the page is ${saved.phone.overflowPx}px wider than the phone's screen`] : []), ...saved.phone.cutOff.map((name) => `cut off at the screen's edge: "${name}"`)]));
-  // The answer key on page 2: its words, fees, forms and dates (docs/acceptance/answer-key.json).
-  if (saved.screen === "Next step: Your case, together") for (const item of answerKeyRows(journey.id, saved.text)) rows.push({ ...row(item.rule, item.problems), seen: item.problems.length ? item.problems.join("; ").slice(0, 600) : item.seen.slice(0, 600) });
+  // The answer key on the Overview: its words, fees, forms and dates (docs/acceptance/answer-key.json). Page 2 holds the facts to
+  // confirm only since the fix list of 22 Dec 2026 (items 2 and 3: the next-step card, the deadlines and the checklist moved to
+  // the Overview, with the facts once confirmed), so the key is read where they are (paid run 51220747902 read it on page 2).
+  if (saved.screen === "Case page") for (const item of answerKeyRows(journey.id, saved.text)) rows.push({ ...row(item.rule, item.problems), seen: item.problems.length ? item.problems.join("; ").slice(0, 600) : item.seen.slice(0, 600) });
   if (saved.screen === PAGE_ONE_ALL_ASKED) for (const item of pageOneKeyRows(journey.id, saved.questions)) rows.push({ ...row(item.rule, item.problems), seen: item.problems.length ? item.problems.join("; ").slice(0, 600) : item.seen.slice(0, 600) });
   return rows;
 }

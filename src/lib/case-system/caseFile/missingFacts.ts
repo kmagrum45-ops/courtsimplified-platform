@@ -281,7 +281,12 @@ function flowQuestions(record: CaseFile | null | undefined): MissingFact[] {
     if (!factApplies(fact, context)) return [];
     // The s. 10 estimate question only when the checked reading kept the other side's own estimate or quote from the story
     // (readingStated.ts estimateFromOtherSide; site owner, 20 Dec 2026, BIG TEST 1 item 7): never asked on a guess.
-    if (fact === "estimateExceeded" && !/^yes$/i.test(String((storyReadOf(record) as Partial<Record<string, { value?: unknown }>>).estimateFromOtherSide?.value ?? ""))) return [];
+    // Or when the reading kept the answer itself, the other side's estimate and a charge over it (fix list of 22 Dec 2026,
+    // item 5): then storyAnswers holds it from the story, so it shows on page 2 to confirm and is not asked.
+    if (fact === "estimateExceeded") {
+      const read = storyReadOf(record) as Partial<Record<string, { value?: unknown }>>;
+      if (!/^yes$/i.test(String(read.estimateFromOtherSide?.value ?? "")) && !read.estimateExceeded) return [];
+    }
     // A fact with no slot of its own (what was published, the defence's facts) is held by its question's answer, or its
     // "not sure", in the record's answers (caseFile.ts file.answers, by question id).
     // Held once answered, said "not sure" to, or emptied (an emptied answer is kept as "", the slot facts' removal: never

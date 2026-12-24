@@ -48,6 +48,7 @@ import { hidesMarriedOnly } from "@/src/lib/case-system/family/marriedOnly";
 import { fullDayIn } from "@/src/lib/case-system/casePosition";
 import CaseFactsPanel from "../_components/CaseFactsPanel";
 import OwnClaimCard from "@/app/_components/OwnClaimCard";
+import { EvidenceOftenGathered, ResultsBlocks } from "../../builder/_flow/ResultsBlocks";
 import SafetyNotice from "@/app/_components/SafetyNotice";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { caseDeadlines, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
@@ -85,6 +86,9 @@ function asConfirmable(value: unknown): UniversalStage | null {
     ? (value as UniversalStage)
     : null;
 }
+
+/** The longest the Overview waits for its next-step card before showing as it is (the card's request has no other limit). */
+const CARD_WAIT_MS = 20_000;
 
 export default function CaseOverviewPage() {
   const { caseRecord, position, courtPath, responding, reload, record } = useCaseHome();
@@ -200,8 +204,30 @@ export default function CaseOverviewPage() {
     master.intakeAnalysis && intake && typeof intake.facts === "string" && typeof intake.goal === "string",
   );
 
+  // THE PAGE SHOWS WITH ITS NEXT-STEP CARD (site owner, 24 Dec 2026: "make the card load with the page"; paid runs 51605406798,
+  // S4, and 51633902872, T5: after a reload the card fetched its step while the checklist under it was already drawn, so
+  // "Loading…" sat above "What you will need to show"). Everything stays mounted, hidden, so the card loads, and shows at once
+  // when it has drawn (StageAnswerPanel onFirstDrawn). Never kept hidden: after CARD_WAIT_MS it shows as it is.
+  const cardOnPage = Boolean(confirmed && courtPath);
+  const [cardDrawn, setCardDrawn] = useState(false);
+  const firstDrawn = useCallback(() => setCardDrawn(true), []);
+  useEffect(() => {
+    if (!cardOnPage || cardDrawn) return;
+    const timer = setTimeout(() => setCardDrawn(true), CARD_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [cardOnPage, cardDrawn]);
+  const pageReady = !cardOnPage || cardDrawn;
+  // A link to a part of this page ("#next-heading", "Your case details") could not be scrolled to while it was hidden: it is
+  // scrolled to once the page shows.
+  useEffect(() => {
+    if (!pageReady || !cardOnPage || !window.location.hash) return;
+    window.document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView({ block: "start" });
+  }, [pageReady, cardOnPage]);
+
   return (
-    <div className="space-y-6">
+    <>
+    {pageReady ? null : <p data-testid="case-overview-loading" className="text-sm text-[#4f685f]">Loading…</p>}
+    <div className={pageReady ? "space-y-6" : "hidden"}>
       {/* How prepared the case is, and what is still to do (site owner, 20 Dec 2026): the one check's own counts and items. */}
       {check ? <PreparationBar check={check} fixHref={checkFix} /> : null}
       {/* The screen's one filled button: the next thing to do (site owner, 21 Dec 2026, decision 3). Everything else on the
@@ -340,11 +366,21 @@ export default function CaseOverviewPage() {
               // notice step and its deadline).
               noticeStepId={noticeStepForCase(master, courtPath)}
               onStepShown={setShownStepId}
+              onFirstDrawn={firstDrawn}
             />
           )}
           {/* The person being sued's own claim, after their yes: page 2's card, the same here (site owner, 15 Dec 2026: its fee,
               "Filing a defendant's claim: $108", was on page 2 only). */}
           {courtPath === "small-claims" ? <OwnClaimCard record={shownFile} shownStepId={shownStepId} city={record.city} /> : null}
+          {/* The checklist ("What you will need to show"), the law for the case, its sources and the evidence people often
+              gather: moved here from page 2, under the next-step card (site owner, fix list of 22 Dec 2026, items 2 and 3; the
+              owner's answer of 22 Dec). A checklist answer saves through POST /api/cases/facts and the case is read again. */}
+          {courtPath === "small-claims" ? (
+            <>
+              <ResultsBlocks record={shownFile} caseId={caseId} shownStepId={shownStepId} documentsHref={`/cases/${encodeURIComponent(caseId)}/documents`} onSaved={reload} />
+              <EvidenceOftenGathered record={shownFile} shownStepId={shownStepId} />
+            </>
+          ) : null}
         </section>
       ) : null}
 
@@ -412,5 +448,6 @@ export default function CaseOverviewPage() {
         </section>
       ) : null}
     </div>
+    </>
   );
 }

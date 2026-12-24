@@ -197,6 +197,8 @@ check("6. eventEntries keeps an act from the rule's list only, and approximate o
 const at = (date: string, label: string, quote: string, act: StoryEvent["act"], approximate?: true): StoryEvent => ({ date, label, quote, act, ...(approximate ? { approximate } : {}) });
 check("6. the earlier of two acts (a statement before the sale)", limitationEventOf([at("2026-08-15", "Car bought", "q", "sale"), at("2026-08-10", "Said never in an accident", "q", "statement")])?.date === "2026-08-10");
 check("6. never a found-out day, even earliest", limitationEventOf([at("2026-08-03", "Fence fell", "q", "found-out"), at("2026-09-01", "Paid", "q", "payment-due")])?.date === "2026-09-01");
+check("6. money lent with a day set for repaying it counts from that day, never the day it was lent (owner, 20 Dec 2026: \"Money not paid: day payment was due\")", limitationEventOf([at("2026-02-01", "Lent $3,000", "q", "loan"), at("2026-06-30", "Repayment due", "q", "payment-due")])?.date === "2026-06-30");
+check("6. money lent with no day set for repaying it still counts from the loan", limitationEventOf([at("2026-02-01", "Lent $3,000", "q", "loan")])?.date === "2026-02-01");
 check("6. unfinished work: never an approximate day, never a month", limitationEventOf([at("2026-05-19", "Stopped showing up", "q", "work-stopped", true), at("2026-05", "Work due", "q", "work-due")]) === null);
 check("6. a month counts for work done (T2's patio in July)", limitationEventOf([at("2026-07", "Patio built", "q", "work-done")])?.date === "2026-07");
 check("6. never a demand, a filing or a service, even marked", limitationEventOf([at("2026-09-20", "Sent demand letter", "q", "payment-due")]) === null);

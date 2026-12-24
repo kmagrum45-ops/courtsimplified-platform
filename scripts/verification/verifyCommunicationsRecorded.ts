@@ -12,7 +12,8 @@
  *   4. The wiring, read from the source: the drafts page adds communicationTimeline to the timeline it hands the drafts;
  *      the Timeline's "What you have recorded" and the Case file's Communication log section fetch the log and show each entry by
  *      communicationWhen and its headline; the log's name is one constant (COMMUNICATION_LOG_NAME), never a copy.
- *   5. recordedSteps, the one order of events and log entries: by the day each happened, newest first, undated last, ties
+ *   5. recordedSteps, the one order of events and log entries: by the day each happened, oldest first (owner fix list 22 Dec,
+ *      item 12), undated last, ties
  *      in the order given (the events route returns rows newest SAVED first; #829 listed T1's September 21 entry below
  *      August 15). Both screens list through it.
  *   6. The attached document shows on the saved entry (G5): toEntry's one line, "Document: <its name>", on the
@@ -78,7 +79,7 @@ const EVENTS: Ev[] = [
 ];
 const LOGGED = buildCommunicationLog([{ id: "sept21", occurredOn: "2026-09-21", occurredAtTime: null, direction: "received", otherParty: null, method: "phone", summary: "They got my letter.", documentId: null }]).entries;
 const order = recordedSteps(EVENTS, eventDayOf, LOGGED).map((step) => (step.kind === "event" ? step.event.id : step.entry.id));
-check("5. events and log entries in one list, newest day first, undated last", JSON.stringify(order) === JSON.stringify(["dec01", "sept21", "sept20", "aug15", "undated"]), JSON.stringify(order));
+check("5. events and log entries in one list, oldest day first, undated last", JSON.stringify(order) === JSON.stringify(["aug15", "sept20", "sept21", "dec01", "undated"]), JSON.stringify(order));
 check("5. an event's day is its normalized date or month", eventDayOf({ occurred_at_normalized: "2026-09" }) === "2026-09" && eventDayOf({ occurred_at_normalized: "September" }) === null);
 // The Case file prints the log as its own section, in the log's own name (round of 18 Dec 2026, E7: "a Communication log
 // section"): its events and its log entries each go through recordedSteps, so both keep the one order.
@@ -118,7 +119,7 @@ const T1_EVENTS: StoryEv[] = [
   { id: "sept09", occurred_at_normalized: "2026-09-09", title: "Transmission replaced for $4,350", narrative_basis: "replaced the transmission for $4,350 on September 9" },
 ];
 const merged = recordedSteps(T1_EVENTS, eventDayOf, [T1_LETTER, ...LOGGED], (event) => ({ label: event.title, fromStory: Boolean(event.narrative_basis) }));
-check("7. recordedSteps lists them once, as one step with both, in the event's place", JSON.stringify(merged.map((step) => `${step.kind}:${step.kind === "communication" ? step.entry.id : step.event.id}`)) === JSON.stringify(["communication:sept21", "both:sept20", "event:sept09"]) && merged.some((step) => step.kind === "both" && step.entry.id === "letter"), JSON.stringify(merged.map((step) => step.kind)));
+check("7. recordedSteps lists them once, as one step with both, in the event's place", JSON.stringify(merged.map((step) => `${step.kind}:${step.kind === "communication" ? step.entry.id : step.event.id}`)) === JSON.stringify(["event:sept09", "both:sept20", "communication:sept21"]) /* oldest first: fix list 22 Dec, item 12 */ && merged.some((step) => step.kind === "both" && step.entry.id === "letter"), JSON.stringify(merged.map((step) => step.kind)));
 check("7. without the events' labels nothing is merged (the Case file's separate sections)", recordedSteps(T1_EVENTS, eventDayOf, [T1_LETTER]).every((step) => step.kind !== "both"));
 check("7. the Timeline draws one entry naming both, and the Chronology one line naming the log", /data-testid="recorded-event-logged"/.test(timelineTab) && /\{COMMUNICATION_LOG_NAME\}: \{logged\.headline\}/.test(timelineTab) && /step\.kind === "event" \|\| step\.kind === "both"/.test(timelineTab)
   && /sameCommunication\(/.test(drafts) && /communicationTimeline\(logged\.filter\(\(entry\) => !joined\.has\(entry\)\)\)/.test(drafts) && /`\$\{COMMUNICATION_LOG_NAME\}: \$\{same\.headline\}`/.test(drafts));

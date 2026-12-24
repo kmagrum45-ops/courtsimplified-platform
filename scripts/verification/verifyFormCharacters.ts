@@ -34,6 +34,7 @@ import assert from "node:assert/strict";
 import { FORM_7A } from "../../src/lib/case-system/forms/maps/form7A";
 import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
+import { claimReasonsOf } from "../../src/lib/case-system/forms/claimReasons";
 import { pathToFileURL } from "node:url";
 import { fillOfficialPdf, fillReadable, filledFormPdf, officialPdfBytes, pdfBoxes } from "../../src/lib/case-system/forms/officialPdf";
 import { fillForm, pdfValues } from "../../src/lib/case-system/forms/formMap";
@@ -149,10 +150,14 @@ async function attachedText(bytes: Uint8Array, formPages: number): Promise<strin
   return out;
 }
 
-/** The French words missing or changed in `got`, in order. */
-function frenchProblems(got: readonly string[]): string[] {
+/**
+ * The French words missing or changed in `got`, in order. `told` is the French as the form's reasons hold it: Form 7A's
+ * reasons are numbered paragraphs (forms/claimReasons.ts, 23 Dec 2026), whose numbers fall between sentences and whose
+ * sentences start with a capital and end with a full stop; the check is that the PDF draws every one of those characters.
+ */
+function frenchProblems(got: readonly string[], told: string = FRENCH): string[] {
   // The French as printed: the no-break hyphen drawn as a hyphen (printableText.ts); every letter as written.
-  const want = words(forPrinting(FRENCH));
+  const want = words(forPrinting(told));
   const all = words(got.join(" "));
   const at = all.indexOf(want[0]);
   const found = at === -1 ? [] : all.slice(at, at + want.length);
@@ -167,8 +172,12 @@ async function main() {
 
   const formPages = (await pdfBoxes(officialPdfBytes(FORM_7A.pdf.file))).reduce((most, box) => Math.max(most, box.page), 0);
   await check("2. Form 7A, French in the overflow: the attached pages hold every French word exactly", async () => {
-    const bytes = await filledFormPdf(FORM_7A, formContextOf(record(`${LONG} ${FRENCH}`)));
-    assert.deepEqual(frenchProblems(await attachedText(bytes, formPages)), []);
+    const ctx = formContextOf(record(`${LONG} ${FRENCH}`));
+    const reasons = claimReasonsOf(ctx);
+    const french = reasons.slice(reasons.indexOf(FRENCH.slice(0, 12)));
+    assert.ok(french.includes("février") && french.length >= FRENCH.length, "the French is not in the reasons");
+    const bytes = await filledFormPdf(FORM_7A, ctx);
+    assert.deepEqual(frenchProblems(await attachedText(bytes, formPages), french), []);
   });
 
   for (const map of FORM_MAPS) {

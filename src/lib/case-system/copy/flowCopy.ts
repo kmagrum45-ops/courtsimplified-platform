@@ -111,7 +111,7 @@ export const FLOW_ANSWER_LABELS: Readonly<Record<string, string>> = {
 export const KIND_NOT_CHOSEN = "not chosen yet";
 export const FLOW_CONTINUE = "Continue";
 /** The Understood step's lines for facts with no slot of their own (flow/storyStated.ts STATED_EXTRAS). */
-export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it", completionDate: "When the work was to be finished", responseFacts: "The facts you disagree with", claimAgainst: "The claim against you", contractPrice: "Contract price", amountPaid: "Amount paid", defenceFiledDate: "Day the defence was filed" } as const;
+export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it", completionDate: "When the work was to be finished", responseFacts: "The facts you disagree with", claimAgainst: "The claim against you", contractPrice: "Contract price", amountPaid: "Amount paid", defenceFiledDate: "Day the defence was filed", interestFrom: "Interest claimed from", interestUnder: "Interest claimed under", interestRate: "Interest rate agreed" } as const;
 /** The amount paid by who paid, read from its sentence (site owner, 9 Dec 2026, item 2 and the decision after it). A third
  *  party: "Paid by your insurer: $1,000"; a third party's payment is never the person's. */
 /**
@@ -201,13 +201,21 @@ export const OWN_NAME_LABEL = "Your name";
  * The case file's lines for the parties' details and the court office's address (owner's round of 18 Dec 2026, E7: "court
  * office address, every party's phone and email, ... Stoneline's details"). Plain labels; no law.
  */
+// A named party's own detail on its own line: the own claim's someone else (E7), and every party beyond the one the case
+// page's other lines show (storyLines.ts morePartyLines; paid run 51358604576, S1: Linda's and Gary's details on no page).
+const addressOfNamed = (name: string) => `Address of ${name}`;
+const phoneOfNamed = (name: string) => `Phone number of ${name}`;
+const emailOfNamed = (name: string) => `Email address of ${name}`;
 export const CASE_FILE_DETAIL_LABELS = {
   officeAddress: "Court office address",
   otherPartyPhone: "Their phone number",
   otherPartyEmail: "Their email address",
-  ownClaimPartyAddress: (name: string) => `Address of ${name}`,
-  ownClaimPartyPhone: (name: string) => `Phone number of ${name}`,
-  ownClaimPartyEmail: (name: string) => `Email address of ${name}`,
+  ownClaimPartyAddress: addressOfNamed,
+  ownClaimPartyPhone: phoneOfNamed,
+  ownClaimPartyEmail: emailOfNamed,
+  partyAddress: addressOfNamed,
+  partyPhone: phoneOfNamed,
+  partyEmail: emailOfNamed,
 } as const;
 
 export const OWN_DETAIL_LABELS = { street: "Your street address", city: "Your city or town", province: "Your province", postalCode: "Your postal code", phone: "Your phone number", email: "Your email address" } as const;
@@ -238,6 +246,15 @@ export const PARTY_DETAIL_LABELS = {
   repProvince: "Representative's province", repPostalCode: "Representative's postal code", repPhone: "Representative's phone number", repEmail: "Representative's email address",
 } as const;
 /**
+ * The one province picker (app/_components/ProvincePicker.tsx; owner's fix list of 22 Dec 2026, item 7; our own words): the
+ * empty choice, the choice for an address outside Canada, and the box that opens for it.
+ */
+export const PROVINCE_PICKER = {
+  choose: "Choose a province or territory",
+  outside: "Outside Canada",
+  outsideLabel: (label: string) => `${label}: state, province or country outside Canada`,
+} as const;
+/**
  * The witnesses, experts and contact people on the Parties step (BIG TEST 1, item 6, 19 Dec 2026; our own words, listed for the
  * owner): the heading, a line on what each is for, each role's name and add button, and the boxes (the parties' labels where
  * the box is the same). No law is stated: who may be called, and how, is the step map's.
@@ -246,13 +263,15 @@ export const CASE_PEOPLE = {
   heading: "Witnesses and other people",
   // The people the story names are confirmed on page 2 with everything else (T4 round of 20 Dec 2026, item 3; our own words).
   intro: "People who are not parties but can help with your case. The people your story names are on “Your case, together” to confirm. Add anyone else here.",
-  role: { witness: "Witness", expert: "Expert", contact: "Contact person at a company" },
+  // "involved" (fix list of 22 Dec 2026, item 6b; our own words around the owner's "others involved", listed for the owner).
+  role: { witness: "Witness", expert: "Expert", contact: "Contact person at a company", involved: "Also involved" },
   roleHint: {
     witness: "Someone who saw or heard what happened.",
     expert: "Someone who inspected, estimated or reported on something, such as a contractor who wrote an estimate.",
     contact: "The person you dealt with at a company you are suing or being sued by.",
+    involved: "A person or business that was part of what happened, such as a tow company or a car rental, but did not see or hear it.",
   },
-  add: { witness: "Add a witness", expert: "Add an expert", contact: "Add a contact person" },
+  add: { witness: "Add a witness", expert: "Add an expert", contact: "Add a contact person", involved: "Add someone else involved" },
   labels: {
     fullName: "Name", organisation: "Company or organisation", title: "Their job or title",
     street: PARTY_DETAIL_LABELS.street, city: PARTY_DETAIL_LABELS.city, province: PARTY_DETAIL_LABELS.province, postalCode: PARTY_DETAIL_LABELS.postalCode,
@@ -268,9 +287,17 @@ export const ALSO_KNOWN_AS_LABEL = { you: "Business name or other name you use",
  * The Parties step's two links to the optional boxes (round of 15 Dec 2026, E9: "separate 'Add phone and email' from 'Add a
  * representative'"), by whose entry it is and, for the second name, whether it is a company (a company has none). The
  * person's own phone and email are always asked, so their first link is the second name alone. UI words; they state no law.
+ * The contact link names only the details still missing, neither held nor given by the story (owner's fix list of 22 Dec
+ * 2026, item 10; parties/partyMore.ts missingForLink): "Add an email (if you have one)"; the same details missing give the
+ * approved words of 15 Dec ("Add a phone number or email (if you have them)").
  */
 export const PARTY_MORE_LINKS = {
-  contact: (you: boolean, company: boolean): string => (you ? "Add a second name (if you have one)" : company ? "Add a phone number or email (if you have them)" : "Add a phone number, email or second name (if you have them)"),
+  contact: (missing: readonly string[]): string => {
+    const words = (["phone", "email", "secondName"] as const).filter((detail) => missing.includes(detail)).map((detail) => ({ phone: "phone number", email: "email", secondName: "second name" })[detail]);
+    if (!words.length) return "";
+    const listed = words.length === 1 ? words[0] : `${words.slice(0, -1).join(", ")} or ${words[words.length - 1]}`;
+    return `Add ${/^[aeiou]/.test(listed) ? "an" : "a"} ${listed} (if you have ${words.length === 1 ? "one" : "them"})`;
+  },
   representative: (you: boolean): string => (you ? "Add your representative (if you have one)" : "Add their representative (if they have one)"),
 } as const;
 /** A party's two kinds, as the buttons and the held line say them. */
@@ -457,7 +484,7 @@ export function asSentences(items: readonly string[]): string {
 /** A save that failed says what failed, never only "please retry" (site owner, 1 Dec 2026, finding 1). */
 export const SAVE_FAILED = (what: string) => `Your case could not be saved: ${what} Your answers are still on this page.`;
 /** Page 2's sections. */
-export const TOGETHER_HEADINGS = { have: "What we have", next: "Your next step", forms: "Your forms" } as const;
+export const TOGETHER_HEADINGS = { have: "What we have" } as const;
 export const TOGETHER_INTRO = "Everything your case holds now. Change any line here; it saves at once.";
 /**
  * Page 2's groups, in the site owner's order and words (live test of 20 Dec 2026, T4, item 3): one confirmation, grouped, with
@@ -488,6 +515,21 @@ export const STORY_EVENTS_COPY = {
   saving: "Saving…",
   failed: "This could not be saved. Try again.",
 } as const;
+/**
+ * The label of a day the story says something was due, read by code (caseFile/obligationDates.ts; site owner, 23 Dec 2026:
+ * "a due-date event ('payment due', 'work to start', 'work to be finished'), assigned to the agreement it belongs to"). The
+ * owner's words; the agreement, when the story names one, follows in brackets in the story's own words ("invoice 1041").
+ */
+export const OBLIGATION_EVENT_LABELS = {
+  payment: "Payment due",
+  start: "Work to start",
+  finish: "Work to be finished",
+  withAgreement: (label: string, agreement: string) => `${label} (${agreement})`,
+} as const;
+/** A checklist answer or a document's links on the Overview that failed to save: the same approved words. */
+export const RESULTS_ELEMENT_NOT_SAVED = STORY_EVENTS_COPY.failed;
+/** While a checklist answer saves (its buttons are held): the site's usual note, the events list's own. */
+export const RESULTS_ELEMENT_SAVING = STORY_EVENTS_COPY.saving;
 /** Page 2, when an answer it needs is still missing: the way to that question on page 1. */
 export const ADD_ON_PAGE_ONE = "Add it";
 /** Page 2, opened before "Show me my case" was pressed (the case is not confirmed yet). */
@@ -544,8 +586,6 @@ export const READING_STEPS: readonly { from: number; words: string }[] = [
 export const READING_STILL_WORKING = "This is taking longer than usual. We're still working on it.";
 /** Beside the message when the reading did not come back (READING_STOPPED): runs it again on the saved story (site owner, 20 and 21 Dec 2026). */
 export const READING_TRY_AGAIN = "Try again";
-/** Page 2: a filled form, folded until the person opens it. */
-export const FORM_SUMMARY = (form: string) => `${form}, filled in from your case (open to see every box)`;
 /** A court page's one way into a case, worded for both sides (round of 15 Dec 2026, H1, the owner's words for Small Claims:
  *  "Start or respond to a Small Claims case"; the same for Civil and Family). */
 export const COURT_PAGE_START = {
@@ -558,21 +598,43 @@ export const FORMS_STEPS = {
   heading: "Your forms, step by step",
   intro: "The court's steps for your side, in order, with the forms for each. Your step now is marked.",
   current: "Your step now",
-  earlier: (count: number) => `Earlier steps (${count})`,
   next: "Steps that usually come next",
   /** The steps after those, judgment and enforcement among them, folded (round of 15 Dec 2026, F6, the owner's words). */
   later: "Later steps",
   openEnded: "What comes after this depends on what happens in your case.",
   noForm: "No form is listed for you at this step.",
-  /** A form already listed above, at the person's step or an earlier step ahead (live run of #794, story 11). */
-  listedAbove: (number: string) => `Form ${number} (listed above)`,
   /** The full catalogue below the steps, on the case's Forms tab (the owner's words). */
   otherForm: "A different form",
+  /** One line per form (site owner, fix list of 22 Dec 2026, item 3: "Form 7A: Plaintiff's Claim, 25 boxes filled, 3 to fill
+   *  by hand"), the counts only for a form the case fills (forms/boxCounts.ts). */
+  line: (number: string, title: string, counts: { filled: number; byHand: number } | null) =>
+    `Form ${number}${title ? `: ${title}` : ""}${counts ? `, ${counts.filled} box${counts.filled === 1 ? "" : "es"} filled, ${counts.byHand} to fill by hand` : ""}`,
+  open: "Open",
+  close: "Close",
+  /** The whole court catalogue, folded at the bottom of the Forms tab (owner's answer of 22 Dec 2026). */
+  all: "All court forms",
 } as const;
 /** A case page: the one button that opens a form filled from the case (FillFromCase.tsx; round of 10 Dec 2026, Part 4.2, the owner's words). */
 export const FILL_FROM_CASE = (number: string) => `Fill in Form ${number} from my case`;
 /** The same button once the filled form is open. */
 export const FILL_FROM_CASE_CLOSE = (number: string) => `Close the filled Form ${number}`;
+/**
+ * The drafted reasons on a filled Form 7A or 9A (A1b; site owner, 23 Dec 2026; app/_components/ReasonsDraft.tsx). Our own
+ * words, states no law; listed in docs/status/needs-review-wording.md.
+ */
+export const REASONS_DRAFT = {
+  button: (number: string) => `Draft the reasons on Form ${number} as numbered paragraphs`,
+  drafting: "Drafting your reasons. This can take up to a minute.",
+  intro: "A suggested draft, made only from your own words and your confirmed case. Read it, then choose.",
+  use: "Use these reasons",
+  keep: "Keep my own words",
+  chosen: (number: string) => `The reasons on Form ${number} are the drafted paragraphs you chose.`,
+  undo: "Go back to my own words",
+  saving: "Saving...",
+  notSaved: "That could not be saved just now. Please try again.",
+  failed: "A draft could not be made just now. Your form keeps its reasons as they are. You can try again.",
+  refused: "The draft did not match your case exactly, so it was not offered. Your form keeps its reasons as they are.",
+} as const;
 /**
  * Page 1: where the person bringing a Small Claims case will file it (round of 10 Dec 2026, Part 4.6; site owner, 13 Dec
  * 2026, option A). The question and `plainLine` are the owner's, approved word for word on 13 Dec 2026; the rule itself is

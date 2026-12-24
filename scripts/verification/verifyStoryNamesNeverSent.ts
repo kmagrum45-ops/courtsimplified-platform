@@ -288,6 +288,8 @@ function courtFor(route: string): string {
   if (route.includes(`small-claims${path.sep}`)) return "small-claims";
   // The story fit is a Small Claims route (a Small Claims kind of claim): it asks the model only for a Small Claims case.
   if (route.includes(`story-fit${path.sep}`)) return "small-claims";
+  // The drafted reasons (A1b) are Small Claims only: Form 7A or 9A.
+  if (route.includes(`reasons-draft${path.sep}`)) return "small-claims";
   if (route.includes(`civil${path.sep}`)) return "civil";
   return "family";
 }
@@ -309,6 +311,8 @@ function bodyFor(route: string, story: string, court: string): Record<string, un
     case "app/api/case/read/route.ts": return { caseId: CASE_ID };
     case "app/api/case/stage-answer/route.ts": return { stageId: FAMILY_STAGE, courtPath: court, confirmedFacts: { facts: story }, dateAnswers: {} };
     case "app/api/case/story-fit/route.ts": return { caseId: CASE_ID };
+    // The saved case's id and the form only: the route reads the person's reasons from the saved case (the stand-in row).
+    case "app/api/case/reasons-draft/route.ts": return { caseId: CASE_ID, form: "7A" };
     case "app/api/case/strategy/route.ts": return { story, courtPath: court, side, caseId: CASE_ID };
     // The saved case's id only (rule R5, 7 Dec 2026): the route reads the story from the saved case (this suite's stand-in row).
     case "app/api/case/understand/route.ts": return { caseId: CASE_ID };
@@ -336,9 +340,16 @@ const NO_PERSON_TEXT = new Map<string, string>([
   ["app/api/case/stage-answer/route.ts", "renders the stage map's answer with no model call; it reaches the AI client only through an import (crisis messages -> safety pass)"],
 ]);
 
+/**
+ * A Small Claims case answered the start question as a person suing who has filed nothing (page 1), so the drafted reasons
+ * of Form 7A (/api/case/reasons-draft, offered only to the person bringing the claim; A1b, 23 Dec 2026) reach the stand-in
+ * and are tested like every other route.
+ */
+const smallClaimsStart = { situation: { record: { where: "starting", court: "small-claims", filed: "nothing" } } };
+
 async function savedMaster(story: string, court: string): Promise<Record<string, unknown>> {
   const { transitionReview, remainingEssentialQuestions } = await import("../../src/lib/case-system/intakeReview");
-  const cp = { version: 1, flowId: CASE_ID, courtPath: court, revision: REVISION, inputRevision: REVISION, sections: { story: { text: story, location: { city: "Toronto", province: "Ontario" } }, builder: {} as Record<string, unknown>, [court === "small-claims" ? "smallClaims" : court]: {} } };
+  const cp = { version: 1, flowId: CASE_ID, courtPath: court, revision: REVISION, inputRevision: REVISION, sections: { story: { text: story, location: { city: "Toronto", province: "Ontario" } }, builder: {} as Record<string, unknown>, [court === "small-claims" ? "smallClaims" : court]: {}, ...(court === "small-claims" ? smallClaimsStart : {}) } };
   // "I do not know yet" on each question still to answer, as a real confirmed case holds (test:no-names-to-model's setup).
   cp.sections.builder.initialUnknowns = remainingEssentialQuestions(cp as never).map((question) => question.id);
   // A Small Claims case holds a kind of claim, as one on page 2 does, so the story fit (/api/case/story-fit, asked only once

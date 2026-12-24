@@ -1,0 +1,469 @@
+{
+  "id": "T2",
+  "name": "London patio, sued, partway through",
+  "city": "London",
+  "start": "served:small-claims-7A:2026-11-13:defendant:awaiting-settlement-conference",
+  "story": "I run a small landscaping business, Ruiz Landscaping, it's just me. I was handed a plaintiff's claim in person on November 13 2026. Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September. I told her in writing not to skip the second gravel layer and she emailed me to confirm to skip it anyway. The gravel base and the concrete were done by my subcontractor Stoneline Concrete Ltd., who gave a two year warranty on their work. I filed my defence on December 2. Now I got a notice of settlement conference for February 9 2027 at 1:30. I think if anyone owes her it's Stoneline, not me. What do I do now?",
+  "note": "Real readings from the paid live run of 22 Dec 2026 (desktop 51220747902 = r1, phone 51220752083 = r2) on commit 821f422eb. `stated` and `missing` are the model's own output, word for word, before the site's checks (the run's /api/case/understand listener). The run did not save the reading's events and people: `events` and `people` are what page 2 showed after the site's checks, read back from that run's saved page-2 text (a quote the screen did not show is the story sentence holding the date, marked). The reading's kinds were not saved either: `kindShown` is the kind page 2 showed from the reading (\"from your story\"). Its step, court and matters were not saved by that run. The events' act marks were not saved either: the one event the run's case page names (\"Counted from <day> (<event>)\") carries its act again (`actFrom`); `countedFrom` is that line.",
+  "readings": [
+    {
+      "reading": "r1",
+      "run": "51220747902",
+      "platform": "desktop",
+      "commit": "821f422ebfa75aa3b873d209a55b13ea7f8b10cf",
+      "readSeconds": 21,
+      "given": [
+        {
+          "what": "Your alsoKnownAs",
+          "value": "TEST Ruiz Landscaping",
+          "where": "own"
+        },
+        {
+          "what": "What do you want to happen with the claim against you? For example: the claim di",
+          "value": "I do not know yet",
+          "where": "unsure",
+          "facts": [
+            "outcome"
+          ]
+        },
+        {
+          "what": "If a claim has been issued by the court, what date is on it?",
+          "value": "I do not know yet",
+          "where": "unsure",
+          "facts": []
+        },
+        {
+          "what": "Which court office is the claim filed at? It is named at the top of the claim.",
+          "value": "London",
+          "where": "choice",
+          "facts": []
+        },
+        {
+          "what": "The claim number on the claim you were served with",
+          "value": "I do not know yet",
+          "where": "unsure",
+          "facts": []
+        },
+        {
+          "what": "In your own words, which facts in the Plaintiff's Claim do you agree with, and w",
+          "value": "I do not know yet",
+          "where": "unsure",
+          "facts": []
+        },
+        {
+          "what": "How much money are you claiming in your own claim?",
+          "value": "I do not know yet",
+          "where": "unsure",
+          "facts": []
+        },
+        {
+          "what": "What is your own claim for? Say what happened, where and when.",
+          "value": "I do not know yet",
+          "where": "unsure",
+          "facts": []
+        },
+        {
+          "what": "How is your claim against the other person connected to the claim made against y",
+          "value": "I do not know yet",
+          "where": "unsure",
+          "facts": []
+        },
+        {
+          "what": "The other party",
+          "value": "Grace Whitfield",
+          "where": "chat-yes",
+          "facts": [
+            "otherParty"
+          ]
+        }
+      ],
+      "stated": [
+        {
+          "fact": "otherPartyKind",
+          "value": "person",
+          "quote": "I told her in writing not to skip the second gravel layer and she emailed me to confirm to skip it anyway."
+        },
+        {
+          "fact": "otherParty",
+          "value": "Grace Whitfield",
+          "quote": "Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September."
+        },
+        {
+          "fact": "otherPartyStreet",
+          "value": "17 Oakridge Crescent",
+          "quote": "Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September."
+        },
+        {
+          "fact": "otherPartyCity",
+          "value": "London",
+          "quote": "Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September."
+        },
+        {
+          "fact": "ownClaimParty",
+          "value": "Stoneline Concrete Ltd.",
+          "quote": "The gravel base and the concrete were done by my subcontractor Stoneline Concrete Ltd., who gave a two year warranty on their work."
+        },
+        {
+          "fact": "yourOtherName",
+          "value": "Ruiz Landscaping",
+          "quote": "I run a small landscaping business, Ruiz Landscaping, it's just me."
+        },
+        {
+          "fact": "yourKind",
+          "value": "person",
+          "quote": "I run a small landscaping business, Ruiz Landscaping, it's just me."
+        },
+        {
+          "fact": "yourCity",
+          "value": "London",
+          "quote": "I live in London, Ontario."
+        },
+        {
+          "fact": "yourProvince",
+          "value": "Ontario",
+          "quote": "I live in London, Ontario."
+        },
+        {
+          "fact": "amount",
+          "value": "12000",
+          "quote": "Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September."
+        },
+        {
+          "fact": "whenHappened",
+          "value": "2026-07",
+          "quote": "Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September."
+        },
+        {
+          "fact": "agreementTerms",
+          "value": "She confirmed by email to skip the second gravel layer.",
+          "quote": "I told her in writing not to skip the second gravel layer and she emailed me to confirm to skip it anyway."
+        },
+        {
+          "fact": "evidence",
+          "value": "Written warning not to skip the second gravel layer",
+          "quote": "I told her in writing not to skip the second gravel layer and she emailed me to confirm to skip it anyway."
+        },
+        {
+          "fact": "evidence",
+          "value": "Her email confirming to skip the second gravel layer",
+          "quote": "I told her in writing not to skip the second gravel layer and she emailed me to confirm to skip it anyway."
+        },
+        {
+          "fact": "evidence",
+          "value": "Subcontractor's two year warranty on their work",
+          "quote": "The gravel base and the concrete were done by my subcontractor Stoneline Concrete Ltd., who gave a two year warranty on their work."
+        },
+        {
+          "fact": "defenceFiled",
+          "value": "Yes",
+          "quote": "I filed my defence on December 2."
+        },
+        {
+          "fact": "defenceFiledDate",
+          "value": "2026-12-02",
+          "quote": "I filed my defence on December 2."
+        },
+        {
+          "fact": "conferenceDate",
+          "value": "2027-02-09",
+          "quote": "Now I got a notice of settlement conference for February 9 2027 at 1:30."
+        },
+        {
+          "fact": "responseFacts",
+          "value": "You warned her not to skip the second gravel layer. Your subcontractor Stoneline Concrete Ltd. did the gravel base and concrete and gave a two year warranty on their work. You believe Stoneline, rather than you, is responsible if anything is owed.",
+          "quote": "I told her in writing not to skip the second gravel layer and she emailed me to confirm to skip it anyway."
+        },
+        {
+          "fact": "whereHappened",
+          "value": "London",
+          "quote": "Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September."
+        },
+        {
+          "fact": "admission",
+          "value": "I think if anyone owes her it's Stoneline, not me.",
+          "quote": "I think if anyone owes her it's Stoneline, not me."
+        }
+      ],
+      "missing": [
+        "yourName",
+        "yourStreet",
+        "yourPostalCode",
+        "yourPhone",
+        "yourEmail",
+        "yourOver18",
+        "yourRepresentative",
+        "otherPartyProvince",
+        "otherPartyPostalCode",
+        "otherPartyPhone",
+        "otherPartyEmail",
+        "otherPartyOver18",
+        "otherPartyRepresentative",
+        "courtLocation",
+        "courtFileNumber",
+        "defenceServedDate",
+        "outcome",
+        "contractPrice",
+        "paymentHistory",
+        "settlementEfforts"
+      ],
+      "events": [
+        {
+          "date": "2026-11-13",
+          "label": "Handed plaintiff's claim in person",
+          "quote": "I was handed a plaintiff's claim in person on November 13 2026.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-12-02",
+          "label": "Defence filed",
+          "quote": "I filed my defence on December 2.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2027-02-09",
+          "label": "Settlement conference at 1:30",
+          "quote": "Now I got a notice of settlement conference for February 9 2027 at 1:30.",
+          "quoteFrom": "screen"
+        }
+      ],
+      "countedFrom": null,
+      "people": [
+        {
+          "role": "involved",
+          "name": "Stoneline Concrete Ltd.",
+          "line": "Stoneline Concrete Ltd.",
+          "quote": "The gravel base and the concrete were done by my subcontractor Stoneline Concrete Ltd., who gave a two year warranty on their work.",
+          "did": "Completed the gravel base and concrete and gave a two-year warranty."
+        }
+      ],
+      "kindShown": "A contractor's work"
+    },
+    {
+      "reading": "r2",
+      "run": "51220752083",
+      "platform": "phone",
+      "commit": "821f422ebfa75aa3b873d209a55b13ea7f8b10cf",
+      "readSeconds": 26,
+      "given": [
+        {
+          "what": "Your alsoKnownAs",
+          "value": "TEST Ruiz Landscaping",
+          "where": "own"
+        },
+        {
+          "what": "What do you want to happen with the claim against you? For example: the claim di",
+          "value": "I do not know yet",
+          "where": "unsure",
+          "facts": [
+            "outcome"
+          ]
+        },
+        {
+          "what": "If a claim has been issued by the court, what date is on it?",
+          "value": "I do not know yet",
+          "where": "unsure",
+          "facts": []
+        },
+        {
+          "what": "Which court office is the claim filed at? It is named at the top of the claim.",
+          "value": "London",
+          "where": "choice",
+          "facts": []
+        },
+        {
+          "what": "The claim number on the claim you were served with",
+          "value": "I do not know yet",
+          "where": "unsure",
+          "facts": []
+        },
+        {
+          "what": "How much money are you claiming in your own claim?",
+          "value": "I do not know yet",
+          "where": "unsure",
+          "facts": []
+        },
+        {
+          "what": "What is your own claim for? Say what happened, where and when.",
+          "value": "I do not know yet",
+          "where": "unsure",
+          "facts": []
+        },
+        {
+          "what": "How is your claim against the other person connected to the claim made against y",
+          "value": "I do not know yet",
+          "where": "unsure",
+          "facts": []
+        },
+        {
+          "what": "The other party",
+          "value": "Grace Whitfield",
+          "where": "chat-yes",
+          "facts": [
+            "otherParty"
+          ]
+        }
+      ],
+      "stated": [
+        {
+          "fact": "otherPartyKind",
+          "value": "person",
+          "quote": "I told her in writing not to skip the second gravel layer and she emailed me to confirm to skip it anyway."
+        },
+        {
+          "fact": "otherParty",
+          "value": "Grace Whitfield",
+          "quote": "Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September."
+        },
+        {
+          "fact": "otherPartyStreet",
+          "value": "17 Oakridge Crescent",
+          "quote": "Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September."
+        },
+        {
+          "fact": "otherPartyCity",
+          "value": "London",
+          "quote": "Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September."
+        },
+        {
+          "fact": "ownClaimParty",
+          "value": "Stoneline Concrete Ltd.",
+          "quote": "The gravel base and the concrete were done by my subcontractor Stoneline Concrete Ltd., who gave a two year warranty on their work."
+        },
+        {
+          "fact": "yourOtherName",
+          "value": "Ruiz Landscaping",
+          "quote": "I run a small landscaping business, Ruiz Landscaping, it's just me."
+        },
+        {
+          "fact": "yourKind",
+          "value": "person",
+          "quote": "I run a small landscaping business, Ruiz Landscaping, it's just me."
+        },
+        {
+          "fact": "yourCity",
+          "value": "London",
+          "quote": "I live in London, Ontario."
+        },
+        {
+          "fact": "yourProvince",
+          "value": "Ontario",
+          "quote": "I live in London, Ontario."
+        },
+        {
+          "fact": "amount",
+          "value": "12000",
+          "quote": "Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September."
+        },
+        {
+          "fact": "whenHappened",
+          "value": "2026-07",
+          "quote": "Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September."
+        },
+        {
+          "fact": "agreementTerms",
+          "value": "Grace Whitfield confirmed by email to skip the second gravel layer despite your written warning.",
+          "quote": "I told her in writing not to skip the second gravel layer and she emailed me to confirm to skip it anyway."
+        },
+        {
+          "fact": "evidence",
+          "value": "Your written warning not to skip the second gravel layer",
+          "quote": "I told her in writing not to skip the second gravel layer and she emailed me to confirm to skip it anyway."
+        },
+        {
+          "fact": "evidence",
+          "value": "Her email confirming to skip the second gravel layer",
+          "quote": "I told her in writing not to skip the second gravel layer and she emailed me to confirm to skip it anyway."
+        },
+        {
+          "fact": "evidence",
+          "value": "Stoneline Concrete Ltd.'s two-year warranty on their work",
+          "quote": "The gravel base and the concrete were done by my subcontractor Stoneline Concrete Ltd., who gave a two year warranty on their work."
+        },
+        {
+          "fact": "defenceFiled",
+          "value": "Yes",
+          "quote": "I filed my defence on December 2."
+        },
+        {
+          "fact": "defenceFiledDate",
+          "value": "2026-12-02",
+          "quote": "I filed my defence on December 2."
+        },
+        {
+          "fact": "conferenceDate",
+          "value": "2027-02-09",
+          "quote": "Now I got a notice of settlement conference for February 9 2027 at 1:30."
+        },
+        {
+          "fact": "responseFacts",
+          "value": "You warned against skipping the second gravel layer. Your subcontractor Stoneline Concrete Ltd. did the gravel base and concrete and gave a two-year warranty. You believe any responsibility lies with the subcontractor rather than you.",
+          "quote": "I told her in writing not to skip the second gravel layer and she emailed me to confirm to skip it anyway."
+        },
+        {
+          "fact": "whereHappened",
+          "value": "London",
+          "quote": "Grace Whitfield is suing me for $12,000 saying the patio I built at 17 Oakridge Crescent in London in July cracked by the end of September."
+        },
+        {
+          "fact": "admission",
+          "value": "I think if anyone owes her it's Stoneline, not me.",
+          "quote": "I think if anyone owes her it's Stoneline, not me."
+        }
+      ],
+      "missing": [
+        "yourName",
+        "yourStreet",
+        "yourPostalCode",
+        "yourPhone",
+        "yourEmail",
+        "yourOver18",
+        "yourRepresentative",
+        "otherPartyProvince",
+        "otherPartyPostalCode",
+        "otherPartyPhone",
+        "otherPartyEmail",
+        "otherPartyOver18",
+        "otherPartyRepresentative",
+        "courtLocation",
+        "courtFileNumber",
+        "defenceServedDate",
+        "contractPrice",
+        "paymentHistory",
+        "settlementEfforts",
+        "outcome"
+      ],
+      "events": [
+        {
+          "date": "2026-11-13",
+          "label": "Handed plaintiff's claim in person",
+          "quote": "I was handed a plaintiff's claim in person on November 13 2026.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2026-12-02",
+          "label": "Defence filed",
+          "quote": "I filed my defence on December 2.",
+          "quoteFrom": "screen"
+        },
+        {
+          "date": "2027-02-09",
+          "label": "Settlement conference at 1:30",
+          "quote": "Now I got a notice of settlement conference for February 9 2027 at 1:30.",
+          "quoteFrom": "screen"
+        }
+      ],
+      "countedFrom": null,
+      "people": [
+        {
+          "role": "involved",
+          "name": "Stoneline Concrete Ltd.",
+          "line": "Stoneline Concrete Ltd., Subcontractor",
+          "quote": "The gravel base and the concrete were done by my subcontractor Stoneline Concrete Ltd., who gave a two year warranty on their work.",
+          "did": "Did the gravel base and concrete and gave a two-year warranty.",
+          "title": "Subcontractor"
+        }
+      ],
+      "kindShown": "A contractor's work"
+    }
+  ]
+}

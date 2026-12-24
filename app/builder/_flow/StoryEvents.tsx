@@ -36,6 +36,8 @@ export type StoryEventsState = {
   isSaved: (event: EventAsLeft) => boolean;
   /** The events "Yes, this is right" still has to save (known once the saved list has loaded). */
   unsaved: EventAsLeft[];
+  /** Whether the saved list has loaded, so `unsaved` is known (page 2 folds only then). */
+  known: boolean;
   /** Saves every event not yet saved, as the person left it (their latest change included); false when one failed. */
   save: () => Promise<boolean>;
   saving: boolean;
@@ -89,6 +91,7 @@ export function useStoryEvents(courtPath: string | undefined): StoryEventsState 
     events,
     isSaved,
     unsaved: saved ? events.filter((event) => !isSaved(event)) : [],
+    known: saved !== null,
     save,
     saving,
     error,

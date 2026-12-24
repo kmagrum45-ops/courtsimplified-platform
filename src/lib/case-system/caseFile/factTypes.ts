@@ -16,6 +16,7 @@ import { factsOfQuestion, type CaseFact } from "./factsOfQuestion";
 import { amountWithCostsNote, parseRecordedAmount } from "../format/recordedAmount";
 import { firstWordedDate, isRealIsoDate, mentionsDate } from "../dates";
 import ocj from "../../content-library/courts/ocjCourthouses.json";
+import { withoutOntario } from "../parties/province";
 
 export type FactType =
   /** Only a plain yes or no ("Yes", "no.", true, false). A sentence is never a yes or no, even one that starts "Yes." */
@@ -82,6 +83,9 @@ export const FACT_TYPES: Record<CaseFact, FactType> = {
   responseFacts: "words",
   claimAgainst: "amount",
   contractPrice: "amount",
+  interestFrom: "date",
+  interestUnder: "words",
+  interestRate: "words",
   amountPaid: "amount",
   otherPartyDescribed: "words",
   otherPartyKind: "choice",
@@ -143,7 +147,7 @@ const ONTARIO_CITIES = new Set(ONTARIO_CITY_LIST.map((place) => place.toLowerCas
  * does not write is offered as Ontario (parties.ts storyPartyOffers; round of 15 Dec 2026, E6), never filled without a Yes.
  */
 export function isOntarioCity(value: string): boolean {
-  const city = value.trim().replace(/[.]+$/, "").replace(/\s*,?\s+(?:on|ont\.?|ontario)$/i, "").trim().toLowerCase();
+  const city = withoutOntario(value.trim().replace(/[.]+$/, "")).toLowerCase();
   return Boolean(city) && ONTARIO_CITIES.has(city);
 }
 

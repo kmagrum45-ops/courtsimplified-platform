@@ -332,6 +332,9 @@ export const CARD_TEXT = {
   // Small Claims: the office the claim is filed at (finding 5, 2 Dec 2026), never the city where the person lives.
   // "The claim", never "Your claim": the person being sued reads it too (item 5, 4 Dec 2026; as officeBelongsIn below).
   officeFiledAt: "The claim is filed in {city}. The Small Claims court office there:",
+  // Before anything is filed, the person bringing the case (courtCity.ts stepOfficeOf willFile): where they will file, never
+  // "is filed" (owner's fix list of 22 Dec 2026, item 8, the owner's words: "You will file your claim in Ottawa").
+  officeWillFile: "You will file your claim in {city}. The Small Claims court office there:",
   // A claim filed in the wrong place (owner's key, story 6): where the story says it belongs.
   // "The claim", never "Your claim": the person being sued sees it too (second-agent check of #645, 3 Dec 2026).
   officeBelongsIn: "The claim belongs in {city}. The Small Claims court office there:",

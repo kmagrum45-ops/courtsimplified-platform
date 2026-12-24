@@ -38,9 +38,14 @@ export const FORM_BOX_WHY = {
   interestByHand: "If you claim prejudgment interest, write by hand the date it runs from.",
   interestUnderByHand: "If you claim interest, tick by hand what it is claimed under.",
   interestRateByHand: "If you and the other side agreed on an interest rate, write it by hand.",
+  // The interest boxes filled from the confirmed record (site owner, 22 Dec 2026, decision 1): the choice not made stays empty.
+  interestUnderOther: "Your interest is claimed under the other choice, so this box stays unticked.",
+  interestRateNotAgreed: "Your interest is claimed under the Courts of Justice Act, so no rate goes here.",
   pagesAttachedByHand: "Tick by hand if you attach pages.",
   writtenOnTheDay: "Written by hand on the day you sign.",
   signedByHand: "Signed by hand.",
+  signedAndDatedByHand: "Signed and dated by hand.",
+  signedBeforeCommissioner: "Signed by hand, before the commissioner.",
   forTheCourtOffice: "For the court office.",
   // Form 9A, what the person says to the claim (maps/form9A.ts).
   responseByHand: "Tick by hand the one box that matches what you say to the claim: you dispute it, you admit all of it, or you admit part.",
@@ -88,6 +93,13 @@ export const FORM_BOX_WHY = {
   // Family Forms 29E, 30B and 36 (Lane B, 12 Dec 2026).
   swearOrAffirmByHand: "Whether you swear or affirm is your choice. Fill in by hand when you sign.",
 } as const;
+
+/**
+ * The reasons that mean the PERSON signs the form by hand (site owner, 22 Dec 2026, decision 1): a form with such a box gets the
+ * reminder "When you file: sign and date Form <N>." under "Still to do", never counted on the preparation bar
+ * (caseReview/caseCheck.ts). A lawyer's, a clerk's or the person served's signature is not the person's.
+ */
+export const SIGNED_BY_THE_PERSON: ReadonlySet<string> = new Set([FORM_BOX_WHY.signedByHand, FORM_BOX_WHY.signedAndDatedByHand, FORM_BOX_WHY.signedBeforeCommissioner, FORM_BOX_WHY.signedWitnessedByHand]);
 
 export type FormBoxWhyId = keyof typeof FORM_BOX_WHY;
 

@@ -25,10 +25,10 @@ import { PARTY_IS_MINOR_ANSWER, readingAnswersOf } from "../caseFile/readingStat
 import { DEADLINE_LINE_ITEMS } from "../applicability/catalogueConditions.generated";
 import { DEADLINE_DECISIONS } from "./deadlineLines";
 import { SNOW_ICE_OPENING } from "../copy/flowCopy";
-import { CASE_STAGES, type StageDeadline } from "../stage-map/stageMap";
+import { CASE_STAGES, findStage, type StageDeadline } from "../stage-map/stageMap";
 import { officialUrl } from "../stage-map/citations";
 import { computedDeadlinesFor } from "../../content-library/computedDeadline";
-import { periodLine } from "../../content-library/periodWords";
+import { isLimitationDeadline, periodLine } from "../../content-library/periodWords";
 import { caseDatesFrom } from "../deadlines/deadlineEvents";
 import { withCaseFileDates } from "../caseFile/caseFile";
 import { fullDayIn } from "../casePosition";
@@ -41,6 +41,7 @@ import { filledFormFor } from "../forms/maps";
 import { sourceDisplayFor } from "../../content-library/sourceDisplay";
 import { sourceLinkLabel } from "../../content-library/sourceLinkLabel";
 import { shownWithoutServer, type SwitchStates } from "../policy/switches";
+import { denialInOwnWords } from "../forms/admission";
 
 export type SourcedLine = { key: string; name: string; text: string; sourceUrl: string | null; verifiedAt: string | null; alsoCites?: string[] };
 /**
@@ -129,6 +130,11 @@ export type ScResults = {
    * Empty for the person suing. It organises their evidence for each point; it never grades the case (CLAUDE.md s. 3).
    */
   raise: ElementLine[];
+  /**
+   * The person being sued's own sentence denying they owe any of it, shown under "What you may be able to raise" in their
+   * words (site owner, 24 Dec 2026, T2; forms/admission.ts denialInOwnWords, the one reader). Null for the person suing.
+   */
+  raisedInOwnWords: { words: string; confirmed: boolean } | null;
   notes: SourcedLine[];
   sources: ResultSource[];
   asks: ApplicabilityFact[];
@@ -178,7 +184,7 @@ export function recordedNow(line: ElementLine, existing: ReadonlySet<string>): E
   return line.haveByLink && linkedNow(line, existing).length === 0 ? null : line.recorded;
 }
 
-const EMPTY: ScResults = { claimTypeId: null, deadlines: [], elements: [], leading: [], considerations: [], raise: [], notes: [], sources: [], asks: [], responding: false };
+const EMPTY: ScResults = { claimTypeId: null, deadlines: [], elements: [], leading: [], considerations: [], raise: [], raisedInOwnWords: null, notes: [], sources: [], asks: [], responding: false };
 
 /**
  * A CHILD DID IT (round of 10 Dec 2026, Part 3.6): the items that name the Parental Responsibility Act, 2000, s. 2 for a
@@ -225,7 +231,7 @@ export function limitationLine(record: CaseFile): (SourcedLine & { days: number 
   if (!deadline) return null;
   const counted = computedDeadlinesFor([deadline], caseDatesFrom(withCaseFileDates({}, record, fullDayIn)), "scResults")[0];
   // Counted from the day it happened: the presumption sentence first, as the full answer says it (round of 10 Dec, 1.6).
-  const words = counted ? `${deadline.what}. ${counted.presumption ? `${counted.presumption} ` : ""}${counted.statement}` : periodLine({ what: deadline.what, count: deadline.length.count, unit: deadline.length.unit, countFrom: deadline.countFrom });
+  const words = counted ? `${deadline.what}. ${counted.presumption ? `${counted.presumption} ` : ""}${counted.statement}` : periodLine({ id: deadline.id, what: deadline.what, count: deadline.length.count, unit: deadline.length.unit, countFrom: deadline.countFrom });
   // Its checked date from the one source table (review of 3 Dec 2026, G3: the first source had none).
   return { key: LIMITATION_KEY, name: words, text: words, sourceUrl: officialUrl(deadline.rule), verifiedAt: sourceDisplayFor(deadline.rule.sourceId)?.checkedOn ?? null, days: 730 };
 }
@@ -295,6 +301,14 @@ export function evidenceForRecord(record: CaseFile | null | undefined, answers: 
  * the part of the kind the story names; evidenceForRecord's own filters). Null when the element is not the kind's, or no
  * category or example of it fits: the button then says where documents go, never a sentence of its own.
  */
+/**
+ * An example that names a date, a day or an amount, not a paper one can upload ("The date you were served", "Amount already
+ * paid", "When and how you first learned of the claim"): 13 of the library's 1,100 categories start with one. Paid run
+ * 51358604576, S3's preparation bar: "Upload your date you were served". The next example of the category is named instead
+ * ("A calendar note of the 20th day"), else where documents go.
+ */
+const NOT_A_PAPER = /^(?:the |your )?(?:dates?|days?|when|amount)\b/i;
+
 export function evidenceExampleOf(record: CaseFile | null | undefined, elementId: string): string | null {
   const id = confirmedKindOf(record);
   const held = id ? CLAIM_TYPES.find((each) => each.id === id) : null;
@@ -306,7 +320,7 @@ export function evidenceExampleOf(record: CaseFile | null | undefined, elementId
   const say = storyFitWording(record, type.id);
   for (const category of element.evidenceCategories ?? []) {
     if (!fitsStory(fit, evidenceKey(category.name))) continue;
-    const example = category.examples.find((each) => fitsStory(fit, exampleKey(category.name, each)));
+    const example = category.examples.find((each) => !NOT_A_PAPER.test(each) && fitsStory(fit, exampleKey(category.name, each)));
     if (example) return say(example);
   }
   return null;
@@ -387,7 +401,11 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   // else in the card's own period words (periodWords.ts).
   // Not for the person being sued: it is the deadline to START a case (site owner, 28 Nov 2026). Theirs, to file a Defence,
   // is the next-step card's.
-  const limitation = responding ? null : limitationLine(record);
+  // Nor when the step shown beside these blocks lists it among its own deadlines: the next-step card above already says it,
+  // in the stage map's words (paid live run of 22 Dec 2026, 51220747902: with the blocks moved to the Overview under the card,
+  // items 2 and 3, the case page said the limitation sentences twice for every story starting a claim; acceptance rule (f)).
+  const stepSaysIt = Boolean(stepId && findStage(stepId)?.deadlines.some((item) => isLimitationDeadline(item.id)));
+  const limitation = responding || stepSaysIt ? null : limitationLine(record);
   if (limitation) deadlines.push(limitation);
   const drawn = deadlines.sort((a, b) => a.days - b.days);
   // Each sentence once on the page (acceptance rule (f), story 8 on this step, 28 Nov 2026: every "What the other side may
@@ -398,5 +416,5 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
     const kept = sentences(line.text).filter((sentence) => { const key = sentence.replace(/\s+/g, " ").trim().toLowerCase(); if (shownSentences.has(key)) return false; shownSentences.add(key); return true; });
     line.text = kept.join(" ");
   }
-  return { claimTypeId: type.id, deadlines: drawn, elements, leading, considerations, raise, notes, sources: sourcesOf([...leading, ...drawn, ...elements, ...raise, ...considerations, ...notes]), asks: [...asks], responding };
+  return { claimTypeId: type.id, deadlines: drawn, elements, leading, considerations, raise, raisedInOwnWords: responding ? denialInOwnWords(record) : null, notes, sources: sourcesOf([...leading, ...drawn, ...elements, ...raise, ...considerations, ...notes]), asks: [...asks], responding };
 }

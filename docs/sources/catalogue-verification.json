@@ -32,26 +32,23 @@
   },
   {
    "key": "sc-claim-unpaid-debt-services|plaintiffElement|services-or-money-provided",
-   "verifiedAt": "2026-09-30",
+   "verifiedAt": "2026-12-22",
    "outcome": "corrected",
-   "fingerprint": "da58e1ba1c30e37349dd63544dd7901147353526438b2ed67b6cec0fda170f8f",
+   "fingerprint": "e9ab8d40c32c1a91507c51bdec126fe52eb635405ebb143e8e6c654a15bb3a1c",
    "sources": [
-    {
-     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
-     "pinpoint": "Making a claim -- Types of claims",
-     "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
-    },
     {
      "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
      "pinpoint": "Making a claim -- How to fill out the claim form",
      "quote": "Give a full explanation of what happened, including the dates and places and nature of the occurrences involved."
     }
    ],
-   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json)",
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt (re-read 2026-12-22)",
    "problemCorrected": "First clause is supported (and omits recovery of personal property, which is harmless here). The second clause -- that this element is about showing the service was actually performed or money actually advanced -- is not stated anywhere in the cited guide.",
    "independentReviews": [
-    "Second, independent re-read against the sources (2026-09-30): supported."
-   ]
+    "Second, independent re-read against the sources (2026-09-30): supported.",
+    "Second, independent re-read of the reworded text against docs/sources/corpus/guide-making-a-claim.txt lines 60, 61 and 100 (2026-12-22): supported."
+   ],
+   "reworded": "Reworded 2026-12-22 (site owner's fix list of 22 Dec 2026, item 11: library text under the heading it answers): the court's $50,000 limit, which answers the jurisdiction heading, was taken out; re-read against docs/sources/corpus/guide-making-a-claim.txt lines 60 and 61."
   },
   {
    "key": "sc-claim-unpaid-debt-services|plaintiffElement|amount-unpaid",
@@ -1386,17 +1383,32 @@
   },
   {
    "key": "sc-claim-dog-bite-animal-injury|plaintiffElement|loss-amount-dog-bite",
-   "verifiedAt": "2026-09-30",
+   "verifiedAt": "2026-12-22",
    "outcome": "supported",
-   "fingerprint": "3d46d1b4c26a81f8a0ad9d2226473898dabe9d30efc019333a2937017077ddcb",
+   "fingerprint": "175b7e71e7d287561164e93f850afd270f99efcba47566e775655bd60cf14604",
    "sources": [
     {
      "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
-     "pinpoint": "Making a claim > Types of claims that are dealt with in Small Claims Court",
-     "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Attach a copy of supporting documents to the claim."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/laws/docs/980258_e.doc",
+     "pinpoint": "Rules of the Small Claims Court, O. Reg. 258/98, r. 7.01 (2), para. 2",
+     "quote": "If the plaintiff's claim is based in whole or in part on a document, a copy of the document shall be attached to each copy of the claim, unless it is unavailable, in which case the claim shall state the reason why the document is not attached."
     }
    ],
-   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: local file"
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt (re-read 2026-12-22); https://www.ontario.ca/laws/docs/980258_e.doc: vendored text in docs/sources/corpus/oreg-258-98-small-claims-rules.txt lines 920-923 (consolidation from 2025-10-14), compared word for word with a fresh fetch of the same .doc on 2026-12-22",
+   "reworded": "Reworded 2026-12-22 (site owner's fix list of 22 Dec 2026, item 11: library text under the heading it answers): the court's $50,000 limit, which answers the jurisdiction heading, was taken out; re-read against docs/sources/corpus/guide-making-a-claim.txt lines 60 and 61. Reworded again 2026-12-22 (site owner, 22 Dec 2026, decision 2: \"add the exception to both 'amount claimed' entries, in the official words with source\"): r. 7.01 (2), para. 2 quoted word for word from docs/sources/corpus/oreg-258-98-small-claims-rules.txt lines 920-923, cited in alsoCites.",
+   "independentReviews": [
+    "Second, independent re-read of the reworded text against docs/sources/corpus/guide-making-a-claim.txt lines 60, 61 and 100 (2026-12-22): supported; it notes the guide also says that if documents are not attached, the reasons for not attaching them go in the Reasons for Claim and Details section (line 61), which this text leaves out without making it untrue.",
+    "Second, independent re-read of the text with r. 7.01 (2), para. 2 added (2026-12-22), against docs/sources/corpus/oreg-258-98-small-claims-rules.txt lines 894-925 and docs/sources/corpus/guide-making-a-claim.txt lines 60, 61 and 100: supported; the rule is quoted word for word (lines 920-923), paragraph 2 of subrule (2) of r. 7.01 (line 904), last amended by O. Reg. 108/21; the documents clause before it is a paraphrase kept outside the quotation marks."
+   ]
   },
   {
    "key": "sc-claim-dog-bite-animal-injury|defendantConsideration|plaintiff-fault-reduces-damages",
@@ -2187,17 +2199,32 @@
   },
   {
    "key": "sc-claim-vehicle-repair-dispute|plaintiffElement|amount-claimed-repair",
-   "verifiedAt": "2026-09-30",
+   "verifiedAt": "2026-12-22",
    "outcome": "supported",
-   "fingerprint": "7ea94453991bc9edf2c829d6be5ff317492ff9e304273f687a90f2418e910fa4",
+   "fingerprint": "c8cce9ac81a82f4262c9c594ed0becb211bb55ca771ab0dc251bccf7189aeec9",
    "sources": [
     {
      "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
-     "pinpoint": "Making a claim — jurisdiction",
-     "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Attach a copy of supporting documents to the claim."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/laws/docs/980258_e.doc",
+     "pinpoint": "Rules of the Small Claims Court, O. Reg. 258/98, r. 7.01 (2), para. 2",
+     "quote": "If the plaintiff's claim is based in whole or in part on a document, a copy of the document shall be attached to each copy of the claim, unless it is unavailable, in which case the claim shall state the reason why the document is not attached."
     }
    ],
-   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: local file"
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt (re-read 2026-12-22); https://www.ontario.ca/laws/docs/980258_e.doc: vendored text in docs/sources/corpus/oreg-258-98-small-claims-rules.txt lines 920-923 (consolidation from 2025-10-14), compared word for word with a fresh fetch of the same .doc on 2026-12-22",
+   "reworded": "Reworded 2026-12-22 (site owner's fix list of 22 Dec 2026, item 11: library text under the heading it answers): the court's $50,000 limit, which answers the jurisdiction heading, was taken out; re-read against docs/sources/corpus/guide-making-a-claim.txt lines 60 and 61. Reworded again 2026-12-22 (site owner, 22 Dec 2026, decision 2: \"add the exception to both 'amount claimed' entries, in the official words with source\"): r. 7.01 (2), para. 2 quoted word for word from docs/sources/corpus/oreg-258-98-small-claims-rules.txt lines 920-923, cited in alsoCites.",
+   "independentReviews": [
+    "Second, independent re-read of the reworded text against docs/sources/corpus/guide-making-a-claim.txt lines 60, 61 and 100 (2026-12-22): supported; it notes the guide also says that if documents are not attached, the reasons for not attaching them go in the Reasons for Claim and Details section (line 61), which this text leaves out without making it untrue.",
+    "Second, independent re-read of the text with r. 7.01 (2), para. 2 added (2026-12-22), against docs/sources/corpus/oreg-258-98-small-claims-rules.txt lines 894-925 and docs/sources/corpus/guide-making-a-claim.txt lines 60, 61 and 100: supported; the rule is quoted word for word (lines 920-923), paragraph 2 of subrule (2) of r. 7.01 (line 904), last amended by O. Reg. 108/21; the documents clause before it is a paraphrase kept outside the quotation marks."
+   ]
   },
   {
    "key": "sc-claim-vehicle-repair-dispute|defendantConsideration|dispute-overcharge",
