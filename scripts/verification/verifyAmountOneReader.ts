@@ -71,7 +71,6 @@ const DECLARED: Record<string, string> = {
   "src/lib/case-system/caseFile/storyFacts.ts": "the story's labelled figures for OTHER facts (what was paid for something, lost wages, a rate): role readers, never the claim's amount",
   "src/lib/case-system/caseFile/storyReader.ts": "MONEY_WRITTEN and PAID find the sentence the person wrote their own claim or payment in (an offer with its quote)",
   "src/lib/case-system/forms/applicabilitySuggestions.ts": "a presence test that the story writes a $ figure (no figure is read)",
-  "src/lib/case-system/forms/maps/form9A.ts": "NONE_ACCEPTED recognises a \"none / nothing / zero\" answer to what the person accepts they owe (words, not a figure)",
   "src/lib/case-system/intake/statedProposals.ts": "finds the sentence a stated figure sits in (text work)",
   "src/lib/case-system/understanding/understandCase.ts": "HOLDS_AMOUNT is a presence test that a text writes a $ figure (no figure is read)",
 };

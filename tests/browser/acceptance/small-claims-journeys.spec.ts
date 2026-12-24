@@ -600,6 +600,49 @@ async function press(run: Run, target: Locator): Promise<boolean> {
 }
 
 /**
+ * (A1b, site owner, 23 Dec 2026) The drafted reasons on an opened Form 7A or 9A: "Draft the reasons on Form N as numbered
+ * paragraphs" pressed as a person presses it, the draft read (numbered 1, 2, 3 ...; no word of law, no filing line or court
+ * step; Form 7A's first paragraph names the other party the story names, and a paragraph claims the amount), then "Use these
+ * reasons" pressed and the form's reasons box read: it must print the chosen paragraphs. A draft the code's check refused is
+ * reported with the page's own words, as a failure: the paid run is where A1b is proven. The caller adds the row (its
+ * screen and rule written out there); `cannot` says why the draft could not be asked for at all.
+ */
+async function draftedReasons(run: Run, page: Page, opened: Locator, form: "7A" | "9A", otherParty: string | undefined): Promise<{ step: string; problems: string[]; cannot?: string }> {
+  const step = `T${run.journey.id}-reasons-${form}`;
+  const button = opened.getByTestId("reasons-draft-button").first();
+  if (!(await button.isVisible().catch(() => false))) return { step, problems: [], cannot: "the opened form showed no \"Draft the reasons\" button" };
+  await press(run, button);
+  const offered = opened.getByTestId("reasons-draft-offered").first();
+  const note = opened.getByTestId("reasons-draft-note").first();
+  await run.waited(Promise.any([offered.waitFor({ state: "visible", timeout: 150_000 }), note.waitFor({ state: "visible", timeout: 150_000 })]), `neither a draft nor a note showed within 150 s of pressing "Draft the reasons" on Form ${form}`);
+  const paragraphs = (await opened.getByTestId("reasons-draft-paragraph").allInnerTexts().catch(() => [] as string[])).map((text) => text.replace(/\s+/g, " ").trim());
+  const said = (await note.innerText({ timeout: 1_000 }).catch(() => "")).trim();
+  const drafted = await run.screen(`Form ${form} reasons drafted`, paragraphs, true);
+  const problems: string[] = [];
+  if (!paragraphs.length) problems.push(`no draft was offered${said ? `: "${said}"` : " within 150 s"}`);
+  paragraphs.forEach((text, index) => { if (!text.startsWith(`${index + 1}. `)) problems.push(`paragraph ${index + 1} is not numbered ${index + 1}: ${text.slice(0, 80)}`); });
+  for (const text of paragraphs) {
+    if (/\b(?:liab(?:le|ility)|breach(?:ed|es)?|negligen\w*|entitled|illegal\w*|unlawful\w*|wrongful\w*|guilty)\b/i.test(text)) problems.push(`a word of law: ${text.slice(0, 120)}`);
+    if (/\bwant to file\b|\bnothing (?:has been )?filed\b|\bnot filed\b|\bwas served\b|\bsettlement conference\b|\bI filed\b/i.test(text)) problems.push(`a filing line or court step: ${text.slice(0, 120)}`);
+  }
+  if (form === "7A" && paragraphs.length) {
+    if (otherParty && !new RegExp(otherParty, "i").test(paragraphs[0])) problems.push(`paragraph 1 does not name ${otherParty.replace(/\\/g, "")}: ${paragraphs[0].slice(0, 120)}`);
+    if (!paragraphs.some((text) => /\b(?:I|We) claim \$/.test(text))) problems.push("no paragraph claims the amount");
+  }
+  if (paragraphs.length) {
+    await press(run, opened.getByTestId("reasons-draft-use").first());
+    const chosen = await opened.getByTestId("reasons-draft-chosen").first().waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false);
+    const box = form === "7A" ? "Reasons for claim and details" : "Reasons for disputing the claim and details";
+    const printed = (await opened.locator(`[data-testid="form-box"][data-box="${box}"] [data-testid="form-box-value"]`).first().innerText({ timeout: 10_000 }).catch(() => "")).replace(/\s+/g, " ").trim();
+    await run.screen(`Form ${form} with the drafted reasons chosen`, [printed], true);
+    if (!chosen) problems.push("after \"Use these reasons\" the form did not say the drafted paragraphs are chosen");
+    const second = (paragraphs[1] ?? paragraphs[0]).replace(/^\d+\.\s*/, "").slice(0, 40);
+    if (!printed.startsWith("1. ") || !printed.includes(second)) problems.push(`the reasons box does not print the chosen paragraphs: "${printed.slice(0, 160)}"`);
+  }
+  return { step: drafted.step, problems };
+}
+
+/**
  * (E1, round of 18 Dec 2026: "the defendant shows 'A person (from your story)' with Change") After Yes on T1's "Jordan Pell",
  * Defendant 1's kind, which the story's name brought, shows as "A person" with "From your story" and Change.
  */
@@ -1708,8 +1751,15 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
         if (!/TEST Kovac Fencing/.test(alsoKnown)) carried.push(`"Also known as" reads "${alsoKnown.slice(0, 160) || "nothing"}", without TEST Kovac Fencing`);
         run.add(filled.step, "Form 7A from my case", "(T4-4) Form 7A carries the parties, court office, amount and interest T4's story gave", carried);
       }
+      // (A1b) Last on this form: the chosen draft changes only the reasons boxes, read above as the code built them.
+      if (shown) {
+        const reasons7A = await draftedReasons(run, page, opened, "7A", journey.stated.otherParty);
+        if (reasons7A.cannot) run.cannot(reasons7A.step, "Form 7A drafted reasons", "(A1b) Form 7A's reasons drafted as numbered paragraphs, chosen, and printed on the form", reasons7A.cannot);
+        else run.add(reasons7A.step, "Form 7A drafted reasons", "(A1b) Form 7A's reasons drafted as numbered paragraphs, chosen, and printed on the form", reasons7A.problems);
+      } else run.cannot(`T${id}-reasons-7A`, "Form 7A drafted reasons", "(A1b) Form 7A's reasons drafted as numbered paragraphs, chosen, and printed on the form", "Form 7A did not open");
     } else {
       run.cannot(`T${id}-forms`, "Form 7A from my case", "(4.2) the opened form's court office, names and amount", "the Forms tab showed no Form 7A line with Open for a person starting a claim");
+      run.cannot(`T${id}-reasons-7A`, "Form 7A drafted reasons", "(A1b) Form 7A's reasons drafted as numbered paragraphs, chosen, and printed on the form", "the Forms tab showed no Form 7A line with Open");
       if (journey.id === "T4") run.cannot(`T${id}-forms`, "Form 7A from my case", "(T4-4) Form 7A carries the parties, court office, amount and interest T4's story gave", "the Forms tab showed no Form 7A line with Open");
     }
     // (T4-4) Form 13A lists the witness the story names and page 2 confirmed (TEST Ravi Mehta), opened as a person opens it:
@@ -1733,6 +1783,18 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     // answered "I'm not sure" here, as the owner's rule for page-1 answers has it, and both boxes are blank with the same
     // reason: live runs 49687746847 / 49687750844, which pinned "London" and failed. London, as the owner typed it in her
     // Chrome test, is checked by the evidence run, whose T2 holds that answer.)
+    // (A1b) The person being sued: Form 9A, opened from its one line, its reasons drafted, chosen and printed.
+    if (journey.id === "T2") {
+      const button9A = page.locator('[data-testid="form-line"][data-form="9A"] [data-testid="form-line-open"]:visible').first();
+      if (await press(run, button9A)) {
+        const opened9A = page.locator('[data-testid="forms-tab-filled"][data-form="small-claims/9A"]:visible').first();
+        if (await opened9A.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false)) {
+          const reasons9A = await draftedReasons(run, page, opened9A, "9A", undefined);
+          if (reasons9A.cannot) run.cannot(reasons9A.step, "Form 9A drafted reasons", "(A1b) Form 9A's reasons drafted as numbered paragraphs, chosen, and printed on the form", reasons9A.cannot);
+          else run.add(reasons9A.step, "Form 9A drafted reasons", "(A1b) Form 9A's reasons drafted as numbered paragraphs, chosen, and printed on the form", reasons9A.problems);
+        } else run.cannot(`T${id}-reasons-9A`, "Form 9A drafted reasons", "(A1b) Form 9A's reasons drafted as numbered paragraphs, chosen, and printed on the form", "Form 9A did not open");
+      } else run.cannot(`T${id}-reasons-9A`, "Form 9A drafted reasons", "(A1b) Form 9A's reasons drafted as numbered paragraphs, chosen, and printed on the form", "the Forms tab showed no Form 9A line with Open");
+    }
     if (journey.id === "T2") {
       const offices: string[] = [];
       const names: string[] = [];

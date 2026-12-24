@@ -3,7 +3,12 @@ import { refuseUnlessSignedIn } from "@/src/lib/supabase/serverAuth";
  * POST /api/cases/facts: the one server route that saves facts into the case's fact record
  * (case core G0, "the rails"; CASE_CORE_DESIGN.md §12).
  *
- * In:  { caseId, facts: [{ fact, state, value?, source?, question?, seenSeq?, force? }], offers?: [{ key, choice: "no" | "unsure" }], parties?, links?, answers? }
+ * In:  { caseId, facts: [{ fact, state, value?, source?, question?, seenSeq?, force? }], offers?: [{ key, choice: "no" | "unsure" }], parties?, links?, answers?, reasonsDraft? }
+ *
+ * `reasonsDraft`: the drafted reasons the person chose for Form 7A or 9A (A1b; forms/reasonsDraft.ts), or null to go back to
+ * their own words, written to the flow section by its one writer (flowWithReasonsDraft). Checked for its shape only: the
+ * draft was checked against the record when it was drafted (POST /api/case/reasons-draft), and it is read only while the
+ * reasons and the amount are still the ones it was drafted for (heldReasonsDraft).
  *
  * `answers`: checklist items' answers from the Overview ([{ elementId, elementName, answer: "have" | "dont" | "unsure" }]),
  * written to the case file's element map by the one writer (evidence/elementAnswers.ts withElementAnswer).
@@ -39,6 +44,7 @@ import { intakeCourtOfRow, saveFactWrites } from "../../../../src/lib/case-syste
 import type { CaseRecordClient } from "../../../../src/lib/case-system/updateCaseRecord";
 import { UUID_PATTERN } from "../../../../src/lib/case-system/events/caseEventRequest";
 import { getAuthenticatedOwnedCase, getAuthenticatedUser } from "../../../../src/lib/supabase/serverAuth";
+import { readReasonsDraft } from "../../../../src/lib/case-system/forms/reasonsDraft";
 
 const MAX_REQUEST_BYTES = 64_000;
 const NO_INTAKE = "This case has no intake to save facts into.";
@@ -78,7 +84,11 @@ export async function POST(request: Request) {
   const answered = readElementAnswers(body);
   if (!answered.ok) return NextResponse.json({ error: answered.error }, { status: 400 });
   // A "No" on an offer, a Parties record, links or checklist answers, saves alone: an empty facts list only beside at least one of them.
-  const offersOnly = (offers.offers.length > 0 || Boolean(parties) || linked.links.length > 0 || answered.answers.length > 0) && Array.isArray(body.facts) && body.facts.length === 0;
+  // The drafted reasons the person chose for Form 7A or 9A (forms/reasonsDraft.ts readReasonsDraft; A1b), or null to go back
+  // to their own words: refused unless well formed.
+  const reasonsDraft = body.reasonsDraft === undefined ? undefined : body.reasonsDraft === null ? null : readReasonsDraft(body.reasonsDraft);
+  if (body.reasonsDraft !== undefined && body.reasonsDraft !== null && !reasonsDraft) return NextResponse.json({ error: "The drafted reasons could not be saved: they are not well formed." }, { status: 400 });
+  const offersOnly = (offers.offers.length > 0 || Boolean(parties) || linked.links.length > 0 || answered.answers.length > 0 || reasonsDraft !== undefined) && Array.isArray(body.facts) && body.facts.length === 0;
   const read: ReturnType<typeof readFactWrites> = offersOnly ? { ok: true, writes: [] } : readFactWrites(body);
   if (!read.ok) return NextResponse.json({ error: read.error }, { status: 400 });
 
@@ -101,7 +111,7 @@ export async function POST(request: Request) {
     if (heldError || !documentIds.every((id) => own.has(id))) return NextResponse.json({ error: "That document could not be found in this case." }, { status: 400 });
   }
 
-  const outcome = await saveFactWrites(supabase as unknown as CaseRecordClient, { caseId, userId: user.id, court }, read.writes, undefined, offers.offers, parties, linked.links, answered.answers);
+  const outcome = await saveFactWrites(supabase as unknown as CaseRecordClient, { caseId, userId: user.id, court }, read.writes, undefined, offers.offers, parties, linked.links, answered.answers, reasonsDraft);
   if (outcome.ok) return NextResponse.json({ saved: outcome.saved, conflicts: outcome.conflicts, facts: outcome.facts, ...(outcome.parties ? { parties: outcome.parties } : {}) });
   if (outcome.reason === "no-intake-checkpoint") return NextResponse.json({ error: NO_INTAKE }, { status: 409 });
   if (outcome.reason === "rejected") return NextResponse.json({ error: outcome.error }, { status: 400 });

@@ -90,6 +90,48 @@ export function withCourtDates(sentence: string): string {
 }
 
 /**
+ * The days a sentence writes (A1b's check, forms/reasonsDraft.ts): each full day as its ISO day ("2026-03-03"), each day
+ * written without its year as "MM-DD"; never a month alone, a date that reads two ways, or "10/06".
+ */
+export function daysWithYearsIn(sentence: string): { full: string[]; noYear: string[] } {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return {
+    full: [...new Set(findDates(sentence).filter((date) => date.precision === "day" && !date.ambiguous).map((date) => date.iso))],
+    noYear: [...new Set(findDayMonthWithoutYear(sentence).filter((date) => !date.numeric).map((date) => `${pad(date.month)}-${pad(date.day)}`))],
+  };
+}
+
+/**
+ * The sentence with each full day as a court writes it (withCourtDates), and each day written without its year given the
+ * year of the one confirmed event on that day ("March 3" reads "March 3, 2026" when the case's saved events hold March 3,
+ * 2026 and no other March 3; site owner, 23 Dec 2026: "Court-style dates WITH the year, from the confirmed events"). A
+ * day no confirmed event holds, or two hold in different years, keeps the words as written.
+ */
+export function withEventYears(sentence: string, eventDays: readonly string[], unconfirmed?: { allowed: ReadonlySet<string>; writtenNoYear: ReadonlySet<string> }): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  let out = sentence;
+  // A year the record does not give is taken off a day the person wrote without one ("March 3, 2026" back to "March 3",
+  // when no confirmed event holds March 3, 2026 and the person wrote "March 3"): the day stays, the year is not added.
+  if (unconfirmed) {
+    for (const date of findDates(out)) {
+      if (date.precision !== "day" || date.ambiguous || unconfirmed.allowed.has(date.iso) || !unconfirmed.writtenNoYear.has(date.iso.slice(5))) continue;
+      out = out.split(date.source).join(formatForCourt(date.iso).replace(/,\s*\d{4}$/, ""));
+    }
+  }
+  out = withCourtDates(out);
+  const found = findDayMonthWithoutYear(out).filter((date) => !date.numeric).sort((a, b) => b.index - a.index);
+  for (const date of found) {
+    const years = [...new Set(eventDays.filter((day) => isRealIsoDate(day) && day.slice(5) === `${pad(date.month)}-${pad(date.day)}`))];
+    if (years.length !== 1) continue;
+    out = `${out.slice(0, date.index)}${formatForCourt(years[0])}${out.slice(date.index + date.source.length)}`;
+  }
+  return out;
+}
+
+/** Words that say what something means in law, never what happened (the events' own list): A1b's draft carries none. */
+export const lawWordsIn = (text: string): boolean => LAW_WORDS.test(text);
+
+/**
  * Whether the quote writes the day's month and day with no year ("I sent him a demand letter on September 20"), or the
  * month alone ("the patio I built ... in July"), and the story writes its year: a story dates the first thing in full and
  * the rest by month and day (T1, round of 15 Dec 2026: "September 20" is 36 days after "August 15 2026", past the date

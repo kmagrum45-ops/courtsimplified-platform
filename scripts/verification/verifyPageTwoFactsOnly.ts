@@ -59,7 +59,7 @@ check("2. a checklist answer and a document's links are sent to POST /api/cases/
 const overview = readFileSync("app/cases/[id]/page.tsx", "utf8");
 check("2. the Overview draws them under the next-step card, with the case it reads", /<ResultsBlocks record=\{shownFile\} caseId=\{caseId\}/.test(overview) && /<EvidenceOftenGathered record=\{shownFile\}/.test(overview) && overview.indexOf("<ResultsBlocks") > overview.indexOf("<StageAnswerPanel"));
 const route = readFileSync("app/api/cases/facts/route.ts", "utf8");
-check("2. the route reads the answers and passes them to the save", /readElementAnswers\(body\)/.test(route) && /answered\.answers\)/.test(route));
+check("2. the route reads the answers and passes them to the save", /readElementAnswers\(body\)/.test(route) && /saveFactWrites\([^;]*\banswered\.answers\b/.test(route));
 
 // 3. The one writer, through the route's save.
 check("3. no answers: none", JSON.stringify(readElementAnswers({})) === JSON.stringify({ ok: true, answers: [] }));

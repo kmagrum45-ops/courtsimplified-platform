@@ -20,6 +20,8 @@
 import { createContext, useContext, useMemo, useState } from "react";
 import FilledForm from "./FilledForm";
 import FilledForm7A from "./FilledForm7A";
+import ReasonsDraft from "./ReasonsDraft";
+import type { FormMapDefinition } from "../../src/lib/case-system/forms/formMap";
 import { FILL_FROM_CASE, FILL_FROM_CASE_CLOSE } from "../../src/lib/case-system/copy/flowCopy";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { fillableMap } from "../../src/lib/case-system/forms/fillable";
@@ -27,7 +29,8 @@ import type { AddPlace, FormContext } from "../../src/lib/case-system/forms/form
 import { readCheckpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { FormNeedsReview } from "./FormNeedsReview";
 
-export type CaseFill = { ctx: FormContext; caseId: string; addHref: (place: AddPlace, fact: string) => string };
+/** `reload`: reads the case again after a save made here (the case pages; the drafted reasons, ReasonsDraft.tsx, need it). */
+export type CaseFill = { ctx: FormContext; caseId: string; addHref: (place: AddPlace, fact: string) => string; reload?: () => Promise<void> };
 
 /** The case a page fills forms from: provided by the case layout (and by the forms page when it has a case). */
 export const FillFromCaseContext = createContext<CaseFill | null>(null);
@@ -39,15 +42,31 @@ export function addPlaceHref(review: string, place: AddPlace): string {
   return place === "parties" ? `${review}#parties` : place === "amount" ? `${review}&change=amount` : `${review}#story`;
 }
 
-export function useCaseFill(caseId: string | null | undefined, master: unknown, path: string | null | undefined, review: string): CaseFill | null {
+export function useCaseFill(caseId: string | null | undefined, master: unknown, path: string | null | undefined, review: string, reload?: () => Promise<void>): CaseFill | null {
   return useMemo(() => {
     if (!caseId || !master || (path !== "small-claims" && path !== "family" && path !== "civil")) return null;
     const held = master as Record<string, unknown>;
     const ctx = formContextOf(readCheckpoint(held.intakeCheckpoint, path, caseId), held);
     // A missing fact is added in its one place on the builder: the parties, the amount or the story.
     const addHref = (place: AddPlace) => addPlaceHref(review, place);
-    return { ctx, caseId, addHref };
-  }, [caseId, master, path, review]);
+    return { ctx, caseId, addHref, ...(reload ? { reload } : {}) };
+  }, [caseId, master, path, review, reload]);
+}
+
+/**
+ * The filled form a case page opens, the one piece both openers draw (the button below and the Forms tab's lines,
+ * CaseFormLines.tsx): FilledForm7A for the Plaintiff's Claim (with its Form 1A copies), FilledForm for every other form,
+ * and above Form 7A or 9A the drafted reasons (ReasonsDraft.tsx; A1b).
+ */
+export function FilledFormFromCase({ map, fill }: { map: FormMapDefinition; fill: CaseFill }) {
+  return (
+    <>
+      <ReasonsDraft mapId={map.id} ctx={fill.ctx} caseId={fill.caseId} reload={fill.reload} />
+      {map.id === "small-claims/7A"
+        ? <FilledForm7A ctx={fill.ctx} caseId={fill.caseId} addHref={fill.addHref} />
+        : <FilledForm map={map} ctx={fill.ctx} caseId={fill.caseId} addHref={fill.addHref} reviewNote={false} />}
+    </>
+  );
 }
 
 /** The button, and the filled form it opens. Nothing is drawn where the case has no map for this form and side. */
@@ -66,9 +85,7 @@ export function FillFromCaseButton({ court, number }: { court: string; number: s
           The testid and data-form stay: the acceptance harness reads them to tell the own claim's form from the page. */}
       {open ? (
         <div data-testid="forms-tab-filled" data-form={map.id} className="mt-3">
-          {map.id === "small-claims/7A"
-            ? <FilledForm7A ctx={fill.ctx} caseId={fill.caseId} addHref={fill.addHref} />
-            : <FilledForm map={map} ctx={fill.ctx} caseId={fill.caseId} addHref={fill.addHref} reviewNote={false} />}
+          <FilledFormFromCase map={map} fill={fill} />
         </div>
       ) : null}
     </div>

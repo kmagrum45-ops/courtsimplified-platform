@@ -6,17 +6,15 @@
  *
  * A line names the form by its number and the court's own title (officialFormLink.ts officialFormFor) and, for a form the
  * case fills (forms/fillable.ts fillableMap), its counts from the one filler (forms/boxCounts.ts over formMap.ts fillForm),
- * so the line says what the opened form shows. "Open" shows the filled form (FilledForm / FilledForm7A, the same filler
+ * so the line says what the opened form shows. "Open" shows the filled form (FillFromCase.tsx FilledFormFromCase, the same filler
  * "Fill in Form N from my case" opens) and the court's own PDF and Word links; opening one closes the one open before
  * (`useOneOpen`, shared by every line of the page). The case's form context is the case layout's (FillFromCaseContext).
  *
  * States no law. No model.
  */
 import { createContext, useContext, useState, type ReactNode } from "react";
-import FilledForm from "../../_components/FilledForm";
-import FilledForm7A from "../../_components/FilledForm7A";
 import { FormNeedsReview } from "../../_components/FormNeedsReview";
-import { FillFromCaseContext } from "../../_components/FillFromCase";
+import { FillFromCaseContext, FilledFormFromCase } from "../../_components/FillFromCase";
 import { fillableMap } from "@/src/lib/case-system/forms/fillable";
 import { boxCounts } from "@/src/lib/case-system/forms/boxCounts";
 import { officialFormFor } from "@/src/lib/content-library/forms/officialFormLink";
@@ -68,9 +66,7 @@ export function FormLine({ form, marks }: { form: FormLineForm; marks: Record<st
             // The testid and data-form are the ones the acceptance harness reads for a form filled from the case.
             <div data-testid="forms-tab-filled" data-form={map.id}>
               <FormNeedsReview map={map} />
-              {map.id === "small-claims/7A"
-                ? <FilledForm7A ctx={fill.ctx} caseId={fill.caseId} addHref={fill.addHref} />
-                : <FilledForm map={map} ctx={fill.ctx} caseId={fill.caseId} addHref={fill.addHref} reviewNote={false} />}
+              <FilledFormFromCase map={map} fill={fill} />
             </div>
           ) : null}
         </div>

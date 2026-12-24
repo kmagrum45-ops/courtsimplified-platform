@@ -22,6 +22,7 @@ import type { PartiesRecord } from "../parties/parties";
 import { partiesTitle } from "../caseTitle";
 import { flowWithDocumentLinks, type DocumentLink } from "../evidence/documentLinks";
 import { flowWithElementAnswers, type ElementAnswer } from "../evidence/elementAnswers";
+import { flowWithReasonsDraft, type ReasonsDraft } from "../forms/reasonsDraft";
 
 const NOTHING_TO_SAVE = "nothing-to-save";
 
@@ -42,6 +43,8 @@ export async function saveFactWrites(
   links: readonly DocumentLink[] = [],
   /** A checklist item's answer, from the Overview's checklist (evidence/elementAnswers.ts; fix list of 22 Dec 2026, items 2 and 3). */
   answers: readonly ElementAnswer[] = [],
+  /** The drafted reasons the person chose for Form 7A or 9A (forms/reasonsDraft.ts; A1b), or null to go back to their own words; undefined leaves it. */
+  reasonsDraft?: ReasonsDraft | null,
 ): Promise<FactSaveOutcome> {
   let partiesSeq: number | null = null;
   // The change runs once per attempt; the last attempt's result is the one written.
@@ -53,7 +56,8 @@ export async function saveFactWrites(
     const kept = held ? writes.filter((write) => !(write.state === "unsure" && write.question?.startsWith(`${OFFER_UNSURE_PLACE}:`) && held[write.fact as keyof typeof held] && (held[write.fact as keyof typeof held] as { state?: string }).state === "answered")) : writes;
     last = applyFactWrites(master, ids.court, ids.caseId, kept, clock());
     if (!last.ok) return { reject: last.reject };
-    if (offers.length || parties || links.length || answers.length) {
+    const drafted = reasonsDraft !== undefined;
+    if (offers.length || parties || links.length || answers.length || drafted) {
       const checkpoint = readCheckpoint(last.master.intakeCheckpoint, ids.court, ids.caseId);
       if (!checkpoint) return { reject: "no-intake-checkpoint" };
       let section: unknown = checkpoint.sections[CASE_FILE_SECTION];
@@ -61,8 +65,10 @@ export async function saveFactWrites(
       if (parties) { section = sectionWithSavedParties(section, parties); partiesSeq = (section as Record<string, unknown>)[PARTIES_SEQ] as number; }
       // The links go to the case file's element map, through the one writer (recordLinkedDocuments), as the results page's do.
       // The checklist's answers to the same map, through the one writer (elementAnswers.ts withElementAnswer).
+      // The drafted reasons the person chose, to the same section, by their one writer (reasonsDraft.ts flowWithReasonsDraft).
       const linkedFlow = links.length ? flowWithDocumentLinks(checkpoint.sections.flow, links) : checkpoint.sections.flow;
-      const flow = links.length || answers.length ? { flow: answers.length ? flowWithElementAnswers(linkedFlow, answers) : (linkedFlow as Record<string, unknown>) } : {};
+      const answeredFlow = answers.length ? flowWithElementAnswers(linkedFlow, answers) : (linkedFlow as Record<string, unknown>);
+      const flow = links.length || answers.length || drafted ? { flow: drafted ? flowWithReasonsDraft(answeredFlow, reasonsDraft ?? null) : answeredFlow } : {};
       // The case file's own section is written only when an offer choice or a Parties record changed it (links alone leave it).
       const caseFileSection = offers.length || parties ? { [CASE_FILE_SECTION]: section as Record<string, unknown> } : {};
       const next = { ...checkpoint, sections: { ...checkpoint.sections, ...caseFileSection, ...flow } };

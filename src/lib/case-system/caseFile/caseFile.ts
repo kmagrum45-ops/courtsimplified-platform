@@ -179,6 +179,10 @@ export type CaseFile = Record<SlotFact, Slot> & {
    *  owner, 14 Dec 2026, round 3.5): the checkpoint's flow.storyFit, which page 2 writes through the one writer (useStoryFit.ts) from what /api/case/story-fit read. Read only
    *  through storyFit.ts storyFitOf, which keeps it only for the kind and story the case holds now. */
   storyFit?: unknown;
+  /** The drafted reasons the person chose for Form 7A or 9A (A1b; site owner, 23 Dec 2026): the checkpoint's flow.reasonsDraft,
+   *  written by POST /api/cases/facts on their "Use these reasons". Read only through forms/reasonsDraft.ts heldReasonsDraft,
+   *  which keeps it only while the reasons and the amount are the ones it was drafted for. Not a fact value. */
+  reasonsDraft?: unknown;
   /** The story's words a ticked suggestion was shown with (kept with the tick). */
   claimKindQuote?: string;
   /**
@@ -374,6 +378,8 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
   const sections = checkpoint ? freshSections(checkpoint) : {};
   // The story fit page 2 wrote (flow.storyFit; results/storyFit.ts reads it, for this kind and story only).
   if (object(sections.flow).storyFit !== undefined) file.storyFit = object(sections.flow).storyFit;
+  // The drafted reasons the person chose (flow.reasonsDraft; forms/reasonsDraft.ts reads it, for these reasons and amount only).
+  if (object(sections.flow).reasonsDraft !== undefined) file.reasonsDraft = object(sections.flow).reasonsDraft;
   // The person's changes to the story's events and their removals (page 2, C4): the list as they left it (countedFrom.ts).
   const eventEdits = object(sections.builder);
   if (eventEdits.storyEventsChanged !== undefined || eventEdits.storyEventsSetAside !== undefined) file.storyEventEdits = { changed: eventEdits.storyEventsChanged, removed: eventEdits.storyEventsSetAside };

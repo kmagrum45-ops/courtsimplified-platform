@@ -149,6 +149,15 @@ export const FEATURE_SWITCHES = {
       "and the part of the kind's name the story names; it writes no text, and with no answer the full list shows.",
     viewerAtEveryRead: true,
   },
+  reasonsDraft: {
+    state: "everyone",
+    reason: "Site owner, 23 Dec 2026 (A1b): one AI call on the person's click, at the deep tier, drafting Form 7A's or 9A's reasons as numbered paragraphs.",
+    turnsOn:
+      "On the filled Form 7A or 9A, a button drafts the reasons as a lawyer itemizes them, from the person's own words and " +
+      "confirmed record only; code checks every word, date and amount, and the person chooses the draft or keeps their own.",
+    needs: ["aiTextToUsers"],
+    viewerAtEveryRead: true,
+  },
   documentAnalysis: {
     state: "everyone",
     reason:

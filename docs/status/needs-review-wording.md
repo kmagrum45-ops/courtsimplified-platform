@@ -454,5 +454,24 @@ neither changed. Rows 153 to 156 are the approved frames' words; rows 157 and 15
 | 154 | Form 7A reasons, last paragraph (frame 7) | "I claim {amount}." / "We claim {amount}." | none (not law) | ours | approved 20 Dec 2026 (frame 7, change f) |
 | 155 | Form 7A reasons, last paragraph (change e), only when the confirmed record claims the Act's interest and the person's own words do not already say so | "I also claim interest under the Courts of Justice Act and my costs." | none (states what the person claims) | ours | approved 20 Dec 2026 (change e) |
 | 156 | The same, several plaintiffs (change f) | "We also claim interest under the Courts of Justice Act and our costs." | none | ours | approved 20 Dec 2026 (change e with change f) |
-| 157 | Form 7A reasons, paragraph 1, when the person's own party is a company | "The plaintiff is {company}." | none (not law) | ours | needs review |
-| 158 | Form 7A reasons, the person's own sentence where they described the one defendant before naming them ("a guy named Jordan Pell") | "the defendant" | none (not law) | ours | needs review |
+| 157 | Form 7A reasons, paragraph 1, when the person's own party is a company | "The plaintiff is {company}." | none (not law) | ours | approved 23 Dec 2026 (owner: "Approved wording: row 157") |
+| 158 | Form 7A reasons, the person's own sentence where they described the one defendant before naming them ("a guy named Jordan Pell") | "the defendant" | none (not law) | ours | approved 23 Dec 2026 (owner: "row 158 \"the defendant\" replacing the person's description") |
+
+## 26. The drafted reasons, Forms 7A and 9A (A1b; owner, 23 Dec 2026: "build A1b ... exactly to the frames approved on 20 Dec with changes a-g")
+
+The AI's paragraphs are the person's own words in the approved frames' shapes, each sentence checked by code (forms/reasonsDraft.ts); the rows below are the words code adds, and the screen's words. The frames' own words (rows 159 to 164) are the approved frames'; their exact sentence forms as built here, and every screen line, are ours and need review.
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 159 | Form 7A drafted reasons, the amount paragraph (frame 7, the code's calculation) | "I claim {amount}, worked out as follows: {item}: {amount}. Less {item}: {amount}. Amount claimed: {amount}." (several plaintiffs: "We claim ...") | none (not law) | ours (frame 7) | approved 20 Dec 2026 (frame 7); the "Less" line form needs review |
+| 160 | Form 9A drafted reasons, paragraph 1 (9A frame 1; change f) | "I am {name}, the defendant." / "We are {names}, the defendants." / "The defendant is {company}." then "The plaintiff is {name}." / "The plaintiffs are {names}." | none (not law) | ours (9A frame 1) | approved 20 Dec 2026 (9A frame 1); the company and several-party forms need review |
+| 161 | Form 9A drafted reasons, what the person accepts (9A frame 2), only from their own answer: a plain "no", or one amount with no denial | "I do not accept that I owe any of the amount claimed." / "I accept that I owe {amount} of the {amount} claimed." | none (states the person's own answer) | ours (9A frame 2) | approved 20 Dec 2026 (9A frame 2) |
+| 162 | Form 9A drafted reasons, what the person asks for (9A frame 4), only from their own answer to "What do you want to happen with the claim against you?" | "I ask that the claim be dismissed." / "I ask to pay only {amount}." / "I ask for time to pay, on the terms set out on this form." | none (states the person's own answer) | ours (9A frame 4) | approved 20 Dec 2026 (9A frame 4) |
+| 163 | Forms 7A and 9A drafted reasons, the documents paragraph (frame 8), only from exhibits the person numbered | "The documents I rely on are attached: Exhibit {n}: {name} ({date}); ..." (several: "we rely on") | none (not law) | ours (frame 8) | approved 20 Dec 2026 (frame 8) |
+| 164 | The AI's instructions (intelligence/reasonsDraftModel.ts): the 7A frames 2 to 6 with changes a to d, the 9A "what happened" frame, and the rules (no law, no filing lines, the person's words) | as in the file; never shown to a person | O. Reg. 258/98 r. 7.01 (2) 1 quoted in the instructions ("in concise and non-technical language"; "the date, place and nature of the occurrences on which the claim is based") | quote (the rule) and ours | needs review |
+| 165 | The filled Form 7A or 9A, the button | "Draft the reasons on Form {N} as numbered paragraphs" | none | ours | needs review |
+| 166 | While it drafts | "Drafting your reasons. This can take up to a minute." | none | ours | needs review |
+| 167 | Above the offered draft (s. 4) | "A suggested draft, made only from your own words and your confirmed case. Read it, then choose." | none | ours | needs review |
+| 168 | The two choices | "Use these reasons" / "Keep my own words" | none | ours | needs review |
+| 169 | Once chosen, and its undo | "The reasons on Form {N} are the drafted paragraphs you chose." / "Go back to my own words" | none | ours | needs review |
+| 170 | When no draft is offered | "A draft could not be made just now. Your form keeps its reasons as they are. You can try again." / "The draft did not match your case exactly, so it was not offered. Your form keeps its reasons as they are." / "That could not be saved just now. Please try again." | none | ours | needs review |

@@ -619,6 +619,23 @@ export const FILL_FROM_CASE = (number: string) => `Fill in Form ${number} from m
 /** The same button once the filled form is open. */
 export const FILL_FROM_CASE_CLOSE = (number: string) => `Close the filled Form ${number}`;
 /**
+ * The drafted reasons on a filled Form 7A or 9A (A1b; site owner, 23 Dec 2026; app/_components/ReasonsDraft.tsx). Our own
+ * words, states no law; listed in docs/status/needs-review-wording.md.
+ */
+export const REASONS_DRAFT = {
+  button: (number: string) => `Draft the reasons on Form ${number} as numbered paragraphs`,
+  drafting: "Drafting your reasons. This can take up to a minute.",
+  intro: "A suggested draft, made only from your own words and your confirmed case. Read it, then choose.",
+  use: "Use these reasons",
+  keep: "Keep my own words",
+  chosen: (number: string) => `The reasons on Form ${number} are the drafted paragraphs you chose.`,
+  undo: "Go back to my own words",
+  saving: "Saving...",
+  notSaved: "That could not be saved just now. Please try again.",
+  failed: "A draft could not be made just now. Your form keeps its reasons as they are. You can try again.",
+  refused: "The draft did not match your case exactly, so it was not offered. Your form keeps its reasons as they are.",
+} as const;
+/**
  * Page 1: where the person bringing a Small Claims case will file it (round of 10 Dec 2026, Part 4.6; site owner, 13 Dec
  * 2026, option A). The question and `plainLine` are the owner's, approved word for word on 13 Dec 2026; the rule itself is
  * quoted under it (stage-map/citations.ts R_6_01_WHERE_TO_START). Each suggestion's label is a part of that approved line.
