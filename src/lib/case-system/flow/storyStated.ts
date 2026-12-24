@@ -32,7 +32,7 @@ import { offeredOtherParty, readingFactsOf, type ReadingFact } from "../caseFile
 import { quotesOf, statedInStory } from "../intakeReview";
 import { CLAIM_TYPES, type ClaimType } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
-import { sentences } from "../sentences";
+import { endsWithCompanyAbbreviation, sentences } from "../sentences";
 import { PARTY_READ_FACTS } from "../caseFile/partyReadFacts";
 import { EVIDENCE_JOIN, PARTY_IS_MINOR_OFFER, checkedPeople, checkedStated, heldValueOf, namedAsBusiness, readFactIds, type StatedEntry } from "../caseFile/readingStated";
 import { isAdviceId } from "../results/lawAdvice";
@@ -269,7 +269,11 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   const yours = ownPartiesRead(checked);
   if (yours.length) next.readYours = yours;
   else delete next.readYours;
-  if (pieces.length) kept.evidence = { value: pieces.map((entry) => heldValueOf(entry, story)).join(EVIDENCE_JOIN), quote: pieces[0].quote };
+  // A piece's own full stop is not kept before the next piece: the pages showed "... a fine transmission.; Bill of sale ..."
+  // (paid run 51358604576, T1, T3 and others). A company's abbreviation keeps its period ("Capital Towing Inc."), by the
+  // sentence splitter's own list.
+  const evidence = pieces.map((entry) => heldValueOf(entry, story));
+  if (pieces.length) kept.evidence = { value: evidence.map((value, index) => (index < evidence.length - 1 && !endsWithCompanyAbbreviation(value) ? value.replace(/\s*\.+\s*$/, "") : value)).join(EVIDENCE_JOIN), quote: pieces[0].quote };
   // The story's dated events the reading gave, kept only when checkedEvents finds each quote in the story, its date in or
   // worked out from the quote, and its label in the quote's words (C4; caseFile/storyEvents.ts). Page 2 offers them once.
   // Then every other full day the story writes, read by code (storyEvents.ts withStoryDates; build spec s. 3, F-1's July 31

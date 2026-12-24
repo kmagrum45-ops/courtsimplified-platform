@@ -340,6 +340,17 @@ const NO_SPOKEN_PARTY: Expect[] = [
   { what: "no party is named from a clause the person speaks", pattern: `^[a-z-]+: (?:Plaintiff|Defendant) \\d+(?: \\(you\\))?: ${SPEAKER}`, places: ["drafts"], absent: true },
 ];
 for (const story of Object.keys(EXPECTED)) EXPECTED[story] = [...EXPECTED[story], ...NO_SPOKEN_PARTY];
+
+/**
+ * ONE MARK BETWEEN TWO ITEMS: never a full stop then a semicolon. Paid run 51358604576 (23 Dec 2026): "Evidence you have"
+ * showed "... a fine transmission.; Bill of sale ..." on page 1, page 2, the Overview, the Case file and the drafts (T1, T3,
+ * T5, F-1 and others), each piece's own full stop kept before the join (flow/storyStated.ts). A company's abbreviation keeps
+ * its period ("TEST Northwood Pools Ltd.; TEST Gary Northwood"), by the sentence splitter's list (sentences.ts COMPANY).
+ */
+const NO_STOP_BEFORE_JOIN: Expect[] = [
+  { what: "no full stop before the semicolon between two items", pattern: "(?<!\\b(?:[Ll]td|[Ii]nc|[Cc]orp|[Cc]o|LLC|LLP|[Ee]tc|[Aa]pprox|[Aa]pt))\\.; ", places: ["page1", "page2", "overview", "caseFile", "drafts"], absent: true },
+];
+for (const story of Object.keys(EXPECTED)) EXPECTED[story] = [...EXPECTED[story], ...NO_STOP_BEFORE_JOIN];
 EXPECTED.S4 = [
   ...EXPECTED.S4,
   { what: "S4 has one defendant: no Form 1A party from \"I dealt with their manager\"", pattern: "manager", places: ["form:1A"], absent: true },

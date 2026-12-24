@@ -39,8 +39,14 @@ const MONTH_ABBREVIATION = new RegExp(String.raw`${WORD_START}(?:${SHORT_MONTHS.
 const INITIAL = new RegExp(String.raw`(?:^|[\s(.])\p{Lu}\.$`, "u");
 const LABEL_LETTER = new RegExp(String.raw`${WORD_START}(?:part|schedule|appendix|division|chapter|article|exhibit|tab|form|plan|section|book|volume|unit|phase|grade|type|class|option|level|item|step)\s+\p{Lu}\.$`, "iu");
 
+// A law report's initials before its page or series ("[1993] 1 S.C.R. 87", "O.R. (3d) 1", "D.L.R. (4th) 12"): two or more
+// capital initials go on into a number or a bracketed series. Paid run 51358604576 (23 Dec 2026): T1's case page cut a card's
+// lead at "In Queen v. Cognos Inc., [1993] 1 S.C.R." because an initial went on only into a capital.
+const REPORT_INITIALS = new RegExp(String.raw`(?:^|[\s(\]])(?:\p{Lu}\.){2,}$`, "u");
+
 function continues(previous: string, next: string): boolean {
   if (TITLES.test(previous) || VERSUS.test(previous)) return true;
+  if (REPORT_INITIALS.test(previous) && /^(?:\d|\(\d)/.test(next)) return true;
   if (INITIAL.test(previous) && !LABEL_LETTER.test(previous) && /^\p{Lu}/u.test(next)) return true;
   if (COMPANY.test(previous)) return /^[a-z\d$(]/.test(next);
   if (BEFORE_NUMBER.test(previous)) return /^(?:\d|\(|v\.)/.test(next);

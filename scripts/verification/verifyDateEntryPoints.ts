@@ -192,6 +192,9 @@ const SENTENCES: [string, string[]][] = [
   ["It started in March. 2 days later it stopped.", ["It started in March.", "2 days later it stopped."]],
   ["I want Test Builder Inc. to finish. Then pay.", ["I want Test Builder Inc. to finish.", "Then pay."]],
   ["The days are not counted (r. 3 (2)). Read R. v. Jordan.", ["The days are not counted (r. 3 (2)).", "Read R. v. Jordan."]],
+  // A law report's initials go on into its page or series (paid run 51358604576: T1's case page cut a card's lead at "S.C.R.").
+  ["In Queen v. Cognos Inc., [1993] 1 S.C.R. 87, Justice Iacobucci wrote it. Then more.", ["In Queen v. Cognos Inc., [1993] 1 S.C.R. 87, Justice Iacobucci wrote it.", "Then more."]],
+  ["See (1990), 74 O.R. (2d) 225 at para. 3. Then more.", ["See (1990), 74 O.R. (2d) 225 at para. 3.", "Then more."]],
 ];
 for (const [text, expected] of SENTENCES) {
   const got = sentences(text);

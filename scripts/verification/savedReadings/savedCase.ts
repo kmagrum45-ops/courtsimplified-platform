@@ -34,7 +34,7 @@ import { QUESTION_BANK } from "../../../src/lib/case-system/intake/questionBank"
 import { partiesToConfirmOf } from "../../../src/lib/case-system/parties/otherPartySuggestion";
 import { withAllConfirmed, withStartChoice } from "../../../src/lib/case-system/parties/parties";
 import { pageTwoConfirmOffers } from "../../../src/lib/case-system/flow/pageTwoParties";
-import { situationSection, type Situation } from "../../../src/lib/case-system/situation/situation";
+import { JUST_SERVED, situationSection, type Situation } from "../../../src/lib/case-system/situation/situation";
 
 export type SavedReading = {
   reading: string;
@@ -63,7 +63,11 @@ export function savedStories(): SavedStory[] {
 /** The start answers a journey's `start` names (the acceptance harness's startAnswersOf, as the record keeps them). */
 export function situationOfStart(start: string): Situation {
   const [where, papers, receivedOn, ...rest] = start.split(":");
-  if (where === "served") return { where: "served", court: "small-claims", courtFrom: "papers", papers, receivedOn: receivedOn || "unknown", ...(rest.length ? { stage: rest.join(":") } : {}) } as Situation;
+  // A person served is always asked what has happened since (situation.ts nextSituationQuestion, "stage"); the live script
+  // answers "Nothing else yet. I was just served" unless the journey names a step (tests/browser/harness/situation.ts). Left
+  // out, page 1 asked S3 "Have you filed a Defence (Form 9A) with the court yet?", which the live page never asks, and the
+  // free check's "Show me my case" was refused on both S3 readings.
+  if (where === "served") return { where: "served", court: "small-claims", courtFrom: "papers", papers, receivedOn: receivedOn || "unknown", stage: rest.length ? rest.join(":") : JUST_SERVED } as Situation;
   if (where === "going") return { where: "going", started: "me", court: "small-claims", courtFrom: "choice", stage: [papers, receivedOn].filter(Boolean).join(":") } as Situation;
   return { where: "starting", filed: "nothing", court: "small-claims", courtFrom: "choice" } as Situation;
 }
