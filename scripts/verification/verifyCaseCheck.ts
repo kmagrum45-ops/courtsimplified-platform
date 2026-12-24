@@ -275,6 +275,9 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
       const examples = (element?.evidenceCategories ?? []).flatMap((category) => category.examples);
       if (words === CASE_CHECK_WORDS.fixDocuments) continue;
       named += 1;
+      // A button names a paper to upload, never a date, a day or an amount (paid run 51358604576, S3: "Upload your date you
+      // were served").
+      if (/^Upload your (?:dates?|days?|when|amount)\b/i.test(words)) kindProblems.push(`${type.id}: "${words}" names no paper`);
       if (!examples.some((example) => words === PREPARATION_WORDS.upload(example))) kindProblems.push(`${type.id}: "${words}"`);
     }
   }

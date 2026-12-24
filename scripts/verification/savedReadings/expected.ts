@@ -351,6 +351,17 @@ const NO_STOP_BEFORE_JOIN: Expect[] = [
   { what: "no full stop before the semicolon between two items", pattern: "(?<!\\b(?:[Ll]td|[Ii]nc|[Cc]orp|[Cc]o|LLC|LLP|[Ee]tc|[Aa]pprox|[Aa]pt))\\.; ", places: ["page1", "page2", "overview", "caseFile", "drafts"], absent: true },
 ];
 for (const story of Object.keys(EXPECTED)) EXPECTED[story] = [...EXPECTED[story], ...NO_STOP_BEFORE_JOIN];
+
+/**
+ * EACH SENTENCE ONCE IN THE AFFIDAVIT OUTLINE. Paid run 51358604576 (23 Dec 2026), T1: one sentence that gives two events
+ * ("On September 5 the transmission died on the 403 and I had to get it towed, that was $150.") was paragraphs 2 and 3, and
+ * "I sent him a demand letter on September 20 asking for $4,500 by September 30" was written again under September 30
+ * (drafts/caseDrafts.ts affidavitOutlineDraft). No paragraph repeats an earlier paragraph's sentence, in any story.
+ */
+const NO_REPEATED_STATEMENT: Expect[] = [
+  { what: "no affidavit paragraph repeats an earlier one's sentence", pattern: "affidavit-outline: \\d+\\. [^:\\n]+: ([^\\n]+)\\n(?:[^\\n]*\\n)*?affidavit-outline: \\d+\\. [^:\\n]+: \\1(?:\\n|$)", places: ["drafts"], absent: true },
+];
+for (const story of Object.keys(EXPECTED)) EXPECTED[story] = [...EXPECTED[story], ...NO_REPEATED_STATEMENT];
 EXPECTED.S4 = [
   ...EXPECTED.S4,
   { what: "S4 has one defendant: no Form 1A party from \"I dealt with their manager\"", pattern: "manager", places: ["form:1A"], absent: true },

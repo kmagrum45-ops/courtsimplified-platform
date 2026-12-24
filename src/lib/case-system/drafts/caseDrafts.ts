@@ -261,7 +261,16 @@ export function chronologyDraft(entries: TimelineEntry[], now: Date): CaseDraft 
  * about affidavits (that would need a source) and adds no fact.
  */
 export function affidavitOutlineDraft(entries: TimelineEntry[], now: Date): CaseDraft {
-  const ordered = orderTimeline(entries);
+  // One sentence of the person's gives two events ("On September 5 the transmission died ... towed, that was $150."): the
+  // statement is the sentence, so it is written once, at the first event it gives. Paid run 51358604576, T1: paragraphs 2
+  // and 3 were the same sentence, and paragraph 7 put "September 30, 2026:" before a letter sent on September 20.
+  const seen = new Set<string>();
+  const ordered = orderTimeline(entries).filter((entry) => {
+    const statement = affidavitStatement(entry);
+    if (seen.has(statement)) return false;
+    seen.add(statement);
+    return true;
+  });
   const statements = ordered.map((entry, index) => `${index + 1}. ${formatEntryDate(entry)}: ${affidavitStatement(entry)}`);
   return draftShell(
     "Affidavit outline",

@@ -199,6 +199,8 @@ folded behind "All court forms".
 - Step 6, forms, A1b (owner 23 Dec 2026: "build A1b (the AI drafting step for Form 7A's reasons, and 9A's) exactly to the frames approved on 20 Dec with changes a-g ... Code checks every name, date and amount in the draft against the confirmed record and drops any that don't match"): (o) the drafted reasons. On the filled Form 7A (person bringing the claim) or 9A (person being sued), one AI call on the person's click drafts the paragraphs of what happened in the frames' order (agreement with payment terms, payments, what went wrong by date, not finished and defects, demand and reply, cost to fix; for 9A what happened by date), from their reasons, the case's confirmed events and the amount; code checks every sentence (each word the person's, a confirmed event's or name's, or the frames'; each day a confirmed event's with its year or one they wrote; each amount theirs or a total of others in it; no law word, no filing line or court step), drops a sentence that fails, refuses the whole draft if a day or amount they wrote is lost, and keeps calculation lines only when they add up, by code, to the amount held. The person reads it as the form would print it and chooses "Use these reasons" (saved to the case file, flow.reasonsDraft) or keeps their own words; a chosen draft is read only while their reasons and amount are unchanged. Code writes the parties, the amount paragraph with the calculation lines, the interest sentence, 9A's accept and ask sentences from their own answers, and the documents paragraph from their numbered exhibits. The code's reasons (A1a) also leave out a filing line that names no day and no amount. Not built: 9A change g (no words of the person's per point), the panel on the forms page outside a case and on page 2 (they cannot read the case again after a save).
 - (p) Between two pieces of "Evidence you have", one mark: the pages showed "... a fine transmission.; Bill of sale ..." (paid run 51358604576: T1, T3, T5, F-1 and others), each piece's own full stop kept before the "; " that joins it to the next. A company's abbreviation keeps its period ("Capital Towing Inc.").
 - (q) A law report's citation is one sentence: the one sentence splitter cut a card's lead on T1's case page at "In Queen v. Cognos Inc., [1993] 1 S.C.R." (paid run 51358604576), because an initial went on only into a capital letter. Two or more capital initials now go on into a number or a bracketed series ("S.C.R. 87", "O.R. (2d) 225").
+- (r) The preparation bar's button names a paper to upload, never a date or an amount: S3's bar said "Upload your date you were served" (paid run 51358604576). 13 of the library's 1,100 evidence categories start with an example that is a date, a day or an amount; the next example of the category is named instead, else where documents go (the approved words).
+- (s) Each of the person's sentences once in the Affidavit outline: one sentence giving two events was written twice (T1 paragraphs 2 and 3), and a sentence was put under its second event's day ("September 30, 2026:" before a letter sent September 20). The sentence is written once, at the first event it gives.
 
 ## Every place
 
@@ -742,6 +744,17 @@ Count: 6 site files.
 #### (q) Shown
 - T1's case page card lead from src/lib/case-system/intake/civilClaimTypes.ts:1623, :1694, :1796 and sc-goods-and-services-1.ts (the Cognos text), through sentences()
 
+
+#### (r) Worked out
+- the one example the bar names: src/lib/case-system/results/scResults.ts evidenceExampleOf (NOT_A_PAPER beside it); called by caseReview/caseCheckOfCase.ts:76 (the server's check)
+#### (r) Shown
+- the preparation bar's buttons: caseReview/caseCheck.ts preparationButtonWords, through copy/caseWords.ts PREPARATION_WORDS.upload, drawn by app/_components/PreparationBar.tsx (no copy of its own)
+
+#### (s) Worked out
+- the outline's paragraphs: src/lib/case-system/drafts/caseDrafts.ts affidavitOutlineDraft (one per sentence, at its first event), statement by affidavitStatement
+#### (s) Shown
+- the Drafts page's Affidavit outline: app/cases/[id]/drafts/page.tsx:281 calls drafts/recordDrafts.ts affidavitOutlineOfRecord, which calls affidavitOutlineDraft (the free check reads the same function); the page builds the timeline entries only (page.tsx:137, the sentence each event was read from), never a statement of its own
+
 Count: 37 site files.
 
 ## How searched
@@ -893,6 +906,8 @@ every `.sort(` in `src/lib/case-workspace/`, `src/lib/case-system/evidence/`, th
 - (o) grep -rn "may be able to raise\|raiseElementId" src: the A4 points carry the site's wording and an answer, no words of the person's per point (storyFit keeps no topic quote): change g not built.
 - (p) grep -rn "EVIDENCE_JOIN" src app scripts tests: one join (flow/storyStated.ts) and one check (verifyReadingStated.ts check 33, which splits on it). grep -rn '\.; ' over the free check's page text (scripts/verification/savedReadings/pages.ts views of all 10 stories, 20 readings): 100 lines before, 4 after, the 4 being "TEST Northwood Pools Ltd.; TEST Gary Northwood" (a company's period). grep -rn "Evidence you have\|held(\"evidence\")" src app: storyLines.ts and caseFile.ts only.
 - (q) grep -rn "In Queen v. Cognos" src app: civilClaimTypes.ts (3) and sc-goods-and-services-1.ts; every reader splits through sentences.ts (grep -rln "/sentences\"" src app: 53 files); no second splitter for a card's lead.
+- (r) grep -rn "evidenceExampleOf\|preparationButtonWords\|Upload your" src app scripts: one picker (scResults.ts), one button (caseCheck.ts), one wording (caseWords.ts); the library scanned for first examples starting with a date, a day, when or an amount (13 of 1,100 categories, all Small Claims kinds).
+- (s) grep -rn "affidavitOutlineDraft\|affidavitStatement\|Affidavit outline" src app scripts: one builder (caseDrafts.ts), called by recordDrafts.ts and the Drafts page; the free check's page text of all 10 stories (20 readings and 10 with none): 22 of 30 outlines repeated a sentence before, 0 after.
 
 ## Owner
 
@@ -1002,6 +1017,8 @@ in app/ or src/ but the ones named above, each with its reason.
 - The drafted reasons: forms/reasonsDraft.ts (checkedReasonsDraft checks, heldReasonsDraft reads, flowWithReasonsDraft writes), the AI call intelligence/reasonsDraftModel.ts draftReasons, assembled by forms/claimReasons.ts (claimParagraphsOf for 7A, defenceParagraphsOf for 9A); the person being sued's answer to the claim: forms/admission.ts responseOf (moved, one owner).
 - "Evidence you have" as one value: flow/storyStated.ts withStoryStated (the one join).
 - Where a sentence ends: sentences.ts sentenceSpans (continues), for the person's words and the site's own text alike.
+- The paper a checklist item's button names: results/scResults.ts evidenceExampleOf.
+- The Affidavit outline's paragraphs: drafts/caseDrafts.ts affidavitOutlineDraft.
 
 ## Other notes from the items' lists
 

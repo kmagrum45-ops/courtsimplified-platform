@@ -295,6 +295,14 @@ export function evidenceForRecord(record: CaseFile | null | undefined, answers: 
  * the part of the kind the story names; evidenceForRecord's own filters). Null when the element is not the kind's, or no
  * category or example of it fits: the button then says where documents go, never a sentence of its own.
  */
+/**
+ * An example that names a date, a day or an amount, not a paper one can upload ("The date you were served", "Amount already
+ * paid", "When and how you first learned of the claim"): 13 of the library's 1,100 categories start with one. Paid run
+ * 51358604576, S3's preparation bar: "Upload your date you were served". The next example of the category is named instead
+ * ("A calendar note of the 20th day"), else where documents go.
+ */
+const NOT_A_PAPER = /^(?:the |your )?(?:dates?|days?|when|amount)\b/i;
+
 export function evidenceExampleOf(record: CaseFile | null | undefined, elementId: string): string | null {
   const id = confirmedKindOf(record);
   const held = id ? CLAIM_TYPES.find((each) => each.id === id) : null;
@@ -306,7 +314,7 @@ export function evidenceExampleOf(record: CaseFile | null | undefined, elementId
   const say = storyFitWording(record, type.id);
   for (const category of element.evidenceCategories ?? []) {
     if (!fitsStory(fit, evidenceKey(category.name))) continue;
-    const example = category.examples.find((each) => fitsStory(fit, exampleKey(category.name, each)));
+    const example = category.examples.find((each) => !NOT_A_PAPER.test(each) && fitsStory(fit, exampleKey(category.name, each)));
     if (example) return say(example);
   }
   return null;
