@@ -1,7 +1,7 @@
 /**
  * A1b'S ONE AI CALL: THE PARAGRAPHS OF WHAT HAPPENED, DRAFTED AS A LAWYER ITEMIZES A CLAIM OR A DEFENCE (site owner,
- * 23 Dec 2026). Server only. Given the person's reasons (formContext.ts reasonsOf), the case's confirmed events and the
- * amount, it returns the middle paragraphs of the approved frames (20 Dec 2026, changes a-g) and, for Form 7A, the items
+ * 23 Dec 2026). Server only. Given only the person's reasons (formContext.ts reasonsOf) and the case's confirmed events
+ * (their days and their words), and no other case fact, it returns the middle paragraphs of the approved frames (20 Dec 2026, changes a-g) and, for Form 7A, the items
  * of the calculation with the person's words for each. Everything it returns goes through forms/reasonsDraft.ts
  * checkedReasonsDraft, which drops any sentence with a word, a day, an amount or a number the record does not give, and
  * refuses the whole draft when a day or an amount the person wrote is lost. The parties, the amount paragraph, the
@@ -57,13 +57,15 @@ ${RULES}
 
 Return JSON only: {"paragraphs": [{"text": "...", "quotes": ["the person's exact words this paragraph comes from"]}], "calculation": []}`;
 
-/** The message: the person's reasons, the confirmed events and the amount, nothing else. */
+/**
+ * The message: the person's reasons and the confirmed events, nothing else (no other case fact: the amount the record holds
+ * is code's, which checks the calculation lines against it; scripts/verification/aiCallSitesExempt.json).
+ */
 export function reasonsDraftUserPrompt(input: DraftInput): string {
   const events = input.events.length ? input.events.map((event) => `- ${event.date}: ${event.title} (their words: "${event.basis}")`).join("\n") : "(none confirmed)";
   return [
     `The person's account:\n${input.reasons}`,
     `The confirmed events (day, label, their words):\n${events}`,
-    input.amount === null ? "No amount is recorded." : `The amount claimed: $${input.amount.toFixed(2)}.`,
   ].join("\n\n");
 }
 

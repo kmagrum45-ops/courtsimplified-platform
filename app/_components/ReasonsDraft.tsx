@@ -11,6 +11,7 @@
  * that files the form, behind the reasonsDraft switch. States no law. No model here.
  */
 import { useState } from "react";
+import { WorkingNote } from "./Working";
 import { authHeaders } from "../cases/_components/CaseHomeContext";
 import { REASONS_DRAFT } from "../../src/lib/case-system/copy/flowCopy";
 import { chosenDraftOf, claimReasonsOf } from "../../src/lib/case-system/forms/claimReasons";
@@ -84,8 +85,8 @@ export default function ReasonsDraft({ mapId, ctx, caseId, reload }: { mapId: st
           {REASONS_DRAFT.button(number)}
         </button>
       )}
-      {busy === "drafting" ? <p data-testid="reasons-draft-working" className="text-[#4d675f]">{REASONS_DRAFT.drafting}</p> : null}
-      {busy === "saving" ? <p className="text-[#4d675f]">{REASONS_DRAFT.saving}</p> : null}
+      <WorkingNote working={busy === "drafting"}>{REASONS_DRAFT.drafting}</WorkingNote>
+      <WorkingNote working={busy === "saving"}>{REASONS_DRAFT.saving}</WorkingNote>
       {note ? <p data-testid="reasons-draft-note" className="text-[#4d675f]">{note}</p> : null}
       {offered ? (
         <div data-testid="reasons-draft-offered" className="space-y-2">
