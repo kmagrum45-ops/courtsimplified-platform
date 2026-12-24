@@ -33,6 +33,7 @@ import { storyReadOf } from "../flow/storyStated";
 import { PARTY_READ_FACTS, type PartyReadFact } from "./partyReadFacts";
 import { contactValuesIn, PERSON_ROLES, type PersonRole, type ReadPerson } from "../parties/parties";
 import { ESTIMATE_QUESTION } from "./estimateExceeded";
+import { ADMISSION_NONE, deniesOwing } from "../forms/admission";
 import { monthAndDayWritten } from "./storyEvents";
 import { isProvinceWord, provinceCode } from "../parties/province";
 
@@ -338,6 +339,19 @@ const OWN_SERVICE = /\b(?:I|we)\s+(?:have\s+|had\s+|already\s+)?(?:served|had (?
 const NOT_SERVED = /\b(?:not|haven't|hasn't|have not|has not|never)\s+(?:yet\s+)?(?:been\s+)?served\b/i;
 /** A bankruptcy denied: "he is not bankrupt", "never went bankrupt", "no bankruptcy". */
 const BANKRUPTCY_DENIED = /\b(?:not|never|no|isn't|wasn't|hasn't|didn't|hadn't)\b[^.]{0,30}\b(?:bankrupt\w*|insolven\w*)/i;
+
+/**
+ * What the person being sued wants to happen with the claim, named in their words (site owner, 24 Dec 2026: "What you want"
+ * is filled only from an explicit outcome, "claim dismissed, pay less, time to pay", never from a denial). Paid run
+ * 51633902872, T2: the reading kept "If anyone owes her it's Stoneline, not me" as the outcome, and page 1 never asked
+ * "What do you want to happen with the claim against you?".
+ */
+const OUTCOME_SOUGHT = /\b(?:dismiss\w*|thrown out|throw (?:it|this|the (?:case|claim)) out|time to pay|instal+ments?|payment plan|terms of payment|pay (?:it )?(?:monthly|over time|in (?:parts|instal+ments))|pay (?:only )?(?:part|some|less|a portion)|only (?:pay|owe)|pay less)\b/i;
+
+/** Whether a sentence names an outcome the person being sued wants (OUTCOME_SOUGHT): the one test, for the reading and the rules. */
+export function statesAnOutcome(quote: string): boolean {
+  return OUTCOME_SOUGHT.test(quote);
+}
 
 /**
  * Whether the quote's own words show the answer, one check for each yes/no fact (owner, 2 Dec 2026). A fact with no check of
@@ -1060,7 +1074,8 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
       const partyDetail = (PARTY_READ_FACTS as readonly string[]).includes(id);
       // What interest is claimed under, and its rate, have their own checks below (a word the quote need not write, "agreement"
       // for "as the note says"; a number written with %).
-      const ownCheck = id === "interestUnder" || id === "interestRate";
+      // "Nothing" for a sentence denying owing any of it (deniesOwing; site owner, 24 Dec 2026): a value the quote need not write.
+      const ownCheck = id === "interestUnder" || id === "interestRate" || (id === "admission" && deniesOwing(said));
       if (!(partyDetail && READ_FACTS[id as ReadFact].type === "words") && !ownCheck && !valueInQuote(READ_FACTS[id as ReadFact].type, words, said, story, id === "whenHappened")) return "value not in the quote";
       if (partyDetail) { const why = partyDetailWhy(id, words, said, otherNames); if (why) return why; }
       if (sameAsOwnName[id] && normal(words) === sameAsOwnName[id]) return "fact already read";
@@ -1074,6 +1089,9 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
       // What the person did to settle it is the person's own act (recorded reading of story 11: "Rebecca refuses to take it
       // back" held as their effort). The quote says "I" or "we" did it, or "my" or "our" letter.
       if (id === "settlementEfforts" && !FIRST_PERSON.test(said)) return "value not in the quote";
+      // What the person being sued wants only from a sentence that names an outcome (statesAnOutcome; site owner, 24 Dec
+      // 2026): never a denial ("if anyone owes her it's Stoneline, not me"), so page 1 asks its question.
+      if (id === "outcome" && !statesAnOutcome(said)) return "the quote does not show the answer";
       // Person or company (decision 2, 9 Dec 2026): "person" or "company", and the quote shows it the way the owner set out (a
       // pronoun for a person; a business word or suffix for a company).
       if (id === "otherPartyKind" && !kindShownBy(words, said)) return "the quote does not show the answer";
@@ -1151,7 +1169,8 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
       const same = kept.filter((item) => item.fact === id);
       if (same.some((item) => normal(item.value) === normal(words) && (id === "otherParty" || normal(item.quote).includes(normal(quoted)) || normal(quoted).includes(normal(item.quote)))) || same.length >= MAX_EACH_OTHER_PARTY) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     } else if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
-    kept.push({ fact: id as ReadFact, value: words, quote: shownQuote(id as ReadFact, quoted, story, (narrower) => refusal(narrower) === null) });
+    // A sentence denying owing any of it is "Nothing" accepted, its words kept as the quote (deniesOwing; site owner, 24 Dec 2026).
+    kept.push({ fact: id as ReadFact, value: id === "admission" && deniesOwing(quoted) ? ADMISSION_NONE : words, quote: shownQuote(id as ReadFact, quoted, story, (narrower) => refusal(narrower) === null) });
   }
   return { kept, rejected };
 }

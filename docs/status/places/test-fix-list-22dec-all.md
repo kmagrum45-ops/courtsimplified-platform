@@ -203,6 +203,10 @@ folded behind "All court forms".
 - (s) Each of the person's sentences once in the Affidavit outline: one sentence giving two events was written twice (T1 paragraphs 2 and 3), and a sentence was put under its second event's day ("September 30, 2026:" before a letter sent September 20). The sentence is written once, at the first event it gives.
 - (t) Form 7A's reasons never print a phone number, an email or a postal code: with the parties not yet confirmed, F-1's "Brandon's phone is 613-555-0156 and his email is ..." and T5's witness's "address is ... and her phone is ..." were printed as reasons (paid runs 51605406798 and 51605411395). A sentence that carries one, and names no day and no amount, is a party detail and is left out, as the person's own "I live at" and "My phone is" already were.
 - (u) "im over 18" and "dont have a lawyer", typed without apostrophes, are read as the person's age and no representative: F-3's "Im over 18 and dont have a lawyer." was printed in Form 7A's reasons because neither fact was kept (same runs).
+- (v) Form 7A's drafted demand sentence (A1b): when the person wrote "asking for ...", the draft reads "asking for {their words}", never a verb they did not write (owner, 24 Dec 2026; F-3's drafts were refused in 4 of 4 paid runs because the AI wrote "asking the defendant to give", and the check dropped the sentence with its three dates).
+- (w) The person being sued who denies owing it (owner, 24 Dec 2026, T2): "What you accept you owe" is "Nothing"; their sentence ("I think if anyone owes her it's Stoneline, not me") goes, in their own words, under "What you may be able to raise" and on Form 9A after what happened (change g); "Outcome you want" is held only from an explicit outcome (the claim dismissed, to pay less, time to pay), never from a denial, so page 1 asks "What do you want to happen with the claim against you?" (paid run 51633902872: the reading held the denial as both).
+- (x) "Your next step" never shows "Loading..." above content already drawn after a reload (owner, 24 Dec 2026; S4 in 51605406798, T5 in 51633902872): the case page shows with its card, and the card stays on screen while the same step loads again.
+- (y) A read fact never shows without its quote (owner, 24 Dec 2026, T4 in 51633902872): "Whether the contractor was told first: Yes" lost "I texted Daniel the same day with photos." because the line above quoted it first (each sentence quoted once on a page); a line that shows only "Yes" or "No" now always quotes its sentence.
 
 ## Every place
 
@@ -773,6 +777,39 @@ Count: 6 site files.
 
 Count: 37 site files.
 
+
+#### (v) Worked out
+- the drafting prompt: src/lib/case-system/intelligence/reasonsDraftModel.ts REASONS_DRAFT_SYSTEM_PROMPT_7A frame 5 (:42), sent only by draftReasons in the same file (:83), called only by app/api/case/reasons-draft/route.ts
+#### (v) Shown
+- the drafted reasons before "Use these reasons" (app/_components/ReasonsDraft.tsx) and, once chosen, Form 7A's reasons (forms/claimReasons.ts claimParagraphsOf): unchanged, they print what the checked draft holds
+
+#### (w) Stored
+- the reading's held facts: the case file's readStated.admission and readStated.outcome (caseFile/caseFile.ts:157), set only by flow/storyStated.ts withStoryStated (:306) from caseFile/readingStated.ts checkedStated; page 1's held answers sc-defendant-admission-payment and sc-defendant-outcome (caseFile/pageOneReading.ts:55 and the outcome row; flow/storyAnswers.ts storyAnswers)
+#### (w) Worked out
+- whether a sentence denies owing any of it: src/lib/case-system/forms/admission.ts deniesOwing (:34), the one test; used by readingStated.ts checkedStated (:1078, :1173: "Nothing" held, the sentence as its quote) and admission.ts denialInOwnWords (:60)
+- whether a sentence names an outcome: src/lib/case-system/caseFile/readingStated.ts statesAnOutcome (:352), used by checkedStated (:1094) and flow/storyStated.ts storyReadOf (:126, the person's "I want ..." held as their outcome)
+- the person's own words denying it: forms/admission.ts denialInOwnWords (:60), the one reader; called by results/scResults.ts (:419, raisedInOwnWords) and forms/claimReasons.ts raisedSentence (:256)
+#### (w) Shown
+- "What you may be able to raise" on the case page's Overview: app/builder/_flow/ResultsBlocks.tsx:193-198 (results-raise-own-words), drawn only by app/cases/[id]/page.tsx:380
+- Form 9A's reasons once a drafted defence is chosen: forms/claimReasons.ts defenceParagraphsOf (change g, after what happened), printed by forms/maps/form9A.ts (claimReasonsOf)
+- "What you accept you owe" (copy/flowCopy.ts:103) on page 2, the case facts, the Case file and the Forms page, and Form 9A's dispute box (forms/maps/form9A.ts, responseOf: "Nothing" is accepting none): each reads the held answer, unchanged
+- page 1's question "What do you want to happen with the claim against you?" (intake/questionBank.ts:489): asked when no outcome is held (caseFile/missingFacts.ts), unchanged
+
+#### (x) Worked out
+- when the card says "Loading..." and hides: app/builder/_components/StageAnswerPanel.tsx (switching, onFirstDrawn), the one panel; drawn by app/cases/[id]/page.tsx:299 and app/builder/page.tsx:2234
+#### (x) Shown
+- the case page's Overview: app/cases/[id]/page.tsx shows its content once the card has drawn (pageReady), at most CARD_WAIT_MS (20 s) later
+- page 2's panel (app/builder/page.tsx:2234): the same panel, so the same card stays on screen while its step loads again
+
+#### (y) Worked out
+- the note beside a line held from the story: src/lib/case-system/flow/storyNotes.ts storyNotesForPage pending, the one owner
+#### (y) Shown
+- page 2's lines: app/builder/_flow/CaseTogether.tsx:207, :212, :261, :347, :354
+- the case facts: app/cases/_components/CaseFilePanel.tsx:181, :202, :208
+- the analysis overview: app/builder/_components/IntelligenceOverviewPanel.tsx:394-397, :419
+
+Count: 23 site files.
+
 ## How searched
 
 ### Item 9
@@ -926,6 +963,10 @@ every `.sort(` in `src/lib/case-workspace/`, `src/lib/case-system/evidence/`, th
 - (s) grep -rn "affidavitOutlineDraft\|affidavitStatement\|Affidavit outline" src app scripts: one builder (caseDrafts.ts), called by recordDrafts.ts and the Drafts page; the free check's page text of all 10 stories (20 readings and 10 with none): 22 of 30 outlines repeated a sentence before, 0 after.
 - (t) grep -rn "claimReasonsOf\|claimParagraphsOf\|onlyPartyDetails" src app: one filter (claimReasons.ts), four places that print it (form7A.ts, form9A.ts, recordDrafts.ts, ReasonsDraft.tsx); every Form 7A reasons box of both paid runs read for "phone", "email", "lawyer", "over 18" and contact values: F-1, T5 and F-3 printed them, T1, T3, T4, S1, S2, S4 did not.
 - (u) grep -rn "OWN_SUBJECT\|NO_REPRESENTATIVE" src app: used only in readingStated.ts.
+- (v) grep -rn "REASONS_DRAFT_SYSTEM_PROMPT_7A" src app: one prompt, one caller. F-3's refusal reproduced with two local calls on its reasons and page 2's eight events: one refused (missing 11-09, 11-27, 11-12: "[word: give]"), one passed.
+- (w) grep -rn "admission\b" src/lib/case-system (questionBank, pageOneReading, factsOfQuestion, form9A, claimReasons, readingStated); grep the screen words "What you accept you owe" and "Outcome you want" (copy/flowCopy.ts:103, copy/factLabels.ts:36); T2's screens of paid run 51633902872 read at steps 08, 09, 11, 12, 16 and 19: both lines held the denial on every one.
+- (x) grep -rn "Loading…" app: StageAnswerPanel.tsx (the card), CaseWorkspace.tsx (the case layout's own, before the case loads), CaseTimeline.tsx (the Timeline tab); grep -rn "<StageAnswerPanel" app: two pages. The two failing rows' screens read: "Loading…" right under "Your step: ...", "What you will need to show" next.
+- (y) grep -rn "\.pending(" app: the callers above; T4's page 2 in 51633902872 read: "What you have tried to settle it" quoted "I texted Daniel the same day with photos.", and "told first" then showed "Yes (from your story, not yet confirmed)"; on the phone run the order quoted it on "told first".
 
 ## Owner
 
@@ -1039,6 +1080,10 @@ in app/ or src/ but the ones named above, each with its reason.
 - The Affidavit outline's paragraphs: drafts/caseDrafts.ts affidavitOutlineDraft.
 - Whether a sentence of the story is only a party's details, for the reasons: forms/claimReasons.ts onlyPartyDetails.
 - Whether a quote says the person is 18 or over, or has no representative: caseFile/readingStated.ts.
+- The drafting prompt: intelligence/reasonsDraftModel.ts.
+- Whether a sentence denies owing any of it, and the person's own words doing so: forms/admission.ts deniesOwing and denialInOwnWords. Whether a sentence names an outcome: caseFile/readingStated.ts statesAnOutcome.
+- When "Your next step" says "Loading...": app/builder/_components/StageAnswerPanel.tsx; when the case page shows: app/cases/[id]/page.tsx.
+- The note beside a line held from the story: flow/storyNotes.ts.
 
 ## Other notes from the items' lists
 

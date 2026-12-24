@@ -34,7 +34,7 @@ import { CLAIM_TYPES, type ClaimType } from "../intake/claimTypes";
 import { kindsOfClaim } from "../intake/claimKind";
 import { endsWithCompanyAbbreviation, sentences } from "../sentences";
 import { PARTY_READ_FACTS } from "../caseFile/partyReadFacts";
-import { EVIDENCE_JOIN, PARTY_IS_MINOR_OFFER, checkedPeople, checkedStated, heldValueOf, namedAsBusiness, readFactIds, type StatedEntry } from "../caseFile/readingStated";
+import { EVIDENCE_JOIN, PARTY_IS_MINOR_OFFER, checkedPeople, checkedStated, heldValueOf, namedAsBusiness, readFactIds, statesAnOutcome, type StatedEntry } from "../caseFile/readingStated";
 import { isAdviceId } from "../results/lawAdvice";
 import { contextOfFile, factApplies, wantsFactOf } from "../caseFile/factRegistry";
 import { stepAsksDateQuestion } from "../caseFile/stepAsks";
@@ -121,6 +121,9 @@ export function storyReadOf(record: CaseFile | null | undefined): Record<string,
   const wanted = merged.wants;
   if (record && wantsFactOf(contextOfFile(record)) === "outcome" && !merged.outcome && wanted && words(wanted.value)
     && STATES_A_WISH.test(wanted.quote)
+    // Only a sentence naming an outcome (the claim dismissed, to pay less, time to pay), never a denial (statesAnOutcome; site
+    // owner, 24 Dec 2026).
+    && statesAnOutcome(wanted.quote)
     && !claimSentenceOf(story, wanted.quote, [merged.amount?.quote, claims.against?.quote])
     && !namesClaimFigure(words(wanted.value), [merged.amount?.value, claims.against?.value])) merged.outcome = wanted;
   // A name with a business ending is a company by its own name, with the name's quote, when the reading left the kind

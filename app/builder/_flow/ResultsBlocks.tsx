@@ -26,6 +26,7 @@ import { documentLine, evidenceDocumentOfRow, evidenceRecordOf } from "../../../
 import type { ElementAnswerValue } from "../../../src/lib/case-system/evidence/elementAnswers";
 import { checkedAdvice } from "../../../src/lib/case-system/results/lawAdvice";
 import { RESULTS_DECISION_SAVED, RESULTS_DECISION_SOURCE, RESULTS_ELEMENT_ADD_DOCUMENTS, RESULTS_ELEMENT_DONT, RESULTS_ELEMENT_HAVE, RESULTS_ELEMENT_LINK, RESULTS_ELEMENT_LINK_CANCEL, RESULTS_ELEMENT_LINK_COUNT, RESULTS_ELEMENT_LINK_SAVE, RESULTS_ELEMENT_LINKED, RESULTS_ELEMENT_NO_DOCUMENTS, RESULTS_ELEMENT_NOT_SAVED, RESULTS_ELEMENT_SAVING, RESULTS_ELEMENT_UNSURE, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
+import { storyNoteWithoutQuote } from "../../../src/lib/case-system/flow/storyNotes";
 import NarrowFold from "../../_components/NarrowFold";
 import { WorkingNote } from "../../_components/Working";
 import { ADD_ON_PAGE_ONE, EVIDENCE_GENERAL, EVIDENCE_HEADING, LAW_FOR_YOU } from "../../../src/lib/case-system/copy/flowCopy";
@@ -188,9 +189,13 @@ export function ResultsBlocks({ record, caseId, shownStepId = null, documentsHre
             </div>
           ))}
           {/* The points the person being sued may raise (A4): the kind's own words, each with three buttons and documents. */}
-          {results.raise.length ? (
+          {/* Their own sentence denying they owe any of it, in their words, first (site owner, 24 Dec 2026, T2; scResults.ts raisedInOwnWords). */}
+          {results.raise.length || results.raisedInOwnWords ? (
             <>
               <h4 data-testid="results-raise-heading" className="mt-4 text-sm font-semibold text-[#16302b]">{headings.considerations}</h4>
+              {results.raisedInOwnWords ? (
+                <p data-testid="results-raise-own-words" className="mt-2 text-sm text-[#16302b]">“{results.raisedInOwnWords.words}”{results.raisedInOwnWords.confirmed ? null : <span className="text-[#5b6b67]"> {storyNoteWithoutQuote({ quote: results.raisedInOwnWords.words })}</span>}</p>
+              ) : null}
               <ul className="mt-2 space-y-3">{results.raise.map((line) => checklistItem(line, "results-raise", CHECKLIST_BUTTONS))}</ul>
             </>
           ) : null}

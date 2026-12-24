@@ -76,7 +76,12 @@ export function storyNotesForPage(): StoryNotes {
   return {
     pending: (mark, shown = "") => {
       notYetQuoted(shown);
-      const quote = notYetQuoted(mark.quote);
+      // A line that shows only "Yes" or "No" shows nothing without its sentence: it always quotes it, even when a line above
+      // quoted it already (site owner, 24 Dec 2026: "a read fact never shows without its quote"; paid run 51633902872, T4:
+      // "Whether the contractor was told first: Yes" lost "I texted Daniel the same day with photos." to the line above).
+      const bare = /^(?:yes|no)$/i.test(shown.trim());
+      const fresh = notYetQuoted(mark.quote);
+      const quote = bare ? mark.quote.trim() : fresh;
       if (mark.workedOut && mark.quote.trim()) return quote ? WORKED_OUT_FROM(quote) : WORKED_OUT_NOT_CONFIRMED;
       return STORY_NOT_CONFIRMED(quote);
     },

@@ -612,6 +612,13 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     const page = storyNotesForPage();
     const shown = [page.pending({ quote: FRIDGE }), page.pending({ quote: FRIDGE }), page.pending({ quote: FRIDGE }), page.pending({ quote: FRIDGE })];
     check("21. four lines read from one sentence quote it once on the page; the others still say \"from your story, not yet confirmed\"", shown.join(" ").split("Testfix Appliance").length - 1 === 1 && shown.every((note) => note.includes("from your story, not yet confirmed")), JSON.stringify(shown));
+    // A line showing only "Yes" or "No" always quotes its sentence (site owner, 24 Dec 2026; paid run 51633902872, T4: "Whether
+    // the contractor was told first: Yes" showed no quote, the line above having quoted "I texted Daniel the same day with photos.").
+    const TEXTED = "I texted Daniel the same day with photos.";
+    const t4 = storyNotesForPage();
+    const settle = t4.pending({ quote: TEXTED }, "Reported the problem with photos on August 3");
+    const told = t4.pending({ quote: TEXTED }, "Yes");
+    check("21. a bare \"Yes\" line quotes its sentence even when a line above quoted it (T4's \"told first\")", settle.includes(TEXTED) && told.includes(TEXTED), JSON.stringify([settle, told]));
     const later = storyNotesForPage();
     const parts = [later.pending({ quote: "I paid $1,850. I want my $1,850 back." }), later.pending({ quote: "I want my $1,850 back." }), later.pending({ quote: "I paid $1,850. She never came." })];
     check("21. a sentence already quoted is dropped from a longer quote, and a new one is still quoted", !parts[1].includes("want my") && parts[2].includes("She never came") && !parts[2].includes("I paid $1,850"), JSON.stringify(parts));
@@ -1277,6 +1284,19 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("29. typed without apostrophes: \"im over 18\" is the person's age", why(TYPED, { fact: "yourOver18", value: "Yes", quote: TYPED_ALONE }) === "kept", why(TYPED, { fact: "yourOver18", value: "Yes", quote: TYPED_ALONE }));
   check("29. typed without apostrophes: \"dont have a lawyer\" is no representative", why(TYPED, { fact: "yourRepresentative", value: "none", quote: TYPED_ALONE }) === "kept", why(TYPED, { fact: "yourRepresentative", value: "none", quote: TYPED_ALONE }));
   check("29. typed without apostrophes: still never the other side's age", why(TYPED, { fact: "otherPartyOver18", value: "Yes", quote: TYPED_ALONE }) !== "kept", why(TYPED, { fact: "otherPartyOver18", value: "Yes", quote: TYPED_ALONE }));
+  // The person being sued denying they owe it (site owner, 24 Dec 2026, T2; paid run 51633902872: the reading kept "I think if
+  // anyone owes her it's Stoneline, not me" as what they accept they owe AND as the outcome they want, so page 1 never asked
+  // "What do you want to happen with the claim against you?"). "Nothing" accepted, its sentence the quote; never an outcome.
+  const DENIAL = "I think if anyone owes her it's Stoneline, not me.";
+  const SUED = `I'm a contractor and I built a patio for TEST Jane Doe last July. ${DENIAL} I want the claim dismissed. I owe her $2,000 at most, not the $12,000 she claims.`;
+  const keptOf = (entry: Record<string, unknown>) => checkedStated([entry], SUED).kept[0];
+  const denied = keptOf({ fact: "admission", value: "If anyone owes her it's Stoneline, not me", quote: DENIAL });
+  check("30. T2: a sentence denying owing any of it is \"Nothing\" accepted, with that sentence as its quote", denied?.value === "Nothing" && denied.quote === DENIAL, JSON.stringify(denied));
+  check("30. T2: the reading's own \"Nothing\" for that sentence is kept too", keptOf({ fact: "admission", value: "Nothing", quote: DENIAL })?.value === "Nothing", why(SUED, { fact: "admission", value: "Nothing", quote: DENIAL }));
+  check("30. T2: a denial is never the outcome the person wants", why(SUED, { fact: "outcome", value: "If anyone owes her it's Stoneline, not me", quote: DENIAL }) !== "kept", why(SUED, { fact: "outcome", value: "If anyone owes her it's Stoneline, not me", quote: DENIAL }));
+  check("30. an outcome named in their words is kept (\"I want the claim dismissed\")", why(SUED, { fact: "outcome", value: "the claim dismissed", quote: "I want the claim dismissed." }) === "kept", why(SUED, { fact: "outcome", value: "the claim dismissed", quote: "I want the claim dismissed." }));
+  const part = keptOf({ fact: "admission", value: "$2,000", quote: "I owe her $2,000 at most, not the $12,000 she claims." });
+  check("30. a sentence with a figure is never read as \"Nothing\" (it accepts part)", part?.value !== "Nothing", JSON.stringify(part));
   const people = checkedPeople([
     { role: "witness", name: "TEST Ravi Mehta", street: "29 TEST Cedar Lane", city: "Barrie", province: "Ontario", postalCode: "L4N 2K9", phone: "705-555-0162", did: "watched the fence being built and saw how shallow the posts were", quote: RAVI },
     { role: "expert", name: "TEST Laura Chen", organisation: "TEST Simcoe Fence & Deck Ltd.", did: "inspected the fence", quote: LAURA },

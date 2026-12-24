@@ -41,6 +41,7 @@ import { filledFormFor } from "../forms/maps";
 import { sourceDisplayFor } from "../../content-library/sourceDisplay";
 import { sourceLinkLabel } from "../../content-library/sourceLinkLabel";
 import { shownWithoutServer, type SwitchStates } from "../policy/switches";
+import { denialInOwnWords } from "../forms/admission";
 
 export type SourcedLine = { key: string; name: string; text: string; sourceUrl: string | null; verifiedAt: string | null; alsoCites?: string[] };
 /**
@@ -129,6 +130,11 @@ export type ScResults = {
    * Empty for the person suing. It organises their evidence for each point; it never grades the case (CLAUDE.md s. 3).
    */
   raise: ElementLine[];
+  /**
+   * The person being sued's own sentence denying they owe any of it, shown under "What you may be able to raise" in their
+   * words (site owner, 24 Dec 2026, T2; forms/admission.ts denialInOwnWords, the one reader). Null for the person suing.
+   */
+  raisedInOwnWords: { words: string; confirmed: boolean } | null;
   notes: SourcedLine[];
   sources: ResultSource[];
   asks: ApplicabilityFact[];
@@ -178,7 +184,7 @@ export function recordedNow(line: ElementLine, existing: ReadonlySet<string>): E
   return line.haveByLink && linkedNow(line, existing).length === 0 ? null : line.recorded;
 }
 
-const EMPTY: ScResults = { claimTypeId: null, deadlines: [], elements: [], leading: [], considerations: [], raise: [], notes: [], sources: [], asks: [], responding: false };
+const EMPTY: ScResults = { claimTypeId: null, deadlines: [], elements: [], leading: [], considerations: [], raise: [], raisedInOwnWords: null, notes: [], sources: [], asks: [], responding: false };
 
 /**
  * A CHILD DID IT (round of 10 Dec 2026, Part 3.6): the items that name the Parental Responsibility Act, 2000, s. 2 for a
@@ -410,5 +416,5 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
     const kept = sentences(line.text).filter((sentence) => { const key = sentence.replace(/\s+/g, " ").trim().toLowerCase(); if (shownSentences.has(key)) return false; shownSentences.add(key); return true; });
     line.text = kept.join(" ");
   }
-  return { claimTypeId: type.id, deadlines: drawn, elements, leading, considerations, raise, notes, sources: sourcesOf([...leading, ...drawn, ...elements, ...raise, ...considerations, ...notes]), asks: [...asks], responding };
+  return { claimTypeId: type.id, deadlines: drawn, elements, leading, considerations, raise, raisedInOwnWords: responding ? denialInOwnWords(record) : null, notes, sources: sourcesOf([...leading, ...drawn, ...elements, ...raise, ...considerations, ...notes]), asks: [...asks], responding };
 }

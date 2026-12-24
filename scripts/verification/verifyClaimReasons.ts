@@ -55,7 +55,8 @@ import { formatAmountForForm } from "../../src/lib/case-system/format/recordedAm
 import { contactValuesIn, partyName, storySentences } from "../../src/lib/case-system/parties/parties";
 import { knownSideOf } from "../../src/lib/case-system/caseFile/caseFile";
 import { findDates, findDayMonthWithoutYear } from "../../src/lib/case-system/dates";
-import { chosenDraftOf } from "../../src/lib/case-system/forms/claimReasons";
+import { chosenDraftOf, defenceParagraphsOf } from "../../src/lib/case-system/forms/claimReasons";
+import { ADMISSION_QUESTION } from "../../src/lib/case-system/forms/admission";
 import { checkedReasonsDraft, flowWithReasonsDraft, heldReasonsDraft, isCourtStep, readReasonsDraft, reasonsKeyOf, type ConfirmedEvent, type DraftInput, type ReasonsDraft } from "../../src/lib/case-system/forms/reasonsDraft";
 import { documentsParagraphOf } from "../../src/lib/case-system/forms/reasonsDocuments";
 import { confirmedEventsOf, createReasonsDraftPost } from "../../app/api/case/reasons-draft/route";
@@ -290,7 +291,7 @@ check("14. A1b: a chosen draft is read only for the reasons, the amount and the 
   assert.equal(readReasonsDraft({ form: "7A" }), null, "a draft that is not well formed was read");
 });
 
-check("15. A1b: Form 9A with a drafted defence chosen (T2): the parties, what happened, no court step; their answer that names no amount accepted gives no \"I accept\"", () => {
+check("15. A1b: Form 9A with a drafted defence chosen (T2): the parties, \"I do not accept ...\" (their story denies owing any of it: \"Nothing\", site owner, 24 Dec 2026), what happened, no court step, then their own sentence (change g)", () => {
   const t2 = defending.find((each) => each.id === "T2");
   assert.ok(t2, "T2 is not in the set");
   const raw = { paragraphs: [
@@ -303,9 +304,31 @@ check("15. A1b: Form 9A with a drafted defence chosen (T2): the parties, what ha
   const ctx = withChosen(t2, { form: "9A", reasonsKey: reasonsKeyOf(t2.ctx.reasons), amount: t2.ctx.amount, ...checked.draft, documents: "", draftedAt: "" });
   const text = claimReasonsOf(ctx);
   // T2's own name is not confirmed in the saved case, so "I am ..., the defendant." is left out (a side with no confirmed name is).
-  assert.match(text, /^1\. (?:I am .*, the defendant\. )?The plaintiff is Grace Whitfield\.\n2\. In July, I built the patio/);
-  assert.ok(!/I accept|I do not accept|served|filed/i.test(text), text);
+  // Before 24 Dec 2026 T2's answer was their sentence itself, which names no amount, so no "I accept" line printed; the
+  // owner's rule of 24 Dec 2026 reads it as "Nothing" accepted (forms/admission.ts deniesOwing), and the sentence is change g.
+  assert.match(text, /^1\. (?:I am .*, the defendant\. )?The plaintiff is Grace Whitfield\.\n2\. I do not accept that I owe any of the amount claimed\.\n3\. In July, I built the patio[^\n]*\n4\. I think if anyone owes her it's Stoneline, not me\.$/);
+  assert.ok(!/\bI accept\b|served|filed/i.test(text), text);
   assert.equal(chosenDraftOf(ctx, "7A"), null);
+});
+
+check("15b. Form 9A change g (site owner, 24 Dec 2026, T2): their confirmed sentence denying they owe it prints after what happened, in their words, with \"I do not accept ...\"; not before they confirm it", () => {
+  const t2 = defending.find((each) => each.id === "T2");
+  assert.ok(t2, "T2 is not in the set");
+  const DENIAL = "I think if anyone owes her it's Stoneline, not me.";
+  assert.ok(t2.ctx.reasons.includes(DENIAL), "T2's story no longer holds the sentence");
+  const happened = "In July, I built the patio at 17 Oakridge Crescent in London. The plaintiff says it cracked by the end of September, and is suing me for $12,000.";
+  const checked = checkedReasonsDraft({ paragraphs: [{ text: happened }] }, inputOf(t2, "9A"));
+  assert.ok(checked.draft, `refused; missing: ${checked.missing.join(", ")}`);
+  const base = withChosen(t2, { form: "9A", reasonsKey: reasonsKeyOf(t2.ctx.reasons), amount: t2.ctx.amount, ...checked.draft, documents: "", draftedAt: "" });
+  const file = { ...base.file, readStated: { ...(base.file.readStated ?? {}), admission: { value: "Nothing", quote: DENIAL } }, answers: { ...(base.file.answers ?? {}), [ADMISSION_QUESTION]: "Nothing" }, storyPendingAnswers: {} };
+  const paragraphs = defenceParagraphsOf({ ...base, file });
+  const at = paragraphs.indexOf(DENIAL);
+  assert.ok(paragraphs.includes("I do not accept that I owe any of the amount claimed."), paragraphs.join(" | "));
+  assert.ok(at > paragraphs.indexOf(happened) && paragraphs.indexOf(happened) > 0, paragraphs.join(" | "));
+  const pending = defenceParagraphsOf({ ...base, file: { ...file, storyPendingAnswers: { [ADMISSION_QUESTION]: { quote: DENIAL } } } });
+  assert.ok(!pending.includes(DENIAL), "printed before the person confirmed it");
+  const changed = defenceParagraphsOf({ ...base, file: { ...file, answers: { ...file.answers, [ADMISSION_QUESTION]: "I owe $2,000 of it" } } });
+  assert.ok(!changed.includes(DENIAL), "printed after the person changed their answer to accept part");
 });
 
 check("16. A1b: the court steps and filing lines are left out of the code's reasons too, and a complaint filed elsewhere stays", () => {

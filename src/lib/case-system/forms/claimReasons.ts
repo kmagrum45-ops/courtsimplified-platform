@@ -37,9 +37,10 @@
  * calculation lines ("I claim $X, worked out as follows: ..."), the person's own amount and interest sentences and change
  * e's, then the documents paragraph (frame 8, the numbered exhibits). Form 9A (defenceParagraphsOf) prints the parties, what
  * they accept and what they ask for (their own answers only), the draft's paragraphs of what happened, and the documents.
- * Not built: 9A's change g (the points they confirmed raising, each in their own words): the case holds no words of theirs
- * for each point, and the points' own wording is the site's. Without a chosen draft the person being sued keeps their own
- * words (formContext.ts reasonsOf), as before.
+ * 9A's change g (the points they raise, each in their own words; site owner, 24 Dec 2026): their own sentence denying they
+ * owe any of it, once confirmed (forms/admission.ts denialInOwnWords), after what happened. The points' own wording is the
+ * site's and is never printed. Without a chosen draft the person being sued keeps their own words (formContext.ts
+ * reasonsOf), as before.
  *
  * Pure. States no law and judges nothing (CLAUDE.md s. 3).
  */
@@ -51,7 +52,7 @@ import { readingOfSections, storyReadOf, withStoryStated } from "../flow/storySt
 import { contactValuesIn, partyName, peopleOf, personName, storySentences, type Party } from "../parties/parties";
 import type { FormContext } from "./formMap";
 import { heldReasonsDraft, isCourtStep, type ReasonsDraft, type ReasonsForm } from "./reasonsDraft";
-import { responseOf } from "./admission";
+import { denialInOwnWords, responseOf } from "./admission";
 
 /** Undated sentences a paragraph holds before the next starts a new one, so no paragraph runs on. */
 const MOST_UNDATED = 5;
@@ -234,8 +235,8 @@ function interestSentence(ctx: FormContext, before: string): string {
 /**
  * Form 9A's paragraphs once the person chose a drafted defence (A1b; the 9A frames approved on 20 Dec 2026): who the parties
  * are, what they accept (their own answer only), what happened (the draft), what they ask for (their own answer only), the
- * documents. Change g (the points they confirmed raising, each in their own words) is not built: the case holds no words of
- * theirs for each point, and the points' own wording is the site's, not theirs. No draft chosen, none.
+ * documents. Change g (site owner, 24 Dec 2026): their own confirmed sentence denying they owe any of it, after what happened,
+ * word for word, unless the draft already holds it. No draft chosen, none.
  */
 export function defenceParagraphsOf(ctx: FormContext): string[] {
   const draft = chosenDraftOf(ctx, "9A");
@@ -247,7 +248,14 @@ export function defenceParagraphsOf(ctx: FormContext): string[] {
   else if (own.length && !isCompany(own[0].party)) parties.push(`I am ${own[0].name}, the defendant.`);
   else if (own.length) parties.push(`The defendant is ${ending(own[0].name)}`);
   if (plaintiffs.length) parties.push(plaintiffs.length > 1 ? `The plaintiffs are ${ending(listed(plaintiffs))}` : `The plaintiff is ${ending(plaintiffs[0])}`);
-  return [parties.join(" "), acceptedSentence(ctx), ...draft.paragraphs, askedSentence(ctx), ...documentsOf(draft)].filter(Boolean);
+  return [parties.join(" "), acceptedSentence(ctx), ...draft.paragraphs, raisedSentence(ctx, draft.paragraphs.join(" ")), askedSentence(ctx), ...documentsOf(draft)].filter(Boolean);
+}
+
+/** Change g: the person's own confirmed words denying they owe any of it, as they wrote them, unless the draft already holds them. */
+function raisedSentence(ctx: FormContext, told: string): string {
+  const denial = denialInOwnWords(ctx.file);
+  if (!denial?.confirmed || normalWords(told).includes(normalWords(denial.words))) return "";
+  return asSentence(denial.words);
 }
 
 /** Words that take back what a figure says ("I don't owe the $500"): no "I accept" is read from them. */

@@ -1428,9 +1428,16 @@ export default function StageAnswerPanel({
   heldServiceWords = null,
   onSaved,
   onStepShown,
+  onFirstDrawn,
 }: {
   /** Told the step this panel shows, whenever it changes (the new results step: the own claim's card below leaves out what this card says). */
   onStepShown?: (stepId: string | null) => void;
+  /**
+   * Told once, when the panel has drawn for the first time: its step's card came back (or could not be loaded), or it has no
+   * step to load. The case page shows its content with it, so "Loading…" never sits above content already drawn after a
+   * reload (site owner, 24 Dec 2026; paid runs 51605406798, S4, and 51633902872, T5).
+   */
+  onFirstDrawn?: () => void;
   courtPath: StagePathway;
   confirmedStage?: string | null;
   responding?: boolean;
@@ -1587,6 +1594,19 @@ export default function StageAnswerPanel({
   const [municipality, setMunicipality] = useState("");
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  // The step whose card is on screen and the step being loaded: while the SAME step loads again (the case was read again, a
+  // date arrived) its card stays on screen until the new one replaces it, with no loading line (site owner, 24 Dec 2026: two
+  // paid runs showed "Loading…" above "What you will need to show" after a reload, S4 and T5). Only a different step's load
+  // hides the card and says "Loading…" (site owner, 4 Dec 2026, item 4: never above a card it is about to replace).
+  const [shownStep, setShownStep] = useState<string | null>(null);
+  const [loadingStep, setLoadingStep] = useState<string | null>(null);
+  const switching = loading && (!serverResult || loadingStep !== shownStep);
+  const drawnOnce = useRef(false);
+  useEffect(() => {
+    if (drawnOnce.current || loading || (startingStep && !serverResult && !failed)) return;
+    drawnOnce.current = true;
+    onFirstDrawn?.();
+  }, [loading, serverResult, failed, startingStep, onFirstDrawn]);
   const initialServiceCourt: ServiceCourt | null = courtPath === "small-claims" || courtPath === "civil" || courtPath === "family" ? courtPath : null;
   const initialCountable = () =>
     withoutArrivalDates(
@@ -1803,6 +1823,7 @@ export default function StageAnswerPanel({
     // Only the newest request sets the card: on "Yes, this is right" two loads leave in one render, and an older answer
     // arriving last would count from the raw day instead of the day service is effective (third review of ec808dd4).
     const seq = ++loadSeq.current;
+    setLoadingStep(id);
     setLoading(true);
     setFailed(false);
     try {
@@ -1815,7 +1836,7 @@ export default function StageAnswerPanel({
       });
       if (!response.ok) throw new Error(String(response.status));
       const answer = (await response.json()) as Response;
-      if (seq === loadSeq.current) setResult(answer);
+      if (seq === loadSeq.current) { setResult(answer); setShownStep(id); }
     } catch {
       if (seq === loadSeq.current) {
         setResult(null);
@@ -2002,7 +2023,7 @@ export default function StageAnswerPanel({
         </button>
       ) : null}
 
-      {loading && <p className="mt-3 text-sm text-[#4d675f]">Loading…</p>}
+      {switching && <p className="mt-3 text-sm text-[#4d675f]">Loading…</p>}
       {failed && (
         <p className="mt-3 text-sm text-[#7a4b12]">
           We could not load this just now. Please try again.
@@ -2012,7 +2033,7 @@ export default function StageAnswerPanel({
       {/* While the step reloads (the story's dates arrive after the card is drawn, or a date is counted), the card drawn
           before is hidden, not removed: "Loading…" never sits above a card it is about to replace (site owner, 4 Dec 2026,
           item 4: story 17's phone capture on #648). Kept mounted, so nothing the person opened in it resets. */}
-      <div data-testid="stage-answer-body" className={loading ? "hidden" : undefined}>
+      <div data-testid="stage-answer-body" className={switching ? "hidden" : undefined}>
       {result?.outcome === "rendered" && result.nextStep ? (
         <NextStepCard
           onChooseStep={chooseStep}

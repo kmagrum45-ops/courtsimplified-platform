@@ -133,6 +133,8 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: "Forms page", rule: "(fee) the case page's fees, the same on the Forms page" },
   { screen: "Case page after a reload", rule: "(i) kept" },
   { screen: "Case page after a reload", rule: "(i) every answer on its line" },
+  // Site owner, 24 Dec 2026, item 3: the next-step card loads with the page (S4 and T5 showed "Loading…" above the checklist).
+  { screen: "Case page after a reload", rule: "(loading) the next-step card loads with the page (its step held back 4 s)", doesNotApply: TWO_PAGES },
   { screen: "Forms tab check", rule: "(F) the step's forms and fee, as on the case page's step card", doesNotApply: TWO_PAGES },
   { screen: "Forms tab check", rule: "(item 3) one line per form, each form once, one open at a time", doesNotApply: TWO_PAGES },
   { screen: "Forms tab check", rule: "(H) the Forms tab's catalogue is not gated", doesNotApply: TWO_PAGES },

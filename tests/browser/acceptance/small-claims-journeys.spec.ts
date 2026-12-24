@@ -42,7 +42,7 @@ import { chooseOffers } from "../harness/offers";
 import { factsAskedTwice, factsOfAsk, recordAsks } from "../harness/askOnce";
 import { CHANGE_ADDRESS, JOURNEY_ROWS, PAGE_TWO } from "./journeyRows";
 import { cannotRun, doesNotApplyTo, isRow, rowsNeverRun, unplannedRows, type StoryOf } from "./rowLedger";
-import { deadlineProblems, type DeadlineMarks, answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, runStoriesOf, keptProblems, keyFor, kindShownAs, NOT_SURE, offeredValue, carriedFromCaseProblems, OWN_TEST_DETAILS, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
+import { deadlineProblems, type DeadlineMarks, answerKey, answersShownProblems, ASKS, checklistOrKindLine, DOC, runStoriesOf, keptProblems, keyFor, loadingAboveContent, kindShownAs, NOT_SURE, offeredValue, carriedFromCaseProblems, OWN_TEST_DETAILS, ownDetailsAsked, prefilledProblems, QUICK_SECONDS, screenRows, STOP_AND_REVIEW, storyGroups, type Given, type Journey, type Route, type Row, type SavedScreen } from "./rules";
 import { feeLinesProblems } from "./agreement";
 import { PHONE } from "./phone";
 import { READING_LAST_WAIT_MS } from "../../../app/_components/usualWait";
@@ -1668,9 +1668,17 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   await run.waited(page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }), "the case page never came back after Back");
   await run.screen("After Back", [], true);
   // 8. Reload: (i) still there after a page reload, on the case page and on the next-step page's checklist.
+  // The next-step card's step is held back 4 s on this reload (site owner, 24 Dec 2026, item 3: "Loading…" sat above "What you
+  // will need to show" after a reload in paid runs 51605406798, S4, and 51633902872, T5, only when the card was slower than the
+  // page). The page is read the moment it shows: the card is on it, never a loading line above content already drawn.
+  const STEP_ANSWER = "**/api/case/stage-answer";
+  if (v2) await page.route(STEP_ANSWER, async (route) => { await new Promise((done) => setTimeout(done, 4_000)); await route.continue().catch(() => {}); });
   await page.reload();
   await run.waited(page.getByTestId("case-file").or(page.getByTestId("case-review")).first().waitFor({ timeout: 90_000 }), "the case page never came back after the reload");
+  const atFirstShow = v2 ? await page.evaluate(() => document.body.innerText).catch(() => "") : "";
+  if (v2) await page.unroute(STEP_ANSWER).catch(() => {});
   const reloaded = await run.screen("Case page after a reload");
+  if (v2) run.add(reloaded.step, "Case page after a reload", "(loading) the next-step card loads with the page (its step held back 4 s)", atFirstShow.trim() ? loadingAboveContent(atFirstShow) : ["the page's words could not be read when it first showed"]);
   run.add(reloaded.step, "Case page after a reload", "(i) kept", keptProblems(words, reloaded.text));
   run.add(reloaded.step, "Case page after a reload", "(i) every answer on its line", answersShownProblems(run.given, reloaded.lines, false));
   // (h) "I have this", pressed on the case page's checklist, is still pressed after the reload (Chrome on #580 (K)).

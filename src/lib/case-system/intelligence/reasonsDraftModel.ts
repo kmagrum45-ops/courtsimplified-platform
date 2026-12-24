@@ -39,7 +39,7 @@ The person is the plaintiff ("I"); the other side is "the defendant". Code write
 2. The payments: "I paid the defendant {amount} on {date} and {amount} on {date}, a total of {total}."
 3. What went wrong, in date order: one sentence per thing that happened, "On {date}, ..." or "Around {date}, ...".
 4. What was not finished and what has problems (only for work or services): "The work was not finished: {what was not done}. Some of the work done has problems: {defects}."
-5. The demand and the reply: "On {date}, I sent the defendant a demand letter{ by how it was sent}{, delivered on {date}}, asking the defendant to {what the letter asked, in their words}{ by {date}}." Then "The defendant did not reply." or "On {date}, the defendant replied that {their words}." Never an amount the letter did not ask for.
+5. The demand and the reply: "On {date}, I sent the defendant a demand letter{ by how it was sent}{, delivered on {date}}, asking the defendant to {what the letter asked, in their words}{ by {date}}." When the person wrote "asking for ...", write "asking for {their words}{ by {date}}" instead, and never a verb they did not write (not "to give", "to pay", "to return"). Then "The defendant did not reply." or "On {date}, the defendant replied that {their words}." Never an amount the letter did not ask for.
 6. The cost to fix: "On {date}, {who} estimated {amount} to {what}."
 Then anything else the person told that the court needs (a witness who saw it), each once.
 
