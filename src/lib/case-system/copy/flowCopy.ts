@@ -422,6 +422,12 @@ export const RESULTS_ELEMENT_LINKED = "Your documents for this:";
  * Under a checklist item the evidence the person confirmed already answers, before the item they listed, in their words
  * (results/evidenceCovers.ts; the owner's live test of T5, 24 Dec 2026, item 6). New wording: needs the owner's review.
  */
+/**
+ * Under the amount on page 2 and the Overview, what "What you want" asks for besides the money when its line is folded into
+ * the amount (caseFile/moneyOnce.ts askedBesidesMoneyOf; the owner's live test of T5, 25 Dec 2026, fix 2: "Court costs: asked
+ * for", the owner's words; the interest line in the same form). New wording: needs the owner's review.
+ */
+export const MONEY_ASKED_FOR = { costs: "Court costs: asked for", interest: "Interest: asked for" } as const;
 export const RESULTS_ELEMENT_COVERED_BY = "From the evidence you listed:";
 /**
  * The Documents page's list of the evidence the person said they have, each with its own upload button (item 6 of 24 Dec

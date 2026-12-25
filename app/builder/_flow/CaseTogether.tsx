@@ -56,6 +56,7 @@ import {
   BACK_TO_PAGE_ONE, LABELS_TOGETHER, NOT_KNOWN_YET, REVIEW_CHANGE, REVIEW_CHANGE_SAVE,
   CASE_PEOPLE, OWN_DETAIL_LABELS, PARTY_DETAIL_LABELS, START_CONFLICT_ASK, TOGETHER_GROUPS, type TogetherGroup,
   STORY_CONFIRM_ASK, STORY_CONFIRM_YES, STORY_CONFIRMED, STORY_EVENTS_COPY, TOGETHER_HEADINGS, TOGETHER_INTRO, TOGETHER_NOT_CONFIRMED, TWO_READINGS_CHOOSE,
+  MONEY_ASKED_FOR,
 } from "../../../src/lib/case-system/copy/flowCopy";
 import { storyNotesForPage } from "../../../src/lib/case-system/flow/storyNotes";
 
@@ -203,6 +204,9 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
       <dd className="text-[#16302b]"><span {...(line.kind === "slot" && line.fact === "side" ? { "data-fact": "side" } : line.kind === "slot" && dateSlotOf(line.fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(line.fact) } : {})}>{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</span>{line.parts?.length ? (
         // The claim's parts, each its own line (caseFile/amounts.ts amountBreakdownOf; item 4 of 24 Dec 2026).
         <span data-testid="flow-review-amount-parts" className="block">{line.parts.map((part) => <span key={part.figure + part.words} data-testid="flow-review-amount-part" className="block text-sm">{part.figure} {part.words}</span>)}</span>
+      ) : null}{line.asked?.length ? (
+        // What "What you want" asks for besides the money, folded here (caseFile/moneyOnce.ts; fix 2 of 25 Dec 2026).
+        <span data-testid="flow-review-amount-asked" className="block">{line.asked.map((each) => <span key={each} data-testid="flow-review-amount-asked-for" data-asked={each} className="block text-sm">{MONEY_ASKED_FOR[each]}</span>)}</span>
       ) : null}{(() => {
         const mark = group.find((each) => each.pending)?.pending;
         const heldId = heldAnswerIdOf(record, group.find((each) => each.pending));

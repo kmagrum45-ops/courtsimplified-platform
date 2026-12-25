@@ -11,7 +11,7 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { formatForPerson } from "@/src/lib/case-system/dates";
-import { moneyFoldsOf } from "@/src/lib/case-system/caseFile/moneyOnce";
+import { askedBesidesMoneyOf, moneyFoldsOf } from "@/src/lib/case-system/caseFile/moneyOnce";
 import { amountBreakdownOf, AMOUNT_AGAINST_LABEL, claimsOf } from "@/src/lib/case-system/caseFile/amounts";
 import { factLabel } from "@/src/lib/case-system/copy/factLabels";
 import { dateSlotOf } from "@/src/lib/case-system/caseFile/dateSlots";
@@ -25,7 +25,7 @@ import { inWords, optionWords } from "@/src/lib/case-system/copy/rawKeys";
 import { caseFileKindWords, heldExtraLines, listedSlotFacts, storyLines } from "@/src/lib/case-system/caseFile/storyLines";
 import { ADD_IT_LATER } from "@/src/lib/case-system/copy/askCopy";
 import { NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
-import { LABELS_TOGETHER } from "@/src/lib/case-system/copy/flowCopy";
+import { LABELS_TOGETHER, MONEY_ASKED_FOR } from "@/src/lib/case-system/copy/flowCopy";
 import { storyNotesForPage } from "@/src/lib/case-system/flow/storyNotes";
 import { sameSentence, togetherBySentence } from "@/src/lib/case-system/flow/oncePerScreen";
 import { asLine } from "@/src/lib/case-system/caseFile/asLine";
@@ -101,6 +101,8 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
   const wantsFolded = moneyFoldsOf(file).get("wants") === "amount" && listedFacts.includes("amount");
   const lines = wantsFolded ? listedFacts.filter((fact) => fact !== "wants") : listedFacts;
   const amountParts = amountBreakdownOf(file);
+  // What "What you want" asks for besides the money, under the amount when it is folded there (fix 2 of 25 Dec 2026).
+  const amountAsked = wantsFolded ? askedBesidesMoneyOf(file) : [];
   // What the case holds with no slot of its own (what was paid, what was tried, the person's own details).
   const extras = heldExtraLines(file);
   if (!lines.length && !extras.length && !fromStory.length && !deadlines.length && !suggested && !described && !addressSuggested.length) return null;
@@ -184,6 +186,8 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
                 {/* The other party's held name alone is marked (data-party-name): the element the cross-page check reads (owner, 15 Dec 2026). */}
                 <span {...(dateSlotOf(fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(fact) } : fact === "otherParty" && otherPartyOf(file).held ? { "data-fact": "otherParty", "data-party-name": "" } : {})}>{fact === "stage" && !printed ? <TermsExplained text={asLine(shownValue(fact, file, stageLine))} court={court} /> : asLine(shownValue(fact, file, stageLine))}</span>{group.includes("amount") && amountParts.length ? (
                   <span data-testid="case-file-amount-parts" className="block">{amountParts.map((part) => <span key={part.figure + part.words} data-testid="case-file-amount-part" className="block">{part.figure} {part.words}</span>)}</span>
+                ) : null}{group.includes("amount") && amountAsked.length ? (
+                  <span data-testid="case-file-amount-asked" className="block">{amountAsked.map((each) => <span key={each} data-testid="case-file-amount-asked-for" data-asked={each} className="block">{MONEY_ASKED_FOR[each]}</span>)}</span>
                 ) : null}{" "}
                 {/* Read from the story, not yet the person's (site owner, 9 Dec 2026): confirmed on "Your case, together". */}
                 {group.map((each) => file[each].storyPending).find(Boolean) ? <><span data-testid="case-file-pending" className="text-[#8a4b12]">{notes.pending(group.map((each) => file[each].storyPending).find(Boolean)!, asLine(shownValue(fact, file, stageLine)))}</span>{" "}</> : null}

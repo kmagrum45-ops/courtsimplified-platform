@@ -52,6 +52,7 @@ import { caseFileOfMaster } from "../../../src/lib/case-system/caseFile/caseFile
 import { draftAsPlainText } from "../../../src/lib/case-system/drafts/caseDrafts";
 import { scResults } from "../../../src/lib/case-system/results/scResults";
 import { confirmedEvidenceItems } from "../../../src/lib/case-system/results/evidenceCovers";
+import { MONEY_ASKED_FOR } from "../../../src/lib/case-system/copy/flowCopy";
 
 export const PAGES = ["page1", "page2", "overview", "forms", "events", "deadline", "caseFile", "drafts", "documents"] as const;
 export type PageName = (typeof PAGES)[number];
@@ -79,13 +80,16 @@ const valuesOf = (value: unknown): string[] => {
 const linesOf = (...parts: unknown[]) => parts.flatMap(valuesOf).map((line) => line.trim()).filter(Boolean).join("\n");
 
 // As CaseTogether.tsx draws them: a folded money line (shownWith) on its partner's line, its label beside the partner's;
-// the claim's parts each on its own line under the amount (caseFile/moneyOnce.ts; the owner's live test of T5, item 4).
+// the claim's parts each on its own line under the amount (caseFile/moneyOnce.ts; the owner's live test of T5, item 4),
+// then court costs and interest when "What you want" asks for them (fix 2 of 25 Dec 2026).
 const reviewWords = (file: CaseFile) => {
   const lines = reviewLines(file);
   const label = (line: (typeof lines)[number]) => (line.kind === "slot" ? line.fact : line.label);
   return lines.filter((line) => !line.shownWith).flatMap((line) => [
     `${[label(line), ...lines.filter((other) => other.shownWith === line.fact).map(label)].join(" · ")}: ${line.words}`,
     ...(line.parts ?? []).map((part) => `  part: ${part.figure} ${part.words}`),
+    // What "What you want" asks for besides the money, under the amount when folded there (fix 2 of 25 Dec 2026).
+    ...(line.asked ?? []).map((each) => `  ${MONEY_ASKED_FOR[each]}`),
   ]);
 };
 const peopleWords = (people: readonly { role: string; details: Record<string, string | undefined> }[]) => people.map((person) => `${person.role}: ${Object.values(person.details).filter(Boolean).join(", ")}`);

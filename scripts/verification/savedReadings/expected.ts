@@ -131,6 +131,9 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "item 4: what you want is never its own line beside the amount", pattern: "^(?:wants|What you want): ", places: ["page2", "overview"], absent: true, reading: true },
     { what: "item 4: the contract price is never its own line beside what was agreed", pattern: "^Contract price: ", places: ["page2", "overview"], absent: true, reading: true },
     { what: "item 4: \"Paid by you\" is never its own line beside what was paid", pattern: "^(?:Amount paid|Paid by you): ", places: ["page2", "overview"], absent: true, reading: true },
+    // The owner's fix 2 of 25 Dec 2026: what you want asks for court costs: its own line under the amount; the interest lines are held, so no second one.
+    { what: "fix 2: court costs asked for, under the amount", pattern: "^Court costs: asked for$", places: ["page2", "overview"], reading: true },
+    { what: "fix 2: interest said once (its own lines are held)", pattern: "^Interest: asked for$", places: ["page2", "overview"], absent: true },
     // Item 5: no event the story did not state (a worked-out day, a label saying more than its quote).
     { what: "item 5: no worked-out \"payment deadline passed\" event", pattern: "passed|not paid|unpaid", places: ["events"], absent: true },
     { what: "item 5: no worked-out \"payment deadline passed\" event, on page 2", pattern: "^\\d{4}-\\d{2}-\\d{2}: .*(?:passed|not paid|unpaid)", places: ["page2"], absent: true },
