@@ -17,7 +17,7 @@
  *
  * States no law. No model.
  */
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import FilledForm from "./FilledForm";
 import FilledForm7A from "./FilledForm7A";
 import ReasonsDraft from "./ReasonsDraft";
@@ -34,6 +34,16 @@ export type CaseFill = { ctx: FormContext; caseId: string; addHref: (place: AddP
 
 /** The case a page fills forms from: provided by the case layout (and by the forms page when it has a case). */
 export const FillFromCaseContext = createContext<CaseFill | null>(null);
+
+/**
+ * Whether a drafted reason waits to be chosen on this case page (the owner's decision 1 on #946, 25 Dec 2026: "when a drafted
+ * reason is waiting to be chosen, 'Use these reasons' is the next thing to do, so it is the filled button and 'Go to your next
+ * step' is outlined until the person chooses"). Set only by FilledFormFromCase, from ReasonsDraft's `onOffered`; cleared when
+ * the form closes. Provided by the case layout; read by the Overview's "Go to your next step". Where no page provides it (the
+ * forms page, which has no such link) nothing is set.
+ */
+export type DraftWaiting = { waiting: boolean; setWaiting: (waiting: boolean) => void };
+export const DraftWaitingContext = createContext<DraftWaiting | null>(null);
 
 /** The case's form context, read once: the same reader as the filled-form route (formContextOf). `review` is the builder's
  *  review for this case (CaseHomeContext builderHref with openReview), where a missing fact is added. */
@@ -62,6 +72,10 @@ export function FilledFormFromCase({ map, fill }: { map: FormMapDefinition; fill
   // A checked draft offered and not chosen: the download says so (ReasonsDraft.tsx; item 7 of 25 Dec 2026).
   const [offered, setOffered] = useState(false);
   const beforeDownload = offered ? REASONS_DRAFT.notChosenYet : undefined;
+  // The page's one filled button follows the draft: "Use these reasons" while it waits (decision 1 on #946).
+  const setWaiting = useContext(DraftWaitingContext)?.setWaiting;
+  useEffect(() => { setWaiting?.(offered); }, [offered, setWaiting]);
+  useEffect(() => () => setWaiting?.(false), [setWaiting]);
   return (
     <>
       <ReasonsDraft mapId={map.id} ctx={fill.ctx} caseId={fill.caseId} reload={fill.reload} onOffered={setOffered} />

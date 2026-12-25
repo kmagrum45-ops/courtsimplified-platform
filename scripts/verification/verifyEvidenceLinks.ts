@@ -8,8 +8,12 @@
  *   2. (item 4) the person's move wins over the match, to another item or to none (""), and a move to an item the kind does
  *      not have is ignored;
  *   3. (item 4) the save format: readEvidenceItemChanges refuses what is not well formed (no item, a bad document id, a
- *      linkTo without a file, too many), flowWithEvidenceItems keeps earlier files and moves, and uploadLinksOf adds the file
- *      to the linked item's documents beside the ones it holds (item 5: uploaded and linked);
+ *      linkTo with neither a file nor a move, a move's linkTo that is not the item it moves to, a from without a move, too
+ *      many), flowWithEvidenceItems keeps earlier files and moves, and elementLinksOf adds the file to the linked item's
+ *      documents beside the ones it holds (item 5: uploaded and linked);
+ *   3b. (the owner's decision 3 on #946) a move takes the files already uploaded for the piece of evidence with it: off the
+ *      old item, onto the new one, the other files on both items kept; a move to none only takes them off; a piece with no
+ *      file moves no file;
  *   4. (item 3) a part of the amount claimed goes under the item its evidence is linked to, else under the kind's amount item;
  *   5. (item 3) every Small Claims kind has an item for the amount claimed (an element whose id begins "amount"), so every
  *      amount line has a checklist item to sit under, or is on the shrink-only list `evidenceLinksNoAmountItem.json` (found,
@@ -27,7 +31,7 @@ import path from "node:path";
 
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { amountTargetOf, evidenceLinksOf, partsUnderOf, type EvidenceTarget } from "../../src/lib/case-system/results/evidenceCovers";
-import { evidenceItemKey, flowWithEvidenceItems, heldEvidenceItemLinks, readEvidenceItemChanges, uploadLinksOf } from "../../src/lib/case-system/evidence/evidenceItemLinks";
+import { evidenceItemKey, flowWithEvidenceItems, heldEvidenceItemLinks, readEvidenceItemChanges, elementLinksOf } from "../../src/lib/case-system/evidence/evidenceItemLinks";
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -70,18 +74,44 @@ const story = "They charged me $900 for the brakes. The tow cost $120.";
   const other = "22222222-2222-4222-8222-222222222222";
   const refused = (body: Record<string, unknown>) => !readEvidenceItemChanges(body).ok;
   check("3. nothing sent: no change", JSON.stringify(readEvidenceItemChanges({})) === JSON.stringify({ ok: true, changes: [] }));
-  check("3. refused: an item with no words, a bad document id, a change that changes nothing, a linkTo without a file, more than 60",
+  check("3. refused: an item with no words, a bad document id, a change that changes nothing, a linkTo with neither a file nor a move, a move's linkTo to another item, a from without a move, more than 60",
     refused({ evidenceItems: [{ item: " ", element: "" }] }) && refused({ evidenceItems: [{ item: "Bill", documentId: "x" }] }) && refused({ evidenceItems: [{ item: "Bill" }] })
-      && refused({ evidenceItems: [{ item: "Bill", element: "a", linkTo: { elementId: "a", elementName: "A" } }] }) && refused({ evidenceItems: Array.from({ length: 61 }, () => ({ item: "Bill", element: "" })) }));
+      && refused({ evidenceItems: [{ item: "Bill", element: "", linkTo: { elementId: "a", elementName: "A" } }] })
+      && refused({ evidenceItems: [{ item: "Bill", element: "a", linkTo: { elementId: "b", elementName: "B" } }] })
+      && refused({ evidenceItems: [{ item: "Bill", documentId: id, from: { elementId: "a", elementName: "A" } }] })
+      && refused({ evidenceItems: Array.from({ length: 61 }, () => ({ item: "Bill", element: "" })) }));
+  const move = readEvidenceItemChanges({ evidenceItems: [{ item: "Bill", element: "b", from: { elementId: "a", elementName: "A" }, linkTo: { elementId: "b", elementName: "B" } }] });
+  check("3. a move with where it was and where it goes is read", move.ok && move.changes[0]?.from?.elementId === "a" && move.changes[0]?.linkTo?.elementId === "b", JSON.stringify(move));
   const read = readEvidenceItemChanges({ evidenceItems: [{ item: "Bill for $900.", documentId: id, linkTo: { elementId: "charged-more", elementName: "Charged" } }] });
   check("3. a file for an item with its linkTo is read", read.ok && read.changes[0]?.linkTo?.elementId === "charged-more");
   let flow = flowWithEvidenceItems({ other: 1 }, [{ item: "Bill for $900.", documentId: id }]);
   flow = flowWithEvidenceItems(flow, [{ item: "bill for  $900", element: "quote-agreed" }, { item: "Bill for $900", documentId: other }]);
   const held = heldEvidenceItemLinks(flow.evidenceItems)[evidenceItemKey("Bill for $900")];
   check("3. a later save keeps the earlier file and adds the move and the new file, by the item's key (case and spacing apart)", held?.element === "quote-agreed" && JSON.stringify(held?.documentIds) === JSON.stringify([id, other]) && flow.other === 1, JSON.stringify(flow));
-  const linked = uploadLinksOf({ elementStates: { "charged-more": { documentIds: [other] } } }, [{ item: "Bill", documentId: id, linkTo: { elementId: "charged-more", elementName: "Charged" } }]);
+  const linked = elementLinksOf({ elementStates: { "charged-more": { documentIds: [other] } } }, [{ item: "Bill", documentId: id, linkTo: { elementId: "charged-more", elementName: "Charged" } }]);
   check("3. (item 5) a file uploaded for a piece of evidence joins its item's documents beside the ones held", JSON.stringify(linked) === JSON.stringify([{ elementId: "charged-more", elementName: "Charged", documentIds: [other, id] }]), JSON.stringify(linked));
-  check("3. a file with no linkTo links no checklist item", uploadLinksOf({}, [{ item: "Bill", documentId: id }]).length === 0);
+  check("3. a file with no linkTo links no checklist item", elementLinksOf({}, [{ item: "Bill", documentId: id }]).length === 0);
+}
+
+// 3b. A move takes its files with it (the owner's decision 3 on #946, 25 Dec 2026).
+{
+  const mine = "33333333-3333-4333-8333-333333333333";
+  const others = "44444444-4444-4444-8444-444444444444";
+  const already = "55555555-5555-4555-8555-555555555555";
+  const flow = {
+    elementStates: { "charged-more": { documentIds: [mine, others] }, "work-damage": { documentIds: [already] } },
+    evidenceItems: { [evidenceItemKey("Repair bill $2,140")]: { documentIds: [mine] } },
+  };
+  const from = { elementId: "charged-more", elementName: "Charged more" };
+  const to = { elementId: "work-damage", elementName: "Careless work" };
+  const moved = elementLinksOf(flow, [{ item: "Repair bill $2,140", element: "work-damage", from, linkTo: to }]);
+  const of = (links: ReturnType<typeof elementLinksOf>, id: string) => links.find((link) => link.elementId === id)?.documentIds;
+  check("3b. a move takes the piece's file off the old item, keeping the item's other files", JSON.stringify(of(moved, "charged-more")) === JSON.stringify([others]), JSON.stringify(moved));
+  check("3b. ... and puts it on the new item, beside the files it holds", JSON.stringify(of(moved, "work-damage")) === JSON.stringify([already, mine]), JSON.stringify(moved));
+  const none = elementLinksOf(flow, [{ item: "Repair bill $2,140", element: "", from }]);
+  check("3b. a move to none takes the file off and puts it nowhere", JSON.stringify(none) === JSON.stringify([{ ...from, documentIds: [others] }]), JSON.stringify(none));
+  check("3b. a piece with no file moves no file", elementLinksOf(flow, [{ item: "Photos", element: "work-damage", from, linkTo: to }]).length === 0);
+  check("3b. a move back to the same item changes no file", JSON.stringify(of(elementLinksOf(flow, [{ item: "Repair bill $2,140", element: "charged-more", from, linkTo: from }]), "charged-more")) === JSON.stringify([mine, others]));
 }
 
 // 4. Each part of the amount claimed under an item.

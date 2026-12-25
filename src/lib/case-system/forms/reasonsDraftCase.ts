@@ -21,6 +21,8 @@ export type ReasonsDraftCase = {
   amount: number | null;
   /** The documents paragraph for these documents (the case's numbered exhibits only; "" when none). */
   documentsParagraph: (documents: readonly EvidenceDocumentIn[]) => string;
+  /** The draft saved with the case as last offered (caseFile.ts reasonsDraftOffered), for reasonsDraft.ts offeredDraftFor. */
+  offered: unknown;
 };
 
 /**
@@ -34,5 +36,5 @@ export function reasonsDraftCaseOf(master: unknown, caseId: string, form: Reason
   const ctx = formContextOf(checkpoint, saved);
   // The person's own side: the plaintiffs on Form 7A, the defendants on Form 9A.
   const we = (form === "7A" ? ctx.plaintiffs : ctx.defendants).length > 1;
-  return { side: knownSideOf(ctx.file), reasons: ctx.reasons, amount: ctx.amount, documentsParagraph: (documents) => documentsParagraphOf(ctx.file, documents, we) };
+  return { side: knownSideOf(ctx.file), reasons: ctx.reasons, amount: ctx.amount, documentsParagraph: (documents) => documentsParagraphOf(ctx.file, documents, we), offered: ctx.file.reasonsDraftOffered };
 }

@@ -54,7 +54,7 @@ import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { caseDeadlines, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import UpcomingDeadlines from "@/app/_components/UpcomingDeadlines";
 import { keyDatesOf } from "@/src/lib/case-system/caseRecord";
-import { FillFromCaseContext } from "@/app/_components/FillFromCase";
+import { DraftWaitingContext, FillFromCaseContext } from "@/app/_components/FillFromCase";
 import { itemsNotInPreparation, type CaseCheckFix } from "@/src/lib/case-system/caseReview/caseCheck";
 import { caseCheckHref } from "@/app/_components/useCaseCheck";
 import PreparationBar from "@/app/_components/PreparationBar";
@@ -95,6 +95,9 @@ export default function CaseOverviewPage() {
   // The step's forms and where each item of the case check is fixed (BIG TEST 1, item 3): the forms the Forms tab fills
   // (casePractical.ts, the one owner), a box's own place (FillFromCase.tsx addHref), the Documents tab, a fact's Change.
   const fill = useContext(FillFromCaseContext);
+  // A drafted reason waiting to be chosen is the next thing to do: "Use these reasons" is then the filled button and this
+  // link is outlined, filled again once the person chooses (the owner's decision 1 on #946, 25 Dec 2026).
+  const draftWaiting = Boolean(useContext(DraftWaitingContext)?.waiting);
   // The case layout's one check (CaseCheckContext; useCaseCheck over the step's forms, casePractical.ts), the same the preparation
   // bar on every case page counts.
   const caseCheck = useContext(CaseCheckContext);
@@ -231,9 +234,10 @@ export default function CaseOverviewPage() {
       {/* How prepared the case is, and what is still to do (site owner, 20 Dec 2026): the one check's own counts and items. */}
       {check ? <PreparationBar check={check} fixHref={checkFix} /> : null}
       {/* The screen's one filled button: the next thing to do (site owner, 21 Dec 2026, decision 3). Everything else on the
-          Overview is outlined or a link. Once the step is confirmed, it opens "Your next step" below. */}
+          Overview is outlined or a link. Once the step is confirmed, it opens "Your next step" below. While a drafted reason
+          waits to be chosen, "Use these reasons" is the next thing to do: this link is outlined (decision 1 on #946). */}
       {confirmed && courtPath ? (
-        <p><a data-testid="go-to-next-step" href="#next-heading" className="inline-block rounded-full bg-[#2f7d67] px-5 py-2.5 text-sm font-bold text-white">{GO_TO_NEXT_STEP}</a></p>
+        <p><a data-testid="go-to-next-step" data-waiting={draftWaiting ? "draft" : undefined} href="#next-heading" className={draftWaiting ? "inline-block rounded-full border border-[#2f7d67] bg-white px-5 py-2.5 text-sm font-bold text-[#2f7d67]" : "inline-block rounded-full bg-[#2f7d67] px-5 py-2.5 text-sm font-bold text-white"}>{GO_TO_NEXT_STEP}</a></p>
       ) : null}
       {events?.freshnessMessage ? (
         <section

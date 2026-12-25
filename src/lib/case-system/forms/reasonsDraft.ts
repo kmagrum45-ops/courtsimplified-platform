@@ -59,6 +59,12 @@ export type ReasonsDraft = {
   /** The documents paragraph, built by code from the case's numbered exhibits when it was drafted; "" when none. */
   documents: string;
   draftedAt: string;
+  /**
+   * What it was drafted from, keyed (draftInputKeyOf: the form, the reasons, the amount and the confirmed events). A draft
+   * saved with the case as offered (flow.reasonsDraftOffered) is reused while the record gives the same key, with no new AI
+   * call (the owner's decision 2 on #946, 25 Dec 2026). Absent on a draft saved before that.
+   */
+  inputKey?: string;
 };
 
 /** What the checker checks a draft against: the confirmed record. */
@@ -359,7 +365,8 @@ export function readReasonsDraft(value: unknown): ReasonsDraft | null {
     return typeof line.label === "string" && typeof line.amount === "number" && Number.isFinite(line.amount) ? [{ label: line.label, amount: line.amount, less: line.less === true }] : [];
   });
   const amount = typeof held.amount === "number" && Number.isFinite(held.amount) ? held.amount : null;
-  return { form: held.form, reasonsKey: held.reasonsKey, amount, paragraphs, calculation, documents: typeof held.documents === "string" ? held.documents : "", draftedAt: typeof held.draftedAt === "string" ? held.draftedAt : "" };
+  const inputKey = typeof held.inputKey === "string" && held.inputKey.length <= 80 ? held.inputKey : undefined;
+  return { form: held.form, reasonsKey: held.reasonsKey, amount, paragraphs, calculation, documents: typeof held.documents === "string" ? held.documents : "", draftedAt: typeof held.draftedAt === "string" ? held.draftedAt : "", ...(inputKey ? { inputKey } : {}) };
 }
 
 /** The key of the person's reasons a draft is held for. */
@@ -371,6 +378,35 @@ export function heldReasonsDraft(value: unknown, form: ReasonsForm, reasons: str
   if (!draft || draft.form !== form || draft.reasonsKey !== reasonsKeyOf(reasons)) return null;
   const cents = (each: number | null) => (each === null ? null : Math.round(each * 100));
   return cents(draft.amount) === cents(amount) ? draft : null;
+}
+
+/**
+ * THE KEY OF WHAT A DRAFT IS MADE FROM (the owner's decision 2 on #946, 25 Dec 2026: "make the draft ONCE per confirmed
+ * record, save it with the case, and reuse it until a confirmed fact changes"): everything the AI is given, the form, the
+ * person's reasons, the amount (in cents) and the confirmed events (each day, title and basis, in order). Any of them
+ * changed, another key, so a new draft. The documents paragraph is code's and is built afresh each time, so it is not keyed.
+ */
+export function draftInputKeyOf(input: DraftInput): string {
+  const cents = input.amount === null ? "none" : String(Math.round(input.amount * 100));
+  const events = input.events.map((event) => [event.date, event.title.trim(), event.basis.trim()].join("|")).join("\n");
+  return `${input.form}:${cents}:${storyKeyOf(input.reasons)}:${storyKeyOf(events)}:${input.events.length}`;
+}
+
+/** The draft saved with the case as offered, only when it was made from this same input (its form and key); null otherwise. */
+export function offeredDraftFor(value: unknown, input: DraftInput): ReasonsDraft | null {
+  const draft = readReasonsDraft(value);
+  return draft && draft.form === input.form && draft.inputKey && draft.inputKey === draftInputKeyOf(input) ? draft : null;
+}
+
+/**
+ * The intake's `flow` section with the draft offered to the person saved (`reasonsDraftOffered`), as saved JSON (POST
+ * /api/cases/facts): the one writer. Offered, not chosen: the form keeps the person's own reasons until they choose it
+ * ("Use these reasons" saves it as `reasonsDraft`, flowWithReasonsDraft). A draft with no key is not saved.
+ */
+export function flowWithOfferedDraft(flow: unknown, draft: ReasonsDraft): Record<string, unknown> {
+  const section = flow && typeof flow === "object" && !Array.isArray(flow) ? { ...(flow as Record<string, unknown>) } : {};
+  if (draft.inputKey) section.reasonsDraftOffered = JSON.parse(JSON.stringify(draft)) as unknown;
+  return section;
 }
 
 /** The intake's `flow` section with the person's chosen draft (or none, null), as saved JSON (POST /api/cases/facts). */

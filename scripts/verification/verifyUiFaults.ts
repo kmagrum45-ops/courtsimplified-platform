@@ -434,9 +434,9 @@ check("(h) the situation line is not drawn while the tribunal notice is", /<Situ
   // Page 2 is the facts and one button since the fix list of 22 Dec 2026 (items 2 and 3): "Yes, this is right" while anything
   // waits, and, once folded, "Go to your next step" in its place (two views, one filled control each). The step card, the
   // checklist and the evidence are the Overview's, so they are read through its imports.
-  // The owner's round of 25 Dec 2026, item 7: in a filled Form 7A or 9A opened on the step card, a checked draft is offered
-  // first, with "Use these reasons" as the main button (reasons-draft-use); it shows only while that form is open and a draft
-  // waits, and is drawn once. (Reported to the owner: with the form open, the Overview then shows it beside "Go to your next step".)
+  // The owner's round of 25 Dec 2026, item 7, and decision 1 on #946: in a filled Form 7A or 9A opened on the step card, a
+  // checked draft waiting to be chosen makes "Use these reasons" (reasons-draft-use) the next thing to do, so the filled
+  // button; "Go to your next step" is outlined while it waits (checked just below: never both filled at once).
   for (const [screen, roots, mains] of [["the Overview", ["app/cases/[id]/page.tsx"], ["go-to-next-step", "reasons-draft-use"]], ["page 2 (\"Your case, together\": the facts, then folded)", ["app/builder/_flow/CaseTogether.tsx"], ["story-confirm-yes", "together-next-step"]]] as const) {
     const files = [...new Set(roots.flatMap(closure))];
     const filled = filledIn(files);
@@ -444,6 +444,21 @@ check("(h) the situation line is not drawn while the tribunal notice is", /<Situ
     const others = filled.filter((line) => !mainOf(line));
     const each = mains.map((main) => filled.filter((line) => mainOf(line) === main).length);
     check(`(j) ${screen}: every filled control drawn through its ${files.length} imported files is its one, [${mains.join("] or [")}], each once`, each.every((count) => count === 1) && others.length === 0, [...others.map(({ file, index }) => `${file}:${index + 1}`), ...mains.filter((_, i) => each[i] !== 1).map((main, i) => `[${main}] drawn ${each[i]} times`)].join(", "));
+  }
+  // Never two at once (decision 1 on #946): "Use these reasons" is drawn only while a draft is offered; FilledFormFromCase
+  // tells the page so (DraftWaitingContext, from ReasonsDraft's onOffered, cleared when the form closes); the Overview's link
+  // is filled only while nothing waits, outlined otherwise.
+  {
+    const goLine = overview.split("\n").find((line) => /data-testid="go-to-next-step"/.test(line)) ?? "";
+    const draft = read("app/_components/ReasonsDraft.tsx");
+    const fillFrom = read("app/_components/FillFromCase.tsx");
+    const classes = /className=\{draftWaiting \? "([^"]*)" : "([^"]*)"\}/.exec(goLine);
+    const isFilled = (words: string) => new RegExp(FILLED.source).test(words);
+    check("(j) the Overview's \"Go to your next step\" is filled only while no drafted reason waits, outlined while one does (decision 1 on #946)",
+      Boolean(classes) && !isFilled(classes?.[1] ?? "") && isFilled(classes?.[2] ?? "") && /useContext\(DraftWaitingContext\)\?\.waiting/.test(overview), goLine.trim().slice(0, 300));
+    check("(j) \"Use these reasons\" is drawn only while a draft is offered, and the page is told while it is (FilledFormFromCase sets DraftWaitingContext from onOffered, cleared when the form closes)",
+      /\{offered \? \([\s\S]*data-testid="reasons-draft-use"/.test(draft) && /onOffered\?\.\(Boolean\(offered\) && !chosen\)/.test(draft)
+        && /useEffect\(\(\) => \{ setWaiting\?\.\(offered\); \}, \[offered, setWaiting\]\)/.test(fillFrom) && /useEffect\(\(\) => \(\) => setWaiting\?\.\(false\), \[setWaiting\]\)/.test(fillFrom));
   }
   const openCase = read("app/builder/page.tsx").split("\n").filter((line) => /data-testid="open-case-home"/.test(line));
   check("(j) page 2's \"Open your case page\" (the builder's own copy) is outlined, not filled", openCase.length === 1 && !new RegExp(FILLED.source).test(openCase[0]), openCase.join(" | "));

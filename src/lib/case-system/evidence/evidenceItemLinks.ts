@@ -12,7 +12,10 @@
  * Written only by POST /api/cases/facts (`evidenceItems`), through flowWithEvidenceItems. Never asked; not a fact value.
  * A file uploaded for an item may also name the checklist item it is linked to (`linkTo`): the file is then added to that
  * item's documents in the element map, through the one writer (documentLinks.ts flowWithDocumentLinks), beside the ones it
- * already holds (uploadLinksOf), so the checklist and the preparation bar see it as uploaded and linked (item 5).
+ * already holds (elementLinksOf), so the checklist and the preparation bar see it as uploaded and linked (item 5).
+ * A move names where the link was (`from`) and, unless it is to none, where it goes (`linkTo`): the files already uploaded
+ * for the item are taken off the old checklist item and added to the new one (the owner's decision 3 on #946, 25 Dec 2026:
+ * "Moving an evidence link moves any file already uploaded for it to the new part").
  * Pure: no React, no network.
  */
 import type { DocumentLink } from "./documentLinks";
@@ -23,7 +26,8 @@ export type EvidenceItemLinks = Record<string, EvidenceItemLink>;
  * One change the person made: the item, and the checklist item it moves to ("" for none) and/or a file uploaded for it, with
  * the checklist item that file is linked to (the item's link as the Documents page shows it).
  */
-export type EvidenceItemChange = { item: string; element?: string; documentId?: string; linkTo?: { elementId: string; elementName: string } };
+export type ElementRef = { elementId: string; elementName: string };
+export type EvidenceItemChange = { item: string; element?: string; documentId?: string; linkTo?: ElementRef; from?: ElementRef };
 
 const MAX_CHANGES = 60;
 const MAX_ITEM = 400;
@@ -46,22 +50,33 @@ export function readEvidenceItemChanges(body: Record<string, unknown>): { ok: tr
   const changes: EvidenceItemChange[] = [];
   for (const entry of raw) {
     if (!entry || typeof entry !== "object") return refused;
-    const { item, element, documentId, linkTo } = entry as Record<string, unknown>;
+    const { item, element, documentId, linkTo, from } = entry as Record<string, unknown>;
     if (typeof item !== "string" || !item.trim() || item.length > MAX_ITEM) return refused;
     if (element !== undefined && (typeof element !== "string" || element.length > MAX_ELEMENT)) return refused;
     if (documentId !== undefined && (typeof documentId !== "string" || !UUID.test(documentId))) return refused;
     if (element === undefined && documentId === undefined) return refused;
-    let target: EvidenceItemChange["linkTo"];
-    if (linkTo !== undefined) {
-      if (documentId === undefined || !linkTo || typeof linkTo !== "object") return refused;
-      const { elementId, elementName } = linkTo as Record<string, unknown>;
-      if (typeof elementId !== "string" || !elementId.trim() || elementId.length > MAX_ELEMENT) return refused;
-      if (typeof elementName !== "string" || !elementName.trim() || elementName.length > 300) return refused;
-      target = { elementId, elementName: elementName.trim() };
-    }
-    changes.push({ item: item.trim(), ...(element !== undefined ? { element } : {}), ...(documentId !== undefined ? { documentId } : {}), ...(target ? { linkTo: target } : {}) });
+    // An upload's checklist item, or a move's new one: for an upload, or a move to an item (never to none).
+    if (linkTo !== undefined && documentId === undefined && !(typeof element === "string" && element)) return refused;
+    const target = linkTo === undefined ? undefined : elementRefOf(linkTo);
+    if (linkTo !== undefined && !target) return refused;
+    // A move to an item names that item: its files follow it.
+    if (typeof element === "string" && element && documentId === undefined && target && target.elementId !== element) return refused;
+    // A move's old checklist item: only on a move.
+    if (from !== undefined && element === undefined) return refused;
+    const source = from === undefined ? undefined : elementRefOf(from);
+    if (from !== undefined && !source) return refused;
+    changes.push({ item: item.trim(), ...(element !== undefined ? { element } : {}), ...(documentId !== undefined ? { documentId } : {}), ...(target ? { linkTo: target } : {}), ...(source ? { from: source } : {}) });
   }
   return { ok: true, changes };
+}
+
+/** A checklist item named in a request: an element id (at most 200 characters) and its name (at most 300); null otherwise. */
+function elementRefOf(value: unknown): ElementRef | null {
+  if (!value || typeof value !== "object") return null;
+  const { elementId, elementName } = value as Record<string, unknown>;
+  if (typeof elementId !== "string" || !elementId.trim() || elementId.length > MAX_ELEMENT) return null;
+  if (typeof elementName !== "string" || !elementName.trim() || elementName.length > 300) return null;
+  return { elementId, elementName: elementName.trim() };
 }
 
 /** The links as held (a case file's `evidenceItemLinks`, or the flow section's `evidenceItems`), well formed only. */
@@ -93,18 +108,46 @@ export function flowWithEvidenceItems(flow: unknown, changes: readonly EvidenceI
 }
 
 /**
- * The element map's links for the files uploaded for an item with a `linkTo`: each named checklist item's documents as the
- * map holds them, with the new file added (documentLinks.ts DocumentLink is the whole list for that item).
+ * The element map's links the changes make, each the whole list of documents for one checklist item (documentLinks.ts
+ * DocumentLink), from the map as held:
+ *   an upload with a `linkTo`: the new file added to that item;
+ *   a move with a `from`: the files the piece of evidence holds (its `documentIds` in `evidenceItems`) taken off the old item,
+ *   and added to the new one (`linkTo`) unless the move is to none.
+ * Changes are applied in order over the same lists, so an upload and a move in one request agree.
  */
-export function uploadLinksOf(flow: unknown, changes: readonly EvidenceItemChange[]): DocumentLink[] {
+export function elementLinksOf(flow: unknown, changes: readonly EvidenceItemChange[]): DocumentLink[] {
   const section = flow && typeof flow === "object" && !Array.isArray(flow) ? (flow as Record<string, unknown>) : {};
   const states = section.elementStates && typeof section.elementStates === "object" && !Array.isArray(section.elementStates) ? (section.elementStates as Record<string, { documentIds?: unknown }>) : {};
+  const items = heldEvidenceItemLinks(section.evidenceItems);
   const out = new Map<string, DocumentLink>();
+  const listOf = (ref: ElementRef): DocumentLink => {
+    const held = out.get(ref.elementId);
+    if (held) return held;
+    const ids = Array.isArray(states[ref.elementId]?.documentIds) ? (states[ref.elementId].documentIds as unknown[]).filter((id): id is string => typeof id === "string") : [];
+    const fresh = { elementId: ref.elementId, elementName: ref.elementName, documentIds: ids };
+    out.set(ref.elementId, fresh);
+    return fresh;
+  };
+  const uploaded = new Map<string, string[]>();
   for (const change of changes) {
-    if (!change.documentId || !change.linkTo) continue;
-    const { elementId, elementName } = change.linkTo;
-    const held = out.get(elementId)?.documentIds ?? (Array.isArray(states[elementId]?.documentIds) ? (states[elementId].documentIds as unknown[]).filter((id): id is string => typeof id === "string") : []);
-    out.set(elementId, { elementId, elementName, documentIds: [...new Set([...held, change.documentId])].slice(0, MAX_DOCUMENTS) });
+    const key = evidenceItemKey(change.item);
+    if (change.documentId) uploaded.set(key, [...(uploaded.get(key) ?? []), change.documentId]);
+    if (change.documentId && change.linkTo) {
+      const list = listOf(change.linkTo);
+      list.documentIds = [...new Set([...list.documentIds, change.documentId])].slice(0, MAX_DOCUMENTS);
+      continue;
+    }
+    if (change.element === undefined || change.documentId) continue;
+    const files = [...new Set([...(items[key]?.documentIds ?? []), ...(uploaded.get(key) ?? [])])];
+    if (!files.length) continue;
+    if (change.from && change.from.elementId !== change.linkTo?.elementId) {
+      const old = listOf(change.from);
+      old.documentIds = old.documentIds.filter((id) => !files.includes(id));
+    }
+    if (change.linkTo) {
+      const next = listOf(change.linkTo);
+      next.documentIds = [...new Set([...next.documentIds, ...files])].slice(0, MAX_DOCUMENTS);
+    }
   }
   return [...out.values()];
 }
