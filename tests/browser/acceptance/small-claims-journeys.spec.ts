@@ -436,7 +436,7 @@ async function typeOwnBusinessName(page: Page, run: Run, value: string) {
   const typed = await box.fill(value, { timeout: 15_000 }).then(() => box.press("Tab")).then(() => true, () => false);
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
   if (typed) run.given.push({ what: "Your alsoKnownAs", value, where: "own" });
-  run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(E3) the business name typed on the Parties step", typed ? [] : ["the person's own \"Business name or other name you use\" box could not be typed"]);
+  run.add(`T${run.journey.id}-p1`, "Page 1: questions", "(E3) the business name typed on the Parties step", typed ? [] : ["the person's own \"Other name you use (also known as)\" box could not be typed"]);
 }
 
 /** (E1, round of 18 Dec 2026: "after choosing an office, no 'I'm not sure Saved'") A chosen office shows as "You chose" alone. */

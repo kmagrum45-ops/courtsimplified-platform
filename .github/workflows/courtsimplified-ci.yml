@@ -178,6 +178,10 @@ jobs:
         run: npm run test:filled-form-reachable
       - name: The case check is one owner, computed by code (BIG TEST 1, item 3)
         run: npm run test:case-check
+      - name: Each piece of evidence is linked to the checklist item it proves, the person can move it, and every amount claimed sits under an item (owner's round of 25 Dec 2026, items 3 to 5)
+        run: npm run test:evidence-links
+      - name: The owner's round of 25 Dec 2026 (Your story keeps every sentence, page 1 opens at its top, drafts offered first, page 1 tags and label, Overview groups, the over-18 note and box counts)
+        run: npm run test:owner-round-25dec
       - name: The Forms tab's steps in order are read from the stage sequence (every step, both sides; joined by its moves)
         run: npm run test:steps-in-order
       - name: The person bringing a Small Claims case chooses the court office from the official list, with both bases of r. 6.01 (1) suggested, and it fills the forms' court boxes

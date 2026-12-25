@@ -26,18 +26,22 @@
  *      above "Yes, this is right", which is the one thing that saves them (site owner, 16 Dec 2026: one confirmation; no
  *      per-event add); an unsaved event keeps the button; each row has Change and Remove; the removed and changed lists
  *      are registered fields; the words are by id, the owner's.
+ *  10. "That day", "the same day", "that afternoon" (storyEvents.ts sameDayOf; the owner's fix 1 of 25 Dec 2026): the day
+ *      is the last full day the story writes before the words, in the same sentence or back through sentences that write
+ *      no day, never past a paragraph break; none when the nearest day written has no year (never a guessed year). T5's
+ *      "which I paid that day" is September 30, 2026, so "Paid $165 for tow" is kept on that day, and refused on any other.
  *   9. The list as the person left it (storyEvents.ts eventsAsLeft): removals dropped, changes applied (a bad date or
  *      empty words ignored), date order; a changed day is saved in the court's words.
  *
  * WHAT FAILURE THIS CATCHES: a story event on the Timeline taken on the model's word (a day the story never gives, a quote
  * the person never wrote), an event saved by anything but "Yes, this is right" or saved twice, a second confirmation per
  * event (#826, the owner's review of 16 Dec 2026), a story sentence asked again on the Timeline after its event was
- * confirmed on page 2, and T1's September 5 missing from the Timeline and the Chronology (the owner's Chrome test of
+ * confirmed on page 2, T5's tow payment ("which I paid that day") dropped or put on another day, and T1's September 5 missing from the Timeline and the Chronology (the owner's Chrome test of
  * 15 Dec 2026).
  */
 import { readFileSync } from "node:fs";
 import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
-import { checkedEvents, eventAlreadySaved, eventDateShown, eventsAsLeft, savedEventRequest, storyEventKey } from "../../src/lib/case-system/caseFile/storyEvents";
+import { checkedEvents, sameDayOf, eventAlreadySaved, eventDateShown, eventsAsLeft, savedEventRequest, storyEventKey } from "../../src/lib/case-system/caseFile/storyEvents";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { parseEventRequest } from "../../src/lib/case-system/events/caseEventRequest";
@@ -219,6 +223,20 @@ const changedRow = changedDied ? parseEventRequest(savedEventRequest(CASE, chang
 check("9. a changed day is saved as the person's day, in the court's words (the quote does not write it)", changedRow?.occurredAtNormalized === "2026-09-06" && changedRow.occurredAtRaw === "September 6, 2026" && changedRow.title === "Transmission failed", JSON.stringify(changedRow));
 check("9. a month changed to another month stays a month", eventsAsLeft(keptT2, { [storyEventKey(keptT2[0])]: { date: "2026-06", label: keptT2[0].label } }, [])[0]?.date === "2026-06");
 check("9. nothing changed or removed: the checked list as it is", JSON.stringify(eventsAsLeft(keptT1, undefined, undefined).map(({ date, label, quote }) => ({ date, label, quote }))) === JSON.stringify(keptT1));
+
+// 10: "that day" takes the day of the event told just before it (the owner's fix 1 of 25 Dec 2026), over T5's own story.
+const T5 = (JSON.parse(readFileSync("scripts/verification/fixtures/saved-readings/T5.json", "utf8")) as { story: string }).story;
+const TOW = "TEST Capital Towing towed the car to TEST Barrhaven Honda for $165, which I paid that day.";
+const PAID_2140 = "I said I had not agreed to it, but they would not give me my car back unless I paid, so I paid the full $2,140 by credit card that day under protest.";
+check("10. T5: \"which I paid that day\" is September 30, 2026 (two sentences back; the one between writes no day)", sameDayOf(TOW, T5) === "2026-09-30", String(sameDayOf(TOW, T5)));
+check("10. T5: \"I paid the full $2,140 by credit card that day\" is September 16, 2026", sameDayOf(PAID_2140, T5) === "2026-09-16", String(sameDayOf(PAID_2140, T5)));
+check("10. T5: the tow payment is kept on September 30, 2026", checkedEvents([{ date: "2026-09-30", label: "Paid $165 for tow", quote: TOW }], T5).length === 1);
+check("10. T5: the tow payment on any other day is refused", checkedEvents([{ date: "2026-10-01", label: "Paid $165 for tow", quote: TOW }], T5).length === 0 && checkedEvents([{ date: "2026-09-16", label: "Paid $165 for tow", quote: TOW }], T5).length === 0);
+check("10. the same sentence's day comes first (\"the same day\", \"that afternoon\")", sameDayOf("I called them the same day.", "On March 3, 2026, the roof leaked and I called them the same day.") === "2026-03-03" && sameDayOf("He came back that afternoon.", "On June 2, 2026, he dropped off the parts. He came back that afternoon.") === "2026-06-02");
+check("10. never past a paragraph break", sameDayOf("I paid him that day.", "On March 3, 2026, he finished.\nI paid him that day.") === null);
+check("10. the nearest day written has no year: no day (never a guessed year)", sameDayOf("I paid him that day.", "On March 3, 2026, he started. He finished on March 9. I paid him that day.") === null);
+check("10. the last day before the words, not an earlier one", sameDayOf("I paid that day.", "On March 3, 2026, he started, and on March 9, 2026, he finished. I paid that day.") === "2026-03-09");
+check("10. no \"that day\" words: no day", sameDayOf("I paid him in cash.", "On March 3, 2026, he finished. I paid him in cash.") === null);
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\nAll story event checks passed.");

@@ -24,7 +24,8 @@ import { FORM_BOX_WHY } from "../copy/formBoxCopy";
 import { partyLabelsOf } from "../parties/partyLabels";
 import { documentLine, documentName, evidenceLines, evidenceRecordOf, type EvidenceDocumentIn } from "../evidence/evidenceRecord";
 import { factLabel } from "../copy/factLabels";
-import { AFFIDAVIT_SAYS, OWN_CLAIM_PARTY_HEADING } from "../copy/flowCopy";
+import { AFFIDAVIT_NOT_UPLOADED, AFFIDAVIT_SAYS, OWN_CLAIM_PARTY_HEADING } from "../copy/flowCopy";
+import { confirmedEvidenceItems, uploadableEvidenceOf } from "../results/evidenceCovers";
 import { storyNoteWithoutQuote } from "../flow/storyNotes";
 import { againstOf, ownClaimPartyOf } from "../forms/maps/form10A";
 import { otherPartyOf } from "../caseFile/otherParty";
@@ -340,7 +341,8 @@ export function yourStoryOfRecord(ctx: FormContext, given: DraftGiven): CaseDraf
   const evidence = evidenceListed(ctx, given);
   return shell("Your story", "your-story", [
     ...(who.length ? [section("Who is involved", who.join("\n"))] : []),
-    section("What happened", reasonsText(ctx)),
+    // The story as they wrote it, every sentence (item 1 of 25 Dec 2026); the form's reasons leave out party details.
+    section("What happened", ctx.storyAsWritten ?? reasonsText(ctx)),
     ...(dates.length ? [section("When things happened", dates.join("\n"))] : []),
     ...(evidence ? [section("What you have to show it", evidence)] : []),
     section("What you want", heldWantsText(ctx)),
@@ -396,14 +398,16 @@ export function affidavitEntries(ctx: FormContext, given: DraftGiven): TimelineE
  * The affidavit outline: who the person is (from the parties), what happened (one statement per entry the Chronology lists,
  * draftEntries: the confirmed events, the dated documents, the record's dates and the log, each in the first person where
  * the person's own words are held: caseDrafts.ts affidavitStatement; A2, owner's round of 18 Dec 2026; else their own
- * words), and the documents they refer to, each by its label, date and exhibit number (the one evidence record).
+ * words), and the documents they refer to, each by its label, date and exhibit number (the one evidence record); while
+ * nothing is uploaded, the evidence the person said they have, each marked "(not uploaded yet)" (item 8 of 25 Dec 2026).
  */
 export function affidavitOutlineOfRecord(ctx: FormContext, given: DraftGiven): CaseDraft {
   const you = [...ctx.yours, ...ctx.others].find((party) => party.you);
   const entries = affidavitEntries(ctx, given);
   const outline = affidavitOutlineDraft(entries, given.now);
   const about = you ? [partyName(you), addressLine(you)].filter(Boolean).join("\n") : "";
-  const documents = evidenceRecordOf(ctx.file, given.documents).documents.map(documentLine).join("\n");
+  const uploaded = evidenceRecordOf(ctx.file, given.documents).documents;
+  const documents = uploaded.length ? uploaded.map(documentLine).join("\n") : uploadableEvidenceOf(confirmedEvidenceItems(ctx.file), ctx.file).map((item) => `${item} ${AFFIDAVIT_NOT_UPLOADED}`).join("\n");
   return {
     ...outline,
     sections: outline.sections.map((part) => {

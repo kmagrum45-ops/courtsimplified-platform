@@ -175,10 +175,48 @@ export function labelStatesMoreThanQuote(label: string, quote: string): boolean 
   return STATES_WHAT_DID_NOT_HAPPEN.test(label) && !QUOTE_SAYS_IT_DID_NOT_HAPPEN.test(quote);
 }
 
+/** Words that put a thing on the day just told ("which I paid that day", "the same day", "that afternoon"). */
+const SAME_DAY_WORDS = /\b(?:that|the same) (?:day|morning|afternoon|evening|night)\b/i;
+const plainWords = (text: string): string => text.replace(/[‘’‛]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim().toLowerCase();
+
+/**
+ * The day "that day", "the same day" or "that afternoon" in the quote stands for: the last day the story writes before those
+ * words, in the same sentence or, back through sentences that write no day, in the same paragraph (the owner's live test of
+ * T5, 25 Dec 2026, fix 1: "TEST Capital Towing towed the car ... for $165, which I paid that day." is September 30, 2026, the
+ * day of "On Wednesday, September 30, 2026, ... the engine seized", with "My friend ... saw it happen." between them). Null
+ * when the paragraph writes no day before the words, when the nearest day written is not a full day with its year (no year is
+ * guessed), or when the quote has no such words. Never past a paragraph break. Pure.
+ */
+export function sameDayOf(quote: string, story: string): string | null {
+  const said = plainWords(quote);
+  if (!SAME_DAY_WORDS.test(said)) return null;
+  for (const paragraph of story.split(/\n+/)) {
+    const lines = sentences(paragraph).map((each) => each.trim()).filter(Boolean);
+    for (let at = 0; at < lines.length; at += 1) {
+      const words = SAME_DAY_WORDS.exec(lines[at]);
+      if (!words) continue;
+      const line = plainWords(lines[at]);
+      if (!said.includes(line) && !line.includes(said)) continue;
+      const before = [lines[at].slice(0, words.index), ...lines.slice(0, at).reverse()];
+      for (const text of before) {
+        const days = findDates(text).filter((date) => date.precision === "day" && isRealIsoDate(date.iso));
+        const noYear = findDayMonthWithoutYear(text).filter((found) => !days.some((day) => day.source.includes(found.source)));
+        if (!days.length && !noYear.length) continue;
+        const last = days.map((date) => ({ iso: date.iso, index: text.lastIndexOf(date.source) })).sort((a, b) => b.index - a.index)[0];
+        const lastNoYear = noYear.reduce((most, found) => Math.max(most, found.index), -1);
+        return last && last.index > lastNoYear ? last.iso : null;
+      }
+      return null;
+    }
+  }
+  return null;
+}
+
 /**
  * The reading's events kept against the story, in date order, once each (same date and label). Pure.
  *
- * Only what the story states (the owner's live test of T5, 24 Dec 2026, item 5): the event's day is written in its quote (a
+ * Only what the story states (the owner's live test of T5, 24 Dec 2026, item 5): the event's day is written in its quote, or
+ * is the day its "that day" stands for (sameDayOf, 25 Dec 2026, fix 1) (a
  * day "worked out" from it, "the day before", is never an event; every day the story writes is an event already, withStoryDates),
  * and its label states nothing its quote does not (labelStatesMoreThanQuote).
  *
@@ -203,8 +241,9 @@ export function checkedEvents(events: unknown, story: string): StoryEvent[] {
     const drop = () => { if (marks.act || marks.claimBasis) droppedMarks.push({ date: day, quote: said, marks }); };
     if (!dateWords(day) || count < 2 || count > 8 || LAW_WORDS.test(words)) { drop(); continue; }
     if (!quoteInStory(said, text) || !sharesWordWith(words, said) || labelStatesMoreThanQuote(words, said)) { drop(); continue; }
-    // The day is one the quote writes ("On September 5" is never September 7), never one worked out from it.
-    const written = monthAndDayWritten(day, said, text) || (isRealIsoDate(day) && dateWrittenIn(said, day));
+    // The day is one the quote writes ("On September 5" is never September 7), or the day its "that day" stands for
+    // (sameDayOf), never one worked out from it.
+    const written = monthAndDayWritten(day, said, text) || (isRealIsoDate(day) && (dateWrittenIn(said, day) || sameDayOf(said, text) === day));
     if (!written) continue;
     if (kept.some((event) => event.date === day && event.label.toLowerCase() === words.toLowerCase())) continue;
     kept.push({ date: day, label: words.charAt(0).toUpperCase() + words.slice(1), quote: said, ...marks });

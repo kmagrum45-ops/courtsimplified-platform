@@ -365,6 +365,23 @@ export function formatForPerson(isoDate: string, precision: DatePrecision = "day
   return `${WEEKDAY_NAMES[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]}, ${formatForCourt(isoDate, "day")}`;
 }
 
+/** Each day a text writes in formatForCourt's form ("September 30, 2026"), in order, repeats kept. */
+export function courtDaysIn(text: string): string[] {
+  return text.match(new RegExp(`(?:${MONTH_WORDS_EN.join("|")}) \\d{1,2}, \\d{4}`, "g")) ?? [];
+}
+
+/**
+ * The sentence without its opening "On {day}, " or "On {weekday}, {day}, " (its next word takes the capital), when {day} is
+ * the day given; null when it does not open with that day (the owner's round of 25 Dec 2026, items 6(d) and 8: a day already
+ * written is not written again).
+ */
+export function withoutOpeningDay(sentence: string, day: string): string | null {
+  if (!day) return null;
+  const quoted = day.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const opening = new RegExp(`^On (?:(?:${WEEKDAY_NAMES.join("|")}),? )?${quoted},?\\s+(\\S)`);
+  return opening.test(sentence) ? sentence.replace(opening, (_, first: string) => first.toUpperCase()) : null;
+}
+
 /** A saved moment (a timestamp such as a case's "updated_at") as the person reads its day: its Ontario day, formatForPerson. */
 export function formatMomentForPerson(moment: string | null | undefined): string {
   if (!moment) return "";

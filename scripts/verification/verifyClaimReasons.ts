@@ -40,8 +40,10 @@
  *   18. the route (createReasonsDraftPost, with stand-ins) drafts with the confirmed events for the person bringing the claim,
  *       and returns no draft when off, signed out, without AI, for the other side's form, or when the check refuses it;
  *   19. the checked draft is in true date order, arranged by code (owner's live test of T5, 24 Dec 2026, item 1), on T5's
- *       real paid-run draft: the work before its payment, a quote before its payment, a witness right after what they saw;
- *       and the last paragraph states the amount and its parts once (check 1 asserts the amount once for every story);
+ *       real paid-run draft: a day's events one paragraph, the work before its payment, a quote before its payment, a witness
+ *       right after what they saw and before the next thing that day, no day written twice in a paragraph (round of 25 Dec
+ *       2026, item 6(c), (d)); the last paragraph states the amount and its parts once, a difference explained as the story
+ *       explains it (item 6(a)); 19b. a charge opens its day, before what was done and the payment (item 6(b));
  *   20. the Form 7A draft's reasons heading says who wrote them: "drafted from your confirmed case" once the drafted
  *       paragraphs are chosen, "in your words" only for the person's own words (item 7 of 24 Dec 2026).
  *
@@ -389,29 +391,50 @@ const T5_PAID_RUN_DRAFT = {
   ],
 };
 
-check("19. A1b in true date order, arranged by code (owner's live test of T5, 24 Dec 2026, item 1): the work before the payment for it, the quote before its payment, the diagnosis's words after the diagnosis, the witness right after what they saw; the amount and its parts once, in the last paragraph", () => {
+check("19. A1b in true date order, arranged by code (owner's live test of T5, 24 Dec 2026, item 1, and round of 25 Dec 2026, item 6): a day's events one paragraph, the work before the payment for it, the quote before its payment, the diagnosis's words after the diagnosis, the witness right after what they saw and before the next thing that day, no day written twice in a paragraph; the calculation line explains the difference the story explains", () => {
   const t5 = byId.get("T5");
   assert.ok(t5, "T5 is not in the set");
   const checked = checkedReasonsDraft(T5_PAID_RUN_DRAFT, inputOf(t5, "7A"));
   assert.ok(checked.draft, `refused; missing: ${checked.missing.join(", ")}; dropped: ${JSON.stringify(checked.dropped)}`);
   const paragraphs = checked.draft.paragraphs;
+  const shown = JSON.stringify(paragraphs, null, 1);
   const at = (words: string) => {
     const found = paragraphs.findIndex((paragraph) => paragraph.includes(words));
-    assert.ok(found >= 0, `no paragraph holds "${words}"`);
+    assert.ok(found >= 0, `no paragraph holds "${words}": ${shown}`);
     return found;
   };
-  assert.ok(at("had also done an oil change") < at("I paid the defendant $2,140"), "the payment of $2,140 is before the work it paid for");
-  assert.equal(at("saw it happen"), at("the engine seized") + 1, "the witness is not right after the engine seized");
-  assert.ok(at("the written diagnosis says the oil drain plug") === at("gave me a written diagnosis") + 1, "the diagnosis's words are not right after the diagnosis");
-  assert.ok(at("estimated $6,850") < at("I paid TEST Barrhaven Honda $6,850"), "the $6,850 quote is after its payment");
-  assert.ok(at("rented a car") < at("gave me a written diagnosis") && at("demand letter") === paragraphs.length - 1, "the paragraphs are not in date order");
-  // Nothing added or lost: the same sentences, only moved.
-  assert.deepEqual([...paragraphs].join(" ").split(/(?<=[.!?])\s+/).sort(), T5_PAID_RUN_DRAFT.paragraphs.join(" ").split(/(?<=[.!?])\s+/).sort());
-  // The last paragraph with the draft chosen: the code's calculation and the interest sentence, never "I want $8,895: $1,460 ..." again.
+  const before = (first: string, second: string) => at(first) === at(second) && paragraphs[at(first)].indexOf(first) < paragraphs[at(second)].indexOf(second);
+  assert.ok(before("had also done an oil change", "I paid the defendant $2,140"), `the September 16 work and its payment are not one paragraph, the work first: ${shown}`);
+  assert.ok(before("the engine seized", "saw it happen") && before("saw it happen", "towed the car"), `the witness is not right after the engine seized, before the tow, in one paragraph (item 6(c)): ${shown}`);
+  assert.ok(before("gave me a written diagnosis", "the written diagnosis says the oil drain plug"), `the diagnosis's words are not right after the diagnosis: ${shown}`);
+  assert.ok(at("estimated $6,850") <= at("I paid TEST Barrhaven Honda $6,850") && (at("estimated $6,850") < at("I paid TEST Barrhaven Honda $6,850") || before("estimated $6,850", "I paid TEST Barrhaven Honda $6,850")), `the $6,850 quote is after its payment: ${shown}`);
+  assert.ok(at("rented a car") < at("gave me a written diagnosis") && at("demand letter") === paragraphs.length - 1, `the paragraphs are not in date order: ${shown}`);
+  // Item 6(d): no paragraph writes the same day in two of its sentences.
+  for (const paragraph of paragraphs) {
+    const days = storySentences(paragraph).flatMap((sentence) => [...new Set(sentence.match(/(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}/g) ?? [])]);
+    assert.equal(new Set(days).size, days.length, `a day is written twice in one paragraph (item 6(d)): ${paragraph}`);
+  }
+  // Nothing added or lost: the same sentences, only moved, but for a day already written in its paragraph.
+  const plain = (text: string) => text.replace(/(?:^|\s)[Oo]n (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4},?/g, " ").replace(/\s+/g, " ").trim().toLowerCase().split(/(?<=[.!?])\s+/).map((sentence) => sentence.replace(/[\s,]+/g, " ").trim()).sort();
+  assert.deepEqual(plain(paragraphs.join(" ")), plain(T5_PAID_RUN_DRAFT.paragraphs.join(" ")));
+  // The last paragraph with the draft chosen: the code's calculation, the difference explained as the story explains it (item
+  // 6(a)), and the interest sentence, never "I want $8,895: $1,460 ..." again.
   const chosen = withChosen(t5, { form: "7A", reasonsKey: reasonsKeyOf(t5.ctx.reasons), amount: t5.ctx.amount, paragraphs, calculation: checked.draft.calculation, documents: "", draftedAt: "2026-12-25T00:00:00.000Z" });
   const last = claimParagraphsOf(chosen).at(-1) ?? "";
-  assert.match(last, /^I claim \$8,895\.00, worked out as follows: Work I never agreed to: \$1,460\.00\. Replacement engine: \$6,850\.00\. Tow: \$165\.00\. Rental car: \$420\.00\. Amount claimed: \$8,895\.00\./, last);
+  assert.match(last, /^I claim \$8,895\.00, worked out as follows: Work I never agreed to \(\$2,140 charged less the \$680 estimate\): \$1,460\.00\. Replacement engine: \$6,850\.00\. Tow: \$165\.00\. Rental car: \$420\.00\. Amount claimed: \$8,895\.00\./, last);
   assert.doesNotMatch(last, /I want \$8,895/, `the person's own breakdown is printed again: ${last}`);
+});
+
+check("19b. A1b: a charge opens its day, before what was done and the payment (round of 25 Dec 2026, item 6(b): \"'charged' before what was done\"), wherever the model put it", () => {
+  const t5 = byId.get("T5");
+  assert.ok(t5, "T5 is not in the set");
+  const charge = "When I picked up the car on September 16, 2026, the defendant charged me $2,140 including HST.";
+  const withCharge = { ...T5_PAID_RUN_DRAFT, paragraphs: [...T5_PAID_RUN_DRAFT.paragraphs.slice(0, 2), `${T5_PAID_RUN_DRAFT.paragraphs[2]} ${charge}`, ...T5_PAID_RUN_DRAFT.paragraphs.slice(3)] };
+  const checked = checkedReasonsDraft(withCharge, inputOf(t5, "7A"));
+  assert.ok(checked.draft, `refused; missing: ${checked.missing.join(", ")}; dropped: ${JSON.stringify(checked.dropped)}`);
+  const day = checked.draft.paragraphs.find((paragraph) => paragraph.includes("had also done an oil change")) ?? "";
+  assert.ok(day.startsWith("When I picked up the car on September 16, 2026, the defendant charged me $2,140"), `the September 16 paragraph does not open with the charge: ${day}`);
+  assert.ok(day.indexOf("had also done an oil change") < day.indexOf("I paid the defendant $2,140"), `what was done is not before the payment: ${day}`);
 });
 
 check("20. the Form 7A draft labels the reasons by who wrote them (owner's live test of T5, 24 Dec 2026, item 7): the drafted paragraphs chosen are \"drafted from your confirmed case\", never \"in your words\"; the person's own words keep \"in your words\"", () => {

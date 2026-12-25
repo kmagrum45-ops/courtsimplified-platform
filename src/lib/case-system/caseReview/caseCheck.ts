@@ -93,7 +93,8 @@ export type CaseChecked = { documents: number; exhibits: number; dates: number; 
  *
  * Only what applies to the person's CURRENT step and side (site owner, 22 Dec 2026, fix list item 9): (a) the facts on "Your
  * case, together" only; (b) the kind's checklist as the Overview shows it for this step and side (results/scResults.ts
- * scResults: its elements and the points to raise), each done when a document is linked; (c) the boxes the person fills on the
+ * scResults: its elements and the points to raise), each done when a document is linked, or in its place each piece of evidence
+ * the person confirmed that is linked to it, done when a file was uploaded for it (owner's item 5 of 25 Dec 2026); (c) the boxes the person fills on the
  * current step's forms; (d) the limitation deadline. "Never count later steps' forms, court-office or clerk boxes, or optional
  * boxes." `counted` is every item, by part, each once: done and total are its counts, so nothing is counted twice or added.
  */
@@ -122,11 +123,18 @@ export type CaseCheckInput = {
    * checklist answers the case holds (the element map) stand for it.
    */
   checklist?: readonly { elementId: string; name: string }[];
+  /**
+   * Each piece of evidence the person confirmed, the checklist item it is linked to (results/scResults.ts evidenceLinks), and the
+   * files uploaded for it that the case still holds (evidence/evidenceItemLinks.ts). The bar's (a) counts each one in place of
+   * the item it is linked to, done only when a file was uploaded for it (owner's item 5 of 25 Dec 2026, spec s. 8: "an
+   * evidence item counts as done only when a document is uploaded and linked; 'I have this' alone does not count").
+   */
+  evidenceItems?: readonly { item: string; elementId: string | null; documentIds: readonly string[] }[];
 };
 
 const held = (file: CaseFile, fact: SlotFact) => file[fact]?.state === "answered" && !file[fact]?.removed;
 
-export function caseCheckOf({ file, evidence, forms, findings = [], events = [], limitation, evidenceExample, checklist }: CaseCheckInput): CaseCheck {
+export function caseCheckOf({ file, evidence, forms, findings = [], events = [], limitation, evidenceExample, checklist, evidenceItems = [] }: CaseCheckInput): CaseCheck {
   const items: CaseCheckItem[] = [];
   const add = (item: Omit<CaseCheckItem, "id">): string => {
     const id = `${item.kind}:${items.length}`;
@@ -156,10 +164,22 @@ export function caseCheckOf({ file, evidence, forms, findings = [], events = [],
     const upload = evidenceExample?.(item.elementId) ?? undefined;
     return add({ kind: "evidence-without-document", what: item.name, ...(upload ? { upload } : {}), text: item.answer === "have" ? CASE_CHECK_WORDS.evidenceWithoutDocument(item.name) : CASE_CHECK_WORDS.evidenceToGather(item.name), fix: { place: "documents" } });
   };
+  // A piece of evidence the person confirmed counts in place of the checklist item it is linked to, each once, done only with a
+  // file uploaded for it (item 5 of 25 Dec 2026); one linked to no item on this checklist counts too. An item with none linked
+  // counts on its own, as before.
+  const itemsFor = (elementId: string | null) => evidenceItems.filter((each) => (elementId === null ? !each.elementId || !onChecklist.has(each.elementId) : each.elementId === elementId));
+  const evidencePiece = (each: { item: string; documentIds: readonly string[] }) => {
+    const done = each.documentIds.length > 0;
+    counted.push({ part: "evidence", name: each.item, done });
+    if (!done) onBar.add(add({ kind: "evidence-without-document", what: each.item, upload: each.item, text: CASE_CHECK_WORDS.evidenceWithoutDocument(each.item), fix: { place: "documents" } }));
+  };
   for (const item of checklistLines) {
+    const pieces = itemsFor(item.elementId);
+    if (pieces.length) { pieces.forEach(evidencePiece); continue; }
     counted.push({ part: "evidence", name: item.name, done: item.documentIds.length > 0 });
     if (!item.documentIds.length) onBar.add(evidenceItem(item));
   }
+  itemsFor(null).forEach(evidencePiece);
   for (const item of evidence.items) if (!onChecklist.has(item.elementId) && item.answer === "have" && !item.documentIds.length) evidenceItem(item);
 
   // (d) A witness the story names, while no witness or expert is added: added where the parties are (CasePeople, PartiesStep).

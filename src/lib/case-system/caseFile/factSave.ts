@@ -23,6 +23,7 @@ import { partiesTitle } from "../caseTitle";
 import { flowWithDocumentLinks, type DocumentLink } from "../evidence/documentLinks";
 import { flowWithElementAnswers, type ElementAnswer } from "../evidence/elementAnswers";
 import { flowWithReasonsDraft, type ReasonsDraft } from "../forms/reasonsDraft";
+import { flowWithEvidenceItems, uploadLinksOf, type EvidenceItemChange } from "../evidence/evidenceItemLinks";
 
 const NOTHING_TO_SAVE = "nothing-to-save";
 
@@ -45,6 +46,8 @@ export async function saveFactWrites(
   answers: readonly ElementAnswer[] = [],
   /** The drafted reasons the person chose for Form 7A or 9A (forms/reasonsDraft.ts; A1b), or null to go back to their own words; undefined leaves it. */
   reasonsDraft?: ReasonsDraft | null,
+  /** A piece of evidence moved to a checklist item, or a file uploaded for it (evidence/evidenceItemLinks.ts; owner's round of 25 Dec 2026, items 4 and 5). */
+  evidenceItems: readonly EvidenceItemChange[] = [],
 ): Promise<FactSaveOutcome> {
   let partiesSeq: number | null = null;
   // The change runs once per attempt; the last attempt's result is the one written.
@@ -57,7 +60,7 @@ export async function saveFactWrites(
     last = applyFactWrites(master, ids.court, ids.caseId, kept, clock());
     if (!last.ok) return { reject: last.reject };
     const drafted = reasonsDraft !== undefined;
-    if (offers.length || parties || links.length || answers.length || drafted) {
+    if (offers.length || parties || links.length || answers.length || drafted || evidenceItems.length) {
       const checkpoint = readCheckpoint(last.master.intakeCheckpoint, ids.court, ids.caseId);
       if (!checkpoint) return { reject: "no-intake-checkpoint" };
       let section: unknown = checkpoint.sections[CASE_FILE_SECTION];
@@ -66,9 +69,14 @@ export async function saveFactWrites(
       // The links go to the case file's element map, through the one writer (recordLinkedDocuments), as the results page's do.
       // The checklist's answers to the same map, through the one writer (elementAnswers.ts withElementAnswer).
       // The drafted reasons the person chose, to the same section, by their one writer (reasonsDraft.ts flowWithReasonsDraft).
-      const linkedFlow = links.length ? flowWithDocumentLinks(checkpoint.sections.flow, links) : checkpoint.sections.flow;
+      // A piece of evidence's checklist item and files, to the same section, by their one writer (evidenceItemLinks.ts).
+      // A file uploaded for a piece of evidence joins its checklist item's documents the same way (evidenceItemLinks.ts).
+      const uploaded = uploadLinksOf(checkpoint.sections.flow, evidenceItems);
+      const allLinks = [...links.filter((link) => !uploaded.some((each) => each.elementId === link.elementId)), ...uploaded];
+      const linkedFlow = allLinks.length ? flowWithDocumentLinks(checkpoint.sections.flow, allLinks) : checkpoint.sections.flow;
       const answeredFlow = answers.length ? flowWithElementAnswers(linkedFlow, answers) : (linkedFlow as Record<string, unknown>);
-      const flow = links.length || answers.length || drafted ? { flow: drafted ? flowWithReasonsDraft(answeredFlow, reasonsDraft ?? null) : answeredFlow } : {};
+      const draftedFlow = drafted ? flowWithReasonsDraft(answeredFlow, reasonsDraft ?? null) : answeredFlow;
+      const flow = links.length || answers.length || drafted || evidenceItems.length ? { flow: evidenceItems.length ? flowWithEvidenceItems(draftedFlow, evidenceItems) : draftedFlow } : {};
       // The case file's own section is written only when an offer choice or a Parties record changed it (links alone leave it).
       const caseFileSection = offers.length || parties ? { [CASE_FILE_SECTION]: section as Record<string, unknown> } : {};
       const next = { ...checkpoint, sections: { ...checkpoint.sections, ...caseFileSection, ...flow } };

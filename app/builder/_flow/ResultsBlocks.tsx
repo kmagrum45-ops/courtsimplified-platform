@@ -25,7 +25,7 @@ import { sourceLinkLabel } from "../../../src/lib/content-library/sourceLinkLabe
 import { documentLine, evidenceDocumentOfRow, evidenceRecordOf } from "../../../src/lib/case-system/evidence/evidenceRecord";
 import type { ElementAnswerValue } from "../../../src/lib/case-system/evidence/elementAnswers";
 import { checkedAdvice, showsNoLawEntry } from "../../../src/lib/case-system/results/lawAdvice";
-import { RESULTS_DECISION_SAVED, RESULTS_DECISION_SOURCE, RESULTS_ELEMENT_ADD_DOCUMENTS, RESULTS_ELEMENT_COVERED_BY, RESULTS_ELEMENT_DONT, RESULTS_ELEMENT_HAVE, RESULTS_ELEMENT_LINK, RESULTS_ELEMENT_LINK_CANCEL, RESULTS_ELEMENT_LINK_COUNT, RESULTS_ELEMENT_LINK_SAVE, RESULTS_ELEMENT_LINKED, RESULTS_ELEMENT_NO_DOCUMENTS, RESULTS_ELEMENT_NOT_SAVED, RESULTS_ELEMENT_SAVING, RESULTS_ELEMENT_UNSURE, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
+import { RESULTS_DECISION_SAVED, RESULTS_DECISION_SOURCE, RESULTS_ELEMENT_ADD_DOCUMENTS, RESULTS_ELEMENT_AMOUNTS, RESULTS_ELEMENT_COVERED_BY, RESULTS_ELEMENT_DONT, RESULTS_ELEMENT_HAVE, RESULTS_ELEMENT_LINK, RESULTS_ELEMENT_LINK_CANCEL, RESULTS_ELEMENT_LINK_COUNT, RESULTS_ELEMENT_LINK_SAVE, RESULTS_ELEMENT_LINKED, RESULTS_ELEMENT_NO_DOCUMENTS, RESULTS_ELEMENT_NOT_SAVED, RESULTS_ELEMENT_SAVING, RESULTS_ELEMENT_UNSURE, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
 import { storyNoteWithoutQuote } from "../../../src/lib/case-system/flow/storyNotes";
 import NarrowFold from "../../_components/NarrowFold";
 import { WorkingNote } from "../../_components/Working";
@@ -132,8 +132,19 @@ export function ResultsBlocks({ record, caseId, shownStepId = null, documentsHre
             className={`rounded-xl px-4 py-2 text-sm font-semibold ${shownRecorded(line) === value ? "border border-[#2f7d67] bg-[#e3efe9] text-[#10231f]" : "border border-[#2f7d67] bg-white text-[#2f7d67]"}`}>{words}</button>
         ))}
       </span>
-      {/* Answered by the evidence the person confirmed, not by a press: the item, in their words (evidenceCovers.ts, item 6). */}
-      {line.coveredBy && !pressed[line.elementId] ? <span data-testid="results-element-covered-by" className="mt-1 block text-[#4d675f]">{RESULTS_ELEMENT_COVERED_BY} {line.coveredBy}</span> : null}
+      {/* The evidence the person confirmed that is linked to this item, in their words (evidenceCovers.ts evidenceLinksOf; item 6 of
+          24 Dec and item 4 of 25 Dec 2026); moved on the Documents page. */}
+      {line.covered?.length ? (
+        <span data-testid="results-element-covered-by" className="mt-1 block text-[#4d675f]">{RESULTS_ELEMENT_COVERED_BY}
+          <ul className="ml-4 list-disc">{line.covered.map((item) => <li key={item} data-testid="results-element-covered-item">{item}</li>)}</ul>
+        </span>
+      ) : null}
+      {/* The parts of the amount claimed this item supports (evidenceCovers.ts partsUnderOf; item 3 of 25 Dec 2026). */}
+      {line.amountsClaimed?.length ? (
+        <span data-testid="results-element-amounts" className="mt-1 block text-[#4d675f]">{RESULTS_ELEMENT_AMOUNTS}
+          <ul className="ml-4 list-disc">{line.amountsClaimed.map((part) => <li key={part.figure + part.words} data-testid="results-element-amount">{part.words ? `${part.words}: ${part.figure}` : part.figure}</li>)}</ul>
+        </span>
+      ) : null}
       {documents?.length ? (
         <ElementDocuments
           linked={documents.filter((document) => linkedNow(line, existing).includes(document.id))}

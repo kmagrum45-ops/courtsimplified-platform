@@ -46,9 +46,10 @@
  */
 import { formatAmountForForm } from "../format/recordedAmount";
 import { dollarFiguresIn } from "../format/dollarFigures";
+import { amountBreakdownOf, differenceOf } from "../caseFile/amounts";
+import { formStoryReadOf } from "./mapHelpers";
 import { knownSideOf, respondsToTheCase } from "../caseFile/caseFile";
 import { daysWrittenIn, withCourtDates } from "../caseFile/storyEvents";
-import { readingOfSections, storyReadOf, withStoryStated } from "../flow/storyStated";
 import { contactValuesIn, partyName, peopleOf, personName, storySentences, type Party } from "../parties/parties";
 import type { FormContext } from "./formMap";
 import { heldReasonsDraft, isCourtStep, type ReasonsDraft, type ReasonsForm } from "./reasonsDraft";
@@ -159,11 +160,8 @@ const normalWords = (text: string): string => text.replace(/\s+/g, " ").trim().t
  * leave out a sentence that gives nothing but a party's details; no value of it fills anything.
  */
 function factsBySentence(ctx: FormContext, sentences: readonly string[]): string[][] {
-  const held = ctx.held ?? ctx.file;
-  const story = held.storyText ?? "";
-  if (!story.trim()) return sentences.map(() => []);
-  const signedIn = Boolean(ctx.story?.signedIn);
-  const read = Object.entries(storyReadOf(withStoryStated(held, { story, reading: signedIn ? readingOfSections(ctx.story?.sections, story) : null, signedIn })));
+  if (!(ctx.held ?? ctx.file).storyText?.trim()) return sentences.map(() => []);
+  const read = Object.entries(formStoryReadOf(ctx));
   return sentences.map((sentence) => {
     const words = normalWords(sentence);
     return read.filter(([, entry]) => { const quote = normalWords(entry?.quote ?? ""); return Boolean(quote) && (quote.includes(words) || words.includes(quote)); }).map(([fact]) => fact);
@@ -220,7 +218,15 @@ const documentsOf = (draft: ReasonsDraft | null): string[] => (draft?.documents.
 function calculatedAmount(ctx: FormContext, draft: ReasonsDraft): string {
   const money = (value: number) => formatAmountForForm(String(value));
   const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
-  const lines = draft.calculation.map((line) => (line.less ? `Less ${line.label.charAt(0).toLowerCase()}${line.label.slice(1)}: ${money(line.amount)}.` : `${capital(line.label)}: ${money(line.amount)}.`));
+  // A line whose amount is a part the person's brackets explain as a difference says it (amounts.ts differenceOf; the owner's
+  // round of 25 Dec 2026, item 6(a): "Work I never agreed to ($2,140 charged less the $680 estimate): $1,460.00").
+  const parts = amountBreakdownOf(ctx.file);
+  const explained = (line: ReasonsDraft["calculation"][number]) => {
+    const part = parts.find((each) => Math.round(each.amount * 100) === Math.round(line.amount * 100));
+    const difference = part ? differenceOf(part) : null;
+    return difference ? `${line.label} (${difference})` : line.label;
+  };
+  const lines = draft.calculation.map((line) => (line.less ? `Less ${explained(line).charAt(0).toLowerCase()}${explained(line).slice(1)}: ${money(line.amount)}.` : `${capital(explained(line))}: ${money(line.amount)}.`));
   const we = ctx.plaintiffs.length > 1;
   return `${we ? "We" : "I"} claim ${money(ctx.amount as number)}, worked out as follows: ${lines.join(" ")} Amount claimed: ${money(ctx.amount as number)}.`;
 }

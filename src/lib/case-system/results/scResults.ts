@@ -17,7 +17,9 @@
  * site owner's choice, "Hide; ask once"). Nothing shows until the kind of claim is confirmed.
  */
 import { decisionSavedOn } from "../../content-library/decisionSaves";
-import { confirmedEvidenceItems, evidenceCovering } from "./evidenceCovers";
+import { confirmedEvidenceItems, evidenceLinksOf, partsUnderOf, type EvidenceTarget } from "./evidenceCovers";
+import { amountBreakdownOf } from "../caseFile/amounts";
+import { heldEvidenceItemLinks } from "../evidence/evidenceItemLinks";
 import type { CaseFile } from "../caseFile/caseFile";
 import { CLAIM_TYPES, type EvidenceCategory } from "../intake/claimTypes";
 import { itemKey, type ApplicabilityAnswers, type ApplicabilityFact } from "../applicability/catalogueConditions";
@@ -120,6 +122,13 @@ export type ElementLine = SourcedLine & {
    * examples (evidenceCovers.ts; the owner's live test of T5, 24 Dec 2026, item 6). Any press replaces it.
    */
   coveredBy?: string;
+  /**
+   * Every piece of confirmed evidence linked to this item, by what it is or by the person's move (evidenceCovers.ts
+   * evidenceLinksOf; the owner's item 4 of 25 Dec 2026). `coveredBy` is these joined, for an item not pressed.
+   */
+  covered?: string[];
+  /** The parts of the amount claimed that sit under this item (evidenceCovers.ts partsUnderOf; item 3 of 25 Dec 2026). */
+  amountsClaimed?: { figure: string; words: string }[];
 };
 export type ScResults = {
   claimTypeId: string | null;
@@ -146,6 +155,13 @@ export type ScResults = {
   asks: ApplicabilityFact[];
   /** The person is the one being sued: the blocks are the view for their side, under their side's headings. */
   responding: boolean;
+  /**
+   * Each piece of evidence the person confirmed, the checklist item it is linked to (by what it is, or by the person's move;
+   * evidenceCovers.ts evidenceLinksOf), or null; and the items it may be moved to. The Documents page's "Shows" line
+   * (EvidenceItems.tsx; owner's item 4 of 25 Dec 2026). Empty for the person being sued.
+   */
+  evidenceLinks: { item: string; elementId: string | null }[];
+  linkTargets: { elementId: string; name: string }[];
 };
 
 /** What the person recorded for an element with the checklist's buttons (the case file's element map), or null. */
@@ -190,7 +206,7 @@ export function recordedNow(line: ElementLine, existing: ReadonlySet<string>): E
   return line.haveByLink && linkedNow(line, existing).length === 0 ? null : line.recorded;
 }
 
-const EMPTY: ScResults = { claimTypeId: null, deadlines: [], elements: [], leading: [], considerations: [], raise: [], raisedInOwnWords: null, notes: [], sources: [], asks: [], responding: false };
+const EMPTY: ScResults = { claimTypeId: null, deadlines: [], elements: [], leading: [], considerations: [], raise: [], raisedInOwnWords: null, notes: [], sources: [], asks: [], responding: false, evidenceLinks: [], linkTargets: [] };
 
 /**
  * A CHILD DID IT (round of 10 Dec 2026, Part 3.6): the items that name the Parental Responsibility Act, 2000, s. 2 for a
@@ -359,6 +375,12 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
     return "cut";
   };
   const evidenceItems = confirmedEvidenceItems(record);
+  // Each piece of confirmed evidence linked to the item it proves, and each amount claimed under an item (items 3 and 4 of
+  // 25 Dec 2026): over the kind's items as the Overview shows them (shows(): an item behind the person's step is not offered).
+  const targets: EvidenceTarget[] = type.plaintiffElements.filter((element) => shows("element", element.id)).map((element) => ({ elementId: element.id, name: element.name, categories: element.evidenceCategories ?? [] }));
+  const parts = amountBreakdownOf(record);
+  const evidenceLinks = evidenceLinksOf(evidenceItems, targets, record.storyText ?? "", parts.map((part) => part.amount), heldEvidenceItemLinks(record.evidenceItemLinks));
+  const partsUnder = partsUnderOf(parts, evidenceLinks, targets);
   const elements = type.plaintiffElements.flatMap((element) => {
     const key = itemKey(type.id, "element", element.id);
     if (!shows("element", element.id)) return [];
@@ -366,8 +388,10 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
     // A cut deadline element is still something to show the court: it stays in the checklist (the cut is from D only).
     // Not pressed yet, and the evidence the person confirmed names one of its examples: "I have this", from that item (item 6).
     const pressed = recordedFor(record, element.id);
-    const coveredBy = pressed ? null : evidenceCovering(evidenceItems, (element.evidenceCategories ?? []).flatMap((category) => category.examples ?? []));
-    return route(key, line) === "deadline" ? [] : [{ ...line, elementId: element.id, recorded: pressed ?? (coveredBy ? "have" : null), documentIds: linkedFor(record, element.id), haveByLink: haveByLinkFor(record, element.id), ...(coveredBy ? { coveredBy } : {}) }];
+    const covered = evidenceItems.filter((item) => evidenceLinks.get(item) === element.id);
+    const coveredBy = pressed || !covered.length ? null : covered.join("; ");
+    const amountsClaimed = partsUnder.filter((part) => part.elementId === element.id).map(({ figure, words }) => ({ figure, words }));
+    return route(key, line) === "deadline" ? [] : [{ ...line, elementId: element.id, recorded: pressed ?? (coveredBy ? "have" : null), documentIds: linkedFor(record, element.id), haveByLink: haveByLinkFor(record, element.id), ...(coveredBy ? { coveredBy } : {}), ...(covered.length ? { covered } : {}), ...(amountsClaimed.length ? { amountsClaimed } : {}) }];
   });
   // Opposing argument is not drawn (nor asked about) for the person suing while the strategy switch is off; a kept notice
   // or time limit filed under it is still drawn, in the deadlines block (the 10-day municipal notice, deadlineLines.ts).
@@ -426,5 +450,5 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
     const kept = sentences(line.text).filter((sentence) => { const key = sentence.replace(/\s+/g, " ").trim().toLowerCase(); if (shownSentences.has(key)) return false; shownSentences.add(key); return true; });
     line.text = kept.join(" ");
   }
-  return { claimTypeId: type.id, deadlines: drawn, elements, leading, considerations, raise, raisedInOwnWords: responding ? denialInOwnWords(record) : null, notes, sources: sourcesOf([...leading, ...drawn, ...elements, ...raise, ...considerations, ...notes]), asks: [...asks], responding };
+  return { claimTypeId: type.id, deadlines: drawn, elements, leading, considerations, raise, raisedInOwnWords: responding ? denialInOwnWords(record) : null, notes, sources: sourcesOf([...leading, ...drawn, ...elements, ...raise, ...considerations, ...notes]), asks: [...asks], responding, evidenceLinks: responding ? [] : evidenceItems.map((item) => ({ item, elementId: evidenceLinks.get(item) ?? null })), linkTargets: responding ? [] : targets.map(({ elementId, name }) => ({ elementId, name })) };
 }

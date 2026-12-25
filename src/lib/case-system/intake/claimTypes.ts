@@ -2990,6 +2990,57 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
           },
         ],
       },
+      // Work that was not of reasonably acceptable quality, and the damage that followed (the owner's live test of T5 on d44bf9b7, 25 Dec 2026, item 3: the kind's
+      // checklist covered only the overcharge, and T5's $6,850 engine sat under no item). Every legal sentence word for
+      // word from a saved source: Consumer Protection Act, 2002, s. 9(1), s. 1 and s. 2(1) (docs/sources/corpus/
+      // consumer-protection-act-2002.txt) and ontario.ca's "Guide for auto repair businesses", "Vehicle repair warranty"
+      // (docs/sources/corpus/cpo-guide-auto-repair.txt). Checked by a separate agent; its three corrections (no "carelessly",
+      // whose test s. 9(1) does not state; "between a supplier and a consumer"; s. 2(1) in its own words) approved by the
+      // owner, 25 Dec 2026 (needs-review row 182).
+      {
+        id: "repair-work-quality",
+        name: "Work that was not of reasonably acceptable quality, and the damage that followed",
+        plainExplanation:
+          "Under s. 9(1) of the Consumer Protection Act, 2002, the supplier is deemed to warrant that " +
+          "the services supplied under a consumer agreement are of a reasonably acceptable quality. " +
+          "Under s. 1 of the Act, a \"consumer\" is an individual acting for personal, family or household " +
+          "purposes, not for business purposes, and a \"consumer agreement\" is an agreement between a " +
+          "supplier and a consumer in which the supplier agrees to supply goods or services for payment; a " +
+          "\"supplier\" is a person who is in the business of supplying goods or services. " +
+          "Under s. 2(1), \"Subject to this section, this Act applies in respect of all consumer " +
+          "transactions if the consumer or the person engaging in the transaction with the consumer is " +
+          "located in Ontario when the transaction takes place.\" " +
+          "Ontario's guide for auto repair businesses says: \"The CPA imposes a mandatory warranty on all " +
+          "new or reconditioned parts installed and the labour required to install them, for a minimum of " +
+          "90 days or 5,000 kilometres, whichever comes first.\" " +
+          "This part of the checklist is about what was wrong with the work and the damage it caused.",
+        sourceUrl: "https://www.ontario.ca/laws/docs/02c30_e.doc",
+        alsoCites: [{ sourceUrl: "https://www.ontario.ca/page/guide-auto-repair-businesses", pinpoint: "Guide for auto repair businesses, \"Vehicle repair warranty\"" }],
+        verifiedAt: "2026-12-25",
+        consolidationPeriod: "2025-12-11",
+        evidenceCategories: [
+          {
+            name: "An independent diagnosis or report",
+            why: "Describes what went wrong and what caused it.",
+            examples: ["Written diagnosis from another shop", "Technician's report", "Inspection report"],
+          },
+          {
+            name: "The repair invoice for the damage",
+            why: "Shows what it cost to fix the damage.",
+            examples: ["Invoice for the repair", "Payment record", "Written quote for the repair"],
+          },
+          {
+            name: "Photos",
+            why: "Records the damage.",
+            examples: ["Dated photos of the damage", "Photos of the part that failed", "Video"],
+          },
+          {
+            name: "The original work order",
+            why: "Shows what work the shop did.",
+            examples: ["Work order", "The shop's invoice listing the work", "The estimate"],
+          },
+        ],
+      },
       {
         id: "amount-claimed-repair",
         name: "The amount claimed reflects the overcharge or repair loss",

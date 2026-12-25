@@ -131,6 +131,11 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "item 4: what you want is never its own line beside the amount", pattern: "^(?:wants|What you want): ", places: ["page2", "overview"], absent: true, reading: true },
     { what: "item 4: the contract price is never its own line beside what was agreed", pattern: "^Contract price: ", places: ["page2", "overview"], absent: true, reading: true },
     { what: "item 4: \"Paid by you\" is never its own line beside what was paid", pattern: "^(?:Amount paid|Paid by you): ", places: ["page2", "overview"], absent: true, reading: true },
+    // The owner's fixes of 25 Dec 2026. Fix 1: "which I paid that day" is the day of the event told just before it (September
+    // 30, 2026), so the tow payment is an event again. Readings r1 and r2 were recorded before the screen showed quotes: their
+    // tow events carry the recorder's stand-in quote (the seizing sentence), which shares no word with the label, so they stay
+    // dropped there (the row fails on those two readings, as it did before).
+    { what: "fix 1: the $165 tow payment on September 30, 2026 (\"which I paid that day\")", pattern: "^2026-09-30: .*\\$165", places: ["page2"], reading: true },
     // The owner's fix 2 of 25 Dec 2026: what you want asks for court costs: its own line under the amount; the interest lines are held, so no second one.
     { what: "fix 2: court costs asked for, under the amount", pattern: "^Court costs: asked for$", places: ["page2", "overview"], reading: true },
     { what: "fix 2: interest said once (its own lines are held)", pattern: "^Interest: asked for$", places: ["page2", "overview"], absent: true },
@@ -142,6 +147,31 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "item 6: the charged item answered by the payment record", pattern: "^checklist charged-over-permitted-limit: have \\(from the evidence you listed: ", places: ["documents"], reading: true },
     { what: "item 6: the Documents page lists the tow receipt", pattern: "^evidence you said you have: Tow receipt for \\$165$", places: ["documents"], reading: true },
     { what: "item 6: the Documents page lists the diagnosis", pattern: "^evidence you said you have: Written diagnosis.*TEST Priya Shah", places: ["documents"], reading: true },
+    // Round of 25 Dec 2026, item 4: each piece of evidence linked to the item it proves, by what it is.
+    { what: "round item 4: the $2,140 payment record shows \"charged more than the estimate\"", pattern: "^evidence link: Credit card payment record for \\$2,140.* -> charged-over-permitted-limit$", places: ["documents"], reading: true },
+    { what: "round item 4: the diagnosis shows the careless-work item", pattern: "^evidence link: Written diagnosis.* -> repair-work-quality$", places: ["documents"], reading: true },
+    { what: "round item 4: the $6,850 engine quote shows the careless-work item", pattern: "^evidence link: Engine replacement quote for \\$6,850.* -> repair-work-quality$", places: ["documents"], reading: true },
+    { what: "round item 4: the tow receipt supports the amount claimed", pattern: "^evidence link: Tow receipt for \\$165 -> amount-claimed-repair$", places: ["documents"], reading: true },
+    { what: "round item 4: the estimate is never linked to the engine damage", pattern: "^evidence link: Engine replacement .* -> estimate-or-max-agreed$", places: ["documents"], absent: true, reading: true },
+    // Round of 25 Dec 2026, item 1: the "Your story" draft holds the person's story, every sentence, from "My name is".
+    { what: "round item 1: Your story starts with \"My name is\"", pattern: "^your-story: My name is TEST Sophie Tremblay\\.", places: ["drafts"], reading: true },
+    { what: "round item 1: Your story keeps \"I am suing\"", pattern: "^your-story: I am suing TEST Rideau Auto Care Inc\\.", places: ["drafts"], reading: true },
+    { what: "round item 1: no paragraph of Your story opens with \"Its address is\" (nothing for \"Its\" to point to)", pattern: "^your-story: Its address is", places: ["drafts"], absent: true, reading: true },
+    // Round of 25 Dec 2026, item 8: the affidavit outline writes a statement's day once; its documents list the evidence said held.
+    { what: "round item 8: \"September 14, 2026: I brought\", never the day twice", pattern: "^affidavit-outline: 1\\. September 14, 2026: I brought my 2019 Honda Civic", places: ["drafts"], reading: true },
+    { what: "round item 8: no statement opens with the day its line starts with", pattern: "^affidavit-outline: \\d+\\. ([A-Z][a-z]+ \\d{1,2}, \\d{4}): On (?:[A-Z][a-z]+, )?\\1", places: ["drafts"], absent: true, reading: true },
+    { what: "round item 8: the tow receipt among the documents, not uploaded yet", pattern: "^affidavit-outline: Tow receipt for \\$165 \\(not uploaded yet\\)$", places: ["drafts"], reading: true },
+    { what: "round item 8: the witness is not listed as a document", pattern: "^affidavit-outline: .*Natalie.*\\(not uploaded yet\\)$", places: ["drafts"], absent: true, reading: true },
+    // Round of 25 Dec 2026, item 9: each fact once on "Your case, together" and the Overview.
+    { what: "round item 9: the expert with her business", pattern: "^[Ee]xpert: TEST Priya Shah, TEST Barrhaven Honda", places: ["page2", "overview"], reading: true },
+    { what: "round item 9: the expert's business is never a person of its own", pattern: "^(?:[Ee]xpert|[Ii]nvolved): TEST Barrhaven Honda$", places: ["page2", "overview"], absent: true, reading: true },
+    { what: "round item 9: the demand letter in the events", pattern: "^2026-10-20: Demand letter", places: ["page2"], reading: true },
+    { what: "round item 9: the demand letter not told again under \"What you have tried to settle it\"", pattern: "^What you have tried to settle it: ", places: ["page2", "overview"], absent: true, reading: true },
+    // Round of 25 Dec 2026, item 3: each amount line of the claim sits under a checklist item.
+    { what: "round item 3: the $1,460 overcharge under \"charged more than the estimate\"", pattern: "^checklist charged-over-permitted-limit amount claimed: .*\\$1,460", places: ["documents"], reading: true },
+    { what: "round item 3: the $6,850 engine under the careless-work item", pattern: "^checklist repair-work-quality amount claimed: .*\\$6,850", places: ["documents"], reading: true },
+    { what: "round item 3: the $165 tow under the amount claimed", pattern: "^checklist amount-claimed-repair amount claimed: .*\\$165", places: ["documents"], reading: true },
+    { what: "round item 3: the $420 rental under the amount claimed", pattern: "^checklist amount-claimed-repair amount claimed: .*\\$420", places: ["documents"], reading: true },
   ],
   "F-1": [
     { what: "the plaintiff TEST Omar Haddad", pattern: "Haddad", places: ALL_FORM("7A"), reading: true },

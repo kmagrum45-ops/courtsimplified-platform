@@ -514,7 +514,9 @@
     "test:change-lands": "node --import tsx scripts/verification/verifyChangeLands.ts",
     "test:case-file-details": "node --import tsx scripts/verification/verifyCaseFileDetails.ts",
     "test:held-detail-change": "node --import tsx scripts/verification/verifyHeldDetailChange.ts",
-    "test:amount-paid-item": "node --import tsx scripts/verification/verifyAmountPaidItem.ts"
+    "test:amount-paid-item": "node --import tsx scripts/verification/verifyAmountPaidItem.ts",
+    "test:evidence-links": "node --import tsx scripts/verification/verifyEvidenceLinks.ts",
+    "test:owner-round-25dec": "node --import tsx scripts/verification/verifyOwnerRound25Dec.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",

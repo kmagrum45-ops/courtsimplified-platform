@@ -38,6 +38,20 @@ export function reasonsOf(file: CaseFile, asked: readonly string[]): string {
   return storySentences(storyWithoutPartyDetails(personWordsOnly(storyOfFile(file), asked))).filter((sentence) => !/\?["'”’)]*$/.test(sentence)).join(" ").trim();
 }
 
+/**
+ * The person's story as they wrote it, every sentence kept, line by line as they broke it ("Your story"; the owner's live test of
+ * T5 on d44bf9b7, 25 Dec 2026, item 1): the site's questions taken out (personWordsOnly), and any question the person asked;
+ * every other sentence kept, those that give party details too ("My name is ...", "I am suing ..."), which the form's
+ * reasons leave out because the form has its own boxes for them.
+ */
+export function storyAsWrittenOf(file: CaseFile, asked: readonly string[]): string {
+  return personWordsOnly(storyOfFile(file), asked)
+    .split(/\r?\n\s*/)
+    .map((paragraph) => storySentences(paragraph).filter((sentence) => !/\?["'”’)]*$/.test(sentence)).join(" ").trim())
+    .filter(Boolean)
+    .join("\n\n");
+}
+
 /** The context a form is filled from, for a saved case's checkpoint (and its saved master, for an older case). */
 export function formContextOf(checkpoint: Checkpoint | null, master?: unknown): FormContext {
   // A saved case is its signed-in owner's (a guest has no saved case: guest removal), so the story's offers are read as
@@ -80,5 +94,5 @@ export function formContextOfFile(fileAsHeld: CaseFile, asked: readonly string[]
   const mine = { plaintiffs: partiesByRole(file.parties.list, true).plaintiffs, defendants: theirs };
   const sides = side ? (side === "bringing" ? { plaintiffs: mine.plaintiffs, defendants: theirs } : { plaintiffs: theirs, defendants: mine.plaintiffs }) : { plaintiffs: [] as Party[], defendants: [] as Party[] };
   const storyWaits = story ? storyWaitsOf(fileAsHeld, story, theirs) : [];
-  return { file, sideKnown: side !== null, plaintiffs: sides.plaintiffs, defendants: sides.defendants, yours: mine.plaintiffs, others: mine.defendants, amount: heldAmount(file), reasons: reasonsOf(file, asked), ...(pending.length ? { pending } : {}), ...(pendingAnswers.length ? { pendingAnswers } : {}), ...(storyWaits.length ? { storyWaits } : {}), held: fileAsHeld, ...(story ? { story } : {}) };
+  return { file, sideKnown: side !== null, plaintiffs: sides.plaintiffs, defendants: sides.defendants, yours: mine.plaintiffs, others: mine.defendants, amount: heldAmount(file), reasons: reasonsOf(file, asked), storyAsWritten: storyAsWrittenOf(file, asked), ...(pending.length ? { pending } : {}), ...(pendingAnswers.length ? { pendingAnswers } : {}), ...(storyWaits.length ? { storyWaits } : {}), held: fileAsHeld, ...(story ? { story } : {}) };
 }

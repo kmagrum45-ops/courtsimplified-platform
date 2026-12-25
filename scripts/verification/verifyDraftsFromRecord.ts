@@ -9,7 +9,9 @@
  * date and what the person wants. What it asserts, with no browser, model or database:
  *   1. the Plaintiff's Claim draft names every party from the record, each its own line, and says "not entered" for
  *      nothing the person gave; a second defendant is never merged into the first ("(Test Manager)");
- *   2. no draft holds one of the site's questions, a sentence that only gives party details, or an analysis note;
+ *   2. no draft holds one of the site's questions or an analysis note; no draft but "Your story" holds a sentence that only
+ *      gives party details, and "Your story" holds the person's story as they wrote it, every sentence (the owner's round of
+ *      25 Dec 2026, item 1: "never drop 'My name is…' or 'I am suing…'", which replaced the party-detail rule for that draft);
  *   3. no draft cuts the person's story into numbered sentences ("1. October 4, 2026"): "Your story" has no numbered line,
  *      and the Plaintiff's Claim draft's numbered lines are exactly Form 7A's numbered paragraphs (forms/claimReasons.ts;
  *      site owner, 23 Dec 2026: "proper numbered paragraphs like a lawyer would do"), 1, 2, 3 in order, never one a sentence;
@@ -121,12 +123,21 @@ check("1. the Plaintiff's Claim draft names every party from the record, each it
   const lines = parties.split("\n");
   assert.ok(lines.some((line) => /Circle K/.test(line) && !/Test Manager/.test(line)) && lines.some((line) => /Test Manager/.test(line) && !/Circle K/.test(line)), `the two defendants share a line: ${parties}`);
 });
-check("2. no draft holds a site question, a party-detail sentence or an analysis note", () => {
+check("2. no draft holds a site question or an analysis note; only 'Your story' holds the party-detail sentences, as the story writes them", () => {
   for (const draft of all) {
     const words = text(draft);
     for (const question of ASKED) assert.ok(!words.includes(question), `${draft.title}: "${question}"`);
-    assert.ok(!/My name is|I am suing|appears to involve|Amount was captured/.test(words), `${draft.title}: ${words.split("\n").find((line) => /My name is|I am suing|appears to involve|Amount was captured/.test(line))}`);
+    const banned = draft === drafts.story ? /appears to involve|Amount was captured/ : /My name is|I am suing|appears to involve|Amount was captured/;
+    assert.ok(!banned.test(words), `${draft.title}: ${words.split("\n").find((line) => banned.test(line))}`);
   }
+  // "Your story" gives the person's story as written: every sentence, the ones that only give party details included.
+  const told = text(drafts.story).replace(/\s+/g, " ");
+  // (A line that opens with one of the site's questions, with the answer joined to it, is the site's, not the story field's:
+  // every draft takes it out, personWords.ts personWordsOnly, 19 Nov 2026.)
+  const sentences = STORY.split(/\n+/).filter((line) => !ASKED.some((question) => line.trim().startsWith(question)))
+    .flatMap((line) => line.split(/(?<=[.!])\s+/)).map((sentence) => sentence.trim()).filter(Boolean);
+  for (const sentence of sentences) assert.ok(told.includes(sentence), `${drafts.story.title} drops: "${sentence}"`);
+  assert.ok(sentences.some((sentence) => sentence.startsWith("My name is")) && sentences.some((sentence) => sentence.startsWith("I am suing")), "the suite's story lost its party-detail sentences");
 });
 check("3. no draft cuts the story into numbered sentences: 'Your story' is never numbered; the claim draft's numbers are Form 7A's paragraphs", () => {
   const numberedLines = (draft: CaseDraft) => text(draft).split("\n").map((line) => line.trim()).filter((line) => /^\d+\.\s/.test(line));

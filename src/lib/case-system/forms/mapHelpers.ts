@@ -11,6 +11,20 @@ import { contextOfFile, factApplies, papersExist } from "../caseFile/factRegistr
 import { slotsOfQuestion } from "../caseFile/caseFile";
 import { formatForCourt, isRealIsoDate } from "../dates";
 import { rateOf } from "../format/interestRate";
+import { readingOfSections, storyReadOf, withStoryStated } from "../flow/storyStated";
+
+/**
+ * What the story was read to state, for a form: the one reader (flow/storyStated.ts storyReadOf), the checked reading first
+ * for a signed-in person only, then the rules. Shared by the form readers that need it (claimReasons.ts factsBySentence,
+ * underEighteenBox).
+ */
+export function formStoryReadOf(ctx: FormContext): ReturnType<typeof storyReadOf> {
+  const held = ctx.held ?? ctx.file;
+  const story = held.storyText ?? "";
+  if (!story.trim()) return {};
+  const signedIn = Boolean(ctx.story?.signedIn);
+  return storyReadOf(withStoryStated(held, { story, reading: signedIn ? readingOfSections(ctx.story?.sections, story) : null, signedIn }));
+}
 
 /**
  * A Small Claims form's claim-number box (round of 15 Dec 2026, B2: T2's papers showed TEST-SC-26-0822 and no form could
@@ -151,9 +165,15 @@ export const each = (names: readonly string[], entry: BoxEntry): Record<string, 
 /**
  * A party's "under 18 years of age" box: ticked by hand if the party is under 18, never for a company (the owner's live test of
  * T5, 24 Dec 2026, item 7: "no 'under 18' note for a company"). A company's box says what its other name boxes say ("Not used
- * for a company.", partyBoxes.ts); a person's keeps the by-hand note. Always blank: the site never ticks it.
+ * for a company.", partyBoxes.ts); a person's keeps the by-hand note. Always blank: the site never ticks it. The person's own box,
+ * when their story says they are over 18 (storyReadOf yourOver18 "Yes"; T5: "I am over 18"), says so instead: "Not ticked:
+ * you said you are over 18." (the owner's round of 25 Dec 2026, item 12).
  */
-export const underEighteenBox = (pick: (ctx: FormContext) => { kind?: string } | null | undefined, factBase: string): BoxEntry => ({
+export const underEighteenBox = (pick: (ctx: FormContext) => { kind?: string; you?: boolean } | null | undefined, factBase: string): BoxEntry => ({
   kind: "fill", fact: `${factBase}: under 18`, read: () => null, optional: true, missing: { what: "", addAt: "parties" },
-  blankWhen: (ctx) => (pick(ctx)?.kind === "company" ? FORM_BOX_WHY.notForCompany : FORM_BOX_WHY.underEighteenByHand),
+  blankWhen: (ctx) => {
+    const party = pick(ctx);
+    if (party?.kind === "company") return FORM_BOX_WHY.notForCompany;
+    return party?.you && formStoryReadOf(ctx).yourOver18?.value === "Yes" ? FORM_BOX_WHY.saidOver18 : FORM_BOX_WHY.underEighteenByHand;
+  },
 });

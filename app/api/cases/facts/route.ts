@@ -38,6 +38,7 @@ import { readFactWrites } from "../../../../src/lib/case-system/caseFile/factRec
 import { readOfferChoices } from "../../../../src/lib/case-system/caseFile/offerChoice";
 import { linkedDocumentIds, readDocumentLinks } from "../../../../src/lib/case-system/evidence/documentLinks";
 import { readElementAnswers } from "../../../../src/lib/case-system/evidence/elementAnswers";
+import { readEvidenceItemChanges } from "../../../../src/lib/case-system/evidence/evidenceItemLinks";
 import { COURT_DECISION_TYPE } from "../../../../src/lib/case-workspace/courtDecisionStore";
 import { readParties } from "../../../../src/lib/case-system/parties/parties";
 import { intakeCourtOfRow, saveFactWrites } from "../../../../src/lib/case-system/caseFile/factSave";
@@ -88,7 +89,10 @@ export async function POST(request: Request) {
   // to their own words: refused unless well formed.
   const reasonsDraft = body.reasonsDraft === undefined ? undefined : body.reasonsDraft === null ? null : readReasonsDraft(body.reasonsDraft);
   if (body.reasonsDraft !== undefined && body.reasonsDraft !== null && !reasonsDraft) return NextResponse.json({ error: "The drafted reasons could not be saved: they are not well formed." }, { status: 400 });
-  const offersOnly = (offers.offers.length > 0 || Boolean(parties) || linked.links.length > 0 || answered.answers.length > 0 || reasonsDraft !== undefined) && Array.isArray(body.facts) && body.facts.length === 0;
+  // A piece of evidence moved to a checklist item, or a file uploaded for it (evidence/evidenceItemLinks.ts): refused unless well formed.
+  const evidenceItems = readEvidenceItemChanges(body);
+  if (!evidenceItems.ok) return NextResponse.json({ error: evidenceItems.error }, { status: 400 });
+  const offersOnly = (offers.offers.length > 0 || Boolean(parties) || linked.links.length > 0 || answered.answers.length > 0 || reasonsDraft !== undefined || evidenceItems.changes.length > 0) && Array.isArray(body.facts) && body.facts.length === 0;
   const read: ReturnType<typeof readFactWrites> = offersOnly ? { ok: true, writes: [] } : readFactWrites(body);
   if (!read.ok) return NextResponse.json({ error: read.error }, { status: 400 });
 
@@ -104,14 +108,14 @@ export async function POST(request: Request) {
 
   // Every linked document is the person's own, in this case, not deleted, and not a court decision (never evidence):
   // read with their own token, so RLS answers for the owner too.
-  const documentIds = linkedDocumentIds(linked.links);
+  const documentIds = [...new Set([...linkedDocumentIds(linked.links), ...evidenceItems.changes.flatMap((change) => (change.documentId ? [change.documentId] : []))])];
   if (documentIds.length) {
     const { data: held, error: heldError } = await supabase.from("workspace_documents").select("id,user_type").eq("user_id", user.id).eq("case_id", caseId).is("deleted_at", null).in("id", documentIds);
     const own = new Set((Array.isArray(held) ? held : []).filter((row) => row.user_type !== COURT_DECISION_TYPE).map((row) => row.id as string));
     if (heldError || !documentIds.every((id) => own.has(id))) return NextResponse.json({ error: "That document could not be found in this case." }, { status: 400 });
   }
 
-  const outcome = await saveFactWrites(supabase as unknown as CaseRecordClient, { caseId, userId: user.id, court }, read.writes, undefined, offers.offers, parties, linked.links, answered.answers, reasonsDraft);
+  const outcome = await saveFactWrites(supabase as unknown as CaseRecordClient, { caseId, userId: user.id, court }, read.writes, undefined, offers.offers, parties, linked.links, answered.answers, reasonsDraft, evidenceItems.changes);
   if (outcome.ok) return NextResponse.json({ saved: outcome.saved, conflicts: outcome.conflicts, facts: outcome.facts, ...(outcome.parties ? { parties: outcome.parties } : {}) });
   if (outcome.reason === "no-intake-checkpoint") return NextResponse.json({ error: NO_INTAKE }, { status: 409 });
   if (outcome.reason === "rejected") return NextResponse.json({ error: outcome.error }, { status: 400 });

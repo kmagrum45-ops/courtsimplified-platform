@@ -7,10 +7,15 @@
  * s. 4): "Use these reasons" saves it through POST /api/cases/facts (reasonsDraft) and the case is read again; "Keep my own
  * words" saves nothing. A chosen draft can be undone ("Go back to my own words").
  *
+ * Offered first (the owner's round of 25 Dec 2026, item 7): while no draft is chosen, the draft is asked for as soon as the
+ * form opens, and a draft that passes its checks is shown as the suggestion, "Use these reasons" the main button; the
+ * person decides (CLAUDE.md s. 4). `onOffered` tells the form a draft is offered and not chosen, so the download says
+ * "You haven't chosen the drafted reasons yet." The button stays, to ask again after a failure.
+ *
  * Shown only where the case can be read again after a save (the case pages: FillFromCase.tsx `reload`), for the side
  * that files the form, behind the reasonsDraft switch. States no law. No model here.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { WorkingNote } from "./Working";
 import { authHeaders } from "../cases/_components/CaseHomeContext";
 import { REASONS_DRAFT } from "../../src/lib/case-system/copy/flowCopy";
@@ -28,13 +33,13 @@ function draftFormOf(mapId: string, ctx: FormContext): ReasonsForm | null {
   return null;
 }
 
-export default function ReasonsDraft({ mapId, ctx, caseId, reload }: { mapId: string; ctx: FormContext; caseId: string; reload?: () => Promise<void> }) {
+export default function ReasonsDraft({ mapId, ctx, caseId, reload, onOffered }: { mapId: string; ctx: FormContext; caseId: string; reload?: () => Promise<void>; onOffered?: (offered: boolean) => void }) {
   const form = draftFormOf(mapId, ctx);
   const [busy, setBusy] = useState<"drafting" | "saving" | null>(null);
   const [offered, setOffered] = useState<Draft | null>(null);
   const [note, setNote] = useState("");
-  if (!form || !reload || !notSwitchedOff("reasonsDraft")) return null;
-  const chosen = chosenDraftOf(ctx, form);
+  const shown = Boolean(form && reload && notSwitchedOff("reasonsDraft"));
+  const chosen = form ? chosenDraftOf(ctx, form) : null;
 
   async function ask() {
     if (busy) return;
@@ -70,6 +75,16 @@ export default function ReasonsDraft({ mapId, ctx, caseId, reload }: { mapId: st
     }
   }
 
+  // Offered first (item 7): asked once when the form opens, while no draft is chosen.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!shown || chosen || asked.current) return;
+    asked.current = true;
+    void ask();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown, chosen]);
+  useEffect(() => { onOffered?.(Boolean(offered) && !chosen); }, [offered, chosen, onOffered]);
+  if (!form || !shown) return null;
   // The offered draft as the form would print it: the same reader the form's boxes use, over the case with this draft chosen.
   const printed = offered ? claimReasonsOf({ ...ctx, file: { ...ctx.file, reasonsDraft: offered } }).split("\n").filter(Boolean) : [];
   const number = form;
@@ -95,7 +110,7 @@ export default function ReasonsDraft({ mapId, ctx, caseId, reload }: { mapId: st
             {printed.map((line, index) => <li key={index} data-testid="reasons-draft-paragraph">{line}</li>)}
           </ol>
           <p className="flex flex-wrap gap-3">
-            <button type="button" data-testid="reasons-draft-use" disabled={busy !== null} onClick={() => void save(offered)} className="rounded-full border border-[#2f7d67] bg-white px-4 py-2 font-semibold text-[#2f7d67]">{REASONS_DRAFT.use}</button>
+            <button type="button" data-testid="reasons-draft-use" disabled={busy !== null} onClick={() => void save(offered)} className="rounded-full border border-[#2f7d67] bg-[#2f7d67] px-4 py-2 font-semibold text-white">{REASONS_DRAFT.use}</button>
             <button type="button" data-testid="reasons-draft-keep" disabled={busy !== null} onClick={() => setOffered(null)} className="rounded-full border border-[#2f7d67] bg-white px-4 py-2 font-semibold text-[#2f7d67]">{REASONS_DRAFT.keep}</button>
           </p>
         </div>

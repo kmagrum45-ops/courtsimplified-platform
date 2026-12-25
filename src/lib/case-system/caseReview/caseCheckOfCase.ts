@@ -8,6 +8,8 @@
  * The step's forms are filled from the case exactly as the Forms tab fills them (FillFromCase.tsx useCaseFill: formContextOf
  * over the saved checkpoint), so a blank box here is the blank box on the filled form.
  */
+import { uploadableEvidenceOf } from "../results/evidenceCovers";
+import { evidenceItemKey, heldEvidenceItemLinks } from "../evidence/evidenceItemLinks";
 import { createClient } from "@supabase/supabase-js";
 import { evidenceDocumentOfRow, evidenceRecordOf, type EvidenceDocumentIn } from "../evidence/evidenceRecord";
 import { COURT_DECISION_TYPE } from "../../case-workspace/courtDecisionStore";
@@ -64,6 +66,12 @@ export function caseCheckOfCase(caseId: string, master: unknown, courtPath: stri
   // have no Overview checklist yet, so there the checklist answers the case holds stand for it, as before.
   const results = court === "small-claims" ? scResults(file, undefined, undefined, stepId || null) : null;
   const checklist = results ? [...results.elements, ...results.raise].map((line) => ({ elementId: line.elementId, name: line.name })) : undefined;
+  // Each piece of evidence the person confirmed, with the files uploaded for it that the case still holds (item 5 of 25 Dec 2026).
+  const existing = new Set(documents.map((doc) => doc.id));
+  const uploads = heldEvidenceItemLinks(file.evidenceItemLinks);
+  // A witness the person listed as evidence is not a thing to upload (evidenceCovers.ts uploadableEvidenceOf): not counted.
+  const papers = new Set(uploadableEvidenceOf((results?.evidenceLinks ?? []).map(({ item }) => item), file));
+  const evidenceItems = (results?.evidenceLinks ?? []).filter(({ item }) => papers.has(item)).map(({ item, elementId }) => ({ item, elementId, documentIds: (uploads[evidenceItemKey(item)]?.documentIds ?? []).filter((id) => existing.has(id)) }));
   return caseCheckOf({
     file,
     evidence: evidenceRecordOf(file, documents),
@@ -75,5 +83,6 @@ export function caseCheckOfCase(caseId: string, master: unknown, courtPath: stri
     // The document each checklist item's "Upload your …" names, from the kind's evidence examples as page 2 shows them.
     evidenceExample: (elementId) => evidenceExampleOf(file, elementId),
     checklist,
+    evidenceItems,
   });
 }
