@@ -189,8 +189,12 @@ export function pageViews(story: SavedStory, reading: SavedReading | null): { bu
   const deadline = linesOf(deadlines.map((item) => `${item.what} ${item.date}${item.countedFrom ? ` counted from ${valuesOf(item.countedFrom).join(" ")}` : ""}${item.fromDay ? ` from ${item.fromDay}` : ""}`));
   // The checklist (ResultsBlocks.tsx) and the Documents page's evidence list (EvidenceItems.tsx; item 6 of 24 Dec 2026).
   const documents = linesOf(
-    scResults(built.shown).elements.map((line) => `checklist ${line.elementId}: ${line.recorded ?? "not answered"}${line.coveredBy ? ` (from the evidence you listed: ${line.coveredBy})` : ""}`),
-    confirmedEvidenceItems(caseFileOfMaster(built.master, "small-claims")).map((item) => `evidence you said you have: ${item}`),
+    scResults(built.shown).elements.flatMap((line) => [
+      `checklist ${line.elementId}: ${line.recorded ?? "not answered"}${line.covered?.length ? ` (from the evidence you listed: ${line.covered.join("; ")})` : ""}`,
+      ...(line.amountsClaimed ?? []).map((part) => `checklist ${line.elementId} amount claimed: ${part.words ? `${part.words}: ` : ""}${part.figure}`),
+    ]),
+    // The Documents page's list, each with the checklist item it shows (scResults evidenceLinks; item 4 of 25 Dec 2026).
+    (() => { const results = scResults(caseFileOfMaster(built.master, "small-claims")); return results.evidenceLinks.length ? results.evidenceLinks.flatMap(({ item, elementId }) => [`evidence you said you have: ${item}`, `evidence link: ${item} -> ${elementId ?? "not linked"}`]) : confirmedEvidenceItems(caseFileOfMaster(built.master, "small-claims")).map((item) => `evidence you said you have: ${item}`); })(),
   );
   return { built, views: { page1, page2, overview, forms, events, deadline, caseFile, drafts, documents, step, asked: built.pageOneAsked.map((item) => item.field), refused: built.refused } };
 }

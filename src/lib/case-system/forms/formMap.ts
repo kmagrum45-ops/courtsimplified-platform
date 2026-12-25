@@ -40,6 +40,13 @@ export type FormContext = {
   amount: number | null;
   /** The person's own words for the reasons for the claim (no site question, no party-detail sentence). */
   reasons: string;
+  /**
+   * The person's story as they wrote it, every sentence kept ("My name is ...", "I am suing ..."), paragraph by paragraph;
+   * only the site's own questions and the questions the person asked the site are left out. "Your story" shows it (the
+   * owner's live test of T5 on d44bf9b7, 25 Dec 2026, item 1: the draft began "Its address is ..." with nothing for "Its" to
+   * point to). Built in formContext.ts storyAsWrittenOf.
+   */
+  storyAsWritten?: string;
   /** Form 1A only: the parties on this copy (three to a copy), each with its side and its number on that side. */
   additional?: AdditionalParty[];
   /** The facts the story gives that the person has not confirmed yet (caseFile.ts storyPendingFacts): their boxes say so. */

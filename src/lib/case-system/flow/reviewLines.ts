@@ -27,6 +27,8 @@ import { NOT_KNOWN_YET, type TogetherGroup } from "../copy/flowCopy";
 import { REVIEW_GROUP_OF_FACT } from "../caseFile/reviewGroups";
 import { amountBreakdownOf, type AmountPart } from "../caseFile/amounts";
 import { askedBesidesMoneyOf, moneyFoldsOf, type AskedBesidesMoney } from "../caseFile/moneyOnce";
+import { COURT_OFFICE_QUESTION } from "../caseFile/courtCity";
+import { SHOWN_WITH_EVENTS, settlementToldByEvents } from "../caseFile/settlementOnce";
 
 export { REVIEW_GROUP_OF_FACT };
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
@@ -63,6 +65,29 @@ export function reviewLineFact(line: ReviewLine): string {
 }
 export const reviewGroupOf = (line: ReviewLine): Exclude<TogetherGroup, "you" | "other" | "people"> | undefined => REVIEW_GROUP_OF_FACT[reviewLineFact(line)];
 
+/** The start answers that place the case: under "Court", as page 2 places the side. */
+const COURT_START_FACTS = new Set(["side", "court", "stage", "papers", "filed", "step"]);
+
+/**
+ * THE OVERVIEW'S GROUP FOR EACH LINE IT DRAWS, AS PAGE 2 GROUPS THEM (the owner's round of 25 Dec 2026, item 11: "Overview:
+ * the case details grouped like page 2 (You, The other side, Others, What happened, Money, Court), the person's name
+ * first"). By the line's fact (CaseFilePanel.tsx): the person's own lines ("you:...") and a further party on their side are
+ * "You"; the other side's lines ("otherParty...", a party on their side) are "The other side"; each witness, expert or
+ * other person held ("person:...") is "Witnesses and others"; the court office, its address and whom an own claim is against
+ * are "Court"; any other fact is in page 2's group for it (reviewGroupOf, REVIEW_GROUP_OF_FACT), a start answer under
+ * "Court", and a fact page 2 does not list under "What happened". Pure.
+ */
+export function caseFileGroupOf(fact: string, file: Pick<CaseFile, "parties">): TogetherGroup {
+  if (fact.startsWith("you:")) return "you";
+  if (fact === "otherParty" || fact.startsWith("otherParty:")) return "other";
+  if (fact.startsWith("person:")) return "people";
+  const party = /^party:([^:]+):/.exec(fact);
+  if (party) return file.parties.list.find((each) => each.id === party[1])?.side === "yours" ? "you" : "other";
+  if (fact === COURT_OFFICE_QUESTION || fact.startsWith("court-office:") || fact.startsWith("ownClaimParty:") || COURT_START_FACTS.has(fact)) return "court";
+  const asked = FLOW_QUESTIONS.find((item) => item.question === fact || item.bringing === fact || item.responding === fact)?.fact ?? fact;
+  return REVIEW_GROUP_OF_FACT[asked] ?? REVIEW_GROUP_OF_FACT[fact] ?? "happened";
+}
+
 export function reviewLines(record: CaseFile | null | undefined): ReviewLine[] {
   if (!record) return [];
   const context = contextOfFile(record);
@@ -92,7 +117,9 @@ export function reviewLines(record: CaseFile | null | undefined): ReviewLine[] {
   const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9$]+/g, " ").trim();
   const shown = new Set([...slots, ...extras, ...answers].map((line) => plain(line.words)));
   const once = extras.map((line) => (line.kind === "extra" && line.source && shown.has(plain(line.source)) ? { ...line, source: undefined } : line));
-  return withMoneyOnce(record, [...slots, ...once, ...answers]);
+  // What the person tried to settle it, told by the events on this page, is not drawn again (settlementOnce.ts; item 9 of 25 Dec 2026).
+  const settled = settlementToldByEvents(record);
+  return withMoneyOnce(record, [...slots, ...once, ...answers]).map((line) => (settled && line.kind === "extra" && line.fact === "settlementEfforts" ? { ...line, shownWith: SHOWN_WITH_EVENTS } : line));
 }
 
 /**

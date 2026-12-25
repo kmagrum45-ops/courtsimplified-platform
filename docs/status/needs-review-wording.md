@@ -501,3 +501,21 @@ No new legal sentence.
 | # | Where | Words | Source | Quote or ours | Status |
 |---|---|---|---|---|---|
 | 181 | Page 2 and the Overview, under the amount, when "What you want" is folded into it and asks for them (fix 2) | "Court costs: asked for"; "Interest: asked for" (only when no interest line of its own is held) | none | the owner's words ("Court costs: asked for"); the interest line in the same form, ours | needs review |
+
+## 29. The owner's round of 25 Dec 2026 (live Chrome test of T5 on d44bf9b7; branch fix/owner-round-25dec)
+
+The one legal text is row 182, the vehicle-repair kind's new checklist item. It was drafted only from saved official text
+(Consumer Protection Act, 2002, ss. 1, 2(1) and 9(1): docs/sources/corpus/consumer-protection-act-2002.txt; Ontario's "Guide
+for auto repair businesses": docs/sources/corpus/cpo-guide-auto-repair.txt). A second agent checked it, and the owner
+approved the corrected text on 25 Dec 2026. Every other row is the owner's words or the site's own, with no law.
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 182 | The vehicle-repair kind's checklist (item 3), element `repair-work-quality` | name "Work that was not of reasonably acceptable quality, and the damage that followed"; the CPA s. 9(1), s. 1 and s. 2(1) sentences and the guide's warranty sentence, as recorded in catalogue-verification.json; "This part of the checklist is about what was wrong with the work and the damage it caused."; four evidence groups (a diagnosis or report, the repair invoice, photos, the original work order) | CPA 2002 ss. 1, 2(1), 9(1); ontario.ca guide | quotes, word for word; the last sentence ours | approved by the owner, 25 Dec 2026 |
+| 183 | The Documents page, under each piece of evidence (item 4) | "Shows: {checklist item}"; "Not linked to a checklist item yet."; "Change"; "Which checklist item does this show?"; "None of these"; "That could not be saved. Please try again." | none | ours, no law | needs review |
+| 184 | The checklist, under an item (item 3) | "Part of the amount you are claiming:" then "{their words}: {figure}" | none | ours, no law; the parts in the person's words | needs review |
+| 185 | The calculation line of the drafted Form 7A reasons (item 6(a)) | "{label} ({figure} {their word} less the {figure} {their word})", e.g. "Work I never agreed to ($2,140 charged less the $680 estimate): $1,460.00" | none | the owner's form, the person's words and figures | approved by the owner, 25 Dec 2026 (the owner's example) |
+| 186 | Above the download of Form 7A or 9A while a checked draft is offered and not chosen (item 7) | "You haven't chosen the drafted reasons yet." | none | the owner's words | approved by the owner, 25 Dec 2026 |
+| 187 | The affidavit outline, "Documents you refer to", while nothing is uploaded (item 8) | "{their evidence, in their words} (not uploaded yet)" | none | the owner's words | approved by the owner, 25 Dec 2026 |
+| 188 | Page 1, the person's other name box, and the Overview's line (item 10) | "Other name you use (also known as)" | none | the owner's words | approved by the owner, 25 Dec 2026 |
+| 189 | Filled Forms 7A, 9A and 10A, the person's own "under 18" box when their story says they are over 18 (item 12) | "Not ticked: you said you are over 18." | none | the owner's words | approved by the owner, 25 Dec 2026 |

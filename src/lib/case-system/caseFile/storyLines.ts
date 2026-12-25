@@ -10,6 +10,7 @@
  *
  * Pure: no React, no network. States no law.
  */
+import { SHOWN_WITH_EVENTS, settlementToldByEvents } from "./settlementOnce";
 import { sentences } from "../sentences";
 import { DANGER_WORDS } from "../intake/dangerWords";
 import { claimAmountFromStory, moneyMentions } from "../claimAmount";
@@ -131,9 +132,12 @@ export function heldExtraLines(file: CaseFile): HeldExtraLine[] {
   // A money line another line already shows folds into it, as on page 2 (moneyOnce.ts; the owner's live test of T5, 24 Dec
   // 2026, item 4): into a words slot it joins that slot's line; into another extra it is drawn on that extra's line.
   const folds = moneyFoldsOf(file);
+  // What the person tried to settle it, told by the events, is not drawn again (settlementOnce.ts; item 9 of 25 Dec 2026).
+  const settled = settlementToldByEvents(file);
   const extras = STATED_EXTRAS.flatMap((fact): HeldExtraLine[] => {
     const held = extraHeld(file, fact);
     if (!held) return [];
+    if (settled && fact === "settlementEfforts") return [{ fact, label: extraLabelOf(file, fact), value: held.words, shownWith: SHOWN_WITH_EVENTS }];
     const value = held.words;
     const into = held.notKnown ? undefined : folds.get(fact);
     if (into && (STATED_EXTRAS as readonly string[]).includes(into)) return [{ fact, label: extraLabelOf(file, fact), value, shownWith: into }];

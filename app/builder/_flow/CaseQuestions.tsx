@@ -96,16 +96,18 @@ export function CaseQuestions() {
   const [showAllKinds, setShowAllKinds] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  // When page 1 opens, it opens at the top and the questions' heading takes the focus without moving the page (the owner's
-  // live test of T5, 24 Dec 2026, item 9: "the intake opens at the top"; it replaces the scroll to the heading of 26 Nov
-  // 2026, change 6, which opened the page part way down).
+  // When page 1 opens, its own top is brought to the top of the screen and the questions' heading takes the focus (the
+  // owner's live test of T5 on d44bf9b7, 25 Dec 2026, item 2: "After 'Continue with Small Claims', scroll to the top of page
+  // 1, so the user sees it opened"). Page 1 is drawn under the story box on the same page, so the window's top (item 9 of
+  // 24 Dec 2026) showed the story, not page 1.
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const pageRef = useRef<HTMLElement>(null);
   // An address naming one box (#q-<question>: page 2's "Change" and "Add it", the case page's "Change" for a party) lands on
   // that box once it is drawn, never the heading above it (owner, round of 18 Dec 2026, E2: T1's "Change" on "Their address"
   // jumped to the top of page 1). The browser's own jump comes before the boxes are drawn, and the heading took it over.
   useEffect(() => {
     const toHeading = () => {
-      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+      pageRef.current?.scrollIntoView({ block: "start", behavior: "auto" });
       headingRef.current?.focus({ preventScroll: true });
     };
     const anchor = window.location.hash.slice(1);
@@ -273,12 +275,13 @@ export function CaseQuestions() {
   const acknowledgement = view && record ? acknowledgementOfSections((view.checkpoint as { sections?: Record<string, unknown> }).sections, record.storyText ?? "", knownSideOf(record)) : null;
   const box = "mt-2 w-full rounded-xl border border-[#d8e6df] px-3 py-2";
   return (
-    <section data-testid="case-questions" className="mt-6 space-y-4">
+    <section ref={pageRef} data-testid="case-questions" className="mt-6 scroll-mt-4 space-y-4">
       <h2 ref={headingRef} tabIndex={-1} data-testid="case-questions-heading" data-asks={fields.length ? "yes" : "no"} className="text-2xl font-bold text-[#10231f] outline-none">{fields.length ? CASE_QUESTIONS_HEADING : NOTHING_ASKED_HEADING}</h2>
       {/* The reading's acknowledgement of the story, once, at the top of the first page after the reading (site owner, 9 Dec
           2026): the site's own sentence with the saved reading's phrase, checked again against the story (understanding/acknowledgement.ts). */}
       {acknowledgement ? <p data-testid="case-questions-acknowledgement" className="text-[15px] leading-7 text-[#16302b]">{acknowledgement}</p> : null}
-      <p className="text-sm text-[#4d675f]">{CASE_QUESTIONS_INTRO}</p>
+      {/* "Choose I'm not sure ..." only when something is asked (the owner's round of 25 Dec 2026, item 10). */}
+      {fields.length ? <p data-testid="case-questions-intro" className="text-sm text-[#4d675f]">{CASE_QUESTIONS_INTRO}</p> : null}
       <div id="q-parties"><PartiesStep heading="The parties" storyInView confirmOnPageTwo /></div>
       <ol className="space-y-4">
         {fields.map((field) => {

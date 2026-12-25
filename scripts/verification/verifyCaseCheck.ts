@@ -30,6 +30,8 @@
  *      listed, not counted); every line of the step's checklist counts, answered or not, and an answer for a line not on it
  *      is listed, not counted; done and total are the counted items' own counts; the layout sends the current step's forms of
  *      the case's own court only, and the saved case's check passes the Overview's checklist for the step and side;
+ *  11a. (item 5 of 25 Dec 2026) each piece of evidence the person confirmed counts in place of the checklist item it is linked
+ *      to, done only with a file uploaded for it; "I have this" alone is never done;
  *  12. (decision 1; site owner, 22 Dec 2026) Form 7A, signed on paper, is one reminder under "Still to do" ("When you file:
  *      sign and date Form 7A."), never counted and never shown again in "Things to sort out"; every "Signed ..." reason on
  *      every form map is the person's own or someone else's; the interest boxes count only once the record gives them, each
@@ -210,6 +212,22 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   ];
   const run = (limitation?: { applies: boolean; counted: boolean }) => caseCheckOf({ file, evidence: evidence([doc("1", "2026-03-01")], items), forms: { ctx, court: "small-claims", numbers: ["9A"] }, limitation, evidenceExample: (id) => (id === "e1" ? "signed quote" : null) });
   const result = run({ applies: true, counted: false });
+  // Item 5 of the owner's round of 25 Dec 2026 (spec s. 8): "an evidence item counts as done only when a document is uploaded
+  // and linked; 'I have this' alone does not count." Each piece of evidence the person confirmed counts in place of the item
+  // it is linked to, done only with a file uploaded for it; one linked to no item on the checklist counts too.
+  {
+    const checklist = items.map(({ elementId, name }) => ({ elementId, name }));
+    const pieces = [
+      { item: "Repair bill for $900", elementId: "e3", documentIds: [] },
+      { item: "Payment record for $900", elementId: "e3", documentIds: ["9"] },
+      { item: "Letter from the shop", elementId: null, documentIds: [] },
+    ];
+    const withPieces = caseCheckOf({ file, evidence: evidence([doc("1", "2026-03-01")], items), checklist, evidenceItems: pieces }).preparation.counted.filter((item) => item.part === "evidence");
+    const names = withPieces.map((item) => `${item.name}:${item.done}`);
+    check("(bar, item 5) each piece of confirmed evidence counts in place of the item it is linked to, done only with a file uploaded for it, and one linked to no item counts too", JSON.stringify(names) === JSON.stringify(["Signed quote:false", "Photos of the damage:true", "Repair bill for $900:false", "Payment record for $900:true", "Letter from the shop:false"]), JSON.stringify(names));
+    const haveOnly = caseCheckOf({ file, evidence: evidence([], [{ elementId: "e3", name: "Text messages", answer: "have", documentIds: [] }]), checklist: [{ elementId: "e3", name: "Text messages" }], evidenceItems: [{ item: "Texts with the shop", elementId: "e3", documentIds: [] }] }).preparation;
+    check("(bar, item 5) \"I have this\" with no file uploaded is never done", haveOnly.counted.filter((item) => item.part === "evidence").every((item) => !item.done) && haveOnly.todo.some((item) => item.kind === "evidence-without-document" && item.what === "Texts with the shop"), JSON.stringify(haveOnly.counted));
+  }
   const { done, total, todo } = result.preparation;
   const lines = reviewLines(file);
   const blanks = formBlanksOf(ctx, "small-claims", ["9A"]).flatMap(({ blanks: each }) => each);

@@ -1019,7 +1019,11 @@ export function checkedPeople(people: unknown, story: string, parties: readonly 
     const heldRole: PersonRole = (role === "witness" && !sawOrHeard) || (role === "expert" && !examinedOrReported) ? "involved" : (role as PersonRole);
     kept.push({ role: heldRole, details, ...(did && valueInQuote("words", did, quote) ? { did } : {}), quote });
   }
-  return kept;
+  // Each fact once (the owner's round of 25 Dec 2026, item 9: "an expert's business appears with the expert, not as a second
+  // expert"; T5: TEST Barrhaven Honda, the business of the technician TEST Priya Shah): a person whose name is another
+  // person's organisation, and who holds nothing but that name, is shown with that person, never as a line of their own.
+  const organisations = new Set(kept.flatMap((person) => (person.details.organisation ? [normal(person.details.organisation)] : [])));
+  return kept.filter((person) => !(organisations.has(normal(person.details.fullName ?? "")) && Object.keys(person.details).length === 1));
 }
 
 export function checkedStated(stated: unknown, story: string): StatedCheck {

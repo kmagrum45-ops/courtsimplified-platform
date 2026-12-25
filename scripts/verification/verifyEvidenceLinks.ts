@@ -1,0 +1,125 @@
+/**
+ * test:evidence-links — each piece of confirmed evidence is linked to the checklist item it proves, by what it is; the person
+ * can move it; each amount claimed sits under a checklist item (the owner's round of 25 Dec 2026, items 3, 4 and 5).
+ *
+ * Asserts, each as a property, never a current value:
+ *   1. (item 4) a piece of evidence is linked by what it is: one that shares a word only one item uses goes to that item, a
+ *      paper word alone ("receipt", "invoice") links nothing, and the story sentence that writes its dollar figure counts;
+ *   2. (item 4) the person's move wins over the match, to another item or to none (""), and a move to an item the kind does
+ *      not have is ignored;
+ *   3. (item 4) the save format: readEvidenceItemChanges refuses what is not well formed (no item, a bad document id, a
+ *      linkTo without a file, too many), flowWithEvidenceItems keeps earlier files and moves, and uploadLinksOf adds the file
+ *      to the linked item's documents beside the ones it holds (item 5: uploaded and linked);
+ *   4. (item 3) a part of the amount claimed goes under the item its evidence is linked to, else under the kind's amount item;
+ *   5. (item 3) every Small Claims kind has an item for the amount claimed (an element whose id begins "amount"), so every
+ *      amount line has a checklist item to sit under, or is on the shrink-only list `evidenceLinksNoAmountItem.json` (found,
+ *      not fixed: a tailored item needs drafted words and the owner's approval); a listed kind that gains one fails until it
+ *      is taken off the list, a one-line deletion;
+ *   6. (item 3) the vehicle-repair kind has the careless-work item (repair-work-quality) before its amount item, with the
+ *      four kinds of evidence the owner named (a diagnosis or report, the repair invoice, photos, the original work order).
+ *
+ * Exists to catch: a piece of evidence linked to the wrong item by a shared paper word (the $6,850 engine quote went to the
+ * estimate item through its "what was quoted" line in the first build), a person's move lost, a file uploaded for a piece
+ * of evidence that never reaches the checklist, and a new kind with amounts but no item to put them under.
+ */
+import fs from "node:fs";
+import path from "node:path";
+
+import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
+import { amountTargetOf, evidenceLinksOf, partsUnderOf, type EvidenceTarget } from "../../src/lib/case-system/results/evidenceCovers";
+import { evidenceItemKey, flowWithEvidenceItems, heldEvidenceItemLinks, readEvidenceItemChanges, uploadLinksOf } from "../../src/lib/case-system/evidence/evidenceItemLinks";
+
+let failed = 0;
+const check = (name: string, ok: boolean, detail = "") => {
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok || !detail ? "" : `\n      ${detail}`}`);
+  if (!ok) failed += 1;
+};
+
+const targets: EvidenceTarget[] = [
+  { elementId: "quote-agreed", name: "What was quoted", categories: [{ name: "The estimate", examples: ["Written estimate"] }] as never },
+  { elementId: "charged-more", name: "The final amount charged exceeded the estimate", categories: [{ name: "Final invoice", examples: ["Final invoice or receipt", "Payment record"] }] as never },
+  { elementId: "work-damage", name: "Work that caused damage", categories: [{ name: "Diagnosis", examples: ["Written diagnosis from another mechanic", "Photos of the damage"] }] as never },
+  { elementId: "amount-claimed", name: "The amount claimed", categories: [{ name: "Cost documentation", examples: ["Receipts for costs"] }] as never },
+];
+const story = "They charged me $900 for the brakes. The tow cost $120.";
+
+// 1. Linked by what it is.
+{
+  const links = evidenceLinksOf(["Written diagnosis from the dealer", "Bill for $900", "Receipt", "Tow receipt for $120"], targets, story, [120]);
+  check("1. a piece that shares a word only one item uses goes to that item (\"diagnosis\" -> the damage item)", links.get("Written diagnosis from the dealer") === "work-damage", JSON.stringify([...links]));
+  check("1. the story sentence that writes its figure counts (\"Bill for $900\" + \"They charged me $900\" -> the charged item)", links.get("Bill for $900") === "charged-more", JSON.stringify([...links]));
+  check("1. a paper word alone links nothing (\"Receipt\")", links.get("Receipt") === null, JSON.stringify([...links]));
+  check("1. a piece whose figure is an amount claimed, with nothing else, supports the amount item", links.get("Tow receipt for $120") === "amount-claimed", JSON.stringify([...links]));
+}
+
+// 2. The person's move wins.
+{
+  const moved = evidenceLinksOf(["Written diagnosis from the dealer", "Bill for $900", "Photos of the damage"], targets, story, [], {
+    [evidenceItemKey("Written diagnosis from the dealer")]: { element: "quote-agreed" },
+    [evidenceItemKey("Bill for $900")]: { element: "" },
+    [evidenceItemKey("Photos of the damage")]: { element: "no-such-item" },
+  });
+  check("2. a move to another item wins over the match", moved.get("Written diagnosis from the dealer") === "quote-agreed");
+  check("2. a move to none (\"\") wins over the match", moved.get("Bill for $900") === null);
+  check("2. a move to an item the kind does not have is ignored (the match stands)", moved.get("Photos of the damage") === "work-damage", JSON.stringify([...moved]));
+}
+
+// 3. The save format.
+{
+  const id = "11111111-1111-4111-8111-111111111111";
+  const other = "22222222-2222-4222-8222-222222222222";
+  const refused = (body: Record<string, unknown>) => !readEvidenceItemChanges(body).ok;
+  check("3. nothing sent: no change", JSON.stringify(readEvidenceItemChanges({})) === JSON.stringify({ ok: true, changes: [] }));
+  check("3. refused: an item with no words, a bad document id, a change that changes nothing, a linkTo without a file, more than 60",
+    refused({ evidenceItems: [{ item: " ", element: "" }] }) && refused({ evidenceItems: [{ item: "Bill", documentId: "x" }] }) && refused({ evidenceItems: [{ item: "Bill" }] })
+      && refused({ evidenceItems: [{ item: "Bill", element: "a", linkTo: { elementId: "a", elementName: "A" } }] }) && refused({ evidenceItems: Array.from({ length: 61 }, () => ({ item: "Bill", element: "" })) }));
+  const read = readEvidenceItemChanges({ evidenceItems: [{ item: "Bill for $900.", documentId: id, linkTo: { elementId: "charged-more", elementName: "Charged" } }] });
+  check("3. a file for an item with its linkTo is read", read.ok && read.changes[0]?.linkTo?.elementId === "charged-more");
+  let flow = flowWithEvidenceItems({ other: 1 }, [{ item: "Bill for $900.", documentId: id }]);
+  flow = flowWithEvidenceItems(flow, [{ item: "bill for  $900", element: "quote-agreed" }, { item: "Bill for $900", documentId: other }]);
+  const held = heldEvidenceItemLinks(flow.evidenceItems)[evidenceItemKey("Bill for $900")];
+  check("3. a later save keeps the earlier file and adds the move and the new file, by the item's key (case and spacing apart)", held?.element === "quote-agreed" && JSON.stringify(held?.documentIds) === JSON.stringify([id, other]) && flow.other === 1, JSON.stringify(flow));
+  const linked = uploadLinksOf({ elementStates: { "charged-more": { documentIds: [other] } } }, [{ item: "Bill", documentId: id, linkTo: { elementId: "charged-more", elementName: "Charged" } }]);
+  check("3. (item 5) a file uploaded for a piece of evidence joins its item's documents beside the ones held", JSON.stringify(linked) === JSON.stringify([{ elementId: "charged-more", elementName: "Charged", documentIds: [other, id] }]), JSON.stringify(linked));
+  check("3. a file with no linkTo links no checklist item", uploadLinksOf({}, [{ item: "Bill", documentId: id }]).length === 0);
+}
+
+// 4. Each part of the amount claimed under an item.
+{
+  const links = new Map<string, string | null>([["Bill for $900", "charged-more"], ["Engine quote for $5,000", "work-damage"]]);
+  const parts = [
+    { amount: 500, figure: "$500.00", words: "charged over the estimate", note: "$900 charged less the $400 estimate" },
+    { amount: 5000, figure: "$5,000.00", words: "the engine" },
+    { amount: 120, figure: "$120.00", words: "the tow" },
+  ];
+  const under = partsUnderOf(parts, links, targets);
+  check("4. a part goes under the item its evidence is linked to, by its own figure (\"$5,000\")", under[1]?.elementId === "work-damage", JSON.stringify(under));
+  check("4. or by the first figure in its brackets that is linked (\"$900 charged less the $400 estimate\" -> the charged item)", under[0]?.elementId === "charged-more", JSON.stringify(under));
+  check("4. else under the kind's amount item", under[2]?.elementId === "amount-claimed", JSON.stringify(under));
+}
+
+// 5. Every Small Claims kind has an item for the amount claimed, or is on the shrink-only list.
+{
+  const listFile = path.join(__dirname, "evidenceLinksNoAmountItem.json");
+  const listed = new Set<string>((JSON.parse(fs.readFileSync(listFile, "utf8")) as { kinds: string[] }).kinds);
+  const smallClaims = CLAIM_TYPES.filter((type) => type.courtArea === "small-claims");
+  const withoutItem = smallClaims.filter((type) => !amountTargetOf(type.plaintiffElements.map((element) => ({ elementId: element.id, name: element.name, categories: [] }))));
+  const unlisted = withoutItem.filter((type) => !listed.has(type.id)).map((type) => type.id);
+  const stale = [...listed].filter((id) => !withoutItem.some((type) => type.id === id));
+  check("5. every Small Claims kind has an item for the amount claimed, or is on the shrink-only list", unlisted.length === 0, unlisted.join(", "));
+  check("5. a listed kind that gained one, or no longer exists, is taken off the list", stale.length === 0, stale.join(", "));
+  console.log(`      (${withoutItem.length} of ${smallClaims.length} Small Claims kinds have no item for the amount claimed: found, not fixed)`);
+}
+
+// 6. The vehicle-repair kind's careless-work item.
+{
+  const kind = CLAIM_TYPES.find((type) => type.id === "sc-claim-vehicle-repair-dispute");
+  const ids = kind?.plaintiffElements.map((element) => element.id) ?? [];
+  const quality = kind?.plaintiffElements.find((element) => element.id === "repair-work-quality");
+  const words = JSON.stringify(quality?.evidenceCategories ?? []).toLowerCase();
+  check("6. the vehicle-repair kind has the careless-work item before its amount item", ids.includes("repair-work-quality") && ids.indexOf("repair-work-quality") < ids.findIndex((id) => /^amount/.test(id)), ids.join(", "));
+  check("6. with the four kinds of evidence the owner named: a diagnosis or report, the repair invoice, photos, the original work order", ["diagnosis", "invoice", "photo", "work order"].every((word) => words.includes(word)), words.slice(0, 300));
+}
+
+if (failed) { console.log(`\n${failed} check(s) failed.`); process.exit(1); }
+console.log("\nAll evidence-link checks passed.");

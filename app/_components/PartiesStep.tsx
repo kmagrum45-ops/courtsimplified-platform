@@ -29,6 +29,7 @@ import { SourceLink } from "./SourceLink";
 import { sourceLinkLabel } from "../../src/lib/content-library/sourceLinkLabel";
 import { PARTY_IS_MINOR_ANSWER, PARTY_IS_MINOR_OFFER } from "../../src/lib/case-system/caseFile/readingStated";
 import { storyNotesForPage, storyNoteWithoutQuote } from "../../src/lib/case-system/flow/storyNotes";
+import { storyGivesOwnDetail } from "../../src/lib/case-system/caseFile/storyOwnDetail";
 import { flowCaseFileOf } from "../../src/lib/case-system/flow/flowCaseFile";
 import { storyReadOf } from "../../src/lib/case-system/flow/storyStated";
 import { FROM_YOUR_STORY } from "../../src/lib/case-system/caseFile/storyOffers";
@@ -281,6 +282,10 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   // T1's "Jordan Pell" set a person and the entry showed no kind and no Change).
   const personOrCompanyFromStory = (party: Party) => Boolean(party.kind && (kindReadFor(party) || party.kindFrom === "story") && !kindAgain[party.id]);
 
+  // The person's own city and province held from the start that the story gives too (T5: "Ottawa, Ontario") carry the same
+  // "from your story" tag as the story's other lines on page 1 (the owner's round of 25 Dec 2026, item 10).
+  const storyGivesStart = (party: Party, detail: PartyDetail): boolean =>
+    Boolean(confirmOnPageTwo && party.you && (party.heldElsewhere ?? []).includes(detail)) && storyGivesOwnDetail(storyFile, detail, party.details[detail]);
   const box = (party: Party, detail: PartyDetail, optional = false) => {
     const key = `${party.id}:${detail}`;
     const status = detailStatus(party, detail);
@@ -295,6 +300,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
       return (
         <p key={key} data-testid="parties-detail-held" data-detail={detail} className="text-sm">
           <span className="font-semibold">{labelFor(party, detail)}:</span> {party.details[detail]}{" "}
+          {storyGivesStart(party, detail) ? <><span data-testid="parties-detail-story-tag" className="text-[#4f685f]">{storyNoteWithoutQuote({ quote: "" })}</span>{" "}</> : null}
           <button type="button" data-testid="parties-detail-change" className="text-[#2f7d67] underline" onClick={() => {
             // Change opens the same box, pre-filled and typeable (boxView, "answered"): the answer stays held until the
             // person types another or empties the box and leaves it. It used to be taken away at once for a detail typed
@@ -323,7 +329,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
     const settledNote = status === "settled" || settledElsewhere ? boxView({ state: "unsure" }, drafts[key] ?? "").note : null;
     return (
       <label key={key} className="block text-sm" data-testid={typing ? "parties-detail-typing" : settledNote !== null || status === "settled" || settledElsewhere ? "parties-detail-unsure" : "parties-detail-ask"} data-detail={detail}>
-        <span className="font-semibold">{labelFor(party, detail)}</span>{optional ? <span className="text-[#4d675f]">{detail === "alsoKnownAs" ? ALSO_KNOWN_AS_LABEL.ifAny : " (if you have it)"}</span> : null}
+        <span className="font-semibold">{labelFor(party, detail)}</span>{optional ? <span className="text-[#4d675f]">{detail === "alsoKnownAs" ? (party.you ? "" : ALSO_KNOWN_AS_LABEL.ifAny) : " (if you have it)"}</span> : null}
         {settledNote ? <span className="ml-1 text-[#4d675f]" data-testid="not-answered-yet" data-detail={detail}>{settledNote}</span> : null}
         <span className="mt-1 flex flex-wrap gap-2">
           {(() => {

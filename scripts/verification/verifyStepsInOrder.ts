@@ -40,6 +40,7 @@ import { JUDGMENT_AND_ENFORCEMENT, NOT_JUDGMENT_STEPS, SOON_AHEAD, mainLine, ste
 import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
 import { fillForm } from "../../src/lib/case-system/forms/formMap";
 import { boxCounts } from "../../src/lib/case-system/forms/boxCounts";
+import { FORM_BOX_WHY } from "../../src/lib/case-system/copy/formBoxCopy";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { FORMS_STEPS } from "../../src/lib/case-system/copy/flowCopy";
 import { CASE_DETAILS_LINK, FORMS_HEADER } from "../../src/lib/case-system/copy/caseWords";
@@ -114,12 +115,16 @@ check("8. the line's counts come from the one filler, for a form the case fills"
 {
   const ctx = formContextOf(null);
   const wrong = FORM_MAPS.flatMap((map) => {
+    // A court office box (formMap.ts `courtOffice`) is never the person's to fill: in neither count (the owner's round of
+    // 25 Dec 2026, item 12); every other box is filled, to fill by hand, or optional, once.
+    const office = (result: { box: string }) => { const entry = map.boxes[result.box]; return entry?.kind === "fill" && Boolean(entry.courtOffice); };
     const results = fillForm(map, ctx);
+    const theirs = results.filter((result) => !office(result));
     const counts = boxCounts(map, ctx);
-    const optional = results.filter((result) => result.state === "not-given").length;
-    return counts.filled + counts.byHand + optional === results.length && counts.filled === results.filter((result) => result.state === "filled").length ? [] : [`${map.id}: ${JSON.stringify(counts)} of ${results.length}`];
+    const neither = theirs.filter((result) => result.state === "not-given" || (result.state === "blank" && result.why === FORM_BOX_WHY.notForCompany)).length;
+    return counts.filled + counts.byHand + neither === theirs.length && counts.filled === theirs.filter((result) => result.state === "filled").length ? [] : [`${map.id}: ${JSON.stringify(counts)} of ${theirs.length} (${results.length - theirs.length} court office)`];
   });
-  check(`8. every box of every mapped form (${FORM_MAPS.length}) is counted once: filled, to fill by hand, or optional (neither)`, wrong.length === 0, wrong.join("; "));
+  check(`8. every box of every mapped form (${FORM_MAPS.length}) is counted once: filled, to fill by hand, or optional (neither); a court office box in neither`, wrong.length === 0, wrong.join("; "));
 }
 
 // 9. The Forms tab's one header line (site owner, 22 Dec 2026): side, other party, amount and court office as ONE line linking to

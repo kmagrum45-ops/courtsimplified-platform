@@ -72,8 +72,47 @@ export function claimsOf(file: Pick<CaseFile, "amount" | "storyText" | "answers"
   return { own, against };
 }
 
-/** One part of the amount claimed, as the person's own sentence gives it: "$1,460" and "for the work I never agreed to". */
-export type AmountPart = { amount: number; figure: string; words: string };
+/**
+ * One part of the amount claimed, as the person's own sentence gives it: "$1,460" and "for the work I never agreed to"; `note`,
+ * what the sentence says in brackets right after it ("the $2,140 I was charged minus the $680 estimate"), never drawn: it
+ * lets the part be traced to the evidence for the figures it was worked out from (results/evidenceCovers.ts partsUnderOf).
+ */
+export type AmountPart = { amount: number; figure: string; words: string; note?: string };
+
+/** Each part with what the sentence says in brackets right after it, before the next part's figure. */
+function withNotes(sentence: string, parts: AmountPart[]): AmountPart[] {
+  let from = 0;
+  return parts.map((part, at) => {
+    const start = sentence.indexOf(part.figure, from);
+    if (start < 0) return part;
+    from = start + part.figure.length;
+    const next = at + 1 < parts.length ? sentence.indexOf(parts[at + 1].figure, from) : sentence.length;
+    const open = sentence.indexOf("(", from);
+    const close = open >= 0 ? sentence.indexOf(")", open) : -1;
+    return open >= 0 && close > open && open < (next < 0 ? sentence.length : next) ? { ...part, note: sentence.slice(open + 1, close).trim() } : part;
+  });
+}
+
+const FILLER = new Set(["the", "a", "an", "i", "we", "was", "were", "had", "been", "me", "my", "our", "that", "which"]);
+
+/**
+ * The difference a part's brackets explain, for the calculation line (the owner's round of 25 Dec 2026, item 6(a): "the
+ * calculation line explains a difference the story explains: 'Work I never agreed to ($2,140 charged less the $680
+ * estimate): $1,460.00'"). Only when the brackets write exactly two figures, joined by "minus" or "less", and the first less
+ * the second is the part's amount, to the cent: each side's words without the filler words ("the $2,140 I was charged" is
+ * "$2,140 charged"), "{first} less the {second}"; a side that does not then start with its figure keeps the person's
+ * brackets as written. Otherwise null (never a guess). Pure.
+ */
+export function differenceOf(part: AmountPart): string | null {
+  const note = part.note ?? "";
+  const figures = dollarFiguresIn(note);
+  const sides = note.split(/\s+(?:minus|less)\s+/i);
+  if (figures.length !== 2 || sides.length !== 2) return null;
+  if (Math.round((figures[0].value - figures[1].value) * 100) !== Math.round(part.amount * 100)) return null;
+  const plain = (side: string) => side.trim().split(/\s+/).filter((word) => !FILLER.has(word.toLowerCase())).join(" ");
+  const [first, second] = sides.map(plain);
+  return first.startsWith(figures[0].text) && second.startsWith(figures[1].text) ? `${first} less the ${second}` : note;
+}
 
 /**
  * THE CLAIM'S PARTS, BY CODE, FROM THE PERSON'S OWN SENTENCE (the owner's live test of T5, 24 Dec 2026, item 4: "the claim's
@@ -110,7 +149,7 @@ export function amountBreakdownOf(file: Pick<CaseFile, "amount" | "storyText"> |
     });
     if (unclear || parts.length < 2) continue;
     const statesTheAmount = figures.slice(0, firstPart).some((figure) => cents(figure.value) === cents(held));
-    if (statesTheAmount && parts.reduce((sum, part) => sum + cents(part.amount), 0) === cents(held)) return parts;
+    if (statesTheAmount && parts.reduce((sum, part) => sum + cents(part.amount), 0) === cents(held)) return withNotes(sentence, parts);
   }
   return [];
 }

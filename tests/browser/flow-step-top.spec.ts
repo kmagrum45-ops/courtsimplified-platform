@@ -10,7 +10,7 @@
  * steps were removed.)
  *
  * What it checks, signed in with the real save path (realTestSession.ts refuses production) and the model stand-ins:
- * the home page story -> Continue -> page 1 at the top, the questions' heading focused; every question "I'm not sure" ->
+ * the home page story -> Continue -> page 1's own top at the top of the screen (item 2 of 25 Dec 2026), the questions' heading focused; every question "I'm not sure" ->
  * "Show me my case" -> page 2 at the top, heading focused. With the old Small Claims screens (the switch off) there is no
  * such heading, so the check fails: it passes only on the two pages.
  *
@@ -45,10 +45,12 @@ test("each of the two Small Claims pages starts where the next thing begins, wit
     await expect(accept.or(questions).first()).toBeVisible({ timeout: 120_000 });
     if (await accept.isVisible().catch(() => false)) await accept.click();
 
-    // Page 1: at the top, the questions' heading focused (item 9 of 24 Dec 2026).
+    // Page 1: its own top at the top of the screen, the questions' heading focused (item 2 of 25 Dec 2026: page 1 is drawn
+    // under the story box, so the window's top showed the story, not page 1).
     await expect(page.getByTestId("case-questions-heading"), "page 1's questions show").toBeVisible({ timeout: 60_000 });
     await expect.poll(() => focusedTestId(page), { message: "page 1's questions heading has the focus", timeout: 10_000 }).toBe("case-questions-heading");
-    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY)), { message: "page 1 starts at the top", timeout: 10_000 }).toBe(0);
+    await expect.poll(() => page.evaluate(() => Math.round(document.querySelector("[data-testid=case-questions]")?.getBoundingClientRect().top ?? -1)), { message: "page 1's top is at the top of the screen", timeout: 10_000 }).toBeLessThanOrEqual(48);
+    await expect.poll(() => page.evaluate(() => Math.round(document.querySelector("[data-testid=case-questions]")?.getBoundingClientRect().top ?? -1)), { message: "page 1's top is on the screen", timeout: 10_000 }).toBeGreaterThanOrEqual(0);
 
     // Every question "I'm not sure", then "Show me my case".
     for (let round = 0; round < 30; round += 1) {

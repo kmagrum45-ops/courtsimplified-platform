@@ -13,6 +13,10 @@
  * says nothing about whether the evidence is enough (s. 3). Pure: no AI.
  */
 import type { CaseFile } from "../caseFile/caseFile";
+import { dollarFiguresIn } from "../format/dollarFigures";
+import { sentences } from "../sentences";
+import { peopleOf, personName } from "../parties/parties";
+import { evidenceItemKey, type EvidenceItemLinks } from "../evidence/evidenceItemLinks";
 
 /** The evidence the person confirmed, one entry per item, in their words; none while it is only read from the story. */
 export function confirmedEvidenceItems(file: Pick<CaseFile, "evidence"> | null | undefined): string[] {
@@ -41,4 +45,107 @@ export function evidenceCovering(items: readonly string[], examples: readonly st
     if (alternatives.some((words) => words.every((word) => have.has(word)))) return item;
   }
   return null;
+}
+
+/** A checklist item as the matcher reads it: its id, its name, and its evidence groups (claimTypes.ts evidenceCategories). */
+export type EvidenceTarget = { elementId: string; name: string; categories: readonly { name: string; why?: string; examples?: readonly string[] }[] };
+
+/** Words that say what kind of paper a thing is, never what it proves: they never link an item by themselves. */
+const PAPER_WORDS = new Set(["receipt", "invoice", "record", "payment", "written", "copy", "document", "letter", "email", "text", "photo", "statement", "dated", "signed", "including", "hst", "test"]);
+/** Words too common to say what an item is about. */
+const COMMON = new Set(["was", "were", "is", "are", "be", "been", "it", "its", "what", "which", "who", "when", "has", "have", "had", "not", "no", "all", "but", "by", "at", "as", "so", "if", "than", "then", "them", "they", "he", "she", "him", "her", "my", "me", "we", "our", "you", "can", "may", "must", "shows", "show", "says", "said", "one", "two", "after", "before", "did", "done", "get", "got", "gave", "give", "made", "make", "also", "would", "could", "every", "each", "how", "why", "where", "out", "up", "back", "day", "days", "first", "last", "new", "own", "same", "such", "only", "very", "just", "over", "under", "into", "onto", "upon", "off", "per", "more", "most", "some", "much", "many", "car"]);
+const QUOTE_FORMS: Record<string, string> = { quoted: "quote", quoting: "quote", charge: "charged", charges: "charged", charging: "charged", diagnosed: "diagnosis", damaged: "damage", damages: "damage" };
+const keyWordsOf = (text: string): string[] => wordsOf(text).map((word) => QUOTE_FORMS[word] ?? word).filter((word) => word.length > 2 && !COMMON.has(word) && !/^\d+$/.test(word));
+/** Words that name a paper, a picture or a recording (a thing that can be uploaded). */
+const UPLOADABLE = new Set(["receipt", "invoice", "record", "letter", "email", "text", "photo", "statement", "document", "copy", "estimate", "quote", "contract", "report", "message", "messages", "screenshot", "video", "recording", "diagnosis", "agreement", "form", "notice", "log"]);
+
+/**
+ * The confirmed evidence that is a thing to upload, without a person: an item that names a witness the case holds
+ * (parties.people, role "witness") and no paper, picture or recording ("Witness TEST Natalie Gagnon, who saw the engine
+ * seize") is the person, who is not uploaded; the bar never asks to "Upload" them and the affidavit outline never lists
+ * them as a document (the owner's round of 25 Dec 2026, items 5 and 8). Pure.
+ */
+export function uploadableEvidenceOf(items: readonly string[], file: Pick<CaseFile, "parties"> | null | undefined): string[] {
+  const witnesses = peopleOf(file?.parties?.people, ["witness"]).map((person) => personName(person).toLowerCase()).filter(Boolean);
+  return items.filter((item) => !(witnesses.some((name) => item.toLowerCase().includes(name)) && !wordsOf(item).some((word) => UPLOADABLE.has(word))));
+}
+
+const cents = (value: number): number => Math.round(value * 100);
+const figuresOf = (text: string): number[] => dollarFiguresIn(text).map((figure) => cents(figure.value));
+
+/**
+ * The words the story gives an item: the item's own words, and those of the first story sentence that writes one of its
+ * dollar figures (where the story tells what that money was: "they charged me $2,140"), never a sentence that writes three or
+ * more figures (the claim's own breakdown, which names every figure). Only the first: a later sentence about the same money
+ * ("I paid the full $2,140 ... I had not agreed to it") tells what happened next, not what the paper is.
+ */
+function itemWords(item: string, story: string): Set<string> {
+  const mine = figuresOf(item);
+  const told = mine.length ? sentences(story).find((sentence) => { const there = figuresOf(sentence); return there.length < 3 && there.some((value) => mine.includes(value)); }) : undefined;
+  return new Set([item, ...(told ? [told] : [])].flatMap(keyWordsOf));
+}
+
+/** The kind's item for the amount claimed (its id begins "amount"), the item every amount claimed supports, or null. */
+export const amountTargetOf = (targets: readonly EvidenceTarget[]): EvidenceTarget | null => targets.find((target) => /^amount/.test(target.elementId)) ?? null;
+
+/**
+ * THE CHECKLIST ITEM EACH PIECE OF CONFIRMED EVIDENCE PROVES, BY WHAT IT IS (the owner's live test of T5 on d44bf9b7, 25 Dec
+ * 2026, item 4: "the $2,140 invoice -> 'charged more than the estimate'; the diagnosis -> 'careless work caused the damage'.
+ * The person can move a link."). By code, for each item, in this order:
+ *   1. the person's own move (evidence/evidenceItemLinks.ts): the item they chose, or none ("");
+ *   2. the item whose words say most about it. Each word the item shares with a checklist item's name and its evidence
+ *      groups' names and examples counts 1 divided by the number of the kind's items that use it (a word only one item uses
+ *      says most); the "why" lines never count (they say what a paper does, not what it is: the estimate item's "what was
+ *      quoted ... before the work started" took T5's $6,850 engine quote). The item's words include those of the first story
+ *      sentence that writes its dollar figure ("Repair bill for $2,140" brings "they charged me $2,140"). Words that only say
+ *      what kind of paper it is ("receipt", "invoice", "record") never link it by themselves. An item that names one of a
+ *      checklist item's examples outright (evidenceCovering) adds 0.5 there, once it shares a telling word. The highest wins;
+ *      a tie goes to the item listed first;
+ *   3. none of that: an item whose dollar figure is one of the amounts claimed (amounts.ts amountBreakdownOf, `claimed`)
+ *      supports that amount, so the kind's item for the amount claimed ("Tow receipt for $165" with "$165 for the tow");
+ *   4. else none (the Documents page says it is not linked to a checklist item yet, and the person can link it).
+ * A suggestion the person can change (CLAUDE.md s. 4); it says nothing about whether the evidence is enough (s. 3). Pure.
+ */
+export function evidenceLinksOf(items: readonly string[], targets: readonly EvidenceTarget[], story: string, claimed: readonly number[] = [], moves: EvidenceItemLinks = {}): Map<string, string | null> {
+  const bags = targets.map((target) => new Set([target.name, ...target.categories.flatMap((category) => [category.name, ...(category.examples ?? [])])].flatMap(keyWordsOf)));
+  const usedBy = new Map<string, number>();
+  for (const bag of bags) for (const word of bag) usedBy.set(word, (usedBy.get(word) ?? 0) + 1);
+  const amountTarget = amountTargetOf(targets);
+  const claimedCents = claimed.map(cents);
+  const out = new Map<string, string | null>();
+  for (const item of items) {
+    const moved = moves[evidenceItemKey(item)]?.element;
+    if (moved !== undefined && (moved === "" || targets.some((target) => target.elementId === moved))) { out.set(item, moved || null); continue; }
+    const words = itemWords(item, story);
+    let best: { at: number; score: number } = { at: -1, score: 0 };
+    targets.forEach((target, at) => {
+      const telling = [...words].filter((word) => bags[at].has(word) && !PAPER_WORDS.has(word));
+      let score = telling.reduce((sum, word) => sum + 1 / (usedBy.get(word) ?? 1), 0);
+      if (telling.length && evidenceCovering([item], target.categories.flatMap((category) => category.examples ?? []))) score += 0.5;
+      if (score > best.score) best = { at, score };
+    });
+    if (best.at >= 0) { out.set(item, targets[best.at].elementId); continue; }
+    const forClaimed = amountTarget && figuresOf(item).some((value) => claimedCents.includes(value));
+    out.set(item, forClaimed ? amountTarget.elementId : null);
+  }
+  return out;
+}
+
+/**
+ * EACH AMOUNT CLAIMED UNDER A CHECKLIST ITEM (item 3 of 25 Dec 2026: "each amount line in a claim must sit under a checklist
+ * item"). A part of the claim (amounts.ts amountBreakdownOf: "$6,850 for the replacement engine") sits under the item its
+ * evidence is linked to: the evidence that writes the part's figure, or a figure in the part's own brackets ("$1,460 for the
+ * work I never agreed to (the $2,140 I was charged minus the $680 estimate)" goes with the $2,140 bill); else under the kind's
+ * item for the amount claimed; else under none (a kind with no such item: the gap test:evidence-links lists). Pure.
+ */
+export function partsUnderOf(parts: readonly { amount: number; figure: string; words: string; note?: string }[], links: ReadonlyMap<string, string | null>, targets: readonly EvidenceTarget[]): { figure: string; words: string; elementId: string | null }[] {
+  const amountTarget = amountTargetOf(targets);
+  return parts.map((part) => {
+    const own = [cents(part.amount)];
+    const noted = part.note ? figuresOf(part.note) : [];
+    const linkedFor = (value: number) => [...links].find(([item, element]) => element && figuresOf(item).includes(value))?.[1] ?? null;
+    // Its own figure first, then the figures in its brackets in the order written (the $2,140 charged before the $680 estimate).
+    const elementId = [...own, ...noted].map(linkedFor).find(Boolean) ?? amountTarget?.elementId ?? null;
+    return { figure: part.figure, words: part.words, elementId };
+  });
 }

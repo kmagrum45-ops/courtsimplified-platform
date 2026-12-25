@@ -282,7 +282,7 @@ export const CASE_PEOPLE = {
 } as const;
 /** Another name a party uses, on the Parties step (round of 15 Dec 2026, B5): the person's own entry in the site owner's words,
  *  another party's from its point of view (draft). Asked with " (if any)"; held, the label alone. Fills the forms' "Also known as". */
-export const ALSO_KNOWN_AS_LABEL = { you: "Business name or other name you use", other: "Business name or other name they use", ifAny: " (if any)" } as const;
+export const ALSO_KNOWN_AS_LABEL = { you: "Other name you use (also known as)", other: "Business name or other name they use", ifAny: " (if any)" } as const;
 /**
  * The Parties step's two links to the optional boxes (round of 15 Dec 2026, E9: "separate 'Add phone and email' from 'Add a
  * representative'"), by whose entry it is and, for the second name, whether it is a company (a company has none). The
@@ -373,6 +373,8 @@ export const OWN_CLAIM_PARTY_HEADING = "The person or company your own claim is 
  * person throughout". Only the facts whose label is in the second person: the others' labels are kept.
  */
 export const AFFIDAVIT_SAYS = { servedDate: "I got the papers." } as const;
+/** The affidavit outline's "Documents you refer to", for evidence the person said they have while nothing is uploaded (owner's round of 25 Dec 2026, item 8, word for word). */
+export const AFFIDAVIT_NOT_UPLOADED = "(not uploaded yet)";
 /** The name the story gives for that party, offered with its kind, so Yes confirms both ("Stoneline Concrete Ltd. (a company or business)"). */
 export const OWN_CLAIM_PARTY_OFFER = (name: string, kind: string) => `${name} (${kind.charAt(0).toLowerCase()}${kind.slice(1)})`;
 export const OWN_CLAIM_PARTY_HINT = "These go in the \"Defendant by Defendant's Claim\" part of Form 10A. Leave out anything you don't know.";
@@ -429,6 +431,8 @@ export const RESULTS_ELEMENT_LINKED = "Your documents for this:";
  */
 export const MONEY_ASKED_FOR = { costs: "Court costs: asked for", interest: "Interest: asked for" } as const;
 export const RESULTS_ELEMENT_COVERED_BY = "From the evidence you listed:";
+/** Under a checklist item, the parts of the amount claimed it supports (owner's item 3 of 25 Dec 2026: "each amount line in a claim must sit under a checklist item"). */
+export const RESULTS_ELEMENT_AMOUNTS = "Part of the amount you are claiming:";
 /**
  * The Documents page's list of the evidence the person said they have, each with its own upload button (item 6 of 24 Dec
  * 2026; app/cases/_components/EvidenceItems.tsx). New wording: needs the owner's review.
@@ -439,6 +443,13 @@ export const EVIDENCE_ITEMS_COPY = {
   upload: "Upload a file for this",
   uploading: "Uploading…",
   added: "Added to your documents.",
+  /** The checklist item a piece of evidence is linked to (owner's item 4 of 25 Dec 2026): "Shows: <item>", a suggestion the person can change. */
+  shows: "Shows:",
+  notLinked: "Not linked to a checklist item yet.",
+  change: "Change",
+  question: "Which checklist item does this show?",
+  noneOption: "None of these",
+  failed: "That could not be saved. Please try again.",
 } as const;
 export const RESULTS_ELEMENT_LINK_SAVE = "Save";
 export const RESULTS_ELEMENT_LINK_CANCEL = "Cancel";
@@ -664,6 +675,8 @@ export const REASONS_DRAFT = {
   notSaved: "That could not be saved just now. Please try again.",
   failed: "A draft could not be made just now. Your form keeps its reasons as they are. You can try again.",
   refused: "The draft did not match your case exactly, so it was not offered. Your form keeps its reasons as they are.",
+  /** Above the download while a checked draft is offered and not chosen (the owner's round of 25 Dec 2026, item 7, word for word). */
+  notChosenYet: "You haven't chosen the drafted reasons yet.",
 } as const;
 /**
  * Page 1: where the person bringing a Small Claims case will file it (round of 10 Dec 2026, Part 4.6; site owner, 13 Dec

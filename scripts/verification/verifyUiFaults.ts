@@ -434,7 +434,10 @@ check("(h) the situation line is not drawn while the tribunal notice is", /<Situ
   // Page 2 is the facts and one button since the fix list of 22 Dec 2026 (items 2 and 3): "Yes, this is right" while anything
   // waits, and, once folded, "Go to your next step" in its place (two views, one filled control each). The step card, the
   // checklist and the evidence are the Overview's, so they are read through its imports.
-  for (const [screen, roots, mains] of [["the Overview", ["app/cases/[id]/page.tsx"], ["go-to-next-step"]], ["page 2 (\"Your case, together\": the facts, then folded)", ["app/builder/_flow/CaseTogether.tsx"], ["story-confirm-yes", "together-next-step"]]] as const) {
+  // The owner's round of 25 Dec 2026, item 7: in a filled Form 7A or 9A opened on the step card, a checked draft is offered
+  // first, with "Use these reasons" as the main button (reasons-draft-use); it shows only while that form is open and a draft
+  // waits, and is drawn once. (Reported to the owner: with the form open, the Overview then shows it beside "Go to your next step".)
+  for (const [screen, roots, mains] of [["the Overview", ["app/cases/[id]/page.tsx"], ["go-to-next-step", "reasons-draft-use"]], ["page 2 (\"Your case, together\": the facts, then folded)", ["app/builder/_flow/CaseTogether.tsx"], ["story-confirm-yes", "together-next-step"]]] as const) {
     const files = [...new Set(roots.flatMap(closure))];
     const filled = filledIn(files);
     const mainOf = ({ file, index }: { file: string; index: number }) => mains.find((main) => read(file).split("\n").slice(Math.max(0, index - 4), index + 1).join(" ").includes(`data-testid="${main}"`));

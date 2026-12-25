@@ -2198,6 +2198,45 @@
    "howRead": "https://www.ontario.ca/page/car-repair-shops-your-rights: web fetch"
   },
   {
+   "key": "sc-claim-vehicle-repair-dispute|plaintiffElement|repair-work-quality",
+   "verifiedAt": "2026-12-25",
+   "outcome": "authored",
+   "fingerprint": "34a1f41ecb313bfeeff922ea06612baa8413eb6f5526d6c151c9349fe04083af",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+     "pinpoint": "s. 9(1)",
+     "quote": "The supplier is deemed to warrant that the services supplied under a consumer agreement are of a reasonably acceptable quality."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+     "pinpoint": "s. 1, \"consumer\"",
+     "quote": "\"consumer\" means an individual acting for personal, family or household purposes and does not include a person who is acting for business purposes"
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+     "pinpoint": "s. 1, \"consumer agreement\"",
+     "quote": "\"consumer agreement\" means an agreement between a supplier and a consumer in which, (a) the supplier agrees to supply goods or services for payment"
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+     "pinpoint": "s. 1, \"supplier\"",
+     "quote": "\"supplier\" means a person who is in the business of selling, leasing or trading in goods or services or is otherwise in the business of supplying goods or services"
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+     "pinpoint": "s. 2(1)",
+     "quote": "Subject to this section, this Act applies in respect of all consumer transactions if the consumer or the person engaging in the transaction with the consumer is located in Ontario when the transaction takes place."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/page/guide-auto-repair-businesses",
+     "pinpoint": "Guide for auto repair businesses, \"Vehicle repair warranty\"",
+     "quote": "The CPA imposes a mandatory warranty on all new or reconditioned parts installed and the labour required to install them, for a minimum of 90 days or 5,000 kilometres, whichever comes first."
+    }
+   ],
+   "howRead": "Vendored corpus files docs/sources/corpus/consumer-protection-act-2002.txt and docs/sources/corpus/cpo-guide-auto-repair.txt (owner's item 3 of 25 Dec 2026; corrected after the independent check, approved by the owner)"
+  },
+  {
    "key": "sc-claim-vehicle-repair-dispute|plaintiffElement|amount-claimed-repair",
    "verifiedAt": "2026-12-22",
    "outcome": "supported",

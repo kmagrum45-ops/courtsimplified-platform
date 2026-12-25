@@ -26,6 +26,8 @@ export const FORM_BOX_WHY = {
   /** The office's location page lists no phone for Small Claims (round of 10 Dec 2026, Part 4.6: 47 Sheppard, Toronto). */
   courtPhoneNotListed: "The court's location page lists no Small Claims phone number for this office. Write it in by hand if you have one.",
   underEighteenByHand: "If this party is under 18, tick this box by hand.",
+  /** The person's own "under 18" box when their story says they are over 18 (the owner's round of 25 Dec 2026, item 12, word for word). */
+  saidOver18: "Not ticked: you said you are over 18.",
   /** A person-only box (a first or second name, under 18) for a company: not a box to fill by hand (forms/boxCounts.ts). */
   notForCompany: "Not used for a company.",
   othersOnYourSideNotHeld: "Whether anyone else on your side makes this claim with you is not held in the case record yet. If they do, tick the box by hand and attach Form 1A.",

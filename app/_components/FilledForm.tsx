@@ -73,7 +73,7 @@ export function useFilledFormDownload(caseId: string | null) {
 
 type Extra = { form: string; copy: number; label: string; fileName: string; testId: string };
 
-export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, extra = [], testId, reviewNote = true }: {
+export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, extra = [], testId, reviewNote = true, beforeDownload }: {
   map: FormMapDefinition;
   ctx: FormContext;
   caseId: string | null;
@@ -86,6 +86,8 @@ export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, e
   testId?: string;
   /** The "Needs review" note at the top (FormNeedsReview); off only where the control above it already shows it. */
   reviewNote?: boolean;
+  /** A line above the download (ReasonsDraft.tsx: "You haven't chosen the drafted reasons yet."; item 7 of 25 Dec 2026). */
+  beforeDownload?: string;
 }) {
   const { busy, error, download } = useFilledFormDownload(caseId);
   // The side is not known: no form is filled, and nobody is put in the plaintiff's box (round 11, row 111). The person
@@ -112,6 +114,7 @@ export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, e
       {reviewNote ? <FormNeedsReview map={map} /> : null}
       <h2 className="text-lg font-semibold text-[#16302b]">Form {map.number}, {map.title}, filled from your case</h2>
       <p className="text-sm">{missing.length ? `${missing.length} box${missing.length === 1 ? "" : "es"} still need${missing.length === 1 ? "s" : ""} something from you (listed below).` : ALL_BOXES_FILLED}{" "}Check every box before you file it.</p>
+      {beforeDownload ? <p data-testid="filled-form-before-download" className="text-sm font-semibold text-[#8a4b12]">{beforeDownload}</p> : null}
       <div className="flex flex-wrap gap-2">
         {/* The site's own held button (Working.tsx): while the PDF is made it says so and is held (test:working-states). */}
         <WorkingButton type="button" data-testid="filled-form-download" data-form={map.id} disabled={!caseId || busy !== null} working={busy === `${map.id}:1`} workingLabel="Making the PDF…" onClick={() => void download(map.id, 1, filledFileName(map))} className="rounded-full border border-[#2f7d67] bg-white px-4 py-2 text-sm font-semibold text-[#2f7d67] disabled:opacity-60">

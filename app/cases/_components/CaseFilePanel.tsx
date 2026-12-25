@@ -25,7 +25,8 @@ import { inWords, optionWords } from "@/src/lib/case-system/copy/rawKeys";
 import { caseFileKindWords, heldExtraLines, listedSlotFacts, storyLines } from "@/src/lib/case-system/caseFile/storyLines";
 import { ADD_IT_LATER } from "@/src/lib/case-system/copy/askCopy";
 import { NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
-import { LABELS_TOGETHER, MONEY_ASKED_FOR } from "@/src/lib/case-system/copy/flowCopy";
+import { LABELS_TOGETHER, MONEY_ASKED_FOR, TOGETHER_GROUPS, type TogetherGroup } from "@/src/lib/case-system/copy/flowCopy";
+import { caseFileGroupOf } from "@/src/lib/case-system/flow/reviewLines";
 import { storyNotesForPage } from "@/src/lib/case-system/flow/storyNotes";
 import { sameSentence, togetherBySentence } from "@/src/lib/case-system/flow/oncePerScreen";
 import { asLine } from "@/src/lib/case-system/caseFile/asLine";
@@ -129,9 +130,13 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
   // The other party's own line in the record (the name, held): the address line is drawn under it.
   const otherPartyListed = groups.some((group) => group.includes("otherParty"));
   const otherPartyChangeHref = `${changeHref}${changeHref.includes("?") ? "&" : "?"}change=otherParty`;
-  const listed = (
-      <dl data-testid={printed ? "case-file-facts" : undefined} className="mt-3 grid grid-cols-[auto,1fr] gap-x-4 gap-y-2 text-sm">
-        {suggested ? (
+  // Grouped as page 2 groups them (the owner's round of 25 Dec 2026, item 11: "You, The other side, Others, What happened,
+  // Money, Court, the person's name first"): each line goes to its group (flow/reviewLines.ts caseFileGroupOf, the one place),
+  // and the groups are drawn in page 2's order under page 2's headings (TOGETHER_GROUPS). Within a group the lines keep the
+  // order they had, so the person's own name is the first line of "You".
+  const rows: { group: TogetherGroup; key: string; node: ReactNode }[] = [];
+  const row = (group: TogetherGroup, key: string, node: ReactNode) => { if (node) rows.push({ group, key, node }); };
+  row("other", "other-top", suggested ? (
           <div className="contents" data-testid="case-file-line" data-question="otherParty" data-state="suggested">
             <dt className="font-semibold text-[#10231f]">{OTHER_PARTY_LABEL}</dt>
             <dd><OtherPartySuggestion offer={suggested} /></dd>
@@ -153,8 +158,8 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
             <dt className="font-semibold text-[#10231f]">{OTHER_PARTY_LABEL}</dt>
             <dd>{described}</dd>
           </div>
-        ) : null}
-        {groups.map((group) => {
+        ) : null);
+  groups.forEach((group) => {
           const fact = group[0];
           const slot = file[fact];
           const question = slot.source?.kind === "answer" ? slot.source.question : "";
@@ -163,7 +168,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
           // they are changed with the start questions; a day picked on the step page, there.
           const viaChange = !question.startsWith("situation:") && !/date|^step$/.test(question) && !["side", "court", "stage", "papers"].includes(fact);
           const href = question.startsWith("situation:") ? situationHref : /date|^step$/.test(question) ? stepHref : viaChange ? `${changeHref}${changeHref.includes("?") ? "&" : "?"}change=${fact}` : changeHref;
-          return (
+          row(caseFileGroupOf(fact, file), `fact:${fact}`, (
             <Fragment key={fact}>
             <div className="contents" data-testid="case-file-line" data-fact={group.join(" ")} data-claim={group.includes("amount") ? "own" : undefined} data-state={slot.state} data-question={fact} data-source={question}>
               <dt className="font-semibold text-[#10231f]">{[...group.map((each) => (each === "conferenceDate" ? conferenceKind(file[each]) : null) ?? factLabel(each, file)), ...(wantsFolded && group.includes("amount") ? [factLabel("wants", file)] : []), ...extras.filter((line) => line.joinedTo && group.includes(line.joinedTo)).map((line) => line.label), ...(storyJoined.get(fact) ?? [])].join(LABELS_TOGETHER)}</dt>
@@ -205,30 +210,30 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
             {/* Their address, its own line under the name, as page 2 draws it (owner, 15 Dec 2026). */}
             {group.includes("otherParty") ? <OtherPartyAddressLine file={file} address={addressSuggested} quote={addressQuote} layout="case" change={printed ? null : { href, testId: "case-file-change" }} /> : null}
             </Fragment>
-          );
-        })}
-        {claims.against ? (
+          ));
+  });
+  row("money", "claim-against", claims.against ? (
           // The claim against the person, beside their own amount (caseFile/amounts.ts): both held, both shown.
           <div className="contents" data-testid="case-file-line" data-fact="amount" data-claim="against">
             <dt className="font-semibold text-[#10231f]">{AMOUNT_AGAINST_LABEL}</dt>
             <dd>{claims.against.value}{file.storyPendingAnswers?.claimAgainst ? <span data-testid="case-file-pending" className="text-[#8a4b12]"> {notes.pending(file.storyPendingAnswers.claimAgainst, claims.against.value)}</span> : claims.against.confirmed ? null : <span className="text-[#4f685f]"> {notes.offered(claims.against.quote, claims.against.value)}</span>}{" "}{link(<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link>)}</dd>
           </div>
-        ) : null}
-        {extras.filter((line) => line.fact !== "claimAgainst" && !line.shownWith && (!line.joinedTo || !lines.includes(line.joinedTo))).map((line) => (
+        ) : null);
+  extras.filter((line) => line.fact !== "claimAgainst" && !line.shownWith && (!line.joinedTo || !lines.includes(line.joinedTo))).forEach((line) => row(caseFileGroupOf(line.fact, file), `extra:${line.fact}`, (
           <div key={line.fact} className="contents" data-testid="case-file-extra-line" data-fact={line.fact}>
             {/* A money line this one already shows is drawn here, its label beside this one's (moneyOnce.ts, item 4). */}
             <dt className="font-semibold text-[#10231f]">{[line.label, ...extras.filter((each) => each.shownWith === line.fact).map((each) => each.label)].join(LABELS_TOGETHER)}</dt>
             <dd>{line.value}{line.pending ? <span data-testid="case-file-pending" className="text-[#8a4b12]"> {notes.pending(line.pending, line.value)}</span> : null}{" "}{link(<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link>)}</dd>
           </div>
-        ))}
-        {/* The deadlines counted for the step, the same count as the next-step card (stepDeadlines.ts). */}
-        {deadlines.map((deadline) => (
+        )));
+  // The deadlines counted for the step, the same count as the next-step card (stepDeadlines.ts).
+  deadlines.forEach((deadline) => row("court", `deadline:${deadline.id}`, (
           <div key={deadline.id} className="contents" data-testid="case-file-deadline" data-fact="deadline" data-deadline={deadline.date} data-deadline-id={deadline.id}>
             <dt className="font-semibold text-[#10231f]">Deadline</dt>
             <dd>{deadline.what}: {formatForPerson(deadline.date)}{deadline.passed ? ". That date has already passed." : ""}{" "}{link(<Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">See your next step</Link>)}</dd>
           </div>
-        ))}
-        {storyShown.map((line) => (
+        )));
+  storyShown.forEach((line) => row(caseFileGroupOf(line.fact, file), `story:${line.fact}`, (
           <div key={line.fact} className="contents" data-testid="case-file-story-line" data-fact={line.fact}>
             <dt className="font-semibold text-[#10231f]">{line.label}</dt>
             <dd>
@@ -243,8 +248,18 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
               {link(<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link>)}
             </dd>
           </div>
-        ))}
-      </dl>
+        )));
+  const listed = (
+    <div data-testid={printed ? "case-file-facts" : undefined} className="mt-3 space-y-4">
+      {TOGETHER_GROUPS.filter((group) => rows.some((each) => each.group === group.id)).map((group) => (
+        <section key={group.id} data-testid="case-file-group" data-group={group.id}>
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{group.heading}</h3>
+          <dl className="mt-1 grid grid-cols-[auto,1fr] gap-x-4 gap-y-2 text-sm">
+            {rows.filter((each) => each.group === group.id).map((each) => <Fragment key={each.key}>{each.node}</Fragment>)}
+          </dl>
+        </section>
+      ))}
+    </div>
   );
   // Printed on the Case file tab: the lines alone, under the page's own section title (D2).
   if (printed) return listed;

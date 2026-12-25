@@ -22,7 +22,7 @@ import FilledForm from "./FilledForm";
 import FilledForm7A from "./FilledForm7A";
 import ReasonsDraft from "./ReasonsDraft";
 import type { FormMapDefinition } from "../../src/lib/case-system/forms/formMap";
-import { FILL_FROM_CASE, FILL_FROM_CASE_CLOSE } from "../../src/lib/case-system/copy/flowCopy";
+import { FILL_FROM_CASE, FILL_FROM_CASE_CLOSE, REASONS_DRAFT } from "../../src/lib/case-system/copy/flowCopy";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { fillableMap } from "../../src/lib/case-system/forms/fillable";
 import type { AddPlace, FormContext } from "../../src/lib/case-system/forms/formMap";
@@ -59,12 +59,15 @@ export function useCaseFill(caseId: string | null | undefined, master: unknown, 
  * and above Form 7A or 9A the drafted reasons (ReasonsDraft.tsx; A1b).
  */
 export function FilledFormFromCase({ map, fill }: { map: FormMapDefinition; fill: CaseFill }) {
+  // A checked draft offered and not chosen: the download says so (ReasonsDraft.tsx; item 7 of 25 Dec 2026).
+  const [offered, setOffered] = useState(false);
+  const beforeDownload = offered ? REASONS_DRAFT.notChosenYet : undefined;
   return (
     <>
-      <ReasonsDraft mapId={map.id} ctx={fill.ctx} caseId={fill.caseId} reload={fill.reload} />
+      <ReasonsDraft mapId={map.id} ctx={fill.ctx} caseId={fill.caseId} reload={fill.reload} onOffered={setOffered} />
       {map.id === "small-claims/7A"
-        ? <FilledForm7A ctx={fill.ctx} caseId={fill.caseId} addHref={fill.addHref} />
-        : <FilledForm map={map} ctx={fill.ctx} caseId={fill.caseId} addHref={fill.addHref} reviewNote={false} />}
+        ? <FilledForm7A ctx={fill.ctx} caseId={fill.caseId} addHref={fill.addHref} beforeDownload={beforeDownload} />
+        : <FilledForm map={map} ctx={fill.ctx} caseId={fill.caseId} addHref={fill.addHref} reviewNote={false} beforeDownload={beforeDownload} />}
     </>
   );
 }

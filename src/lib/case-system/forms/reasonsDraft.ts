@@ -36,7 +36,7 @@ import { amountNumber, dollarFiguresIn } from "../format/dollarFigures";
 import { daysWithYearsIn, lawWordsIn, withEventYears } from "../caseFile/storyEvents";
 import { storyKeyOf } from "../results/storyFit";
 import { storySentences } from "../parties/parties";
-import { isRealIsoDate } from "../dates";
+import { courtDaysIn, isRealIsoDate, withoutOpeningDay } from "../dates";
 
 export type ReasonsForm = "7A" | "9A";
 
@@ -231,9 +231,16 @@ export type CheckedDraft = {
  * Each kept sentence is matched to the person's own sentence it tells (the most shared words and figures). That sentence's day is
  * the day of the confirmed event whose words hold it (so "It says the oil drain plug was left loose after the oil change on
  * September 16" is the October 6 diagnosis, never September 16), else the day it writes, else the day of the sentence before it
- * (so a witness's "saw it happen" stays right after what they saw). Sentences sort by that day, then a quote, an estimate or a
- * diagnosis before a charge, and a charge before a payment, then the person's own order. Each paragraph's sentences sort; then
- * the paragraphs, by their first sentence. Nothing is added, dropped or reworded.
+ * (so a witness's "saw it happen" stays right after what they saw). Sentences sort by that day, then a charge, then what was
+ * done (a quote, an estimate, a diagnosis, the work), then a payment, then the person's own order (the owner's round of
+ * 25 Dec 2026, item 6(b): "'charged' before what was done"). Each paragraph's sentences sort; then the paragraphs, by their
+ * first sentence.
+ *
+ * Then (item 6(c) and (d) of 25 Dec 2026): a paragraph that starts on the day the one before it ends joins it, so a day's
+ * events are one paragraph and a witness's sentence sits right after what they saw, before the next thing that day (T5:
+ * Natalie after the engine seized, before the tow); and a day a paragraph already wrote is not written again in it: a later
+ * sentence's "On September 30, 2026, " or " on September 30, 2026" is taken out (withoutRepeatedDays). Nothing is added or
+ * dropped; the only words taken out are a day already written in that paragraph.
  */
 function inDateOrder(paragraphs: readonly string[], input: DraftInput): string[] {
   const own = storySentences(input.reasons).map((sentence) => sentence.trim()).filter(Boolean);
@@ -268,22 +275,51 @@ function inDateOrder(paragraphs: readonly string[], input: DraftInput): string[]
       if (score > best) { best = score; at = index; }
     });
     const found = at >= 0 && best >= 0.3 ? { day: ownDays[at], at } : previous;
-    const phase = /\b(?:paid|pay|pays|paying|payment)\b/i.test(sentence) ? 2 : /\bcharg(?:e|ed|es|ing)\b/i.test(sentence) ? 1 : 0;
+    const phase = /\b(?:paid|pay|pays|paying|payment)\b/i.test(sentence) ? 2 : /\bcharg(?:e|ed|es|ing)\b/i.test(sentence) ? 0 : 1;
     return { ...found, phase };
   };
-  const compare = (a: { day: string; phase: number; at: number; index: number }, b: { day: string; phase: number; at: number; index: number }) =>
+  type Keyed = { day: string; phase: number; at: number; index: number; sentence: string };
+  const compare = (a: Omit<Keyed, "sentence">, b: Omit<Keyed, "sentence">) =>
     a.day.localeCompare(b.day) || a.phase - b.phase || a.at - b.at || a.index - b.index;
   let previous = { day: "", at: -1 };
+  let seq = 0;
   const sorted = paragraphs.map((paragraph, index) => {
-    const keyed = storySentences(paragraph).map((sentence, at) => {
-      const key = { ...keyOf(sentence, previous), index: at, sentence: sentence.trim() };
+    const keyed: Keyed[] = storySentences(paragraph).map((sentence) => {
+      const key = { ...keyOf(sentence, previous), index: seq++, sentence: sentence.trim() };
       previous = { day: key.day, at: key.at };
       return key;
     });
     const ordered = [...keyed].sort(compare);
-    return { text: ordered.map((each) => each.sentence).join(" "), first: { ...ordered[0], index } };
+    return { keys: ordered, first: { ...ordered[0], index } };
   });
-  return [...sorted].sort((a, b) => compare(a.first, b.first)).map((each) => each.text);
+  // A paragraph that starts on the day the one before it ends joins it (item 6(c)), its sentences sorted again.
+  const joined: Keyed[][] = [];
+  for (const { keys } of [...sorted].sort((a, b) => compare(a.first, b.first))) {
+    const last = joined.at(-1);
+    if (last && keys[0].day && last[last.length - 1].day === keys[0].day) last.splice(0, last.length, ...[...last, ...keys].sort(compare));
+    else joined.push([...keys]);
+  }
+  return joined.map((keys) => withoutRepeatedDays(keys.map((each) => each.sentence)));
+}
+
+const escaped = (words: string): string => words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * A paragraph's sentences, joined, each day written once (item 6(d) of 25 Dec 2026: "don't repeat the same date in two
+ * sentences of one paragraph"): a later sentence that opens "On {a day already written}, " loses those words (its next word
+ * takes the capital), and one that says " on {a day already written}" loses those. Any other day stays.
+ */
+export function withoutRepeatedDays(sentences: readonly string[]): string {
+  const said = new Set<string>();
+  return sentences.map((sentence) => {
+    let out = sentence;
+    for (const day of new Set(courtDaysIn(sentence))) {
+      if (!said.has(day)) continue;
+      out = withoutOpeningDay(out, day) ?? out.replace(new RegExp(` on ${escaped(day)}(?!\\d)`), "");
+    }
+    for (const day of courtDaysIn(sentence)) said.add(day);
+    return out;
+  }).join(" ");
 }
 
 /** The one checker of what the AI drafted (see the header). */

@@ -19,7 +19,7 @@
  * app/api/cases/drafts.
  */
 
-import { formatForCourt } from "../dates";
+import { formatForCourt, withoutOpeningDay } from "../dates";
 import { monthKeyOf } from "../caseFile/storyEvents";
 import { userStory } from "../userStory";
 import { sentences } from "../sentences";
@@ -257,6 +257,14 @@ export function chronologyDraft(entries: TimelineEntry[], now: Date): CaseDraft 
 }
 
 /**
+ * A statement without its own opening "On [weekday, ]{day}, " when {day} is the day written before it (item 8 of 25 Dec 2026);
+ * its next word takes the capital. Any other opening stays as written.
+ */
+export function withoutLeadingDay(statement: string, day: string): string {
+  return withoutOpeningDay(statement, day) ?? statement;
+}
+
+/**
  * An outline only: one numbered statement per recorded event, in the order
  * they happened, for the user to rewrite in their own words. It states no rule
  * about affidavits (that would need a source) and adds no fact.
@@ -276,7 +284,9 @@ export function affidavitOutlineDraft(entries: TimelineEntry[], now: Date): Case
     fresh.forEach((each) => said.add(key(each)));
     return fresh.length ? [{ entry, statement: fresh.join(" ") }] : [];
   });
-  const statements = ordered.map(({ entry, statement }, index) => `${index + 1}. ${formatEntryDate(entry)}: ${statement}`);
+  // The day once (the owner's round of 25 Dec 2026, item 8): a statement that opens with the day its line already starts with
+  // ("September 14, 2026: On Monday, September 14, 2026, I ...") starts at what follows ("September 14, 2026: I ...").
+  const statements = ordered.map(({ entry, statement }, index) => `${index + 1}. ${formatEntryDate(entry)}: ${withoutLeadingDay(statement, formatEntryDate(entry))}`);
   return draftShell(
     "Affidavit outline",
     "affidavit-outline",
