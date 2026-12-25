@@ -3,12 +3,15 @@ import { refuseUnlessSignedIn } from "@/src/lib/supabase/serverAuth";
  * POST /api/cases/facts: the one server route that saves facts into the case's fact record
  * (case core G0, "the rails"; CASE_CORE_DESIGN.md §12).
  *
- * In:  { caseId, facts: [{ fact, state, value?, source?, question?, seenSeq?, force? }], offers?: [{ key, choice: "no" | "unsure" }], parties?, links?, answers?, reasonsDraft? }
+ * In:  { caseId, facts: [{ fact, state, value?, source?, question?, seenSeq?, force? }], offers?: [{ key, choice: "no" | "unsure" }], parties?, links?, answers?, reasonsDraft?, evidenceItems?, reasonsDraftOffered? }
  *
  * `reasonsDraft`: the drafted reasons the person chose for Form 7A or 9A (A1b; forms/reasonsDraft.ts), or null to go back to
  * their own words, written to the flow section by its one writer (flowWithReasonsDraft). Checked for its shape only: the
  * draft was checked against the record when it was drafted (POST /api/case/reasons-draft), and it is read only while the
  * reasons and the amount are still the ones it was drafted for (heldReasonsDraft).
+ * `reasonsDraftOffered`: the drafted reasons offered to the person, with the key of what they were drafted from (inputKey),
+ * saved as offered, not chosen (flowWithOfferedDraft), so opening the form again on the same record reuses them with no new AI
+ * call (the owner's decision 2 on #946, 25 Dec 2026).
  *
  * `answers`: checklist items' answers from the Overview ([{ elementId, elementName, answer: "have" | "dont" | "unsure" }]),
  * written to the case file's element map by the one writer (evidence/elementAnswers.ts withElementAnswer).
@@ -89,10 +92,14 @@ export async function POST(request: Request) {
   // to their own words: refused unless well formed.
   const reasonsDraft = body.reasonsDraft === undefined ? undefined : body.reasonsDraft === null ? null : readReasonsDraft(body.reasonsDraft);
   if (body.reasonsDraft !== undefined && body.reasonsDraft !== null && !reasonsDraft) return NextResponse.json({ error: "The drafted reasons could not be saved: they are not well formed." }, { status: 400 });
+  // The drafted reasons offered to the person, saved with the case so the same record is drafted once (the owner's decision 2
+  // on #946; forms/reasonsDraft.ts flowWithOfferedDraft): refused unless well formed and keyed (inputKey).
+  const offeredDraft = body.reasonsDraftOffered === undefined ? undefined : readReasonsDraft(body.reasonsDraftOffered);
+  if (body.reasonsDraftOffered !== undefined && !offeredDraft?.inputKey) return NextResponse.json({ error: "The drafted reasons could not be saved: they are not well formed." }, { status: 400 });
   // A piece of evidence moved to a checklist item, or a file uploaded for it (evidence/evidenceItemLinks.ts): refused unless well formed.
   const evidenceItems = readEvidenceItemChanges(body);
   if (!evidenceItems.ok) return NextResponse.json({ error: evidenceItems.error }, { status: 400 });
-  const offersOnly = (offers.offers.length > 0 || Boolean(parties) || linked.links.length > 0 || answered.answers.length > 0 || reasonsDraft !== undefined || evidenceItems.changes.length > 0) && Array.isArray(body.facts) && body.facts.length === 0;
+  const offersOnly = (offers.offers.length > 0 || Boolean(parties) || linked.links.length > 0 || answered.answers.length > 0 || reasonsDraft !== undefined || Boolean(offeredDraft) || evidenceItems.changes.length > 0) && Array.isArray(body.facts) && body.facts.length === 0;
   const read: ReturnType<typeof readFactWrites> = offersOnly ? { ok: true, writes: [] } : readFactWrites(body);
   if (!read.ok) return NextResponse.json({ error: read.error }, { status: 400 });
 
@@ -115,7 +122,7 @@ export async function POST(request: Request) {
     if (heldError || !documentIds.every((id) => own.has(id))) return NextResponse.json({ error: "That document could not be found in this case." }, { status: 400 });
   }
 
-  const outcome = await saveFactWrites(supabase as unknown as CaseRecordClient, { caseId, userId: user.id, court }, read.writes, undefined, offers.offers, parties, linked.links, answered.answers, reasonsDraft, evidenceItems.changes);
+  const outcome = await saveFactWrites(supabase as unknown as CaseRecordClient, { caseId, userId: user.id, court }, read.writes, undefined, offers.offers, parties, linked.links, answered.answers, reasonsDraft, evidenceItems.changes, offeredDraft ?? undefined);
   if (outcome.ok) return NextResponse.json({ saved: outcome.saved, conflicts: outcome.conflicts, facts: outcome.facts, ...(outcome.parties ? { parties: outcome.parties } : {}) });
   if (outcome.reason === "no-intake-checkpoint") return NextResponse.json({ error: NO_INTAKE }, { status: 409 });
   if (outcome.reason === "rejected") return NextResponse.json({ error: outcome.error }, { status: 400 });

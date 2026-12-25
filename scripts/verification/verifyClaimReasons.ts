@@ -68,7 +68,7 @@ import { chosenDraftOf, defenceParagraphsOf } from "../../src/lib/case-system/fo
 import { claimDraftOfRecord } from "../../src/lib/case-system/drafts/recordDrafts";
 import { REASONS_DRAFT } from "../../src/lib/case-system/copy/flowCopy";
 import { ADMISSION_QUESTION } from "../../src/lib/case-system/forms/admission";
-import { checkedReasonsDraft, flowWithReasonsDraft, heldReasonsDraft, isCourtStep, readReasonsDraft, reasonsKeyOf, type ConfirmedEvent, type DraftInput, type ReasonsDraft } from "../../src/lib/case-system/forms/reasonsDraft";
+import { checkedReasonsDraft, flowWithReasonsDraft, heldReasonsDraft, isCourtStep, flowWithOfferedDraft, readReasonsDraft, reasonsKeyOf, type ConfirmedEvent, type DraftInput, type ReasonsDraft } from "../../src/lib/case-system/forms/reasonsDraft";
 import { documentsParagraphOf } from "../../src/lib/case-system/forms/reasonsDocuments";
 import { confirmedEventsOf, createReasonsDraftPost } from "../../app/api/case/reasons-draft/route";
 
@@ -481,6 +481,33 @@ async function routeChecks() {
   } catch (error) {
     failed += 1;
     console.log(`FAIL  18. the route\n      ${(error as Error).message.split("\n").slice(0, 8).join("\n      ")}`);
+  }
+  // 18b. Once per confirmed record (the owner's decision 2 on #946, 25 Dec 2026): a draft saved with the case as offered
+  // (flowWithOfferedDraft, as POST /api/cases/facts saves it) is returned for the same record with NO AI call; a confirmed
+  // fact changed (one more confirmed event) makes a new draft.
+  try {
+    let calls = 0;
+    const counting = (master: unknown, events = eventsOf(t3.built)) => route({ ownedCase: async () => ({ master_result: master }), events: async () => events, draft: async (input) => { calls += 1; return checkedReasonsDraft(T3_DRAFT, input); } });
+    const first = readReasonsDraft((await json(await counting(t3.built.master)(post({ caseId, form: "7A" })))).draft);
+    assert.ok(first?.inputKey, "a new draft carries no key of what it was drafted from");
+    assert.equal(calls, 1);
+    const master = JSON.parse(JSON.stringify(t3.built.master)) as { intakeCheckpoint: { sections: Record<string, unknown> } };
+    master.intakeCheckpoint.sections.flow = flowWithOfferedDraft(master.intakeCheckpoint.sections.flow, first);
+    const again = await json(await counting(master)(post({ caseId, form: "7A" })));
+    assert.equal(calls, 1, "the same record was drafted again: an AI call on opening the form");
+    assert.equal(again.reused, true);
+    assert.deepEqual(readReasonsDraft(again.draft)?.paragraphs, first.paragraphs);
+    // With no AI at all, the saved draft is still offered (no call is needed).
+    assert.equal((await json(await route({ hasAi: () => false, ownedCase: async () => ({ master_result: master }) })(post({ caseId, form: "7A" })))).reused, true);
+    const more = [...eventsOf(t3.built), { date: "2026-06-30", title: "Sent a second letter", basis: "I sent a second letter on June 30, 2026." }];
+    const changed = await json(await counting(master, more)(post({ caseId, form: "7A" })));
+    assert.equal(calls, 2, "a changed record reused the old draft");
+    assert.notEqual(changed.reused, true);
+    assert.notEqual(readReasonsDraft(changed.draft)?.inputKey, first.inputKey);
+    console.log("PASS  18b. once per confirmed record: the saved draft is reused for the same record with no AI call (even with no AI), and a changed record is drafted again");
+  } catch (error) {
+    failed += 1;
+    console.log(`FAIL  18b. once per confirmed record\n      ${(error as Error).message.split("\n").slice(0, 8).join("\n      ")}`);
   }
 }
 void routeChecks().then(() => {

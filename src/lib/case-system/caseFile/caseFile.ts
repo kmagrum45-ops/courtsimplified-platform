@@ -183,6 +183,10 @@ export type CaseFile = Record<SlotFact, Slot> & {
    *  written by POST /api/cases/facts on their "Use these reasons". Read only through forms/reasonsDraft.ts heldReasonsDraft,
    *  which keeps it only while the reasons and the amount are the ones it was drafted for. Not a fact value. */
   reasonsDraft?: unknown;
+  /** The drafted reasons last offered for Form 7A or 9A, saved with the case so the same record is never drafted twice (the
+   *  owner's decision 2 on #946, 25 Dec 2026): the checkpoint's flow.reasonsDraftOffered, written by POST /api/cases/facts.
+   *  Read only through forms/reasonsDraft.ts offeredDraftFor, which reuses it only while the record gives its key. */
+  reasonsDraftOffered?: unknown;
   /** Each piece of evidence the person said they have: the checklist item they moved it to and the files uploaded for it (the
    *  owner's items 4 and 5 of 25 Dec 2026): the checkpoint's flow.evidenceItems, written by POST /api/cases/facts. Read only
    *  through evidence/evidenceItemLinks.ts heldEvidenceItemLinks. Not a fact value. */
@@ -384,6 +388,8 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
   if (object(sections.flow).storyFit !== undefined) file.storyFit = object(sections.flow).storyFit;
   // The drafted reasons the person chose (flow.reasonsDraft; forms/reasonsDraft.ts reads it, for these reasons and amount only).
   if (object(sections.flow).reasonsDraft !== undefined) file.reasonsDraft = object(sections.flow).reasonsDraft;
+  // The drafted reasons last offered (flow.reasonsDraftOffered; forms/reasonsDraft.ts offeredDraftFor reuses them for the same input only).
+  if (object(sections.flow).reasonsDraftOffered !== undefined) file.reasonsDraftOffered = object(sections.flow).reasonsDraftOffered;
   // Each evidence item's moved link and uploaded files (flow.evidenceItems; evidence/evidenceItemLinks.ts reads it).
   if (object(sections.flow).evidenceItems !== undefined) file.evidenceItemLinks = object(sections.flow).evidenceItems;
   // The person's changes to the story's events and their removals (page 2, C4): the list as they left it (countedFrom.ts).

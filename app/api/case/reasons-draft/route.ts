@@ -5,7 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { UUID_PATTERN } from "@/src/lib/case-system/events/caseEventRequest";
 import { liveCaseEvents, type CaseEventRow } from "@/src/lib/case-system/events/caseEventAdapter";
 import { reasonsDraftCaseOf } from "@/src/lib/case-system/forms/reasonsDraftCase";
-import { reasonsKeyOf, type CheckedDraft, type ConfirmedEvent, type DraftInput, type ReasonsDraft, type ReasonsForm } from "@/src/lib/case-system/forms/reasonsDraft";
+import { draftInputKeyOf, offeredDraftFor, reasonsKeyOf, type CheckedDraft, type ConfirmedEvent, type DraftInput, type ReasonsDraft, type ReasonsForm } from "@/src/lib/case-system/forms/reasonsDraft";
 import { draftReasons } from "@/src/lib/case-system/intelligence/reasonsDraftModel";
 import { evidenceDocumentOfRow, type EvidenceDocumentIn } from "@/src/lib/case-system/evidence/evidenceRecord";
 import { COURT_DECISION_TYPE } from "@/src/lib/case-workspace/courtDecision";
@@ -20,6 +20,12 @@ import { getAuthenticatedOwnedCase, getAuthenticatedOwnedCaseEvents, getAuthenti
  * amount and the numbered exhibits (forms/reasonsDraftCase.ts, which keeps every party detail out of this route). One AI
  * call (intelligence/reasonsDraftModel.ts), checked by code (forms/reasonsDraft.ts checkedReasonsDraft); the documents
  * paragraph is code's (forms/reasonsDocuments.ts).
+ *
+ * ONCE PER CONFIRMED RECORD (the owner's decision 2 on #946, 25 Dec 2026): what the AI is given is keyed
+ * (reasonsDraft.ts draftInputKeyOf). A draft saved with the case as offered (flow.reasonsDraftOffered) for the same key is
+ * returned as it is (`reused: true`), its documents paragraph built afresh, with NO AI call; only another key (a confirmed
+ * fact changed) makes a new draft, which carries its key so the page saves it with the case (POST /api/cases/facts
+ * `reasonsDraftOffered`).
  *
  * READS ONLY: it returns the draft as a suggestion (CLAUDE.md s. 4). The person reads it beside their own words and chooses
  * "Use these reasons", which saves it through POST /api/cases/facts (reasonsDraft); nothing is saved here.
@@ -100,10 +106,13 @@ export function createReasonsDraftPost(overrides: Partial<Dependencies> = {}) {
     if (!saved) return NextResponse.json({ ok: true, draft: null, skipped: "not-small-claims" });
     if ((form === "7A" && saved.side !== "bringing") || (form === "9A" && saved.side !== "responding")) return NextResponse.json({ ok: true, draft: null, skipped: "not-this-side" });
     if (saved.reasons.trim().length < 20) return NextResponse.json({ ok: true, draft: null, skipped: "nothing-to-draft" });
-    if (!deps.hasAi()) return NextResponse.json({ ok: true, draft: null, skipped: "no-ai" });
 
     const [events, documents] = await Promise.all([deps.events(request, user, caseId).catch(() => []), deps.documents(request, user, caseId).catch(() => [])]);
     const input: DraftInput = { form, reasons: saved.reasons, amount: saved.amount, events };
+    // The same record drafted before: its saved draft, no AI call (decision 2 on #946).
+    const reused = offeredDraftFor(saved.offered, input);
+    if (reused) return NextResponse.json({ ok: true, draft: { ...reused, documents: saved.documentsParagraph(documents) }, reused: true });
+    if (!deps.hasAi()) return NextResponse.json({ ok: true, draft: null, skipped: "no-ai" });
     const checked = await deps.draft(input, caseId).catch(() => null);
     if (!checked?.draft) return NextResponse.json({ ok: true, draft: null, skipped: checked ? "check-refused" : "draft-failed", dropped: checked?.dropped.length ?? 0, missing: checked?.missing ?? [] });
     const draft: ReasonsDraft = {
@@ -114,6 +123,7 @@ export function createReasonsDraftPost(overrides: Partial<Dependencies> = {}) {
       calculation: checked.draft.calculation,
       documents: saved.documentsParagraph(documents),
       draftedAt: deps.now().toISOString(),
+      inputKey: draftInputKeyOf(input),
     };
     return NextResponse.json({ ok: true, draft, dropped: checked.dropped.length });
   };

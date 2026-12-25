@@ -69,7 +69,15 @@ function EvidenceItem({ caseId, row, targets, onUploaded }: { caseId: string; ro
   const move = async () => {
     if (moving === null) return;
     setSaving(true);
-    const saved = await saveChange(caseId, { item: row.item, element: moving });
+    // Where the link was and where it goes, so the files already uploaded for this piece move with it (the owner's decision 3
+    // on #946, 25 Dec 2026; evidenceItemLinks.ts elementLinksOf).
+    const next = targets.find((each) => each.elementId === moving) ?? null;
+    const saved = await saveChange(caseId, {
+      item: row.item,
+      element: moving,
+      ...(target ? { from: { elementId: target.elementId, elementName: target.name } } : {}),
+      ...(next ? { linkTo: { elementId: next.elementId, elementName: next.name } } : {}),
+    });
     setSaving(false);
     if (!saved) { setState({ busy: false, message: EVIDENCE_ITEMS_COPY.failed, failed: true }); return; }
     setMoving(null);

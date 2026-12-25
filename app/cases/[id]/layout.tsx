@@ -60,7 +60,7 @@ import {
   type CaseHome,
   type CaseRecord,
 } from "../_components/CaseHomeContext";
-import { FillFromCaseContext, useCaseFill } from "../../_components/FillFromCase";
+import { DraftWaitingContext, FillFromCaseContext, useCaseFill } from "../../_components/FillFromCase";
 import { casePracticalOf } from "../_components/casePractical";
 import { caseCheckHref, useCaseCheck } from "@/app/_components/useCaseCheck";
 import PreparationBar from "@/app/_components/PreparationBar";
@@ -206,6 +206,9 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
   // "Fill in Form N from my case" on the Overview and the Forms tab.
   // `load` reads the case again after a save made on a filled form (the drafted reasons, ReasonsDraft.tsx).
   const fill = useCaseFill(caseRecord?.id, caseRecord?.master_result, caseRecord?.court_path, caseRecord ? builderHref(caseRecord, { openReview: true }) : "", load);
+  // Whether a drafted reason waits to be chosen (FillFromCase.tsx DraftWaitingContext; the owner's decision 1 on #946).
+  const [draftWaiting, setDraftWaiting] = useState(false);
+  const waiting = useMemo(() => ({ waiting: draftWaiting, setWaiting: setDraftWaiting }), [draftWaiting]);
   // The case check, read once for every case page (BIG TEST 1 item 9, the preparation bar; site owner, 20 Dec 2026): the step's
   // forms the Forms tab fills (casePractical.ts), read again when the page shown or the case's last save changes.
   // Worked out as the case home is above (the side, the step), from the case row.
@@ -394,7 +397,9 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
 
         <CaseCheckContext.Provider value={caseCheck}>
           <FillFromCaseContext.Provider value={fill}>
-            <div className="mt-6">{children}</div>
+            <DraftWaitingContext.Provider value={waiting}>
+              <div className="mt-6">{children}</div>
+            </DraftWaitingContext.Provider>
           </FillFromCaseContext.Provider>
         </CaseCheckContext.Provider>
 

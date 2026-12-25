@@ -12,6 +12,11 @@
  * person decides (CLAUDE.md s. 4). `onOffered` tells the form a draft is offered and not chosen, so the download says
  * "You haven't chosen the drafted reasons yet." The button stays, to ask again after a failure.
  *
+ * Once per confirmed record (the owner's decision 2 on #946, 25 Dec 2026): the route returns the draft saved with the case
+ * when the record is the same (`reused`, no AI call); a newly made draft is saved with the case as offered (POST
+ * /api/cases/facts `reasonsDraftOffered`), not chosen, so the next opening reuses it. Its save failing changes nothing on
+ * screen: the draft is still offered, and the next opening drafts again.
+ *
  * Shown only where the case can be read again after a save (the case pages: FillFromCase.tsx `reload`), for the side
  * that files the form, behind the reasonsDraft switch. States no law. No model here.
  */
@@ -48,9 +53,13 @@ export default function ReasonsDraft({ mapId, ctx, caseId, reload, onOffered }: 
       const headers = await authHeaders();
       if (!headers) { setNote(REASONS_DRAFT.failed); return; }
       const response = await fetch("/api/case/reasons-draft", { method: "POST", headers, body: JSON.stringify({ caseId, form }) });
-      const result = (await response.json().catch(() => ({}))) as { draft?: unknown; skipped?: string };
+      const result = (await response.json().catch(() => ({}))) as { draft?: unknown; skipped?: string; reused?: boolean };
       const draft = readReasonsDraft(result.draft);
-      if (draft) setOffered(draft);
+      if (draft) {
+        setOffered(draft);
+        // A new draft is saved with the case as offered, so the same record is not drafted again (decision 2 on #946).
+        if (!result.reused && draft.inputKey) void fetch("/api/cases/facts", { method: "POST", headers, body: JSON.stringify({ caseId, facts: [], reasonsDraftOffered: draft }) }).catch(() => null);
+      }
       else setNote(result.skipped === "check-refused" ? REASONS_DRAFT.refused : REASONS_DRAFT.failed);
     } catch {
       setNote(REASONS_DRAFT.failed);
