@@ -101,7 +101,7 @@
       "key": "sc-claim-warranty-refused|plaintiffElement|loss-wr",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "21307fc67bc2fb46be0bf73ee6a9c7f0fe72378d61d330c0f3f9a4101fcea8d0",
+      "fingerprint": "d9372cfcf1b03993cc7e98396d59920cbdb2d00db8990d637db43ab9485bab57",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/laws/docs/90s01_e.doc",
@@ -134,7 +134,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus files docs/sources/corpus/sale-of-goods-act.txt, docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus files docs/sources/corpus/sale-of-goods-act.txt, docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-warranty-refused|defendantConsideration|goods-accepted-wr",
@@ -308,7 +308,7 @@
       "key": "sc-claim-private-career-college-refund|plaintiffElement|amount-pcc",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "802794b12e20986b27447c6f150674eee66918acd103e8c3d7c668fd695bfa2d",
+      "fingerprint": "039dace29623360b721a8bd415cd650c038a2437f834b1caf10d323024b40de3",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -326,7 +326,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-private-career-college-refund|defendantConsideration|college-claims-fees-pcc",
@@ -565,7 +565,7 @@
       "key": "sc-claim-driving-school|plaintiffElement|amount-drv",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "d94de1d572b621645eb74b85cf2d2fd67eea7f2a5793dcb5a8ba089b5ecaaaef",
+      "fingerprint": "fc285d3fec2ce071f076b29e7887dfe7a32f184577a42b3b19ca85249d584249",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -583,7 +583,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-driving-school|defendantConsideration|late-start-accepted-drv",
@@ -786,7 +786,7 @@
       "key": "sc-claim-item-damaged-by-a-service|plaintiffElement|amount-dmg",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "0f066f7311c9c111208cb0e25809217f06139bd094b333d1b8157bb50a802de4",
+      "fingerprint": "cf3191a7ba152f5d891e9262569708f3a47445a38abfb3922d7a7c998dcfa57f",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -804,7 +804,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-item-damaged-by-a-service|defendantConsideration|repairer-keeps-item-dmg",
@@ -1008,7 +1008,7 @@
       "key": "sc-claim-water-heater-or-hvac-rental|plaintiffElement|amount-whr",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "1a38a4b7691d6853e35750edcc167dc88f063e7c70cca5022b3e51a279958b05",
+      "fingerprint": "2fda2338f8c0c19b41f33f0ae9a7a526a2495e8cfba3b6091948e9bbb73a8633",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -1026,7 +1026,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-water-heater-or-hvac-rental|defendantConsideration|customer-asked-for-visit-whr",
@@ -1304,7 +1304,7 @@
       "key": "sc-claim-solar-or-energy-efficiency-contract|plaintiffElement|refund-not-made-sol",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "3ec5b53d7c66157effbc4584ae115c897d77edca0a2b93214199aae8c91273bb",
+      "fingerprint": "6478ca2d7e4b21c8f1c87b16aee61b4bf293b3f9afb61d66204e5b1ee728d6a1",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
@@ -1337,7 +1337,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus files docs/sources/corpus/consumer-protection-act-2002.txt, docs/sources/corpus/oreg-17-05-consumer-protection-general.txt, docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus files docs/sources/corpus/consumer-protection-act-2002.txt, docs/sources/corpus/oreg-17-05-consumer-protection-general.txt, docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-solar-or-energy-efficiency-contract|defendantConsideration|goods-to-be-returned-sol",

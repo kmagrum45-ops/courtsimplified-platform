@@ -18,7 +18,7 @@
       "key": "sc-claim-group-prize-dispute|plaintiffElement|share-of-prize-unpaid",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "f96e4df52e3c3a447ed242ba35d3b5b7b7e07aecd3d979d18a325e9ed0cab034",
+      "fingerprint": "360a98f3ac1db0bebf3bfeb80271bd01f2568be76a085e4f2e4c9d9de0ee7212",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -31,7 +31,7 @@
           "quote": "If the plaintiff's claim is based in whole or in part on a document, a copy of the document shall be attached to each copy of the claim, unless it is unavailable, in which case the claim shall state the reason why the document is not attached."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; Vendored corpus file docs/sources/corpus/oreg-258-98-small-claims-rules.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; Vendored corpus file docs/sources/corpus/oreg-258-98-small-claims-rules.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-group-prize-dispute|plaintiffElement|unjust-enrichment-alternative-prize",
@@ -136,7 +136,7 @@
       "key": "sc-claim-unpaid-lesson-or-childcare-fees|plaintiffElement|lessons-or-care-given-and-amount-owing",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "2aea74e12da158d0d131b789b7a3609c1cd14d7e7b3f7908a4b0a5a17e6cc9d7",
+      "fingerprint": "aa6a22ad90ad3ec053628faca5e75753e9f10a0325a4dd30901e72427d9e3662",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -154,7 +154,7 @@
           "quote": "If you want to ask for interest on the money you are claiming you must ask for interest in your claim form. If the rate of interest has been agreed to by the parties (e.g. in a written contract signed by the parties), indicate that interest rate in your claim."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-unpaid-lesson-or-childcare-fees|defendantConsideration|personal-development-services-agreement-rules",
@@ -260,7 +260,7 @@
       "key": "sc-claim-unpaid-clinic-invoice|plaintiffElement|invoice-unpaid-amount",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "26ab9172fef864dd1f835082951baab1591a74d32b6f168e7596279c01281eb7",
+      "fingerprint": "1efb55d2a23ca35e6d14a58ae066246c167ffae72cfa363c52266ab67ef57f04",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -278,7 +278,7 @@
           "quote": "If you want to ask for interest on the money you are claiming you must ask for interest in your claim form. If the rate of interest has been agreed to by the parties (e.g. in a written contract signed by the parties), indicate that interest rate in your claim."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-unpaid-clinic-invoice|defendantConsideration|consumer-protection-act-exemption-health-and-vet",
@@ -383,7 +383,7 @@
       "key": "sc-claim-business-to-business-invoice|plaintiffElement|b2b-amount-and-interest",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "27737209964efe5b914b5d1c80f96637c3861ffeb66b4f3bfb2fafd82dce063e",
+      "fingerprint": "b9cf7302e2d6dd3277aa795db780fbdff215e6619bb652c98821f9080266b6ca",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -401,7 +401,7 @@
           "quote": "A \"liquidated\" claim is a claim for a set amount owing under a written contract or verbal agreement, such as an unpaid invoice, bounced cheque and/or unpaid loan."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-business-to-business-invoice|defendantConsideration|b2b-defence-and-defendants-claim",
@@ -483,7 +483,7 @@
       "key": "sc-claim-investment-in-a-friends-business|plaintiffElement|amount-outstanding-investment",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "a1f150f96aa6314080641e51414baf99890bd030b54c8bceb5560ee4f67feb63",
+      "fingerprint": "37daf5cbc2ac9843e0382e06f573f2c91a70f64b07121d6bd2c7e69dd74a8b1d",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -491,7 +491,7 @@
           "quote": "Fill in the reasons for your claim and details. Give a full explanation of what happened, including the dates and places and nature of the occurrences involved. Calculate and explain the amount of money and any interest you are claiming. ... Attach a copy of supporting documents to the claim."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-investment-in-a-friends-business|plaintiffElement|unjust-enrichment-if-no-repayment-term",
@@ -606,7 +606,7 @@
       "key": "sc-claim-unpaid-commercial-rent|plaintiffElement|rent-arrears-amount",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "d60f7517b2a8f102b08ad677bfcc084b135982c8a27d85c51ce31e33a721ea17",
+      "fingerprint": "50189294a829f13c5a1410f12a305e359695b886bade92d99b7aa155b6c031ee",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/page/suing-someone-small-claims-court",
@@ -619,7 +619,7 @@
           "quote": "Fill in the reasons for your claim and details. Give a full explanation of what happened, including the dates and places and nature of the occurrences involved. Calculate and explain the amount of money and any interest you are claiming. ... Attach a copy of supporting documents to the claim."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/ontario-suing-someone-small-claims.txt; Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/ontario-suing-someone-small-claims.txt; Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-unpaid-commercial-rent|defendantConsideration|tenant-set-off-against-rent",
@@ -700,7 +700,7 @@
       "key": "sc-claim-club-or-association-dues|plaintiffElement|dues-unpaid-amount",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "e095d8fd67db21c7c6abc315ae0df1978a1e3209284fceadcfb8d51ae8504e93",
+      "fingerprint": "82af79756ec5bf826b5aae5a2ff20d38b50544d45040b20f297fea957f76569b",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -713,7 +713,7 @@
           "quote": "Fill in the reasons for your claim and details. Give a full explanation of what happened, including the dates and places and nature of the occurrences involved. Calculate and explain the amount of money and any interest you are claiming. ... Attach a copy of supporting documents to the claim."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-club-or-association-dues|defendantConsideration|personal-development-services-and-member-clubs",

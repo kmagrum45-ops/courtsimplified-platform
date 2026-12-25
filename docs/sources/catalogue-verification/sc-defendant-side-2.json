@@ -254,7 +254,7 @@
       "key": "sc-defence-debt-already-paid-or-not-yours|plaintiffElement|amount-after-payments",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "aae7af925091ea30791d11fc86d3aaac16a2ac01a6d54a874207e92db6089799",
+      "fingerprint": "40d5235f4e18f250bae7909906c98d20c335abde53292950d2cf009ec412be1d",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -262,7 +262,7 @@
           "quote": "Fill in the reasons for your claim and details. Give a full explanation of what happened, including the dates and places and nature of the occurrences involved. Calculate and explain the amount of money and any interest you are claiming. ... Attach a copy of supporting documents to the claim."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-defence-debt-already-paid-or-not-yours|defendantConsideration|defence-with-proof",
@@ -362,7 +362,7 @@
       "key": "sc-defence-sued-as-guarantor|plaintiffElement|amount-the-borrower-did-not-pay",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "6d5666b76b8dfb72144516c64f4496a701bc41051bad628fb257becb96fadbf4",
+      "fingerprint": "6b4133874dba56a5f7b99acaa8b40b0109259299eb062eed6890c2ece369e3ec",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -370,7 +370,7 @@
           "quote": "Fill in the reasons for your claim and details. Give a full explanation of what happened, including the dates and places and nature of the occurrences involved. Calculate and explain the amount of money and any interest you are claiming. ... Attach a copy of supporting documents to the claim."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-defence-sued-as-guarantor|defendantConsideration|defence-as-guarantor",
@@ -715,7 +715,7 @@
       "key": "sc-defence-sued-by-a-contractor|plaintiffElement|amount-claimed-for-the-work",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "986ad994ba1a32b1ea605f45c1e0584d4431a51b1bfd7359e94e47119dfb0768",
+      "fingerprint": "420f210e72278bb94c2c75ea11780d1dfd4234ccaca973c7aaedd52c7d68ed65",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -723,7 +723,7 @@
           "quote": "Fill in the reasons for your claim and details. Give a full explanation of what happened, including the dates and places and nature of the occurrences involved. Calculate and explain the amount of money and any interest you are claiming. ... Attach a copy of supporting documents to the claim."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-defence-sued-by-a-contractor|defendantConsideration|estimate-ten-per-cent-rule",

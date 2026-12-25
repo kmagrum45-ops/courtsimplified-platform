@@ -82,7 +82,7 @@
       "key": "sc-claim-tree-roots-damage|plaintiffElement|amount-tr",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "7d7d24783e29ac7c1f21394509076e7373bfe322f68280a5c0c4674cd96ceca1",
+      "fingerprint": "b1d27fb5a09a5830b90e21a8c1711dd92cb0525d09eed70a3a74c2aeed088ef3",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -100,7 +100,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file(s) docs/sources/corpus/guide-making-a-claim.txt read 2026-10-07."
+      "howRead": "Vendored corpus file(s) docs/sources/corpus/guide-making-a-claim.txt read 2026-10-07. 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-tree-roots-damage|defendantConsideration|dispute-tr",
@@ -289,7 +289,7 @@
       "key": "sc-claim-noise-and-nuisance|plaintiffElement|amount-nn",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "e1418df765921c6723c2e74d8cf37b15dff2c57c8ffda637254d5531aac2bba5",
+      "fingerprint": "d23b0d2ed3e5acbd99150a6d8cb6d9183dd7fdc863fd70a479adffa976a5c569",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -307,7 +307,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file(s) docs/sources/corpus/guide-making-a-claim.txt read 2026-10-07."
+      "howRead": "Vendored corpus file(s) docs/sources/corpus/guide-making-a-claim.txt read 2026-10-07. 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-noise-and-nuisance|defendantConsideration|dispute-nn",
@@ -521,7 +521,7 @@
       "key": "sc-claim-smoke-odours-or-cannabis|plaintiffElement|amount-so",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "2c776733383ed87eddfd1a814077dfa662257926211ff9e96941128e82237214",
+      "fingerprint": "3ecd7f1550d8e5aec8134492671aed9a57f0af64771cd0b49fe2ecba2e851767",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -539,7 +539,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file(s) docs/sources/corpus/guide-making-a-claim.txt read 2026-10-07."
+      "howRead": "Vendored corpus file(s) docs/sources/corpus/guide-making-a-claim.txt read 2026-10-07. 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-smoke-odours-or-cannabis|defendantConsideration|dispute-so",
@@ -743,7 +743,7 @@
       "key": "sc-claim-overhanging-branches|plaintiffElement|amount-ob",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "a7472cd10e1eae2a2dc7dec05976563de9cb9ef864ded97aa3b1d7d9d10d7fb8",
+      "fingerprint": "5b4cfa50a1bbd973ef698ce5a6daccd7cc16e47b1836f5c2150f2fba6d99a8df",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -761,7 +761,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file(s) docs/sources/corpus/guide-making-a-claim.txt read 2026-10-07."
+      "howRead": "Vendored corpus file(s) docs/sources/corpus/guide-making-a-claim.txt read 2026-10-07. 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-overhanging-branches|defendantConsideration|boundary-tree-ob",
@@ -929,7 +929,7 @@
       "key": "sc-claim-harassment-by-a-neighbour|plaintiffElement|amount-hn",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "f9bf1be5ae89af8f2ada2783ce9c5aed254ee0f417eef2abee70cc0cb59a2b43",
+      "fingerprint": "6fc1d5a549110b2c4713f5b2e2691916afe60d46f542b82182ee27329389f8fc",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -947,7 +947,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file(s) docs/sources/corpus/guide-making-a-claim.txt read 2026-10-07."
+      "howRead": "Vendored corpus file(s) docs/sources/corpus/guide-making-a-claim.txt read 2026-10-07. 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-harassment-by-a-neighbour|defendantConsideration|dispute-hn",

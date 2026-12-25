@@ -113,7 +113,7 @@ export const TYPES_SC_MONEY_OWED_2: ClaimType[] = [
         name: "The amount of the share, and that it has not been paid",
         plainExplanation:
           "Ontario's Small Claims Court guide says the reasons for a claim should give a full explanation of " +
-          "what happened, including the dates and places, and \"calculate and explain the amount of money and " +
+          "what happened, including the dates and places, and \"[c]alculate and explain the amount of money and " +
           "any interest you are claiming\", with copies of supporting documents attached to the claim. Under " +
           "rule 7.01(2) of the Rules of the Small Claims Court, if the claim is based in whole or in part on a " +
           "document, a copy is attached, or the claim says why it is not. This part of the checklist is about " +
@@ -253,7 +253,7 @@ export const TYPES_SC_MONEY_OWED_2: ClaimType[] = [
         name: "The lessons or care were given, and the amount owing",
         plainExplanation:
           "Ontario's Small Claims Court guide says the reasons for a claim should give a full explanation of " +
-          "what happened, including the dates, and \"calculate and explain the amount of money and any interest " +
+          "what happened, including the dates, and \"[c]alculate and explain the amount of money and any interest " +
           "you are claiming.\" The guide describes a \"liquidated\" claim as a claim for a set amount owing " +
           "under a written contract or verbal agreement, such as an unpaid invoice. To ask for interest, it " +
           "must be asked for in the claim form, and an agreed rate is stated in the claim. This part of the " +
@@ -382,7 +382,7 @@ export const TYPES_SC_MONEY_OWED_2: ClaimType[] = [
         plainExplanation:
           "Ontario's Small Claims Court guide describes a \"liquidated\" claim as a claim for a set amount " +
           "owing under a written contract or verbal agreement, such as an unpaid invoice, and says the reasons " +
-          "for a claim should \"calculate and explain the amount of money and any interest you are claiming\", " +
+          "for a claim should \"[c]alculate and explain the amount of money and any interest you are claiming\", " +
           "with copies of supporting documents attached. To ask for interest, it must be asked for in the " +
           "claim form. This part of the checklist is about the invoice, any insurance or partial payments, and " +
           "the balance.",
@@ -526,9 +526,11 @@ export const TYPES_SC_MONEY_OWED_2: ClaimType[] = [
       },
       {
         id: "b2b-amount-and-interest",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 1 approved 26 Dec 2026).
+        amountPart: true,
         name: "The amount owing, and any agreed interest",
         plainExplanation:
-          "Ontario's Small Claims Court guide says the reasons for a claim should \"calculate and explain the " +
+          "Ontario's Small Claims Court guide says the reasons for a claim should \"[c]alculate and explain the " +
           "amount of money and any interest you are claiming.\" To ask for interest, it must be asked for in " +
           "the claim form, and if the rate of interest was agreed to by the parties, that rate is stated in " +
           "the claim. The guide describes a claim for a set amount owing under a written contract or verbal " +
@@ -641,7 +643,7 @@ export const TYPES_SC_MONEY_OWED_2: ClaimType[] = [
         name: "The amount put in, anything returned, and what is still owed",
         plainExplanation:
           "Ontario's Small Claims Court guide says the reasons for a claim should give a full explanation of " +
-          "what happened, including the dates, and \"calculate and explain the amount of money and any interest " +
+          "what happened, including the dates, and \"[c]alculate and explain the amount of money and any interest " +
           "you are claiming\", with copies of supporting documents attached to the claim.",
         sourceUrl: GUIDE,
         verifiedAt: V,
@@ -782,11 +784,13 @@ export const TYPES_SC_MONEY_OWED_2: ClaimType[] = [
       },
       {
         id: "rent-arrears-amount",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 1 approved 26 Dec 2026).
+        amountPart: true,
         name: "The rent owing",
         plainExplanation:
           "Ontario's page on suing someone in Small Claims Court lists unpaid rent among the claims for money " +
           "owed under an agreement that can be brought there. Ontario's Small Claims Court guide says the " +
-          "reasons for a claim should \"calculate and explain the amount of money and any interest you are " +
+          "reasons for a claim should \"[c]alculate and explain the amount of money and any interest you are " +
           "claiming\", with copies of supporting documents attached.",
         sourceUrl: SUING,
         verifiedAt: V,
@@ -894,7 +898,7 @@ export const TYPES_SC_MONEY_OWED_2: ClaimType[] = [
         name: "The dues owing",
         plainExplanation:
           "Ontario's Small Claims Court guide describes a \"liquidated\" claim as a claim for a set amount owing " +
-          "under a written contract or verbal agreement, and says the reasons for a claim should \"calculate " +
+          "under a written contract or verbal agreement, and says the reasons for a claim should \"[c]alculate " +
           "and explain the amount of money and any interest you are claiming\", with copies of supporting " +
           "documents attached to the claim.",
         sourceUrl: GUIDE,

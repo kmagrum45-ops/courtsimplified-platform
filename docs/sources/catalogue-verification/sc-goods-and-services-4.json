@@ -362,7 +362,7 @@
       "key": "sc-claim-furniture-or-appliance-delivery|plaintiffElement|amount-fad",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "5ddd44657932781b64505af1449f3733cbc2b10f24be73ce7820e892df0d09b2",
+      "fingerprint": "7cbd8f1b4a0a1e5c23674ee9e8e03183e2f379dff10d42f609d11b07ca35c482",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -380,7 +380,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-furniture-or-appliance-delivery|defendantConsideration|refund-or-damages-measure-fad",
@@ -648,7 +648,7 @@
       "key": "sc-claim-home-services-not-performed|plaintiffElement|amount-hsn",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "7e56c43886f1fa47c27f9e5cb53083e30ad3ff5ff5ddbcc33e6490f40048ba50",
+      "fingerprint": "a5bb62e1979cc8982f00a6781ba1929612522f126d0c457e6f91062fddd6be16",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -666,7 +666,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-home-services-not-performed|defendantConsideration|dispute-hsn",
@@ -821,7 +821,7 @@
       "key": "sc-claim-salon-spa-or-tattoo-result|plaintiffElement|amount-sst",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "d6be6b19f162d29969dbe1074915d615bb78309d7ab48f1f6bc0e3339a86c8ea",
+      "fingerprint": "0b09a9392813429e5784099215fe5015fbd8abf71ce6f4f499048f0f38315b01",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -839,7 +839,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-salon-spa-or-tattoo-result|defendantConsideration|aftercare-sst",
@@ -984,7 +984,7 @@
       "key": "sc-claim-pet-grooming-or-boarding|plaintiffElement|amount-pgb",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "c47ad72579da5275065d7d73153e14615d6935ff66f4423ae59e3ca693004738",
+      "fingerprint": "ba3f46eb8e04815579adcc8bba7608cc6207c3af4b21a82d812992cd72ff1754",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -1002,7 +1002,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-pet-grooming-or-boarding|defendantConsideration|dispute-pgb",
@@ -1207,7 +1207,7 @@
       "key": "sc-claim-daycare-or-camp-fees|plaintiffElement|amount-dcf",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "573dcbf40bd5e0df3a9bcfe37a0192ecaed599d9efcb5fa5634e5f29a44a1525",
+      "fingerprint": "32f3aed0806bff96943c22ae7f55fc1fed084364ae300f85d2431ba4d4e6c77b",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -1225,7 +1225,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-daycare-or-camp-fees|defendantConsideration|dispute-dcf",
@@ -1371,7 +1371,7 @@
       "key": "sc-claim-gift-card-refused|plaintiffElement|amount-gcr",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "bd5542c4815fde662a5d650b1ca5364a052aca54328c3f8a37f7ea1d028a81f5",
+      "fingerprint": "a6607507c11cbd0dbf16146e9fddceb4ccce2afbe06ea0088fb1018bf0138c5a",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -1389,7 +1389,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-gift-card-refused|defendantConsideration|excluded-card-gcr",

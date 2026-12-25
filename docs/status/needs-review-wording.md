@@ -519,3 +519,16 @@ approved the corrected text on 25 Dec 2026. Every other row is the owner's words
 | 187 | The affidavit outline, "Documents you refer to", while nothing is uploaded (item 8) | "{their evidence, in their words} (not uploaded yet)" | none | the owner's words | approved by the owner, 25 Dec 2026 |
 | 188 | Page 1, the person's other name box, and the Overview's line (item 10) | "Other name you use (also known as)" | none | the owner's words | approved by the owner, 25 Dec 2026 |
 | 189 | Filled Forms 7A, 9A and 10A, the person's own "under 18" box when their story says they are over 18 (item 12) | "Not ticked: you said you are over 18." | none | the owner's words | approved by the owner, 25 Dec 2026 |
+
+## 30. Amount parts, batch 1 (owner's decision 4 on #946; batch approved 26 Dec 2026; branch content/amount-parts-batch-1)
+
+Drafted from saved official text only: Ontario's Small Claims Court guide, "Making a claim"
+(docs/sources/corpus/guide-making-a-claim.txt, lines 33, 57, 58, 60). A second agent checked the draft on 25 Dec 2026; the
+owner approved the corrected batch on 26 Dec 2026, with square brackets for a changed first letter.
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 190 | Every catalogue entry quoting the guide mid-sentence (42 copies in 35 entries' text, through shared constants: 112 verification records re-fingerprinted) | "[c]alculate and explain the amount of money and any interest you are claiming"; "[f]ill in the amount that you are claiming" (was "calculate ...", "fill ...") | guide, lines 57 and 60 | quote, changed first letter in brackets | approved by the owner, 26 Dec 2026 |
+| 191 | New part on "Cancelled contract: deposit or payment not refunded" (amount-unpaid-refund) and on "An overpayment or duplicate payment not refunded" (amount-unpaid-overpay) | name "The amount claimed is accurate and remains unpaid"; the explanation of the verified part on sc-claim-unpaid-debt-services, word for word (amountPartText.ts), with the brackets of row 190 | guide, lines 33, 57, 58, 60 | quotes plus the verified part's own sentences | approved by the owner, 26 Dec 2026 |
+| 192 | The two new parts' evidence | refund: "What you paid" / "Shows what was paid and not refunded." / Receipt; Card or bank statement; E-transfer confirmation. Overpayment: "How the extra amount is worked out" / "Shows what was paid, what was owed, and the difference." / A written calculation of the difference; The bill or invoice that was owed | none | ours, no law | approved by the owner, 26 Dec 2026 |
+| 193 | Eight existing parts marked as their kind's amount part (loss-amount-goods, loss-amount-services, b2b-amount-and-interest, deposit-amount-unpaid-deposit, loss-defp, rent-arrears-amount, payments-missed-settlement, loss-wr) | no words changed | — | — | approved by the owner, 26 Dec 2026 |

@@ -54,7 +54,7 @@
    "key": "sc-claim-unpaid-debt-services|plaintiffElement|amount-unpaid",
    "verifiedAt": "2026-09-30",
    "outcome": "corrected",
-   "fingerprint": "0168a39bde09b4b0b9b6eb6ba83587137656022d94b07b0495aaab52a3e0e856",
+   "fingerprint": "8808625e8bec86ca97aeb80ffb48e69e22a86f7d9801cd4e2361b88adc25d544",
    "sources": [
     {
      "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -77,7 +77,7 @@
      "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
     }
    ],
-   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json)",
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json) 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated.",
    "problemCorrected": "The guide says the claim states the amount claimed and that interest must be asked for in the claim form; it does not say the claim sets out 'the fact it hasn't been paid'. 'Interest and costs are handled separately' is imprecise and could mislead: the guide says interest must be requested in the claim itself (it is excluded only from the $50,000 limit).",
    "independentReviews": [
     "Second, independent re-read against the sources (2026-09-30): supported."
@@ -556,7 +556,7 @@
    "key": "sc-claim-breach-of-contract-goods|plaintiffElement|loss-amount-goods",
    "verifiedAt": "2026-09-30",
    "outcome": "corrected",
-   "fingerprint": "9acc2d0521dc48d92b6c2937a5eccfa50813e76d214ec096369778297217e432",
+   "fingerprint": "3450ac3efa3b2114c3f5d2f004802d01f0593ad89b626695d932b1626aae9c0f",
    "sources": [
     {
      "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -584,7 +584,7 @@
      "quote": "Attach a copy of supporting documents to the claim."
     }
    ],
-   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json); https://www.ontario.ca/laws/docs/000626_e.doc: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json); https://www.ontario.ca/laws/docs/90c43_e.doc: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json)",
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json); https://www.ontario.ca/laws/docs/000626_e.doc: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json); https://www.ontario.ca/laws/docs/90c43_e.doc: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json) 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated.",
    "problemCorrected": "The $50,000 (excluding interest and costs) jurisdiction is supported. 'The claimed amount should reflect the refund, replacement cost, or difference in value involved' is not in the source (it is a damages-measure statement). The source also covers recovery of personal property.",
    "independentReviews": [
     "Second, independent re-read against the sources (2026-09-30): supported."
@@ -678,7 +678,7 @@
    "key": "sc-claim-non-payment-goods-sold|plaintiffElement|amount-unpaid-goods",
    "verifiedAt": "2026-09-30",
    "outcome": "corrected",
-   "fingerprint": "6a91ad9c6c596fd6acaedca4578daba79e902af85678d6746dc8a2b9dd5324e6",
+   "fingerprint": "a192e1a222f8cbe4e9f81718d32057d695c9bada55aa5e6026760dc61cc13e68",
    "sources": [
     {
      "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -691,7 +691,7 @@
      "quote": "Attach a copy of supporting documents to the claim."
     }
    ],
-   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json)",
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json) 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated.",
    "problemCorrected": "Source states only the general burden; it does not mention proving the agreed price, payments made, or balance outstanding. Also note: this page is the Superior Court of Justice civil guide (refers to a 'Statement of Claim'), not the Small Claims Court guide, and it still describes Small Claims Court as handling claims of '$35,000 or less' (stale; current limit is $50,000 under O. Reg. 626/00 s.1(1)).",
    "independentReviews": [
     "Second, independent re-read against the sources (2026-09-30): supported."
@@ -839,7 +839,7 @@
    "key": "sc-claim-consumer-protection-act-issue|plaintiffElement|loss-amount-cpa",
    "verifiedAt": "2026-09-30",
    "outcome": "corrected",
-   "fingerprint": "d621fded968df861de68239fdc22f065a9b076b3f7775ebff42a55e7864f9d6c",
+   "fingerprint": "6b58d9367193c8ad80baad81f33bd393852ffc540d5bf5c39ee3b11ef2053cfc",
    "sources": [
     {
      "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -852,7 +852,7 @@
      "quote": "Attach a copy of supporting documents to the claim."
     }
    ],
-   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json)",
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json) 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated.",
    "problemCorrected": "Source states only the general burden of proof; it says nothing about having to prove a loss or state it 'in specific terms'. Page is written for Superior Court (Statement of Claim) actions.",
    "independentReviews": [
     "Second, independent re-read against the sources (2026-09-30): supported."
@@ -1003,7 +1003,7 @@
    "key": "sc-claim-contractor-damage|plaintiffElement|loss-amount-contractor",
    "verifiedAt": "2026-09-30",
    "outcome": "corrected",
-   "fingerprint": "a262e827634a26992568154b5c509cda8cd064a6a92a0cff1ac8a08e1639713e",
+   "fingerprint": "93ad59ea351f751708c58edaf8a8760e44454dd5c0bb623177c42a73ae1a41ed",
    "sources": [
     {
      "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -1016,7 +1016,7 @@
      "quote": "Attach a copy of supporting documents to the claim."
     }
    ],
-   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json)",
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json) 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated.",
    "problemCorrected": "Only the general burden is supported. The measure of damages (actual cost to repair or replace; claim should reflect documented cost rather than a felt value) does not appear in the source at all.",
    "independentReviews": [
     "Second, independent re-read against the sources (2026-09-30): supported."
@@ -1385,7 +1385,7 @@
    "key": "sc-claim-dog-bite-animal-injury|plaintiffElement|loss-amount-dog-bite",
    "verifiedAt": "2026-12-22",
    "outcome": "supported",
-   "fingerprint": "175b7e71e7d287561164e93f850afd270f99efcba47566e775655bd60cf14604",
+   "fingerprint": "0d4a67cab29b40e3b640994ae2f559df68ba27bb3ca505ef4e4b76a52cc3bcee",
    "sources": [
     {
      "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -1403,7 +1403,7 @@
      "quote": "If the plaintiff's claim is based in whole or in part on a document, a copy of the document shall be attached to each copy of the claim, unless it is unavailable, in which case the claim shall state the reason why the document is not attached."
     }
    ],
-   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt (re-read 2026-12-22); https://www.ontario.ca/laws/docs/980258_e.doc: vendored text in docs/sources/corpus/oreg-258-98-small-claims-rules.txt lines 920-923 (consolidation from 2025-10-14), compared word for word with a fresh fetch of the same .doc on 2026-12-22",
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt (re-read 2026-12-22); https://www.ontario.ca/laws/docs/980258_e.doc: vendored text in docs/sources/corpus/oreg-258-98-small-claims-rules.txt lines 920-923 (consolidation from 2025-10-14), compared word for word with a fresh fetch of the same .doc on 2026-12-22 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated.",
    "reworded": "Reworded 2026-12-22 (site owner's fix list of 22 Dec 2026, item 11: library text under the heading it answers): the court's $50,000 limit, which answers the jurisdiction heading, was taken out; re-read against docs/sources/corpus/guide-making-a-claim.txt lines 60 and 61. Reworded again 2026-12-22 (site owner, 22 Dec 2026, decision 2: \"add the exception to both 'amount claimed' entries, in the official words with source\"): r. 7.01 (2), para. 2 quoted word for word from docs/sources/corpus/oreg-258-98-small-claims-rules.txt lines 920-923, cited in alsoCites.",
    "independentReviews": [
     "Second, independent re-read of the reworded text against docs/sources/corpus/guide-making-a-claim.txt lines 60, 61 and 100 (2026-12-22): supported; it notes the guide also says that if documents are not attached, the reasons for not attaching them go in the Reasons for Claim and Details section (line 61), which this text leaves out without making it untrue.",
@@ -1532,7 +1532,7 @@
    "key": "sc-claim-breach-of-contract-services|plaintiffElement|loss-amount-services",
    "verifiedAt": "2026-09-30",
    "outcome": "corrected",
-   "fingerprint": "0365e81579d269b8c02a344169caef471f71687961512a0af20d41a24f788512",
+   "fingerprint": "0803c865893d025f6158c85c8bd289361f767a376d41a950693ea23af989013e",
    "sources": [
     {
      "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -1560,7 +1560,7 @@
      "quote": "Attach a copy of supporting documents to the claim."
     }
    ],
-   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json); https://www.ontario.ca/laws/docs/000626_e.doc: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json); https://www.ontario.ca/laws/docs/90c43_e.doc: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json)",
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json); https://www.ontario.ca/laws/docs/000626_e.doc: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json); https://www.ontario.ca/laws/docs/90c43_e.doc: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json) 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated.",
    "problemCorrected": "Jurisdiction part supported. 'The claimed amount should reflect the refund, or the cost to complete or redo the work' is a measure-of-damages statement not in the source (and edges toward telling the user what to claim).",
    "independentReviews": [
     "Second, independent re-read against the sources (2026-09-30): supported."
@@ -2240,7 +2240,7 @@
    "key": "sc-claim-vehicle-repair-dispute|plaintiffElement|amount-claimed-repair",
    "verifiedAt": "2026-12-22",
    "outcome": "supported",
-   "fingerprint": "c8cce9ac81a82f4262c9c594ed0becb211bb55ca771ab0dc251bccf7189aeec9",
+   "fingerprint": "ad7044b212ea502e423a0fd94c2039d1afc911d2aae4bafe0db07090af7c4d55",
    "sources": [
     {
      "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -2258,7 +2258,7 @@
      "quote": "If the plaintiff's claim is based in whole or in part on a document, a copy of the document shall be attached to each copy of the claim, unless it is unavailable, in which case the claim shall state the reason why the document is not attached."
     }
    ],
-   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt (re-read 2026-12-22); https://www.ontario.ca/laws/docs/980258_e.doc: vendored text in docs/sources/corpus/oreg-258-98-small-claims-rules.txt lines 920-923 (consolidation from 2025-10-14), compared word for word with a fresh fetch of the same .doc on 2026-12-22",
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt (re-read 2026-12-22); https://www.ontario.ca/laws/docs/980258_e.doc: vendored text in docs/sources/corpus/oreg-258-98-small-claims-rules.txt lines 920-923 (consolidation from 2025-10-14), compared word for word with a fresh fetch of the same .doc on 2026-12-22 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated.",
    "reworded": "Reworded 2026-12-22 (site owner's fix list of 22 Dec 2026, item 11: library text under the heading it answers): the court's $50,000 limit, which answers the jurisdiction heading, was taken out; re-read against docs/sources/corpus/guide-making-a-claim.txt lines 60 and 61. Reworded again 2026-12-22 (site owner, 22 Dec 2026, decision 2: \"add the exception to both 'amount claimed' entries, in the official words with source\"): r. 7.01 (2), para. 2 quoted word for word from docs/sources/corpus/oreg-258-98-small-claims-rules.txt lines 920-923, cited in alsoCites.",
    "independentReviews": [
     "Second, independent re-read of the reworded text against docs/sources/corpus/guide-making-a-claim.txt lines 60, 61 and 100 (2026-12-22): supported; it notes the guide also says that if documents are not attached, the reasons for not attaching them go in the Reasons for Claim and Details section (line 61), which this text leaves out without making it untrue.",
@@ -2333,7 +2333,7 @@
    "key": "sc-claim-used-vehicle-nondisclosure|plaintiffElement|amount-claimed-vehicle",
    "verifiedAt": "2026-09-30",
    "outcome": "corrected",
-   "fingerprint": "00f75cbce5af21b242bef143904dff18deec358819073305f20906fa02e5ed6d",
+   "fingerprint": "09b73b55c19111899cc4582b38b5846b2d960eff8389fdc65615d17fd1429fb8",
    "sources": [
     {
      "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -2346,7 +2346,7 @@
      "quote": "Attach a copy of supporting documents to the claim."
     }
    ],
-   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json)",
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json) 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated.",
    "problemCorrected": "Source states only the general burden; it says nothing about proving loss 'in specific terms, not left as a general sense of having overpaid' (checked: page does not address proving loss or damages). Also note: this page is the Superior Court of Justice civil guide (refers to a 'Statement of Claim'), not the Small Claims Court guide, and it still describes Small Claims Court as handling claims of '$35,000 or less' (stale; current limit is $50,000 under O. Reg. 626/00 s.1(1)).",
    "independentReviews": [
     "Second, independent re-read against the sources (2026-09-30): supported."
@@ -3190,7 +3190,7 @@
    "key": "sc-claim-personal-loan-between-individuals|plaintiffElement|amount-remains-unpaid-personal-loan",
    "verifiedAt": "2026-09-30",
    "outcome": "corrected",
-   "fingerprint": "1ec5014fa32b914c6d8381403889613915c07a696891323567f8c45da409d694",
+   "fingerprint": "bbdb11b9b620f63f9cbb16a62ce523297e9b78e8d9a4b5edda2c3394c26acffc",
    "sources": [
     {
      "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -3203,7 +3203,7 @@
      "quote": "Attach a copy of supporting documents to the claim."
     }
    ],
-   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json)",
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (retrieved 2026-09-27; see manifest.json) 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated.",
    "problemCorrected": "Source states only the general burden; it does not mention proving the amount lent, repaid, or outstanding. Also note: this page is the Superior Court of Justice civil guide (refers to a 'Statement of Claim'), not the Small Claims Court guide, and it still describes Small Claims Court as handling claims of '$35,000 or less' (stale; current limit is $50,000 under O. Reg. 626/00 s.1(1)).",
    "independentReviews": [
     "Second, independent re-read against the sources (2026-09-30): supported."
@@ -8274,7 +8274,7 @@
    "key": "sc-claim-damage-caused-by-a-child|plaintiffElement|amount-claimed-parental",
    "verifiedAt": "2026-09-30",
    "outcome": "authored",
-   "fingerprint": "44557737d0aba08b190de783965cf9ebeea8ba3b033f0fbaf63db3e2111a1803",
+   "fingerprint": "576aa30de914151be57bc8a754feb9f088f9a8bed698bca228371ed7380aae7c",
    "sources": [
     {
      "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -8287,7 +8287,7 @@
      "quote": "Attach a copy of supporting documents to the claim."
     }
    ],
-   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (see manifest.json)",
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (see manifest.json) 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated.",
    "independentReviews": [
     "Independent re-read against the sources (2026-09-30): supported."
    ]
@@ -8734,7 +8734,7 @@
    "key": "sc-claim-online-purchase-not-delivered|plaintiffElement|refund-not-made-remote",
    "verifiedAt": "2026-09-30",
    "outcome": "authored",
-   "fingerprint": "4e76de4807c843a73004115f8a45553f533c3e7efd7ed5bf690facde33e13722",
+   "fingerprint": "75ef2af1c42942d7a8b7304f3670e0685750d15ec900f173fa985af73066c79d",
    "sources": [
     {
      "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
@@ -8762,7 +8762,7 @@
      "quote": "Calculate and explain the amount of money and any interest you are claiming. ... Attach a copy of supporting documents to the claim."
     }
    ],
-   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (see manifest.json); https://www.ontario.ca/laws/docs/02c30_e.doc: vendored text in docs/sources/corpus (see manifest.json); https://www.ontario.ca/laws/docs/050017_e.doc: vendored text in docs/sources/corpus (see manifest.json)",
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus (see manifest.json); https://www.ontario.ca/laws/docs/02c30_e.doc: vendored text in docs/sources/corpus (see manifest.json); https://www.ontario.ca/laws/docs/050017_e.doc: vendored text in docs/sources/corpus (see manifest.json) 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated.",
    "independentReviews": [
     "Independent re-read against the sources (2026-09-30): partly -- Legal text is accurate. Pinpoint defect only: the support entry for the Guide cites the heading 'Completing the Plaintiff's Claim (Form 7A)', which does not exist in the Guide; the quoted sentences are under 'How to fill out the claim form'. (Minor omission: s. 96(1)(b) trade-in goods are to be returned 'in a condition substantially similar to when they were delivered'.) Rewritten to the source wording."
    ]
@@ -9951,6 +9951,64 @@
    "independentReviews": [
     "Independent re-read against the vendored Act (2026-10-06): no statement wrong; corrected the period of the contractor's employment ('during the relevant period', not 'at the time'), the 60 days' starting point, and that s. 6.1(5) covers failure to give notice only. The question was reworded to name the occupier as the Act defines it and to ask whether the notice gave the date, time and location."
    ]
+  },
+  {
+   "key": "sc-claim-consumer-cancellation-refund|plaintiffElement|amount-unpaid-refund",
+   "verifiedAt": "2026-12-26",
+   "outcome": "authored",
+   "fingerprint": "8808625e8bec86ca97aeb80ffb48e69e22a86f7d9801cd4e2361b88adc25d544",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Fill in the amount that you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Fill in the annualized pre-judgment interest rate claimed and amount due up to the date the claim is filed."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- Types of claims",
+     "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
+    }
+   ],
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt, read 2026-12-26 (the four quotes on lines 33, 57, 58 and 60). The text is the one shared text of this part (amountPartText.ts), copied from sc-claim-unpaid-debt-services|plaintiffElement|amount-unpaid (verified 2026-09-30), with the changed first letters in square brackets; added as this kind's part for the amount claimed (the owner's decision 4 on #946, batch 1 approved 26 Dec 2026). Checked by a second agent that did not write it (25 Dec 2026): quotes verbatim, text identical to the verified part."
+  },
+  {
+   "key": "sc-claim-overpayment-not-refunded|plaintiffElement|amount-unpaid-overpay",
+   "verifiedAt": "2026-12-26",
+   "outcome": "authored",
+   "fingerprint": "8808625e8bec86ca97aeb80ffb48e69e22a86f7d9801cd4e2361b88adc25d544",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Fill in the amount that you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Fill in the annualized pre-judgment interest rate claimed and amount due up to the date the claim is filed."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- Types of claims",
+     "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
+    }
+   ],
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt, read 2026-12-26 (the four quotes on lines 33, 57, 58 and 60). The text is the one shared text of this part (amountPartText.ts), copied from sc-claim-unpaid-debt-services|plaintiffElement|amount-unpaid (verified 2026-09-30), with the changed first letters in square brackets; added as this kind's part for the amount claimed (the owner's decision 4 on #946, batch 1 approved 26 Dec 2026). Checked by a second agent that did not write it (25 Dec 2026): quotes verbatim, text identical to the verified part."
   }
  ],
  "nextSteps": [

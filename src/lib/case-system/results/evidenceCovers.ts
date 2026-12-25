@@ -48,7 +48,7 @@ export function evidenceCovering(items: readonly string[], examples: readonly st
 }
 
 /** A checklist item as the matcher reads it: its id, its name, and its evidence groups (claimTypes.ts evidenceCategories). */
-export type EvidenceTarget = { elementId: string; name: string; categories: readonly { name: string; why?: string; examples?: readonly string[] }[] };
+export type EvidenceTarget = { elementId: string; name: string; categories: readonly { name: string; why?: string; examples?: readonly string[] }[]; /** The kind's part for the amount claimed (claimTypes.ts PlaintiffElement.amountPart). */ amountPart?: boolean };
 
 /** Words that say what kind of paper a thing is, never what it proves: they never link an item by themselves. */
 const PAPER_WORDS = new Set(["receipt", "invoice", "record", "payment", "written", "copy", "document", "letter", "email", "text", "photo", "statement", "dated", "signed", "including", "hst", "test"]);
@@ -86,7 +86,7 @@ function itemWords(item: string, story: string): Set<string> {
 }
 
 /** The kind's item for the amount claimed (its id begins "amount"), the item every amount claimed supports, or null. */
-export const amountTargetOf = (targets: readonly EvidenceTarget[]): EvidenceTarget | null => targets.find((target) => /^amount/.test(target.elementId)) ?? null;
+export const amountTargetOf = (targets: readonly EvidenceTarget[]): EvidenceTarget | null => targets.find((target) => target.amountPart || /^amount/.test(target.elementId)) ?? null;
 
 /**
  * THE CHECKLIST ITEM EACH PIECE OF CONFIRMED EVIDENCE PROVES, BY WHAT IT IS (the owner's live test of T5 on d44bf9b7, 25 Dec

@@ -96,7 +96,7 @@
       "key": "sc-claim-moving-company-damage-or-loss|plaintiffElement|amount-mcd",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "dcedb949aa95dbd377bfda5e0bc9712e4e2204f4394f9c3a9b67369495920f07",
+      "fingerprint": "502cef2df7ac61f484a6ce9bec0c56d8c76f3763d7bacc47b88e7f208cd8bd66",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -114,7 +114,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-moving-company-damage-or-loss|defendantConsideration|dispute-damage-mcd",
@@ -274,7 +274,7 @@
       "key": "sc-claim-storage-company-dispute|plaintiffElement|amount-scd",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "c384bb6d341887e6117c06046acb27d355ffb731927a8291bb503f0b331eddd6",
+      "fingerprint": "672e7a3ea76f36fff3c78f00efd990f68633b4d4a1d2cf986fdc5e28f59b1e80",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -292,7 +292,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-storage-company-dispute|defendantConsideration|storer-lien-scd",
@@ -525,7 +525,7 @@
       "key": "sc-claim-wedding-or-event-vendor-failure|plaintiffElement|amount-wev",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "4f3aabfa3c6c2f55f7eccf5ef57fac88193e0c952c2799c96de0f5de3da06b02",
+      "fingerprint": "d1d58ada7a526ff333afac8ae8ed764ee7ab3416001d56d066a3cd03e5f557f5",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -543,7 +543,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-wedding-or-event-vendor-failure|defendantConsideration|event-frustrated-wev",
@@ -772,7 +772,7 @@
       "key": "sc-claim-gym-or-personal-development-contract|plaintiffElement|amount-gym",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "7ebb3e10a105aa3e6fcd52d39ecafeb09e8f89e85dad4a9c23a30d4c56f07409",
+      "fingerprint": "41622c8b642fb45a66d3cbc9f23c6cc7ee1b7751abc936d42ff1251a0ffe2a3e",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -790,7 +790,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-gym-or-personal-development-contract|defendantConsideration|court-may-bind-gym",
@@ -1028,7 +1028,7 @@
       "key": "sc-claim-subscription-cancellation|plaintiffElement|amount-sub",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "888e0f249832b51f915cfac2b08eebe224f93dc9010fcbd9d3d7f7ab1db8c277",
+      "fingerprint": "0e8754339dfe45c853b349eaa2ca8a94b8d1b09b778484b1da0163e17e7b2ae3",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -1046,7 +1046,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-subscription-cancellation|defendantConsideration|dispute-cancellation-sub",
@@ -1225,7 +1225,7 @@
       "key": "sc-claim-marketplace-private-sale|plaintiffElement|amount-mps",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "7ae4cc9caad464f40bb5e192cf11603a0f056caa10b067a73ebe345f1f022c7b",
+      "fingerprint": "4a6cded4d7a1e79bc4240991c08a4d044472355f5cecc4a81ac028b950979759",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -1243,7 +1243,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-marketplace-private-sale|defendantConsideration|goods-accepted-mps",

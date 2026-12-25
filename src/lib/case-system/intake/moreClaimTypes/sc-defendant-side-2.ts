@@ -395,7 +395,7 @@ export const TYPES_SC_DEFENDANT_SIDE_2: ClaimType[] = [
         name: "The amount claimed, after every payment made",
         plainExplanation:
           "Ontario's Small Claims Court guide says the reasons for a claim should give a full explanation of " +
-          "what happened, including the dates, and \"calculate and explain the amount of money and any " +
+          "what happened, including the dates, and \"[c]alculate and explain the amount of money and any " +
           "interest you are claiming\", with copies of supporting documents attached. This part of the " +
           "checklist is about whether the amount claimed takes account of every payment already made, and " +
           "any settlement already reached.",
@@ -510,7 +510,7 @@ export const TYPES_SC_DEFENDANT_SIDE_2: ClaimType[] = [
         name: "What the borrower has not paid",
         plainExplanation:
           "Ontario's Small Claims Court guide says the reasons for a claim should give a full explanation of " +
-          "what happened, including the dates, and \"calculate and explain the amount of money and any " +
+          "what happened, including the dates, and \"[c]alculate and explain the amount of money and any " +
           "interest you are claiming\", with copies of supporting documents attached. This part of the " +
           "checklist is about how much of the debt is unpaid and what the main borrower has already paid.",
         sourceUrl: GUIDE,
@@ -908,7 +908,7 @@ export const TYPES_SC_DEFENDANT_SIDE_2: ClaimType[] = [
         name: "How the amount claimed is worked out",
         plainExplanation:
           "Ontario's Small Claims Court guide says the reasons for a claim should give a full explanation of " +
-          "what happened, including the dates, and \"calculate and explain the amount of money and any " +
+          "what happened, including the dates, and \"[c]alculate and explain the amount of money and any " +
           "interest you are claiming\", with copies of supporting documents attached. This part of the " +
           "checklist is about the invoices, what you have already paid, and what is said to be left.",
         sourceUrl: GUIDE,

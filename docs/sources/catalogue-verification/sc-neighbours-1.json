@@ -66,7 +66,7 @@
       "key": "sc-claim-cameras-or-lights-aimed-at-you|plaintiffElement|amount-cam",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "d40a2119c5c4a247d5676d4e45799407fc02837cb44d192ac0e92c4dc3472a55",
+      "fingerprint": "6aafd4e2ffda6a2287c908b3f7417d2dbd1891e519d03f5798d4af71d5248adc",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -94,7 +94,7 @@
           "quote": "1. the nature, incidence and occasion of the defendant's wrongful act; 2. the effect of the wrong on the plaintiff's health, welfare, social, business or financial position; 3. any relationship, whether domestic or otherwise, between the parties; 4. any distress, annoyance or embarrassment suffered by the plaintiff arising from the wrong; and 5. the conduct of the parties, both before and after the wrong, including any apology or offer of amends made by the defendant."
         }
       ],
-      "howRead": "Vendored corpus file(s) / saved decision text docs/sources/corpus/guide-making-a-claim.txt, docs/sources/decisions/jones-v-tsige-2012-ONCA-32.txt read 2026-10-07."
+      "howRead": "Vendored corpus file(s) / saved decision text docs/sources/corpus/guide-making-a-claim.txt, docs/sources/decisions/jones-v-tsige-2012-ONCA-32.txt read 2026-10-07. 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-cameras-or-lights-aimed-at-you|defendantConsideration|dispute-cam",

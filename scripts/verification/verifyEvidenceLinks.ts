@@ -15,7 +15,9 @@
  *      old item, onto the new one, the other files on both items kept; a move to none only takes them off; a piece with no
  *      file moves no file;
  *   4. (item 3) a part of the amount claimed goes under the item its evidence is linked to, else under the kind's amount item;
- *   5. (item 3) every Small Claims kind has an item for the amount claimed (an element whose id begins "amount"), so every
+ *   5. (item 3) every Small Claims kind that claims an amount has an item for it (an element whose id begins "amount", or one
+ *      flagged amountPart: the owner's decision 4 on #946; a defence kind is skipped unless it is the person's own claim
+ *      back, owner 26 Dec 2026), so every
  *      amount line has a checklist item to sit under, or is on the shrink-only list `evidenceLinksNoAmountItem.json` (found,
  *      not fixed: a tailored item needs drafted words and the owner's approval); a listed kind that gains one fails until it
  *      is taken off the list, a one-line deletion;
@@ -30,6 +32,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
+import { CLAIM_GROUNDS } from "../../src/lib/case-system/intake/claimGrounds";
 import { amountTargetOf, evidenceLinksOf, partsUnderOf, type EvidenceTarget } from "../../src/lib/case-system/results/evidenceCovers";
 import { evidenceItemKey, flowWithEvidenceItems, heldEvidenceItemLinks, readEvidenceItemChanges, elementLinksOf } from "../../src/lib/case-system/evidence/evidenceItemLinks";
 
@@ -132,13 +135,25 @@ const story = "They charged me $900 for the brakes. The tow cost $120.";
 {
   const listFile = path.join(__dirname, "evidenceLinksNoAmountItem.json");
   const listed = new Set<string>((JSON.parse(fs.readFileSync(listFile, "utf8")) as { kinds: string[] }).kinds);
-  const smallClaims = CLAIM_TYPES.filter((type) => type.courtArea === "small-claims");
-  const withoutItem = smallClaims.filter((type) => !amountTargetOf(type.plaintiffElements.map((element) => ({ elementId: element.id, name: element.name, categories: [] }))));
+  // A defence kind is the person sued answering a claim: they claim no amount of their own, so no amount line needs a part
+  // (the owner's decision on #946, 26 Dec 2026). The one exception is a defence kind that is the person's own claim back,
+  // which keeps the rule ("Wanting to claim back", in batch 2). A new defence kind that is an own claim joins this set.
+  const OWN_CLAIM_DEFENCE_KINDS = new Set(["sc-defence-want-to-claim-back"]);
+  const smallClaims = CLAIM_TYPES.filter((type) => type.courtArea === "small-claims" && (!type.id.startsWith("sc-defence-") || OWN_CLAIM_DEFENCE_KINDS.has(type.id)));
+  const withoutItem = smallClaims.filter((type) => !amountTargetOf(type.plaintiffElements.map((element) => ({ elementId: element.id, name: element.name, categories: [], ...(element.amountPart ? { amountPart: true } : {}) }))));
   const unlisted = withoutItem.filter((type) => !listed.has(type.id)).map((type) => type.id);
   const stale = [...listed].filter((id) => !withoutItem.some((type) => type.id === id));
   check("5. every Small Claims kind has an item for the amount claimed, or is on the shrink-only list", unlisted.length === 0, unlisted.join(", "));
   check("5. a listed kind that gained one, or no longer exists, is taken off the list", stale.length === 0, stale.join(", "));
-  console.log(`      (${withoutItem.length} of ${smallClaims.length} Small Claims kinds have no item for the amount claimed: found, not fixed)`);
+  console.log(`      (${withoutItem.length} of ${smallClaims.length} Small Claims kinds that claim an amount have no part for it: found, not fixed; drafted in batches for the owner's approval)`);
+  check("5. an own-claim defence kind is still held to the rule", OWN_CLAIM_DEFENCE_KINDS.size > 0 && [...OWN_CLAIM_DEFENCE_KINDS].every((id) => smallClaims.some((type) => type.id === id)));
+  // The flag counts as the amount part, as an id beginning "amount" does (claimTypes.ts PlaintiffElement.amountPart).
+  // A kind sorted into separate grounds (claimGrounds.ts) keeps its amount part among the items needed whichever ground is
+  // used, never as one of the grounds: a ground flagged as the amount part would put the amounts of a person using the other
+  // ground under a ground they do not use (second-agent check of batch 2, 26 Dec 2026: the gig kind's "work-done-unpaid-gig").
+  const groundsAsAmount = CLAIM_TYPES.flatMap((type) => type.plaintiffElements.filter((element) => element.amountPart && (CLAIM_GROUNDS[type.id]?.grounds ?? []).includes(element.id)).map((element) => `${type.id}: ${element.id}`));
+  check("5. a part flagged amountPart is never one of its kind's separate grounds", groundsAsAmount.length === 0, groundsAsAmount.join(", "));
+  check("5. a part flagged amountPart is the kind's amount part", amountTargetOf([{ elementId: "loss-x", name: "The loss", categories: [], amountPart: true }, { elementId: "other", name: "Other", categories: [] }])?.elementId === "loss-x");
 }
 
 // 6. The vehicle-repair kind's careless-work item.

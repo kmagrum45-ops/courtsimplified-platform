@@ -81,7 +81,7 @@ const BURDEN =
   "correct to rule in their favour. ";
 
 const AMOUNT =
-  "Ontario's Small Claims Court guide says the reasons for a claim should \"calculate and explain " +
+  "Ontario's Small Claims Court guide says the reasons for a claim should \"[c]alculate and explain " +
   "the amount of money and any interest you are claiming\", and that a copy of the supporting " +
   "documents is attached to the claim (if they are not attached, the claim gives the reasons why). " +
   "The guide says the court can handle any action for the payment of money where the amount " +
@@ -784,6 +784,8 @@ export const TYPES_SC_GOODS_AND_SERVICES_1: ClaimType[] = [
       },
       {
         id: "loss-defp",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 1 approved 26 Dec 2026).
+        amountPart: true,
         name: "The loss caused by the defect",
         plainExplanation: SGA_DAMAGES,
         sourceUrl: SGA,

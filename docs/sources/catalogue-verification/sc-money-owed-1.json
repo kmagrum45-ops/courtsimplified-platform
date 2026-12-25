@@ -61,7 +61,7 @@
       "key": "sc-claim-guarantor-or-cosigner-pursued|plaintiffElement|amount-paid-unpaid-cosign",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "3dea103771182e972c84fcb25aab779b006f47f3e2fc08dab83500796cd5bf46",
+      "fingerprint": "c89cb971549bf66aa3879234b9ad7217a9a76ea3a2ce9f1a00409deb84ec8109",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -74,7 +74,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-guarantor-or-cosigner-pursued|defendantConsideration|borrower-says-gift-or-other-agreement-cosign",
@@ -299,7 +299,7 @@
       "key": "sc-claim-deposit-not-returned|plaintiffElement|deposit-amount-unpaid-deposit",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "8f8989d9ca568b5fe53308b76ce50121506ae29e9517700643641b21001b962f",
+      "fingerprint": "5cbbbc3e9fee06cc8223e5ce5436ff351f9496cc68ac58a0087f705c747de0aa",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -312,7 +312,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-deposit-not-returned|defendantConsideration|kept-for-expenses-deposit",
@@ -551,7 +551,7 @@
       "key": "sc-claim-unpaid-commission-or-expenses|plaintiffElement|amount-unpaid-commission",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "6f4a3774368abbb3950d9183415265554903eb50d69b89f0869598df790ae684",
+      "fingerprint": "6371de8085a0a4cf9cf971927921582149183d28a7c3e4167612666140cad5f6",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -569,7 +569,7 @@
           "quote": "If an employee's employment ends, the employer shall pay any wages to which the employee is entitled to the employee not later than the later of, ... seven days after the employment ends; and ... the day that would have been the employee's next pay day."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; Vendored corpus file docs/sources/corpus/esa-2000-ontario.txt; read 2026-10-07"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; Vendored corpus file docs/sources/corpus/esa-2000-ontario.txt; read 2026-10-07 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-unpaid-commission-or-expenses|defendantConsideration|discretionary-bonus-commission",
@@ -670,7 +670,7 @@
       "key": "sc-claim-settlement-agreement-unpaid|plaintiffElement|payments-missed-settlement",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "a01f57aacffb1de928e0e83a432603a07456f610b2cd4ccadb3f9b55e73e39dc",
+      "fingerprint": "d833ca7daf7690d678a2f91ccaafb88db77f71e9029022b33b2a56254fddb916",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -683,7 +683,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-settlement-agreement-unpaid|defendantConsideration|disputes-terms-or-payment-settlement",
@@ -813,7 +813,7 @@
       "key": "sc-claim-promissory-note-unpaid|plaintiffElement|amount-unpaid-promnote",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "3ac21a9c299f9e66b81f9b5c0841876686dc297da9ca0062568b71605852f217",
+      "fingerprint": "79890fbc7315374fedf01dfd895aaf1eb1f8c49bd06710b183a5b6c26e4c4bab",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -826,7 +826,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-promissory-note-unpaid|defendantConsideration|endorser-not-maker-promnote",
@@ -927,7 +927,7 @@
       "key": "sc-claim-joint-expense-share|plaintiffElement|amount-of-share-jointexp",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "d19a40138fcc4139bfc1c2df889ef572184b92b8c6ac4e53f34a4601e198f390",
+      "fingerprint": "c671bf9541b849b127a730942ae6bd9634791247215bf826bac57b012dbe9ed8",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -940,7 +940,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-joint-expense-share|defendantConsideration|disputes-share-jointexp",
