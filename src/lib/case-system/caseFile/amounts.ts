@@ -89,22 +89,26 @@ export function amountBreakdownOf(file: Pick<CaseFile, "amount" | "storyText"> |
   if (!file || held === null || held === undefined) return [];
   const cents = (value: number) => Math.round(value * 100);
   for (const sentence of sentences(file.storyText ?? "")) {
-    const plain = sentence.replace(/\s*\([^)]*\)/g, "");
-    // Every figure through the one reader (format/dollarFigures.ts); a part is a figure followed by "for", its words up to
-    // the next figure or stop, less a trailing ", and".
+    // One sentence (sentences.ts), what is in brackets left out, its own final stop taken off.
+    const plain = sentence.replace(/\s*\([^)]*\)/g, "").trim().replace(/[.!?]+$/, "");
+    // Every figure through the one reader (format/dollarFigures.ts); a part is a figure followed by "for", its words running
+    // to the next figure or the sentence's end, less a trailing ", and". Words that run into another clause (";" or ":") make
+    // the sentence unclear: no breakdown from it (never a guess).
     const figures = dollarFiguresIn(plain);
     const parts: AmountPart[] = [];
     let firstPart = -1;
+    let unclear = false;
     figures.forEach((figure, i) => {
       const after = plain.slice(figure.index + figure.text.length, i + 1 < figures.length ? figures[i + 1].index : plain.length);
       const lead = after.match(/^\s+for\s+/);
       if (!lead) return;
-      const words = after.slice(lead[0].length).split(/[.;:]/)[0].replace(/[\s,]+(?:and)?[\s,]*$/, "").trim();
+      const words = after.slice(lead[0].length).replace(/[\s,]+(?:and)?[\s,]*$/, "").trim();
       if (!words) return;
+      if (/[;:]/.test(words)) unclear = true;
       if (firstPart < 0) firstPart = i;
       parts.push({ amount: figure.value, figure: figure.text.replace(/\s+/g, ""), words: `for ${words}` });
     });
-    if (parts.length < 2) continue;
+    if (unclear || parts.length < 2) continue;
     const statesTheAmount = figures.slice(0, firstPart).some((figure) => cents(figure.value) === cents(held));
     if (statesTheAmount && parts.reduce((sum, part) => sum + cents(part.amount), 0) === cents(held)) return parts;
   }
