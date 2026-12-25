@@ -995,7 +995,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   // (W1) The owner's waiting line (20 Dec 2026), and under it a progress line from READING_STEPS (it moves by time).
   const waitingNote = waiting ? (await page.getByTestId("read-progress-note").innerText().catch(() => "")).trim() : "";
   const waitingStep = waiting ? (await page.getByTestId("read-progress-step").innerText().catch(() => "")).trim() : "";
-  run.add(`T${journey.id}-p1`, "Page 1: reading your story", "(W1) the waiting line: about a minute, up to two minutes for a long story, a progress line under it", [
+  run.add(`T${journey.id}-p1`, "Page 1: reading your story", "(W1) the waiting line in the owner's words (READING_PROGRESS.reading), a progress line under it", [
     ...(waiting ? [] : ["no waiting line showed within 5 seconds of \"Read my story\""]),
     ...(waiting && waitingNote !== READING_PROGRESS.reading ? [`the waiting line says "${waitingNote}"`] : []),
     ...(waiting && !READING_STEPS.some((step) => step.words === waitingStep) ? [`the progress line under it says "${waitingStep}"`] : []),

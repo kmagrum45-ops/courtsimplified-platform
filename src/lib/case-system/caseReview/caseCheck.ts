@@ -29,6 +29,7 @@
  * with its source. Checked by test:case-check.
  */
 import { SLOT_FACTS } from "../caseFile/slotFacts";
+import { boxCounts } from "../forms/boxCounts";
 import { witnessIn } from "../caseFile/storyFacts";
 import { peopleOf } from "../parties/parties";
 import { storyPendingFacts, type CaseFile, type SlotFact } from "../caseFile/caseFile";
@@ -301,6 +302,8 @@ function formBoxesOf(ctx: FormContext | null | undefined, court: string, numbers
     const map = fillableMap(ctx, court, number);
     if (!map || seen.has(map.id)) return [];
     seen.add(map.id);
-    return [{ number: map.number, boxes: fillForm(map, ctx).length }];
+    // The boxes the case fills, the same count the form's own line on the Forms tab shows (forms/boxCounts.ts; the owner's
+    // live test of T5, 24 Dec 2026, item 7: "one box count per form", never "59 boxes" beside "25 filled, 16 by hand").
+    return [{ number: map.number, boxes: boxCounts(map, ctx).filled }];
   });
 }

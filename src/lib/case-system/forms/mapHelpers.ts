@@ -147,3 +147,13 @@ const officeWaits = (ctx: FormContext): string | null => (ctx.pendingAnswers?.in
 
 /** The same entry for each of these boxes. */
 export const each = (names: readonly string[], entry: BoxEntry): Record<string, BoxEntry> => Object.fromEntries(names.map((name) => [name, entry]));
+
+/**
+ * A party's "under 18 years of age" box: ticked by hand if the party is under 18, never for a company (the owner's live test of
+ * T5, 24 Dec 2026, item 7: "no 'under 18' note for a company"). A company's box says what its other name boxes say ("Not used
+ * for a company.", partyBoxes.ts); a person's keeps the by-hand note. Always blank: the site never ticks it.
+ */
+export const underEighteenBox = (pick: (ctx: FormContext) => { kind?: string } | null | undefined, factBase: string): BoxEntry => ({
+  kind: "fill", fact: `${factBase}: under 18`, read: () => null, optional: true, missing: { what: "", addAt: "parties" },
+  blankWhen: (ctx) => (pick(ctx)?.kind === "company" ? FORM_BOX_WHY.notForCompany : FORM_BOX_WHY.underEighteenByHand),
+});

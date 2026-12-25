@@ -24,8 +24,8 @@ import { SourceLink } from "../../_components/SourceLink";
 import { sourceLinkLabel } from "../../../src/lib/content-library/sourceLinkLabel";
 import { documentLine, evidenceDocumentOfRow, evidenceRecordOf } from "../../../src/lib/case-system/evidence/evidenceRecord";
 import type { ElementAnswerValue } from "../../../src/lib/case-system/evidence/elementAnswers";
-import { checkedAdvice } from "../../../src/lib/case-system/results/lawAdvice";
-import { RESULTS_DECISION_SAVED, RESULTS_DECISION_SOURCE, RESULTS_ELEMENT_ADD_DOCUMENTS, RESULTS_ELEMENT_DONT, RESULTS_ELEMENT_HAVE, RESULTS_ELEMENT_LINK, RESULTS_ELEMENT_LINK_CANCEL, RESULTS_ELEMENT_LINK_COUNT, RESULTS_ELEMENT_LINK_SAVE, RESULTS_ELEMENT_LINKED, RESULTS_ELEMENT_NO_DOCUMENTS, RESULTS_ELEMENT_NOT_SAVED, RESULTS_ELEMENT_SAVING, RESULTS_ELEMENT_UNSURE, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
+import { checkedAdvice, showsNoLawEntry } from "../../../src/lib/case-system/results/lawAdvice";
+import { RESULTS_DECISION_SAVED, RESULTS_DECISION_SOURCE, RESULTS_ELEMENT_ADD_DOCUMENTS, RESULTS_ELEMENT_COVERED_BY, RESULTS_ELEMENT_DONT, RESULTS_ELEMENT_HAVE, RESULTS_ELEMENT_LINK, RESULTS_ELEMENT_LINK_CANCEL, RESULTS_ELEMENT_LINK_COUNT, RESULTS_ELEMENT_LINK_SAVE, RESULTS_ELEMENT_LINKED, RESULTS_ELEMENT_NO_DOCUMENTS, RESULTS_ELEMENT_NOT_SAVED, RESULTS_ELEMENT_SAVING, RESULTS_ELEMENT_UNSURE, RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING, RESULTS_NO_KIND, RESULTS_VERIFIED } from "../../../src/lib/case-system/copy/flowCopy";
 import { storyNoteWithoutQuote } from "../../../src/lib/case-system/flow/storyNotes";
 import NarrowFold from "../../_components/NarrowFold";
 import { WorkingNote } from "../../_components/Working";
@@ -132,6 +132,8 @@ export function ResultsBlocks({ record, caseId, shownStepId = null, documentsHre
             className={`rounded-xl px-4 py-2 text-sm font-semibold ${shownRecorded(line) === value ? "border border-[#2f7d67] bg-[#e3efe9] text-[#10231f]" : "border border-[#2f7d67] bg-white text-[#2f7d67]"}`}>{words}</button>
         ))}
       </span>
+      {/* Answered by the evidence the person confirmed, not by a press: the item, in their words (evidenceCovers.ts, item 6). */}
+      {line.coveredBy && !pressed[line.elementId] ? <span data-testid="results-element-covered-by" className="mt-1 block text-[#4d675f]">{RESULTS_ELEMENT_COVERED_BY} {line.coveredBy}</span> : null}
       {documents?.length ? (
         <ElementDocuments
           linked={documents.filter((document) => linkedNow(line, existing).includes(document.id))}
@@ -201,10 +203,11 @@ export function ResultsBlocks({ record, caseId, shownStepId = null, documentsHre
           ) : null}
         </section>
       ) : null}
-      {results.claimTypeId && (advice.kept.length || !lawBelow) ? (
+      {results.claimTypeId && (advice.kept.length || showsNoLawEntry({ kept: advice.kept.length, lawBelow, stepShown: Boolean(shownStepId) })) ? (
         // The entries of the checked law list the reading picked, each after its checks (lawAdvice.ts): their own words only.
-        // "No entry for your situation yet" only when no law is shown below either (full review of 3 Dec 2026, I: it sat
-        // right above a filled "The law for this kind of claim").
+        // "No entry for your situation yet" only when no law is shown for the case at all (lawAdvice.ts showsNoLawEntry): not
+        // above "The law for this kind of claim" (full review of 3 Dec 2026, I), not under a step card quoting its rules (the
+        // owner's live test of T5, 24 Dec 2026, item 3).
         <section data-testid="results-advice" className={box}>
           <h3 className="font-bold text-[#10231f]">{LAW_FOR_YOU.heading}</h3>
           {advice.kept.length ? (

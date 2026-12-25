@@ -1,0 +1,401 @@
+{
+  "why": "Worked-example and worksheet blocks of the official guides (the Guide to Procedures in Small Claims Court and the Employment Standards Act guides): hypothetical people and figures (the roofer's $479 chair, Ravi's overtime) that are never the law and never the person's case. Their lines are cut from every passage the corpus hands out (retrieval/corpusIndex.ts withoutExamples), so no answer, strategy or card can quote one as a source. Each block is its heading line (first), its last line (last) and its line count, matched in file order; test:corpus-examples checks every block is still found. Added 2026-12-24 after the owner's live test of T5 (item 10): the getting-ready guide's worked example (\"Cost of replacing chair: $479\") was offered as a source.",
+  "blocks": [
+    {
+      "sourceId": "esa-guide-overtime-pay",
+      "first": "Example",
+      "last": "Result: Ravi is entitled to total pay of $1,437.50.",
+      "lines": 16
+    },
+    {
+      "sourceId": "esa-guide-overtime-pay",
+      "first": "Example",
+      "last": "Result: Sharon is entitled to total pay of $1,144.34.",
+      "lines": 8
+    },
+    {
+      "sourceId": "esa-guide-overtime-pay",
+      "first": "Example",
+      "last": "Result: Ben is entitled to total pay of $993.78",
+      "lines": 10
+    },
+    {
+      "sourceId": "esa-guide-overtime-pay",
+      "first": "Example: When an employee’s work week includes a public holiday",
+      "last": "Result: Antonio is entitled to total pay of $1,070.00.",
+      "lines": 17
+    },
+    {
+      "sourceId": "esa-guide-overtime-pay",
+      "first": "Example: When an employee works on a public holiday and gets premium pay",
+      "last": "Result: Etsuko is entitled to total pay of $1,700.00.",
+      "lines": 20
+    },
+    {
+      "sourceId": "esa-guide-overtime-pay",
+      "first": "Example: When an employee works on a public holiday and gets a substitute day off",
+      "last": "Kathleen will also get a substitute day off work with public holiday pay within three months of the public holiday or, if Kathleen and her employer agree electronically or in writing, within twelve months of the public holiday.",
+      "lines": 19
+    },
+    {
+      "sourceId": "esa-guide-overtime-pay",
+      "first": "Example: Calculating the overtime for piecework or straight commission employees",
+      "last": "Total pay: $900.00 + $122.72 = $1,022.72",
+      "lines": 9
+    },
+    {
+      "sourceId": "esa-guide-overtime-pay",
+      "first": "Example: Calculating the overtime for commission only employees when the employer’s records specify when commission was earned on a daily basis",
+      "last": "Overtime entitlement: ($1,677.77 + $286.00) - $1,900 = $63.77",
+      "lines": 10
+    },
+    {
+      "sourceId": "esa-guide-overtime-pay",
+      "first": "Example: Calculating the overtime for hourly rate plus commission employees",
+      "last": "Result: Justine was entitled to $296.58 for overtime pay and was paid $150.00. Her employer therefore owes her an additional $146.58.",
+      "lines": 7
+    },
+    {
+      "sourceId": "esa-guide-overtime-pay",
+      "first": "Example: Calculating overtime pay when hours of work are being averaged over two weeks",
+      "last": "Result: Myron is entitled to $75.00 of overtime pay in addition to his regular earnings.",
+      "lines": 7
+    },
+    {
+      "sourceId": "esa-guide-termination",
+      "first": "Example 1",
+      "last": "In total, the employee was laid off for a total of 52 weeks in a 78-week period as of January 31, 2027. Since this date is earlier than the latest date the employer intended to recall the employee (March 29, 2027), the approval expires on January 31, 2027.",
+      "lines": 5
+    },
+    {
+      "sourceId": "esa-guide-termination",
+      "first": "Example 2",
+      "last": "An approval was issued on January 12, 2026 and the employer expects to recall the employee on December 14, 2026 (a 48-week period). In this case, December 14, 2026 would be the date when the approval expires.",
+      "lines": 2
+    },
+    {
+      "sourceId": "esa-guide-termination",
+      "first": "Example: Regular work week",
+      "last": "$20.00 an hour X 40 hours a week = $800.00 a week",
+      "lines": 5
+    },
+    {
+      "sourceId": "esa-guide-termination",
+      "first": "Example: No regular work week",
+      "last": "$1,800.00 for 12 weeks / 10 weeks (Gerry was off sick for two weeks therefore these weeks are not included in the calculation of average earnings) = $180.00 a week",
+      "lines": 6
+    },
+    {
+      "sourceId": "esa-guide-termination",
+      "first": "Example: where multiple locations are considered one \"establishment\"",
+      "last": "For the purpose of mass termination, the company's London office, London warehouse and Sabrina's London home are considered one \"establishment.\"",
+      "lines": 3
+    },
+    {
+      "sourceId": "esa-guide-vacation",
+      "first": "Example: standard vacation entitlement year",
+      "last": "On May 31, 2019, Ava has completed five years of employment and so will be entitled to three weeks of vacation for the vacation entitlement year June 1, 2018 to May 31, 2019. Her vacation time entitlement will be three weeks for each completed vacation entitlement year thereafter.",
+      "lines": 6
+    },
+    {
+      "sourceId": "esa-guide-vacation",
+      "first": "Example: alternative vacation entitlement year",
+      "last": "Since Jocelyn will have reached the five-year employment threshold on August 31, 2022, she will be entitled to three weeks of vacation time for the completed vacation entitlement year ending December 31, 2022. She will then be entitled to three weeks of vacation time for each completed vacation entitlement year thereafter.",
+      "lines": 7
+    },
+    {
+      "sourceId": "esa-guide-vacation",
+      "first": "Example 1:",
+      "last": "2 weeks × 4/12 = 2/3 of a week.",
+      "lines": 6
+    },
+    {
+      "sourceId": "esa-guide-vacation",
+      "first": "Example 2:",
+      "last": "3 weeks X 4/12 = one week",
+      "lines": 8
+    },
+    {
+      "sourceId": "esa-guide-vacation",
+      "first": "Example:",
+      "last": "2 weeks X 51/17 X 4/12 (or 2 weeks x 3 days/week X 1/3) = 2 days",
+      "lines": 7
+    },
+    {
+      "sourceId": "esa-guide-vacation",
+      "first": "Example",
+      "last": "Riley was hired on February 24, 2018. His employer established an alternative vacation entitlement year of July 1 to June 30. The pro-rated amount of vacation time that Riley earned for the stub period of February 24, 2018, to June 30, 2018, must be taken within 10 months of the end of the stub period (that is, within 10 months of June 30, 2018). The vacation time Riley earned for the entitlement year of July 1, 2018 to June 30, 2019, would have to be taken within 10 months of the end of the vacation entitlement year (that is, within 10 months of June 30, 2019).",
+      "lines": 2
+    },
+    {
+      "sourceId": "esa-guide-vacation",
+      "first": "Example: When the employee has a regular work week",
+      "last": "The employee is therefore entitled to 6 single vacation days in respect of that vacation entitlement year.",
+      "lines": 4
+    },
+    {
+      "sourceId": "esa-guide-vacation",
+      "first": "Example: When the employee does not have a regular work week",
+      "last": "The single vacation days the employee would be entitled to in respect of that year would be 2 × 2.86 days or 5.72 days of vacation.",
+      "lines": 6
+    },
+    {
+      "sourceId": "esa-guide-vacation",
+      "first": "Example 1: An employee has less than five years' employment on completion of a vacation entitlement year",
+      "last": "Janice works part-time and earned gross wages of $16,000.00 in her vacation entitlement year. She is entitled to four per cent of $16,000.00 as vacation pay--$640.00.",
+      "lines": 2
+    },
+    {
+      "sourceId": "esa-guide-vacation",
+      "first": "Example 2: An employee has less than five years' employment on completion of a stub period",
+      "last": "Note: Her first vacation entitlement year is January 1 to December 31. When she completes that vacation entitlement year, she will have earned four per cent vacation pay on the wages earned in that vacation entitlement year because she has been employed for less than 5 years.",
+      "lines": 3
+    },
+    {
+      "sourceId": "esa-guide-vacation",
+      "first": "Example 3: An employee has more than five years' employment on completion of a vacation entitlement year",
+      "last": "Quinn, a part-time worker who has been employed for seven years with his employer, earned gross wages of $16,000.00 in his vacation entitlement year. He is entitled to six per cent of $16,000 as vacation pay, i.e. $960.00.",
+      "lines": 2
+    },
+    {
+      "sourceId": "esa-guide-vacation",
+      "first": "Example 4: An employee reaches five-year employment threshold partway through a vacation entitlement year",
+      "last": "Andrew has been employed for four years at the start of his current vacation entitlement year but reaches the five-year employment threshold partway through that year. He earned gross wages of $16,000.00 in this vacation entitlement year. He is entitled to six per cent of $16,000 as vacation pay, i.e. $960.00.",
+      "lines": 2
+    },
+    {
+      "sourceId": "esa-guide-vacation",
+      "first": "Example: Payment of vacation pay on a pay period by pay period basis",
+      "last": "Fraser will then be paid six per cent vacation pay each pay day on the wages earned from July 1 to December 31.",
+      "lines": 7
+    },
+    {
+      "sourceId": "esa-guide-vacation",
+      "first": "Example: when a contract of employment provides a greater right to vacation based on active service",
+      "last": "Ingrid's period of employment at the end of the vacation entitlement year in which she took her leave is three years. At the end of that vacation entitlement year, her employer determines that she has earned 12 paid vacation days under her contract of employment. Because she regularly works five days a week, she has earned enough vacation time under her contract to exceed the two-week minimum required under the ESA for an employee whose period of employment is less than five years. In addition, the employer is able to show that 12 days of regular wages exceeds four per cent of the wages she had actually earned during the vacation entitlement year.",
+      "lines": 4
+    },
+    {
+      "sourceId": "esa-guide-vacation",
+      "first": "Example: Employee must receive at least minimum vacation entitlements under the ESA",
+      "last": "Tony's contract provides that he earns three weeks of paid vacation for every year of active service. He is on a parental leave for eight months of his vacation entitlement year. At the end of that vacation entitlement year, his period of employment is four years. Under his contract of employment Tony earned 1/3 of the three weeks of paid vacation he would otherwise earn in a year. In other words, he earned one week of paid vacation for the vacation entitlement year. However, his employer must ensure that Tony receives at least the minimum ESA vacation entitlements of two weeks of vacation time and four per cent vacation pay for an employee whose period of employment is less than five years. The employer will therefore have to provide Tony with another week of vacation time and ensure the week of vacation pay earned under the contract is not less than four per cent of the gross wages he had actually earned in the vacation entitlement year.",
+      "lines": 2
+    },
+    {
+      "sourceId": "guide-after-judgment",
+      "first": "Example 1",
+      "last": "$5,082.19 x 5% 365 x 240 days = $167.09 post-judgment interest owing",
+      "lines": 8
+    },
+    {
+      "sourceId": "guide-after-judgment",
+      "first": "Example 2",
+      "last": "The total amount owing would be $3,249.28 + $26.71 = $3,275.99 (plus fees for enforcement)",
+      "lines": 10
+    },
+    {
+      "sourceId": "guide-after-judgment",
+      "first": "Example 3",
+      "last": "Meera could then garnish Norman's bank account, for example, by filing a notice of garnishment with the Ottawa Small Claims Court.",
+      "lines": 4
+    },
+    {
+      "sourceId": "guide-after-judgment",
+      "first": "Example 4",
+      "last": "If Norman and Meera do not file a consent in which Meera waives the default, 15 days later Meera could then file the documents necessary to commence any other enforcement processes to collect the total amount owed to her.",
+      "lines": 5
+    },
+    {
+      "sourceId": "guide-after-judgment",
+      "first": "Example 5",
+      "last": "She finds out that there was $100 in Norman's bank account and that money has now been paid into court. The payment will be held for 30 days and then paid out equally to all Small Claims Court creditors who have filed a garnishment against Norman, including Meera.",
+      "lines": 4
+    },
+    {
+      "sourceId": "guide-getting-ready-for-court",
+      "first": "Example 1",
+      "last": "mark each of the pages in the upper right-hand corner with the letters from your worksheet",
+      "lines": 23
+    },
+    {
+      "sourceId": "guide-getting-ready-for-court",
+      "first": "Example 2",
+      "last": "Suppose you agree to pay the plaintiff $1,000. You might say, \"I will pay $200 today, and then $200 at the end of each month until it is paid.\"",
+      "lines": 2
+    },
+    {
+      "sourceId": "guide-getting-ready-for-court",
+      "first": "Example 3",
+      "last": "In Example 1, the plaintiff had a contract with ZC Roofing Ltd. If he named Zoro Carey as the defendant (the one who owns the company and did the work) and not the company, Mr. Carey could reply to the claim by saying that he did not enter into an agreement with the plaintiff in his personal capacity and therefore the plaintiff has no case against him.",
+      "lines": 2
+    },
+    {
+      "sourceId": "guide-getting-ready-for-court",
+      "first": "Example 4",
+      "last": "Going back to the claim in Example 1, the parties might agree that the carpet damage was not the roofer's fault, because the homeowner had agreed to remove it before the roof was repaired. They might also agree that the chair was old and only worth $150. They will have a trial but it will be shorter and simpler because they only have to deal with issues about the $1,250 repair job.",
+      "lines": 2
+    },
+    {
+      "sourceId": "guide-getting-ready-for-court",
+      "first": "Example 5",
+      "last": "At trial the judge awards the plaintiff $750. After the judge gives the judgment, the defendant shows the judge his offer to settle. The judge awards the defendant costs of $100.",
+      "lines": 6
+    },
+    {
+      "sourceId": "guide-getting-ready-for-court",
+      "first": "Example 6",
+      "last": "Referring back to Example 1, the plaintiff in this case would serve the written statement of the building inspector indicating that the leak was caused by ZC’s poor workmanship. The plaintiff would also include the inspector’s name, telephone number, address for service and a summary of the inspector’s qualifications.",
+      "lines": 2
+    },
+    {
+      "sourceId": "guide-getting-ready-for-court",
+      "first": "Example 7",
+      "last": "Then, from his copy, they would make enough photocopies to serve on every other party.",
+      "lines": 5
+    },
+    {
+      "sourceId": "guide-making-a-claim",
+      "first": "Example 1",
+      "last": "You hired a roofer to put a new roof on your house. The roof leaks, so you sue \"Zoro Carey Roofing.\" You obtain judgment, but they refuse to pay, so you direct the sheriff to seize personal property to sell at auction. Now you find that the company's registered name is \"ZC Roofing Ltd .\" You have a judgment against the wrong party.",
+      "lines": 2
+    },
+    {
+      "sourceId": "guide-making-a-claim",
+      "first": "Example 2",
+      "last": "Referring back to Example 1, the unsatisfied customer was suing Zoro Carey Roofing because that was the name on the invoice provided and Zoro Carey installed the leaky roof. Even though Zoro Carey did the work, the defendant would still be ZC Roofing Ltd . because the agreement to install the roof was with the company.",
+      "lines": 2
+    },
+    {
+      "sourceId": "guide-making-a-claim",
+      "first": "Example 3",
+      "last": "Zoro Carey on the additional parties form.",
+      "lines": 4
+    },
+    {
+      "sourceId": "guide-making-a-claim",
+      "first": "Example 4",
+      "last": "ANN'S LANDSCAPING on the additional parties form.",
+      "lines": 4
+    },
+    {
+      "sourceId": "guide-making-a-claim",
+      "first": "Example 5",
+      "last": "ANN'S LANDSCAPING on the additional parties form.",
+      "lines": 5
+    },
+    {
+      "sourceId": "guide-making-a-claim",
+      "first": "Example 6",
+      "last": "The leak was repaired on October 15, 2008 by YZ Roofing.\"",
+      "lines": 7
+    },
+    {
+      "sourceId": "guide-making-a-claim",
+      "first": "Example 7",
+      "last": "TOTAL $1,864\"",
+      "lines": 7
+    },
+    {
+      "sourceId": "guide-making-a-claim",
+      "first": "Example 8",
+      "last": "The plaintiff also claims pre-judgment interest from May 1, 2007 under an agreement at the rate of 24% per year, and post-judgment interest, and court costs.",
+      "lines": 4
+    },
+    {
+      "sourceId": "guide-making-a-claim",
+      "first": "Example 9",
+      "last": "$5,000 x 10% 365 days per year x 60 days = $82.19",
+      "lines": 5
+    },
+    {
+      "sourceId": "guide-making-a-claim",
+      "first": "Example 10",
+      "last": "Referring back to Example 6, your leaky roof is in Barrie and the roofing company's head office is in Whitby. You could file the claim in Barrie (where the problem occurred) or in Whitby (where the defendant carries on business).",
+      "lines": 2
+    },
+    {
+      "sourceId": "guide-making-a-claim",
+      "first": "Example 11",
+      "last": "The affidavit for jurisdiction would not be necessary if you had filed your claim in the Whitby court because you would have served the defendant within the Whitby court's territorial division.",
+      "lines": 4
+    },
+    {
+      "sourceId": "guide-motions-and-clerks-orders",
+      "first": "Example 1",
+      "last": "You just received the claim in the mail 3 days ago. You could make a motion to ask the judge to set aside the noting in default and allow you to file your defence. In the supporting affidavit you would explain when you received the claim and that you want to file a defence.",
+      "lines": 3
+    },
+    {
+      "sourceId": "guide-motions-and-clerks-orders",
+      "first": "Example 2",
+      "last": "If the creditor refuses to fill out that form, you would then have to make a motion to ask the judge for an order stating that you paid the debt in full. You could ask the court to order the creditor to pay your costs for making the motion because the creditor was responsible for completing the notice of termination of garnishment and refused to do so. Once you received your judgment, you could send a copy to the credit reporting agencies that have you on file.",
+      "lines": 4
+    },
+    {
+      "sourceId": "guide-motions-and-clerks-orders",
+      "first": "Example 3",
+      "last": "The judge reviews your written materials and grants judgment. The clerk emails the order to you or mails the order to you in the stamped self-addressed envelope that you gave to the clerk when you filed your motion.",
+      "lines": 4
+    },
+    {
+      "sourceId": "guide-motions-and-clerks-orders",
+      "first": "Example 4",
+      "last": "The judge reviews your additional affidavit and makes an order. The clerk emails the order to you or mails the order to you in the stamped self-addressed envelope that you gave to the clerk when you filed your motion.",
+      "lines": 4
+    },
+    {
+      "sourceId": "guide-motions-and-clerks-orders",
+      "first": "Example 5",
+      "last": "If Leonard’s Shingles Ltd. agrees, you can prepare a request for clerk’s order on consent for Leonard’s Shingles Ltd. and the plaintiff to sign. You would give them a copy of the completed form and then file the original at the court together with a stamped self-addressed envelope or file each document online using the Small Claims Court Submissions Online portal at www.ontario.ca/smallclaims . The clerk would then review the documents and make the order.",
+      "lines": 4
+    },
+    {
+      "sourceId": "guide-motions-and-clerks-orders",
+      "first": "Example 6",
+      "last": "In Example 5 above, if Leonard’s Shingles Ltd. does not consent to be substituted as a party, the clerk cannot sign the order. In this case, you must make a motion before a judge to make the substitution. Refer to Part One of this guide on how to make a motion.",
+      "lines": 2
+    },
+    {
+      "sourceId": "guide-replying-to-a-claim",
+      "first": "Example 1",
+      "last": "If there was a leak at all, it was caused by faulty shingles.",
+      "lines": 11
+    },
+    {
+      "sourceId": "guide-replying-to-a-claim",
+      "first": "Example 2",
+      "last": "\"I admit the full claim made against me in the amount of $1,864 and propose the following terms of payment: $1,864 on August 1, 2010.\"",
+      "lines": 3
+    },
+    {
+      "sourceId": "guide-replying-to-a-claim",
+      "first": "Example 3",
+      "last": "\"I admit the full claim made against me in the amount of $1,864 and propose the following terms of payment: $300 per month for five months commencing June 1, 2010, and an additional $364 on November 1, 2010.\"",
+      "lines": 3
+    },
+    {
+      "sourceId": "guide-replying-to-a-claim",
+      "first": "Example 4",
+      "last": "The roofer in Example 1 might feel that if the roof does leak, it is because the shingles were faulty. In that case, the roofer might file a defendant’s claim against another party, the manufacturer of the shingles. The roofer can say, \"I do not agree that there is anything wrong with the roofing job but if there is, then it is the shingle manufacturer who should pay you, not me.\"",
+      "lines": 2
+    },
+    {
+      "sourceId": "guide-serving-documents",
+      "first": "Example 1",
+      "last": "Norman has indicated to mutual friends that he intends to be at his mother’s anniversary party in two weeks",
+      "lines": 6
+    },
+    {
+      "sourceId": "guide-serving-documents",
+      "first": "Example 2",
+      "last": "If Susan had refused to provide her name or say whether or not she lived at Norman’s house, Meera could still leave a copy of the claim with her as long as Susan appeared to be a resident of Norman’s household and at least 18 years of age.",
+      "lines": 5
+    },
+    {
+      "sourceId": "guide-serving-documents",
+      "first": "Example 3",
+      "last": "If Meera had sent the claim to Norman by courier, she would include the delivery confirmation with signature provided by the commercial courier company when filing her Affidavit of Service [Form 8A] .",
+      "lines": 4
+    }
+  ]
+}

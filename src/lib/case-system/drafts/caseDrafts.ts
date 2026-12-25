@@ -22,6 +22,7 @@
 import { formatForCourt } from "../dates";
 import { monthKeyOf } from "../caseFile/storyEvents";
 import { userStory } from "../userStory";
+import { sentences } from "../sentences";
 import { readMadeFrom, type MadeFrom } from "./draftFreshness";
 
 export const MAX_DRAFTS = 30;
@@ -264,14 +265,18 @@ export function affidavitOutlineDraft(entries: TimelineEntry[], now: Date): Case
   // One sentence of the person's gives two events ("On September 5 the transmission died ... towed, that was $150."): the
   // statement is the sentence, so it is written once, at the first event it gives. Paid run 51358604576, T1: paragraphs 2
   // and 3 were the same sentence, and paragraph 7 put "September 30, 2026:" before a letter sent on September 20.
-  const seen = new Set<string>();
-  const ordered = orderTimeline(entries).filter((entry) => {
-    const statement = affidavitStatement(entry);
-    if (seen.has(statement)) return false;
-    seen.add(statement);
-    return true;
+  // Each SENTENCE once, not only each statement (the owner's live test of T5, 24 Dec 2026, item 8: items 1/2, 3/4 and 5/6
+  // repeated, because one event's words hold the sentence before it too, "On Monday, September 14, 2026, I brought my 2019
+  // Honda Civic ... Kevin O'Brien gave me a written estimate ..."): a statement keeps only its sentences not said above, and a
+  // statement with none left is not written.
+  const said = new Set<string>();
+  const key = (sentence: string) => sentence.replace(/\s+/g, " ").trim().toLowerCase();
+  const ordered = orderTimeline(entries).flatMap((entry) => {
+    const fresh = sentences(affidavitStatement(entry)).map((each) => each.trim()).filter((each) => each && !said.has(key(each)));
+    fresh.forEach((each) => said.add(key(each)));
+    return fresh.length ? [{ entry, statement: fresh.join(" ") }] : [];
   });
-  const statements = ordered.map((entry, index) => `${index + 1}. ${formatEntryDate(entry)}: ${affidavitStatement(entry)}`);
+  const statements = ordered.map(({ entry, statement }, index) => `${index + 1}. ${formatEntryDate(entry)}: ${statement}`);
   return draftShell(
     "Affidavit outline",
     "affidavit-outline",

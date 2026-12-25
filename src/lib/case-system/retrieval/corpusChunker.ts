@@ -444,7 +444,12 @@ const FURNITURE = [
 /** Where a page's own content ends and its footer begins. */
 const PAGE_END = /^(was this information helpful\?|was this page helpful\?|rate this page|related links?)$/i;
 
-function chunkWebPage(source: ChunkSource, text: string): Omit<CorpusChunk, "id">[] {
+/**
+ * A web page's own lines, as its passages are cut from them: the first line (the title) left out, the page's furniture
+ * dropped, and nothing after its footer begins. Shared with corpusIndex.ts exampleSpansOf, which places a passage in these
+ * lines to cut a guide's worked examples out of it.
+ */
+export function webPageLines(text: string): string[] {
   const raw = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   const lines: string[] = [];
   for (const line of raw.slice(1)) {
@@ -452,6 +457,11 @@ function chunkWebPage(source: ChunkSource, text: string): Omit<CorpusChunk, "id"
     if (FURNITURE.some((pattern) => pattern.test(line))) continue;
     lines.push(line);
   }
+  return lines;
+}
+
+function chunkWebPage(source: ChunkSource, text: string): Omit<CorpusChunk, "id">[] {
+  const lines = webPageLines(text);
   const out: Omit<CorpusChunk, "id">[] = [];
   let piece: string[] = [];
   let heading = "";

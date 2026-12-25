@@ -213,6 +213,7 @@
     "test:no-stale-intake": "node --import tsx scripts/verification/verifyNoStaleIntake.ts",
     "test:grounded-analysis": "node --import tsx scripts/verification/verifyGroundedAnalysis.ts",
     "test:corpus-retrieval": "node --import tsx scripts/verification/verifyCorpusRetrieval.ts",
+    "test:corpus-examples": "node --import tsx scripts/verification/verifyCorpusExamples.ts",
     "test:plain-explanations": "node --import tsx scripts/verification/verifyPlainExplanations.ts",
     "test:research-step": "node --import tsx scripts/verification/verifyResearchStep.ts",
     "test:source-requests": "node --import tsx scripts/verification/verifySourceRequests.ts",

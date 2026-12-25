@@ -33,7 +33,7 @@ import { respondsToTheCase } from "../../caseFile/caseFile";
 import { otherPartyOf } from "../../caseFile/otherParty";
 import { FORM_BOX_WHY } from "../../copy/formBoxCopy";
 import type { BoxEntry, FormMapDefinition, FormContext } from "../formMap";
-import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, interestBoxes, needsWording } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, interestBoxes, needsWording, underEighteenBox } from "../mapHelpers";
 import { partyBoxes, type PartyBoxNames } from "../partyBoxes";
 import { withSections } from "./boxSections";
 import { PARTY_DETAILS, type Party, type PartyDetail } from "../../parties/parties";
@@ -166,7 +166,7 @@ export const FORM_10A: FormMapDefinition = {
     "Name of Small Claims Court": courtOfficeNameBox(FORM_BOX_WHY.courtOfficeNotHeld),
     ...courtOfficeDetailBoxes("Address of Small Claims Court", "Phone number of Small Claims Court", FORM_BOX_WHY.courtOfficeNotHeld),
     "Additional plaintiff(s) listed on attached Form 1A": blank(FORM_BOX_WHY.othersOnYourSideNotHeld, OTHERS_ON_SIDE),
-    "Plaintiff under 18 years of age": blank(FORM_BOX_WHY.underEighteenByHand),
+    "Plaintiff under 18 years of age": underEighteenBox(person, "defendants[0]"),
     ...onlyForTheDefendant(partyBoxes({
       lastOrCompany: "Last name, or name of company - Plaintiff", first: "First name - Plaintiff", second: "Second name - Plaintiff", alsoKnownAs: "Also known as - Plaintiff",
       street: "Address (street number, apt., unit) - Plaintiff", city: "City/Town - Plaintiff", province: "Province - Paintiff", phone: "Phone number - Plaintiff", postalCode: "Postal code  - Plaintiff", email: "Email address  - Plaintiff",
@@ -177,7 +177,8 @@ export const FORM_10A: FormMapDefinition = {
       read: (ctx) => (moreThanOneAgainst(ctx) ? null : false), missing: { what: "", addAt: "amount" },
       blankWhen: (ctx) => notTheDefendant(ctx) ?? notAnswered(ctx) ?? moreThanOneAgainst(ctx),
     },
-    "Defendant under 18 years of age": blank(FORM_BOX_WHY.underEighteenByHand),
+    // The Defendant by Defendant's Claim as DEFENDANT_BOXES picks it: the party named when it is someone else, else the party suing them.
+    "Defendant under 18 years of age": underEighteenBox((ctx) => (againstOf(ctx) === "someone-else" ? ownClaimPartyOf(ctx) : otherPartyOf(ctx.file).list[0]), "ownClaim.party"),
     // The Defendant by Defendant's Claim: whom the person says their own claim is against (site owner, 11 Dec 2026; DEFENDANT_BOXES above).
     ...DEFENDANT_BOXES,
 

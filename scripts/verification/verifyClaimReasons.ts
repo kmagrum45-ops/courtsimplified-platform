@@ -38,14 +38,21 @@
  *   16. filing lines are out of the code's reasons too, and a complaint filed elsewhere or a demand letter served stays;
  *   17. the documents paragraph lists the numbered exhibits in order with their names and dates, never an unnumbered one;
  *   18. the route (createReasonsDraftPost, with stand-ins) drafts with the confirmed events for the person bringing the claim,
- *       and returns no draft when off, signed out, without AI, for the other side's form, or when the check refuses it.
+ *       and returns no draft when off, signed out, without AI, for the other side's form, or when the check refuses it;
+ *   19. the checked draft is in true date order, arranged by code (owner's live test of T5, 24 Dec 2026, item 1), on T5's
+ *       real paid-run draft: the work before its payment, a quote before its payment, a witness right after what they saw;
+ *       and the last paragraph states the amount and its parts once (check 1 asserts the amount once for every story);
+ *   20. the Form 7A draft's reasons heading says who wrote them: "drafted from your confirmed case" once the drafted
+ *       paragraphs are chosen, "in your words" only for the person's own words (item 7 of 24 Dec 2026).
  *
- * WHAT FAILURE THIS CATCHES: reasons that add a fact the person never gave, lose one they did, print an address or a phone
+ * WHAT FAILURE THIS CATCHES: a draft printed in the model's order instead of the order things happened, the amount and its
+ * parts printed twice; reasons that add a fact the person never gave, lose one they did, print an address or a phone
  * number as a reason, claim the interest twice, or put "I claim" in the mouth of the person being sued; a drafted reasons
  * check that lets an AI word, date, amount or law word through, or a stale draft printed for words the person since changed.
  *
  * Run: npm run test:claim-reasons
  */
+import { dollarFiguresIn } from "../../src/lib/case-system/format/dollarFigures";
 import assert from "node:assert/strict";
 import { savedStories } from "./savedReadings/savedCase";
 import { buildSavedCase } from "./savedReadings/savedCase";
@@ -56,6 +63,8 @@ import { contactValuesIn, partyName, storySentences } from "../../src/lib/case-s
 import { knownSideOf } from "../../src/lib/case-system/caseFile/caseFile";
 import { findDates, findDayMonthWithoutYear } from "../../src/lib/case-system/dates";
 import { chosenDraftOf, defenceParagraphsOf } from "../../src/lib/case-system/forms/claimReasons";
+import { claimDraftOfRecord } from "../../src/lib/case-system/drafts/recordDrafts";
+import { REASONS_DRAFT } from "../../src/lib/case-system/copy/flowCopy";
 import { ADMISSION_QUESTION } from "../../src/lib/case-system/forms/admission";
 import { checkedReasonsDraft, flowWithReasonsDraft, heldReasonsDraft, isCourtStep, readReasonsDraft, reasonsKeyOf, type ConfirmedEvent, type DraftInput, type ReasonsDraft } from "../../src/lib/case-system/forms/reasonsDraft";
 import { documentsParagraphOf } from "../../src/lib/case-system/forms/reasonsDocuments";
@@ -97,12 +106,16 @@ for (const { id, story, ctx } of bringing) {
   const lines = text.split("\n");
   const paragraphs = claimParagraphsOf(ctx);
 
-  check(`1. ${id}: numbered 1 to ${lines.length}, one a line; paragraph 1 names the parties; the last claims the record's amount`, () => {
+  check(`1. ${id}: numbered 1 to ${lines.length}, one a line; paragraph 1 names the parties; the last states the record's amount, once`, () => {
     lines.forEach((line, index) => assert.ok(line.startsWith(`${index + 1}. `), `line ${index + 1} is not numbered ${index + 1}: ${line.slice(0, 60)}`));
     assert.equal(lines.length, paragraphs.length);
     for (const party of ctx.defendants) if (partyName(party)) assert.ok(paragraphs[0].includes(partyName(party)), `paragraph 1 does not name ${partyName(party)}: ${paragraphs[0]}`);
     assert.ok(ctx.amount !== null, "the record holds no amount");
-    assert.match(paragraphs.at(-1) ?? "", new RegExp(`^(?:I|We) claim ${formatAmountForForm(String(ctx.amount)).replace(/[$.]/g, "\\$&")}\\.`));
+    // The amount once, in the last paragraph (the owner's live test of T5, 24 Dec 2026, item 1): "I claim $X." when the person's
+    // own sentence does not state it, else their sentence alone (T5: "I want $8,895: ..." was printed after "I claim $8,895.").
+    const last = paragraphs.at(-1) ?? "";
+    const times = dollarFiguresIn(last).filter((figure) => Math.round(figure.value * 100) === Math.round((ctx.amount as number) * 100)).length;
+    assert.equal(times, 1, `the last paragraph states ${formatAmountForForm(String(ctx.amount))} ${times} times: ${last}`);
   });
 
   check(`2. ${id}: nothing added: every word after paragraph 1 is the person's, the frame's, or a court date's`, () => {
@@ -349,6 +362,71 @@ check("17. A1b: the documents paragraph names the numbered exhibits in order, ea
 });
 
 /** Check 18 runs the route with stand-ins for the sign-in, the database and the model (no AI call, no network). */
+/**
+ * T5's draft as the paid run of 24 Dec 2026 (51633902872) drafted it, word for word, in the model's order: the payment of
+ * $2,140 before the work it paid for, the diagnosis's words and the $6,850 quote after the payment, Natalie last.
+ */
+const T5_PAID_RUN_DRAFT = {
+  paragraphs: [
+    "On September 14, 2026, I brought my 2019 Honda Civic to the defendant for a brake job in Ottawa. Kevin O'Brien gave me a written estimate of $680 including HST for front and rear brakes. I did not agree to any other work.",
+    "I paid the defendant $2,140 including HST by credit card on September 16, 2026, when I picked up the car. I said I had not agreed to it, but the defendant would not give me my car back unless I paid, so I paid under protest.",
+    "On September 16, 2026, the defendant had also done an oil change, replaced the battery and done a \"fuel system cleaning\" that I never asked for and was never told about.",
+    "On September 30, 2026, while I was driving on Highway 417, the oil light came on and the engine seized.",
+    "On September 30, 2026, TEST Capital Towing towed the car to TEST Barrhaven Honda for $165, which I paid that day.",
+    "I rented a car from TEST Ottawa Car Rentals from October 1, 2026, to October 14, 2026, for $420 in total.",
+    "On October 6, 2026, TEST Barrhaven Honda gave me a written diagnosis signed by their technician, TEST Priya Shah.",
+    "On October 14, 2026, I paid TEST Barrhaven Honda $6,850 including HST to replace the engine when the work was done.",
+    "Some of the work done has problems: the written diagnosis says the oil drain plug was left loose after the oil change on September 16, 2026, all the oil leaked out, and the engine was destroyed.",
+    "On October 20, 2026, I sent the defendant a demand letter by email and by registered mail, delivered on October 23, 2026, asking the defendant to pay me $8,895 by November 6, 2026. On October 26, 2026, the defendant replied that the shop was not responsible and would not pay anything.",
+    "TEST Barrhaven Honda estimated $6,850 including HST to replace the engine.",
+    "My friend TEST Natalie Gagnon was in the car with me and saw it happen.",
+  ],
+  calculation: [
+    { label: "Work I never agreed to", quote: "$1,460 for the work I never agreed to", amount: 1460 },
+    { label: "Replacement engine", quote: "$6,850 for the replacement engine", amount: 6850 },
+    { label: "Tow", quote: "$165 for the tow", amount: 165 },
+    { label: "Rental car", quote: "$420 for the rental car", amount: 420 },
+  ],
+};
+
+check("19. A1b in true date order, arranged by code (owner's live test of T5, 24 Dec 2026, item 1): the work before the payment for it, the quote before its payment, the diagnosis's words after the diagnosis, the witness right after what they saw; the amount and its parts once, in the last paragraph", () => {
+  const t5 = byId.get("T5");
+  assert.ok(t5, "T5 is not in the set");
+  const checked = checkedReasonsDraft(T5_PAID_RUN_DRAFT, inputOf(t5, "7A"));
+  assert.ok(checked.draft, `refused; missing: ${checked.missing.join(", ")}; dropped: ${JSON.stringify(checked.dropped)}`);
+  const paragraphs = checked.draft.paragraphs;
+  const at = (words: string) => {
+    const found = paragraphs.findIndex((paragraph) => paragraph.includes(words));
+    assert.ok(found >= 0, `no paragraph holds "${words}"`);
+    return found;
+  };
+  assert.ok(at("had also done an oil change") < at("I paid the defendant $2,140"), "the payment of $2,140 is before the work it paid for");
+  assert.equal(at("saw it happen"), at("the engine seized") + 1, "the witness is not right after the engine seized");
+  assert.ok(at("the written diagnosis says the oil drain plug") === at("gave me a written diagnosis") + 1, "the diagnosis's words are not right after the diagnosis");
+  assert.ok(at("estimated $6,850") < at("I paid TEST Barrhaven Honda $6,850"), "the $6,850 quote is after its payment");
+  assert.ok(at("rented a car") < at("gave me a written diagnosis") && at("demand letter") === paragraphs.length - 1, "the paragraphs are not in date order");
+  // Nothing added or lost: the same sentences, only moved.
+  assert.deepEqual([...paragraphs].join(" ").split(/(?<=[.!?])\s+/).sort(), T5_PAID_RUN_DRAFT.paragraphs.join(" ").split(/(?<=[.!?])\s+/).sort());
+  // The last paragraph with the draft chosen: the code's calculation and the interest sentence, never "I want $8,895: $1,460 ..." again.
+  const chosen = withChosen(t5, { form: "7A", reasonsKey: reasonsKeyOf(t5.ctx.reasons), amount: t5.ctx.amount, paragraphs, calculation: checked.draft.calculation, documents: "", draftedAt: "2026-12-25T00:00:00.000Z" });
+  const last = claimParagraphsOf(chosen).at(-1) ?? "";
+  assert.match(last, /^I claim \$8,895\.00, worked out as follows: Work I never agreed to: \$1,460\.00\. Replacement engine: \$6,850\.00\. Tow: \$165\.00\. Rental car: \$420\.00\. Amount claimed: \$8,895\.00\./, last);
+  assert.doesNotMatch(last, /I want \$8,895/, `the person's own breakdown is printed again: ${last}`);
+});
+
+check("20. the Form 7A draft labels the reasons by who wrote them (owner's live test of T5, 24 Dec 2026, item 7): the drafted paragraphs chosen are \"drafted from your confirmed case\", never \"in your words\"; the person's own words keep \"in your words\"", () => {
+  const t5 = byId.get("T5");
+  assert.ok(t5, "T5 is not in the set");
+  const checked = checkedReasonsDraft(T5_PAID_RUN_DRAFT, inputOf(t5, "7A"));
+  assert.ok(checked.draft, "refused");
+  const chosen = withChosen(t5, { form: "7A", reasonsKey: reasonsKeyOf(t5.ctx.reasons), amount: t5.ctx.amount, paragraphs: checked.draft.paragraphs, calculation: checked.draft.calculation, documents: "", draftedAt: "2026-12-25T00:00:00.000Z" });
+  const headings = (ctx: typeof chosen) => claimDraftOfRecord(ctx, { timeline: [], intake: {}, now: new Date("2026-12-25T00:00:00.000Z") }).sections.map((section) => section.heading);
+  assert.ok(headings(chosen).includes(REASONS_DRAFT.draftSection), JSON.stringify(headings(chosen)));
+  assert.ok(!headings(chosen).some((heading) => /in your (own )?words/i.test(heading)), JSON.stringify(headings(chosen)));
+  assert.ok(headings(t5.ctx).includes("Reasons for the claim, in your words"), JSON.stringify(headings(t5.ctx)));
+  assert.doesNotMatch(REASONS_DRAFT.intro, /your (own )?words/i, "the draft's intro calls the AI's paragraphs the person's words");
+});
+
 async function routeChecks() {
   if (!t3) { failed += 1; console.log("FAIL  18. T3 is not in the set"); return; }
   const caseId = "00000000-0000-4000-8000-0000000005a1";

@@ -6,6 +6,7 @@
 import { partyName, type Party, type PartyDetail } from "../parties/parties";
 import type { BoxEntry, FormContext } from "./formMap";
 import { provinceCode } from "../parties/province";
+import { FORM_BOX_WHY } from "../copy/formBoxCopy";
 
 export type PartyBoxNames = {
   lastOrCompany: string; first: string; second: string; alsoKnownAs?: string;
@@ -38,9 +39,9 @@ export function partyBoxes(names: PartyBoxNames, pick: (ctx: FormContext) => Par
       kind: "fill", fact: `${factBase}.firstName`,
       read: (ctx) => detail(pick(ctx), "firstName"),
       missing: nameMissing("first name"),
-      blankWhen: (ctx) => (company(ctx) ? "Not used for a company." : null),
+      blankWhen: (ctx) => (company(ctx) ? FORM_BOX_WHY.notForCompany : null),
     },
-    [names.second]: { kind: "fill", fact: `${factBase}.secondName`, read: (ctx) => detail(pick(ctx), "secondName"), missing: nameMissing("second name"), optional: true, blankWhen: (ctx) => (company(ctx) ? "Not used for a company." : null) },
+    [names.second]: { kind: "fill", fact: `${factBase}.secondName`, read: (ctx) => detail(pick(ctx), "secondName"), missing: nameMissing("second name"), optional: true, blankWhen: (ctx) => (company(ctx) ? FORM_BOX_WHY.notForCompany : null) },
     [names.street]: { kind: "fill", fact: `${factBase}.street`, read: (ctx) => detail(pick(ctx), "street"), missing: { what: `${who}'s street address`, addAt: "parties" } },
     [names.city]: { kind: "fill", fact: `${factBase}.city`, read: (ctx) => detail(pick(ctx), "city"), missing: { what: `${who}'s city or town`, addAt: "parties" } },
     [names.province]: { kind: "fill", fact: `${factBase}.province`, read: (ctx) => provinceCode(detail(pick(ctx), "province")), missing: { what: `${who}'s province`, addAt: "parties" } },

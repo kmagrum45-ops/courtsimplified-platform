@@ -92,3 +92,13 @@ export function checkedAdvice(ids: readonly string[], step: { stepId: string; re
   }
   return { kept, rejected };
 }
+
+/**
+ * Whether the law block says "The site's checked law list has no entry for your situation yet" (flowCopy.ts LAW_FOR_YOU.none):
+ * only when no law at all is shown for the case (the owner's live test of T5, 24 Dec 2026, item 3: it showed under a step
+ * card quoting its rules). Law shown: an entry of this list kept, the kind's rules below the block ("The law for this kind of
+ * claim"), or a step on the card above, whose rules and sources the card always shows. Pure.
+ */
+export function showsNoLawEntry(shown: { kept: number; lawBelow: boolean; stepShown: boolean }): boolean {
+  return shown.kept === 0 && !shown.lawBelow && !shown.stepShown;
+}

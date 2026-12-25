@@ -1501,10 +1501,16 @@ async function main() {
       if (!AKA_NOT_THE_PARTIES[map.id] && ![...filledWith.values()].some((value) => value === DEFENDANT_AKA || value === PLAINTIFF_AKA)) problems.push(`${map.id}: no "Also known as" box filled`);
     }
     assert.deepEqual(problems, []);
-    // Form 7A: one name for both boxes, so blank, with both lines, word for word.
+    // Form 7A: one name for both boxes, so blank, word for word: the plaintiff's line on the shared box, the defendant's line
+    // as a note on the defendant's own name box (the owner's live test of T5, 24 Dec 2026, item 7: "the defendant's 'Also
+    // known as' note on the defendant's line"). Both lines are said, each once, on its own party's line.
     const shared = "Any other names the plaintiff is known by";
-    const sevenA = fillForm(FORM_7A, readingAs("starting")).find((result) => result.box === shared);
-    assert.deepEqual(sevenA, { box: shared, state: "blank", why: `Write '${PLAINTIFF_AKA}' by hand in the plaintiff's 'Also known as' box. Write '${DEFENDANT_AKA}' by hand in the defendant's 'Also known as' box.`, needsWording: false });
+    const sevenAResults = fillForm(FORM_7A, readingAs("starting"));
+    const sevenA = sevenAResults.find((result) => result.box === shared);
+    assert.deepEqual(sevenA, { box: shared, state: "blank", why: `Write '${PLAINTIFF_AKA}' by hand in the plaintiff's 'Also known as' box.`, needsWording: false });
+    const defendantLine = `Write '${DEFENDANT_AKA}' by hand in the defendant's 'Also known as' box.`;
+    assert.equal(sevenAResults.find((result) => result.box === "Defendant's last name or company's name")?.note, defendantLine);
+    assert.equal(sevenAResults.filter((result) => JSON.stringify(result).includes(defendantLine)).length, 1, "the defendant's line is said once");
     // Negative control: a 7A map that fills the shared box with the defendant's other name is caught by the line above.
     const filling: FormMapDefinition = { ...FORM_7A, boxes: { ...FORM_7A.boxes, [shared]: { kind: "fill", fact: "defendants[0].alsoKnownAs", read: () => DEFENDANT_AKA, missing: { what: "", addAt: "parties" } } } };
     assert.notEqual(fillForm(filling, readingAs("starting")).find((result) => result.box === shared)?.state, "blank", "the negative control's 7A box should have filled");

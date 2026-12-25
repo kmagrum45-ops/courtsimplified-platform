@@ -10,7 +10,8 @@
  *   4. (e) a date or an amount held as words is listed; one held as a date or figure is not;
  *   5. (f) a fact read from the story and not yet confirmed is listed, with its own Change;
  *   6. no document at all, or a document with no date, is listed; the record's own (non-AI) findings ride along, AI ones never;
- *   7. what it checked is counted (documents, dates, facts, each form's boxes) and worded from the shared words;
+ *   7. what it checked is counted (documents, dates, facts, each form's boxes: the filled ones, as the Forms tab line counts
+ *      them, item 7 of 24 Dec 2026) and worded from the shared words;
  *   8. no item grades the case (CLAUDE.md s. 3);
  *   9. (Part 2 item 5; site owner, 21 Dec 2026) a document with no type, or no name the person gave it, is listed; a document
  *      dated outside the recorded events linked to it is listed, both days exact (an approximate event day is never compared,
@@ -44,6 +45,8 @@
  * Pure: no database, no model, no network.
  */
 import { readFileSync } from "node:fs";
+import { fillForm } from "../../src/lib/case-system/forms/formMap";
+import { boxCounts } from "../../src/lib/case-system/forms/boxCounts";
 import path from "node:path";
 import { SIGNED_BY_THE_PERSON } from "../../src/lib/case-system/copy/formBoxCopy";
 import { barBoxesOf, caseCheckOf, itemsNotInPreparation, preparationButtonWords, type CaseCheck } from "../../src/lib/case-system/caseReview/caseCheck";
@@ -96,6 +99,10 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   check("(a) every blank box the filler marks missing is listed, once, for its form, and nothing else", expected.length > 0 && JSON.stringify(listed.map((item) => `${item.form}|${item.what}|${item.fix && "place" in item.fix ? item.fix.place : ""}`)) === JSON.stringify(expected), JSON.stringify({ listed: listed.map((item) => item.what), expected }));
   check("(a) a form the case is not offered filled is not checked (Form 7A for the person sued)", !result.checked.forms.some((form) => form.number === "7A") && result.checked.forms.some((form) => form.number === "9A"));
   check("(a) each step form's boxes are counted in what was checked", (result.checked.forms.find((form) => form.number === "9A")?.boxes ?? 0) > 0);
+  // One box count per form (the owner's live test of T5, 24 Dec 2026, item 7: "59 boxes" beside "25 filled, 16 by hand"): what
+  // was checked counts the boxes the Forms tab line calls filled (forms/boxCounts.ts), never every box of the form.
+  const map9A = filler.find(({ map }) => map.number === "9A")?.map;
+  check("(a) the boxes counted are the filled boxes the Forms tab line shows, one count per form", Boolean(map9A) && result.checked.forms.find((form) => form.number === "9A")?.boxes === boxCounts(map9A!, ctx).filled && boxCounts(map9A!, ctx).filled < fillForm(map9A!, ctx).length);
   const unknownSide = caseCheckOf({ file: emptyCaseFile(), evidence: evidence([]), forms: { ctx: formContextOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: {} } as unknown as Checkpoint), court: "small-claims", numbers: ["9A"] } });
   check("(a) the side not known: no form is filled, so no box is listed and none is counted", !kinds(unknownSide).includes("form-blank") && unknownSide.checked.forms.length === 0);
 }

@@ -26,6 +26,8 @@ export const FORM_BOX_WHY = {
   /** The office's location page lists no phone for Small Claims (round of 10 Dec 2026, Part 4.6: 47 Sheppard, Toronto). */
   courtPhoneNotListed: "The court's location page lists no Small Claims phone number for this office. Write it in by hand if you have one.",
   underEighteenByHand: "If this party is under 18, tick this box by hand.",
+  /** A person-only box (a first or second name, under 18) for a company: not a box to fill by hand (forms/boxCounts.ts). */
+  notForCompany: "Not used for a company.",
   othersOnYourSideNotHeld: "Whether anyone else on your side makes this claim with you is not held in the case record yet. If they do, tick the box by hand and attach Form 1A.",
   onlyWhenYouAreTheDefendant: "Filled from the case record only when it says you are the defendant.",
   // Form 10A's "Defendant by Defendant's Claim" (site owner, 11 Dec 2026: filled from whom the person says their own claim is against).
@@ -113,10 +115,12 @@ export const responseInYourWords = (words: string) => `You said this about what 
 export const alsoKnownAsByHand = (names: { plaintiff?: string; defendant?: string }): string => {
   const lines = [
     names.plaintiff ? `Write '${names.plaintiff}' by hand in the plaintiff's 'Also known as' box.` : "",
-    names.defendant ? `Write '${names.defendant}' by hand in the defendant's 'Also known as' box.` : "",
+    names.defendant ? defendantAlsoKnownAsByHand(names.defendant) : "",
   ].filter(Boolean);
   return lines.length ? lines.join(" ") : "The official form gives the plaintiff's and the defendant's \"Also known as\" boxes one name, so a value would print in both. Write other names by hand.";
 };
+/** The defendant's line of the same (Form 7A shows it on the defendant's name box: item 7 of 24 Dec 2026). */
+export const defendantAlsoKnownAsByHand = (name: string): string => `Write '${name}' by hand in the defendant's 'Also known as' box.`;
 /** Family Forms 13 and 13.1: one page of the financial statement. */
 export const financesByHand = (page: number) => `Fill in your financial details on page ${page} by hand.`;
 /** What is missing when Form 9A's response is not answered (the Add link goes to the question). */

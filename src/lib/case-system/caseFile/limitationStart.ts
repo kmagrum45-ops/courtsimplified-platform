@@ -119,8 +119,27 @@ export function limitationEventOf(events: readonly StoryEvent[] | null | undefin
  */
 export function laterStartOf(events: readonly StoryEvent[] | null | undefined, counted: string | null | undefined): StoryEvent | null {
   if (!counted || !isRealIsoDate(counted)) return null;
-  const later = (events ?? []).filter((event) => event.act === "found-out" && (isRealIsoDate(event.date) ? event.date : `${event.date}-01`) > counted);
-  return [...later].sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
+  const after = (event: StoryEvent) => (isRealIsoDate(event.date) ? event.date : `${event.date}-01`) > counted;
+  const earliest = (list: readonly StoryEvent[]) => [...list].sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
+  const marked = earliest((events ?? []).filter((event) => event.act === "found-out" && after(event)));
+  if (marked) return marked;
+  // Code's own rule when the reading marked none (the owner's live test of T5, 24 Dec 2026, item 2: "an event after the act
+  // that first showed the loss (the failure, the damage found; T5: engine seized Sep 30, 2026) is the 'found out' date"):
+  // the first event after the counted day whose label says the loss showed. Never a demand, a payment, a court step.
+  return earliest((events ?? []).filter((event) => after(event) && showsTheLoss(event)));
+}
+
+/**
+ * The words of a label that say the loss showed: something failed, broke, leaked or was found damaged (the failure, the damage
+ * found). A label is the reading's short words for its quote, checked against it (storyEvents.ts checkedEvents).
+ */
+const LOSS_SHOWN = /\b(?:seiz(?:ed|es|ure)|fail(?:ed|s|ure)|broke(?:n)?(?:\s+down)?|stopped\s+working|died|quit|leak(?:ed|s|ing)?|crack(?:ed|s)|collaps(?:ed|es)|flood(?:ed|ing)|caved|sank|sagg(?:ed|ing)|rott(?:ed|ing)|destroyed|damage(?:d)?\s+(?:found|discovered|noticed)|(?:found|discovered|noticed)\b[^.;]*\b(?:damage|defect|problem|leak|crack|mould|mold|rot))\b/i;
+
+/** Whether an event's label says the loss showed (LOSS_SHOWN), and it is not a demand, a payment or a court step. */
+export function showsTheLoss(event: Pick<StoryEvent, "label" | "quote">): boolean {
+  if (DEMAND_SENTENCE.test(event.label) || /\b(?:paid|pay|payment|invoice|charged|estimate|quote[ds]?)\b/i.test(event.label)) return false;
+  if (SERVED_WORDS.test(event.quote) || PROCEDURAL.test(event.label)) return false;
+  return LOSS_SHOWN.test(event.label);
 }
 
 /** The words "When it happened" holds for an event's day: the day itself ("2026-08-15"), or its month ("July 2026"). */

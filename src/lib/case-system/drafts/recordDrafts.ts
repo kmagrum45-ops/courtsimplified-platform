@@ -17,7 +17,8 @@ import { formatForCourt } from "../dates";
 import { formatRecordedAmount } from "../format/recordedAmount";
 import { partyName, peopleOf, personAddress, personName, personTitleLine, type CasePerson, type Party, type PartyDetail } from "../parties/parties";
 import { addressLine } from "../forms/formContext";
-import { claimReasonsOf } from "../forms/claimReasons";
+import { chosenDraftOf, claimReasonsOf } from "../forms/claimReasons";
+import { REASONS_DRAFT } from "../copy/flowCopy";
 import { ADDRESS_DETAILS, NAME_DETAILS, partyDetailWaits, type FormContext } from "../forms/formMap";
 import { FORM_BOX_WHY } from "../copy/formBoxCopy";
 import { partyLabelsOf } from "../parties/partyLabels";
@@ -82,6 +83,8 @@ function partyLines(ctx: FormContext, list: readonly Party[], index: number, rol
   const address = addressLine(party);
   return [
     `${label}: ${name || (waits(NAME_DETAILS) ? `name: ${FORM_BOX_WHY.storyNotConfirmed}` : `name not given yet. ${ADD_PARTIES}`)}`,
+    // Each party's other name, as Form 7A's "Also known as" box holds it (the owner's live test of T5, 24 Dec 2026, item 7).
+    party.details.alsoKnownAs?.trim() ? `Also known as: ${party.details.alsoKnownAs.trim()}` : "",
     `Address: ${address || (waits(ADDRESS_DETAILS) ? FORM_BOX_WHY.storyNotConfirmed : `not given yet. ${ADD_PARTIES}`)}`,
     ...contactLines(party),
   ].filter(Boolean).join("\n");
@@ -177,7 +180,8 @@ export function claimDraftOfRecord(ctx: FormContext, given: DraftGiven): CaseDra
     section("Parties", partiesText(ctx)),
     section("What you are asking for", wantsText(ctx) || "Not given yet: what you want the court to order."),
     // The same numbered paragraphs Form 7A's reasons box prints (forms/claimReasons.ts), one paragraph a part.
-    section("Reasons for the claim, in your words", claimReasonsOf(ctx).split(/\n+/).map((paragraph) => paragraph.trim()).filter(Boolean).join("\n\n") || "Not given yet: what happened, in your own words."),
+    // Drafted paragraphs the person chose are never called "your words" (item 7 of 24 Dec 2026): labelled as drafted.
+    section(chosenDraftOf(ctx, "7A") ? REASONS_DRAFT.draftSection : "Reasons for the claim, in your words", claimReasonsOf(ctx).split(/\n+/).map((paragraph) => paragraph.trim()).filter(Boolean).join("\n\n") || "Not given yet: what happened, in your own words."),
     section("Amount claimed", ctx.amount === null ? "Not given yet: the amount you are claiming." : formatRecordedAmount(String(ctx.amount))),
     section("Evidence to review", evidence || "Nothing listed yet."),
   ], given.now);

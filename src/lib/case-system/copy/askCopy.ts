@@ -12,6 +12,9 @@ export const NOTHING_LEFT_TO_ASK = "Everything we need for now is already answer
 
 /** The new Small Claims flow's Questions page heading (SC_FLOW_V2, 26 Nov 2026): every question still unknown, on one page. */
 export const QUESTIONS_PAGE_HEADING = "What we still need to know";
+/** The same page's heading when it asks nothing: only what was read from the story is left to check (the owner's live test of
+ *  T5, 24 Dec 2026, item 9; the owner's wording). */
+export const NOTHING_ASKED_HEADING = "Check what we read from your story";
 
 /**
  * WHAT EVERY SCREEN SAYS FOR A FACT THE PERSON SAID THEY DO NOT KNOW (site owner, 31 Oct).

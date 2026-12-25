@@ -156,11 +156,42 @@ export function monthKeyOf(words: string | null | undefined): string | null {
 /** Whether the date is a day (YYYY-MM-DD) and not a month only. */
 export const isEventDay = (event: Pick<StoryEvent, "date">): boolean => isRealIsoDate(event.date);
 
-/** The reading's events kept against the story, in date order, once each (same date and label). Pure. */
+/**
+ * Words in a label that state what did not happen or that a day went by ("Payment deadline passed, not paid", "Requested
+ * payment date passed without payment"). A label may use one only when its quote says it too (the owner's live test of T5,
+ * 24 Dec 2026, item 5: "Never show a fact the story didn't state": "Demand letter payment deadline passed, not paid" was read
+ * from "asking them to pay me $8,895 by November 6, 2026").
+ */
+const STATES_WHAT_DID_NOT_HAPPEN = /\b(?:passed|expired|lapsed|missed|overdue|unpaid|unanswered|without|not|never|no|nothing|none|ignored)\b/i;
+const QUOTE_SAYS_IT_DID_NOT_HAPPEN = /\b(?:not|never|no|nothing|none|without|unpaid|unanswered|ignored|refused)\b|n['’]t\b/i;
+
+/**
+ * Whether a label states something its quote does not: that a day went by or something did not happen, when the quote says
+ * nothing did not happen. T5's "Demand letter payment deadline passed, not paid" from "asking them to pay me $8,895 by
+ * November 6, 2026" is dropped (the story never says the day passed unpaid); T1's "Deadline in the demand letter passed, not
+ * paid" from "asking for $4,500 by September 30 and he never paid" is kept (round of 18 Dec 2026, E5: the story says it).
+ */
+export function labelStatesMoreThanQuote(label: string, quote: string): boolean {
+  return STATES_WHAT_DID_NOT_HAPPEN.test(label) && !QUOTE_SAYS_IT_DID_NOT_HAPPEN.test(quote);
+}
+
+/**
+ * The reading's events kept against the story, in date order, once each (same date and label). Pure.
+ *
+ * Only what the story states (the owner's live test of T5, 24 Dec 2026, item 5): the event's day is written in its quote (a
+ * day "worked out" from it, "the day before", is never an event; every day the story writes is an event already, withStoryDates),
+ * and its label states nothing its quote does not (labelStatesMoreThanQuote).
+ *
+ * An act mark is never lost with its event (item 2): an event dropped for its label (T5, paid run 51633902872: "Brake job and
+ * additional work completed", marked work-done, shares no word with "When I picked up the car on Wednesday, September 16, 2026,
+ * they charged me $2,140 including HST.") gives its mark to the kept event with the same day and quote that has none, so the
+ * deadline still names the event it counts from.
+ */
 export function checkedEvents(events: unknown, story: string): StoryEvent[] {
   const text = story.trim();
   if (!text || !Array.isArray(events)) return [];
   const kept: StoryEvent[] = [];
+  const droppedMarks: { date: string; quote: string; marks: ReturnType<typeof eventMarks> }[] = [];
   for (const entry of events) {
     const { date, label, quote } = (entry ?? {}) as Record<string, unknown>;
     if (typeof date !== "string" || typeof label !== "string" || typeof quote !== "string") continue;
@@ -168,14 +199,20 @@ export function checkedEvents(events: unknown, story: string): StoryEvent[] {
     const words = label.trim().replace(/\s+/g, " ").replace(/[.;:]+$/, "");
     const said = quote.trim();
     const count = words.split(" ").length;
-    if (!dateWords(day) || count < 2 || count > 8 || LAW_WORDS.test(words)) continue;
-    if (!quoteInStory(said, text) || !sharesWordWith(words, said)) continue;
-    // A quote that writes a day gives that day and no other ("On September 5" is never September 7): the worked-out rule
-    // ("the day before") is for a quote that writes none.
+    const marks = eventMarks((entry ?? {}) as Record<string, unknown>);
+    const drop = () => { if (marks.act || marks.claimBasis) droppedMarks.push({ date: day, quote: said, marks }); };
+    if (!dateWords(day) || count < 2 || count > 8 || LAW_WORDS.test(words)) { drop(); continue; }
+    if (!quoteInStory(said, text) || !sharesWordWith(words, said) || labelStatesMoreThanQuote(words, said)) { drop(); continue; }
+    // The day is one the quote writes ("On September 5" is never September 7), never one worked out from it.
     const written = monthAndDayWritten(day, said, text) || (isRealIsoDate(day) && dateWrittenIn(said, day));
-    if (!written && (writesADay(said) || !eventDateRead(dateWords(day), said, text))) continue;
+    if (!written) continue;
     if (kept.some((event) => event.date === day && event.label.toLowerCase() === words.toLowerCase())) continue;
-    kept.push({ date: day, label: words.charAt(0).toUpperCase() + words.slice(1), quote: said, ...eventMarks((entry ?? {}) as Record<string, unknown>) });
+    kept.push({ date: day, label: words.charAt(0).toUpperCase() + words.slice(1), quote: said, ...marks });
+  }
+  const same = (a: string, b: string) => a.replace(/\s+/g, " ").trim().toLowerCase() === b.replace(/\s+/g, " ").trim().toLowerCase();
+  for (const { date, quote, marks } of droppedMarks) {
+    const heir = kept.find((event) => event.date === date && same(event.quote, quote) && !event.act && !event.claimBasis);
+    if (heir) Object.assign(heir, marks);
   }
   // In order: a month before the days in it, then by day (a stable sort keeps the story's order within a date).
   return kept.sort((a, b) => a.date.localeCompare(b.date));

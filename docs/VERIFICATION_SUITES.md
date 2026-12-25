@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-415 documented, 26 without a header.
+416 documented, 26 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -111,6 +111,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:confirm-flushes` | **EVERY CONFIRM SAVES WHAT IS TYPED FIRST, THROUGH ONE PATH (founder's Chrome check of #541 at 354e36fb, 2 Nov,**<br>step 3: "5200" typed into an open "Change: Amount" box, "Confirm my initial information" pressed straight away; the case kept $4,500 and 5200 was lost everywhere). |
 | `npm run test:confirmation-rule` | **ONE RULE FOR WHAT CANCELS A CONFIRMATION, IN THE BROWSER AND ON THE SERVER (D1).**<br>Chrome re-test, 29 Oct, item D1: after "Stop initial questions and review" and Confirm, one more answer took the confirmation away in the browser, so "Continue to your next steps" showed the red "needs confirming" line and sent the person back to the review. T |
 | `npm run test:confirmed-fact-change` | **AFTER CONFIRM, CHANGING A CONFIRMED FACT CANCELS THE CONFIRMATION, WHICHEVER BOX IT IS TYPED IN (Chrome check of**<br>#544 on a8c8cf57, 7 Nov 2026, step 6 against step 16). |
+| `npm run test:corpus-examples` | **THE GUIDES' WORKED EXAMPLES ARE NEVER OFFERED AS A SOURCE (the owner's live test of T5, 24 Dec 2026, item 10: "guide**<br>worked-example blocks ('Example', 'Worksheet') are never offered as sources (strategy and everywhere), with a check"). |
 | `npm run test:corpus-retrieval` | **Meaning-based retrieval over the corpus: the passages are cut where the law**<br>is cut, carry only law in force, are found by meaning, and can only be cited through the grounding gate. |
 | `npm run test:court-locations` | **Every courthouse address and contact shown is on the court's own page.**<br>COSTS NOTHING. Reads src/lib/content-library/courts/courtLocations.json and the saved page text in docs/sources/court-locations/. |
 | `npm run test:court-office-one-owner` | **THE COURT OFFICE HAS ONE OWNER, AND NO NEW COPY OF IT (Round 20, fact "court office"; places list**<br>docs/status/places/fix-court-office-one-owner.md). |

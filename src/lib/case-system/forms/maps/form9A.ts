@@ -15,7 +15,7 @@
 import { partyName } from "../../parties/parties";
 import { respondsToTheCase } from "../../caseFile/caseFile";
 import type { AttachedSection, BoxEntry, FormMapDefinition, FormContext } from "../formMap";
-import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox } from "../mapHelpers";
+import { blank, claimNumberBox, courtOfficeDetailBoxes, courtOfficeNameBox, underEighteenBox } from "../mapHelpers";
 import { isUnsureAnswer } from "../../caseFile/unsureAnswer";
 import { FORM_BOX_WHY, RESPONSE_MISSING, responseInYourWords } from "../../copy/formBoxCopy";
 import { partyBoxes } from "../partyBoxes";
@@ -105,14 +105,14 @@ export const FORM_9A: FormMapDefinition = {
     "Small Claims Court": courtNameBox,
     ...courtOfficeDetailBoxes("Small Claims Court Address", "Small Claims Court Phone number", FORM_BOX_WHY.courtOfficeNotHeld),
     "Additional plaintiff(s) listed on attached Form 1A": { kind: "fill", fact: "parties: more than one plaintiff", read: (ctx) => ctx.plaintiffs.length > 1, missing: { what: "", addAt: "parties" } },
-    "Under 18 years of age - plaintiff": blank(FORM_BOX_WHY.underEighteenByHand),
+    "Under 18 years of age - plaintiff": underEighteenBox(plaintiff, "plaintiffs[0]"),
     ...partyBoxes({
       lastOrCompany: "Last name or name of company for plaintiff", first: "First name of the plaintiff", second: "Second name of the plaintiff", alsoKnownAs: "Plaintiff also known as",
       street: "Plaintiff's Address (street number, apartment, unit)", city: "Plaintiff's city/town", province: "Plaintiff's province", phone: "Plaintiff's Phone number", postalCode: "Plaintiff's postal code", email: "Plaintiff's email address",
       repName: "Plaintiff's representative's name", repLso: "Plaintiff's representative's Law Society of Ontario number", repStreet: "Plaintiff's Representative's address (street number, apartment. unit)", repCity: "Plaintiff's representative's city/town", repProvince: "Plaintiff's representative's province", repPhone: "Plaintiff's representative's phone number", repPostalCode: "Plaintiff's representative's postal code", repEmail: "Plaintiff's representative's email address",
     }, plaintiff, "plaintiffs[0]", "the plaintiff", false),
     "Additional defendant(s) listed on attached Form 1A": { kind: "fill", fact: "parties: more than one defendant", read: (ctx) => ctx.defendants.length > 1, missing: { what: "", addAt: "parties" } },
-    "Under 18 years of age - defendant": blank(FORM_BOX_WHY.underEighteenByHand),
+    "Under 18 years of age - defendant": underEighteenBox(defendant, "defendants[0]"),
     ...partyBoxes({
       lastOrCompany: "Last name or name of company for defendant", first: "First name of defendant", second: "Second name of defendant", alsoKnownAs: "Defendant also known as",
       street: "Defendant's address (street number, apartment, unit)", city: "Defendant's city/town", province: "Defendant's province", phone: "Defendant's phone number", postalCode: "Defendant's postal code", email: "Defendant's email address",

@@ -8,6 +8,7 @@
  * the opened form folds those as optional. Pure: no AI, no network.
  */
 import { fillForm, type FormContext, type FormMapDefinition } from "./formMap";
+import { FORM_BOX_WHY } from "../copy/formBoxCopy";
 
 export type BoxCounts = { filled: number; byHand: number };
 
@@ -15,6 +16,7 @@ export function boxCounts(map: FormMapDefinition, ctx: FormContext): BoxCounts {
   const results = fillForm(map, ctx);
   return {
     filled: results.filter((result) => result.state === "filled").length,
-    byHand: results.filter((result) => result.state === "missing" || result.state === "blank").length,
+    // A person-only box for a company ("Not used for a company.") is not one to fill by hand (item 7 of 24 Dec 2026).
+    byHand: results.filter((result) => result.state === "missing" || (result.state === "blank" && result.why !== FORM_BOX_WHY.notForCompany)).length,
   };
 }

@@ -8,9 +8,11 @@ import type { TogetherGroup } from "../copy/flowCopy";
  * it names facts, it reads none. Drawn by flow/reviewLines.ts reviewGroupOf: a new fact must be placed, never fall into a group by default.
  */
 export const REVIEW_GROUP_OF_FACT: Readonly<Record<string, Exclude<TogetherGroup, "you" | "other" | "people">>> = {
-  claimKind: "happened", whenHappened: "happened", agreementTerms: "happened", completionDate: "happened", noticeToContractor: "happened",
+  claimKind: "happened", whenHappened: "happened", completionDate: "happened", noticeToContractor: "happened",
   publication: "happened", publishedInNewspaperOrBroadcast: "happened", responseFacts: "happened", settlementEfforts: "happened",
-  amount: "money", wants: "money", contractPrice: "money", amountPaid: "money", interestFrom: "money", interestUnder: "money", interestRate: "money", paymentHistory: "money", claimAgainst: "money",
+  // What was agreed is in Money, first (the owner's live test of T5, 24 Dec 2026, item 4: "One Money group: agreed/estimate,
+  // charged, paid, claimed").
+  agreementTerms: "money", amount: "money", wants: "money", contractPrice: "money", amountPaid: "money", interestFrom: "money", interestUnder: "money", interestRate: "money", paymentHistory: "money", claimAgainst: "money",
   admission: "money", ownClaimAmount: "money", estimateExceeded: "money",
   side: "court", claimServed: "court", claimIssuedDate: "court", claimAgainstYouServedDate: "court", servedDate: "court",
   courtLocation: "court", courtFileNumber: "court", defenceFiled: "court", defenceFiledDate: "court", conferenceDate: "court",
