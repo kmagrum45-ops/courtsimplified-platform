@@ -54,3 +54,24 @@ export function moneyFoldsOf(file: CaseFile | null | undefined): Map<string, str
   }
   return out;
 }
+
+/** What "What you want" asks for besides the money, each drawn as its own line under the amount when that line is folded. */
+export type AskedBesidesMoney = "costs" | "interest";
+
+/**
+ * What the person asks for besides the money, when "What you want" is folded into the amount and its words are therefore
+ * not drawn (the owner's live test of T5, 25 Dec 2026, fix 2: "Page 2's Money group shows 'Court costs: asked for' (and the
+ * interest line) when the story asks for them"; T5: "... plus pre-judgment and post-judgment interest and court costs.").
+ * Costs when its words ask for costs; interest when they ask for interest and no interest line of its own is held (the day it
+ * runs from, what it is claimed under, its rate: those lines already show it). Costs first, then interest, as the owner
+ * listed them. Nothing when "What you want" is drawn on its own line (its words show it there). Pure: no AI.
+ */
+export function askedBesidesMoneyOf(file: CaseFile | null | undefined): AskedBesidesMoney[] {
+  if (!file || moneyFoldsOf(file).get("wants") !== "amount") return [];
+  const words = heldWords(file, "wants");
+  const interestHeld = ["interestFrom", "interestUnder", "interestRate"].some((fact) => heldWords(file, fact));
+  return [
+    ...(/\bcosts?\b/i.test(words) ? (["costs"] as const) : []),
+    ...(/\binterest\b/i.test(words) && !interestHeld ? (["interest"] as const) : []),
+  ];
+}

@@ -26,7 +26,7 @@ import { extraHeld, extraLabelOf, extraSourceOf, flowAnswerLines } from "../case
 import { NOT_KNOWN_YET, type TogetherGroup } from "../copy/flowCopy";
 import { REVIEW_GROUP_OF_FACT } from "../caseFile/reviewGroups";
 import { amountBreakdownOf, type AmountPart } from "../caseFile/amounts";
-import { moneyFoldsOf } from "../caseFile/moneyOnce";
+import { askedBesidesMoneyOf, moneyFoldsOf, type AskedBesidesMoney } from "../caseFile/moneyOnce";
 
 export { REVIEW_GROUP_OF_FACT };
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
@@ -52,6 +52,8 @@ export type ReviewLine = (
   shownWith?: string;
   /** The amount's line: the claim's parts, each its own line under it (amounts.ts amountBreakdownOf). */
   parts?: AmountPart[];
+  /** The amount's line: what "What you want" asks for besides the money, folded with it (moneyOnce.ts askedBesidesMoneyOf). */
+  asked?: AskedBesidesMoney[];
 };
 
 /** A line's fact: its slot, its extra, or the fact of the question it answers (each side's own question too). */
@@ -96,15 +98,18 @@ export function reviewLines(record: CaseFile | null | undefined): ReviewLine[] {
 /**
  * Page 2's money, each value once (caseFile/moneyOnce.ts, the one rule the Overview uses too; the owner's live test of T5,
  * 24 Dec 2026, item 4). A folded line stays in the list with `shownWith` naming the line it folds into, and is not drawn on
- * its own (CaseTogether.tsx draws its label on that line). The amount's line carries the claim's parts.
+ * its own (CaseTogether.tsx draws its label on that line). The amount's line carries the claim's parts, and what "What you
+ * want" asks for besides the money (court costs, interest) when it is folded there (25 Dec 2026, fix 2).
  */
 function withMoneyOnce(record: CaseFile, lines: ReviewLine[]): ReviewLine[] {
   const folds = moneyFoldsOf(record);
   const parts = amountBreakdownOf(record);
   const drawn = new Set(lines.map((line) => line.fact));
+  const asked = drawn.has("wants") ? askedBesidesMoneyOf(record) : [];
   return lines.map((line) => {
     const into = folds.get(line.fact);
-    const withParts = line.kind === "slot" && line.fact === "amount" && parts.length ? { ...line, parts } : line;
+    const amount = line.kind === "slot" && line.fact === "amount";
+    const withParts = amount && (parts.length || asked.length) ? { ...line, ...(parts.length ? { parts } : {}), ...(asked.length ? { asked } : {}) } : line;
     return into && drawn.has(into) ? { ...withParts, shownWith: into } : withParts;
   });
 }
