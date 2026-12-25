@@ -83,6 +83,11 @@ export type FillBox = {
   courtOffice?: true;
   /** When this box is not used for this case (a company has no first name): the reason, and the box stays blank. */
   blankWhen?: (ctx: FormContext) => string | null;
+  /**
+   * A note shown on this box's line, whatever its state (the defendant's other name to write by hand, on the defendant's
+   * line: the owner's live test of T5, 24 Dec 2026, item 7). Never printed on the PDF.
+   */
+  noteWhen?: (ctx: FormContext) => string | null;
   /** The heading printed above the box on the PDF, as printed: tells apart boxes sharing a label (boxLabel.ts; owner, 16 Dec 2026). */
   section?: string;
 };
@@ -136,17 +141,25 @@ export function attachedSections(map: FormMapDefinition, ctx: FormContext): Atta
   return (map.attachments?.(ctx) ?? []).filter((section) => section.text.trim().length > 0);
 }
 
-export type BoxResult =
+export type BoxResult = (
   | { box: string; state: "filled"; fact: string; value: BoxValue }
   | { box: string; state: "missing"; fact: string; what: string; addAt: AddPlace }
   | { box: string; state: "not-given"; fact: string; what: string; addAt: AddPlace }
-  | { box: string; state: "blank"; why: string; needsWording: boolean };
+  | { box: string; state: "blank"; why: string; needsWording: boolean }
+) & { /** The box's note (FillBox noteWhen), shown on its line, never printed. */ note?: string };
 
 const present = (value: BoxValue | null | undefined): value is BoxValue => typeof value === "boolean" || (typeof value === "string" && value.trim().length > 0);
 
 /** Every box of a form, filled from the record or said to be missing or blank, in the map's order. */
 export function fillForm(map: FormMapDefinition, ctx: FormContext): BoxResult[] {
   return Object.entries(map.boxes).map(([box, entry]): BoxResult => {
+    const result = boxResult(map, ctx, box, entry);
+    const note = entry.kind === "fill" ? entry.noteWhen?.(ctx) : null;
+    return note ? { ...result, note } : result;
+  });
+}
+
+function boxResult(map: FormMapDefinition, ctx: FormContext, box: string, entry: FormMapDefinition["boxes"][string]): BoxResult {
     if (entry.kind === "blank") return { box, state: "blank", why: entry.why, needsWording: Boolean(entry.needsWording) };
     const notUsed = entry.blankWhen?.(ctx);
     if (notUsed) return { box, state: "blank", why: notUsed, needsWording: false };
@@ -172,7 +185,6 @@ export function fillForm(map: FormMapDefinition, ctx: FormContext): BoxResult[] 
     // Said "not sure" by the person: blank on the official form and not counted as missing, as an optional box is (site
     // owner, 29 Nov 2026: the fact matrix and test:forms-invariants; it was shown as Missing).
     return { box, state: entry.optional || saidNotSure(entry.fact, ctx) ? "not-given" : "missing", fact: entry.fact, what: entry.missing.what, addAt: entry.missing.addAt };
-  });
 }
 
 /** The story's details that give each box detail: a name given whole gives the first and last name boxes. */

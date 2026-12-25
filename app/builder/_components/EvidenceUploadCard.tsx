@@ -28,7 +28,7 @@ import { WorkingButton } from "@/app/_components/Working";
 
 const SNIFF_BYTES = 64; // matches fileValidation.ts SNIFF_BYTES
 
-const ACCEPT =
+export const ACCEPT =
   ".pdf,.jpg,.jpeg,.png,.tif,.tiff,.webp,.heic,.doc,.docx,.rtf,.txt," +
   "application/pdf,image/*,text/plain";
 
@@ -103,6 +103,18 @@ async function uploadOne(caseId: string, file: File): Promise<string> {
  * would show without "Source: CanLII" and could reach the timeline or the
  * exhibit book (CanLII Terms s. 4.2).
  */
+/**
+ * One file, the card's own way: uploaded (the server's three steps above), then read (readUpload.ts). For the Documents
+ * page's list of the evidence the person said they have (app/cases/_components/EvidenceItems.tsx; item 6 of 24 Dec 2026),
+ * so that list never has a second upload path. Throws when the upload fails; a read that fails leaves the file saved.
+ */
+export async function addCaseFile(caseId: string, file: File, onProgress: (message: string) => void): Promise<string> {
+  const documentId = await uploadOne(caseId, file);
+  const headers = await authHeader();
+  await readUpload(caseId, documentId, headers, async () => file, (progress) => onProgress(progress.message.toLowerCase()));
+  return documentId;
+}
+
 async function removeUpload(documentId: string): Promise<boolean> {
   const response = await fetch(`/api/workspace/documents?documentId=${encodeURIComponent(documentId)}`, {
     method: "DELETE",

@@ -28,6 +28,7 @@ import { COURT_OFFICE_QUESTION, heldSmallClaimsOffice } from "./courtCity";
 import { otherPartyOf } from "./otherParty";
 import { heldOwnClaimPartyDetails, heldOwnClaimPartyName, ownClaimAgainstOf } from "../parties/ownClaimParty";
 import { addressLine } from "../forms/formContext";
+import { moneyFoldsOf } from "./moneyOnce";
 import { partyName, type PartyDetail, type PartyOffer } from "../parties/parties";
 
 export type StoryLine = { fact: "otherParty" | "marriedWhere" | "amountAgainst" | "amount" | "safety" | "injury" | "property" | "complaint" | "witness" | "lostPay" | "costs" | "evidence" | "lastPayment" | "acknowledged" | "otherSideSays"; label: string; value: string; quote: string };
@@ -119,7 +120,7 @@ export function caseFileKindWords(file: CaseFile): string {
  * the sentence shows once (rule (f); 2 Dec 2026: with a words fact held as its story sentence, the evidence and what was tried
  * to settle it both held "I emailed them three times asking them to finish or refund me.").
  */
-export type HeldExtraLine = { fact: string; label: string; value: string; joinedTo?: SlotFact; /** The story sentence beside it (extraSourceOf). */ source?: string; /** Read from the story, not yet the person's (caseFile.ts storyPending). */ pending?: StoryPending; /** A party detail the story gives, not yet the person's: the offer page 2's one "Yes, this is right" accepts (T4, item 3). */ waits?: PartyOffer };
+export type HeldExtraLine = { fact: string; label: string; value: string; joinedTo?: SlotFact; /** The story sentence beside it (extraSourceOf). */ source?: string; /** Read from the story, not yet the person's (caseFile.ts storyPending). */ pending?: StoryPending; /** A party detail the story gives, not yet the person's: the offer page 2's one "Yes, this is right" accepts (T4, item 3). */ waits?: PartyOffer; /** Every figure of it is shown on this other extra line (moneyOnce.ts): drawn there, never on its own. */ shownWith?: string };
 export function heldExtraLines(file: CaseFile): HeldExtraLine[] {
   // The words slots an extra line may join, in this order (the first that holds the same sentence).
   const joinable = (["agreementTerms", "evidence", "wants"] as const).flatMap((slot) => {
@@ -127,11 +128,16 @@ export function heldExtraLines(file: CaseFile): HeldExtraLine[] {
     return held?.state === "answered" ? [{ slot, sentence: sameSentence(Array.isArray(held.value) ? held.value.join(", ") : String(held.value ?? "")) }] : [];
   }).filter((each) => each.sentence);
   // The same reading as the review (flowAnswers.ts extraHeld): "not sure" or "I do not know yet" is "Not known yet".
+  // A money line another line already shows folds into it, as on page 2 (moneyOnce.ts; the owner's live test of T5, 24 Dec
+  // 2026, item 4): into a words slot it joins that slot's line; into another extra it is drawn on that extra's line.
+  const folds = moneyFoldsOf(file);
   const extras = STATED_EXTRAS.flatMap((fact): HeldExtraLine[] => {
     const held = extraHeld(file, fact);
     if (!held) return [];
     const value = held.words;
-    const joined = held.notKnown ? undefined : joinable.find((each) => each.sentence === sameSentence(value))?.slot;
+    const into = held.notKnown ? undefined : folds.get(fact);
+    if (into && (STATED_EXTRAS as readonly string[]).includes(into)) return [{ fact, label: extraLabelOf(file, fact), value, shownWith: into }];
+    const joined = held.notKnown ? undefined : into === "agreementTerms" && file.agreementTerms.state === "answered" ? "agreementTerms" : joinable.find((each) => each.sentence === sameSentence(value))?.slot;
     // Never a sentence another line already shows (a slot this list joins, or another extra): everywhere review of #715.
     const found = held.notKnown ? null : extraSourceOf(file, fact);
     const source = found && !joinable.some((each) => each.sentence === sameSentence(found)) && !STATED_EXTRAS.some((other) => other !== fact && sameSentence(extraHeld(file, other)?.words ?? "") === sameSentence(found)) ? found : null;

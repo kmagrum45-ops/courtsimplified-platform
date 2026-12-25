@@ -102,6 +102,8 @@ export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, e
         : result.state === "missing" ? <span className="text-[#8a4b12]">Missing: {result.what}. <a data-testid="form-box-add" href={addHref(result.addAt, result.fact)} className="font-semibold underline">{addWords(result.addAt, result.fact)}</a></span>
         : result.state === "not-given" ? <a data-testid="form-box-add" href={addHref(result.addAt, result.fact)} className="underline">{addWords(result.addAt, result.fact)}</a>
         : <span className="text-[#4d675f]">Left blank: {withTogetherLink(result.why, togetherHref({ caseId, flowId }, map.court), "form-box-together-link")}</span>}
+      {/* The box's note (formMap.ts noteWhen): the defendant's other name to write by hand, on the defendant's line (item 7). */}
+      {result.note ? <span data-testid="form-box-note" className="block text-[#4d675f]">{result.note}</span> : null}
     </li>
   );
 

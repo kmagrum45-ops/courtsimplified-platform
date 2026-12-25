@@ -298,13 +298,23 @@ export function claimParagraphsOf(ctx: FormContext): string[] {
   const own = (at: number) => (at >= 0 ? asSentence(defendantNamed(courtDates(sentences[at]), ctx)) : "");
   const asked = askedAt >= 0 && !onlyTheAmount(sentences[askedAt]) ? own(askedAt) : "";
   const interestWords = own(interestAt);
-  const amountParagraph = (head: string) => [head, asked, interestWords, interestSentence(ctx, `${asked} ${interestWords}`)].filter(Boolean).join(" ");
+  // The amount and its parts once, in the last paragraph only (the owner's live test of T5, 24 Dec 2026, item 1): after the
+  // code's calculation lines, never the person's own sentence giving the same amount and parts again ("I want $8,895: $1,460
+  // for ..."); with no calculation lines, their sentence stating the amount is the head, never "I claim $8,895." before it.
+  // Their sentence stays after the calculation only when it asks for something more (interest or costs) no other sentence of
+  // theirs asks for (T3: "... which is $9,700, plus interest and my court costs."): the claim is never cut.
+  const asksMore = (words: string) => /\b(?:interest|costs?)\b/i.test(words);
+  const amountParagraph = (head: string, calculated: boolean) => {
+    const theirs = calculated && !(asksMore(asked) && !asksMore(interestWords)) ? "" : asked;
+    const statesTheAmount = !calculated && ctx.amount !== null && figuresIn(theirs).includes(ctx.amount);
+    return [statesTheAmount ? "" : head, theirs, interestWords, interestSentence(ctx, `${theirs} ${interestWords}`)].filter(Boolean).join(" ");
+  };
   const claimed = () => `${ctx.plaintiffs.length > 1 ? "We" : "I"} claim ${formatAmountForForm(String(ctx.amount))}.`;
 
   const draft = chosenDraftOf(ctx, "7A");
   if (draft) {
     const parties = partiesParagraph(ctx, draft.paragraphs.join(" "));
-    const last = ctx.amount === null ? "" : amountParagraph(draft.calculation.length ? calculatedAmount(ctx, draft) : claimed());
+    const last = ctx.amount === null ? "" : draft.calculation.length ? amountParagraph(calculatedAmount(ctx, draft), true) : amountParagraph(claimed(), false);
     return [parties, ...draft.paragraphs, last, ...documentsOf(draft)].filter(Boolean);
   }
   const paragraphs: string[] = [];
@@ -338,6 +348,6 @@ export function claimParagraphsOf(ctx: FormContext): string[] {
   const parties = partiesParagraph(ctx, paragraphs.join(" "));
   if (parties) paragraphs.unshift(parties);
 
-  if (ctx.amount !== null) paragraphs.push(amountParagraph(claimed()));
+  if (ctx.amount !== null) paragraphs.push(amountParagraph(claimed(), false));
   return paragraphs;
 }

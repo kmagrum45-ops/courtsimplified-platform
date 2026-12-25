@@ -119,6 +119,26 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "the court office Ottawa", pattern: "^Court office (?:you will file at|where the claim is filed): Ottawa$", places: ["page2", "overview"] },
     { what: "the court office Ottawa: its address from the courts' list", pattern: "^Court office address: .*Ottawa, Ontario", places: ["overview"] },
     { what: "the court office Ottawa", pattern: "^Ottawa$", places: ["form:7A:Small Claims Court"] },
+    // The owner's live test of T5 on 07c79c0 (24 Dec 2026). Item 2: the engine seizing is the possible later start, beside the deadline.
+    { what: "item 2: the possible later start, the engine seized on September 30, 2026", pattern: "2026-09-30 Oil light came on; engine seized", places: ["deadline"], reading: true },
+    // Item 4: one Money group, each value once; the claim's parts as separate lines. With no reading, code alone reads the
+    // amount as $420 (the last figure; the form row above fails there too), so these wait for the reading.
+    { what: "item 4: the amount and what you want on one line", pattern: "^amount · wants: \\$8,895$", places: ["page2", "overview"], reading: true },
+    { what: "item 4: the part $1,460", pattern: "^part: \\$1,460 for the work I never agreed to$", places: ["page2", "overview"], reading: true },
+    { what: "item 4: the part $6,850", pattern: "^part: \\$6,850 for the replacement engine$", places: ["page2", "overview"], reading: true },
+    { what: "item 4: the part $165", pattern: "^part: \\$165 for the tow$", places: ["page2", "overview"], reading: true },
+    { what: "item 4: the part $420", pattern: "^part: \\$420 for the rental car$", places: ["page2", "overview"], reading: true },
+    { what: "item 4: what you want is never its own line beside the amount", pattern: "^(?:wants|What you want): ", places: ["page2", "overview"], absent: true, reading: true },
+    { what: "item 4: the contract price is never its own line beside what was agreed", pattern: "^Contract price: ", places: ["page2", "overview"], absent: true, reading: true },
+    { what: "item 4: \"Paid by you\" is never its own line beside what was paid", pattern: "^(?:Amount paid|Paid by you): ", places: ["page2", "overview"], absent: true, reading: true },
+    // Item 5: no event the story did not state (a worked-out day, a label saying more than its quote).
+    { what: "item 5: no worked-out \"payment deadline passed\" event", pattern: "passed|not paid|unpaid", places: ["events"], absent: true },
+    { what: "item 5: no worked-out \"payment deadline passed\" event, on page 2", pattern: "^\\d{4}-\\d{2}-\\d{2}: .*(?:passed|not paid|unpaid)", places: ["page2"], absent: true },
+    // Item 6: each checklist item the listed evidence covers is answered "I have this"; the Documents page lists the evidence.
+    { what: "item 6: the estimate item answered by the written estimate", pattern: "^checklist estimate-or-max-agreed: have \\(from the evidence you listed: Written estimate", places: ["documents"], reading: true },
+    { what: "item 6: the charged item answered by the payment record", pattern: "^checklist charged-over-permitted-limit: have \\(from the evidence you listed: ", places: ["documents"], reading: true },
+    { what: "item 6: the Documents page lists the tow receipt", pattern: "^evidence you said you have: Tow receipt for \\$165$", places: ["documents"], reading: true },
+    { what: "item 6: the Documents page lists the diagnosis", pattern: "^evidence you said you have: Written diagnosis.*TEST Priya Shah", places: ["documents"], reading: true },
   ],
   "F-1": [
     { what: "the plaintiff TEST Omar Haddad", pattern: "Haddad", places: ALL_FORM("7A"), reading: true },
@@ -136,7 +156,10 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "Form 7A says further defendants are on Form 1A", pattern: "^true$", places: ["form:7A:Additional defendant\\(s\\) listed on attached Form 1A"] },
     { what: "the witness TEST Leah Haddad with her address and phone", pattern: "Leah Haddad.*15 TEST Union Street.*613-555-0182", places: ["page2", "overview"], reading: true },
     { what: "the $5,500 claimed", pattern: "5,?500", places: ["page1", "page2", "overview", "form:7A"] },
-    ...["2026-03-02", "2026-03-20", "2026-05-15", "2026-07-31", "2026-08-04", "2026-09-08", "2026-09-11", "2026-09-25"].map((day) => ({ what: `the event on ${day}`, pattern: day, places: ["events"] })),
+    ...["2026-03-02", "2026-03-20", "2026-05-15", "2026-07-31", "2026-08-04", "2026-09-08", "2026-09-11"].map((day) => ({ what: `the event on ${day}`, pattern: day, places: ["events"] })),
+    // 2026-09-25 was a worked-out "Demand deadline passed; nothing more paid", quoting "They never replied and have paid nothing
+    // more.", which writes no day: never an event (the owner's live test of T5, 24 Dec 2026, item 5).
+    { what: "no worked-out \"demand deadline passed\" event on 2026-09-25", pattern: "2026-09-25.*passed", places: ["events"], absent: true },
     { what: "interest under the agreement from July 31, 2026", pattern: "^Interest claimed from: (?:[A-Z][a-z]+day, )?July 31, 2026$", places: ["page2", "overview"] },
     { what: "interest under the agreement from July 31, 2026", pattern: "^July 31, 2026$", places: ["form:7A:Start date for accruing prejudgement interest"] },
     { what: "interest under the agreement from July 31, 2026: under an agreement", pattern: "^Interest claimed under: An agreement$", places: ["page2", "overview"] },
@@ -291,6 +314,13 @@ const DRAFT_ROWS: Record<string, Expect[]> = {
     { what: "Drafts: the claim draft names TEST Rideau Auto Care Inc.", pattern: "^starting-document: Defendant 1: TEST Rideau Auto Care Inc\\.$", places: ["drafts"] },
     { what: "Drafts: the claim draft's court office Ottawa", pattern: "^starting-document: Ottawa$", places: ["drafts"] },
     { what: "Drafts: the claim draft's amount $8,895", pattern: "^starting-document: \\$8,895$", places: ["drafts"] },
+    // The owner's live test of T5 on 07c79c0 (24 Dec 2026), item 7: the Form 7A draft includes both other names; the
+    // defendant's "Also known as" note on the defendant's line; no "under 18" note for a company.
+    { what: "item 7: the claim draft names your other name", pattern: "^starting-document: Also known as: TEST Sophie Roy$", places: ["drafts"], reading: true },
+    { what: "item 7: the claim draft names the defendant's other name", pattern: "^starting-document: Also known as: Rideau Auto Care$", places: ["drafts"], reading: true },
+    { what: "item 7: the defendant's other name to write by hand, on the defendant's line", pattern: "Write 'Rideau Auto Care' by hand in the defendant's 'Also known as' box", places: ["form:7A:Defendant's last name or company's name \\(note\\)"], reading: true },
+    { what: "item 7: the defendant's other name is not on the plaintiff's line", pattern: "defendant's 'Also known as'", places: ["form:7A:Any other names the plaintiff is known by \\(by hand\\)"], absent: true },
+    { what: "item 7: no \"under 18\" note for the company", pattern: "under 18", places: ["form:7A:Defendant under 18 years of age \\(by hand\\)"], absent: true },
   ],
   "F-1": [
     { what: "Drafts: the claim draft names the plaintiff TEST Omar Haddad", pattern: "^starting-document: Plaintiff 1 \\(you\\): TEST Omar Haddad$", places: ["drafts"] },

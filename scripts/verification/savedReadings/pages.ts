@@ -18,6 +18,9 @@
  *   drafts    the Drafts page (app/cases/[id]/drafts/page.tsx): each draft the page offers, made from the case
  *             (draftsOffered.ts, a stand-in: a copy of the page's own offering rules and builders), over the drafts' timeline
  *             (draftsOffered.ts draftTimelineOf, a copy of the page's), as plain text, each line "<draft>: <line>".
+ *   documents the evidence checklist's items as the results draw them (results/scResults.ts, each with what is recorded and the
+ *             listed evidence that answers it, evidenceCovers.ts) and the Documents page's list of the evidence the person said
+ *             they have (app/cases/[id]/documents/page.tsx, confirmedEvidenceItems), each line "evidence you said you have: <item>".
  * Stand-in: the events route's row for each saved event (eventRowOf, the route's own insert, camel case to its columns).
  */
 import { buildSavedCase, type BuiltCase, type SavedReading, type SavedStory } from "./savedCase";
@@ -47,8 +50,10 @@ import { readCasePosition } from "../../../src/lib/case-system/casePosition";
 import { respondsToTheCase } from "../../../src/lib/case-system/caseFile/caseFile";
 import { caseFileOfMaster } from "../../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { draftAsPlainText } from "../../../src/lib/case-system/drafts/caseDrafts";
+import { scResults } from "../../../src/lib/case-system/results/scResults";
+import { confirmedEvidenceItems } from "../../../src/lib/case-system/results/evidenceCovers";
 
-export const PAGES = ["page1", "page2", "overview", "forms", "events", "deadline", "caseFile", "drafts"] as const;
+export const PAGES = ["page1", "page2", "overview", "forms", "events", "deadline", "caseFile", "drafts", "documents"] as const;
 export type PageName = (typeof PAGES)[number];
 export type PageViews = Record<Exclude<PageName, "forms">, string> & {
   /** "<form>:<box>" -> value, for every box filled. */
@@ -73,7 +78,16 @@ const valuesOf = (value: unknown): string[] => {
 };
 const linesOf = (...parts: unknown[]) => parts.flatMap(valuesOf).map((line) => line.trim()).filter(Boolean).join("\n");
 
-const reviewWords = (file: CaseFile) => reviewLines(file).map((line) => `${line.kind === "slot" ? line.fact : line.label}: ${line.words}`);
+// As CaseTogether.tsx draws them: a folded money line (shownWith) on its partner's line, its label beside the partner's;
+// the claim's parts each on its own line under the amount (caseFile/moneyOnce.ts; the owner's live test of T5, item 4).
+const reviewWords = (file: CaseFile) => {
+  const lines = reviewLines(file);
+  const label = (line: (typeof lines)[number]) => (line.kind === "slot" ? line.fact : line.label);
+  return lines.filter((line) => !line.shownWith).flatMap((line) => [
+    `${[label(line), ...lines.filter((other) => other.shownWith === line.fact).map(label)].join(" · ")}: ${line.words}`,
+    ...(line.parts ?? []).map((part) => `  part: ${part.figure} ${part.words}`),
+  ]);
+};
 const peopleWords = (people: readonly { role: string; details: Record<string, string | undefined> }[]) => people.map((person) => `${person.role}: ${Object.values(person.details).filter(Boolean).join(", ")}`);
 
 export function pageViews(story: SavedStory, reading: SavedReading | null): { built: BuiltCase; views: PageViews } {
@@ -117,7 +131,8 @@ export function pageViews(story: SavedStory, reading: SavedReading | null): { bu
     others.held ? `otherParty: ${others.words}` : "",
     others.held && others.list.length === 1 && addressLine(others.list[0]) ? `Their address: ${addressLine(others.list[0])}` : "",
     reviewWords(built.shown),
-    heldExtraLines(built.shown).map((line) => `${line.label}: ${line.value}`),
+    // A line joined to a listed words slot is drawn on that slot's line (CaseFilePanel.tsx), as is a folded money line.
+    heldExtraLines(built.shown).filter((line) => !line.shownWith && !(line.joinedTo && reviewLines(built.shown).some((each) => each.kind === "slot" && each.fact === line.joinedTo))).map((line) => `${line.label}: ${line.value}`),
     Object.entries(claimsOf(built.shown)).map(([key, value]) => `${key}: ${valuesOf(value).join(" ")}`),
     practical ? [`forms: ${practical.forms.join(", ")}`, `fees: ${practical.fees.join(", ")}`] : "",
     deadlines.map((item) => `deadline: ${item.what} ${item.date}`),
@@ -133,6 +148,8 @@ export function pageViews(story: SavedStory, reading: SavedReading | null): { bu
     // A box the form leaves blank says what to write in it by hand (Form 7A's "Also known as": owner's live test, T3, 19 Dec
     // 2026); the box list shows that line, so a value it names is on the form's page.
     for (const box of fillForm(map, ctx)) if (box.state === "blank" && box.why) forms[`${number}:${box.box} (by hand)`] = box.why;
+    // A box's note, on its own line (formMap.ts noteWhen; FilledForm.tsx draws it under the box).
+    for (const box of fillForm(map, ctx)) if (box.note) forms[`${number}:${box.box} (note)`] = box.note;
     if (number === "7A") {
       const form1A = FORM_MAPS.find((item) => item.id === "small-claims/1A");
       form1ACopies(additionalParties(ctx.plaintiffs, ctx.defendants)).forEach((copy, index) => {
@@ -166,5 +183,10 @@ export function pageViews(story: SavedStory, reading: SavedReading | null): { bu
 
   const events = linesOf(built.events.map((event) => `${event.occurredAtNormalized ?? event.occurredAtRaw}: ${event.title}`));
   const deadline = linesOf(deadlines.map((item) => `${item.what} ${item.date}${item.countedFrom ? ` counted from ${valuesOf(item.countedFrom).join(" ")}` : ""}${item.fromDay ? ` from ${item.fromDay}` : ""}`));
-  return { built, views: { page1, page2, overview, forms, events, deadline, caseFile, drafts, step, asked: built.pageOneAsked.map((item) => item.field), refused: built.refused } };
+  // The checklist (ResultsBlocks.tsx) and the Documents page's evidence list (EvidenceItems.tsx; item 6 of 24 Dec 2026).
+  const documents = linesOf(
+    scResults(built.shown).elements.map((line) => `checklist ${line.elementId}: ${line.recorded ?? "not answered"}${line.coveredBy ? ` (from the evidence you listed: ${line.coveredBy})` : ""}`),
+    confirmedEvidenceItems(caseFileOfMaster(built.master, "small-claims")).map((item) => `evidence you said you have: ${item}`),
+  );
+  return { built, views: { page1, page2, overview, forms, events, deadline, caseFile, drafts, documents, step, asked: built.pageOneAsked.map((item) => item.field), refused: built.refused } };
 }

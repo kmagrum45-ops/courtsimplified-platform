@@ -154,12 +154,18 @@ check("5. once the person confirmed When it happened, the line says so (no brack
 check("5. a day page 1 saved as an answer, still marked from the story (storyPending), is not confirmed (live runs of #838, page 2)", countedFromOf({ ...t1File, whenHappened: { state: "answered" as const, value: "2026-08-15", source: { kind: "answer" as const, question: "review:case-date-act-or-omission" }, confirmed: true, storyPending: { quote: SALE } } }, "2026-08-15")?.confirmed === false);
 check("5. a confirmed When it happened on another day does not confirm this one", countedFromOf({ ...confirmedFile, whenHappened: { ...confirmedFile.whenHappened, value: "2026-08-16" } }, "2026-08-15")?.confirmed === false);
 check("5. the person's own words for the event win (page 2's Change)", countedFromOf({ ...t1File, storyEventEdits: { changed: { [storyEventKey(T1_EVENTS[0])]: { label: "Bought the Civic from Jordan" } }, removed: [] } }, "2026-08-15")?.label === "Bought the Civic from Jordan");
-check("5. an event the person removed names nothing", countedFromOf({ ...t1File, storyEventEdits: { changed: {}, removed: [storyEventKey(T1_EVENTS[0])] } }, "2026-08-15") === null);
+// "Names nothing" is the property: no event label (null, or "" when only a possible later start is said; the owner's live
+// test of T5, 24 Dec 2026, item 2: the later start shows wherever the deadline appears, even with no event to name).
+const namesNothing = (found: ReturnType<typeof countedFromOf>) => found === null || found.label === "";
+check("5. an event the person removed names nothing", namesNothing(countedFromOf({ ...t1File, storyEventEdits: { changed: {}, removed: [storyEventKey(T1_EVENTS[0])] } }, "2026-08-15")));
 check("5. of two events on one day, the marked one; two unmarked name nothing (never a guess)",
   countedFromOf({ ...t1File, readEvents: [ev("2026-09-05", "Transmission died", BREAKDOWN), ev("2026-09-05", "Car towed", BREAKDOWN, true)] }, "2026-09-05")?.label === "Car towed" &&
   countedFromOf({ ...t1File, readEvents: [ev("2026-09-05", "Transmission died", BREAKDOWN), ev("2026-09-05", "Car towed", BREAKDOWN)] }, "2026-09-05") === null);
 check("5. one unmarked event on the day is named", countedFromOf({ ...t1File, readEvents: [ev("2026-07-13", "Ball shattered car window", "q")] }, "2026-07-13")?.label === "Ball shattered car window");
-check("5. no day, a month, or no event on the day gives nothing", countedFromOf(t1File, null) === null && countedFromOf(t1File, "2026-08") === null && countedFromOf(t1File, "2026-08-14") === null);
+check("5. no day, a month, or no event on the day gives nothing", countedFromOf(t1File, null) === null && countedFromOf(t1File, "2026-08") === null && namesNothing(countedFromOf(t1File, "2026-08-14")));
+const noEventButLater = countedFromOf(t1File, "2026-08-14");
+check("5. no event on the day to name, a loss shown after it: the possible later start is still said, naming no event (item 2)",
+  noEventButLater === null ? !t1File.readEvents?.some((each) => each.date > "2026-08-14") : noEventButLater.label === "" && Boolean(noEventButLater.laterStart?.day), JSON.stringify(noEventButLater));
 // As page 1 saves the held day (an answer marked storyPending, caseFile.ts markStoryPending), not yet confirmed.
 const savedHeld = { ...t1File, whenHappened: { state: "answered" as const, value: "2026-08-15", source: { kind: "answer" as const, question: "review:case-date-act-or-omission" }, confirmed: false, storyPending: { quote: SALE } } };
 const ifRight = ifRightDeadline("plaintiff:claim-drafted-not-filed", savedHeld, null, "2026-12-16");

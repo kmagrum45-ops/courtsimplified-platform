@@ -222,6 +222,70 @@ export type CheckedDraft = {
   missing: string[];
 };
 
+/**
+ * THE DRAFT IN TRUE DATE ORDER, ARRANGED BY CODE (the owner's live test of T5, 24 Dec 2026, item 1: "each paragraph's sentences
+ * sorted by event date; 'charged' before 'paid'; a quote/diagnosis before the payment for that work; a witness sentence placed
+ * right after the event they saw"). The paid run 51633902872 drafted T5's payment of $2,140 before the work it paid for, the
+ * $6,850 quote after its payment, the diagnosis's words after the payment and Natalie's sentence last.
+ *
+ * Each kept sentence is matched to the person's own sentence it tells (the most shared words and figures). That sentence's day is
+ * the day of the confirmed event whose words hold it (so "It says the oil drain plug was left loose after the oil change on
+ * September 16" is the October 6 diagnosis, never September 16), else the day it writes, else the day of the sentence before it
+ * (so a witness's "saw it happen" stays right after what they saw). Sentences sort by that day, then a quote, an estimate or a
+ * diagnosis before a charge, and a charge before a payment, then the person's own order. Each paragraph's sentences sort; then
+ * the paragraphs, by their first sentence. Nothing is added, dropped or reworded.
+ */
+function inDateOrder(paragraphs: readonly string[], input: DraftInput): string[] {
+  const own = storySentences(input.reasons).map((sentence) => sentence.trim()).filter(Boolean);
+  if (!own.length || !paragraphs.length) return [...paragraphs];
+  const tokens = (text: string): Set<string> => {
+    const out = new Set<string>();
+    for (const word of wordsOf(text)) {
+      const lower = word.toLowerCase().replace(/[’‘]/g, "'");
+      if (JOINING_WORDS.has(lower) || FRAME_WORDS.has(lower) || MONTH_WORDS.has(lower) || lower.length < 3) continue;
+      out.add(stem(word));
+    }
+    for (const value of centsIn(text)) out.add(`$${value}`);
+    return out;
+  };
+  const basis = input.events.map((event) => ({ date: event.date, words: norm(event.basis) }));
+  let before = "";
+  const ownDays = own.map((sentence) => {
+    const held = basis.filter((event) => event.words.includes(norm(sentence))).map((event) => event.date).sort()[0];
+    const written = daysWithYearsIn(sentence).full.sort()[0];
+    before = held ?? written ?? before;
+    return before;
+  });
+  const ownTokens = own.map(tokens);
+  const keyOf = (sentence: string, previous: { day: string; at: number }) => {
+    const mine = tokens(sentence);
+    let at = -1;
+    let best = 0;
+    ownTokens.forEach((theirs, index) => {
+      let shared = 0;
+      for (const token of mine) if (theirs.has(token)) shared += 1;
+      const score = mine.size ? shared / mine.size : 0;
+      if (score > best) { best = score; at = index; }
+    });
+    const found = at >= 0 && best >= 0.3 ? { day: ownDays[at], at } : previous;
+    const phase = /\b(?:paid|pay|pays|paying|payment)\b/i.test(sentence) ? 2 : /\bcharg(?:e|ed|es|ing)\b/i.test(sentence) ? 1 : 0;
+    return { ...found, phase };
+  };
+  const compare = (a: { day: string; phase: number; at: number; index: number }, b: { day: string; phase: number; at: number; index: number }) =>
+    a.day.localeCompare(b.day) || a.phase - b.phase || a.at - b.at || a.index - b.index;
+  let previous = { day: "", at: -1 };
+  const sorted = paragraphs.map((paragraph, index) => {
+    const keyed = storySentences(paragraph).map((sentence, at) => {
+      const key = { ...keyOf(sentence, previous), index: at, sentence: sentence.trim() };
+      previous = { day: key.day, at: key.at };
+      return key;
+    });
+    const ordered = [...keyed].sort(compare);
+    return { text: ordered.map((each) => each.sentence).join(" "), first: { ...ordered[0], index } };
+  });
+  return [...sorted].sort((a, b) => compare(a.first, b.first)).map((each) => each.text);
+}
+
 /** The one checker of what the AI drafted (see the header). */
 export function checkedReasonsDraft(raw: unknown, input: DraftInput): CheckedDraft {
   const answer = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
@@ -245,7 +309,7 @@ export function checkedReasonsDraft(raw: unknown, input: DraftInput): CheckedDra
   const keptCents = new Set([...centsIn(all), ...calculation.map((line) => Math.round(line.amount * 100)), ...(input.amount === null ? [] : [Math.round(input.amount * 100)])]);
   const need = mustKeep(input);
   const missing = [...need.days.filter((day) => !keptDays.has(day)), ...need.cents.filter((value) => !keptCents.has(value)).map((value) => `$${(value / 100).toFixed(2)}`)];
-  return { draft: paragraphs.length && !missing.length ? { paragraphs, calculation } : null, dropped, missing };
+  return { draft: paragraphs.length && !missing.length ? { paragraphs: inDateOrder(paragraphs, input), calculation } : null, dropped, missing };
 }
 
 /** A draft as held in the case file, if it is well formed; else null. */

@@ -80,7 +80,7 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: PAGE_TWO, rule: "(yes) \"Yes, this is right\" finishes", doesNotApply: TWO_PAGES },
   { screen: "Page 1: Here is what we understood", rule: "(e8) the card stays until Continue", doesNotApply: TWO_PAGES },
   { screen: "Page 1: Here is what we understood", rule: "(E1) one Continue: the card's, not the story form's beside it", doesNotApply: TWO_PAGES },
-  { screen: "Page 1: reading your story", rule: "(W1) the waiting line: about a minute, up to two minutes for a long story, a progress line under it", doesNotApply: TWO_PAGES },
+  { screen: "Page 1: reading your story", rule: "(W1) the waiting line in the owner's words (READING_PROGRESS.reading), a progress line under it", doesNotApply: TWO_PAGES },
   { screen: "Page 1: reading your story", rule: "(W2) the reading finishes within page 1's wait (4 minutes): its card shows", doesNotApply: TWO_PAGES },
   { screen: "Page 1", rule: "reached", doesNotApply: TWO_PAGES },
   { screen: "Page 1: questions", rule: "(W3) never the form without the reading: no fallback, no empty party section", doesNotApply: TWO_PAGES },

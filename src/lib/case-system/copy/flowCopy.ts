@@ -418,6 +418,22 @@ export const RESULTS_ELEMENT_UNSURE = "I'm not sure";
  */
 export const RESULTS_ELEMENT_LINK = "Which documents show this?";
 export const RESULTS_ELEMENT_LINKED = "Your documents for this:";
+/**
+ * Under a checklist item the evidence the person confirmed already answers, before the item they listed, in their words
+ * (results/evidenceCovers.ts; the owner's live test of T5, 24 Dec 2026, item 6). New wording: needs the owner's review.
+ */
+export const RESULTS_ELEMENT_COVERED_BY = "From the evidence you listed:";
+/**
+ * The Documents page's list of the evidence the person said they have, each with its own upload button (item 6 of 24 Dec
+ * 2026; app/cases/_components/EvidenceItems.tsx). New wording: needs the owner's review.
+ */
+export const EVIDENCE_ITEMS_COPY = {
+  heading: "The evidence you said you have",
+  intro: "Add a file for each one when you have it.",
+  upload: "Upload a file for this",
+  uploading: "Uploading…",
+  added: "Added to your documents.",
+} as const;
 export const RESULTS_ELEMENT_LINK_SAVE = "Save";
 export const RESULTS_ELEMENT_LINK_CANCEL = "Cancel";
 export const RESULTS_ELEMENT_NO_DOCUMENTS = "No documents uploaded yet.";
@@ -567,10 +583,15 @@ export const READING_STOPPED = {
  * Site owner, 20 Dec 2026 (T4's reading took 97 s and 86 s and was cut off at page 1's old 90 s limit): the owner's words
  * below. "Up to two minutes for a long story" ends before page 1 says it is taking longer than usual (usualWait.ts
  * READING_SLOW_AFTER_MS, 150 s); test:usual-wait-agrees reads both.
+ *
+ * The owner's live test of T5, 24 Dec 2026, item 9 ("reading-time line from measured times (now ~25-30 s: 'This usually takes
+ * under a minute.')"): the 22 saved paid-run readings (scripts/verification/fixtures/saved-readings, readSeconds; runs
+ * 51220747902, 51220752083, 51358604576, 51358610306, 51633902872, 51633907140) took 20 s at the fastest and 33 s at the
+ * slowest (T5). test:usual-wait-agrees checks every saved reading's time is inside the time stated here.
  */
 export const READING_PROGRESS = {
   button: "Reading your story…",
-  reading: "Reading your story. This usually takes about a minute, and up to two minutes for a long story.",
+  reading: "Reading your story. This usually takes under a minute.",
 } as const;
 /**
  * The progress line under the waiting line (site owner, 20 Dec 2026): it changes as the reading moves along. The reading is
@@ -625,7 +646,10 @@ export const FILL_FROM_CASE_CLOSE = (number: string) => `Close the filled Form $
 export const REASONS_DRAFT = {
   button: (number: string) => `Draft the reasons on Form ${number} as numbered paragraphs`,
   drafting: "Drafting your reasons. This can take up to a minute.",
-  intro: "A suggested draft, made only from your own words and your confirmed case. Read it, then choose.",
+  // Never "your own words" for what the AI drafted (the owner's live test of T5, 24 Dec 2026, item 7). Needs the owner's review.
+  intro: "A suggested draft, made only from your confirmed case. Read it, then choose.",
+  /** The Form 7A draft's reasons section once the person chose the drafted paragraphs (recordDrafts.ts; item 7). Needs review. */
+  draftSection: "Reasons for the claim, drafted from your confirmed case",
   use: "Use these reasons",
   keep: "Keep my own words",
   chosen: (number: string) => `The reasons on Form ${number} are the drafted paragraphs you chose.`,

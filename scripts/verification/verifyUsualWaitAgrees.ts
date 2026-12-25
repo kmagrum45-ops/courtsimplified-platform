@@ -5,7 +5,9 @@
  * What it checks:
  *   1. every "usually takes A to B minutes" the site says (app/, src/) is no longer than the warning's time;
  *   2. the warning's time (AnalysisProgress.tsx SLOW_AFTER_MS) is at least the end of that usual time;
- *   3. every file that says "taking longer than usual" takes its time from the one shared value (usualWait.ts).
+ *   3. every file that says "taking longer than usual" takes its time from the one shared value (usualWait.ts);
+ *   4. page 1's reading note ends before its own "taking longer than usual", which comes before page 1 stops waiting;
+ *   5. every saved paid-run reading (fixtures/saved-readings, readSeconds) took no longer than the usual time page 1 states.
  *
  * WHAT FAILURE THIS CATCHES: a page saying a wait is longer than usual while still inside the usual time it states.
  *
@@ -62,11 +64,19 @@ check(`3. every page saying "taking longer than usual" takes its time from usual
   const lastMs = ms("READING_LAST_WAIT_MS");
   const copy = sources.find(({ file }) => file === "src/lib/case-system/copy/flowCopy.ts")?.text ?? "";
   const note = /reading: "(Reading your story\.[^"]*)"/.exec(copy)?.[1] ?? "";
-  const SPAN: Record<string, number> = { "a minute": 60, "about a minute": 60, "a minute and a half": 90, "two minutes": 120, "three minutes": 180 };
-  const upTo = /up to ([a-z ]+?)(?: for a long story)?\.$/.exec(note)?.[1] ?? "";
-  const usual = /usually takes ([a-z ]+?)(?:,| and| to)/.exec(note)?.[1] ?? "";
+  const SPAN: Record<string, number> = { "a minute": 60, "about a minute": 60, "under a minute": 60, "a minute and a half": 90, "two minutes": 120, "three minutes": 180 };
+  const usual = /usually takes ([a-z ]+?)(?:,| and| to|\.$)/.exec(note)?.[1] ?? "";
+  // "This usually takes under a minute." (item 9 of 24 Dec 2026) states one time: its longest is that time.
+  const upTo = /up to ([a-z ]+?)(?: for a long story)?\.$/.exec(note)?.[1] ?? usual;
   check(`4. page 1's note ends before "taking longer than usual" (up to ${upTo || "?"} = ${SPAN[upTo] ?? "?"} s; the line at ${slowMs / 1000} s)`, Number.isFinite(slowMs) && SPAN[upTo] * 1000 <= slowMs, note);
-  check(`4. the note's usual time is shorter than its longest (${usual || "?"} < ${upTo || "?"})`, (SPAN[usual] ?? Infinity) < (SPAN[upTo] ?? 0), note);
+  check(`4. the note's usual time is no longer than its longest (${usual || "?"} <= ${upTo || "?"})`, (SPAN[usual] ?? Infinity) <= (SPAN[upTo] ?? 0), note);
+  // 5. The usual time is from measured times (the owner's live test of T5, 24 Dec 2026, item 9): every saved paid-run reading
+  // (fixtures/saved-readings, readSeconds) took no longer than the usual time the note states.
+  const savedDir = join(ROOT, "scripts/verification/fixtures/saved-readings");
+  const measured = readdirSync(savedDir).filter((name) => name.endsWith(".json") && name !== "baseline.json")
+    .flatMap((name) => ((JSON.parse(readFileSync(join(savedDir, name), "utf8")) as { readings?: { readSeconds?: number }[] }).readings ?? []).map((reading) => reading.readSeconds))
+    .filter((seconds): seconds is number => typeof seconds === "number");
+  check(`5. every measured reading is inside the usual time stated (${measured.length} readings, slowest ${Math.max(...measured)} s <= ${SPAN[usual] ?? "?"} s)`, measured.length > 0 && measured.every((seconds) => seconds <= (SPAN[usual] ?? 0)), note);
   check(`4. "taking longer than usual" comes before page 1 stops waiting (${slowMs / 1000} s < ${lastMs / 1000} s)`, slowMs < lastMs);
   const gate = sources.find(({ file }) => file === "app/_components/HomeLocationGate.tsx")?.text ?? "";
   const line = sources.find(({ file }) => file === "app/_components/ReadingProgress.tsx")?.text ?? "";

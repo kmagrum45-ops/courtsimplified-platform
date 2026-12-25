@@ -4,12 +4,13 @@
  *
  * Jason's live test: the Small Claims chat opened at the bottom of the page, under the start's questions and the review
  * panel, so the person had to find where the new step began. In the two pages (SC_FLOW_V2): when page 1's questions open
- * under the story, the page goes to them and their heading ("What we still need to know") has the focus; page 2 ("Your
- * case, together") opens at the top with its heading focused. (It checked the four steps' frame, StepFrame.tsx, until the
+ * under the story, the page opens at the top and their heading has the focus (the owner's live test of T5, 24 Dec 2026,
+ * item 9: "the intake opens at the top", replacing the scroll to the heading); page 2 ("Your case, together") opens at the
+ * top with its heading focused. (It checked the four steps' frame, StepFrame.tsx, until the
  * steps were removed.)
  *
  * What it checks, signed in with the real save path (realTestSession.ts refuses production) and the model stand-ins:
- * the home page story -> Continue -> page 1's questions in view, heading focused; every question "I'm not sure" ->
+ * the home page story -> Continue -> page 1 at the top, the questions' heading focused; every question "I'm not sure" ->
  * "Show me my case" -> page 2 at the top, heading focused. With the old Small Claims screens (the switch off) there is no
  * such heading, so the check fails: it passes only on the two pages.
  *
@@ -44,10 +45,10 @@ test("each of the two Small Claims pages starts where the next thing begins, wit
     await expect(accept.or(questions).first()).toBeVisible({ timeout: 120_000 });
     if (await accept.isVisible().catch(() => false)) await accept.click();
 
-    // Page 1: the questions open in view, their heading focused.
+    // Page 1: at the top, the questions' heading focused (item 9 of 24 Dec 2026).
     await expect(page.getByTestId("case-questions-heading"), "page 1's questions show").toBeVisible({ timeout: 60_000 });
     await expect.poll(() => focusedTestId(page), { message: "page 1's questions heading has the focus", timeout: 10_000 }).toBe("case-questions-heading");
-    await expect.poll(() => page.getByTestId("case-questions-heading").evaluate((el) => Math.round(el.getBoundingClientRect().top)), { message: "the questions start at the top of the window", timeout: 10_000 }).toBeLessThan(80);
+    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY)), { message: "page 1 starts at the top", timeout: 10_000 }).toBe(0);
 
     // Every question "I'm not sure", then "Show me my case".
     for (let round = 0; round < 30; round += 1) {

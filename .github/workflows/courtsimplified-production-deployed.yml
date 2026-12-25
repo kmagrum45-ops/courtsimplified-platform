@@ -1,0 +1,53 @@
+name: CourtSimplified production deployed
+
+# MAIN'S NEWEST COMMIT IS LIVE WITHIN 15 MINUTES, OR THIS FAILS LOUDLY (site owner, approved in the owner's live test of T5,
+# 24 Dec 2026, item 10). On 24 Dec 2026 the merge of #942 (07c79c0e) reached main and Vercel never deployed it: no deployment
+# record and no webhook action, so the live site ran the 22 Dec code while everyone thought it ran the merge, until the owner
+# deployed it by hand. Production always builds (scripts/ci/vercelIgnoreBuild.mjs), so every push to main must have a
+# successful GitHub deployment to the "Production" environment for its own commit (Vercel records one, as vercel[bot]).
+# This polls GitHub's deployments API for that record and fails, with the commit named, if none succeeds within 15 minutes.
+# A failed run emails the site owner: that is the point. Reads only (deployments: read); deploys nothing.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# A newer push to main supersedes the check of an older one (Vercel may skip a commit a newer one replaced).
+concurrency:
+  group: production-deployed
+  cancel-in-progress: true
+
+permissions:
+  deployments: read
+  contents: read
+
+jobs:
+  production-deployed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Main's newest commit has a successful Production deployment within 15 minutes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          deadline=$(( $(date +%s) + 15 * 60 ))
+          while :; do
+            ids=$(gh api "repos/$REPO/deployments?environment=Production&sha=$SHA&per_page=20" --jq '.[].id' || true)
+            for id in $ids; do
+              state=$(gh api "repos/$REPO/deployments/$id/statuses?per_page=1" --jq '.[0].state // ""' || true)
+              echo "deployment $id for $SHA: ${state:-no status yet}"
+              if [ "$state" = "success" ]; then
+                echo "Production is on $SHA."
+                exit 0
+              fi
+            done
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "::error title=Production was not deployed::No successful Production deployment for main's newest commit $SHA within 15 minutes. The live site is still on an older commit. Check Vercel (Deployments) and deploy $SHA."
+              exit 1
+            fi
+            sleep 30
+          done

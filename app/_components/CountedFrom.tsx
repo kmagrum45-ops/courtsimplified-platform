@@ -3,7 +3,7 @@
  * owner, 16 Dec 2026, wording approved). The one look of the line wherever a page shows such a deadline: the "If … is
  * right" sentence (IfRightDeadline.tsx), the next-step card, the Overview, "Your next step"'s list, the Case file, the
  * Timeline and the dashboard. The event is caseFile/countedFrom.ts countedFromOf's; the words are flowCopy.ts COUNTED_FROM.
- * Nothing when there is no event to name.
+ * Nothing when there is no event to name, except a later start (owner, 24 Dec 2026, item 2): then that line alone.
  */
 import { formatForPerson } from "../../src/lib/case-system/dates";
 import type { CountedFrom } from "../../src/lib/case-system/caseFile/countedFrom";
@@ -31,9 +31,9 @@ export default function CountedFromLine({ found, className }: { found: CountedFr
   if (!found) return null;
   return (
     <span data-testid="counted-from" data-day={found.day} data-confirmed={found.confirmed ? "yes" : "no"} className={className ?? "block font-normal text-[#16302b]"}>
-      {countedFromWords(found)}
+      {found.label ? countedFromWords(found) : null}
       {found.laterStart ? (
-        <span data-testid="later-start" data-day={found.laterStart.day} className="mt-1 block">
+        <span data-testid="later-start" data-day={found.laterStart.day} className={found.label ? "mt-1 block" : "block"}>
           {laterStartWords(found)}
         </span>
       ) : null}

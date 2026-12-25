@@ -17,6 +17,7 @@
  * site owner's choice, "Hide; ask once"). Nothing shows until the kind of claim is confirmed.
  */
 import { decisionSavedOn } from "../../content-library/decisionSaves";
+import { confirmedEvidenceItems, evidenceCovering } from "./evidenceCovers";
 import type { CaseFile } from "../caseFile/caseFile";
 import { CLAIM_TYPES, type EvidenceCategory } from "../intake/claimTypes";
 import { itemKey, type ApplicabilityAnswers, type ApplicabilityFact } from "../applicability/catalogueConditions";
@@ -114,6 +115,11 @@ export type ElementLine = SourcedLine & {
   documentIds: string[];
   /** "I have this" came only from linking a document (providedVia "document-link"), not from the button or an answer. */
   haveByLink: boolean;
+  /**
+   * "I have this" came from the evidence the person confirmed, not from a press: the item that names one of this element's
+   * examples (evidenceCovers.ts; the owner's live test of T5, 24 Dec 2026, item 6). Any press replaces it.
+   */
+  coveredBy?: string;
 };
 export type ScResults = {
   claimTypeId: string | null;
@@ -352,12 +358,16 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
     if (decision?.keep) { deadlines.push({ ...line, days: decision.days }); return "deadline"; }
     return "cut";
   };
+  const evidenceItems = confirmedEvidenceItems(record);
   const elements = type.plaintiffElements.flatMap((element) => {
     const key = itemKey(type.id, "element", element.id);
     if (!shows("element", element.id)) return [];
     const line = lineOf(key, element.name, element.plainExplanation, element.sourceUrl, element.verifiedAt, element.alsoCites);
     // A cut deadline element is still something to show the court: it stays in the checklist (the cut is from D only).
-    return route(key, line) === "deadline" ? [] : [{ ...line, elementId: element.id, recorded: recordedFor(record, element.id), documentIds: linkedFor(record, element.id), haveByLink: haveByLinkFor(record, element.id) }];
+    // Not pressed yet, and the evidence the person confirmed names one of its examples: "I have this", from that item (item 6).
+    const pressed = recordedFor(record, element.id);
+    const coveredBy = pressed ? null : evidenceCovering(evidenceItems, (element.evidenceCategories ?? []).flatMap((category) => category.examples ?? []));
+    return route(key, line) === "deadline" ? [] : [{ ...line, elementId: element.id, recorded: pressed ?? (coveredBy ? "have" : null), documentIds: linkedFor(record, element.id), haveByLink: haveByLinkFor(record, element.id), ...(coveredBy ? { coveredBy } : {}) }];
   });
   // Opposing argument is not drawn (nor asked about) for the person suing while the strategy switch is off; a kept notice
   // or time limit filed under it is still drawn, in the deadlines block (the 10-day municipal notice, deadlineLines.ts).

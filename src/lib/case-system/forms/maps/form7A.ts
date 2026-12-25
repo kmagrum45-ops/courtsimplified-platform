@@ -10,12 +10,12 @@
  * Pure. States no law: a box the site has no wording for is left blank and listed (needsWording).
  */
 import { formatAmountForForm } from "../../format/recordedAmount";
-import type { AttachedSection, FormMapDefinition, FormContext } from "../formMap";
+import type { AttachedSection, BoxEntry, FormMapDefinition, FormContext } from "../formMap";
 import { partyBoxes } from "../partyBoxes";
 import { splitToBoxes } from "../textFit";
 import { claimReasonsOf } from "../claimReasons";
-import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, interestBoxes, needsWording } from "../mapHelpers";
-import { FORM_BOX_WHY, alsoKnownAsByHand } from "../../copy/formBoxCopy";
+import { blank, courtOfficeDetailBoxes, courtOfficeNameBox, interestBoxes, needsWording, underEighteenBox } from "../mapHelpers";
+import { FORM_BOX_WHY, alsoKnownAsByHand, defendantAlsoKnownAsByHand } from "../../copy/formBoxCopy";
 
 const PDF_FILE = "docs/sources/forms/scr-7a-aug22-en-fil.pdf";
 
@@ -38,6 +38,16 @@ const reasonsAttached = (ctx: FormContext): AttachedSection[] => [{ title: "Form
 const plaintiff = (ctx: FormContext) => ctx.plaintiffs[0];
 const defendant = (ctx: FormContext) => ctx.defendants[0];
 const claimNumberBox = { kind: "blank" as const, why: "For the court office." };
+/**
+ * The defendant's other name to write by hand, on the defendant's own line (the owner's live test of T5, 24 Dec 2026, item 7:
+ * "the defendant's 'Also known as' note on the defendant's line"): a note on the defendant's name box, since the official
+ * PDF's one shared "Also known as" box sits with the plaintiff.
+ */
+const DEFENDANT_NAME_BOX = "Defendant's last name or company's name";
+const withDefendantOtherName = (boxes: Record<string, BoxEntry>): Record<string, BoxEntry> => {
+  const entry = boxes[DEFENDANT_NAME_BOX];
+  return entry?.kind === "fill" ? { ...boxes, [DEFENDANT_NAME_BOX]: { ...entry, noteWhen: (ctx) => { const name = defendant(ctx)?.details.alsoKnownAs?.trim(); return name ? defendantAlsoKnownAsByHand(name) : null; } } } : boxes;
+};
 
 export const FORM_7A: FormMapDefinition = {
   id: "small-claims/7A",
@@ -60,7 +70,7 @@ export const FORM_7A: FormMapDefinition = {
     "Small Claims Court": courtOfficeNameBox(FORM_BOX_WHY.courtOfficeNotChosen),
     ...courtOfficeDetailBoxes("Small Claims Court Address", "Small Claims Court Phone number", FORM_BOX_WHY.courtOfficeNotChosen),
     "Additional plaintiff(s) listed on attached Form 1A": { kind: "fill", fact: "parties: more than one plaintiff", read: (ctx) => ctx.plaintiffs.length > 1, missing: { what: "", addAt: "parties" } },
-    "Plaintiff under 18 years of age": blank(FORM_BOX_WHY.underEighteenByHand),
+    "Plaintiff under 18 years of age": underEighteenBox(plaintiff, "plaintiffs[0]"),
     ...partyBoxes({
       lastOrCompany: "Plaintiff's last name or the company's name", first: "First name of the Plaintiff", second: "Second name of the Plaintiff",
       street: "Plaintiff's address (street number, apartment, unit number)", city: "Plaintiff's City/Town", province: "Plaintiff's province", phone: "Plaintiff's phone number", postalCode: "Plaintiff's postal code", email: "Plaintiff's email address",
@@ -71,15 +81,16 @@ export const FORM_7A: FormMapDefinition = {
     "Any other names the plaintiff is known by": {
       kind: "fill", fact: "plaintiffs[0].alsoKnownAs | defendants[0].alsoKnownAs", read: () => null, optional: true,
       missing: { what: "other names the plaintiff or defendant is known by", addAt: "parties" },
-      blankWhen: (ctx) => alsoKnownAsByHand({ plaintiff: plaintiff(ctx)?.details.alsoKnownAs?.trim(), defendant: defendant(ctx)?.details.alsoKnownAs?.trim() }),
+      // The plaintiff's other name here; the defendant's on the defendant's line (withDefendantOtherName).
+      blankWhen: (ctx) => alsoKnownAsByHand({ plaintiff: plaintiff(ctx)?.details.alsoKnownAs?.trim() }),
     },
     "Additional defendant(s) listed on attached Form 1A": { kind: "fill", fact: "parties: more than one defendant", read: (ctx) => ctx.defendants.length > 1, missing: { what: "", addAt: "parties" } },
-    "Defendant under 18 years of age": blank(FORM_BOX_WHY.underEighteenByHand),
-    ...partyBoxes({
+    "Defendant under 18 years of age": underEighteenBox(defendant, "defendants[0]"),
+    ...withDefendantOtherName(partyBoxes({
       lastOrCompany: "Defendant's last name or company's name", first: "Defendant's first name", second: "Defendant's second name",
       street: "Defendant's address (street number, apartment, unit number)", city: "Defendant's City/Town", province: "Defendant's province", phone: "Defendant's phone number", postalCode: "Defendant's postal code", email: "Defendant's email address",
       repName: "Defendant's representative's name", repLso: "Defendant's representative's Law Society of Ontario number", repStreet: "Defendant's representative's address (street number, apartment, unit number)", repCity: "Defendant's representative's City/Town", repProvince: "Defendant's representative's province", repPhone: "Defendant's representative's phone number", repPostalCode: "Defendant's representative's postal code", repEmail: "Defendant's representative's email address",
-    }, defendant, "defendants[0]", "the defendant", false),
+    }, defendant, "defendants[0]", "the defendant", false)),
 
     // ---- Pages 2 and 3: the reasons, as numbered paragraphs (claimReasons.ts: the parties, the person's own sentences, the amount)
     "Reasons for claim and details": { kind: "fill", fact: "story, as numbered paragraphs (claimReasons.ts)", read: (ctx) => splitReasons(claimReasonsOf(ctx))[0], missing: { what: "what happened, in your own words", addAt: "story" } },

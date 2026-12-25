@@ -22,7 +22,7 @@ const company = (ctx: FormContext) => debtor(ctx)?.kind === "company";
 /** More than one defendant held: which of them the order is against is not held. */
 export const moreThanOneDefendant = (ctx: FormContext): string | null => (ctx.defendants.length > 1 ? FORM_BOX_WHY.fillByHand : null);
 /** The reason beside a box that names a person (a first or second name), or asks for an individual's money, when the party is a company. */
-export const NOT_FOR_COMPANY = "Not used for a company.";
+export const NOT_FOR_COMPANY = FORM_BOX_WHY.notForCompany;
 const notForCompany = (ctx: FormContext): string | null => moreThanOneDefendant(ctx) ?? (company(ctx) ? NOT_FOR_COMPANY : null);
 
 /** The "listed on attached Form 1A" tick for the person's own side: ticked with more than one plaintiff. */

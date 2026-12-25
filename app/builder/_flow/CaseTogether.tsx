@@ -48,6 +48,7 @@ import { pageTwoParties } from "../../../src/lib/case-system/flow/pageTwoParties
 import { dateSlotOf } from "../../../src/lib/case-system/caseFile/dateSlots";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
 import { reviewGroupOf, reviewLines, type ReviewLine } from "../../../src/lib/case-system/flow/reviewLines";
+import { moneyRank } from "../../../src/lib/case-system/caseFile/moneyOnce";
 import { togetherBySentence } from "../../../src/lib/case-system/flow/oncePerScreen";
 import { extraAnswerId, type STATED_EXTRAS } from "../../../src/lib/case-system/flow/storyStated";
 import { pageOneHref, questionOfFormFact, OTHER_PARTY_QUESTION } from "../../../src/lib/case-system/flow/pageAddress";
@@ -198,8 +199,11 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
   // One review line (or lines that share a sentence), with its Change in place.
   const reviewLineView = (group: ReviewLine[]) => { const line = group[0]; return (
     <div key={line.fact} data-testid="flow-review-line" data-fact={group.map((each) => each.fact).join(" ")} data-claim={group.some((each) => each.fact === "amount") ? "own" : undefined} className="rounded-xl border border-[#e3ede8] p-3">
-      <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{group.map((each) => (each.kind === "slot" ? factLabel(each.fact, record) : each.label)).join(LABELS_TOGETHER)}</dt>
-      <dd className="text-[#16302b]"><span {...(line.kind === "slot" && line.fact === "side" ? { "data-fact": "side" } : line.kind === "slot" && dateSlotOf(line.fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(line.fact) } : {})}>{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</span>{(() => {
+      <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{[...group, ...lines.filter((each) => each.shownWith && group.some((shown) => shown.fact === each.shownWith))].map((each) => (each.kind === "slot" ? factLabel(each.fact, record) : each.label)).join(LABELS_TOGETHER)}</dt>
+      <dd className="text-[#16302b]"><span {...(line.kind === "slot" && line.fact === "side" ? { "data-fact": "side" } : line.kind === "slot" && dateSlotOf(line.fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(line.fact) } : {})}>{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</span>{line.parts?.length ? (
+        // The claim's parts, each its own line (caseFile/amounts.ts amountBreakdownOf; item 4 of 24 Dec 2026).
+        <span data-testid="flow-review-amount-parts" className="block">{line.parts.map((part) => <span key={part.figure + part.words} data-testid="flow-review-amount-part" className="block text-sm">{part.figure} {part.words}</span>)}</span>
+      ) : null}{(() => {
         const mark = group.find((each) => each.pending)?.pending;
         const heldId = heldAnswerIdOf(record, group.find((each) => each.pending));
         if (mark?.otherReading && heldId && record) return (
@@ -228,9 +232,15 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
       {record && group.some((each) => each.kind === "slot" && each.fact === "conferenceDate") && typeof record.conferenceDate.value === "string" ? <DocumentGivesMore held={record.conferenceDate.value} /> : null}
     </div>
   ); };
+  // After "Yes, this is right", "Confirmed" and the next button are scrolled into view: the list folds away above them, so
+  // they were left off screen (the owner's live test of T5, 24 Dec 2026, item 9).
+  const confirmedRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (storyConfirmedNow) confirmedRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [storyConfirmedNow, folded]);
   // data-story-fit: "reading" while the story fit is asked (useStoryFit.ts), so a check reads the Overview once it is saved.
   if (folded) return (
-    <section data-testid="together-have" data-folded="yes" data-story-fit={storyFitReading ? "reading" : "settled"} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
+    <section ref={confirmedRef} data-testid="together-have" data-folded="yes" data-story-fit={storyFitReading ? "reading" : "settled"} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
       <p role="status" data-testid="story-confirmed" className="text-sm text-[#2f7d67]">{STORY_CONFIRMED}</p>
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <button type="button" data-testid="together-next-step" onClick={onNextStep} className="rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white">{GO_TO_NEXT_STEP}</button>
@@ -340,12 +350,14 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
             )),
           ];
           // Every other line in its group (flow/reviewLines.ts reviewGroupOf); lines that share a sentence stay together.
-          const reviewGroups = togetherBySentence(lines, (line) => ("notKnown" in line && line.notKnown ? `not-known:${line.fact}` : line.words));
+          // A money line another line already shows is drawn there, its label beside that line's (caseFile/moneyOnce.ts, item 4).
+          const reviewGroups = togetherBySentence(lines.filter((line) => !line.shownWith), (line) => ("notKnown" in line && line.notKnown ? `not-known:${line.fact}` : line.words));
           const reviewIn = (id: TogetherGroup) => reviewGroups.filter((group) => (reviewGroupOf(group[0]) ?? "happened") === id).map(reviewLineView);
           const happened = reviewIn("happened");
           // The story's dated events right after what happened, each quoting only what this page has not quoted yet (C4).
           const events = storyEvents ? <StoryEvents state={storyEvents} notes={storyEvents.events.map((event) => (storyEvents.isSaved(event) ? "" : notes.pending({ quote: event.quote }, event.label)))} /> : null;
-          const money = reviewIn("money");
+          // Money in the owner's order: agreed or estimated, paid, claimed (moneyOnce.ts MONEY_ORDER; item 4 of 24 Dec 2026).
+          const money = reviewGroups.filter((group) => reviewGroupOf(group[0]) === "money").sort((a, b) => moneyRank(a[0].fact) - moneyRank(b[0].fact)).map(reviewLineView);
           const against = claimsOf(record).against;
           // After the amount line, so the amount stays the first: the claim against the person, beside their own amount (caseFile/amounts.ts): both are held and both are shown.
           if (against) money.push(
@@ -374,7 +386,7 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
           <WorkingNote working={Boolean(storyEvents?.saving)}>{STORY_EVENTS_COPY.saving}</WorkingNote>
           {storyEvents?.error ? <p role="alert" data-testid="story-events-save-error" className="mt-2 text-sm text-red-800">{storyEvents.error}</p> : null}
         </div>
-      ) : storyConfirmedNow ? <p role="status" data-testid="story-confirmed" className="mt-3 text-sm text-[#2f7d67]">{STORY_CONFIRMED}</p> : null}
+      ) : storyConfirmedNow ? <p ref={(element) => { confirmedRef.current = element; }} role="status" data-testid="story-confirmed" className="mt-3 text-sm text-[#2f7d67]">{STORY_CONFIRMED}</p> : null}
       {error ? <p role="alert" data-testid="together-save-error" className="mt-2 text-sm text-red-800">{error}</p> : null}
       {partiesError ? <p role="alert" data-testid="together-parties-save-error" className="mt-2 text-sm text-red-800">{partiesError}</p> : null}
     </section>

@@ -475,3 +475,21 @@ The AI's paragraphs are the person's own words in the approved frames' shapes, e
 | 168 | The two choices | "Use these reasons" / "Keep my own words" | none | ours | needs review |
 | 169 | Once chosen, and its undo | "The reasons on Form {N} are the drafted paragraphs you chose." / "Go back to my own words" | none | ours | needs review |
 | 170 | When no draft is offered | "A draft could not be made just now. Your form keeps its reasons as they are. You can try again." / "The draft did not match your case exactly, so it was not offered. Your form keeps its reasons as they are." / "That could not be saved just now. Please try again." | none | ours | needs review |
+
+## 27. The owner's fix list of 24 Dec 2026 (live Chrome test of T5 on 07c79c0; branch fix/owner-list-25dec)
+
+No new legal sentence: every row is the site's own words or the owner's. The later-start line (item 2) is the approved
+LATER_START line, unchanged; it now also shows with the engine seizing (code: limitationStart.ts showsTheLoss).
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 171 | Above the offered draft (s. 4), replaces row 167 (item 7: never "your words" for what the AI drafted) | "A suggested draft, made only from your confirmed case. Read it, then choose." | none | ours, no law | needs review |
+| 172 | The Form 7A draft (Drafts page), the reasons heading once the drafted paragraphs are chosen (item 7) | "Reasons for the claim, drafted from your confirmed case" | none | ours, no law (the owner's words "Drafted from your confirmed case") | needs review |
+| 173 | Every draft's parties, under a party's name when they have another name (item 7) | "Also known as: {name}" | Form 7A's own box label | ours, no law | needs review |
+| 174 | Filled Form 7A, under the defendant's name box (item 7; the words of row "alsoKnownAsByHand", moved to the defendant's line) | "Write '{name}' by hand in the defendant's 'Also known as' box." | none | ours, no law (unchanged words) | needs review |
+| 175 | Filled Forms 7A, 9A and 10A, a company's "under 18" box (item 7; the name boxes' existing words) | "Not used for a company." | none | ours, no law (unchanged words) | needs review |
+| 176 | The evidence checklist, under an item the person's confirmed evidence covers (item 6) | "From the evidence you listed: {their item, in their words}" | none | ours, no law | needs review |
+| 177 | The Documents page, the evidence the person said they have (item 6) | heading "The evidence you said you have"; "Add a file for each one when you have it."; button "Upload a file for this"; "Uploading…"; "{file}: Added to your documents." | none | ours, no law | needs review |
+| 178 | Page 1's heading when it asks nothing (item 9) | "Check what we read from your story" | none | the owner's words | needs review |
+| 179 | Page 1 while the story is read (item 9; measured: 22 saved readings, 20 s to 33 s) | "Reading your story. This usually takes under a minute." | none | the owner's words | needs review |
+| 180 | Page 2 and the Overview, the money lines (item 4): two facts on one line take both labels, joined as every shared line is; the claim's parts under the amount, each in the person's own words | "{figure} for {their words}" (e.g. "$6,850 for the replacement engine") | none | the person's words | needs review |

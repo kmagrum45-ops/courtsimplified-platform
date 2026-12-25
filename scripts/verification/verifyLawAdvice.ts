@@ -17,15 +17,18 @@
  *   8. at most MAX_ADVICE ids are checked, each once;
  *   9. the reading's parser (understandCase.ts validAdvice) keeps only map ids, at most MAX_ADVICE, none for another court;
  *   10. a saved reading's ids reach page 2's record (withStoryStated over readingOfSections) signed in, never an id the
- *      map does not hold, never from a guest's reading.
+ *      map does not hold, never from a guest's reading;
+ *   11. "The site's checked law list has no entry for your situation yet" shows only when no law at all is shown for the
+ *      case (showsNoLawEntry: no kept entry, no kind's rules below, no step card above).
  *
  * WHAT FAILURE THIS CATCHES: an AI-chosen id reaching the person when it is not in the map, is procedure from a second
- * store, or states a deadline, form or fee the site's own engines do not give this person.
+ * store, or states a deadline, form or fee the site's own engines do not give this person; "no entry for your situation"
+ * said beside law the page shows.
  *
  * Run: npm run test:law-advice
  */
 import lawMap from "../../docs/law-map/small-claims.json";
-import { adviceCatalogue, checkedAdvice, MAX_ADVICE } from "../../src/lib/case-system/results/lawAdvice";
+import { adviceCatalogue, checkedAdvice, showsNoLawEntry, MAX_ADVICE } from "../../src/lib/case-system/results/lawAdvice";
 import { findStage } from "../../src/lib/case-system/stage-map/stageMap";
 import { OFFICIAL_URLS } from "../../src/lib/case-system/stage-map/citations";
 import { FEES, practicalFor } from "../../src/lib/content-library/nextStepPractical";
@@ -106,6 +109,10 @@ const signedIn = withStoryStated(base, { story: STORY, reading: readingOfSection
 const guest = withStoryStated(base, { story: STORY, reading: readingOfSections(sections, STORY), signedIn: false });
 check("10. signed in, the reading's map ids reach the record; an id the map does not hold never does", JSON.stringify(signedIn.adviceIds) === JSON.stringify(["sc.jurisdiction.limit"]), JSON.stringify(signedIn.adviceIds));
 check("10. a guest's reading is never used", !guest.adviceIds?.length, JSON.stringify(guest.adviceIds));
+
+// 11: "no entry for your situation yet" only when no law at all is shown for the case (owner's live test of T5, 24 Dec 2026,
+// item 3: it showed under a step card quoting its rules).
+check("11. the \"no entry\" line shows only when no law is shown: not with a step on the card, not above the kind's rules, not with a kept entry", showsNoLawEntry({ kept: 0, lawBelow: false, stepShown: false }) && !showsNoLawEntry({ kept: 0, lawBelow: false, stepShown: true }) && !showsNoLawEntry({ kept: 0, lawBelow: true, stepShown: false }) && !showsNoLawEntry({ kept: 1, lawBelow: false, stepShown: false }));
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\nThe law for this case: every check passed.");

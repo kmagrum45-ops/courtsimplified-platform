@@ -2397,6 +2397,9 @@ export default function StageAnswerPanel({
             </button>
             {dateStatus === "saving" ? <span role="status" data-testid="stage-answer-dates-working" className="sr-only">Counting your deadline</span> : null}
             {dateStatus === "saved" ? <span className="text-sm text-[#2f7d67]">Saved to your case.</span> : null}
+            {/* The count's working, open where the button was pressed: the day it is counted from and its event, and a later
+                start if the story gives one (CountedFrom.tsx; the owner's live test of T5, 24 Dec 2026, item 9). */}
+            {dateStatus === "saved" && countedFrom ? <span data-testid="stage-answer-dates-working-shown" className="block w-full text-sm text-[#16302b]"><CountedFromLine found={countedFrom} /></span> : null}
             {dateStatus === "not-saved" ? (
               <span className="text-sm text-[#7a4b12]">Shown here, but it could not be saved to your case.</span>
             ) : null}

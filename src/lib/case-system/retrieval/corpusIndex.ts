@@ -21,10 +21,11 @@
  */
 
 import supersededList from "../../../../docs/sources/corpus/superseded.json";
+import examplesList from "../../../../docs/sources/corpus/examples.json";
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 
-import { chunkHash, chunkSource, type ChunkSource, type CorpusChunk } from "./corpusChunker";
+import { chunkHash, chunkSource, webPageLines, type ChunkSource, type CorpusChunk } from "./corpusChunker";
 import { chunkDecision } from "./decisionChunker";
 
 export type IndexedSource = ChunkSource & {
@@ -297,6 +298,69 @@ export function withoutPressure(sourceId: string, text: string): string {
   return out;
 }
 
+/**
+ * THE GUIDES' WORKED EXAMPLES ARE NEVER A SOURCE (the owner's live test of T5, 24 Dec 2026, item 10: "guide worked-example
+ * blocks ('Example', 'Worksheet') are never offered as sources (strategy and everywhere)"). docs/sources/corpus/examples.json
+ * names each block of the official guides by its heading line, its last line and its line count, in file order; the part of
+ * a block a passage holds is cut out of it before readPassage hands it out (the hash check runs on the passage as indexed), so the
+ * roofer's "$479 chair" or Ravi's overtime is never quoted as the law or as the person's case. Pure, given the file.
+ */
+type ExampleBlock = { sourceId: string; first: string; last: string; lines: number };
+const EXAMPLE_BLOCKS: ExampleBlock[] = (examplesList as { blocks: ExampleBlock[] }).blocks;
+/** Whitespace as the chunker leaves it: one space (a passage's text is cut from the file with its line breaks squashed). */
+const squashed = (text: string): string => text.replace(/\s+/g, " ").trim();
+const exampleSpans = new Map<string, { file: string; spans: [number, number][] }>();
+
+/**
+ * A source's example blocks as spans of its whole text, squashed (each block's lines from its heading to its last line, matched
+ * in file order); a block no longer found is listed in `missing` and cuts nothing.
+ */
+export function exampleSpansOf(sourceText: string, sourceId: string): { file: string; spans: [number, number][]; missing: ExampleBlock[] } {
+  const fileLines = sourceText.split("\n").map((line) => line.trim());
+  // The page's own lines, as its passages are cut from them (corpusChunker.ts webPageLines), so a passage is found in them.
+  const file = squashed(webPageLines(sourceText).join(" "));
+  const spans: [number, number][] = [];
+  const missing: ExampleBlock[] = [];
+  let fromLine = 0;
+  let fromChar = 0;
+  for (const block of EXAMPLE_BLOCKS.filter((each) => each.sourceId === sourceId)) {
+    const start = fileLines.indexOf(block.first, fromLine);
+    const end = start + block.lines - 1;
+    const words = start < 0 ? "" : squashed(fileLines.slice(start, end + 1).join(" "));
+    const at = words ? file.indexOf(words, fromChar) : -1;
+    if (start < 0 || fileLines[end] !== block.last || at < 0) { missing.push(block); continue; }
+    spans.push([at, at + words.length]);
+    fromLine = end + 1;
+    fromChar = at + words.length;
+  }
+  return { file, spans, missing };
+}
+
+/** The passage without whatever part of its source's worked examples it holds. */
+export function withoutExamples(index: LoadedIndex, sourceId: string, text: string): string {
+  if (!EXAMPLE_BLOCKS.some((block) => block.sourceId === sourceId)) return text;
+  let found = exampleSpans.get(sourceId);
+  if (!found) {
+    const source = index.meta.sources[sourceId];
+    const path = source ? sourceTextPath(index.root, source) : "";
+    found = path && existsSync(path) ? exampleSpansOf(readFileSync(path, "utf8"), sourceId) : { file: "", spans: [] };
+    exampleSpans.set(sourceId, found);
+  }
+  const passage = squashed(text);
+  const at = found.file.indexOf(passage);
+  if (at < 0) return text;
+  const cuts = found.spans.filter(([from, to]) => from < at + passage.length && to > at);
+  if (!cuts.length) return text;
+  let kept = "";
+  let cursor = at;
+  for (const [from, to] of cuts) {
+    kept += found.file.slice(cursor, Math.max(cursor, from));
+    cursor = Math.max(cursor, to);
+  }
+  kept += found.file.slice(cursor, Math.max(cursor, at + passage.length));
+  return squashed(kept);
+}
+
 export function readPassage(index: LoadedIndex, id: string, score: number): Passage | null {
   const sourceId = id.split(":")[1];
   const source = index.meta.sources[sourceId];
@@ -307,5 +371,8 @@ export function readPassage(index: LoadedIndex, id: string, score: number): Pass
   const row = index.meta.chunks.find(([chunkId]) => chunkId === id);
   if (!row || row[1] !== passageHash(chunk, source)) return null;
   if (isSupersededPassage(sourceId, chunk.text)) return null;
-  return { ...chunk, text: withoutPressure(sourceId, withoutSupersededSentences(sourceId, chunk.text)), source, score };
+  // A guide's worked example is never handed out (examples.json); a passage that was only an example is not a passage.
+  const text = withoutPressure(sourceId, withoutSupersededSentences(sourceId, withoutExamples(index, sourceId, chunk.text)));
+  if (!text.trim()) return null;
+  return { ...chunk, text, source, score };
 }

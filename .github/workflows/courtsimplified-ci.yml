@@ -881,6 +881,8 @@ jobs:
 
       - name: Retrieval cuts the law where the law is cut, and cites only through the gate
         run: npm run test:corpus-retrieval
+      - name: No official guide's worked example (the roofer's $479 chair) is offered as a source
+        run: npm run test:corpus-examples
 
       - name: A plain explanation is shown only after an independent check
         run: npm run test:plain-explanations

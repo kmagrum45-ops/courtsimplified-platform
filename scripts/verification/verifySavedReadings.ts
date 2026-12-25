@@ -23,6 +23,10 @@
  *   4. The due days are code's own (site owner, 23 Dec 2026): with no AI reading at all, code alone marks F-1's July 31,
  *      S1's May 15, S2's April 30 and May 31 and T3's May 29 (caseFile/obligationDates.ts), and the limitation rule counts
  *      from the earliest; and code marks none in T1, T2, T4, T5, S3 and S4, whose only "by <day>" is the person's own demand.
+ *   5. The affidavit outline says each sentence once, for every story and reading (the owner's live test of T5, 24 Dec 2026,
+ *      item 8: items 1/2, 3/4 and 5/6 repeated live).
+ * The rows of the owner's T5 list of 24 Dec 2026 (items 2, 4, 5, 6, 7) are in expected.ts, each named "item N: ...", on the
+ * pages they name, including the "documents" view (the checklist and the Documents page's evidence list; pages.ts).
  * With no reading, a value only the AI reading gives is "for the paid run", never PASS or FAIL.
  * A row marked `absent` (expected.ts) passes only when its place does NOT hold the value: what the story never gives and a page
  * once invented (S4's second defendant "I dealt with their manager", paid run 51358604576), checked for every story.
@@ -40,6 +44,23 @@ import { pageViews, type PageViews } from "./savedReadings/pages";
 import { EXPECTED, type Expect } from "./savedReadings/expected";
 import { withObligationDates } from "../../src/lib/case-system/caseFile/obligationDates";
 import { limitationEventOf } from "../../src/lib/case-system/caseFile/limitationStart";
+import { sentences } from "../../src/lib/case-system/sentences";
+
+/** The affidavit outline's statements (the Drafts page's "affidavit-outline: N. <day>: <words>" lines): each sentence said twice. */
+export function affidavitRepeats(drafts: string): string[] {
+  const seen = new Set<string>();
+  const again: string[] = [];
+  for (const line of drafts.split("\n")) {
+    const statement = /^affidavit-outline: \d+\. [^:]+: (.*)$/.exec(line)?.[1];
+    if (!statement) continue;
+    for (const each of sentences(statement).map((one) => one.replace(/\s+/g, " ").trim().toLowerCase()).filter(Boolean)) {
+      if (seen.has(each)) again.push(each);
+      seen.add(each);
+    }
+  }
+  return again;
+}
+const AFFIDAVIT_ONCE = "the affidavit outline says each sentence once";
 
 type Row = { key: string; story: string; reading: string; what: string; place: string; status: "PASS" | "FAIL" | "PAID RUN"; seen: string };
 const BASELINE = path.join(SAVED_READINGS_DIR, "baseline.json");
@@ -73,7 +94,7 @@ function placeHolds(views: PageViews, place: string, pattern: string): { ok: boo
     const filled = entries.filter(([key]) => !key.endsWith(" (by hand)")).length;
     return { ok: Boolean(hit), seen: hit ? `${hit[0]} = ${hit[1].slice(0, 80)}` : filled ? `no box holds it (${filled} boxes filled)` : "no box of this form filled" };
   }
-  const text = views[place as "page1" | "page2" | "overview" | "events" | "deadline" | "caseFile" | "drafts"] ?? "";
+  const text = views[place as "page1" | "page2" | "overview" | "events" | "deadline" | "caseFile" | "drafts" | "documents"] ?? "";
   const line = text.split("\n").find((each) => re.test(each));
   return { ok: Boolean(line) || re.test(text), seen: line ? line.slice(0, 120) : text ? "not on this page" : "(the page is empty)" };
 }
@@ -94,6 +115,10 @@ export function savedReadingRows(): Row[] {
       // refused for the questions still unanswered: for the paid run. Any other refusal fails, as it does with a reading.
       const waitsForAnswers = !reading && views.refused.length > 0 && views.refused.every((why) => /Answer the remaining initial questions/.test(why));
       row("every press goes through (Show me my case, Yes)", "presses", waitsForAnswers ? "PAID RUN" : views.refused.length ? "FAIL" : "PASS", views.refused.join("; ") || "ok");
+      // The affidavit outline says each sentence once (the owner's live test of T5, 24 Dec 2026, item 8: items 1/2, 3/4 and 5/6
+      // repeated). A property of every story and reading, so it is also check 5 below, never only a kept pass.
+      const repeated = affidavitRepeats(views.drafts);
+      row(AFFIDAVIT_ONCE, "drafts", repeated.length ? "FAIL" : "PASS", repeated.length ? `said again: ${repeated.join(" | ").slice(0, 300)}` : "each sentence once");
       // The Case file prints the Overview's fact lines: each value expected there is expected on the Case file too.
       for (const item of expected) for (const place of item.places.includes("overview") && !item.places.includes("caseFile") ? [...item.places, "caseFile"] : item.places) {
         if (item.reading && !reading) { row(item.what, place, "PAID RUN", "needs the AI reading"); continue; }
@@ -155,6 +180,11 @@ function main() {
     if ((countedWanted[story.id] ?? "") !== counted && countedWanted[story.id]) dueProblems.push(`${story.id}: counted from ${counted || "nothing"}, wanted ${countedWanted[story.id]}`);
   }
   say(dueProblems.length === 0, "4. with no AI reading, code marks every due day the owner listed (F-1, S1, S2, T3), the limitation counts from the earliest, and no demand day is marked", dueProblems.join("\n      "));
+
+  // 5. The affidavit outline's sentences once, for every story and reading (item 8, 24 Dec 2026): absolute, not a kept pass.
+  const outlineRows = rows.filter((row) => row.what === AFFIDAVIT_ONCE);
+  const outlineFails = outlineRows.filter((row) => row.status === "FAIL");
+  say(outlineRows.length > 0 && outlineFails.length === 0, `5. the affidavit outline says each sentence once, every story and reading (${outlineRows.length} outlines)`, outlineFails.map((row) => `${row.story} ${row.reading}: ${row.seen}`).join("\n      "));
 
   if (update) {
     const keep = [...new Set([...baseline.filter((key) => now.get(key)?.status === "PASS"), ...fresh.map((row) => row.key)])].sort();

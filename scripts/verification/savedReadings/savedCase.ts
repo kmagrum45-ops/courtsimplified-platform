@@ -48,6 +48,8 @@ export type SavedReading = {
   events: { date: string; label: string; quote: string; act?: string }[];
   people: Record<string, string>[];
   kindShown?: string;
+  /** The reading's own kinds, when the run kept the whole reading (T5's r3 and r4, 24 Dec 2026): used as they are. */
+  kinds?: string[];
 };
 export type ExpectedValue = { what: string; value: string; pattern?: string; places: string[]; codeRead?: true; never?: true };
 export type SavedStory = { id: string; name: string; city: string; start: string; story: string; note?: string; readings: SavedReading[]; expected?: ExpectedValue[] };
@@ -88,7 +90,7 @@ function understandingOf(story: SavedStory, reading: SavedReading | null, situat
   return {
     summary: "", facts: [], matters: [{ title: "", court: "small-claims" }], mainCourt: "small-claims",
     side: situation.where === "served" ? "responding" : "starting", suggestedSide: null, stage: "", questions: [], asksForPrediction: false,
-    step: null, kinds: kind ? [kind] : [], stated: reading.stated, missing: reading.missing,
+    step: null, kinds: reading.kinds ?? (kind ? [kind] : []), stated: reading.stated, missing: reading.missing,
     events: reading.events.map(({ date, label, quote, act }) => ({ date, label, quote, ...(act ? { act } : {}) })),
     people: reading.people.map(({ line: _line, quoteFrom: _from, ...person }) => { void _line; void _from; return person; }),
     regime: null,

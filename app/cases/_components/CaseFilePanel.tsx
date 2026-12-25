@@ -11,7 +11,8 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { formatForPerson } from "@/src/lib/case-system/dates";
-import { AMOUNT_AGAINST_LABEL, claimsOf } from "@/src/lib/case-system/caseFile/amounts";
+import { moneyFoldsOf } from "@/src/lib/case-system/caseFile/moneyOnce";
+import { amountBreakdownOf, AMOUNT_AGAINST_LABEL, claimsOf } from "@/src/lib/case-system/caseFile/amounts";
 import { factLabel } from "@/src/lib/case-system/copy/factLabels";
 import { dateSlotOf } from "@/src/lib/case-system/caseFile/dateSlots";
 import { claimKindOf, conferenceKind, courtDateIsConference, isUnsureAnswer, slotText, type CaseFile, type SlotFact } from "@/src/lib/case-system/caseFile/caseFile";
@@ -94,7 +95,12 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
   // listed (an unconfirmed "not sure" was shown as settled: Chrome milestone pass 2, S1 case page).
   const status = (fact: SlotFact) => factStatus(file, fact);
   // The conference is the next court date: one day is listed once (26 Oct re-test, case 16 showed it twice).
-  const lines = listedSlotFacts(file, toldInStory, (fact) => Boolean(shownValue(fact, file, stageLine)), courtDateIsConference(file));
+  const listedFacts = listedSlotFacts(file, toldInStory, (fact) => Boolean(shownValue(fact, file, stageLine)), courtDateIsConference(file));
+  // "What you want" folds into the amount's line when its figures are the amount and the claim's parts, as on page 2
+  // (caseFile/moneyOnce.ts; the owner's live test of T5, 24 Dec 2026, item 4); the parts are drawn under the amount.
+  const wantsFolded = moneyFoldsOf(file).get("wants") === "amount" && listedFacts.includes("amount");
+  const lines = wantsFolded ? listedFacts.filter((fact) => fact !== "wants") : listedFacts;
+  const amountParts = amountBreakdownOf(file);
   // What the case holds with no slot of its own (what was paid, what was tried, the person's own details).
   const extras = heldExtraLines(file);
   if (!lines.length && !extras.length && !fromStory.length && !deadlines.length && !suggested && !described && !addressSuggested.length) return null;
@@ -158,7 +164,7 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
           return (
             <Fragment key={fact}>
             <div className="contents" data-testid="case-file-line" data-fact={group.join(" ")} data-claim={group.includes("amount") ? "own" : undefined} data-state={slot.state} data-question={fact} data-source={question}>
-              <dt className="font-semibold text-[#10231f]">{[...group.map((each) => (each === "conferenceDate" ? conferenceKind(file[each]) : null) ?? factLabel(each, file)), ...extras.filter((line) => line.joinedTo && group.includes(line.joinedTo)).map((line) => line.label), ...(storyJoined.get(fact) ?? [])].join(LABELS_TOGETHER)}</dt>
+              <dt className="font-semibold text-[#10231f]">{[...group.map((each) => (each === "conferenceDate" ? conferenceKind(file[each]) : null) ?? factLabel(each, file)), ...(wantsFolded && group.includes("amount") ? [factLabel("wants", file)] : []), ...extras.filter((line) => line.joinedTo && group.includes(line.joinedTo)).map((line) => line.label), ...(storyJoined.get(fact) ?? [])].join(LABELS_TOGETHER)}</dt>
               <dd>
                 {fact === "stage" && slot.state !== "answered" && step && findStage(step) ? (
                   // No step chosen yet: the step the header and the next-step card stand on (stepOfCase), worded as they word it, marked a suggestion.
@@ -176,7 +182,9 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
                 ) : <>
                 {/* A date line carries its slot (dateSlots.ts, #685); the side is tagged on the row above (#683). */}
                 {/* The other party's held name alone is marked (data-party-name): the element the cross-page check reads (owner, 15 Dec 2026). */}
-                <span {...(dateSlotOf(fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(fact) } : fact === "otherParty" && otherPartyOf(file).held ? { "data-fact": "otherParty", "data-party-name": "" } : {})}>{fact === "stage" && !printed ? <TermsExplained text={asLine(shownValue(fact, file, stageLine))} court={court} /> : asLine(shownValue(fact, file, stageLine))}</span>{" "}
+                <span {...(dateSlotOf(fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(fact) } : fact === "otherParty" && otherPartyOf(file).held ? { "data-fact": "otherParty", "data-party-name": "" } : {})}>{fact === "stage" && !printed ? <TermsExplained text={asLine(shownValue(fact, file, stageLine))} court={court} /> : asLine(shownValue(fact, file, stageLine))}</span>{group.includes("amount") && amountParts.length ? (
+                  <span data-testid="case-file-amount-parts" className="block">{amountParts.map((part) => <span key={part.figure + part.words} data-testid="case-file-amount-part" className="block">{part.figure} {part.words}</span>)}</span>
+                ) : null}{" "}
                 {/* Read from the story, not yet the person's (site owner, 9 Dec 2026): confirmed on "Your case, together". */}
                 {group.map((each) => file[each].storyPending).find(Boolean) ? <><span data-testid="case-file-pending" className="text-[#8a4b12]">{notes.pending(group.map((each) => file[each].storyPending).find(Boolean)!, asLine(shownValue(fact, file, stageLine)))}</span>{" "}</> : null}
                 {slot.state === "unsure" && STEP_PAGE_DATES.has(fact) ? (
@@ -202,9 +210,10 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
             <dd>{claims.against.value}{file.storyPendingAnswers?.claimAgainst ? <span data-testid="case-file-pending" className="text-[#8a4b12]"> {notes.pending(file.storyPendingAnswers.claimAgainst, claims.against.value)}</span> : claims.against.confirmed ? null : <span className="text-[#4f685f]"> {notes.offered(claims.against.quote, claims.against.value)}</span>}{" "}{link(<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link>)}</dd>
           </div>
         ) : null}
-        {extras.filter((line) => line.fact !== "claimAgainst" && (!line.joinedTo || !lines.includes(line.joinedTo))).map((line) => (
+        {extras.filter((line) => line.fact !== "claimAgainst" && !line.shownWith && (!line.joinedTo || !lines.includes(line.joinedTo))).map((line) => (
           <div key={line.fact} className="contents" data-testid="case-file-extra-line" data-fact={line.fact}>
-            <dt className="font-semibold text-[#10231f]">{line.label}</dt>
+            {/* A money line this one already shows is drawn here, its label beside this one's (moneyOnce.ts, item 4). */}
+            <dt className="font-semibold text-[#10231f]">{[line.label, ...extras.filter((each) => each.shownWith === line.fact).map((each) => each.label)].join(LABELS_TOGETHER)}</dt>
             <dd>{line.value}{line.pending ? <span data-testid="case-file-pending" className="text-[#8a4b12]"> {notes.pending(line.pending, line.value)}</span> : null}{" "}{link(<Link data-testid="case-file-change" href={changeHref} className="font-semibold text-[#2f7d67] underline">Change</Link>)}</dd>
           </div>
         ))}

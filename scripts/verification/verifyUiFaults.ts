@@ -39,6 +39,7 @@ import { otherPartyFromUnderstanding } from "../../src/lib/case-system/caseFile/
 import { otherSideIn } from "../../src/lib/case-system/caseFile/storyFacts";
 import { civilGuidedFields } from "../../app/builder/_components/guidedFields";
 import { storyNames } from "../../src/lib/security/requestNames";
+import { showsNoLawEntry } from "../../src/lib/case-system/results/lawAdvice";
 import { storyPartyOffers } from "../../src/lib/case-system/parties/parties";
 import { isGeneratedTitle, caseTitleFromIntake } from "../../src/lib/case-system/caseTitle";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
@@ -351,7 +352,13 @@ check("(g) page 2 draws no empty notice box above \"Your case, together\"", /\{c
 const caseLayouts = tsx.filter((file) => file.startsWith("app/cases/") && /General official forms catalogue/.test(read(file)));
 check("(g) the case page has no stray \"General legal information · General official forms catalogue\" line", caseLayouts.length === 0, caseLayouts.join(", "));
 const results = read("app/builder/_flow/ResultsBlocks.tsx");
-check("(g) \"no entry for your situation\" only when no law is shown below it", /const lawBelow = results\.notes\.length > 0;/.test(results) && /\{results\.claimTypeId && \(advice\.kept\.length \|\| !lawBelow\) \?/.test(results));
+// The property, not the line's text: the block's "no entry" line is decided by the one rule (lawAdvice.ts showsNoLawEntry),
+// given the law notes below it and the step card shown above it, and that rule says "no entry" only when no law at all is
+// shown (the owner's live test of T5, 24 Dec 2026, item 3: it showed under a step card quoting the law).
+const noEntryRuled = /showsNoLawEntry\(\{[^}]*lawBelow[^}]*stepShown:/.test(results) && /const lawBelow = results\.notes\.length > 0;/.test(results);
+const anyLawShown = [true, false].flatMap((lawBelow) => [true, false].flatMap((stepShown) => [0, 2].map((kept) => ({ kept, lawBelow, stepShown }))));
+check("(g) \"no entry for your situation\" only when no law is shown for the case (below it, or the step card's rules)",
+  noEntryRuled && anyLawShown.every((shown) => showsNoLawEntry(shown) === (shown.kept === 0 && !shown.lawBelow && !shown.stepShown)));
 // Folded on a phone: what is read, never what holds the step's form, fee or deadline, or a button the page needs pressed.
 const folded = [...results.matchAll(/<NarrowFold testId="([^"]+)"/g)].map((match) => match[1]);
 check(`(g) the Overview's long reading sections (moved from page 2, fix list of 22 Dec 2026) fold on a phone (${folded.join(", ")})`, folded.includes("results-law") && folded.includes("results-sources") && !/<NarrowFold[^>]*>[\s\S]{0,200}(?:NextStepPractical|results-element-have|results-checklist)/.test(results) && /open=\{!narrow\}/.test(read("app/_components/NarrowFold.tsx")));

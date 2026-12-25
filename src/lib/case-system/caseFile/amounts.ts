@@ -12,9 +12,10 @@
  * claim. What the story says is a suggestion the person confirms (CLAUDE.md s. 4); the own claim becomes held when the person
  * answers the amount, and the claim against them is shown beside it as the story states it.
  */
-import { amountNumber } from "../format/dollarFigures";
+import { amountNumber, dollarFiguresIn } from "../format/dollarFigures";
 import { moneyMentions, type ClaimAmount } from "../claimAmount";
 import type { CaseFile } from "./caseFile";
+import { sentences } from "../sentences";
 
 export const AMOUNT_OWN_LABEL = "Amount";
 export const AMOUNT_AGAINST_LABEL = "The claim against you";
@@ -69,4 +70,43 @@ export function claimsOf(file: Pick<CaseFile, "amount" | "storyText" | "answers"
   const against: HeldClaims["against"] = held && !/^(?:not known yet|not sure)/i.test(held) ? { value: held, quote: held, confirmed: !file.storyPendingAnswers?.claimAgainst } : offered ? { ...offered, confirmed: false } : fromStory ? { ...fromStory, confirmed: false } : null;
   if (!against || !own || digits(own) === digits(against.value)) return { own, against: null };
   return { own, against };
+}
+
+/** One part of the amount claimed, as the person's own sentence gives it: "$1,460" and "for the work I never agreed to". */
+export type AmountPart = { amount: number; figure: string; words: string };
+
+/**
+ * THE CLAIM'S PARTS, BY CODE, FROM THE PERSON'S OWN SENTENCE (the owner's live test of T5, 24 Dec 2026, item 4: "the claim's
+ * breakdown as separate lines ($1,460, $6,850, $165, $420)"). The sentence of the story that states the amount held and then
+ * two or more figures, each "$N for <what>" ("I want $8,895: $1,460 for the work I never agreed to (...), $6,850 for the
+ * replacement engine, $165 for the tow, and $420 for the rental car."), gives one part per figure, its words cut at the next
+ * comma, "and" or stop, with what is in brackets left out (its figures are other values, shown on their own lines). Only
+ * when the parts add up to the amount, to the cent; otherwise none, never a guess. Pure: no AI.
+ */
+export function amountBreakdownOf(file: Pick<CaseFile, "amount" | "storyText"> | null | undefined): AmountPart[] {
+  const slot = file?.amount;
+  const held = slot && slot.state === "answered" && !slot.removed && (typeof slot.value === "string" || typeof slot.value === "number") ? amountNumber(String(slot.value)) : null;
+  if (!file || held === null || held === undefined) return [];
+  const cents = (value: number) => Math.round(value * 100);
+  for (const sentence of sentences(file.storyText ?? "")) {
+    const plain = sentence.replace(/\s*\([^)]*\)/g, "");
+    // Every figure through the one reader (format/dollarFigures.ts); a part is a figure followed by "for", its words up to
+    // the next figure or stop, less a trailing ", and".
+    const figures = dollarFiguresIn(plain);
+    const parts: AmountPart[] = [];
+    let firstPart = -1;
+    figures.forEach((figure, i) => {
+      const after = plain.slice(figure.index + figure.text.length, i + 1 < figures.length ? figures[i + 1].index : plain.length);
+      const lead = after.match(/^\s+for\s+/);
+      if (!lead) return;
+      const words = after.slice(lead[0].length).split(/[.;:]/)[0].replace(/[\s,]+(?:and)?[\s,]*$/, "").trim();
+      if (!words) return;
+      if (firstPart < 0) firstPart = i;
+      parts.push({ amount: figure.value, figure: figure.text.replace(/\s+/g, ""), words: `for ${words}` });
+    });
+    if (parts.length < 2) continue;
+    const statesTheAmount = figures.slice(0, firstPart).some((figure) => cents(figure.value) === cents(held));
+    if (statesTheAmount && parts.reduce((sum, part) => sum + cents(part.amount), 0) === cents(held)) return parts;
+  }
+  return [];
 }

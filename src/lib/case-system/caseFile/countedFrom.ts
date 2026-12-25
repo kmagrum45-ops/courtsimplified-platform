@@ -31,6 +31,7 @@ import { shownCaseFileOfMaster } from "../flow/flowCaseFile";
 
 export type CountedFrom = {
   day: string;
+  /** The event's label; "" when no event on the day can be named and only the later start is said. */
   label: string;
   confirmed: boolean;
   /** A later day the person says they first found out: shown as a possible later start, never counted. */
@@ -50,12 +51,14 @@ export function countedFromOf(
   // The act the claim is based on first (20 Dec 2026), then the older claimBasis mark, then the only event on the day.
   const isAct = (each: (typeof onDay)[number]) => Boolean(each.act) && each.act !== "found-out";
   const event = onDay.find(isAct) ?? onDay.find((each) => each.claimBasis === true) ?? (onDay.length === 1 ? onDay[0] : null);
-  if (!event) return null;
+  // No event on the day to name: the later start is still said wherever the deadline shows (owner's live test of T5, 24 Dec
+  // 2026, item 2), on its own: `label` "" names nothing, and the line draws only the later start (CountedFrom.tsx).
+  const later = laterStartOf(left, day);
+  if (!event) return later ? { day, label: "", confirmed: false, laterStart: { day: later.date, label: later.label } } : null;
   // The person's own, by the one rule (caseFile.ts confirmedOnly): a day page 1 kept from the story is saved as an answer but
   // stays marked storyPending until "Yes, this is right" (live runs of #838: page 2 said it without the brackets).
   const held = confirmedOnly(file).whenHappened;
   const confirmed = Boolean(held) && slotStatus(held) === "known" && dayOfSlot(held!) === day;
-  const later = laterStartOf(left, day);
   return {
     day,
     label: event.label,

@@ -25,6 +25,8 @@ import { extraAnswerId, STATED_EXTRAS } from "./storyStated";
 import { extraHeld, extraLabelOf, extraSourceOf, flowAnswerLines } from "../caseFile/flowAnswers";
 import { NOT_KNOWN_YET, type TogetherGroup } from "../copy/flowCopy";
 import { REVIEW_GROUP_OF_FACT } from "../caseFile/reviewGroups";
+import { amountBreakdownOf, type AmountPart } from "../caseFile/amounts";
+import { moneyFoldsOf } from "../caseFile/moneyOnce";
 
 export { REVIEW_GROUP_OF_FACT };
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
@@ -44,7 +46,13 @@ export type ReviewLine = (
   | { kind: "slot"; fact: SlotFact; words: string; notAnswered: boolean; value: unknown; notKnown?: boolean }
   | { kind: "extra"; fact: (typeof STATED_EXTRAS)[number]; /** Its label on every screen (flowAnswers.ts extraLabelOf: who paid, from the quote). */ label: string; words: string; notKnown?: boolean; /** The story sentence beside it (extraSourceOf). */ source?: string }
   | { kind: "answer"; fact: string; label: string; words: string; notKnown: boolean }
-) & { pending?: StoryPending };
+) & {
+  pending?: StoryPending;
+  /** Every figure of this line is shown on another line (withMoneyOnce, item 4 of 24 Dec 2026): that line's fact; not drawn. */
+  shownWith?: string;
+  /** The amount's line: the claim's parts, each its own line under it (amounts.ts amountBreakdownOf). */
+  parts?: AmountPart[];
+};
 
 /** A line's fact: its slot, its extra, or the fact of the question it answers (each side's own question too). */
 export function reviewLineFact(line: ReviewLine): string {
@@ -82,5 +90,21 @@ export function reviewLines(record: CaseFile | null | undefined): ReviewLine[] {
   const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9$]+/g, " ").trim();
   const shown = new Set([...slots, ...extras, ...answers].map((line) => plain(line.words)));
   const once = extras.map((line) => (line.kind === "extra" && line.source && shown.has(plain(line.source)) ? { ...line, source: undefined } : line));
-  return [...slots, ...once, ...answers];
+  return withMoneyOnce(record, [...slots, ...once, ...answers]);
+}
+
+/**
+ * Page 2's money, each value once (caseFile/moneyOnce.ts, the one rule the Overview uses too; the owner's live test of T5,
+ * 24 Dec 2026, item 4). A folded line stays in the list with `shownWith` naming the line it folds into, and is not drawn on
+ * its own (CaseTogether.tsx draws its label on that line). The amount's line carries the claim's parts.
+ */
+function withMoneyOnce(record: CaseFile, lines: ReviewLine[]): ReviewLine[] {
+  const folds = moneyFoldsOf(record);
+  const parts = amountBreakdownOf(record);
+  const drawn = new Set(lines.map((line) => line.fact));
+  return lines.map((line) => {
+    const into = folds.get(line.fact);
+    const withParts = line.kind === "slot" && line.fact === "amount" && parts.length ? { ...line, parts } : line;
+    return into && drawn.has(into) ? { ...withParts, shownWith: into } : withParts;
+  });
 }
