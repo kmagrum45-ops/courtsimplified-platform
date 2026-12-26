@@ -77,6 +77,15 @@
   },
   {
    "kind": "sc-claim-airline-delay-or-cancellation",
+   "item": "amount-apd",
+   "was": "new",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (docs/sources/corpus/guide-making-a-claim.txt)",
+   "quote": "",
+   "reason": "Added 26 Dec 2026 (owner's decision 4 on #946, batch 4 approved). The amount claimed and how it is worked out is needed whatever ground is used (the claim must '[c]alculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-airline-delay-or-cancellation",
    "item": "request-and-response-apd",
    "was": "other",
    "call": "PART_OF",
@@ -93,6 +102,15 @@
    "file": "https://www.ontariocourts.ca/.../steps-to-civil-case/ (not saved locally; item text only)",
    "quote": "",
    "reason": "The account and the disputed transaction are the subject of every ground (lost card, statement error, forged cheque)."
+  },
+  {
+   "kind": "sc-claim-bank-error-or-unauthorized-transaction",
+   "item": "amount-bnk",
+   "was": "new",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (docs/sources/corpus/guide-making-a-claim.txt)",
+   "quote": "",
+   "reason": "Added 26 Dec 2026 (owner's decision 4 on #946, batch 4 approved). The amount claimed and how it is worked out is needed whatever ground is used (the claim must '[c]alculate and explain the amount of money')."
   },
   {
    "kind": "sc-claim-borrowed-item-not-returned",
@@ -231,6 +249,15 @@
    "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
    "quote": "",
    "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-funeral-or-cemetery-dispute",
+   "item": "amount-fun",
+   "was": "new",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (docs/sources/corpus/guide-making-a-claim.txt)",
+   "quote": "",
+   "reason": "Added 26 Dec 2026 (owner's decision 4 on #946, batch 4 approved). The amount claimed and how it is worked out is needed whatever ground is used (the claim must '[c]alculate and explain the amount of money')."
   },
   {
    "kind": "sc-claim-furniture-or-appliance-delivery",
@@ -476,6 +503,15 @@
    "file": "docs/sources/decisions/kerr-v-baranow-2011-SCC-10.english.txt (lines 1443-1446); docs/sources/corpus/partnerships-act.txt (s. 21 (1))",
    "quote": "Kerr: \"The established categories that can constitute juristic reasons include a contract\"",
    "reason": "What the partners agreed matters to the partnership duties ground (s. 21 (1) 'in accordance with the partnership agreement') and to the unjust enrichment ground (a contract is a juristic reason)."
+  },
+  {
+   "kind": "sc-claim-partnership-or-joint-venture-breakup",
+   "item": "amount-partner",
+   "was": "new",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (docs/sources/corpus/guide-making-a-claim.txt)",
+   "quote": "",
+   "reason": "Added 26 Dec 2026 (owner's decision 4 on #946, batch 4 approved). The amount claimed and how it is worked out is needed whatever ground is used (the claim must '[c]alculate and explain the amount of money')."
   },
   {
    "kind": "sc-claim-partnership-or-joint-venture-breakup",

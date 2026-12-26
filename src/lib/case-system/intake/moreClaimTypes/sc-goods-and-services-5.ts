@@ -47,6 +47,7 @@
  */
 
 import type { ClaimType } from "../claimTypes";
+import { AMOUNT_PART_EXPLANATION, AMOUNT_PART_NAME, AMOUNT_PART_SOURCE } from "../amountPartText";
 
 const VERIFIED = "2026-10-07";
 
@@ -892,6 +893,21 @@ export const TYPES_SC_GOODS_AND_SERVICES_5: ClaimType[] = [
         ],
       },
       {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 4 approved 26 Dec 2026). The kind's three grounds are each a liability rule; this part is needed whichever is used.
+        id: "amount-bnk",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "The amount lost and not put back",
+            why: "Shows each sum taken or charged that you dispute, and what the bank has put back.",
+            examples: ["A written total of each sum lost", "A list of any money already put back"],
+          },
+        ],
+      },
+      {
         id: "lost-or-stolen-card-bnk",
         name: "Charges on a lost or stolen credit card",
         plainExplanation:
@@ -1134,6 +1150,21 @@ export const TYPES_SC_GOODS_AND_SERVICES_5: ClaimType[] = [
             name: "The cost",
             why: "Supports the dollar amount claimed.",
             examples: ["Extra interest paid, with a short calculation", "Fees paid because of the refusal"],
+          },
+        ],
+      },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 4 approved 26 Dec 2026). "The loss caused by the error" states the liability rule (s. 23.1 (1)), so it is about whether the agency is liable, not how much (as the ticket kind, owner).
+        id: "amount-crd",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "How the cost of the error is worked out",
+            why: "Shows each sum the error cost and how the total was reached.",
+            examples: ["A written total of each sum claimed", "A list of any money already paid back"],
           },
         ],
       },

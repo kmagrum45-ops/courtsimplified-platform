@@ -491,6 +491,8 @@ export const TYPES_SC_NEIGHBOURS_2: ClaimType[] = [
       },
       {
         id: "not-done-and-amount-sw",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 4 approved 26 Dec 2026).
+        amountPart: true,
         name: "The other side did not do what was agreed, and the amount claimed",
         plainExplanation:
           AMOUNT +

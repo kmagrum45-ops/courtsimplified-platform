@@ -17,7 +17,8 @@
  *   4. (item 3) a part of the amount claimed goes under the item its evidence is linked to, else under the kind's amount item;
  *   5. (item 3) every Small Claims kind that claims an amount has an item for it (an element whose id begins "amount", or one
  *      flagged amountPart: the owner's decision 4 on #946; a defence kind is skipped unless it is the person's own claim
- *      back, owner 26 Dec 2026), so every
+ *      back, owner 26 Dec 2026; so is a kind the Small Claims Court does not hear, while its own notes name the body that
+ *      does, owner 26 Dec 2026, batch 4), so every
  *      amount line has a checklist item to sit under, or is on the shrink-only list `evidenceLinksNoAmountItem.json` (found,
  *      not fixed: a tailored item needs drafted words and the owner's approval); a listed kind that gains one fails until it
  *      is taken off the list, a one-line deletion. A kind's amount item is never one of its separate grounds
@@ -141,7 +142,22 @@ const story = "They charged me $900 for the brakes. The tow cost $120.";
   // (the owner's decision on #946, 26 Dec 2026). The one exception is a defence kind that is the person's own claim back,
   // which keeps the rule ("Wanting to claim back", in batch 2). A new defence kind that is an own claim joins this set.
   const OWN_CLAIM_DEFENCE_KINDS = new Set(["sc-defence-want-to-claim-back"]);
-  const smallClaims = CLAIM_TYPES.filter((type) => type.courtArea === "small-claims" && (!type.id.startsWith("sc-defence-") || OWN_CLAIM_DEFENCE_KINDS.has(type.id)));
+  // A kind the Small Claims Court does not hear is skipped too (owner, 26 Dec 2026, batch 4): its note sends the person to
+  // the body that does, so no amount is claimed in Small Claims. Each is held below to still exist and to name that body in
+  // its own procedural notes, so a kind that stops saying so comes back under the rule.
+  const NOT_HEARD_HERE: Record<string, RegExp> = {
+    "sc-claim-government-benefits-dispute": /Social Benefits Tribunal/,
+    "sc-claim-parking-traffic-or-bylaw-charge": /Provincial Offences Act/,
+    "sc-claim-tenant-against-former-landlord": /Landlord and Tenant Board "has exclusive jurisdiction/,
+    "sc-claim-rooming-or-boarding-house": /Landlord and Tenant Board "has exclusive jurisdiction/,
+    "sc-claim-mobile-home-park": /Landlord and Tenant Board "has exclusive jurisdiction/,
+  };
+  const notHeardHere = (id: string): boolean => {
+    const body = NOT_HEARD_HERE[id];
+    const type = CLAIM_TYPES.find((t) => t.id === id);
+    return Boolean(body && type && (type.proceduralNotes ?? []).some((note) => body.test(note.note)));
+  };
+  const smallClaims = CLAIM_TYPES.filter((type) => type.courtArea === "small-claims" && (!type.id.startsWith("sc-defence-") || OWN_CLAIM_DEFENCE_KINDS.has(type.id)) && !notHeardHere(type.id));
   const withoutItem = smallClaims.filter((type) => !amountTargetOf(type.plaintiffElements.map((element) => ({ elementId: element.id, name: element.name, categories: [], ...(element.amountPart ? { amountPart: true } : {}) }))));
   const unlisted = withoutItem.filter((type) => !listed.has(type.id)).map((type) => type.id);
   const stale = [...listed].filter((id) => !withoutItem.some((type) => type.id === id));
@@ -149,6 +165,9 @@ const story = "They charged me $900 for the brakes. The tow cost $120.";
   check("5. a listed kind that gained one, or no longer exists, is taken off the list", stale.length === 0, stale.join(", "));
   console.log(`      (${withoutItem.length} of ${smallClaims.length} Small Claims kinds that claim an amount have no part for it: found, not fixed; drafted in batches for the owner's approval)`);
   check("5. an own-claim defence kind is still held to the rule", OWN_CLAIM_DEFENCE_KINDS.size > 0 && [...OWN_CLAIM_DEFENCE_KINDS].every((id) => smallClaims.some((type) => type.id === id)));
+  const notHeardStale = Object.keys(NOT_HEARD_HERE).filter((id) => !notHeardHere(id));
+  check("5. a kind skipped as not heard in Small Claims still exists and names the body that hears it", notHeardStale.length === 0, notHeardStale.join(", "));
+  check("5. a Small Claims kind not on the not-heard list is not skipped", !notHeardHere("sc-claim-unpaid-debt-services") && CLAIM_TYPES.some((type) => type.id === "sc-claim-unpaid-debt-services"));
   // The flag counts as the amount part, as an id beginning "amount" does (claimTypes.ts PlaintiffElement.amountPart).
   // A kind sorted into separate grounds (claimGrounds.ts) keeps its amount part among the items needed whichever ground is
   // used, never as one of the grounds: a ground flagged as the amount part would put the amounts of a person using the other

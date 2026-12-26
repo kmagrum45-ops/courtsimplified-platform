@@ -10357,6 +10357,209 @@
     }
    ],
    "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt, read 2026-12-26 (the four quotes on lines 33, 57, 58 and 60). The text is the one shared text of this part (amountPartText.ts), copied from sc-claim-unpaid-debt-services|plaintiffElement|amount-unpaid (verified 2026-09-30), with the changed first letters in square brackets; added as this kind's part for the amount claimed (the owner's decision 4 on #946, batch 3 decided by the owner 26 Dec 2026). Checked by a second agent that did not write it (26 Dec 2026): the text is identical to the verified part, so the quotes are as verified."
+  },
+  {
+   "key": "sc-claim-credit-report-error|plaintiffElement|amount-crd",
+   "verifiedAt": "2026-12-26",
+   "outcome": "authored",
+   "fingerprint": "8808625e8bec86ca97aeb80ffb48e69e22a86f7d9801cd4e2361b88adc25d544",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Fill in the amount that you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Fill in the annualized pre-judgment interest rate claimed and amount due up to the date the claim is filed."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- Types of claims",
+     "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
+    }
+   ],
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt, read 2026-12-26 (the four quotes on lines 33, 57, 58 and 60). The text is the one shared text of this part (amountPartText.ts), copied from sc-claim-unpaid-debt-services|plaintiffElement|amount-unpaid (verified 2026-09-30), with the changed first letters in square brackets; added as this kind's part for the amount claimed (the owner's decision 4 on #946, batch 4 approved by the owner 26 Dec 2026). The part imports the shared text, so it is identical to the verified part and the quotes are as verified."
+  },
+  {
+   "key": "sc-claim-airline-delay-or-cancellation|plaintiffElement|amount-apd",
+   "verifiedAt": "2026-12-26",
+   "outcome": "authored",
+   "fingerprint": "8808625e8bec86ca97aeb80ffb48e69e22a86f7d9801cd4e2361b88adc25d544",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Fill in the amount that you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Fill in the annualized pre-judgment interest rate claimed and amount due up to the date the claim is filed."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- Types of claims",
+     "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
+    }
+   ],
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt, read 2026-12-26 (the four quotes on lines 33, 57, 58 and 60). The text is the one shared text of this part (amountPartText.ts), copied from sc-claim-unpaid-debt-services|plaintiffElement|amount-unpaid (verified 2026-09-30), with the changed first letters in square brackets; added as this kind's part for the amount claimed (the owner's decision 4 on #946, batch 4 approved by the owner 26 Dec 2026). The part imports the shared text, so it is identical to the verified part and the quotes are as verified."
+  },
+  {
+   "key": "sc-claim-bank-error-or-unauthorized-transaction|plaintiffElement|amount-bnk",
+   "verifiedAt": "2026-12-26",
+   "outcome": "authored",
+   "fingerprint": "8808625e8bec86ca97aeb80ffb48e69e22a86f7d9801cd4e2361b88adc25d544",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Fill in the amount that you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Fill in the annualized pre-judgment interest rate claimed and amount due up to the date the claim is filed."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- Types of claims",
+     "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
+    }
+   ],
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt, read 2026-12-26 (the four quotes on lines 33, 57, 58 and 60). The text is the one shared text of this part (amountPartText.ts), copied from sc-claim-unpaid-debt-services|plaintiffElement|amount-unpaid (verified 2026-09-30), with the changed first letters in square brackets; added as this kind's part for the amount claimed (the owner's decision 4 on #946, batch 4 approved by the owner 26 Dec 2026). The part imports the shared text, so it is identical to the verified part and the quotes are as verified."
+  },
+  {
+   "key": "sc-claim-funeral-or-cemetery-dispute|plaintiffElement|amount-fun",
+   "verifiedAt": "2026-12-26",
+   "outcome": "authored",
+   "fingerprint": "8808625e8bec86ca97aeb80ffb48e69e22a86f7d9801cd4e2361b88adc25d544",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Fill in the amount that you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Fill in the annualized pre-judgment interest rate claimed and amount due up to the date the claim is filed."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- Types of claims",
+     "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
+    }
+   ],
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt, read 2026-12-26 (the four quotes on lines 33, 57, 58 and 60). The text is the one shared text of this part (amountPartText.ts), copied from sc-claim-unpaid-debt-services|plaintiffElement|amount-unpaid (verified 2026-09-30), with the changed first letters in square brackets; added as this kind's part for the amount claimed (the owner's decision 4 on #946, batch 4 approved by the owner 26 Dec 2026). The part imports the shared text, so it is identical to the verified part and the quotes are as verified."
+  },
+  {
+   "key": "sc-claim-financial-advisor-or-mortgage-broker|plaintiffElement|amount-fam",
+   "verifiedAt": "2026-12-26",
+   "outcome": "authored",
+   "fingerprint": "8808625e8bec86ca97aeb80ffb48e69e22a86f7d9801cd4e2361b88adc25d544",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Fill in the amount that you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Fill in the annualized pre-judgment interest rate claimed and amount due up to the date the claim is filed."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- Types of claims",
+     "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
+    }
+   ],
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt, read 2026-12-26 (the four quotes on lines 33, 57, 58 and 60). The text is the one shared text of this part (amountPartText.ts), copied from sc-claim-unpaid-debt-services|plaintiffElement|amount-unpaid (verified 2026-09-30), with the changed first letters in square brackets; added as this kind's part for the amount claimed (the owner's decision 4 on #946, batch 4 approved by the owner 26 Dec 2026). The part imports the shared text, so it is identical to the verified part and the quotes are as verified."
+  },
+  {
+   "key": "sc-claim-real-estate-agent-conduct|plaintiffElement|amount-rea",
+   "verifiedAt": "2026-12-26",
+   "outcome": "authored",
+   "fingerprint": "8808625e8bec86ca97aeb80ffb48e69e22a86f7d9801cd4e2361b88adc25d544",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Fill in the amount that you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Fill in the annualized pre-judgment interest rate claimed and amount due up to the date the claim is filed."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- Types of claims",
+     "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
+    }
+   ],
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt, read 2026-12-26 (the four quotes on lines 33, 57, 58 and 60). The text is the one shared text of this part (amountPartText.ts), copied from sc-claim-unpaid-debt-services|plaintiffElement|amount-unpaid (verified 2026-09-30), with the changed first letters in square brackets; added as this kind's part for the amount claimed (the owner's decision 4 on #946, batch 4 approved by the owner 26 Dec 2026). The part imports the shared text, so it is identical to the verified part and the quotes are as verified."
+  },
+  {
+   "key": "sc-claim-partnership-or-joint-venture-breakup|plaintiffElement|amount-partner",
+   "verifiedAt": "2026-12-26",
+   "outcome": "authored",
+   "fingerprint": "8808625e8bec86ca97aeb80ffb48e69e22a86f7d9801cd4e2361b88adc25d544",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Fill in the amount that you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Fill in the annualized pre-judgment interest rate claimed and amount due up to the date the claim is filed."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- Types of claims",
+     "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
+    }
+   ],
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt, read 2026-12-26 (the four quotes on lines 33, 57, 58 and 60). The text is the one shared text of this part (amountPartText.ts), copied from sc-claim-unpaid-debt-services|plaintiffElement|amount-unpaid (verified 2026-09-30), with the changed first letters in square brackets; added as this kind's part for the amount claimed (the owner's decision 4 on #946, batch 4 approved by the owner 26 Dec 2026). The part imports the shared text, so it is identical to the verified part and the quotes are as verified."
   }
  ],
  "nextSteps": [

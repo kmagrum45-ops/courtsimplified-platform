@@ -729,12 +729,15 @@ export const TYPES_SC_HOUSING_2: ClaimType[] = [
         id: "home-purchase-amount-within-limit",
         name: "The amount claimed is money, within the Small Claims limit",
         plainExplanation:
-          "Under s. 23 (1) (a) of the Courts of Justice Act, the Small Claims Court has jurisdiction in any " +
+          // Owner, 26 Dec 2026: s. 23 (1) quoted word for word, (a) and (b), in place of "or for something other than money".
+          "Under s. 23 (1) of the Courts of Justice Act, the Small Claims Court \"(a) has jurisdiction in any " +
           "action for the payment of money where the amount claimed does not exceed the prescribed amount " +
-          "exclusive of interest and costs, which is $50,000 (O. Reg. 626/00, s. 1 (1)). A claim for a larger " +
-          "amount, or for something other than money, is outside it (see the notes).",
+          "exclusive of interest and costs; and (b) has jurisdiction in any action for the recovery of " +
+          "possession of personal property where the value of the property does not exceed the prescribed " +
+          "amount.\" The prescribed amount is $50,000 (O. Reg. 626/00, s. 1 (1)). A claim for a larger amount " +
+          "is outside it (see the notes).",
         sourceUrl: CJA,
-        verifiedAt: V,
+        verifiedAt: "2026-12-26",
         consolidationPeriod: CJA_FROM,
         alsoCites: [{ sourceUrl: SC_LIMIT, pinpoint: "O. Reg. 626/00, s. 1 (1)" }],
         evidenceCategories: [

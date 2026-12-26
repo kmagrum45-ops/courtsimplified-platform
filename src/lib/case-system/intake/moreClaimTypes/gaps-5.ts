@@ -33,6 +33,7 @@
  */
 
 import type { ClaimType } from "../claimTypes";
+import { AMOUNT_PART_EXPLANATION, AMOUNT_PART_NAME, AMOUNT_PART_SOURCE } from "../amountPartText";
 
 const VERIFIED = "2026-10-07";
 
@@ -140,6 +141,21 @@ export const TYPES_GAPS_5: ClaimType[] = [
             name: "What the airline said about the disruption",
             why: "Shows when the passenger was told and the reason the airline gave.",
             examples: ["Delay or cancellation emails and app notifications", "Screenshots of the flight status", "Notes of gate announcements, with times"],
+          },
+        ],
+      },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 4 approved 26 Dec 2026). "The minimum compensation set by the Regulations" is one of the kind's two grounds; this part is needed whichever is used.
+        id: "amount-apd",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "What is claimed from the airline and not yet paid",
+            why: "Shows each sum claimed and what the airline has paid so far.",
+            examples: ["A written total of each sum claimed", "A list of any money already received from the airline"],
           },
         ],
       },
