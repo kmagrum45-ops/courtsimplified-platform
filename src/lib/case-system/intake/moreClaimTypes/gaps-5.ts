@@ -429,6 +429,21 @@ export const TYPES_GAPS_5: ClaimType[] = [
           },
         ],
       },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 5 approved 26 Dec 2026). The two loss parts above state the carrier's compensation rule (APPR s. 23); the third is the airline's terms.
+        id: "amount-apb",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "What is claimed for the baggage and not yet paid",
+            why: "Shows each sum claimed and what the airline has paid so far.",
+            examples: ["A written total of each sum claimed", "A list of any money already received from the airline"],
+          },
+        ],
+      },
     ],
     defendantConsiderations: [
       {
@@ -776,6 +791,8 @@ export const TYPES_GAPS_5: ClaimType[] = [
       },
       {
         id: "damages-cop",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 5 approved 26 Dec 2026).
+        amountPart: true,
         name: "The money claimed: damages and profits, or statutory damages",
         plainExplanation:
           "Under s. 35(1) of the Copyright Act, a person who infringes copyright is liable to pay " +

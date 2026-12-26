@@ -406,6 +406,21 @@ export const TYPES_GAPS_6: ClaimType[] = [
           },
         ],
       },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 5 approved 26 Dec 2026). "What was paid, and any overpayment" states the assessment refund rule (Solicitors Act s. 6(2)).
+        id: "amount-lpf",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "How the amount claimed is worked out",
+            why: "Shows each sum claimed and how the total was reached.",
+            examples: ["A written calculation of the total claimed", "A list of any money already given back"],
+          },
+        ],
+      },
     ],
     defendantConsiderations: [
       {

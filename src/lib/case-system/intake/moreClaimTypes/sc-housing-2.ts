@@ -393,6 +393,8 @@ export const TYPES_SC_HOUSING_2: ClaimType[] = [
       },
       {
         id: "student-housing-money-owed",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 5 approved 26 Dec 2026).
+        amountPart: true,
         name: "Money is owed, within the Small Claims limit",
         plainExplanation:
           "Where the Act does not apply, s. 23 (1) of the Courts of Justice Act gives the Small Claims Court " +
@@ -892,6 +894,8 @@ export const TYPES_SC_HOUSING_2: ClaimType[] = [
       },
       {
         id: "unpaid-price-as-money-claim",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 5 approved 26 Dec 2026).
+        amountPart: true,
         name: "The unpaid price as a money claim",
         plainExplanation:
           "Apart from the lien, under s. 23 (1) (a) of the Courts of Justice Act the Small Claims Court has " +
