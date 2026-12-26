@@ -204,6 +204,21 @@ export const TYPES_GAPS_1: ClaimType[] = [
           },
         ],
       },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 5 approved 26 Dec 2026). The parts above are the home and owner, the warranty, and the warranty period.
+        id: "amount-nhd",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "How the cost of the defects is worked out",
+            why: "Shows each repair cost claimed and how the total was reached.",
+            examples: ["A written total of each repair cost claimed", "A list of any repairs or payments the builder already made"],
+          },
+        ],
+      },
     ],
     defendantConsiderations: [
       {

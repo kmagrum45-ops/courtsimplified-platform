@@ -613,6 +613,21 @@ export const TYPES_SC_HOUSING_1: ClaimType[] = [
           },
         ],
       },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 5 approved 26 Dec 2026). "The subtenant did not meet their obligations" is a liability rule (RTA s. 97(4)(b)); the roommate part is a definition and the limit. A true sublet goes to the Board (the kind's note); this part serves the roommate route.
+        id: "amount-sublet",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "Each person's share and what is claimed",
+            why: "Shows each person's share of the costs and what you claim was not paid.",
+            examples: ["A written calculation of each person's share", "A list of what each person paid, with dates"],
+          },
+        ],
+      },
     ],
     defendantConsiderations: [
       {
@@ -733,6 +748,21 @@ export const TYPES_SC_HOUSING_1: ClaimType[] = [
             name: "Timeline",
             why: "Shows when the problem started and when it was reported.",
             examples: ["Dated photos", "Emails with dates", "Notes of calls"],
+          },
+        ],
+      },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 5 approved 26 Dec 2026). The part above is about the loss and how it came from the failure. The kind's forum notes (the Tribunal, mediation and arbitration, the Superior Court) stand as they are (owner).
+        id: "amount-condocorp",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "How the amount claimed is worked out",
+            why: "Shows each sum claimed and how the total was reached.",
+            examples: ["A written calculation of the total claimed", "A list of any money already paid back"],
           },
         ],
       },
