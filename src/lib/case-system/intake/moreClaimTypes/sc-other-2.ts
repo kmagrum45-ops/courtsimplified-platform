@@ -39,6 +39,7 @@
  */
 
 import type { ClaimType } from "../claimTypes";
+import { AMOUNT_PART_EXPLANATION, AMOUNT_PART_NAME, AMOUNT_PART_SOURCE } from "../amountPartText";
 
 const V = "2026-10-07";
 
@@ -1439,6 +1440,21 @@ export const TYPES_SC_OTHER_2: ClaimType[] = [
             name: "The agreement",
             why: "Shows what was agreed about money, work and profits.",
             examples: ["A written partnership, joint venture or shareholder agreement", "Texts or emails setting out the deal", "Business registration papers"],
+          },
+        ],
+      },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 4 approved 26 Dec 2026). "Money or work put in and kept" is one of the kind's two grounds; this part is needed whichever is used.
+        id: "amount-partner",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "Your share and what you claim",
+            why: "Shows what you put in and took out, and the difference you claim.",
+            examples: ["A written total of what you put in and took out", "A list of any money already paid back"],
           },
         ],
       },

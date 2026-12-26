@@ -431,6 +431,21 @@ export const TYPES_GAPS_1: ClaimType[] = [
           },
         ],
       },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 4 approved 26 Dec 2026). The parts above are about registration, commission terms, trust money and false information.
+        id: "amount-rea",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "How the amount claimed is worked out",
+            why: "Shows each sum claimed and how the total was reached.",
+            examples: ["A written calculation of the total claimed", "A list of any money already given back"],
+          },
+        ],
+      },
     ],
     defendantConsiderations: [
       {
@@ -747,6 +762,21 @@ export const TYPES_GAPS_1: ClaimType[] = [
       "A person who signed a contract with a funeral home, cemetery, crematorium or similar licensed business -- for a funeral, burial, cremation, plot, marker or pre-arranged services -- and wants a refund or the overcharge back. Not the business.",
     courtArea: "small-claims",
     plaintiffElements: [
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 4 approved 26 Dec 2026). The kind has four grounds and no item needed with them; this part is needed whichever is used, so it comes first.
+        id: "amount-fun",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "What was paid and what is claimed back",
+            why: "Shows the total paid and each sum claimed back.",
+            examples: ["A written total of every payment, with dates", "A list of any money already given back"],
+          },
+        ],
+      },
       {
         id: "contract-requirements-fun",
         name: "The contract did not meet the Act's requirements",

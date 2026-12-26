@@ -1394,6 +1394,8 @@ export const TYPES_SC_WORK_1: ClaimType[] = [
       },
       {
         id: "money-lost-noncompete",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 4 approved 26 Dec 2026).
+        amountPart: true,
         name: "The money claimed",
         plainExplanation:
           AMOUNT + "This part of the checklist is about the money lost and how it was worked out.",

@@ -562,9 +562,9 @@
     },
     {
       "key": "sc-claim-home-purchase-closing-dispute|plaintiffElement|home-purchase-amount-within-limit",
-      "verifiedAt": "2026-10-07",
+      "verifiedAt": "2026-12-26",
       "outcome": "authored",
-      "fingerprint": "509b58e201d7d260257a2a2fa9965561a55e311f5f8ce83232f18fef520c6828",
+      "fingerprint": "18664435151e49877fa5ddd58b807df3c89e67ffb0be7c22ecf1913d7639c98b",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/laws/docs/90c43_e.doc",
@@ -577,7 +577,8 @@
           "quote": "The maximum amount of a claim in the Small Claims Court is $50,000."
         }
       ],
-      "howRead": "Vendored corpus file(s) docs/sources/corpus/cja-courts-of-justice-act.txt, docs/sources/corpus/oreg-626-00-monetary-jurisdiction.txt read 2026-10-07."
+      "howRead": "Vendored corpus file(s) docs/sources/corpus/cja-courts-of-justice-act.txt, docs/sources/corpus/oreg-626-00-monetary-jurisdiction.txt read 2026-10-07.",
+      "reworded": "Reworded 2026-12-26 (owner, 26 Dec 2026, decision on the held home purchase row of batch 3): s. 23 (1) (a) and (b) quoted word for word in place of \"or for something other than money\"; re-read against docs/sources/corpus/cja-courts-of-justice-act.txt lines 1273-1279 and docs/sources/corpus/oreg-626-00-monetary-jurisdiction.txt."
     },
     {
       "key": "sc-claim-home-purchase-closing-dispute|defendantConsideration|home-purchase-mitigation",
