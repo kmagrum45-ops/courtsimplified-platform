@@ -22,6 +22,7 @@
  */
 
 import type { ClaimType } from "../claimTypes";
+import { AMOUNT_PART_EXPLANATION, AMOUNT_PART_NAME, AMOUNT_PART_SOURCE } from "../amountPartText";
 
 const RTA = "https://www.ontario.ca/laws/docs/06r17_e.doc";
 const RTA_FROM = "2026-09-21";
@@ -445,6 +446,21 @@ export const TYPES_SC_HOUSING_1: ClaimType[] = [
             name: "People who saw or heard the arrangement",
             why: "Can describe what was agreed.",
             examples: ["Other housemates", "A friend present when the split was agreed"],
+          },
+        ],
+      },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 3 decided 26 Dec 2026). Owner: a new part (the kind's note limits it to roommates who are not each other's landlord).
+        id: "amount-roommate",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "Each person's share and what is claimed",
+            why: "Shows each person's share of the costs and what you claim was not paid.",
+            examples: ["A written calculation of each person's share", "A list of what each person paid, with dates"],
           },
         ],
       },
@@ -1014,6 +1030,21 @@ export const TYPES_SC_HOUSING_1: ClaimType[] = [
             name: "Requests for payment",
             why: "Shows the amount was asked for.",
             examples: ["Emails or texts asking for the share", "Demand letter"],
+          },
+        ],
+      },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 3 decided 26 Dec 2026). The part above is about the court's limit, not the amount (owner).
+        id: "amount-coowner",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "Each owner's share and what is claimed",
+            why: "Shows what each owner paid, each owner's share, and the difference.",
+            examples: ["A written calculation of each owner's share", "A list of any money already paid back"],
           },
         ],
       },

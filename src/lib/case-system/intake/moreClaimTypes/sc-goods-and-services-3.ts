@@ -46,6 +46,7 @@
  */
 
 import type { ClaimType } from "../claimTypes";
+import { AMOUNT_PART_EXPLANATION, AMOUNT_PART_NAME, AMOUNT_PART_SOURCE } from "../amountPartText";
 
 const VERIFIED = "2026-10-07";
 
@@ -1207,6 +1208,21 @@ export const TYPES_SC_GOODS_AND_SERVICES_3: ClaimType[] = [
             name: "Payment records",
             why: "Shows what was paid and to whom.",
             examples: ["Deposit receipt", "Bank or credit card statements", "Loan statements"],
+          },
+        ],
+      },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 3 decided 26 Dec 2026). "refund-not-made-sol" is drawn inside the cancelled-direct-agreement ground (claimGrounds.ts partOf).
+        id: "amount-sol",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "What was paid and not given back",
+            why: "Shows the total paid under the agreement and what is still owed back.",
+            examples: ["A written total of every payment, with dates", "A list of any money already given back"],
           },
         ],
       },

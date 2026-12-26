@@ -31,7 +31,7 @@
  *       back "have" and one saved "cannot-provide" reads back "dont" (ElementLine.recorded);
  *   R5  the person being sued is asked about a claim of their own once (ownClaimOf "ask"); the person suing never is;
  *   R6  no element or consideration drawn for the person being sued speaks to the person suing ("you are claiming",
- *       "the person you are suing").
+ *       "the person you are suing"), except "you are claiming" in the claim back kind, where the person sued is claiming.
  * Every court (Small Claims, Civil, Family), each side (plaintiff / defendant, applicant / respondent):
  *   C1  "what has happened so far" offers only stages of the person's side or either side (stageChoices);
  *   C2  a stage of the other side, picked at the start, is never taken as the person's step (stepFromSituation: null);
@@ -137,6 +137,13 @@ const OWN_CLAIM_WORDS = /\byou(?:'re| are)? claiming\b|\byour claim\b|\bhave you
 const asksOwnClaim = (questions: string[]) => questions.map((q) => askedPart(q)).filter((q) => OWN_CLAIM_WORDS.test(q));
 /** Content written to the person suing. */
 const SPEAKS_TO_SUING = /\byou(?:'re| are) claiming\b|\bthe (?:person|people|defendant|party) you are suing\b/i;
+// The one kind where the person being sued makes a claim of their own (their claim back, Form 10A): there "you are claiming"
+// speaks to them, rightly (its amount part quotes the guide's "[f]ill in the amount that you are claiming", whose list applies
+// to "both the plaintiff's claim and defendant's claim"; batch 3 of the amount parts, owner 26 Dec 2026). "The person you are
+// suing" is still caught there.
+const OWN_CLAIM_BACK_KINDS = new Set(["sc-defence-want-to-claim-back"]);
+const speaksToSuing = (kindId: string | null | undefined, text: string): boolean =>
+  SPEAKS_TO_SUING.test(OWN_CLAIM_BACK_KINDS.has(kindId ?? "") ? text.replace(/\byou(?:'re| are) claiming\b/gi, "") : text);
 
 /** The step the results card opens on (StageAnswerPanel's order, with no step saved and no story). */
 function cardStep(kind: string, side: SideName, situation: Situation): string {
@@ -191,7 +198,7 @@ for (const [label, { side, situation }] of Object.entries(SC_SITUATIONS)) {
       if (r.claimTypeId !== kindForSide(kind, true).kindId || !(isDefendantSideKind(r.claimTypeId ?? "") || r.claimTypeId === GENERIC_SERVED_VIEW)) bad.R2.push(`${kind}: draws ${r.claimTypeId}`);
       if (r.deadlines.some((line) => line.key === LIMITATION_KEY)) bad.R3.push(`${kind}: limitation line drawn`);
       if (ownClaimOf(record) !== "ask") bad.R5.push(`${kind}: ownClaimOf ${ownClaimOf(record)}`);
-      const speaks = [...r.elements, ...r.considerations].filter((line) => SPEAKS_TO_SUING.test(`${line.name} ${line.text}`));
+      const speaks = [...r.elements, ...r.considerations].filter((line) => speaksToSuing(r.claimTypeId, `${line.name} ${line.text}`));
       if (speaks.length) bad.R6.push(`${kind}: ${speaks[0].key} "${`${speaks[0].name} ${speaks[0].text}`.match(SPEAKS_TO_SUING)?.[0]}"`);
     } else {
       if (isDefendantSideKind(kind)) { if (r.claimTypeId === kind) bad.R2b.push(kind); }
@@ -273,6 +280,8 @@ check("self-test: Q4 does not read a role one \"any\" branch requires", required
 const aDefendantStep = stagesForPathway("small-claims").find((s) => s.side === "defendant")!.id;
 check("self-test: S1 a defendant's own step fails for the person suing", !stepFitsSide(aDefendantStep, "bringing") && stepFitsSide(aDefendantStep, "responding"));
 check("self-test: R6 catches content written to the person suing", SPEAKS_TO_SUING.test("The amount you are claiming must be shown."));
+check("self-test: R6 lets the claim back kind say \"you are claiming\", and nowhere else", !speaksToSuing("sc-defence-want-to-claim-back", "The amount you are claiming must be shown.") && speaksToSuing("sc-defence-not-owed", "The amount you are claiming must be shown."));
+check("self-test: R6 still catches \"the person you are suing\" in the claim back kind", speaksToSuing("sc-defence-want-to-claim-back", "Name the person you are suing."));
 check("self-test: C4 catches the defendant's step in an either-side answer", RULE_U.test("A defendant who disputes the claim must still serve and file a Defence (Form 9A)."));
 check("self-test: C5 catches \"An applicant who\" for the side responding", OTHER_SIDES_STEP.responding.test("An applicant who wants a divorce must file Form 8A."));
 const plantedSued = recordOf(kinds.find((k) => !isDefendantSideKind(k.id))!.id, SC_SITUATIONS["being sued"].situation);

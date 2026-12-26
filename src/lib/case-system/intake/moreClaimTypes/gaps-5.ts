@@ -550,6 +550,8 @@ export const TYPES_GAPS_5: ClaimType[] = [
       },
       {
         id: "refund-not-received-ecb",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 3 approved 26 Dec 2026).
+        amountPart: true,
         name: "No refund was received",
         plainExplanation:
           "Under s. 27 of the Energy Consumer Protection Act, 2010, a consumer may commence an " +

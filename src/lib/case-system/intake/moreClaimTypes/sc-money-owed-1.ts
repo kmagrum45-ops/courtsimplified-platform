@@ -363,6 +363,21 @@ export const TYPES_SC_MONEY_OWED_1: ClaimType[] = [
           },
         ],
       },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 3 decided 26 Dec 2026). The three parts above are the unjust-enrichment test (Kerr v. Baranow), not the amount.
+        id: "amount-etransfer",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "The amount sent and not returned",
+            why: "Shows how much was sent and how much, if any, came back.",
+            examples: ["A written total of each transfer sent", "A note of any money already given back"],
+          },
+        ],
+      },
     ],
     defendantConsiderations: [
       {

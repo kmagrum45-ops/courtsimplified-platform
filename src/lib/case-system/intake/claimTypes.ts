@@ -1089,6 +1089,21 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
           },
         ],
       },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 3 decided 26 Dec 2026). The two parts above are about consent and rate disclosure.
+        id: "amount-tow",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "What you paid to get the vehicle back",
+            why: "Shows the towing and storage charges paid.",
+            examples: ["A written total of the towing and storage charges", "Proof of how the charges were paid"],
+          },
+        ],
+      },
     ],
     defendantConsiderations: [
       {

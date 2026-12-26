@@ -26,6 +26,7 @@
  */
 
 import type { ClaimType } from "../claimTypes";
+import { AMOUNT_PART_EXPLANATION, AMOUNT_PART_NAME, AMOUNT_PART_SOURCE } from "../amountPartText";
 
 const VERIFIED = "2026-10-07";
 
@@ -615,6 +616,21 @@ export const TYPES_GAPS_1: ClaimType[] = [
           },
         ],
       },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 3 decided 26 Dec 2026). "Money owed back was not repaid" is about why the money is owed back and which businesses received it.
+        id: "amount-tra",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "What was paid and not repaid",
+            why: "Shows the total paid for the travel service and what has not come back.",
+            examples: ["A written total of what you paid, with dates", "A note of any credit or part repayment"],
+          },
+        ],
+      },
     ],
     defendantConsiderations: [
       {
@@ -978,6 +994,21 @@ export const TYPES_GAPS_1: ClaimType[] = [
             name: "Payment",
             why: "Shows the total price paid.",
             examples: ["Receipt", "Credit card statement", "PayPal or e-transfer record"],
+          },
+        ],
+      },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 3 decided 26 Dec 2026). Row 4: "A loss caused by breaking the Act" is about whether the seller is liable, not how much (owner).
+        id: "amount-tix",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "What was paid and not given back",
+            why: "Shows the total paid for the ticket and what is still owed back.",
+            examples: ["A written total of every payment, with dates", "A list of any money already given back"],
           },
         ],
       },
