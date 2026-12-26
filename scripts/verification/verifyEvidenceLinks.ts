@@ -146,8 +146,8 @@ const story = "They charged me $900 for the brakes. The tow cost $120.";
   // the body that does, so no amount is claimed in Small Claims. Each is held below to still exist and to name that body in
   // its own procedural notes, so a kind that stops saying so comes back under the rule. The tenant-against-former-landlord
   // and rooming house kinds are NOT here: their own notes give a case the Small Claims Court does hear (a home the
-  // Residential Tenancies Act exempts, s. 5), so they get a part instead (owner, 26 Dec 2026, batch 6; second-agent check
-  // of batch 4). A kind whose notes give no Small Claims route is here.
+  // Residential Tenancies Act exempts, s. 5), so they stay on the shrink-only list until batch 6 gives them a part (owner,
+  // 26 Dec 2026; second-agent check of batch 4). A kind whose notes give no Small Claims route is here.
   const NOT_HEARD_HERE: Record<string, RegExp> = {
     "sc-claim-government-benefits-dispute": /neither sends them to the Small Claims Court/,
     "sc-claim-parking-traffic-or-bylaw-charge": /Not the Small Claims Court\./,
