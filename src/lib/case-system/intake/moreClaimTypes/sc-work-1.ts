@@ -69,7 +69,7 @@ const BURDEN =
   "correct to rule in their favour. ";
 
 const AMOUNT =
-  "Ontario's Small Claims Court guide says the reasons for a claim should \"calculate and explain " +
+  "Ontario's Small Claims Court guide says the reasons for a claim should \"[c]alculate and explain " +
   "the amount of money and any interest you are claiming\", and that a copy of the supporting " +
   "documents is attached to the claim (if they are not attached, the claim gives the reasons why). " +
   "The guide says the court can handle any action for the payment of money where the amount " +
@@ -1107,7 +1107,7 @@ export const TYPES_SC_WORK_1: ClaimType[] = [
           "Ontario's Small Claims Court guide says the court can handle any action for the payment of " +
           "money or the recovery of personal property where the amount claimed does not exceed $50,000, " +
           "excluding interest and costs such as court fees, including the value of all goods asked for. " +
-          "The guide says the reasons for a claim should \"calculate and explain the amount of money and " +
+          "The guide says the reasons for a claim should \"[c]alculate and explain the amount of money and " +
           "any interest you are claiming\", with supporting documents attached. This part of the " +
           "checklist is about the amount or the items, and their value.",
         sourceUrl: SC_GUIDE,

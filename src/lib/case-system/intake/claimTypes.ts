@@ -279,6 +279,7 @@
  * call, recorded here so a future session doesn't have to re-derive it.
  */
 
+import { AMOUNT_PART_EXPLANATION, AMOUNT_PART_NAME, AMOUNT_PART_SOURCE } from "./amountPartText";
 import type { EducationCitation } from "./educationTopics";
 import type { CourtArea } from "./questionBank";
 
@@ -309,6 +310,13 @@ export type PlaintiffElement = {
   plainExplanation: string;
   sourceUrl: string;
   evidenceCategories: EvidenceCategory[];
+  /**
+   * This part is the kind's part for the amount claimed (the owner's decision 4 on #946, 25 Dec 2026, batch 1 approved 26 Dec
+   * 2026): the amounts the person claims sit under it (results/evidenceCovers.ts amountTargetOf), as under a part whose id
+   * begins "amount". Marks an existing part whose words are already about the amount, so its id (the key of saved cases and of
+   * its verification record) is not renamed. Not part of the verified text (catalogueVerification.ts entryFingerprint).
+   */
+  amountPart?: boolean;
   /**
    * OPTIONAL, and the optionality is the point: a verifiedAt that was not
    * verified is worse than none, because it converts an unknown into a false
@@ -579,7 +587,7 @@ export type ClaimType = {
  */
 const GUIDE_AMOUNT_EXPLANATION =
   "Ontario's Small Claims Court guide says the reasons for a claim " +
-  "should \"calculate and explain the amount of money and any interest you are claiming\", with " +
+  "should \"[c]alculate and explain the amount of money and any interest you are claiming\", with " +
   "copies of supporting documents attached to the claim. This part of the checklist is about " +
   "the amount claimed and how it is calculated. The Rules of the Small Claims Court say: \"If the plaintiff's claim is " +
   "based in whole or in part on a document, a copy of the document shall be attached to each copy of the claim, unless it " +
@@ -645,7 +653,7 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
       },
       {
         id: "amount-unpaid",
-        name: "The amount claimed is accurate and remains unpaid",
+        name: AMOUNT_PART_NAME,
         // Session 48: was "...part of what the court will expect to see
         // documented...". Two problems, surfaced when the readiness gate ran
         // the case-strength validator over the element text it forwards:
@@ -662,14 +670,9 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
         //      will expect.
         // Reworded to what the source actually says. The legal proposition is
         // unchanged; only the predictive framing is removed.
-        plainExplanation:
-          "Ontario's Small Claims Court guide says to \"fill in the amount that you are claiming\" and, " +
-          "in the reasons, to \"calculate and explain the amount of money and any interest you are " +
-          "claiming.\" Interest is asked for in the claim itself: the claim form has a place for the " +
-          "pre-judgment interest rate claimed and the amount due up to the date the claim is filed. The " +
-          "$50,000 limit does not count interest and costs such as court fees. This part of the " +
-          "checklist is about the amount owed, how it is calculated, and what has not been paid.",
-        sourceUrl: "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+        // The one text (amountPartText.ts), shared with the parts added from it in batch 1 (26 Dec 2026).
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
         verifiedAt: "2026-09-30",
         evidenceCategories: [
           {
@@ -1205,6 +1208,8 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
       },
       {
         id: "loss-amount-goods",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 1 approved 26 Dec 2026).
+        amountPart: true,
         name: "The amount claimed reflects the actual loss",
         plainExplanation:
           "Ontario's Small Claims Court guide says the court \"can handle any action for the payment of " +
@@ -1212,7 +1217,7 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
           "excluding interest and costs such as court fees.\" The $50,000 figure is the amount " +
           "prescribed by O. Reg. 626/00, s. 1(1), for the court's jurisdiction under s. 23(1) of the " +
           "Courts of Justice Act. Ontario's Small Claims Court guide says the reasons for a claim " +
-          "should \"calculate and explain the amount of money and any interest you are claiming\", with " +
+          "should \"[c]alculate and explain the amount of money and any interest you are claiming\", with " +
           "copies of supporting documents attached to the claim. This part of the checklist is about " +
           "the amount claimed and how it is calculated.",
         sourceUrl: "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -1341,7 +1346,7 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
         id: "amount-unpaid-goods",
         name: "The amount claimed is accurate and remains unpaid",
         plainExplanation:
-          "Ontario's Small Claims Court guide says the reasons for a claim should \"calculate and " +
+          "Ontario's Small Claims Court guide says the reasons for a claim should \"[c]alculate and " +
           "explain the amount of money and any interest you are claiming\", with copies of supporting " +
           "documents attached to the claim. This part of the checklist is about the price agreed, " +
           "anything already paid, and what remains outstanding.",
@@ -1528,7 +1533,7 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
         id: "loss-amount-cpa",
         name: "A specific loss resulted",
         plainExplanation:
-          "Ontario's Small Claims Court guide says the reasons for a claim should \"calculate and " +
+          "Ontario's Small Claims Court guide says the reasons for a claim should \"[c]alculate and " +
           "explain the amount of money and any interest you are claiming\", with copies of supporting " +
           "documents attached to the claim. This part of the checklist is about the loss claimed and " +
           "how it is calculated.",
@@ -1703,7 +1708,7 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
         id: "loss-amount-contractor",
         name: "The amount claimed reflects the cost of repair or loss",
         plainExplanation:
-          "Ontario's Small Claims Court guide says the reasons for a claim should \"calculate and " +
+          "Ontario's Small Claims Court guide says the reasons for a claim should \"[c]alculate and " +
           "explain the amount of money and any interest you are claiming\", with copies of supporting " +
           "documents attached to the claim. This part of the checklist is about the cost of repair or " +
           "replacement claimed, and the quotes, invoices or receipts it comes from.",
@@ -2209,6 +2214,8 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
       },
       {
         id: "loss-amount-services",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 1 approved 26 Dec 2026).
+        amountPart: true,
         name: "The amount claimed reflects the loss",
         plainExplanation:
           "Ontario's Small Claims Court guide says the court \"can handle any action for the payment of " +
@@ -2216,7 +2223,7 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
           "excluding interest and costs such as court fees.\" The $50,000 figure is the amount " +
           "prescribed by O. Reg. 626/00, s. 1(1), for the court's jurisdiction under s. 23(1) of the " +
           "Courts of Justice Act. Ontario's Small Claims Court guide says the reasons for a claim " +
-          "should \"calculate and explain the amount of money and any interest you are claiming\", with " +
+          "should \"[c]alculate and explain the amount of money and any interest you are claiming\", with " +
           "copies of supporting documents attached to the claim. This part of the checklist is about " +
           "the amount claimed and how it is calculated.",
         sourceUrl: "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -2498,6 +2505,21 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
             name: "Payment records",
             why: "Supports the amount paid and the date, to measure against the refund deadline.",
             examples: ["Receipt or invoice", "Bank or credit card statement", "Any partial refund already received"],
+          },
+        ],
+      },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 1 approved 26 Dec 2026).
+        id: "amount-unpaid-refund",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "What you paid",
+            why: "Shows what was paid and not refunded.",
+            examples: ["Receipt", "Card or bank statement", "E-transfer confirmation"],
           },
         ],
       },
@@ -3193,7 +3215,7 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
         id: "amount-claimed-vehicle",
         name: "The amount claimed reflects the loss",
         plainExplanation:
-          "Ontario's Small Claims Court guide says the reasons for a claim should \"calculate and " +
+          "Ontario's Small Claims Court guide says the reasons for a claim should \"[c]alculate and " +
           "explain the amount of money and any interest you are claiming\", with copies of supporting " +
           "documents attached to the claim. This part of the checklist is about the loss claimed and " +
           "how it is calculated.",
@@ -4121,7 +4143,7 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
         id: "amount-remains-unpaid-personal-loan",
         name: "The amount lent (or part of it) remains unpaid",
         plainExplanation:
-          "Ontario's Small Claims Court guide says the reasons for a claim should \"calculate and " +
+          "Ontario's Small Claims Court guide says the reasons for a claim should \"[c]alculate and " +
           "explain the amount of money and any interest you are claiming\", with copies of supporting " +
           "documents attached to the claim. This part of the checklist is about the amount lent, " +
           "anything repaid, and what remains outstanding.",
@@ -4649,7 +4671,7 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
         id: "amount-claimed-parental",
         name: "The amount claimed, calculated and explained",
         plainExplanation:
-          "Ontario's Small Claims Court guide says the reasons for a claim should \"calculate and " +
+          "Ontario's Small Claims Court guide says the reasons for a claim should \"[c]alculate and " +
           "explain the amount of money and any interest you are claiming\", with copies of supporting " +
           "documents attached to the claim. This part of the checklist is about adding up the property " +
           "loss and any economic loss, and showing how each figure was reached.",
@@ -5095,7 +5117,7 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
           "related to the agreement. Under s. 96(6), if a consumer has cancelled a consumer agreement " +
           "and the supplier has not met the supplier's obligations under s. 96(1), the consumer may " +
           "commence an action. Ontario's Small Claims Court guide says the reasons for a claim should " +
-          "\"calculate and explain the amount of money and any interest you are claiming\", with copies " +
+          "\"[c]alculate and explain the amount of money and any interest you are claiming\", with copies " +
           "of supporting documents attached to the claim. This part of the checklist is about the " +
           "payment that was not refunded and how the amount claimed is calculated.",
         sourceUrl: "https://www.ontario.ca/laws/docs/02c30_e.doc",

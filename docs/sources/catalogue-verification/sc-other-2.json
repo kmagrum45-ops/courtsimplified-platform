@@ -528,7 +528,7 @@
       "key": "sc-claim-against-a-lawyer-or-paralegal|plaintiffElement|amount-lawyer",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "94f3d1fdbf8ff28cc2a0b8b56d9fca4cdb2f4ee67949cc9b1365a2e4007a1260",
+      "fingerprint": "b66ec8158ddf9ec2196cc0b3034879062767c5661d1f7d6ece0db257162f9118",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -541,7 +541,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07, each quote cut verbatim from the saved text"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07, each quote cut verbatim from the saved text 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-against-a-lawyer-or-paralegal|defendantConsideration|found-later-lawyer",
@@ -689,7 +689,7 @@
       "key": "sc-claim-against-another-professional|plaintiffElement|amount-prof",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "94f3d1fdbf8ff28cc2a0b8b56d9fca4cdb2f4ee67949cc9b1365a2e4007a1260",
+      "fingerprint": "b66ec8158ddf9ec2196cc0b3034879062767c5661d1f7d6ece0db257162f9118",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -702,7 +702,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07, each quote cut verbatim from the saved text"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07, each quote cut verbatim from the saved text 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-against-another-professional|defendantConsideration|found-later-prof",
@@ -998,7 +998,7 @@
       "key": "sc-claim-over-the-monetary-limit|plaintiffElement|amount-overlimit",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "a43e080e216a9803182948ba7d5d43e657be754c86175a96541feec74e3071c8",
+      "fingerprint": "e5c48b6f2330071fcb80117bcd9785b04196ace1610a47e94d022ebcef996ee5",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -1011,7 +1011,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07, each quote cut verbatim from the saved text"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07, each quote cut verbatim from the saved text 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-over-the-monetary-limit|defendantConsideration|claim-divided-overlimit",
@@ -1180,7 +1180,7 @@
       "key": "sc-claim-franchise-dispute|plaintiffElement|amount-franchise",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "4a51ab1561f970350cc85a177da9b82bcde4b17da665b2039af7916a06095883",
+      "fingerprint": "33258808648a92589f7786ea717175946fe862df75b036e2b3673145c3090956",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -1193,7 +1193,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07, each quote cut verbatim from the saved text"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07, each quote cut verbatim from the saved text 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-franchise-dispute|defendantConsideration|time-limit-agreed-franchise",

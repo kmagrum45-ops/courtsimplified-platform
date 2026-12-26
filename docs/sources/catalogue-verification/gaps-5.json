@@ -248,7 +248,7 @@
       "key": "sc-claim-airline-delay-or-cancellation|proceduralNote|sc-claim-airline-delay-or-cancellation#note1",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "b059d7d7d4e3402b74463bd548a3913c53b1d1148aa63d830d095cddb1044306",
+      "fingerprint": "e9cfa6ecbda9b2f1fda798a33118aabfd9a200aaffb1b39b3289e0e51fc5b53e",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -266,7 +266,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-airline-delay-or-cancellation|proceduralNote|sc-claim-airline-delay-or-cancellation#note2",
@@ -406,7 +406,7 @@
       "key": "sc-claim-airline-baggage-lost-or-damaged|proceduralNote|sc-claim-airline-baggage-lost-or-damaged#note1",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "b059d7d7d4e3402b74463bd548a3913c53b1d1148aa63d830d095cddb1044306",
+      "fingerprint": "e9cfa6ecbda9b2f1fda798a33118aabfd9a200aaffb1b39b3289e0e51fc5b53e",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -424,7 +424,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-airline-baggage-lost-or-damaged|proceduralNote|sc-claim-airline-baggage-lost-or-damaged#note2",
@@ -866,7 +866,7 @@
       "key": "sc-claim-copyright-or-intellectual-property|proceduralNote|sc-claim-copyright-or-intellectual-property#note0",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "8098952ef87e3d97b7efd919d1d6e693a248a274e2f4b87c2f8f69af1123e32c",
+      "fingerprint": "37f2a638c7eb250b0fe2a45292888ea0d2e37077421f186d1ea4c52d9e3cc5bc",
       "sources": [
         {
           "sourceUrl": "https://laws-lois.justice.gc.ca/eng/acts/C-42/FullText.html",
@@ -894,7 +894,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus files docs/sources/corpus/copyright-act.txt, docs/sources/corpus/guide-making-a-claim.txt"
+      "howRead": "Vendored corpus files docs/sources/corpus/copyright-act.txt, docs/sources/corpus/guide-making-a-claim.txt 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-copyright-or-intellectual-property|proceduralNote|sc-claim-copyright-or-intellectual-property#note1",

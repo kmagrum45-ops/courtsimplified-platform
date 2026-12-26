@@ -33,6 +33,7 @@
  *     carried as alsoCites beside an ontario.ca source.
  */
 
+import { AMOUNT_PART_EXPLANATION, AMOUNT_PART_NAME, AMOUNT_PART_SOURCE } from "../amountPartText";
 import type { ClaimType } from "../claimTypes";
 
 const VERIFIED = "2026-10-07";
@@ -63,7 +64,7 @@ const BURDEN =
   "correct to rule in their favour. ";
 
 const AMOUNT =
-  "Ontario's Small Claims Court guide says the reasons for a claim should \"calculate and explain " +
+  "Ontario's Small Claims Court guide says the reasons for a claim should \"[c]alculate and explain " +
   "the amount of money and any interest you are claiming\", and that a copy of the supporting " +
   "documents is attached to the claim (if they are not attached, the claim gives the reasons why). " +
   "The guide says the court can handle any action for the payment of money where the amount " +
@@ -450,6 +451,8 @@ export const TYPES_SC_MONEY_OWED_1: ClaimType[] = [
       },
       {
         id: "deposit-amount-unpaid-deposit",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 1 approved 26 Dec 2026).
+        amountPart: true,
         name: "The deposit, or part of it, has not been returned",
         plainExplanation:
           AMOUNT +
@@ -606,6 +609,22 @@ export const TYPES_SC_MONEY_OWED_1: ClaimType[] = [
             name: "Requests for a refund",
             why: "Records that the overpayment was pointed out and what the answer was.",
             examples: ["Emails or letters asking for a refund", "Customer-service chat records", "Any reply refusing"],
+          },
+        ],
+      },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 1 approved 26 Dec 2026): the part above,
+        // "The payer lost the same amount the other side gained", is the deprivation test of unjust enrichment, not the amount.
+        id: "amount-unpaid-overpay",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "How the extra amount is worked out",
+            why: "Shows what was paid, what was owed, and the difference.",
+            examples: ["A written calculation of the difference", "The bill or invoice that was owed"],
           },
         ],
       },
@@ -843,6 +862,8 @@ export const TYPES_SC_MONEY_OWED_1: ClaimType[] = [
       },
       {
         id: "payments-missed-settlement",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 1 approved 26 Dec 2026).
+        amountPart: true,
         name: "The payments were not made as agreed",
         plainExplanation:
           AMOUNT +

@@ -86,7 +86,7 @@
       "key": "sc-claim-sports-league-or-camp-fees|plaintiffElement|amount-camp",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "7d31b8e516ebfab54286b36aa82ce6c06d6ea261c68f36409c6b5511713c9ab8",
+      "fingerprint": "4ac4468cb0a5bc52c589b2912e483cc35bbe3cdec1f634179aec7cd7f5be7a03",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -99,7 +99,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-sports-league-or-camp-fees|defendantConsideration|expenses-kept-camp",
@@ -248,7 +248,7 @@
       "key": "sc-claim-charity-or-fundraising-dispute|plaintiffElement|amount-charity",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "4741dd4653d5ab87cf53be5a370fb128d983ce0edfbf3d7e69812ab7b5da69c8",
+      "fingerprint": "66498fc28a176966d034b5e890bf9105552cf478b327efff6865fb1f8b7be3a2",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -261,7 +261,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-charity-or-fundraising-dispute|defendantConsideration|was-a-gift-charity",
@@ -439,7 +439,7 @@
       "key": "sc-claim-elder-financial-abuse|plaintiffElement|amount-elder",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "40c6b73ef494fd265fa82e1036cfd85a4d64eddc071fab5ddcaa3b5d340d035c",
+      "fingerprint": "c48015df83f937976b27cec7b3d3f389ea20aaa71e1f36f9edc05e07bde5dfa6",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -452,7 +452,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-elder-financial-abuse|defendantConsideration|was-a-gift-elder",
@@ -809,7 +809,7 @@
       "key": "sc-claim-hit-and-run-or-uninsured-driver|plaintiffElement|amount-hitrun",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "0757377717f6c1e1eb46e3335e23d8d0c3651b95e131f583988932ac5703fb6b",
+      "fingerprint": "ebc919e6a555624fb557e267566b86c696dcf32dc558e704e641f2d58f8a0683",
       "sources": [
         {
           "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
@@ -822,7 +822,7 @@
           "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
         }
       ],
-      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07"
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; read 2026-10-07 2026-12-26: the guide's \"Calculate and explain ...\" / \"Fill in the amount ...\" quoted mid-sentence now shows its changed first letter in square brackets (\"[c]alculate\", \"[f]ill\"; owner, 26 Dec 2026); the quote re-read in docs/sources/corpus/guide-making-a-claim.txt (lines 57 and 60); nothing else in the text changed; fingerprint updated."
     },
     {
       "key": "sc-claim-hit-and-run-or-uninsured-driver|defendantConsideration|contributory-negligence-hitrun",
