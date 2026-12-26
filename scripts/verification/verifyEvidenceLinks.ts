@@ -20,7 +20,9 @@
  *      back, owner 26 Dec 2026), so every
  *      amount line has a checklist item to sit under, or is on the shrink-only list `evidenceLinksNoAmountItem.json` (found,
  *      not fixed: a tailored item needs drafted words and the owner's approval); a listed kind that gains one fails until it
- *      is taken off the list, a one-line deletion;
+ *      is taken off the list, a one-line deletion. A kind's amount item is never one of its separate grounds
+ *      (claimGrounds.ts) nor drawn inside one (partOf): a person using the other ground would have their amounts placed
+ *      under a ground they do not use;
  *   6. (item 3) the vehicle-repair kind has the careless-work item (repair-work-quality) before its amount item, with the
  *      four kinds of evidence the owner named (a diagnosis or report, the repair invoice, photos, the original work order).
  *
@@ -151,8 +153,11 @@ const story = "They charged me $900 for the brakes. The tow cost $120.";
   // A kind sorted into separate grounds (claimGrounds.ts) keeps its amount part among the items needed whichever ground is
   // used, never as one of the grounds: a ground flagged as the amount part would put the amounts of a person using the other
   // ground under a ground they do not use (second-agent check of batch 2, 26 Dec 2026: the gig kind's "work-done-unpaid-gig").
-  const groundsAsAmount = CLAIM_TYPES.flatMap((type) => type.plaintiffElements.filter((element) => element.amountPart && (CLAIM_GROUNDS[type.id]?.grounds ?? []).includes(element.id)).map((element) => `${type.id}: ${element.id}`));
-  check("5. a part flagged amountPart is never one of its kind's separate grounds", groundsAsAmount.length === 0, groundsAsAmount.join(", "));
+  // Nor drawn inside one ground (partOf): the screen shows it under that ground's own test, so the same fault (second-agent
+  // check of batch 3, 26 Dec 2026: the timeshare kind's "refund-tsv" sits inside "cancelled-in-time-tsv"). Held for both
+  // kinds of amount part: one flagged, and one whose id begins "amount".
+  const groundsAsAmount = CLAIM_TYPES.flatMap((type) => type.plaintiffElements.filter((element) => (element.amountPart || /^amount/.test(element.id)) && ((CLAIM_GROUNDS[type.id]?.grounds ?? []).includes(element.id) || Object.prototype.hasOwnProperty.call(CLAIM_GROUNDS[type.id]?.partOf ?? {}, element.id))).map((element) => `${type.id}: ${element.id}`));
+  check("5. a kind's amount part is never one of its separate grounds, nor drawn inside one (partOf)", groundsAsAmount.length === 0, groundsAsAmount.join(", "));
   check("5. a part flagged amountPart is the kind's amount part", amountTargetOf([{ elementId: "loss-x", name: "The loss", categories: [], amountPart: true }, { elementId: "other", name: "Other", categories: [] }])?.elementId === "loss-x");
 }
 

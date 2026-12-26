@@ -36,6 +36,7 @@
  */
 
 import type { ClaimType } from "../claimTypes";
+import { AMOUNT_PART_EXPLANATION, AMOUNT_PART_NAME, AMOUNT_PART_SOURCE } from "../amountPartText";
 
 const VERIFIED = "2026-10-07";
 
@@ -758,6 +759,24 @@ export const TYPES_SC_WORK_1: ClaimType[] = [
         ],
       },
       {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 2 approved 26 Dec 2026). "The work was done
+        // and the pay or tips were not paid" is one of the kind's two separate grounds (claimGrounds.ts), so the amount has its own
+        // part, among the items needed whichever ground is used. It sits before the grounds because a paper that ties between
+        // two items links to the one listed first (evidenceCovers.ts evidenceLinksOf); the screen still groups grounds and needed.
+        id: "amount-gig",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "What you were not paid",
+            why: "Shows each job and the pay or tips missing for it.",
+            examples: ["Platform earnings statements", "Job or trip records", "Screenshots of the pay shown"],
+          },
+        ],
+      },
+      {
         id: "work-done-unpaid-gig",
         name: "The work was done and the pay or tips were not paid",
         plainExplanation:
@@ -991,6 +1010,8 @@ export const TYPES_SC_WORK_1: ClaimType[] = [
       },
       {
         id: "hours-and-amount-caregiver",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 2 approved 26 Dec 2026).
+        amountPart: true,
         name: "The hours worked and the amount owed",
         plainExplanation:
           AMOUNT +
@@ -1102,6 +1123,8 @@ export const TYPES_SC_WORK_1: ClaimType[] = [
       },
       {
         id: "money-or-property-employer",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 2 approved 26 Dec 2026).
+        amountPart: true,
         name: "The amount owed, or the property to be returned",
         plainExplanation:
           "Ontario's Small Claims Court guide says the court can handle any action for the payment of " +
