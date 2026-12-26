@@ -2082,6 +2082,8 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
       },
       {
         id: "loss-amount-dog-bite",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 2 approved 26 Dec 2026).
+        amountPart: true,
         name: "The amount claimed reflects the injury or damage",
         plainExplanation: GUIDE_AMOUNT_EXPLANATION,
         sourceUrl: "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",

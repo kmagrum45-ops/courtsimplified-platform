@@ -110,6 +110,8 @@ export const TYPES_SC_MONEY_OWED_2: ClaimType[] = [
       },
       {
         id: "share-of-prize-unpaid",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 2 approved 26 Dec 2026).
+        amountPart: true,
         name: "The amount of the share, and that it has not been paid",
         plainExplanation:
           "Ontario's Small Claims Court guide says the reasons for a claim should give a full explanation of " +
@@ -250,6 +252,8 @@ export const TYPES_SC_MONEY_OWED_2: ClaimType[] = [
       },
       {
         id: "lessons-or-care-given-and-amount-owing",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 2 approved 26 Dec 2026).
+        amountPart: true,
         name: "The lessons or care were given, and the amount owing",
         plainExplanation:
           "Ontario's Small Claims Court guide says the reasons for a claim should give a full explanation of " +
@@ -378,6 +382,8 @@ export const TYPES_SC_MONEY_OWED_2: ClaimType[] = [
       },
       {
         id: "invoice-unpaid-amount",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 2 approved 26 Dec 2026).
+        amountPart: true,
         name: "The treatment was given, and the invoice is unpaid",
         plainExplanation:
           "Ontario's Small Claims Court guide describes a \"liquidated\" claim as a claim for a set amount " +
@@ -895,6 +901,8 @@ export const TYPES_SC_MONEY_OWED_2: ClaimType[] = [
       },
       {
         id: "dues-unpaid-amount",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 2 approved 26 Dec 2026).
+        amountPart: true,
         name: "The dues owing",
         plainExplanation:
           "Ontario's Small Claims Court guide describes a \"liquidated\" claim as a claim for a set amount owing " +

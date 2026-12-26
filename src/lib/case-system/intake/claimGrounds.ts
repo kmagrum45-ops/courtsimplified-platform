@@ -37,7 +37,7 @@ export const CLAIM_GROUNDS: Readonly<Record<string, { grounds: readonly string[]
   "sc-claim-franchise-dispute": { grounds: ["performance-franchise","disclosure-franchise"], needed: ["agreement-terms-franchise","amount-franchise"] },
   "sc-claim-funeral-or-cemetery-dispute": { grounds: ["contract-requirements-fun","cooling-off-fun","later-cancellation-fun","over-price-list-fun"], needed: [] },
   "sc-claim-furniture-or-appliance-delivery": { grounds: ["never-delivered-fad","damaged-or-defective-fad"], needed: ["purchase-fad","amount-fad"] },
-  "sc-claim-gig-platform-payment": { grounds: ["work-done-unpaid-gig","minimum-pay-gig"], needed: ["platform-terms-gig"] },
+  "sc-claim-gig-platform-payment": { grounds: ["work-done-unpaid-gig","minimum-pay-gig"], needed: ["platform-terms-gig","amount-gig"] },
   "sc-claim-group-prize-dispute": { grounds: ["group-agreement-to-share","unjust-enrichment-alternative-prize"], needed: ["share-of-prize-unpaid"] },
   "sc-claim-harassment-or-cyberbullying": { grounds: ["mental-suffering-har","intrusion-har","untrue-posts-har"], needed: [] },
   "sc-claim-home-inspector-missed-defects": { grounds: ["reasonably-acceptable-quality-hid","report-statement-hid"], needed: ["inspection-agreement-hid","amount-hid"] },

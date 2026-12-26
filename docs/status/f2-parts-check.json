@@ -261,6 +261,15 @@
   },
   {
    "kind": "sc-claim-gig-platform-payment",
+   "item": "amount-gig",
+   "was": "new",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (docs/sources/corpus/guide-making-a-claim.txt)",
+   "quote": "",
+   "reason": "Added 26 Dec 2026 (owner's decision 4 on #946, batch 2 approved). The amount claimed and how it is worked out is needed whatever ground is used (the claim must '[c]alculate and explain the amount of money'); checked by the second agent of batch 2 (26 Dec 2026), which failed flagging the ground work-done-unpaid-gig as the amount part for that reason."
+  },
+  {
+   "kind": "sc-claim-gig-platform-payment",
    "item": "employee-status-gig",
    "was": "other",
    "call": "OTHER",

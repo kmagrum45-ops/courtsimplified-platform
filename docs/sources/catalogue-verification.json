@@ -10009,6 +10009,35 @@
     }
    ],
    "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt, read 2026-12-26 (the four quotes on lines 33, 57, 58 and 60). The text is the one shared text of this part (amountPartText.ts), copied from sc-claim-unpaid-debt-services|plaintiffElement|amount-unpaid (verified 2026-09-30), with the changed first letters in square brackets; added as this kind's part for the amount claimed (the owner's decision 4 on #946, batch 1 approved 26 Dec 2026). Checked by a second agent that did not write it (25 Dec 2026): quotes verbatim, text identical to the verified part."
+  },
+  {
+   "key": "sc-claim-gig-platform-payment|plaintiffElement|amount-gig",
+   "verifiedAt": "2026-12-26",
+   "outcome": "authored",
+   "fingerprint": "8808625e8bec86ca97aeb80ffb48e69e22a86f7d9801cd4e2361b88adc25d544",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Fill in the amount that you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Fill in the annualized pre-judgment interest rate claimed and amount due up to the date the claim is filed."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- Types of claims",
+     "quote": "The Small Claims Court can handle any action for the payment of money or the recovery of personal property where the amount claimed does not exceed $50,000, excluding interest and costs such as court fees."
+    }
+   ],
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt, read 2026-12-26 (the four quotes on lines 33, 57, 58 and 60). The text is the one shared text of this part (amountPartText.ts), copied from sc-claim-unpaid-debt-services|plaintiffElement|amount-unpaid (verified 2026-09-30), with the changed first letters in square brackets; added as this kind's part for the amount claimed (the owner's decision 4 on #946, batch 2 approved 26 Dec 2026; the kind's \"work-done-unpaid-gig\" is one of its two separate grounds, so the amount has its own part). Checked by a second agent that did not write it (26 Dec 2026): the text is identical to the verified part, so the quotes are as verified."
   }
  ],
  "nextSteps": [

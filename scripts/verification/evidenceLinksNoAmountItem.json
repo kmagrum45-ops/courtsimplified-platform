@@ -9,8 +9,6 @@
     "sc-claim-airline-delay-or-cancellation",
     "sc-claim-bad-reference-or-employer-defamation",
     "sc-claim-bank-error-or-unauthorized-transaction",
-    "sc-claim-caregiver-or-domestic-worker-unpaid",
-    "sc-claim-club-or-association-dues",
     "sc-claim-co-owner-dispute",
     "sc-claim-condo-owner-against-corporation",
     "sc-claim-condo-water-or-noise-damage",
@@ -18,10 +16,8 @@
     "sc-claim-copyright-or-intellectual-property",
     "sc-claim-credit-report-error",
     "sc-claim-defamation-online-or-in-print",
-    "sc-claim-dog-bite-animal-injury",
     "sc-claim-door-to-door-sale",
     "sc-claim-electricity-or-gas-billing",
-    "sc-claim-employer-suing-former-employee",
     "sc-claim-engagement-ring-and-wedding-gifts",
     "sc-claim-escooter-bicycle-or-pedestrian-collision",
     "sc-claim-etransfer-sent-in-error",
@@ -32,9 +28,7 @@
     "sc-claim-financial-advisor-or-mortgage-broker",
     "sc-claim-food-poisoning",
     "sc-claim-funeral-or-cemetery-dispute",
-    "sc-claim-gig-platform-payment",
     "sc-claim-government-benefits-dispute",
-    "sc-claim-group-prize-dispute",
     "sc-claim-harassment-or-cyberbullying",
     "sc-claim-home-purchase-closing-dispute",
     "sc-claim-immigration-consultant-or-paralegal-fee",
@@ -72,8 +66,6 @@
     "sc-claim-ticket-resale-or-cancelled-event",
     "sc-claim-timeshare-or-vacation-club",
     "sc-claim-travel-agent-or-tour-operator",
-    "sc-claim-unpaid-clinic-invoice",
-    "sc-claim-unpaid-lesson-or-childcare-fees",
     "sc-defence-want-to-claim-back"
   ]
 }
