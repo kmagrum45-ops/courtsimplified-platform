@@ -1,5 +1,5 @@
 {
-  "note": "Small Claims kinds with no checklist item for the amount claimed (an element whose id begins \"amount\", or one flagged amountPart; defence kinds skipped unless the person's own claim back, owner 26 Dec 2026; kinds the Small Claims Court does not hear skipped, owner 26 Dec 2026), so an amount line has no item to sit under (owner's round of 25 Dec 2026, item 3). Found, not fixed: a tailored item needs drafted words from docs/sources and the owner's approval. Shrink only: test:evidence-links fails on a kind missing from this list, and on a listed kind that gained one.",
+  "note": "Small Claims kinds with no checklist item for the amount claimed (an element whose id begins \"amount\", or one flagged amountPart; defence kinds skipped unless the person's own claim back, owner 26 Dec 2026; kinds the Small Claims Court does not hear at all skipped, owner 26 Dec 2026), so an amount line has no item to sit under (owner's round of 25 Dec 2026, item 3). Found, not fixed: a tailored item needs drafted words from docs/sources and the owner's approval. Shrink only: test:evidence-links fails on a kind missing from this list, and on a listed kind that gained one.",
   "kinds": [
     "sc-claim-against-a-hospital-or-clinic",
     "sc-claim-against-a-municipality-other",
@@ -30,12 +30,15 @@
     "sc-claim-landlord-against-former-tenant",
     "sc-claim-landlord-disposed-of-belongings",
     "sc-claim-minor-assault-or-battery",
+    "sc-claim-mobile-home-park",
     "sc-claim-new-home-defects",
     "sc-claim-privacy-breach-or-intrusion",
     "sc-claim-professional-negligence-medical-or-dental",
     "sc-claim-recovery-of-personal-property",
+    "sc-claim-rooming-or-boarding-house",
     "sc-claim-slip-and-fall-occupier-liability",
     "sc-claim-student-residence",
-    "sc-claim-subletter-not-paying"
+    "sc-claim-subletter-not-paying",
+    "sc-claim-tenant-against-former-landlord"
   ]
 }

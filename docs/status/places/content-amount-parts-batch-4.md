@@ -8,7 +8,7 @@ This PR, as approved by the owner on 26 Dec 2026:
 - **2 existing parts are flagged.** Their words are unchanged: non-compete ("The money claimed") and shared well ("The other side did not do what was agreed, and the amount claimed").
 - **7 kinds gain a new part,** with batch 1's approved shared text (amountPartText.ts), its own verification record and an evidence line in plain words with no law: credit report, airline, bank, funeral, financial advisor, real estate agent, partnership.
 - **Placement.** In a kind with grounds (airline, bank, funeral, partnership), the new part goes in `needed` (claimGrounds.ts) and in the second check's record as ALL (f2-parts-check.json), right after the kind's first needed item; the funeral kind has none, so its part goes first. In other kinds it goes last.
-- **The check skips the 5 kinds Small Claims does not hear:** government benefits, parking/traffic/by-law, tenant against a former landlord, rooming house, mobile home park.
+- **The check skips the 2 kinds Small Claims does not hear at all:** government benefits and parking/traffic/by-law. The owner approved five; the three Landlord and Tenant Board kinds (tenant against a former landlord, rooming house, mobile home park) stay on the list, because their own notes give a case Small Claims does hear (a home the Residential Tenancies Act exempts, s. 5). Held for the owner.
 - **The home purchase line.** The part home-purchase-amount-within-limit loses "or for something other than money" and quotes s. 23 (1) of the Courts of Justice Act word for word, (a) and (b); its record's fingerprint is renewed.
 
 ## Every place
@@ -36,8 +36,8 @@ This PR, as approved by the owner on 26 Dec 2026:
 
 **Records, lists and the check**
 - [docs/sources/catalogue-verification.json](docs/sources/catalogue-verification.json): 7 new records. The flags change no fingerprint.
-- [scripts/verification/evidenceLinksNoAmountItem.json](scripts/verification/evidenceLinksNoAmountItem.json): 14 kinds come off (9 gain a part, 5 are skipped).
-- [scripts/verification/verifyEvidenceLinks.ts](scripts/verification/verifyEvidenceLinks.ts) check 5: the 5 kinds Small Claims does not hear are skipped, each held to still exist and to name the body that hears it.
+- [scripts/verification/evidenceLinksNoAmountItem.json](scripts/verification/evidenceLinksNoAmountItem.json): 11 kinds come off (9 gain a part, 2 are skipped).
+- [scripts/verification/verifyEvidenceLinks.ts](scripts/verification/verifyEvidenceLinks.ts) check 5: the 2 kinds Small Claims does not hear at all are skipped, each held to still exist and to name the body that hears it.
 - [docs/status/needs-review-wording.md](docs/status/needs-review-wording.md): the batch 4 rows and the home purchase line.
 
 ## Owner

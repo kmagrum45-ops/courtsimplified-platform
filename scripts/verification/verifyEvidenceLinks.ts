@@ -144,13 +144,12 @@ const story = "They charged me $900 for the brakes. The tow cost $120.";
   const OWN_CLAIM_DEFENCE_KINDS = new Set(["sc-defence-want-to-claim-back"]);
   // A kind the Small Claims Court does not hear is skipped too (owner, 26 Dec 2026, batch 4): its note sends the person to
   // the body that does, so no amount is claimed in Small Claims. Each is held below to still exist and to name that body in
-  // its own procedural notes, so a kind that stops saying so comes back under the rule.
+  // its own procedural notes, so a kind that stops saying so comes back under the rule. The three Landlord and Tenant Board
+  // kinds are NOT here: their own notes give a case the Small Claims Court does hear (a home the Residential Tenancies Act
+  // exempts, s. 5), so they stay on the shrink-only list until the owner decides (second-agent check of batch 4, 26 Dec 2026).
   const NOT_HEARD_HERE: Record<string, RegExp> = {
-    "sc-claim-government-benefits-dispute": /Social Benefits Tribunal/,
-    "sc-claim-parking-traffic-or-bylaw-charge": /Provincial Offences Act/,
-    "sc-claim-tenant-against-former-landlord": /Landlord and Tenant Board "has exclusive jurisdiction/,
-    "sc-claim-rooming-or-boarding-house": /Landlord and Tenant Board "has exclusive jurisdiction/,
-    "sc-claim-mobile-home-park": /Landlord and Tenant Board "has exclusive jurisdiction/,
+    "sc-claim-government-benefits-dispute": /neither sends them to the Small Claims Court/,
+    "sc-claim-parking-traffic-or-bylaw-charge": /Not the Small Claims Court\./,
   };
   const notHeardHere = (id: string): boolean => {
     const body = NOT_HEARD_HERE[id];

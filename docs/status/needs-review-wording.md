@@ -565,7 +565,7 @@ A second agent checked the draft twice on 26 Dec 2026: 5 pass, 4 weak pass, 1 fa
 
 ## 33. Amount parts, batch 4 and the home purchase line (owner's decision 4 on #946; approved 26 Dec 2026; branch content/amount-parts-batch-4)
 
-A second agent checked the draft on 26 Dec 2026: 3 pass, 4 weak pass, 1 fail (the credit report part states the liability rule, so it got a new part instead of a flag; slanted evidence headings were made neutral). On 26 Dec 2026 the owner approved batch 4 as recommended, the shared-well flag, the check skipping the five kinds the Small Claims Court does not hear, and the home purchase line. The evidence lines are plain words with no law.
+A second agent checked the draft on 26 Dec 2026: 3 pass, 4 weak pass, 1 fail (the credit report part states the liability rule, so it got a new part instead of a flag; slanted evidence headings were made neutral). On 26 Dec 2026 the owner approved batch 4 as recommended, the shared-well flag, the check skipping the kinds the Small Claims Court does not hear, and the home purchase line. The skip covers two kinds (benefits, parking); the three Landlord and Tenant Board kinds stay on the list, because their own notes give a case Small Claims does hear (a home the Residential Tenancies Act exempts, s. 5), found by the second check of the PR and held for the owner. The evidence lines are plain words with no law.
 
 | # | Where | Words | Source | Quote or ours | Status |
 |---|---|---|---|---|---|
