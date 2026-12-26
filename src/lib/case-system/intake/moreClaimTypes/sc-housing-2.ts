@@ -22,6 +22,7 @@
  */
 
 import type { ClaimType } from "../claimTypes";
+import { AMOUNT_PART_EXPLANATION, AMOUNT_PART_NAME, AMOUNT_PART_SOURCE } from "../amountPartText";
 
 const RTA = "https://www.ontario.ca/laws/docs/06r17_e.doc";
 const RTA_FROM = "2026-09-21";
@@ -75,6 +76,8 @@ export const TYPES_SC_HOUSING_2: ClaimType[] = [
       },
       {
         id: "short-stay-money-owed",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 3 approved 26 Dec 2026).
+        amountPart: true,
         name: "Money is owed, within the Small Claims limit",
         plainExplanation:
           "Under s. 23 (1) of the Courts of Justice Act, the Small Claims Court has jurisdiction in any action " +
@@ -744,6 +747,21 @@ export const TYPES_SC_HOUSING_2: ClaimType[] = [
             name: "Requests for payment",
             why: "Shows the amount was asked for.",
             examples: ["Demand letter", "Lawyers' correspondence"],
+          },
+        ],
+      },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 3 decided 26 Dec 2026). The part above is about the court's limit, not the amount (owner).
+        id: "amount-homepurchase",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "How the amount claimed is worked out",
+            why: "Shows each sum claimed and how the total was reached.",
+            examples: ["A written calculation of the total claimed", "A list of any money already given back"],
           },
         ],
       },

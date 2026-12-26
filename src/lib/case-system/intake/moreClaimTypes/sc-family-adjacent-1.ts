@@ -360,6 +360,8 @@ export const TYPES_SC_FAMILY_ADJACENT_1: ClaimType[] = [
       },
       {
         id: "gift-value-ring",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 3 approved 26 Dec 2026).
+        amountPart: true,
         name: "What is being asked for: the gift itself or its value",
         plainExplanation:
           PROPERTY_LIMIT +
@@ -496,6 +498,8 @@ export const TYPES_SC_FAMILY_ADJACENT_1: ClaimType[] = [
       },
       {
         id: "value-of-items-belongings",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 3 approved 26 Dec 2026).
+        amountPart: true,
         name: "The value of the items",
         plainExplanation:
           PROPERTY_LIMIT + "This part of the checklist is about what each item is worth.",
@@ -637,6 +641,8 @@ export const TYPES_SC_FAMILY_ADJACENT_1: ClaimType[] = [
       },
       {
         id: "share-claimed-joint",
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 3 approved 26 Dec 2026).
+        amountPart: true,
         name: "The share being asked for",
         plainExplanation:
           PROPERTY_LIMIT +

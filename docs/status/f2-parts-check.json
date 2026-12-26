@@ -589,6 +589,15 @@
   },
   {
    "kind": "sc-claim-solar-or-energy-efficiency-contract",
+   "item": "amount-sol",
+   "was": "new",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (docs/sources/corpus/guide-making-a-claim.txt)",
+   "quote": "",
+   "reason": "Added 26 Dec 2026 (owner's decision 4 on #946, batch 3 decided). The amount claimed and how it is worked out is needed whatever ground is used (the claim must '[c]alculate and explain the amount of money'); checked by the second agent of batch 3 (26 Dec 2026)."
+  },
+  {
+   "kind": "sc-claim-solar-or-energy-efficiency-contract",
    "item": "refund-not-made-sol",
    "was": "needed",
    "call": "PART_OF",
@@ -644,6 +653,15 @@
   },
   {
    "kind": "sc-claim-ticket-resale-or-cancelled-event",
+   "item": "amount-tix",
+   "was": "new",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (docs/sources/corpus/guide-making-a-claim.txt)",
+   "quote": "",
+   "reason": "Added 26 Dec 2026 (owner's decision 4 on #946, batch 3 decided). The amount claimed and how it is worked out is needed whatever ground is used (the claim must '[c]alculate and explain the amount of money'); checked by the second agent of batch 3 (26 Dec 2026)."
+  },
+  {
+   "kind": "sc-claim-ticket-resale-or-cancelled-event",
    "item": "loss-from-contravention-tix",
    "was": "needed",
    "call": "ALL",
@@ -659,6 +677,15 @@
    "file": "docs/sources/corpus/consumer-protection-act-2002.txt (s. 2 (2)(f), line 349; s. 28 (1))",
    "quote": "s. 2 (2)(f): \"consumer transactions for the purchase, sale or lease of real property, except transactions with respect to time share agreements as defined in section 20\"",
    "reason": "s. 28 cancellation needs a time share agreement, and where the plan involves real property it is only as a time share agreement that the Act (including the s. 18 unfair-practice remedy) applies at all."
+  },
+  {
+   "kind": "sc-claim-timeshare-or-vacation-club",
+   "item": "amount-tsv",
+   "was": "new",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (docs/sources/corpus/guide-making-a-claim.txt)",
+   "quote": "",
+   "reason": "Added 26 Dec 2026 (owner's decision 4 on #946, batch 3 decided). The amount claimed and how it is worked out is needed whatever ground is used (the claim must '[c]alculate and explain the amount of money'); checked by the second agent of batch 3 (26 Dec 2026)."
   },
   {
    "kind": "sc-claim-timeshare-or-vacation-club",

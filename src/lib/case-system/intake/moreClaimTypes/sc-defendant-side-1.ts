@@ -39,6 +39,7 @@
  */
 
 import type { ClaimType } from "../claimTypes";
+import { AMOUNT_PART_EXPLANATION, AMOUNT_PART_NAME, AMOUNT_PART_SOURCE } from "../amountPartText";
 
 const VERIFIED = "2026-10-07";
 
@@ -619,6 +620,21 @@ export const TYPES_SC_DEFENDANT_SIDE_1: ClaimType[] = [
             name: "Documents your claim is based on",
             why: "Rule 10.01(4) has a copy attached to each copy of the claim.",
             examples: ["Contract or agreement", "Invoices or estimates", "Photos"],
+          },
+        ],
+      },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 3 decided 26 Dec 2026). The person sued's own claim needs an amount (owner). The guide's list applies to both the plaintiff's claim and the defendant's claim (guide-making-a-claim.txt line 51).
+        id: "amount-claimback",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "How the amount you claim back is worked out",
+            why: "Shows each sum you claim back and how the total was reached.",
+            examples: ["A written calculation of the total you claim", "A list of any money already paid to you"],
           },
         ],
       },

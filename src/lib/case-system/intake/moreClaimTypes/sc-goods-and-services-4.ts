@@ -35,6 +35,7 @@
  */
 
 import type { ClaimType } from "../claimTypes";
+import { AMOUNT_PART_EXPLANATION, AMOUNT_PART_NAME, AMOUNT_PART_SOURCE } from "../amountPartText";
 
 const VERIFIED = "2026-10-07";
 
@@ -332,6 +333,21 @@ export const TYPES_SC_GOODS_AND_SERVICES_4: ClaimType[] = [
             name: "The amount paid",
             why: "Supports the dollar amount claimed.",
             examples: ["Receipts", "Bank or credit card statements", "Financing statements"],
+          },
+        ],
+      },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 3 decided 26 Dec 2026). "The money was not refunded after cancelling" is the refund duty and its deadline, as on the consumer cancellation kind (batch 1).
+        id: "amount-d2d",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "What was paid and not given back",
+            why: "Shows the total paid under the agreement and what is still owed back.",
+            examples: ["A written total of every payment, with dates", "A list of any money already given back"],
           },
         ],
       },
@@ -1441,6 +1457,21 @@ export const TYPES_SC_GOODS_AND_SERVICES_4: ClaimType[] = [
             name: "What was paid",
             why: "Shows the deposit, down payment, financing and fees.",
             examples: ["Receipts", "Credit card statements", "Financing papers"],
+          },
+        ],
+      },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 3 decided 26 Dec 2026). "refund-tsv" is drawn inside the cancelled-in-time ground (claimGrounds.ts partOf).
+        id: "amount-tsv",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "What was paid and not given back",
+            why: "Shows the total paid under the agreement and what is still owed back.",
+            examples: ["A written total of every payment, with dates", "A list of any money already given back"],
           },
         ],
       },
