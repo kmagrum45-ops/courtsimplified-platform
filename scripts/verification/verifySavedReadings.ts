@@ -31,6 +31,9 @@
  *      spec s. 3), and no affidavit statement starts with a sentence opening with It, They, He, She or
  *      This whose sentence before it in the story is in an earlier statement. Live T5 (case 66154bd0) had "September 16: Oil
  *      change with drain plug left loose" from the October 6 diagnosis's "It says ..."; the live readings are in the set.
+ *   7. A person or a company from the story's own words (site owner, 27 Dec 2026, decision 2): every story giving the
+ *      person's own name or saying "I am over 18" offers their name as a person, so page 1 never asks them "a person or a
+ *      company?" (live S3 did); 7a checks the rule's edges (never over a company word, nothing when the story says nothing).
  * The rows of the owner's T5 list of 24 Dec 2026 (items 2, 4, 5, 6, 7) are in expected.ts, each named "item N: ...", on the
  * pages they name, including the "documents" view (the checklist and the Documents page's evidence list; pages.ts).
  * With no reading, a value only the AI reading gives is "for the paid run", never PASS or FAIL.
@@ -45,7 +48,9 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { savedStories, SAVED_READINGS_DIR } from "./savedReadings/savedCase";
+import { savedStories, buildSavedCase, SAVED_READINGS_DIR } from "./savedReadings/savedCase";
+import { storyPartyOffersOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
+import { storyPartyOffers, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
 import { pageViews, type PageViews } from "./savedReadings/pages";
 import { EXPECTED, type Expect } from "./savedReadings/expected";
 import { withObligationDates } from "../../src/lib/case-system/caseFile/obligationDates";
@@ -237,6 +242,44 @@ function main() {
     const live = t5?.readings.find((each) => each.reading === "live-A");
     const asRead = (live?.events ?? []).map((event) => ({ occurredAtNormalized: event.date, title: event.label, narrativeBasis: event.quote }));
     say(Boolean(t5 && live) && sentencesOffTheirDay(t5!.story, asRead, "").length > 0, "6a. negative control: the live T5 reading's events as read (September 16 holding \"It says ...\") fail check 6");
+  }
+
+  // 7. A person or a company, from the story's own words when the reading kept no kind (site owner, 27 Dec 2026, decision 2;
+  // parties.ts storyPartyOffers, the one place a story party offer gets its kind). Every story and reading whose story gives the person's own first and last name ("My name
+  // is ...", "We are ...") or says "I am over 18" / "I am an individual" offers their name with a kind, so page 1 never asks
+  // them "a person or a company?" (PartiesStep: the question is hidden once their name offer brings a kind). Live S3 (case
+  // 5cd2d7a9, Daniel Wong) asked it; its reading is in the set. Absolute, not a kept pass.
+  {
+    const problems: string[] = [];
+    const checked: string[] = [];
+    for (const story of savedStories()) {
+      const saysPerson = /\b(?:I am|We are) over 18\b|\bI am an individual\b|\b(?:My name is|We are) [A-Z]/.test(story.story);
+      if (!saysPerson) continue;
+      for (const [at, reading] of (story.readings.length ? story.readings : [null]).entries()) {
+        const built = buildSavedCase(story, reading, { confirm: false });
+        const own = storyPartyOffersOf(built.pageOne, built.checkpoint.sections as Record<string, unknown>, true, "small-claims").find((offer) => offer.party === "you" && (offer.detail === "fullName" || offer.detail === "firstName" || offer.detail === "companyName"));
+        if (own) checked.push(story.id);
+        if (own && own.kind !== "person") problems.push(`${story.id} reading ${at}: "${own.value}" offered with kind ${own.kind ?? "none"}`);
+      }
+    }
+    say(problems.length === 0 && ["S1", "S3", "S4"].every((id) => checked.includes(id)), "7. the person telling the story is offered as a person when the story gives their own name or says \"I am over 18\" (S1, S3, S4 included)", problems.join("\n      "));
+    // 7a. The rule's edges, through the one place (storyPartyOffers, a blank record): only ever a person, never over a company
+    // word, and nothing when the story says nothing.
+    const blank: PartiesRecord = { version: 1, list: [], declined: [] };
+    const named = (value: string) => ({ fullName: { value, quote: value } });
+    const kindOf = (story: string, party: "you" | "other:1", read?: { you?: ReturnType<typeof named>; other?: ReturnType<typeof named> }) =>
+      storyPartyOffers(story, blank, null, { readDetails: read }).find((offer) => offer.party === party && (offer.detail === "fullName" || offer.detail === "firstName" || offer.detail === "companyName"))?.kind;
+    const edges: [string, boolean][] = [
+      ["\"My name is TEST Daniel Wong\" gives a person", kindOf("My name is TEST Daniel Wong, 9 Oak Crescent.", "you", { you: named("TEST Daniel Wong") }) === "person"],
+      ["\"I am over 18\" gives a person", kindOf("My name is Sam. I am over 18 and have no lawyer.", "you", { you: named("Sam") }) === "person"],
+      ["a one-word name and nothing else gives nothing", kindOf("My name is Sam.", "you", { you: named("Sam") }) === undefined],
+      ["a company's own name is never a person", kindOf("We are TEST Acme Renovations Inc.", "you", { you: named("TEST Acme Renovations Inc.") }) === undefined],
+      ["a name the story only mentions is not given as their own", kindOf("I paid TEST Daniel Wong.", "you", { you: named("TEST Daniel Wong") }) === undefined],
+      ["\"my neighbour, TEST Paula Grant\" is a person", kindOf("The plaintiff is my neighbour, TEST Paula Grant, of 11 Oak Crescent.", "other:1", { other: named("TEST Paula Grant") }) === "person"],
+      ["\"my landlord, Carter Property Management Inc.\" is not read as a person", kindOf("My landlord, Carter Property Management Inc., kept my deposit.", "other:1", { other: named("Carter Property Management Inc.") }) === undefined],
+      ["a named party the story does not call a neighbour, friend or the like gets nothing", kindOf("Then TEST Paula Grant sent a letter.", "other:1", { other: named("TEST Paula Grant") }) === undefined],
+    ];
+    say(edges.every(([, ok]) => ok), "7a. the story rule's edges (negative controls)", edges.filter(([, ok]) => !ok).map(([what]) => what).join("\n      "));
   }
 
   if (update) {
