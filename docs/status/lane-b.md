@@ -929,3 +929,12 @@ Lane B changes none of these. Each is the step map's or the next-step table's to
 - Correction, local commit 5d097a68b (follow-up PR): L-1's court office was asked on page 1, not stated in the story; its
   page 1 FAIL was the check's error. New StoryFacts.askedOnPageOne; 2,308 rows, 45 FAIL.
 - Owner questions: the amount on page 1 as a "from your story" line (Lane A's report); the 6 L-1 lines shown twice (4b).
+
+### 27 Dec 2026: #968 merged (box map: page 1 as it draws itself), 4a61d2879
+
+- Page 1 read through flowAnswers.ts pageOneStoryLines (boxMap/pageOne.ts, until Lane A's pages.ts PR); the amount is page
+  2 only (owner, 27 Dec, through Lane A) and its page 1 row asserts absence; L-1's court office (asked on page 1) moved to
+  "Checked live only". On main e16e76fca: 2,308 rows, 2,277 PASS, 31 FAIL, all L-1's second defendant.
+- Next: Lane A's fix/saved-readings-page-one-view (savedCase.ts applies L-1's page 1 "both" answer; pages.ts page1 view).
+  Then Lane B: page 2 party lines matcher, page 1 count = the "X of Y" question offered, L-1's typed values checked after
+  page 1, owner question on Mike's other name once Brightline is its own defendant; delete boxMap/pageOne.ts.
