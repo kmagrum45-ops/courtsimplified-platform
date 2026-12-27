@@ -32,6 +32,7 @@ import type {
 } from "../procedure/proceduralStateArchitecture";
 
 import { type CaseEventType } from "./caseEventTypes";
+import { storySaysEachSentence } from "../caseFile/eventSentences";
 
 /**
  * The columns `CaseEventRow` is made of, as a PostgREST select list.
@@ -107,13 +108,16 @@ export const EVENT_TYPE_MAPPING: Record<
  * the story changes, it no longer decides the stage or feeds an analysis (Part 3,
  * stale-story audit item 1). Events the person stated or confirmed from a
  * document are not story-derived and always count. With no story to compare
- * (an older case), nothing is dropped.
+ * (an older case), nothing is dropped. "Still in the story" is each sentence of
+ * narrative_basis being in it, curly or straight quotes alike (eventSentences.ts
+ * storySaysEachSentence, the one owner): the owner's retest of test B, 27 Dec
+ * 2026, item 1, where a quote of two story sentences that are not next to each
+ * other was saved and then dropped on every read, so "Yes, this is right" never
+ * confirmed it.
  */
 export function eventsForStory(rows: CaseEventRow[], story: string | null | undefined): CaseEventRow[] {
   if (typeof story !== "string" || !story.trim()) return rows;
-  const words = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
-  const current = words(story);
-  return rows.filter((row) => row.source !== "confirmed-from-narrative" || !row.narrative_basis || current.includes(words(row.narrative_basis)));
+  return rows.filter((row) => row.source !== "confirmed-from-narrative" || !row.narrative_basis || storySaysEachSentence(row.narrative_basis, story));
 }
 
 /**

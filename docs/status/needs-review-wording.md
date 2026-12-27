@@ -643,3 +643,11 @@ The owner approved on 26 Dec 2026 one shared damages text, "The amount claimed a
 | 246 | Evidence of amount-har | "How the amount claimed is shown" / "Shows what was done, said or posted, who saw or heard it, and what followed." / Copies of the messages, posts or other conduct, and where; The names of people who saw or heard it; Notes or records of effects on work, health or reputation; Records of any costs | none | ours, no law | approved by the owner, 27 Dec 2026 |
 | 247 | Evidence of amount-priv | "How the amount claimed is shown" / "Shows what was looked at, taken or shared, who it reached, and what followed." / Records of what was looked at, taken or shared, and where; The names of anyone the information was shared with; Notes or records of effects on work, health or reputation; Records of any costs | none | ours, no law | approved by the owner, 27 Dec 2026 |
 | 248 | Evidence of amount-batt, amount-hosp, amount-scmed, amount-sccos, amount-scprod, amount-scfood | "How the amount claimed is worked out" / "Shows each sum claimed and how the total was reached." / A written total of each sum claimed; A list of any payments already received | none | ours, no law | approved by the owner, 27 Dec 2026 |
+
+## 39. Page 2's events: a line that does not read as saved after "Yes, this is right" (owner's retest of test B, 27 Dec 2026, item 1; branch fix/owner-retest-b-27dec)
+
+The owner asked that "every line must confirm with the one press, or the page must say plainly why not". The fix makes every line confirm; this message shows only if one still does not read back as saved, naming it, instead of the page staying silent.
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 249 | Page 2, under "What happened, in order", after "Yes, this is right", when a line does not read back as saved | "These could not be added to your Timeline: “{label}”, “{label}”. You can remove them here and add them on your Timeline." | none | ours, no law | needs review |

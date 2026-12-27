@@ -21,6 +21,11 @@
  *     was said (the event on that day whose words hold the sentence before, else the first event on that day), whose words
  *     gain the sentence when they lack it; the misdated event goes. A reported sentence is taken out of the words of every
  *     event on another day too, so no page writes it under that day.
+ *   - A report is misdated only when the story tells the event's day in a sentence of its own (one that is not a report): the
+ *     owner's retest of test B, 27 Dec 2026, item 4, "every dated event the story gives is in the events list (S3: the branch
+ *     falling on August 14, 2026 was missing)". S3 writes August 14 only in "She claims ... fell on her garage roof on August
+ *     14, 2026.", so the branch falling stays an event, with its damage mark; T5's September 16 is told in the person's own
+ *     sentences, so "It says the oil drain plug was left loose after the oil change on September 16" still joins October 6.
  *   - Every day the story writes stays an event (build spec s. 3): a misdated report that is its day's only event stays as read.
  *   - An act mark (limitationStart.ts) is never lost or moved to another day: a misdated report that carries one gives it to
  *     the first event of its own day, in the story's order, that has none; with no such event, the report stays as read.
@@ -28,7 +33,12 @@
  *
  * Applied once, to the case file every screen reads (flow/flowCaseFile.ts flowCaseFileOf), after the reading's checks
  * (storyEvents.ts checkedEvents) and after "When it happened" is set from them (flow/storyStated.ts): it moves no day an act
- * mark gives, so the held day and the deadlines are unchanged. Page 2's list, the events "Yes, this is right" saves, the
+ * mark gives, so the held day and the deadlines are unchanged.
+ *
+ * `storySaysEachSentence` is the one test of "these words are the story's own": each sentence of them is in the story
+ * (spacing, case and curly or straight quotes aside). An event's words may join two story sentences that are not next to each
+ * other (a report joining the event of the day it was said); the events list keeps a row confirmed from the story by this
+ * test (events/caseEventAdapter.ts eventsForStory), so "Yes, this is right" confirms it (retest of test B, item 1). Page 2's list, the events "Yes, this is right" saves, the
  * Timeline, the Chronology, the affidavit outline and A1b's input (the saved events) all come from it.
  *
  * Pure. States no law and judges nothing.
@@ -97,12 +107,21 @@ function describedBy(told: readonly Told[], event: StoryEvent): Told | null {
   return best;
 }
 
+/** Whether each sentence of `words` is in the story (spacing, case and curly or straight quotes aside): the story's own words. */
+export function storySaysEachSentence(words: string, story: string): boolean {
+  const told = plain(story ?? "");
+  const pieces = sentences(words ?? "").map(plain).filter(Boolean);
+  return pieces.length > 0 && pieces.every((piece) => told.includes(piece));
+}
+
 /** The events with each sentence under the event it belongs to (see the header). Pure; the input is never changed. */
 export function eventsBySentence(events: readonly StoryEvent[] | undefined, story: string | null | undefined): StoryEvent[] {
   const list = (events ?? []).map((event) => ({ ...event }));
   const told = sentenceDays(story ?? "");
   if (!list.length || !told.length) return list;
-  const misdatedReport = (place: Told | null, day: string): boolean => Boolean(place && place.day && isRealIsoDate(day) && place.day !== day && reportsWhatWasSaid(place.words));
+  // A day the story tells in a sentence of its own (not a report): only then is a report dated to it misdated (item 4).
+  const toldOn = (day: string) => told.some((each) => each.day === day && !reportsWhatWasSaid(each.words));
+  const misdatedReport = (place: Told | null, day: string): boolean => Boolean(place && place.day && isRealIsoDate(day) && place.day !== day && reportsWhatWasSaid(place.words) && toldOn(day));
   const hostOf = (place: Told, day: string, except: StoryEvent): StoryEvent | undefined => {
     const anchor = [...told].reverse().find((each) => each.at < place.at && each.paragraph === place.paragraph && each.day === day && !opensWithPronoun(each.words));
     const onDay = list.filter((event) => event !== except && event.date === day);

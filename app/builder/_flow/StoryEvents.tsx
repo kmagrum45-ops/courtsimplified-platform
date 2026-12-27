@@ -82,10 +82,15 @@ export function useStoryEvents(courtPath: string | undefined): StoryEventsState 
       const response = headers ? await fetch("/api/cases/events", { method: "POST", headers, body: JSON.stringify(savedEventRequest(caseId, event)) }).catch(() => null) : null;
       if (!response?.ok) failed = true;
     }
-    setSaved((await fetchSaved()) ?? rows);
+    const after = await fetchSaved();
+    setSaved(after ?? rows);
     setSaving(false);
+    // Saved, yet not read back as saved (the owner's retest of test B, 27 Dec 2026, item 1: the line stayed "not yet
+    // confirmed" after three presses with no message): name them, never stay silent.
+    const notKept = !failed && after ? asLeftNow().filter((each) => !eventAlreadySaved(each, after)).map((each) => each.label) : [];
     if (failed) setError(STORY_EVENTS_COPY.failed);
-    return !failed;
+    else if (notKept.length) setError(STORY_EVENTS_COPY.notKept(notKept));
+    return !failed && !notKept.length;
   };
   return {
     events,
