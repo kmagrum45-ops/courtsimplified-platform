@@ -318,8 +318,11 @@ function HomeLocationGateContent() {
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, [draftAnswersRef, recovery, setCity, setFacts, setSuggestion, setUnderstood, setUnderstoodAnswers]);
 
+  // The start page opens at its top, with no box given the cursor by itself (the owner's retest of test B and live test of L-1,
+  // 27 Dec 2026: "Intake opened partway down with the cursor in 'City or municipality'"; this effect scrolled that box to the
+  // middle of the window and focused it on every opening, since #370; #956 fixed page 1 of the case only).
   useEffect(() => {
-    if (hydrated && path) scrollAndFocus(cityRef.current);
+    if (hydrated && path) window.scrollTo({ top: 0, behavior: "auto" });
   }, [hydrated, path]);
 
   useEffect(() => {

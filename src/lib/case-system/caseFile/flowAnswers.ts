@@ -187,6 +187,18 @@ export function amountPaidLabel(record: CaseFile): string {
 /** A stated extra's label on every screen (the one place: page 2, the case page and the Forms page). */
 export const extraLabelOf = (record: CaseFile, fact: (typeof STATED_EXTRAS)[number]): string => (fact === "amountPaid" ? amountPaidLabel(record) : UNDERSTOOD_EXTRA_LABELS[fact]);
 
+/**
+ * Page 1's lines for what the story already gave (the owner's retest of test B, 27 Dec 2026, item 3: "the claim number shows
+ * as a 'from your story' line (it showed only from page 2)"): page 2's own lines (flowAnswerLines) still waiting for its one
+ * confirmation (storyPendingAnswers), the claim number first. Page 1 never asks them; page 2 confirms them.
+ */
+export function pageOneStoryLines(record: CaseFile | null | undefined): FlowAnswerLine[] {
+  const pending = record?.storyPendingAnswers ?? {};
+  const lines = flowAnswerLines(record).filter((line) => pending[line.fact] && !line.notKnown && line.words.trim());
+  return [...lines.filter((line) => CLAIM_NUMBER_IDS.has(line.fact)), ...lines.filter((line) => !CLAIM_NUMBER_IDS.has(line.fact))];
+}
+const CLAIM_NUMBER_IDS = new Set(["sc-claim-number", "sc-claim-number-issued"]);
+
 /** The Questions page's no-slot answers the record holds, in the page's order. */
 export function flowAnswerLines(record: CaseFile | null | undefined): FlowAnswerLine[] {
   if (!record) return [];
