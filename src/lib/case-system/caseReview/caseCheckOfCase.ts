@@ -8,7 +8,7 @@
  * The step's forms are filled from the case exactly as the Forms tab fills them (FillFromCase.tsx useCaseFill: formContextOf
  * over the saved checkpoint), so a blank box here is the blank box on the filled form.
  */
-import { uploadableEvidenceOf } from "../results/evidenceCovers";
+import { confirmedEvidenceItems, uploadableEvidenceOf } from "../results/evidenceCovers";
 import { evidenceItemKey, heldEvidenceItemLinks } from "../evidence/evidenceItemLinks";
 import { createClient } from "@supabase/supabase-js";
 import { evidenceDocumentOfRow, evidenceRecordOf, type EvidenceDocumentIn } from "../evidence/evidenceRecord";
@@ -70,8 +70,15 @@ export function caseCheckOfCase(caseId: string, master: unknown, courtPath: stri
   const existing = new Set(documents.map((doc) => doc.id));
   const uploads = heldEvidenceItemLinks(file.evidenceItemLinks);
   // A witness the person listed as evidence is not a thing to upload (evidenceCovers.ts uploadableEvidenceOf): not counted.
-  const papers = new Set(uploadableEvidenceOf((results?.evidenceLinks ?? []).map(({ item }) => item), file));
-  const evidenceItems = (results?.evidenceLinks ?? []).filter(({ item }) => papers.has(item)).map(({ item, elementId }) => ({ item, elementId, documentIds: (uploads[evidenceItemKey(item)]?.documentIds ?? []).filter((id) => existing.has(id)) }));
+  // Every piece the person confirmed counts, linked to a checklist line or not, for both sides (the owner's live test of S3,
+  // 27 Dec 2026, item 5 (d): "the same rule as for the person suing (evidence counts only with an upload linked)"; S3's kind has
+  // no checklist links, so its wind warning, arborist's assessment and inspection were never counted and the bar read 29 of 32
+  // with nothing uploaded). One linked to no line counts on its own (caseCheck.ts itemsFor(null)).
+  const linked = results?.evidenceLinks ?? [];
+  const linkedItems = new Set(linked.map(({ item }) => item));
+  const pieces: { item: string; elementId: string | null }[] = [...linked, ...confirmedEvidenceItems(file).filter((item) => !linkedItems.has(item)).map((item) => ({ item, elementId: null }))];
+  const papers = new Set(uploadableEvidenceOf(pieces.map(({ item }) => item), file));
+  const evidenceItems = pieces.filter(({ item }) => papers.has(item)).map(({ item, elementId }) => ({ item, elementId, documentIds: (uploads[evidenceItemKey(item)]?.documentIds ?? []).filter((id) => existing.has(id)) }));
   return caseCheckOf({
     file,
     evidence: evidenceRecordOf(file, documents),

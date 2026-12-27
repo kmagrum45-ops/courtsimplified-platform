@@ -54,7 +54,7 @@ import { opensWithPronoun } from "../caseFile/eventSentences";
 import { contactValuesIn, partyName, peopleOf, personName, storySentences, type Party } from "../parties/parties";
 import type { FormContext } from "./formMap";
 import { heldReasonsDraft, isCourtStep, type ReasonsDraft, type ReasonsForm } from "./reasonsDraft";
-import { denialInOwnWords, responseOf } from "./admission";
+import { amountClaimedAgainst, deniesOwing, denialInOwnWords, responseOf } from "./admission";
 
 /** Undated sentences a paragraph holds before the next starts a new one, so no paragraph runs on. */
 const MOST_UNDATED = 5;
@@ -183,8 +183,11 @@ function heldContactWords(ctx: FormContext): string[] {
  * 613-555-0156 and his email is ...", and T5's witness's "address is ... and her phone is ...", were printed in Form 7A's
  * reasons. Contact details go in the party boxes, never in the reasons.
  */
+/** A sentence about the person themselves only: over 18, an individual, no lawyer (the owner's live tests of 27 Dec 2026, item 3). */
+const ABOUT_THEMSELVES = /^\s*(?:i am|i'm|we are)\b[^.!?]*\b(?:over 18|over the age of 18|an adult|an individual|not a business|(?:have|has) no lawyer|(?:do not|don't|dont) have a lawyer|no lawyer|represent(?:ing)? (?:myself|ourselves))\b/i;
 function onlyPartyDetails(sentence: string, facts: readonly string[], contact: readonly string[]): boolean {
   if (daysNamed(sentence).size || figuresIn(sentence).length) return false;
+  if (ABOUT_THEMSELVES.test(sentence)) return true;
   if (facts.length && facts.every(isPartyDetailFact)) return true;
   if (contactValuesIn(sentence).some((each) => each.kind !== "street address")) return true;
   const words = normalWords(sentence);
@@ -198,14 +201,22 @@ function onlyPartyDetails(sentence: string, facts: readonly string[], contact: r
 export function claimReasonsOf(ctx: FormContext): string {
   const numbered = (paragraphs: readonly string[]) => paragraphs.map((paragraph, index) => `${index + 1}. ${paragraph}`).join("\n");
   if (knownSideOf(ctx.file) === "bringing") return numbered(claimParagraphsOf(ctx));
-  // The person being sued: the defence's paragraphs once they chose a drafted one (A1b); until then their own words.
-  const defence = respondsToTheCase(ctx.file) ? defenceParagraphsOf(ctx) : [];
-  return defence.length ? numbered(defence) : ctx.reasons;
+  // The person being sued: the defence's paragraphs, drafted (A1b) once they chose one, else built by code from their own
+  // sentences, as Form 7A's are (the owner's live tests of 27 Dec 2026, item 3); with neither, their own words.
+  if (!respondsToTheCase(ctx.file)) return ctx.reasons;
+  const defence = defenceParagraphsOf(ctx);
+  const built = defence.length ? defence : defenceCodeParagraphsOf(ctx);
+  return built.length ? numbered(built) : ctx.reasons;
 }
 
 /** The draft the person chose for this form (forms/reasonsDraft.ts), only while it is still for these reasons and this amount. */
 export function chosenDraftOf(ctx: FormContext, form: ReasonsForm): ReasonsDraft | null {
-  return heldReasonsDraft(ctx.file.reasonsDraft, form, ctx.reasons, ctx.amount);
+  return heldReasonsDraft(ctx.file.reasonsDraft, form, ctx.reasons, draftAmountOf(ctx, form));
+}
+
+/** The amount a drafted reasons is made and checked against: Form 7A's claim; Form 9A's, the amount claimed against them. */
+export function draftAmountOf(ctx: FormContext, form: ReasonsForm): number | null {
+  return form === "9A" ? amountClaimedAgainst(ctx) : ctx.amount;
 }
 
 /** "The documents I rely on are attached: ..." as the draft holds it, for the last paragraph (frame 8). */
@@ -248,6 +259,11 @@ function interestSentence(ctx: FormContext, before: string): string {
 export function defenceParagraphsOf(ctx: FormContext): string[] {
   const draft = chosenDraftOf(ctx, "9A");
   if (!draft) return [];
+  return [defencePartiesSentence(ctx), acceptedSentence(ctx), ...draft.paragraphs, raisedSentence(ctx, draft.paragraphs.join(" ")), askedSentence(ctx), ...documentsOf(draft)].filter(Boolean);
+}
+
+/** Frame 1 of 9A: who the parties are, by their confirmed names. */
+function defencePartiesSentence(ctx: FormContext): string {
   const own = ctx.defendants.map((party) => ({ party, name: partyName(party) })).filter((each) => each.name);
   const plaintiffs = ctx.plaintiffs.map(partyName).filter(Boolean);
   const parties: string[] = [];
@@ -255,12 +271,38 @@ export function defenceParagraphsOf(ctx: FormContext): string[] {
   else if (own.length && !isCompany(own[0].party)) parties.push(`I am ${own[0].name}, the defendant.`);
   else if (own.length) parties.push(`The defendant is ${ending(own[0].name)}`);
   if (plaintiffs.length) parties.push(plaintiffs.length > 1 ? `The plaintiffs are ${ending(listed(plaintiffs))}` : `The plaintiff is ${ending(plaintiffs[0])}`);
-  return [parties.join(" "), acceptedSentence(ctx), ...draft.paragraphs, raisedSentence(ctx, draft.paragraphs.join(" ")), askedSentence(ctx), ...documentsOf(draft)].filter(Boolean);
+  return parties.join(" ");
+}
+
+/**
+ * FORM 9A'S REASONS BUILT BY CODE, until the person chooses a drafted one (the owner's live tests of 27 Dec 2026, item 3: "the
+ * same as Form 7A: numbered paragraphs from the confirmed record, no phone, email, postal code, 'over 18' or lawyer status").
+ * The 9A frames approved on 20 Dec 2026, every other word the person's own: who the parties are (frame 1); what they accept,
+ * from their own answer only (frame 2); their own sentences of what happened, in their order, a new paragraph at a sentence
+ * naming a new day (as Form 7A's, ownParagraphsOf), leaving out a sentence giving only party details or about themselves, a
+ * court step or filing line, what they ask for and their sentence denying they owe any of it; that sentence, in their own
+ * words, after what happened (change g); what they ask for (frame 4). Live S3 (case 5cd2d7a9) printed the story as written,
+ * "I am over 18 and have no lawyer." and the plaintiff's phone and postal code among it.
+ */
+export function defenceCodeParagraphsOf(ctx: FormContext): string[] {
+  const sentences = storySentences(ctx.reasons);
+  const facts = factsBySentence(ctx, sentences);
+  const contact = heldContactWords(ctx);
+  // A court step is never in a defence's reasons, dated or not (the 9A frame of 20 Dec 2026: "Court steps ('I was served',
+  // 'I filed') are never included"; live S3: "On November 2, 2026, I was handed a Plaintiff's Claim ...").
+  const leaveOut = (sentence: string) => ASKS.test(sentence) || deniesOwing(sentence) || isCourtStep(sentence);
+  const told = ownParagraphsOf(ctx, sentences, facts, contact, (index) => leaveOut(sentences[index]));
+  if (!told.length) return [];
+  return [defencePartiesSentence(ctx), acceptedSentence(ctx), ...told, raisedSentence(ctx, told.join(" ")), askedSentence(ctx)].filter(Boolean);
 }
 
 /** Change g: the person's own confirmed words denying they owe any of it, as they wrote them, unless the draft already holds them. */
 function raisedSentence(ctx: FormContext, told: string): string {
-  const denial = denialInOwnWords(ctx.file);
+  // Their own sentence denying it: the one the reading's "Nothing" was read from, or, when their confirmed answer is a denial in
+  // their own words ("I don't think I owe her anything"; live S3, 27 Dec 2026), that sentence of theirs.
+  const held = denialInOwnWords(ctx.file);
+  const own = !held && responseOf(ctx).said === "none" ? storySentences(ctx.reasons).find(deniesOwing) : undefined;
+  const denial = held ?? (own ? { words: own, confirmed: true } : null);
   if (!denial?.confirmed || normalWords(told).includes(normalWords(denial.words))) return "";
   return asSentence(denial.words);
 }
@@ -272,9 +314,11 @@ const DENIES = /\b(?:no|not|don't|dont|never|nothing|none|dispute|deny|refuse)\b
 function acceptedSentence(ctx: FormContext): string {
   const response = responseOf(ctx);
   if (response.said === "none") return "I do not accept that I owe any of the amount claimed.";
-  if (response.said !== "words" || ctx.amount === null || DENIES.test(response.words)) return "";
+  const claimed = amountClaimedAgainst(ctx);
+  if (response.said === "part" && claimed !== null) return `I accept that I owe ${formatAmountForForm(String(response.amount))} of the ${formatAmountForForm(String(claimed))} claimed.`;
+  if (response.said !== "words" || claimed === null || DENIES.test(response.words)) return "";
   const figures = figuresIn(response.words);
-  return figures.length === 1 && figures[0] < ctx.amount ? `I accept that I owe ${formatAmountForForm(String(figures[0]))} of the ${formatAmountForForm(String(ctx.amount))} claimed.` : "";
+  return figures.length === 1 && figures[0] < claimed ? `I accept that I owe ${formatAmountForForm(String(figures[0]))} of the ${formatAmountForForm(String(claimed))} claimed.` : "";
 }
 
 /** Frame 4 of 9A, from the person's own answer to "What do you want to happen with the claim against you?" only. */
@@ -324,6 +368,23 @@ export function claimParagraphsOf(ctx: FormContext): string[] {
     const last = ctx.amount === null ? "" : draft.calculation.length ? amountParagraph(calculatedAmount(ctx, draft), true) : amountParagraph(claimed(), false);
     return [parties, ...draft.paragraphs, last, ...documentsOf(draft)].filter(Boolean);
   }
+  const paragraphs = ownParagraphsOf(ctx, sentences, facts, contact, (index) => (index === askedAt || index === interestAt) && ctx.amount !== null);
+  // Nothing told of what happened: no reasons, so the box says what is missing (form7A.ts), never parties and an amount alone.
+  if (!paragraphs.length) return [];
+  const parties = partiesParagraph(ctx, paragraphs.join(" "));
+  if (parties) paragraphs.unshift(parties);
+
+  if (ctx.amount !== null) paragraphs.push(amountParagraph(claimed(), false));
+  return paragraphs;
+}
+
+/**
+ * The person's own sentences as paragraphs, in their order (Forms 7A and 9A): a sentence giving only party details or about
+ * themselves, and a court step or filing line naming no day and no amount, left out, and any the form takes elsewhere
+ * (`skip`); a new paragraph at a sentence naming a new day, or after five naming none; a sentence opening with It, They, He,
+ * She or This stays with the one before it.
+ */
+function ownParagraphsOf(ctx: FormContext, sentences: readonly string[], facts: readonly string[][], contact: readonly string[], skip: (index: number) => boolean): string[] {
   const paragraphs: string[] = [];
 
   let current: string[] = [];
@@ -336,7 +397,7 @@ export function claimParagraphsOf(ctx: FormContext): string[] {
     undated = 0;
   };
   sentences.forEach((sentence, index) => {
-    if ((index === askedAt || index === interestAt) && ctx.amount !== null) return;
+    if (skip(index)) return;
     if (onlyPartyDetails(sentence, facts[index], contact)) return;
     // A filing line ("I want to file in Ottawa", "I have not filed anything yet"; owner, 23 Dec 2026: "No filing lines")
     // that tells no day and no amount: it is about the court case, not what happened.
@@ -353,11 +414,5 @@ export function claimParagraphsOf(ctx: FormContext): string[] {
     if (words) current.push(words);
   });
   close();
-  // Nothing told of what happened: no reasons, so the box says what is missing (form7A.ts), never parties and an amount alone.
-  if (!paragraphs.length) return [];
-  const parties = partiesParagraph(ctx, paragraphs.join(" "));
-  if (parties) paragraphs.unshift(parties);
-
-  if (ctx.amount !== null) paragraphs.push(amountParagraph(claimed(), false));
   return paragraphs;
 }

@@ -212,8 +212,12 @@ export function defenceDraftOfRecord(ctx: FormContext, given: DraftGiven): CaseD
   // Why they dispute the claim: their confirmed answer to page 1's question (its fact is responseFacts), as Form 9A reads it.
   const answered = extraAnswerOf(ctx.file, "responseFacts");
   const response = typeof answered === "string" && !isUnsureAnswer(answered) ? answered.trim() : "";
+  // The claim number the case holds (caseFile/claimNumber.ts, the one owner; the owner's live test of S3, 27 Dec 2026, item
+  // 5 (f): "the Defence draft has the claim number"), as Form 9A's box fills it.
+  const number = claimNumberOf(ctx.file).words;
   return shell("Draft Defence (Form 9A)", "responding-document", [
     section("Court office", courtOfficeText(ctx)),
+    section("Claim number", number || FORM_BOX_WHY.claimNumberNotHeld),
     section("Parties", partiesText(ctx)),
     section("What you dispute in the claim, and why", response || "Not entered yet. Go through the other side's document paragraph by paragraph and note each point you agree with, disagree with, or do not know about."),
     section("Your account of what happened", reasonsText(ctx) || "Not entered yet."),
@@ -405,7 +409,10 @@ export function affidavitOutlineOfRecord(ctx: FormContext, given: DraftGiven): C
   const you = [...ctx.yours, ...ctx.others].find((party) => party.you);
   const entries = affidavitEntries(ctx, given);
   const outline = affidavitOutlineDraft(entries, given.now, ctx.storyAsWritten);
-  const about = you ? [partyName(you), addressLine(you)].filter(Boolean).join("\n") : "";
+  // Who the person is, then every other party by name and role, so a statement saying "she" or "they" has them named (the
+  // owner's live test of S3, 27 Dec 2026, item 5 (f): "the affidavit names the plaintiff"; the parties' one record).
+  const others = partyGroups(ctx).flatMap(({ list, word }) => list.filter((party) => !party.you && partyName(party)).map((party) => `${word}: ${partyName(party)}`));
+  const about = [you ? [partyName(you), addressLine(you)].filter(Boolean).join("\n") : "", others.join("\n")].filter(Boolean).join("\n\n");
   const uploaded = evidenceRecordOf(ctx.file, given.documents).documents;
   const documents = uploaded.length ? uploaded.map(documentLine).join("\n") : uploadableEvidenceOf(confirmedEvidenceItems(ctx.file), ctx.file).map((item) => `${item} ${AFFIDAVIT_NOT_UPLOADED}`).join("\n");
   return {

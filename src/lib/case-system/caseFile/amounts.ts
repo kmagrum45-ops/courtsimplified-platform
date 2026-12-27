@@ -18,6 +18,34 @@ import type { CaseFile } from "./caseFile";
 import { sentences } from "../sentences";
 
 export const AMOUNT_OWN_LABEL = "Amount";
+/** After the amount, for the person being sued: their one amount is the claim against them (the owner's live test of S3, 27 Dec 2026, item 5 (c)). */
+export const AMOUNT_AGAINST_WORDS = "claimed against you";
+
+/**
+ * The amount as a screen writes it: for the person being sued, "$3,200 claimed against you" (the owner's live test of S3,
+ * 27 Dec 2026, item 5 (c): "Amount: $3,200 claimed against you"). The held value is never changed; words with no figure
+ * ("Not known yet") are left as they are. Page 1, page 2 and the Overview (flow/reviewLines.ts), the Case file
+ * (CaseFilePanel.tsx) and the builder's overview all write the amount through this.
+ */
+export function amountWordsOf(file: Pick<CaseFile, "side"> | null | undefined, words: string): string {
+  const sued = file?.side.state === "answered" && file.side.value === "responding";
+  return sued && /\d/.test(words) && !words.includes(AMOUNT_AGAINST_WORDS) ? `${words} ${AMOUNT_AGAINST_WORDS}` : words;
+}
+
+/**
+ * The amount the case holds or shows as read: the answered amount slot, else, for the person being sued (who is never asked
+ * it: factRegistry.ts), the story's figure the flow shows as read (flow/reviewLines.ts shownAsRead). The Forms tab's top line
+ * reads it (the owner's live test of S3, 27 Dec 2026, item 5 (f): the top line had no amount).
+ */
+export function amountShownOf(file: Pick<CaseFile, "amount" | "side"> | null | undefined): string {
+  if (!file) return "";
+  const slot = file.amount;
+  const value = typeof slot.value === "string" || typeof slot.value === "number" ? String(slot.value).trim() : "";
+  if (slot.removed || !value) return "";
+  if (slot.state === "answered") return value;
+  const sued = file.side.state === "answered" && file.side.value === "responding";
+  return sued && !slot.declined && slot.source?.kind === "story" ? value : "";
+}
 export const AMOUNT_AGAINST_LABEL = "The claim against you";
 
 /** The attributes every element that renders the amount carries (data-fact="amount" data-claim="own" | "against"). */
