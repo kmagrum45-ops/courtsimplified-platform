@@ -37,6 +37,7 @@
  */
 
 import type { ClaimType } from "../claimTypes";
+import { AMOUNT_PART_EXPLANATION, AMOUNT_PART_NAME, AMOUNT_PART_SOURCE } from "../amountPartText";
 
 const VERIFIED = "2026-10-07";
 
@@ -591,6 +592,21 @@ export const TYPES_SC_PROPERTY_DAMAGE_2: ClaimType[] = [
             name: "Replacement and other costs",
             why: "Shows what replacing the items and related expenses cost.",
             examples: ["Prices for similar items", "Receipts for replacements bought", "Storage or moving receipts"],
+          },
+        ],
+      },
+      {
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 6 approved 26 Dec 2026). "The cost of replacing the belongings" states the Board's order power (RTA s. 41 (6)); this part is the amount claimed.
+        id: "amount-ld",
+        name: AMOUNT_PART_NAME,
+        plainExplanation: AMOUNT_PART_EXPLANATION,
+        sourceUrl: AMOUNT_PART_SOURCE,
+        verifiedAt: "2026-12-26",
+        evidenceCategories: [
+          {
+            name: "How the amount claimed is worked out",
+            why: "Shows each sum claimed for the belongings and how the total was reached.",
+            examples: ["A written total of each sum claimed", "A list of any belongings or money already given back"],
           },
         ],
       },
