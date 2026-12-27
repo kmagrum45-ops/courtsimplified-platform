@@ -54,6 +54,7 @@ const SIGNED_URL_SECONDS = 15 * 60;
  */
 export const EXPORTED_TABLES = [
   { table: "workspace_documents", what: "One row per document you uploaded" },
+  { table: "workspace_document_items", what: "More dates and amounts you recorded in your documents" },
   { table: "workspace_document_text", what: "Text read out of your documents" },
   { table: "workspace_timeline_events", what: "Events you added to your timeline" },
   { table: "workspace_communications", what: "Your communication log" },

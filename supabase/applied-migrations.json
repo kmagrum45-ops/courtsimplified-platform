@@ -358,5 +358,21 @@
     "ref": "fddlpnibovkkkgboabqb",
     "appliedAt": "2026-10-28T04:46:26.373Z",
     "appliedBy": "kmagr"
+  },
+  {
+    "migration": "20261219220000_document_dated_items.sql",
+    "sha256": "289a5509899e8dcccf05659cf3359516cb1e936904caef4a45917521bedf25d5",
+    "environment": "staging",
+    "ref": "icpvzwxyjsdgyqfkwycw",
+    "appliedAt": "2026-12-27",
+    "appliedBy": "site owner, by hand in the Supabase SQL Editor (staging, then production), not through db:migrate; its check query passed on both; not in supabase_migrations.schema_migrations"
+  },
+  {
+    "migration": "20261219220000_document_dated_items.sql",
+    "sha256": "289a5509899e8dcccf05659cf3359516cb1e936904caef4a45917521bedf25d5",
+    "environment": "production",
+    "ref": "fddlpnibovkkkgboabqb",
+    "appliedAt": "2026-12-27",
+    "appliedBy": "site owner, by hand in the Supabase SQL Editor (staging, then production), not through db:migrate; its check query passed on both; not in supabase_migrations.schema_migrations"
   }
 ]
