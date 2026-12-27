@@ -113,6 +113,8 @@ export const PREPARATION_WORDS = {
   // attached page" is "Upload your Plaintiff's Claim (Form 7A) …", never "Upload your the Plaintiff's Claim", paid phone run
   // 51220752083, T2's preparation bar).
   upload: (name: string) => {
+    // The served claim, in the owner's words (retest of test B, 27 Dec 2026, item 10): not "Upload your Plaintiff's Claim (Form 7A) …".
+    if (/^The Plaintiff's Claim \(Form 7A\) and every attached page$/.test(name)) return "Upload the Plaintiff's Claim you were served with";
     const rest = name.replace(/^(?:the|a|an|your)\s+/i, "");
     return `Upload your ${rest !== name ? rest : withOwnCapital(name)}`;
   },

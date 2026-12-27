@@ -188,7 +188,7 @@ export default function NextStepPractical({
           showed no "What it costs" at all, because only a fee opened it). */}
       {view.fees.length > 0 || view.feeNotes.length > 0 ? (
         <div data-testid="next-step-fee">
-          <p className="font-semibold">What it costs</p>
+          <p className="font-semibold">{CARD_TEXT.costs}</p>
           <ul className="mt-1 space-y-1">
             {view.feeNotesFirst ? view.feeNotes.map((line) => <Line court={court} key={line.cite.pinpoint + line.say} line={line} />) : null}
             {view.fees.map((fee) => (

@@ -452,5 +452,5 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
     const kept = sentences(line.text).filter((sentence) => { const key = sentence.replace(/\s+/g, " ").trim().toLowerCase(); if (shownSentences.has(key)) return false; shownSentences.add(key); return true; });
     line.text = kept.join(" ");
   }
-  return { claimTypeId: type.id, deadlines: drawn, elements, leading, considerations, raise, raisedInOwnWords: responding ? denialInOwnWords(record) : null, notes, sources: sourcesOf([...leading, ...drawn, ...elements, ...raise, ...considerations, ...notes]), asks: [...asks], responding, evidenceLinks: responding ? [] : evidenceItems.map((item) => ({ item, elementId: evidenceLinks.get(item) ?? null })), linkTargets: responding ? [] : targets.map(({ elementId, name }) => ({ elementId, name })) };
+  return { claimTypeId: type.id, deadlines: drawn, elements, leading, considerations, raise, raisedInOwnWords: responding ? denialInOwnWords(record) : null, notes, sources: sourcesOf([...leading, ...drawn, ...elements, ...raise, ...considerations, ...notes]), asks: [...asks], responding, evidenceLinks: evidenceItems.map((item) => ({ item, elementId: evidenceLinks.get(item) ?? null })), linkTargets: targets.map(({ elementId, name }) => ({ elementId, name })) };
 }

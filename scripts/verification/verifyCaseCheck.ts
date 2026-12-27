@@ -63,7 +63,11 @@ import { isLimitationDeadline, stepLimitationOf } from "../../src/lib/case-syste
 import { ALL_STAGES } from "../../src/lib/case-system/stage-map/stageMap";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
 import { evidenceRecordOf, type EvidenceRecord, type EvidenceDocument } from "../../src/lib/case-system/evidence/evidenceRecord";
-import { evidenceExampleOf } from "../../src/lib/case-system/results/scResults";
+import { evidenceExampleOf, scResults } from "../../src/lib/case-system/results/scResults";
+import { savedStories, buildSavedCase } from "./savedReadings/savedCase";
+import { caseCheckOfCase } from "../../src/lib/case-system/caseReview/caseCheckOfCase";
+import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
+import { stepOfCase } from "../../src/lib/case-system/caseStep";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import type { CaseReviewFinding } from "../../src/lib/case-system/caseReview/caseReview";
@@ -454,7 +458,43 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   const bad = examples.map((example) => PREPARATION_WORDS.upload(example)).filter((words) => doubled.test(words));
   check(`no upload button doubles an article, over every kind's evidence examples (${examples.length})`, examples.length > 0 && !bad.length);
   if (bad.length) console.log(bad.slice(0, 5).join("\n"));
-  check("an example's own article is dropped, the words after it kept as written", PREPARATION_WORDS.upload("The Plaintiff's Claim (Form 7A) and every attached page") === "Upload your Plaintiff's Claim (Form 7A) and every attached page" && PREPARATION_WORDS.upload("Signed contract") === "Upload your signed contract");
+  check("an example's own article is dropped, the words after it kept as written", PREPARATION_WORDS.upload("The Notice of Garnishment (Form 20E) and every attached page") === "Upload your Notice of Garnishment (Form 20E) and every attached page" && PREPARATION_WORDS.upload("Signed contract") === "Upload your signed contract");
+  // The owner's words for the served claim (retest of test B, 27 Dec 2026, item 10).
+  check("the served claim's upload button is the owner's \"Upload the Plaintiff's Claim you were served with\"", PREPARATION_WORDS.upload("The Plaintiff's Claim (Form 7A) and every attached page") === "Upload the Plaintiff's Claim you were served with");
+}
+
+// One "Still to do" line per piece of evidence, for the person sued too (the owner's retest of test B, 27 Dec 2026, item 8: the
+// arborist report and the wind warning were asked twice: scResults gave the person sued no links, so every checklist item's own
+// example was listed beside each piece). Over every saved reading: no item a confirmed piece proves is listed as missing one.
+{
+  const problems: string[] = [];
+  let defendantCases = 0;
+  for (const story of savedStories()) for (const reading of [...story.readings, null]) {
+    const built = buildSavedCase(story, reading);
+    const file = caseFileOfMaster(built.master, "small-claims");
+    const results = scResults(file, undefined, undefined, stepOfCase(built.master, "small-claims") || null);
+    if (results.responding) defendantCases += 1;
+    const proven = new Set(results.evidenceLinks.map((link) => link.elementId).filter(Boolean));
+    const names = results.linkTargets.filter((target) => proven.has(target.elementId)).map((target) => target.name);
+    const todo = caseCheckOfCase("00000000-0000-4000-8000-000000000001", built.master, "small-claims", [], [], [], []).preparation.todo;
+    for (const item of todo) if (item.kind === "evidence-without-document" && names.some((name) => item.text.startsWith(`${name}:`))) problems.push(`${story.id} ${reading?.reading ?? "none"}: "${item.text.slice(0, 90)}" is listed though a confirmed piece proves it`);
+  }
+  check(`no checklist item a confirmed piece of evidence proves is listed as missing one, both sides, every saved reading (${defendantCases} cases of the person sued)`, defendantCases > 0 && problems.length === 0, problems.slice(0, 6).join(" | "));
+  const s3 = savedStories().find((story) => story.id === "S3");
+  const liveB = s3?.readings.find((reading) => reading.reading === "live-B");
+  const todo = s3 && liveB ? caseCheckOfCase("00000000-0000-4000-8000-000000000001", buildSavedCase(s3, liveB).master, "small-claims", [], [], [], []).preparation.todo : [];
+  const lines = (pattern: RegExp) => todo.filter((item) => item.kind === "evidence-without-document" && pattern.test(preparationButtonWords(item))).length;
+  check("live S3: the arborist's report and the wind warning are each one \"Still to do\" line", lines(/arborist/i) === 1 && lines(/wind|weather/i) === 1, todo.map((item) => preparationButtonWords(item)).join(" | "));
+}
+
+// Item 10 of the owner's retest of test B (27 Dec 2026), read where only the page's source holds it.
+{
+  const callers = ["app/builder/_components/StageAnswerPanel.tsx", "app/forms/guide/FormGuideList.tsx", "app/_components/NextStepPractical.tsx"].map(read).join("\n");
+  check("(a) no official quote gets marks around it besides TermsExplained's own (quoted)", !/(?:&ldquo;|“)\s*<TermsExplained[^>]*\bquoted\b/.test(callers) && !/<TermsExplained[^>]*\bquoted \/>\s*(?:&rdquo;|”)/.test(callers));
+  const caseFilePage = read("app/cases/[id]/case-file/page.tsx");
+  check("(c) the Case file prints the fees under their own heading, the next-step card's \"What it costs\", never under the fact lines' last group", /<FileSection title=\{CARD_TEXT\.costs\}>\s*<ul className="space-y-1" data-testid="case-file-fees">/.test(caseFilePage) && /\{CARD_TEXT\.costs\}/.test(read("app/_components/NextStepPractical.tsx")));
+  const together = read("app/builder/_flow/CaseTogether.tsx");
+  check("(d) after \"Yes, this is right\", \"Confirmed\" always comes with the next button (one block, folded or not), scrolled to at once", (together.match(/\{confirmedNext\}/g) ?? []).length === 2 && (together.match(/data-testid="story-confirmed"/g) ?? []).length === 1 && /scrollIntoView\(\{ behavior: "auto", block: "start" \}\)/.test(together));
 }
 
 console.log(failed ? `\n${failed} check(s) FAILED.` : "\nAll case-check checks passed.");

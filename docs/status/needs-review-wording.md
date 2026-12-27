@@ -666,3 +666,10 @@ The owner gave the sentence for item 2 himself: "The plaintiff claims $3,200, sa
 |---|---|---|---|---|---|
 | 250 | Case page, under "Check my case file", after a run that added nothing to "Things to sort out" above it | "The full read of your case found nothing more than the list above." | none | ours, no law | needs review |
 | 251 | Forms tab, under each step listed after the person's ("Steps that usually come next" and "Later steps") | "May come next if: {the map's own words for the move that brings it}", e.g. "May come next if: The plaintiff files a request to note you in default (Form 9B)." | the move's words are the stage map's (stageSequence.ts StageMove.when, each quoting its rule), already shown in "What can happen next" | ours ("May come next if:", the owner's words "may come next if…"), the rest the map's | needs review |
+
+## 41. The served claim's upload button; the Case file's fees heading (owner's retest of test B, 27 Dec 2026, item 10; branch fix/owner-retest-b-evidence-small)
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 252 | Preparation bar, "Still to do", the person sued: the served claim's upload button | "Upload the Plaintiff's Claim you were served with" (was "Upload your Plaintiff's Claim (Form 7A) and every attached page") | none | ours, no law (the owner's words) | the owner's own words, 27 Dec 2026 |
+| 253 | Case file, the fees' own heading | "What it costs" (the next-step card's heading, now one text read by both) | none | ours, no law | unchanged words, new place |
