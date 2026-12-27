@@ -147,10 +147,9 @@ const TF_CLEMENTS = "docs/sources/decisions/clements-v-clements-2012-SCC-32.engl
 
 // ---- Shared wording for this entry. ----
 
-const TF_BURDEN =
-  "The Superior Court of Justice's guide to the steps in a civil case says: \"It is the " +
-  "responsibility of the person bringing the lawsuit to prove on a balance of probabilities (more " +
-  "than 50%) all the elements of their case.\" ";
+// The burden sentence every entry of this file uses (BURDEN above), from the same Superior Court page: the guide's other
+// sentence on the burden says "lawsuit", a word never shown in Small Claims (test:court-terms).
+const TF_BURDEN = BURDEN;
 
 const TF_NEGLIGENCE_TEST =
   "This checklist is for a claim in negligence. In Mustapha v. Culligan of Canada Ltd., 2008 SCC 27, " +
@@ -284,7 +283,7 @@ export const SC_DEFENCE_SUED_OVER_A_FALLEN_TREE: ClaimType = {
       verifiedAt: TF_VERIFIED,
       alsoCites: [
         { sourceUrl: TF_RYAN, pinpoint: "Ryan v. Victoria (City), [1999] 1 S.C.R. 201, para. 28" },
-        { sourceUrl: TF_STEPS, pinpoint: "Superior Court of Justice, Steps in a civil case (\"It is the responsibility of the person bringing the lawsuit ...\")" },
+        { sourceUrl: TF_STEPS, pinpoint: "Steps to a civil case -- The trial (burden of proof)" },
       ],
       evidenceCategories: [
         {

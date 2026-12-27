@@ -5,7 +5,10 @@ notes (quoted rules; the dates still come from the deadline map). Remove Forestr
 review""). It ships as `sc-defence-sued-over-a-fallen-tree` in src/lib/case-system/intake/moreClaimTypes/sc-defendant-side-2.ts,
 with its records in docs/sources/catalogue-verification/sc-defendant-side-2.json, mapped from `sc-claim-neighbours-tree-fell`
 in defendantViews.json; wording rows 235-241 of docs/status/needs-review-wording.md. **Forestry Act s. 10 (3) is left
-out** (row 12 below keeps the record of what was drafted). Below is the draft as the owner approved it.
+out** (row 12 below keeps the record of what was drafted). **Row 1's burden sentence is replaced** by the one every
+defendant kind in the same file already uses, from the same Superior Court page ("in every civil case the plaintiff has
+the burden of proof ..."): the draft's sentence says "lawsuit", a word the site never shows in Small Claims
+(test:court-terms). Below is the draft as the owner approved it.
 
 ## What is missing, and what is asked
 

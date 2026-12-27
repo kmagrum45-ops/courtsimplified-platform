@@ -15,19 +15,21 @@ Courts: Small Claims, the person being sued (the person suing's kind is unchange
 ## Every place
 
 Stored (the library, 4 files):
-- `src/lib/case-system/intake/moreClaimTypes/sc-defendant-side-2.ts` the entry `SC_DEFENCE_SUED_OVER_A_FALLEN_TREE`
+- `src/lib/case-system/intake/moreClaimTypes/sc-defendant-side-2.ts:266` the entry `SC_DEFENCE_SUED_OVER_A_FALLEN_TREE`
   (3 parts, 6 considerations, 3 procedural notes), added to `TYPES_SC_DEFENDANT_SIDE_2` (so to `CLAIM_TYPES` through
-  `moreClaimTypes/index.ts`). Forestry Act s. 10 (3) left out.
+  `moreClaimTypes/index.ts`; `:1558`). Forestry Act s. 10 (3) left out. Its burden sentence is the file's own `BURDEN`
+  (`:71`, used by every entry of the file; `:152`): the draft's quote from the same page said "lawsuit", a word never
+  shown in Small Claims (test:court-terms).
 - `docs/sources/catalogue-verification/sc-defendant-side-2.json` its 12 records, each quoting the saved text, fingerprints
   stamped by `scripts/content/fingerprintBatch.ts`.
-- `src/lib/case-system/intake/moreClaimTypes/plan.json` the id and name in the batch.
-- `src/lib/case-system/claim-types/declaredProfiles.ts` the declared defendant-side profile line.
+- `src/lib/case-system/intake/moreClaimTypes/plan.json:940` the id and name in the batch.
+- `src/lib/case-system/claim-types/declaredProfiles.ts:294` the declared defendant-side profile line.
 
 Worked out (1 owner, data only):
-- `src/lib/case-system/intake/defendantViews.json` `mapped`: `sc-claim-neighbours-tree-fell` ->
+- `src/lib/case-system/intake/defendantViews.json:18` `mapped`: `sc-claim-neighbours-tree-fell` ->
   `sc-defence-sued-over-a-fallen-tree` (removed from `hiddenForDefendant`). Read by `roleView.ts kindForSide`, the one
   place every screen asks which kind a side sees.
-- `src/lib/case-system/applicability/stagePast.ts` note 0 (the replying guide's "If you ignore the claim ... 20 calendar
+- `src/lib/case-system/applicability/stagePast.ts:53` note 0 (the replying guide's "If you ignore the claim ... 20 calendar
   days") is help for the steps before a defence, like every other defendant kind's note 0.
 
 Shown (every reader of `kindForSide` / `claimTypeForSide` / `kindShownName`; none changed): the checklist on page 2 and the

@@ -1035,7 +1035,7 @@
       "key": "sc-defence-sued-over-a-fallen-tree|plaintiffElement|care-with-the-tree-tf",
       "verifiedAt": "2026-12-27",
       "outcome": "authored",
-      "fingerprint": "48718bc4f2db06edceee8dc7e3bc112fddb0359338e9b3f10bd94c48d1fab91a",
+      "fingerprint": "cf8e10bdfa7fb7482f575de8d00f548a92253bd9a99a8d1e58625368967431d5",
       "sources": [
         {
           "sourceUrl": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt",
@@ -1050,10 +1050,10 @@
         {
           "sourceUrl": "https://www.ontariocourts.ca/scj/guides-and-service-resources/guide-to-representing-yourself/civil-resources-to-help-self-represented-litigants/steps-to-civil-case/",
           "pinpoint": "Steps to a civil case -- The trial (burden of proof)",
-          "quote": "It is the responsibility of the person bringing the lawsuit to prove on a balance of probabilities (more than 50%) all the elements of their case."
+          "quote": "In every civil case, the plaintiff has the burden of proof to establish on a balance of probabilities the allegations contained in the Statement of Claim. This means that the plaintiff must present evidence that will convince the judge that, more likely than not (i.e., greater than a 50% chance), it would be correct to rule in favour of the plaintiff."
         }
       ],
-      "howRead": "Saved decisions docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt (para. 3) and ryan-v-victoria-city-1999-1-SCR-201.english.txt (para. 28); vendored corpus file docs/sources/corpus/scj-steps-to-a-civil-case.txt (line 606). Added 2026-12-27 for the person being sued over a fallen tree (site owner, live tests of 27 Dec 2026, item 8, approved the same day: \"Item 8: yes\"); every quote was matched word for word by script and checked by a second agent (docs/law-map/sc-defence-fallen-tree-draft-2026-12-27.md)."
+      "howRead": "Saved decisions docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt (para. 3) and ryan-v-victoria-city-1999-1-SCR-201.english.txt (para. 28); vendored corpus file docs/sources/corpus/scj-steps-to-a-civil-case.txt (the burden of proof passage; the same sentence and record as this file's other entries). Added 2026-12-27 for the person being sued over a fallen tree (site owner, live tests of 27 Dec 2026, item 8, approved the same day: \"Item 8: yes\"); every quote was matched word for word by script and checked by a second agent (docs/law-map/sc-defence-fallen-tree-draft-2026-12-27.md)."
     },
     {
       "key": "sc-defence-sued-over-a-fallen-tree|plaintiffElement|fall-caused-the-damage-tf",
