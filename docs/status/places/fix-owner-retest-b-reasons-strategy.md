@@ -58,6 +58,6 @@ section, every court and side.
 - Item 2: `grep -rn "defenceCodeParagraphsOf\|defenceParagraphsOf\|raisedSentence\|acceptedSentence"` (claimReasons.ts and the checks); the words "I do not accept that I owe".
 - Item 6: `grep -n "slice(0, 80)\|slice(0, 120)"` in checkedAnswer.ts; `grep -rn "numberedSources\|CheckedAnswerPanel"` over app.
 
-## The one owner
+## Owner
 
 Item 2: `claimedAgainstParagraph`. Item 6: `topicOf`; the strategy panel's one numbering.
