@@ -14,6 +14,8 @@ export const REVIEW_GROUP_OF_FACT: Readonly<Record<string, Exclude<TogetherGroup
   // charged, paid, claimed").
   agreementTerms: "money", amount: "money", wants: "money", contractPrice: "money", amountPaid: "money", interestFrom: "money", interestUnder: "money", interestRate: "money", paymentHistory: "money", claimAgainst: "money",
   admission: "money", ownClaimAmount: "money", estimateExceeded: "money",
+  // Items 5 and 6 of L-1 (27 Dec 2026): what the agreement said is in Money with what was agreed; the letter is what happened.
+  startDateWritten: "money", letterCancelled: "happened",
   side: "court", claimServed: "court", claimIssuedDate: "court", claimAgainstYouServedDate: "court", servedDate: "court",
   courtLocation: "court", courtFileNumber: "court", defenceFiled: "court", defenceFiledDate: "court", conferenceDate: "court",
   ownClaimFor: "court", ownClaimAgainst: "court", ownClaimConnection: "court", outcome: "court",

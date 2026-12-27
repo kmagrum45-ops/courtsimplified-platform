@@ -26,7 +26,10 @@ export type PageOneAnswer =
   | { by: "slot"; fact: string }
   | { by: "extra"; fact: string }
   | { by: "kind" }
-  | { by: "reading"; fact: string; held: HeldAs };
+  | { by: "reading"; fact: string; held: HeldAs }
+  // The story's own words, read by code (caseFile/cpaQuestions.ts): the question is not asked when they answer it (the start
+  // day's own sentence names the agreement; the story says it cancelled). Items 5 and 6 of L-1, 27 Dec 2026.
+  | { by: "code"; fact: string; reader: string };
 
 /** The rules reader's facts a page-1 question may be held from (flow/storyStated.ts storyReadOf reads them too). */
 export const RULES_READER_FACTS: readonly string[] = ["servedDate"];
@@ -51,6 +54,8 @@ export const PAGE_ONE_READING: Readonly<Record<string, PageOneAnswer>> = {
   "sc-contractor-completion-date": { by: "extra", fact: "completionDate" },
   "sc-contractor-notice-before-replacement": { by: "reading", fact: "noticeToContractor", held: "yes-no" },
   "sc-estimate-exceeded": { by: "reading", fact: "estimateExceeded", held: "yes-no" },
+  "sc-start-date-in-writing": { by: "code", fact: "startDateWritten", reader: "cpaQuestions.ts asksStartInWriting" },
+  "sc-letter-cancelled": { by: "code", fact: "letterCancelled", reader: "cpaQuestions.ts asksLetterCancelled" },
   "sc-defendant-response-facts": { by: "extra", fact: "responseFacts" },
   "sc-defendant-admission-payment": { by: "reading", fact: "admission", held: "words" },
   "sc-own-claim-amount": { by: "reading", fact: "ownClaimAmount", held: "amount" },

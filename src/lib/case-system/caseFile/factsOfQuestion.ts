@@ -24,6 +24,8 @@ export type CaseFact =
   | "courtLocation" | "paymentHistory" | "damagesBreakdown" | "deadlineDetails" | "settlementEfforts"
   | "publication" | "twentyDaysPassed" | "notedInDefault" | "responseFacts" | "admission" | "completionDate" | "noticeToContractor" | "publishedInNewspaperOrBroadcast"
   | "estimateExceeded"
+  | "startDateWritten"
+  | "letterCancelled"
   | "timeline" | "livingSituation" | "livingHistory" | "property" | "adoption" | "missingEvidence" | "yourName"
   | "divorceSought" | "cohabitation" | "municipality" | "otherPartyMunicipality"
   // The person being sued's own claim, a defendant's claim (site owner, 1 Dec 2026): asked once each, after they say yes.
@@ -186,6 +188,10 @@ const FACTS: Record<string, readonly CaseFact[]> = {
   "sc-contractor-notice-before-replacement": ["noticeToContractor"],
   // The other side gave an estimate and charged more than it (BIG TEST 1, item 7; caseFile/estimateExceeded.ts).
   "sc-estimate-exceeded": ["estimateExceeded"],
+  // The start day in writing, and the letter that cancels (the owner's live test of L-1, 27 Dec 2026, items 5 and 6;
+  // caseFile/cpaQuestions.ts).
+  "sc-start-date-in-writing": ["startDateWritten"],
+  "sc-letter-cancelled": ["letterCancelled"],
   "sc-defamation-newspaper-or-broadcast": ["publishedInNewspaperOrBroadcast"],
   "sc-safety-check": ["safety"],
   // The Family form's own boxes (the Small Claims form's "timeline" box asks when it happened: asker.ts FORM_FIELD_FACTS).

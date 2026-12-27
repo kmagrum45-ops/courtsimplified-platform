@@ -29,6 +29,7 @@ import type { CaseFact } from "./factsOfQuestion";
 import { COURT_OFFICE_TO_FILE, PUBLICATION_PARTS } from "../copy/flowCopy";
 import { NEWSPAPER_QUESTION } from "./readingStated";
 import { ESTIMATE_QUESTION } from "./estimateExceeded";
+import { LETTER_CANCELLED_QUESTION, START_IN_WRITING_QUESTION, asksLetterCancelled, asksStartInWriting, letterCancelledWords, startInWritingWords } from "./cpaQuestions";
 import { otherPartyOf } from "./otherParty";
 import { partyName } from "../parties/parties";
 import { QUESTION_BANK } from "../intake/questionBank";
@@ -227,6 +228,9 @@ export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string; bringi
   { fact: "noticeToContractor", question: "sc-contractor-notice-before-replacement" },
   // The other side gave an estimate and charged more than it: the one fact the s. 10 point waits for (BIG TEST 1, item 7).
   { fact: "estimateExceeded", question: ESTIMATE_QUESTION },
+  // The start day in writing, and the letter that cancels (items 5 and 6 of L-1, 27 Dec 2026; caseFile/cpaQuestions.ts).
+  { fact: "startDateWritten", question: START_IN_WRITING_QUESTION },
+  { fact: "letterCancelled", question: LETTER_CANCELLED_QUESTION },
   { fact: "responseFacts", question: "sc-defendant-response-facts" },
   { fact: "admission", question: "sc-defendant-admission-payment" },
   // A claim of the defendant's own is asked once, on the Forms step (results/scResults.ts ownClaimOf; owner, 28 Nov 2026).
@@ -283,6 +287,9 @@ function flowQuestions(record: CaseFile | null | undefined): MissingFact[] {
     // (readingStated.ts estimateFromOtherSide; site owner, 20 Dec 2026, BIG TEST 1 item 7): never asked on a guess.
     // Or when the reading kept the answer itself, the other side's estimate and a charge over it (fix list of 22 Dec 2026,
     // item 5): then storyAnswers holds it from the story, so it shows on page 2 to confirm and is not asked.
+    // Only when the story gives cause and does not answer it (cpaQuestions.ts; items 5 and 6 of L-1, 27 Dec 2026).
+    if (fact === "startDateWritten" && !asksStartInWriting(record, context.claimKind)) return [];
+    if (fact === "letterCancelled" && !asksLetterCancelled(record, context.claimKind)) return [];
     if (fact === "estimateExceeded") {
       const read = storyReadOf(record) as Partial<Record<string, { value?: unknown }>>;
       if (!/^yes$/i.test(String(read.estimateFromOtherSide?.value ?? "")) && !read.estimateExceeded) return [];
@@ -291,7 +298,7 @@ function flowQuestions(record: CaseFile | null | undefined): MissingFact[] {
     // "not sure", in the record's answers (caseFile.ts file.answers, by question id).
     // Held once answered, said "not sure" to, or emptied (an emptied answer is kept as "", the slot facts' removal: never
     // asked again; site owner, 29 Nov 2026, the fact matrix).
-    if (!(SLOT_FACTS as readonly string[]).includes(fact)) return record.answers?.[question] !== undefined || record.unknownQuestions?.includes(question) || (record.storyStated as Partial<Record<string, unknown>> | undefined)?.[fact] ? [] : [{ field: question, facts: [], status: "ask" as const, ...(fact === "publication" ? { words: publicationWords(record) } : {}), ...(fact === "estimateExceeded" ? estimateWords(record) : {}), ...(fact === "courtLocation" && choosesOfficeToFile(context) ? { words: COURT_OFFICE_TO_FILE.question, toFile: true as const } : {}), ...ownClaimOfferFor(record, fact) }];
+    if (!(SLOT_FACTS as readonly string[]).includes(fact)) return record.answers?.[question] !== undefined || record.unknownQuestions?.includes(question) || (record.storyStated as Partial<Record<string, unknown>> | undefined)?.[fact] ? [] : [{ field: question, facts: [], status: "ask" as const, ...(fact === "publication" ? { words: publicationWords(record) } : {}), ...(fact === "estimateExceeded" ? estimateWords(record) : {}), ...(fact === "startDateWritten" && startInWritingWords(record) ? { words: startInWritingWords(record)! } : {}), ...(fact === "letterCancelled" && letterCancelledWords(record) ? { words: letterCancelledWords(record)! } : {}), ...(fact === "courtLocation" && choosesOfficeToFile(context) ? { words: COURT_OFFICE_TO_FILE.question, toFile: true as const } : {}), ...ownClaimOfferFor(record, fact) }];
     const slotFact = fact as SlotFact;
     const slot = record[slotFact];
     const status = slotStatus(slot);

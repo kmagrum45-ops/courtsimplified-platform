@@ -19,6 +19,9 @@ import { sentenceDays } from "../caseFile/eventSentences";
 import { peopleOf, personName } from "../parties/parties";
 import { evidenceItemKey, type EvidenceItemLinks } from "../evidence/evidenceItemLinks";
 
+/** Words that say an agreement was cancelled ("The cancellation notice", "the agreement was cancelled"). */
+const CANCELLED_ITEM = /\bcancel(?:l?ed|l?ing|s|lation)?\b/i;
+
 /** The evidence the person confirmed, one entry per item, in their words; none while it is only read from the story. */
 export function confirmedEvidenceItems(file: Pick<CaseFile, "evidence"> | null | undefined): string[] {
   const slot = file?.evidence;
@@ -117,8 +120,14 @@ export const amountTargetOf = (targets: readonly EvidenceTarget[]): EvidenceTarg
  *   4. else none (the Documents page says it is not linked to a checklist item yet, and the person can link it).
  * A suggestion the person can change (CLAUDE.md s. 4); it says nothing about whether the evidence is enough (s. 3). Pure.
  */
-export function evidenceLinksOf(items: readonly string[], targets: readonly EvidenceTarget[], story: string, claimed: readonly number[] = [], moves: EvidenceItemLinks = {}): Map<string, string | null> {
+export function evidenceLinksOf(items: readonly string[], targets: readonly EvidenceTarget[], story: string, claimed: readonly number[] = [], moves: EvidenceItemLinks = {}, cancelling: string | null = null): Map<string, string | null> {
   const bags = targets.map((target) => new Set([target.name, ...target.categories.flatMap((category) => [category.name, ...(category.examples ?? [])])].flatMap(keyWordsOf)));
+  // The item saying the agreement was cancelled takes only evidence whose own words say cancel, or the letter the person said
+  // cancelled it (caseFile/cpaQuestions.ts cancellingLetterOf, their Yes): L-1's October texts were shown as the proof of a
+  // cancellation the story never makes (the owner's live test of L-1, 27 Dec 2026, item 6: "the proof for cancelling is that
+  // letter (if yes), not the texts ... Each document's purpose comes from what the story says it is").
+  const cancelAt = targets.findIndex((target) => CANCELLED_ITEM.test(target.name));
+  const sameItem = (a: string, b: string) => a.trim().replace(/[.]$/, "").toLowerCase() === b.trim().replace(/[.]$/, "").toLowerCase();
   const usedBy = new Map<string, number>();
   for (const bag of bags) for (const word of bag) usedBy.set(word, (usedBy.get(word) ?? 0) + 1);
   const amountTarget = amountTargetOf(targets);
@@ -127,9 +136,11 @@ export function evidenceLinksOf(items: readonly string[], targets: readonly Evid
   for (const item of items) {
     const moved = moves[evidenceItemKey(item)]?.element;
     if (moved !== undefined && (moved === "" || targets.some((target) => target.elementId === moved))) { out.set(item, moved || null); continue; }
+    if (cancelAt >= 0 && cancelling && sameItem(item, cancelling)) { out.set(item, targets[cancelAt].elementId); continue; }
     const words = itemWords(item, story);
     let best: { at: number; score: number } = { at: -1, score: 0 };
     targets.forEach((target, at) => {
+      if (at === cancelAt && !CANCELLED_ITEM.test(item)) return;
       const telling = [...words].filter((word) => bags[at].has(word) && !PAPER_WORDS.has(word));
       let score = telling.reduce((sum, word) => sum + 1 / (usedBy.get(word) ?? 1), 0);
       if (telling.length && evidenceCovering([item], target.categories.flatMap((category) => category.examples ?? []))) score += 0.5;

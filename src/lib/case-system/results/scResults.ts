@@ -22,6 +22,7 @@ import { amountBreakdownOf } from "../caseFile/amounts";
 import { heldEvidenceItemLinks } from "../evidence/evidenceItemLinks";
 import type { CaseFile } from "../caseFile/caseFile";
 import { CLAIM_TYPES, type EvidenceCategory } from "../intake/claimTypes";
+import { cancellingLetterOf } from "../caseFile/cpaQuestions";
 import { itemKey, type ApplicabilityAnswers, type ApplicabilityFact } from "../applicability/catalogueConditions";
 import { itemApplies } from "../applicability/itemApplies";
 import { PARTY_IS_MINOR_ANSWER, readingAnswersOf } from "../caseFile/readingStated";
@@ -388,7 +389,7 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   // 25 Dec 2026): over the kind's items as the Overview shows them (shows(): an item behind the person's step is not offered).
   const targets: EvidenceTarget[] = type.plaintiffElements.filter((element) => shows("element", element.id)).map((element) => ({ elementId: element.id, name: element.name, categories: element.evidenceCategories ?? [], ...(element.amountPart ? { amountPart: true } : {}) }));
   const parts = amountBreakdownOf(record);
-  const evidenceLinks = evidenceLinksOf(evidenceItems, targets, record.storyText ?? "", parts.map((part) => part.amount), heldEvidenceItemLinks(record.evidenceItemLinks));
+  const evidenceLinks = evidenceLinksOf(evidenceItems, targets, record.storyText ?? "", parts.map((part) => part.amount), heldEvidenceItemLinks(record.evidenceItemLinks), cancellingLetterOf(record));
   const partsUnder = partsUnderOf(parts, evidenceLinks, targets);
   const elements = type.plaintiffElements.flatMap((element) => {
     const key = itemKey(type.id, "element", element.id);

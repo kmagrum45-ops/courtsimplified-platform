@@ -34,6 +34,7 @@ import { SLOT_FACTS } from "./slotFacts";
 import type { CaseFact } from "./factsOfQuestion";
 import { stepAsksDateQuestion } from "./stepAsks";
 import { consumerSideOf, kindCarriesEstimatePoint } from "./estimateExceeded";
+import { cancellationItemOf, kindCarriesStartPoint } from "./cpaQuestions";
 
 /** What the registry needs to know about a case to say whether a fact applies. */
 export type FactContext = {
@@ -111,6 +112,11 @@ const RULES: Partial<Record<CaseFact, { who: string; when: (context: FactContext
   publishedInNewspaperOrBroadcast: { who: "a defamation claim", when: kindIs(/defamation/), why: "whether the words were in a newspaper or a broadcast is about a defamation claim only" },
   // The one fact the Consumer Protection Act s. 10 point waits for (BIG TEST 1, item 7; site owner, 20 Dec 2026).
   estimateExceeded: { who: "the consumer in a consumer goods or services kind that carries the s. 10 point (page 1 asks it only when the checked reading found the other side's estimate or quote in the story: missingFacts.ts)", when: (context) => context.court === "small-claims" && kindCarriesEstimatePoint(context.claimKind) && consumerSideOf(context.claimKind!) === context.side, why: "whether the other side charged more than its own estimate is asked only of the consumer, and only when the story mentions an estimate or quote from the other side or a bill over it; never for a fixed price, and never because of another business's estimate (site owner, 20 Dec 2026)" },
+  // A future performance agreement's start day in writing, and the letter that cancels it (the owner's live test of L-1,
+  // 27 Dec 2026, items 5 and 6): the consumer bringing a claim in a kind whose checklist carries the point; page 1 asks
+  // each only when the story gives cause and does not answer it (caseFile/cpaQuestions.ts).
+  startDateWritten: { who: "the consumer bringing a claim in a kind whose checklist quotes CPA s. 26 (1) (b) (page 1 asks it only when the story gives a start day and a written agreement: cpaQuestions.ts)", when: (context) => context.court === "small-claims" && context.side !== "responding" && kindCarriesStartPoint(context.claimKind), why: "whether the start day was written in the agreement is asked of the consumer bringing the claim; the person sued is the supplier" },
+  letterCancelled: { who: "the consumer bringing a claim in a kind whose checklist has the agreement cancelled (page 1 asks it only when the story gives a dated letter and never says cancel: cpaQuestions.ts)", when: (context) => context.court === "small-claims" && context.side !== "responding" && Boolean(cancellationItemOf(context.claimKind)), why: "whether the person's own letter cancelled the agreement is asked of the person who sent it, the consumer bringing the claim" },
   ownClaimAmount: { who: OWN_CLAIM_WHO, when: ownClaimMade, why: OWN_CLAIM_WHY },
   ownClaimFor: { who: OWN_CLAIM_WHO, when: ownClaimMade, why: OWN_CLAIM_WHY },
   ownClaimAgainst: { who: OWN_CLAIM_WHO, when: ownClaimMade, why: OWN_CLAIM_WHY },
@@ -123,7 +129,7 @@ const ALL_FACTS: readonly CaseFact[] = [
   "courtFileNumber", "courtDate", "conferenceDate", "claimIssuedDate", "defenceFiledDate", "marriedWhere", "outcome", "filedDocuments",
   "safety", "yourLastName", "otherPartyLastName", "courtLocation", "paymentHistory", "damagesBreakdown", "deadlineDetails",
   "settlementEfforts", "publication", "twentyDaysPassed", "notedInDefault", "responseFacts", "admission", "completionDate",
-  "noticeToContractor", "publishedInNewspaperOrBroadcast", "estimateExceeded", "timeline", "livingSituation", "livingHistory", "property", "adoption", "missingEvidence", "yourName",
+  "noticeToContractor", "publishedInNewspaperOrBroadcast", "estimateExceeded", "startDateWritten", "letterCancelled", "timeline", "livingSituation", "livingHistory", "property", "adoption", "missingEvidence", "yourName",
   "divorceSought", "cohabitation", "municipality", "otherPartyMunicipality",
   "ownClaimAmount", "ownClaimFor", "ownClaimAgainst", "ownClaimConnection",
   // The claim against the person beside their own claim (story 26): offered once from the story (caseFile/amounts.ts).

@@ -29,21 +29,28 @@
  *   8a. (the owner's L-1 round, 27 Dec 2026, item 7) evidence linked to a checklist line never presses "I have this": on every
  *      saved reading, with nothing pressed or uploaded, no line is recorded, and the linked evidence is still listed;
  *   7. (the damages text, owner 26 and 27 Dec 2026) the text without guide line 66 is the full text minus that one sentence,
- *      nothing added or reworded, and every part with the damages name uses one of the two texts, never its own copy.
+ *      nothing added or reworded, and every part with the damages name uses one of the two texts, never its own copy;
+ *   8. (L-1 item 6) what the story says a paper is decides what it proves (the letter asking for the deposit back proves the
+ *      refund was asked for, not the agreement);
+ *   9. (L-1 items 5 and 6) page 1 asks whether the start day was written in the agreement and whether the person's letter
+ *      cancelled it, in the story's own words, only when the story gives cause and does not answer; the cancellation item
+ *      takes only evidence that says cancel, or the letter after the person's "Yes".
  *
  * Exists to catch: a piece of evidence linked to the wrong item by a shared paper word (the $6,850 engine quote went to the
  * estimate item through its "what was quoted" line in the first build), a person's move lost, a file uploaded for a piece
  * of evidence that never reaches the checklist, and a new kind with amounts but no item to put them under.
  */
 import fs from "node:fs";
+import { savedStories, buildSavedCase } from "./savedReadings/savedCase";
+import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
+import { scResults } from "../../src/lib/case-system/results/scResults";
+import { LETTER_CANCELLED_QUESTION, START_IN_WRITING_QUESTION, asksLetterCancelled, asksStartInWriting, kindCarriesStartPoint } from "../../src/lib/case-system/caseFile/cpaQuestions";
 import path from "node:path";
 
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { CLAIM_GROUNDS } from "../../src/lib/case-system/intake/claimGrounds";
 import { amountTargetOf, evidenceLinksOf, partsUnderOf, type EvidenceTarget } from "../../src/lib/case-system/results/evidenceCovers";
 import { DAMAGES_PART_EXPLANATION, DAMAGES_PART_EXPLANATION_WITHOUT_LINE_66, DAMAGES_PART_NAME } from "../../src/lib/case-system/intake/amountPartText";
-import { scResults } from "../../src/lib/case-system/results/scResults";
-import { buildSavedCase, savedStories } from "./savedReadings/savedCase";
 import { evidenceItemKey, flowWithEvidenceItems, heldEvidenceItemLinks, readEvidenceItemChanges, elementLinksOf } from "../../src/lib/case-system/evidence/evidenceItemLinks";
 
 let failed = 0;
@@ -248,6 +255,41 @@ const story = "They charged me $900 for the brakes. The tow cost $120.";
   const byDay = evidenceLinksOf(["Email of November 10, 2026"], real, "We signed a written quote. On November 10, 2026, I emailed him asking for my deposit back.", []);
   const noDay = evidenceLinksOf(["Email of November 10, 2026"], real, "We signed a written quote.", []);
   check("8. an item read by its day: the story's sentence for that day says what it is (\"Email of November 10, 2026\" -> the refund)", byDay.get("Email of November 10, 2026") === "refund-not-made-dtl" && noDay.get("Email of November 10, 2026") === null, JSON.stringify([...byDay, ...noDay]));
+}
+
+// 9. The start day in writing, and the letter that cancels (the owner's live test of L-1, 27 Dec 2026, items 5 and 6: "ASK: 'Was
+// the October 1 start date written in the quote?'"; "ASK whether her November 10 letter said she was cancelling the agreement;
+// the proof for cancelling is that letter (if yes), not the texts"). L-1's saved real reading through the site's own pieces.
+{
+  const l1Story = savedStories().find((story) => story.id === "L-1");
+  check("9. L-1 is saved", Boolean(l1Story));
+  if (l1Story) {
+    const asked = (buildSavedCase(l1Story, l1Story.readings[0], { confirm: false }).pageOneAsked ?? []) as { field: string; words?: string }[];
+    const start = asked.find((item) => item.field === START_IN_WRITING_QUESTION);
+    const letter = asked.find((item) => item.field === LETTER_CANCELLED_QUESTION);
+    check("9. page 1 asks whether the start day was written in the quote, in the story's own words", start?.words === "Was the October 1, 2026 start date written in the quote?", JSON.stringify(start));
+    check("9. page 1 asks whether the November 10 letter cancelled the agreement, in the story's own words", letter?.words === "Did your November 10, 2026 letter say you were cancelling the agreement?", JSON.stringify(letter));
+    const file = caseFileOfMaster(buildSavedCase(l1Story, l1Story.readings[0], { confirm: true }).master as never, "small-claims");
+    const coveredBy = (answer: string | null) => {
+      const answered = answer ? { ...file, answers: { ...(file.answers ?? {}), [LETTER_CANCELLED_QUESTION]: answer } } : file;
+      return Object.fromEntries(((scResults(answered) as { elements?: { elementId: string; covered?: string[] }[] } | null)?.elements ?? []).map((line) => [line.elementId, line.covered ?? []]));
+    };
+    const before = coveredBy(null);
+    check("9. not answered: nothing the story gives is the proof of a cancellation it never makes (not the October texts)", (before["work-not-started-cancelled-dtl"] ?? []).length === 0, JSON.stringify(before));
+    check("9. \"No\": still nothing under the cancellation", (coveredBy("No")["work-not-started-cancelled-dtl"] ?? []).length === 0);
+    const yes = coveredBy("Yes");
+    check("9. \"Yes\": the letter is the proof of the cancellation, and never of the agreement", (yes["work-not-started-cancelled-dtl"] ?? []).some((item) => /November 10, 2026 emailed letter/.test(item)) && !(yes["agreement-and-deposit-dtl"] ?? []).some((item) => /letter/i.test(item)), JSON.stringify(yes));
+  }
+  // The rule, apart from L-1: an item whose own words say cancel still proves the cancellation; the story saying cancel asks nothing.
+  const kind = CLAIM_TYPES.find((type) => type.id === "sc-claim-contractor-took-deposit-and-left");
+  const real: EvidenceTarget[] = (kind?.plaintiffElements ?? []).map((element) => ({ elementId: element.id, name: element.name, categories: element.evidenceCategories ?? [], ...(element.amountPart ? { amountPart: true } : {}) }));
+  const own = evidenceLinksOf(["Email cancelling the agreement on November 10, 2026"], real, "I emailed him on November 10, 2026 cancelling the agreement.", []);
+  check("9. evidence whose own words say cancel proves the cancellation", own.get("Email cancelling the agreement on November 10, 2026") === "work-not-started-cancelled-dtl", JSON.stringify([...own]));
+  const said = { evidence: { state: "answered", confirmed: true, value: ["November 10, 2026 emailed letter cancelling the agreement"] }, storyText: "On November 10, 2026, I emailed him a letter cancelling the agreement.", readEvents: [] } as never;
+  check("9. a story that says it cancelled is not asked", !asksLetterCancelled(said, "sc-claim-contractor-took-deposit-and-left"));
+  const inQuote = { evidence: { state: "answered", confirmed: true, value: ["Signed written quote"] }, storyText: "We signed a written quote. The quote said work would start on October 1, 2026.", readEvents: [{ date: "2026-10-01", label: "Work to start", quote: "The quote said work would start on October 1, 2026.", act: "work-due" }] } as never;
+  check("9. a start day whose own sentence names the quote is not asked", !asksStartInWriting(inQuote, "sc-claim-contractor-took-deposit-and-left"));
+  check("9. a kind whose checklist does not quote s. 26 (1) (b) is not asked", !kindCarriesStartPoint("sc-claim-unpaid-loan") && kindCarriesStartPoint("sc-claim-contractor-took-deposit-and-left"));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed.`); process.exit(1); }

@@ -210,6 +210,9 @@ export const FACT_PLACES: readonly Place[] = [
       { fact: "ownClaimConnection", kind: "ask", courts: SC, gate: FILE, ids: ["sc-own-claim-connection"] },
       { fact: "noticeToContractor", kind: "ask", courts: SC, gate: copy("the chat's own answered list"), ids: ["sc-contractor-notice-before-replacement"] },
       { fact: "estimateExceeded", kind: "ask", courts: SC, gate: FILE, ids: ["sc-estimate-exceeded"] },
+      // Items 5 and 6 of L-1 (27 Dec 2026; caseFile/cpaQuestions.ts).
+      { fact: "startDateWritten", kind: "ask", courts: SC, gate: FILE, ids: ["sc-start-date-in-writing"] },
+      { fact: "letterCancelled", kind: "ask", courts: SC, gate: FILE, ids: ["sc-letter-cancelled"] },
       { fact: "publishedInNewspaperOrBroadcast", kind: "ask", courts: SC, gate: copy("the chat's own answered list"), ids: ["sc-defamation-newspaper-or-broadcast"] },
       { fact: "claimIssuedDate", kind: "ask", courts: SC, gate: { by: "answers" }, ids: ["sc-date-claim-issued"] },
       { fact: "defenceFiledDate", kind: "ask", courts: SC, gate: { by: "answers" }, ids: ["sc-date-defence-filed"] },
