@@ -150,6 +150,7 @@ const BOTH = ["page1", "page2", "overview", "caseFile"] as const;
 
 const PARTIES_TO_CONFIRM = "parties/otherPartySuggestion.ts partiesToConfirmOf (the Parties step's offers)";
 const PAGE_TWO_PARTIES = "flow/pageTwoParties.ts pageTwoParties (CaseTogether.tsx)";
+const PAGE_ONE_STORY = "caseFile/flowAnswers.ts pageOneStoryLines (CaseQuestions.tsx \"case-questions-story-line\")";
 const HELD_EXTRA = "caseFile/storyLines.ts heldExtraLines (CaseFilePanel.tsx)";
 const REVIEW = "flow/reviewLines.ts reviewLines (CaseTogether.tsx, CaseFilePanel.tsx)";
 
@@ -195,6 +196,8 @@ export const PAGE_BOXES: readonly PageBox[] = [
   { pages: AFTER_YES, label: /^(Witness|Expert|Contact person at a company|Also involved)$/, field: "people", detail: "line", who: "people", drawnBy: HELD_EXTRA },
   { pages: [...P1, ...P2], label: /^involved$/, field: "people", detail: "line", who: "people", drawnBy: REVIEW },
   // ---- The case's facts
+  { pages: P1, label: /^Claim number$/, field: "claimNumber", who: "none", drawnBy: PAGE_ONE_STORY },
+  { pages: P1, label: /^Court office (you will file at|where the claim is filed)$/, field: "courtOffice", who: "none", drawnBy: PAGE_ONE_STORY },
   { pages: BOTH, label: /^Claim number$/, field: "claimNumber", who: "none", drawnBy: REVIEW },
   { pages: BOTH, label: /^Court office (you will file at|where the claim is filed)$/, field: "courtOffice", who: "none", drawnBy: REVIEW },
   { pages: AFTER_YES, label: /^Court office address$/, field: "courtOffice.address", who: "none", drawnBy: HELD_EXTRA },
@@ -215,11 +218,11 @@ export const PAGE_BOXES: readonly PageBox[] = [
 
 /**
  * What page 1 really draws: the parties' entries (PartiesStep.tsx, each story value "<label>: <value> (from your story, not
- * yet confirmed)", #939), the people (CasePeople.tsx) and the questions still missing (CaseQuestions.tsx). A case fact the
- * story gives (the claim number, the amount, the court office) is held from the story and neither asked nor drawn on page 1
- * (CaseQuestions.tsx header: "What the story states is held as soon as it is read ... so it is never asked here"); page 2
- * shows it. scripts/verification/savedReadings/pages.ts's page 1 view also carries the review lines page 2 draws (reviewWords
- * of the page 1 file), which page 1 does not draw, so the box map and its check leave them out of page 1.
+ * yet confirmed)", #939), the people (CasePeople.tsx) and the questions still missing (CaseQuestions.tsx). Of the case facts
+ * the story gives, page 1 also draws the claim number and the court office (flowAnswers.ts pageOneStoryLines, #967); those
+ * lines are added by boxMap/pageOne.ts, not matched here. The amount is page 2 only (site owner, 27 Dec 2026).
+ * scripts/verification/savedReadings/pages.ts's page 1 view also carries the review lines page 2 draws (reviewWords of the
+ * page 1 file), which page 1 does not draw, so the box map and its check leave them out of page 1.
  */
 export const PAGE_ONE_DRAWS = /^(asks|you \w+|other:\d+ \w+|yours:\d+ \w+|witness|expert|contact)$/;
 

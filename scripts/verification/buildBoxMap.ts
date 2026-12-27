@@ -15,7 +15,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { FIELDS, fieldFamily, fieldOfFact, PAGE_BOXES, PAGE_ONE_DRAWS, PAGE_ORDER, PAGE_TITLES, pageBoxOf, type MapPage } from "./boxMap/fields";
+import { FIELDS, fieldFamily, fieldOfFact, PAGE_BOXES, PAGE_ORDER, PAGE_TITLES, pageBoxOf, type MapPage } from "./boxMap/fields";
 import { STORY_FACTS } from "./boxMap/storyFacts";
 import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
 import type { BoxEntry, FormMapDefinition } from "../../src/lib/case-system/forms/formMap";
@@ -23,7 +23,7 @@ import { boxLabel, pdfWordsForBox } from "../../src/lib/case-system/forms/boxLab
 import { officialPdfBytes } from "../../src/lib/case-system/forms/officialPdf";
 import { pdfjsServer } from "../../src/lib/pdf/pdfjsServer";
 import { savedStories } from "./savedReadings/savedCase";
-import { pageViews } from "./savedReadings/pages";
+import { boxMapViews } from "./boxMap/pageOne";
 
 const OUT = path.join("docs", "spec", "box-map");
 const cell = (text: string | undefined) => (text ?? "").replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " / ").trim();
@@ -150,7 +150,7 @@ function observedLabels(): { observed: Observed; twice: Map<string, Set<string>>
     const story = savedStories().find((each) => each.id === facts.id);
     if (!story) continue;
     for (const reading of story.readings) {
-      const view = pageViews(story, reading).views;
+      const view = boxMapViews(story, reading).views; // page 1 cut to what it draws (boxMap/pageOne.ts)
       for (const [page, key] of Object.entries(views) as [MapPage, keyof typeof view][]) {
         const seen = new Map<string, number>();
         let inStory = false;
@@ -160,8 +160,6 @@ function observedLabels(): { observed: Observed; twice: Map<string, Set<string>>
           const own = line.includes(": ") ? line.slice(0, line.indexOf(": ")) : /^[\w ·]+:$/.test(line) ? line.slice(0, -1) : "";
           if (own === "story") inStory = true; else if (own && pageBoxOf(page, own)) inStory = false;
           const label = inStory && own !== "story" ? "story (continued)" : own || "(no label)";
-          // Page 1 draws only the parties, the people and the questions (fields.ts PAGE_ONE_DRAWS).
-          if (page === "page1" && !PAGE_ONE_DRAWS.test(label)) continue;
           const generic = label.replace(/ of TEST .+$/, " of <name>").replace(/^(other|yours):\d+ /, "$1:<n> ").replace(/^\d{4}-\d\d-\d\d$/, "<day>");
           const map = observed.get(page) ?? new Map<string, Set<string>>();
           (map.get(generic) ?? map.set(generic, new Set()).get(generic)!).add(facts.id);
@@ -184,7 +182,7 @@ function pagesDoc(observed: Observed): { lines: string[]; unmapped: string[] } {
       lines.push("| Box or line | The one record field | Where it comes from | Confirmed on | If empty |", "|---|---|---|---|---|", ...hand.map((row) => `| ${row.map(cell).join(" | ")} |`), "");
     }
     const seen = observed.get(page);
-    if (page === "page1") lines.push("Page 1 draws the parties' entries (each story value as \"<label>: <value> (from your story, not yet confirmed)\", PartiesStep.tsx), the people the story names (CasePeople.tsx) and the questions still missing (CaseQuestions.tsx). A case fact the story gives (the claim number, the amount, the court office) is held from the story and is neither asked nor drawn here; only page 2 shows it. The owner's rule (27 Dec 2026): every value the story gives shows on page 1 as a \"from your story\" line; results.md lists each one page 1 does not draw.", "");
+    if (page === "page1") lines.push("Page 1 draws the parties' entries (each story value as \"<label>: <value> (from your story, not yet confirmed)\", PartiesStep.tsx), the people the story names (CasePeople.tsx) and the questions still missing (CaseQuestions.tsx). Of the case facts the story gives, page 1 draws which case it is, the claim number and the court office, as \"<label>: <value>\" lines waiting for page 2's confirmation (caseFile/flowAnswers.ts pageOneStoryLines, CaseQuestions.tsx \"case-questions-story-line\"). The amount is shown and confirmed on page 2 only. Site owner, 27 Dec 2026: \"Page 1 shows who and which case (parties, claim number, court office); the money is shown and confirmed on page 2, so it isn't shown twice.\"", "");
     if (page === "nextStep") lines.push("The next-step card's lines are the Overview's `step`, `forms`, `fees` and `deadline` lines (below, field `procedure`): the stage map decides them, never the AI (CLAUDE.md s. 2a).", "");
     if (!seen) continue;
     lines.push("| Line label (as the page view draws it) | Field | Whose | Drawn by | Where it comes from | Confirmed on | Seen in |", "|---|---|---|---|---|---|---|");
@@ -248,7 +246,7 @@ async function main() {
     "",
     "## 5. The free page builder credits page 1 with lines page 1 does not draw",
     "",
-    "scripts/verification/savedReadings/pages.ts (test:saved-readings) builds page 1's view from the parties' offers, the people, the questions AND the review lines of the page 1 file (`reviewWords(built.pageOne)`). Page 1 draws no review lines: CaseQuestions.tsx holds every story-stated fact and never asks or shows it there; the review lines are drawn by CaseTogether.tsx on page 2. So test:saved-readings passes rows such as S3's \"Claim number: SC-26-00412\" on page 1 that the screen does not show (the owner's own example of 27 Dec 2026). The box map's check leaves those lines out of page 1 (fields.ts PAGE_ONE_DRAWS). For Lane A: page 1's view in pages.ts, or page 1 itself, per the owner's rule that page 1 shows every story value as a line.",
+    "scripts/verification/savedReadings/pages.ts (test:saved-readings) builds page 1's view from the parties' offers, the people, the questions AND the review lines of the page 1 file (`reviewWords(built.pageOne)`). Page 1 draws no review lines: CaseQuestions.tsx holds every story-stated fact and never asks or shows it there; the review lines are drawn by CaseTogether.tsx on page 2. So test:saved-readings passes rows such as S3's \"Claim number: SC-26-00412\" on page 1 that the screen does not show (the owner's own example of 27 Dec 2026). The box map and its check leave those lines out of page 1 and add the lines page 1 does draw from the story, the claim number and the court office (boxMap/pageOne.ts: fields.ts PAGE_ONE_DRAWS plus flowAnswers.ts pageOneStoryLines). For Lane A: page 1's view in pages.ts (Lane A's own PR, after #967).",
     "",
     "## 6. The same line twice on one page",
     "",

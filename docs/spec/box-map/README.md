@@ -42,14 +42,14 @@ script: Lane B may not edit `package.json` in this job, so Lane A can wire it as
   - **Step forms:** a form of the case's step must hold the value, and a blank box there is a FAIL.
   - **Other forms:** on every other Small Claims form, a value the form fills must be the story's.
 - **How values are compared:** spaces, commas, capitals and "Ontario"/"ON" are evened out; phones by their digits; amounts by their figure. A first-name box and a last-name box are read together as one name.
-- **Page 1 as it really draws:** the parties' entries, the people and the questions. Case facts the story gives are held from the story and not drawn there; see flag 5 in `flags.md`.
+- **Page 1 as it really draws** (`scripts/verification/boxMap/pageOne.ts`): the parties' entries, the people and the questions, plus which case it is, the claim number and the court office, as the story gives them (`caseFile/flowAnswers.ts pageOneStoryLines`, the function page 1 draws them with, since #967). The amount is page 2 only, and its page 1 row passes when page 1 does NOT show it (site owner, 27 Dec 2026: "Page 1 shows who and which case (parties, claim number, court office); the money is shown and confirmed on page 2, so it isn't shown twice"). A case fact page 1 asked because the story does not state it (L-1's court office) has no page 1 row; it is listed under "Checked live only", and every later page still checks it.
 - **The parties as a whole** (owner, 27 Dec, for L-1; held to every story):
   - **How many:** exactly as many other-side parties as the story names on page 1 (its numbered "other:<n>" entries), "Your case, together" ("The other party" and "Also named"), the Overview and the Case file ("otherParty"), each draft's "Defendant" lines, and the plaintiffs and defendants every form is filled from (Form 7A, then Form 1A's copies). A third defendant after confirming is a FAIL.
   - **Person or business:** page 1's name entry for each party (a company's name, or a person's), and every form's name boxes (a company's whole name in the last-name box with no first name; a person's first name in its own box).
   - **Business name or other name they use:** the `alsoKnownAs` value on every page and form that has the box (Form 7A's "Also known as").
   - **No legal name demanded** for a business whose incorporation the story does not know: no line on page 1 or "Your case, together" asks for a legal name.
 - **Reasons** (owner, 27 Dec, for L-1): on every form, numbered 1 to n, with no phone, email or postal code; on Form 7A, the paragraphs in date order. The date-order rule was stated for Form 7A, so on a defence (Form 9A, 10A), whose approved A1 frames put the plaintiff's claim before the defendant's own account, a date-order break alone is listed under "Owner to decide", neither PASS nor FAIL. A paragraph's date is the first it gives (a date with no year takes the year the paragraph writes next; a date whose paragraph writes no year at all is a reference, such as a contract term, and is not ordered). The closing paragraph saying what the person asks for is not an event and is not ordered.
-- **Self-tests:** S3's page 1 with its claim number line removed is reported FAIL, the owner's example (with the page 1 rule above, the real S3 page 1 fails it as well). S1's Overview with a third other party, S1's company shown on page 1 as a person, and reasons out of number, out of date order or with a phone, email or postal code are each reported FAIL.
+- **Self-tests:** S3's page 1 with its claim number line removed is reported FAIL, the owner's example (with the page 1 rule above, the real S3 page 1 fails it as well). S1's Overview with a third other party, S1's company shown on page 1 as a person, S1's amount shown on page 1, and reasons out of number, out of date order or with a phone, email or postal code are each reported FAIL.
 
 ## First results (27 Dec 2026, main at 4b8b298cd)
 
@@ -100,14 +100,29 @@ needed for S3. The rule stays: on a defence, a date-order break alone is listed 
 
 Every other story's party count, each party's person-or-business, and the reasons PASS on every page, draft and form.
 
+## After #967 (bundle 2) and the owner's amount decision (27 Dec 2026, main at e16e76fca)
+
+2,308 rows: **2,277 PASS, 31 FAIL**, none for the owner to decide.
+
+- **Page 1 passes for every story.** S3 shows "Claim number: SC-26-00412" and "Court office where the claim is filed:
+  Hamilton"; F-1, S1, S2, S4 and T5 show "Court office you will file at: " with Kingston, Oshawa, Toronto, London and
+  Ottawa. No story shows its amount on page 1.
+- **L-1's court office** was asked on page 1 ("Which Small Claims court office will you file your claim at?", answered
+  "Ottawa"), not stated in the story, so its earlier page 1 FAIL was this check's error. It is now under "Checked live
+  only", and the Overview, the Case file and the forms still check it.
+- **The 31 FAILs are all L-1's second defendant** (the table above, unchanged). They wait for L-1's saved case to hold the
+  owner's page 1 answer "sue both", made through bundle 2's own functions (`againstQuestionOf`, `withAgainstChosen(...,
+  "both", ...)`, incorporated "unknown", `withSameAddressAs`). That belongs in the saved-case builder
+  (`scripts/verification/savedReadings/savedCase.ts`), which Lane A owns.
+
 ## For Lane A (Lane B fixes none of these)
 
-1. **Page 1 does not show the story's case facts as "from your story" lines.** These are the claim number (S3), the court office (all six stories) and the amount (all six). The owner's rule is that every value the story gives shows on page 1.
-2. **The free page builder credits page 1 with review lines that page 1 does not draw.** The builder is `scripts/verification/savedReadings/pages.ts`, and the lines come from `reviewWords(built.pageOne)`. So `test:saved-readings` passes page 1 rows the screen does not show, S3's claim number among them.
+1. **Done in #967:** page 1 draws the claim number and the court office as story lines; the amount stays on page 2 (the owner's decision).
+2. **The free page builder credits page 1 with review lines that page 1 does not draw.** The builder is `scripts/verification/savedReadings/pages.ts`, and the lines come from `reviewWords(built.pageOne)`. So `test:saved-readings` passes page 1 rows the screen does not show. Lane A changes it in its own PR; the box map reads page 1 through `boxMap/pageOne.ts` until then.
 3. **The Overview and the Case file may show lines twice.** The list is above and in `flags.md` section 6.
 4. **Boxes reading more than one place** (`flags.md` section 3): confirm each alternative is the one record's own input. Examples are the claim number's question ids and Form 10A's own-claim party.
 5. **Fields no page shows before a form uses them** (`flags.md` section 2): the representative, under 18, the person's side, the further-party ticks, the reasons and the own claim.
-6. **L-1's second defendant:** TEST Brightline Renovations shows on no page, draft or form (31 rows above). Lane A's bundle 2 is the fix in progress. If the second defendant comes only from a page 1 answer, the saved reading needs that answer for the free check to see it.
+6. **L-1's second defendant:** TEST Brightline Renovations shows on no page, draft or form (31 rows above). It comes only from the owner's page 1 answer "sue both" (Lane A, 27 Dec), which L-1's saved case does not yet hold. The saved-case builder needs that answer, applied through bundle 2's own functions; then the check reruns.
 
 ## Part 2 (the live tester)
 

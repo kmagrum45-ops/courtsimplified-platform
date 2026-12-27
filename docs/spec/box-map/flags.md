@@ -150,7 +150,7 @@ None: every line label seen in the saved readings has a field.
 
 ## 5. The free page builder credits page 1 with lines page 1 does not draw
 
-scripts/verification/savedReadings/pages.ts (test:saved-readings) builds page 1's view from the parties' offers, the people, the questions AND the review lines of the page 1 file (`reviewWords(built.pageOne)`). Page 1 draws no review lines: CaseQuestions.tsx holds every story-stated fact and never asks or shows it there; the review lines are drawn by CaseTogether.tsx on page 2. So test:saved-readings passes rows such as S3's "Claim number: SC-26-00412" on page 1 that the screen does not show (the owner's own example of 27 Dec 2026). The box map's check leaves those lines out of page 1 (fields.ts PAGE_ONE_DRAWS). For Lane A: page 1's view in pages.ts, or page 1 itself, per the owner's rule that page 1 shows every story value as a line.
+scripts/verification/savedReadings/pages.ts (test:saved-readings) builds page 1's view from the parties' offers, the people, the questions AND the review lines of the page 1 file (`reviewWords(built.pageOne)`). Page 1 draws no review lines: CaseQuestions.tsx holds every story-stated fact and never asks or shows it there; the review lines are drawn by CaseTogether.tsx on page 2. So test:saved-readings passes rows such as S3's "Claim number: SC-26-00412" on page 1 that the screen does not show (the owner's own example of 27 Dec 2026). The box map and its check leave those lines out of page 1 and add the lines page 1 does draw from the story, the claim number and the court office (boxMap/pageOne.ts: fields.ts PAGE_ONE_DRAWS plus flowAnswers.ts pageOneStoryLines). For Lane A: page 1's view in pages.ts (Lane A's own PR, after #967).
 
 ## 6. The same line twice on one page
 
