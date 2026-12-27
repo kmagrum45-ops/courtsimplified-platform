@@ -914,3 +914,5 @@ Lane B changes none of these. Each is the step map's or the next-step table's to
   (`scripts/forms/buildFormRuleIndex.ts`) and outside Lane B's area. The defendant has no settlement-conference-held step
   of its own.
 - **G10. No step reaches 20B, 20E.1, 20G, 20K, 20N, 20O or 20Q.** Listed in (c), for when the enforcement steps grow.
+
+- **27 Dec 2026, owner standing job (box map + live tester):** Part 1 built on forms/box-map (2ea9e5d89): docs/spec/box-map/ (fields, forms: 1,506 SC boxes, pages, flags, results) and scripts/verification/verifyBoxMapStories.ts (free, saved readings): 1,941 rows, 1,928 PASS, 13 FAIL (page 1 shows no story case facts: S3 claim number, every court office and amount), sent to Lane A. Waiting for the CI slot. Part 2 waits on the production test account file name from Lane A.
