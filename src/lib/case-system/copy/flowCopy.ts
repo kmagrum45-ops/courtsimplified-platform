@@ -283,7 +283,7 @@ export const CASE_PEOPLE = {
 } as const;
 /** Another name a party uses, on the Parties step (round of 15 Dec 2026, B5): the person's own entry in the site owner's words,
  *  another party's from its point of view (draft). Asked with " (if any)"; held, the label alone. Fills the forms' "Also known as". */
-export const ALSO_KNOWN_AS_LABEL = { you: "Other name you use (also known as)", other: "Business name or other name they use", ifAny: " (if any)" } as const;
+export const ALSO_KNOWN_AS_LABEL = { you: "Other name you use (also known as)", other: "Business name or other name they use", ifAny: " (if any)", add: "Add other name" } as const;
 /**
  * The Parties step's two links to the optional boxes (round of 15 Dec 2026, E9: "separate 'Add phone and email' from 'Add a
  * representative'"), by whose entry it is and, for the second name, whether it is a company (a company has none). The

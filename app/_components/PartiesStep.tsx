@@ -442,7 +442,13 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
             ) : null}
             {(party.kind === "company" ? (["companyName"] as PartyDetail[]) : party.kind === "person" ? (["firstName", "lastName"] as PartyDetail[]) : []).map((detail) => (asked.includes(detail) || detailStatus(party, detail) !== "ask" ? box(party, detail) : null))}
             {/* Another name the party uses, for every party once its kind is known (B5: "Ruiz Landscaping" had nowhere to go). */}
-            {party.kind || storyBoxes[`${party.id}:alsoKnownAs`] !== undefined ? box(party, "alsoKnownAs", true) : null}
+            {/* As a link, not an empty box (the owner's live test of S3, 27 Dec 2026, item 5 (e): "show other-name as an 'Add
+                other name' link, not empty boxes"); the box at once when the party holds one, is typing one, or the story offers one. */}
+            {party.kind || storyBoxes[`${party.id}:alsoKnownAs`] !== undefined
+              ? party.details.alsoKnownAs || storyBoxes[`${party.id}:alsoKnownAs`] !== undefined || showOptional[`${party.id}:alsoKnownAs`] || offersFor(party).some((offer) => offer.detail === "alsoKnownAs")
+                ? box(party, "alsoKnownAs", true)
+                : <button type="button" data-testid="parties-also-known-as-open" className="block text-left text-sm text-[#2f7d67] underline" onClick={() => setShowOptional((current) => ({ ...current, [`${party.id}:alsoKnownAs`]: true }))}>{ALSO_KNOWN_AS_LABEL.add}</button>
+              : null}
             {(["street", "city", "province", "postalCode"] as PartyDetail[]).map((detail) => box(party, detail))}
             {/* Once the kind is chosen, so the name boxes above come first (round of 18 Dec 2026, E1: "name boxes before the
                 account-email question"); the email box stays hidden while the offer waits (box, above). */}

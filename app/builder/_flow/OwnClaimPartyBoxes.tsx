@@ -13,6 +13,7 @@
  * This party is not a party to the case (it is not sued in it), so it is not in the Parties step's record; the labels are
  * the Parties step's own (flowCopy.ts PARTY_DETAIL_LABELS). No model is involved. States no law.
  */
+import { useState } from "react";
 import { ALSO_KNOWN_AS_LABEL, OWN_CLAIM_PARTY_HEADING, OWN_CLAIM_PARTY_HINT, PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PERSON_OR_COMPANY, OWN_CLAIM_PARTY_OFFER } from "../../../src/lib/case-system/copy/flowCopy";
 import { storyNoteWithoutQuote } from "../../../src/lib/case-system/flow/storyNotes";
 import type { OwnClaimPartyOffer } from "../../../src/lib/case-system/parties/ownClaimParty";
@@ -42,6 +43,8 @@ export function OwnClaimPartyBoxes({ valueOf, type, box, fromStory }: {
   fromStory?: OwnClaimPartyOffer | null;
 }) {
   const kind = valueOf(ownClaimPartyId("kind"));
+  // Another name, as a link until it is wanted (the owner's live test of S3, 27 Dec 2026, item 5 (e)); the box when one is held.
+  const [otherNameOpen, setOtherNameOpen] = useState(false);
   const names: readonly Detail[] = kind === "company" ? ["companyName"] : kind === "person" ? ["firstName", "lastName"] : [];
   const input = (detail: Detail) => {
     const id = ownClaimPartyId(detail);
@@ -73,7 +76,7 @@ export function OwnClaimPartyBoxes({ valueOf, type, box, fromStory }: {
         ))}
       </div>
       {names.map(input)}
-      {kind ? input("alsoKnownAs") : null}
+      {kind ? (valueOf(ownClaimPartyId("alsoKnownAs")) || otherNameOpen ? input("alsoKnownAs") : <button type="button" data-testid="own-claim-party-also-known-as-open" className="mt-2 block text-left text-sm text-[#2f7d67] underline" onClick={() => setOtherNameOpen(true)}>{ALSO_KNOWN_AS_LABEL.add}</button>) : null}
       {ADDRESS.map(input)}
       {CONTACT.map(input)}
     </div>
