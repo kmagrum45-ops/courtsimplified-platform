@@ -145,7 +145,10 @@ function observedLabels(): { observed: Observed; twice: Map<string, Set<string>>
   const twice = new Map<string, Set<string>>();
   const views = { page1: "page1", page2: "page2", overview: "overview", caseFile: "caseFile" } as const;
   for (const facts of STORY_FACTS) {
-    const story = savedStories().find((each) => each.id === facts.id)!;
+    // A story whose saved reading is not on this branch yet (L-1 until Lane A's fixture lands) adds no observed lines; the
+    // check reports it as a FAIL.
+    const story = savedStories().find((each) => each.id === facts.id);
+    if (!story) continue;
     for (const reading of story.readings) {
       const view = pageViews(story, reading).views;
       for (const [page, key] of Object.entries(views) as [MapPage, keyof typeof view][]) {
