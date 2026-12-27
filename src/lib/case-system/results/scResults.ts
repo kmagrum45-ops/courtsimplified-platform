@@ -329,6 +329,17 @@ export function evidenceForRecord(record: CaseFile | null | undefined, answers: 
 const NOT_A_PAPER = /^(?:the |your )?(?:dates?|days?|when|amount)\b/i;
 
 export function evidenceExampleOf(record: CaseFile | null | undefined, elementId: string): string | null {
+  const chosen = chosenExampleOf(record, elementId);
+  return chosen ? chosen.say(chosen.example) : null;
+}
+
+/** The upload button's own words for that example, when its group gives them (EvidenceCategory.uploadButton, its first example). */
+export function evidenceUploadButtonOf(record: CaseFile | null | undefined, elementId: string): string | null {
+  const chosen = chosenExampleOf(record, elementId);
+  return chosen?.category.uploadButton && chosen.example === chosen.category.examples[0] ? chosen.category.uploadButton : null;
+}
+
+function chosenExampleOf(record: CaseFile | null | undefined, elementId: string): { example: string; category: EvidenceCategory; say: (words: string) => string } | null {
   const id = confirmedKindOf(record);
   const held = id ? CLAIM_TYPES.find((each) => each.id === id) : null;
   if (!record || !held) return null;
@@ -341,7 +352,7 @@ export function evidenceExampleOf(record: CaseFile | null | undefined, elementId
     if (!fitsStory(fit, evidenceKey(category.name))) continue;
     // Handed the papers: never "Upload your envelope, with any postmark" (caseFile/servedPersonally.ts; item 5 (a) of 27 Dec 2026).
     const example = category.examples.find((each) => !NOT_A_PAPER.test(each) && fitsStory(fit, exampleKey(category.name, each)) && exampleFitsService(record, each));
-    if (example) return say(example);
+    if (example) return { example, category, say };
   }
   return null;
 }

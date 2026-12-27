@@ -176,6 +176,7 @@ export const TYPES_SC_DEFENDANT_SIDE_1: ClaimType[] = [
             name: "The papers themselves",
             why: "Show who is suing, the court file number, the court office, and what is claimed.",
             examples: ["The Plaintiff's Claim (Form 7A) and every attached page", "Any Additional Parties form (Form 1A)", "Documents attached to the claim"],
+            uploadButton: "Upload the Plaintiff's Claim you were served with",
           },
           {
             name: "Your own records about the same events",

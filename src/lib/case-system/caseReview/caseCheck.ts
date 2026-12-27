@@ -80,6 +80,8 @@ export type CaseCheckItem = {
   source?: CaseReviewFinding["source"];
   /** For a checklist item with no document: the document to upload, from the kind's evidence examples (evidenceExample). */
   upload?: string;
+  /** Its upload button's own words, when the kind gives them (evidenceUploadButton); else "Upload your {upload}". */
+  uploadButton?: string;
 };
 
 /** What was checked, in counts. */
@@ -117,6 +119,8 @@ export type CaseCheckInput = {
   limitation?: { applies: boolean; counted: boolean };
   /** The document to upload for a checklist item (results/scResults.ts evidenceExampleOf), when the caller has the case file. */
   evidenceExample?: (elementId: string) => string | null;
+  /** The upload button's own words for a checklist item, when the kind gives them (results/scResults.ts evidenceUploadButtonOf). */
+  evidenceUploadButton?: (elementId: string) => string | null;
   /**
    * The kind's checklist for the current step and side, as the Overview shows it (results/scResults.ts scResults: its elements and
    * the points to raise), when the caller has the saved case: the bar's (a) counts each line, answered or not. Without it, the
@@ -134,7 +138,7 @@ export type CaseCheckInput = {
 
 const held = (file: CaseFile, fact: SlotFact) => file[fact]?.state === "answered" && !file[fact]?.removed;
 
-export function caseCheckOf({ file, evidence, forms, findings = [], events = [], limitation, evidenceExample, checklist, evidenceItems = [] }: CaseCheckInput): CaseCheck {
+export function caseCheckOf({ file, evidence, forms, findings = [], events = [], limitation, evidenceExample, evidenceUploadButton, checklist, evidenceItems = [] }: CaseCheckInput): CaseCheck {
   const items: CaseCheckItem[] = [];
   const add = (item: Omit<CaseCheckItem, "id">): string => {
     const id = `${item.kind}:${items.length}`;
@@ -162,7 +166,8 @@ export function caseCheckOf({ file, evidence, forms, findings = [], events = [],
   const onChecklist = new Set(checklistLines.map((line) => line.elementId));
   const evidenceItem = (item: { elementId: string; name: string; answer: EvidenceRecord["items"][number]["answer"] }) => {
     const upload = evidenceExample?.(item.elementId) ?? undefined;
-    return add({ kind: "evidence-without-document", what: item.name, ...(upload ? { upload } : {}), text: item.answer === "have" ? CASE_CHECK_WORDS.evidenceWithoutDocument(item.name) : CASE_CHECK_WORDS.evidenceToGather(item.name), fix: { place: "documents" } });
+    const uploadButton = upload ? evidenceUploadButton?.(item.elementId) ?? undefined : undefined;
+    return add({ kind: "evidence-without-document", what: item.name, ...(upload ? { upload } : {}), ...(uploadButton ? { uploadButton } : {}), text: item.answer === "have" ? CASE_CHECK_WORDS.evidenceWithoutDocument(item.name) : CASE_CHECK_WORDS.evidenceToGather(item.name), fix: { place: "documents" } });
   };
   // A piece of evidence the person confirmed counts in place of the checklist item it is linked to, each once, done only with a
   // file uploaded for it (item 5 of 25 Dec 2026); one linked to no item on this checklist counts too. An item with none linked
@@ -290,7 +295,7 @@ export function preparationButtonWords(item: CaseCheckItem): string {
   // A checklist item is named for what must be shown ("The vehicle did not match how it was described"), never for a document,
   // so its button names the document to upload from the kind's own examples ("Upload your signed contract or quote"); with no
   // example, where documents go.
-  if (item.kind === "evidence-without-document") return item.upload ? PREPARATION_WORDS.upload(item.upload) : CASE_CHECK_WORDS.fixDocuments;
+  if (item.kind === "evidence-without-document") return item.uploadButton ?? (item.upload ? PREPARATION_WORDS.upload(item.upload) : CASE_CHECK_WORDS.fixDocuments);
   if (item.kind === "form-blank" && item.what && item.form) return PREPARATION_WORDS.fillIn(item.what, item.form);
   return PREPARATION_WORDS.confirm;
 }

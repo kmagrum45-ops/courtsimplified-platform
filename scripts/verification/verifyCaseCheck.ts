@@ -63,7 +63,7 @@ import { isLimitationDeadline, stepLimitationOf } from "../../src/lib/case-syste
 import { ALL_STAGES } from "../../src/lib/case-system/stage-map/stageMap";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
 import { evidenceRecordOf, type EvidenceRecord, type EvidenceDocument } from "../../src/lib/case-system/evidence/evidenceRecord";
-import { evidenceExampleOf, scResults } from "../../src/lib/case-system/results/scResults";
+import { evidenceExampleOf, evidenceUploadButtonOf, scResults } from "../../src/lib/case-system/results/scResults";
 import { savedStories, buildSavedCase } from "./savedReadings/savedCase";
 import { caseCheckOfCase } from "../../src/lib/case-system/caseReview/caseCheckOfCase";
 import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
@@ -314,6 +314,18 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   const contractFile = withChecklist(CLAIM_TYPES.find((each) => each.id === "sc-claim-contractor-poor-or-incomplete-work")!);
   const contractButtons = caseCheckOf({ file: contractFile, evidence: evidenceRecordOf(contractFile, []), evidenceExample: (id) => evidenceExampleOf(contractFile, id) }).preparation.todo.map((item) => preparationButtonWords(item));
   check("(bar) a contractor's case asks for the signed contract or quote (T4)", contractButtons.includes("Upload your signed contract or quote"), JSON.stringify(contractButtons));
+  // The owner's words for the served claim (retest of test B, 27 Dec 2026, item 10), kept with the kind's own example as data
+  // (EvidenceCategory.uploadButton), never by matching its words: on the bar, through caseCheckOf, every group that gives its own
+  // button words shows them for its first example, and every other button stays "Upload your ...".
+  const own = CLAIM_TYPES.filter((type) => type.courtArea === "small-claims").flatMap((type) => type.plaintiffElements.flatMap((element) => (element.evidenceCategories ?? []).filter((category) => category.uploadButton).map((category) => ({ type, element, category }))));
+  const shown = own.map(({ type, element, category }) => {
+    const kindFile = withChecklist(type);
+    const item = caseCheckOf({ file: kindFile, evidence: evidenceRecordOf(kindFile, []), evidenceExample: (id) => evidenceExampleOf(kindFile, id), evidenceUploadButton: (id) => evidenceUploadButtonOf(kindFile, id) })
+      .preparation.todo.find((each) => each.kind === "evidence-without-document" && each.what === element.name);
+    return { want: category.uploadButton, got: item ? preparationButtonWords(item) : null };
+  });
+  check("the served claim's upload button is the owner's \"Upload the Plaintiff's Claim you were served with\", from the kind's data", own.length > 0 && shown.some((each) => each.got === "Upload the Plaintiff's Claim you were served with") && shown.every((each) => each.got === each.want), JSON.stringify(shown));
+  check("a button with no words of its own is still \"Upload your ...\" (no example's words are matched in code)", PREPARATION_WORDS.upload("The Plaintiff's Claim (Form 7A) and every attached page") === "Upload your Plaintiff's Claim (Form 7A) and every attached page");
   check("(bar) a blank box's button names the box and its form", todo.some((item) => item.kind === "form-blank" && preparationButtonWords(item) === PREPARATION_WORDS.fillIn(item.what!, item.form!)));
   // Site owner, 19 Dec 2026, BIG TEST 1 item 9: "Each step shows one main button (the next thing to do). Everything else is a
   // secondary link." The bar sits above every case page, so none of its buttons is a main (filled) one.
@@ -459,8 +471,6 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   check(`no upload button doubles an article, over every kind's evidence examples (${examples.length})`, examples.length > 0 && !bad.length);
   if (bad.length) console.log(bad.slice(0, 5).join("\n"));
   check("an example's own article is dropped, the words after it kept as written", PREPARATION_WORDS.upload("The Notice of Garnishment (Form 20E) and every attached page") === "Upload your Notice of Garnishment (Form 20E) and every attached page" && PREPARATION_WORDS.upload("Signed contract") === "Upload your signed contract");
-  // The owner's words for the served claim (retest of test B, 27 Dec 2026, item 10).
-  check("the served claim's upload button is the owner's \"Upload the Plaintiff's Claim you were served with\"", PREPARATION_WORDS.upload("The Plaintiff's Claim (Form 7A) and every attached page") === "Upload the Plaintiff's Claim you were served with");
 }
 
 // One "Still to do" line per piece of evidence, for the person sued too (the owner's retest of test B, 27 Dec 2026, item 8: the

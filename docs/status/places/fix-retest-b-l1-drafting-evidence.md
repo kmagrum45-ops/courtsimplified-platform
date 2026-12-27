@@ -131,6 +131,11 @@ kind with a checklist (the person bringing the claim; the person sued has no evi
 - Item 6 (evidenceCovers.ts): asking, requesting and demanding are one word for the matcher ("request"); an item's words
   include the story's sentence that writes its day, as they already include the sentence that writes its dollar figure.
 
+
+### Added in the bundle: the served claim's upload button (retest of test B, item 10)
+
+The served claim's upload button is the owner's "Upload the Plaintiff's Claim you were served with", kept with the kind's own example as data, never by matching the example's words in code (test:side-one-owner counted the word match in caseWords.ts as a new reader of side).
+
 ## Every place
 
 ### From fix-owner-retest-b-reasons-strategy.md: the defence's reasons keep the plaintiff's claim as the plaintiff's, and say "I owe nothing" once; case strategy never cuts a word (owner's retest of test B, 27 Dec 2026, items 2 and 6)
@@ -231,6 +236,14 @@ kind with a checklist (the person bringing the claim; the person sued has no evi
 - `test:saved-readings` with L-1's saved reading (scripts/verification/fixtures/saved-readings/L-1.json, one real reading recorded on 27 Dec 2026 as the owner allowed).
 - Item 7 (no "I have this" pre-selected): the one place a checklist line was pressed for the person, src/lib/case-system/results/scResults.ts :391 (`recorded: pressed ?? null`; the `coveredBy` field it came from is deleted, read nowhere else). Read by app/builder/_flow/ResultsBlocks.tsx :116 (`shownRecorded`, via scResults `recordedNow`), the Overview checklist and the preparation bar. Count: 1 place set it; 0 copies.
 
+
+### Added in the bundle: the served claim's upload button
+
+- Stored: src/lib/case-system/intake/claimTypes.ts:294 (`EvidenceCategory.uploadButton`); src/lib/case-system/intake/moreClaimTypes/sc-defendant-side-1.ts:179 (the one kind whose group names the served claim).
+- Worked out: src/lib/case-system/results/scResults.ts:337 (`evidenceUploadButtonOf`, beside `evidenceExampleOf`, one chooser `chosenExampleOf`); src/lib/case-system/caseReview/caseCheck.ts:84, :122 (the item's `uploadButton`, `preparationButtonWords`); src/lib/case-system/caseReview/caseCheckOfCase.ts:92 (passes it).
+- Deleted: the word match in src/lib/case-system/copy/caseWords.ts:115 (`PREPARATION_WORDS.upload` is "Upload your ..." again for every other example).
+- Shown: the preparation bar's "Still to do" button (PreparationBar, through caseCheckOf). Count: 1 owner, 0 copies.
+
 ## How searched
 
 ### From fix-owner-retest-b-reasons-strategy.md: the defence's reasons keep the plaintiff's claim as the plaintiff's, and say "I owe nothing" once; case strategy never cuts a word (owner's retest of test B, 27 Dec 2026, items 2 and 6)
@@ -258,6 +271,11 @@ kind with a checklist (the person bringing the claim; the person sued has no evi
 
 - `grep -rn "Work to start\|written quote"` over src and app; `grep -rn "withObligationDates\|obligationEvents"`.
 - `grep -rn "evidenceLinksOf\|evidenceLinks"` over src and app; the L-1 probe printing scResults' links.
+
+
+### Added in the bundle
+
+- `grep -rn "you were served with\""` over src, app, scripts and tests; `grep -rn "every attached page"` (one kind); `grep -rn "evidenceExample"` (caseCheck, caseCheckOfCase and verifyCaseCheck only).
 
 ## Owner
 

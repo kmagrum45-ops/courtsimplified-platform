@@ -388,16 +388,7 @@ yet, in place of the stage map's period words. Counted, rows 133 to 135 are unch
 | # | Where it shows | Words | Source | Quote or ours | Status |
 |---|---|---|---|---|---|
 | 137 | Page 2's Deadlines box (`scResults.ts` limitationLine), the next-step card's period line (`StageAnswerPanel.tsx` periodItem, Civil) and the full answer's "Your deadline" (`stageAnswerView.ts` withOneLimitationSentence, Civil and Family), when the two-year limit is not counted yet; replaces "2 years after the day the claim was discovered." and, in the full answer, "You have 2 years after the day the claim was discovered. The last day is the anniversary of that day, 2 years later. If that day was February 29, the anniversary is February 28, except in a leap year." | "The general deadline to start a court case. Your two-year deadline isn't counted yet. Confirm the date on Your case, together." (counted, the full answer keeps "The general deadline to start a court case." and the counted sentence follows under "How that was counted") | the owner's words (row 136); the deadline's name is the stage map's | ours (owner's) | approved words, new places: needs review |
-## 22. The people the story names: "also involved" (site owner's fix list of 22 Dec 2026, item 6b)
 
-The owner's words: "businesses that provided a service are "others involved", not witnesses". No law is stated. Places
-list: `docs/status/places/fix-person-details-attach.md`.
-
-| # | Where it shows | Words | Source | Quote or ours | Status |
-|---|---|---|---|---|---|
-| 140 | Page 2's "Witnesses and others" and the Parties step's people, the role's name (`flowCopy.ts` CASE_PEOPLE.role.involved) | "Also involved" | none (not law) | ours, from the owner's "others involved" | needs review |
-| 141 | Under it (CASE_PEOPLE.roleHint.involved) | "A person or business that was part of what happened, such as a tow company or a car rental, but did not see or hear it." | none (not law) | ours | needs review |
-| 142 | The add button (CASE_PEOPLE.add.involved) | "Add someone else involved" | none (not law) | ours | needs review |
 ## 21. Library text under the heading it answers (site owner's fix list of 22 Dec 2026, item 11)
 
 Three Small Claims checklist explanations answered another heading (the court's $50,000 limit). Nothing new is written:
@@ -413,6 +404,17 @@ against `docs/sources/corpus/guide-making-a-claim.txt` lines 60 and 61. Places l
 | 143 | The Forms tab, one line per form (`flowCopy.ts` FORMS_STEPS.line; `app/cases/_components/CaseFormLines.tsx`; fix list of 22 Dec 2026, item 3) | "Form <number>: <the court's title>, <n> box(es) filled, <n> to fill by hand" (the counts only for a form the case fills; one box: "1 box filled") | none (not law; the title is the court's own) | the owner's words of 22 Dec 2026, plural for one box ours | needs review |
 | 144 | The Forms tab: the line's button, and the folded catalogue (FORMS_STEPS.open, close, all) | "Open" / "Close"; "All court forms" | none (not law) | "Open" the owner's; "Close" ours; "All court forms" from the option the owner chose on 22 Dec 2026 | needs review |
 | 146 | The Forms tab's one header line (`caseWords.ts` FORMS_HEADER; `caseFile/formsHeader.ts`; site owner, 22 Dec 2026) | "You're suing <the other party> for <amount> · <city> court office · Your case details"; the person being sued: "You're being sued by <the other party> for <amount> · ..." (no name held: "You're being sued for <amount>"); a part the case does not hold is left out | None (screen words, no legal statement) | Ours: the person suing's line is the owner's own example; the person being sued's follows its pattern | needs review (the person being sued's words) |
+
+## 22. The people the story names: "also involved" (site owner's fix list of 22 Dec 2026, item 6b)
+
+The owner's words: "businesses that provided a service are "others involved", not witnesses". No law is stated. Places
+list: `docs/status/places/fix-person-details-attach.md`.
+
+| # | Where it shows | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 140 | Page 2's "Witnesses and others" and the Parties step's people, the role's name (`flowCopy.ts` CASE_PEOPLE.role.involved) | "Also involved" | none (not law) | ours, from the owner's "others involved" | needs review |
+| 141 | Under it (CASE_PEOPLE.roleHint.involved) | "A person or business that was part of what happened, such as a tow company or a car rental, but did not see or hear it." | none (not law) | ours | needs review |
+| 142 | The add button (CASE_PEOPLE.add.involved) | "Add someone else involved" | none (not law) | ours | needs review |
 
 ## 23. The site owner's decisions 1 and 2 of 22 Dec 2026: the bar's signature reminder, the interest boxes, the document rule
 
@@ -652,14 +654,6 @@ The owner asked that "every line must confirm with the one press, or the page mu
 |---|---|---|---|---|---|
 | 249 | Page 2, under "What happened, in order", after "Yes, this is right", when a line does not read back as saved | "These could not be added to your Timeline: “{label}”, “{label}”. You can remove them here and add them on your Timeline." | none | ours, no law | needs review |
 
-## 42. Form 9A's reasons: the plaintiff's claim as the plaintiff's, "I owe nothing" once; strategy topics whole (owner's retest of test B, 27 Dec 2026, items 2 and 6; branch fix/owner-retest-b-reasons-strategy)
-
-The owner gave the sentence for item 2 himself: "The plaintiff claims $3,200, saying that a branch from my maple tree fell on her garage roof on August 14, 2026." The frame is code; the amount and the words after "saying that" are the person's own, as written. Change g's sentence (the person's own denial) no longer prints when frame 2 already says it and it names no one else. Item 6 changes no words: a topic in the "could not confirm" line is now the whole first sentence instead of its first 80 characters.
-
-| # | Where | Words | Source | Quote or ours | Status |
-|---|---|---|---|---|---|
-| 254 | Form 9A reasons box (Drafts page, Forms tab, the PDF), the person being sued: after frame 2 | "The plaintiff claims {the amount as they wrote it}, saying that {their words after "because" or "saying"}." ("The plaintiffs claim" for more than one); replaces their sentence "She claims $N because ..." among their own paragraphs | none | ours, no law (the owner's words, 27 Dec 2026) | the owner's own words, 27 Dec 2026 |
-
 ## 40. "Check my case file" and the later steps on the Forms tab (owner's retest of test B, 27 Dec 2026, items 5 and 9; branch fix/owner-retest-b-check-step)
 
 | # | Where | Words | Source | Quote or ours | Status |
@@ -673,3 +667,11 @@ The owner gave the sentence for item 2 himself: "The plaintiff claims $3,200, sa
 |---|---|---|---|---|---|
 | 252 | Preparation bar, "Still to do", the person sued: the served claim's upload button | "Upload the Plaintiff's Claim you were served with" (was "Upload your Plaintiff's Claim (Form 7A) and every attached page") | none | ours, no law (the owner's words) | the owner's own words, 27 Dec 2026 |
 | 253 | Case file, the fees' own heading | "What it costs" (the next-step card's heading, now one text read by both) | none | ours, no law | unchanged words, new place |
+
+## 42. Form 9A's reasons: the plaintiff's claim as the plaintiff's, "I owe nothing" once; strategy topics whole (owner's retest of test B, 27 Dec 2026, items 2 and 6; branch fix/owner-retest-b-reasons-strategy)
+
+The owner gave the sentence for item 2 himself: "The plaintiff claims $3,200, saying that a branch from my maple tree fell on her garage roof on August 14, 2026." The frame is code; the amount and the words after "saying that" are the person's own, as written. Change g's sentence (the person's own denial) no longer prints when frame 2 already says it and it names no one else. Item 6 changes no words: a topic in the "could not confirm" line is now the whole first sentence instead of its first 80 characters.
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 254 | Form 9A reasons box (Drafts page, Forms tab, the PDF), the person being sued: after frame 2 | "The plaintiff claims {the amount as they wrote it}, saying that {their words after "because" or "saying"}." ("The plaintiffs claim" for more than one); replaces their sentence "She claims $N because ..." among their own paragraphs | none | ours, no law (the owner's words, 27 Dec 2026) | the owner's own words, 27 Dec 2026 |

@@ -14,7 +14,7 @@ import { createClient } from "@supabase/supabase-js";
 import { evidenceDocumentOfRow, evidenceRecordOf, type EvidenceDocumentIn } from "../evidence/evidenceRecord";
 import { COURT_DECISION_TYPE } from "../../case-workspace/courtDecisionStore";
 import { caseFileOfMaster } from "../caseFile/caseFileOfMaster";
-import { evidenceExampleOf, scResults } from "../results/scResults";
+import { evidenceExampleOf, evidenceUploadButtonOf, scResults } from "../results/scResults";
 import { formContextOf } from "../forms/formContext";
 import { readCheckpoint } from "../intakeCheckpoint";
 import type { CaseReviewFinding } from "./caseReview";
@@ -89,6 +89,7 @@ export function caseCheckOfCase(caseId: string, master: unknown, courtPath: stri
     limitation: stepLimitationOf(held, courtPath, stepId),
     // The document each checklist item's "Upload your …" names, from the kind's evidence examples as page 2 shows them.
     evidenceExample: (elementId) => evidenceExampleOf(file, elementId),
+    evidenceUploadButton: (elementId) => evidenceUploadButtonOf(file, elementId),
     checklist,
     evidenceItems,
   });

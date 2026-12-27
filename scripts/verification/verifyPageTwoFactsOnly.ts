@@ -128,7 +128,13 @@ check("4. the words are askCopy.ts's", /import \{ ADD_EXACT_DATE, DONT_KNOW_EXAC
 const foldAt = together.indexOf("if (folded) return (");
 const fold = foldAt < 0 ? "" : together.slice(foldAt, together.indexOf("  return (", foldAt + 10));
 check("5. page 2 folds only when nothing waits for Yes and no day is asked", /const folded = Boolean\(record\) && confirmedOnce && !waiting && !daysAsked/.test(together));
-check("5. folded: \"Confirmed\", one filled button \"Go to your next step\", and the link to \"Your case details\"", /STORY_CONFIRMED/.test(fold) && (fold.match(/bg-\[#2f7d67\]/g) ?? []).length === 1 && /\{GO_TO_NEXT_STEP\}/.test(fold) && /\{CASE_DETAILS_LINK\}/.test(fold) && /CASE_DETAILS_ANCHOR/.test(fold));
+// "Confirmed" and the next button are one block (the owner's retest of test B, 27 Dec 2026, item 10: before the fold, "Confirmed"
+// showed with no button), drawn by the fold and by the confirmation just made; the fold draws that block or the same words itself.
+const nextAt = together.indexOf("const confirmedNext = (");
+const nextBlock = nextAt < 0 ? "" : together.slice(nextAt, together.indexOf("\n  );", nextAt));
+const shownFolded = /\{confirmedNext\}/.test(fold) ? nextBlock : fold;
+check("5. folded: \"Confirmed\", one filled button \"Go to your next step\", and the link to \"Your case details\"", /STORY_CONFIRMED/.test(shownFolded) && (shownFolded.match(/bg-\[#2f7d67\]/g) ?? []).length === 1 && /\{GO_TO_NEXT_STEP\}/.test(shownFolded) && /\{CASE_DETAILS_LINK\}/.test(shownFolded) && /CASE_DETAILS_ANCHOR/.test(shownFolded));
+check("5. just confirmed, before the fold: the same block, \"Confirmed\" with its button (item 10)", !nextBlock || /storyConfirmedNow \? <div ref=\{\(element\) => \{ confirmedRef\.current = element; \}\} className="mt-3">\{confirmedNext\}<\/div>/.test(together));
 
 void throughTheSave().then(() => {
   console.log(failed ? `${failed} check(s) failed.` : "All page-two checks passed.");
