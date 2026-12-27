@@ -8,7 +8,7 @@ import { isLimitationDeadline, periodRest } from "../../../src/lib/content-libra
 import { limitationWhat } from "../../../src/lib/case-system/results/scResults";
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
 import { dayOfSlot, questionStatus, storyDayWaiting } from "../../../src/lib/case-system/caseFile/factStatus";
-import { ifRightDeadline, stepCountedFrom } from "../../../src/lib/case-system/caseFile/stepDeadlines";
+import { ifRightDeadline, stepCountedFrom, stepCountWorking } from "../../../src/lib/case-system/caseFile/stepDeadlines";
 import { togetherHref } from "../../../src/lib/case-system/flow/pageAddress";
 import IfRightDeadlineLine from "../../_components/IfRightDeadline";
 import CountedFromLine from "../../_components/CountedFrom";
@@ -161,13 +161,13 @@ type Response =
 export { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep";
 import { suggestedStageFor } from "@/src/lib/case-system/stage-map/suggestedStep";
 import { stepShownAsTheirs } from "@/src/lib/case-system/caseStep";
-import { passedOn, timeRanOutLine, type TimeRanOutFacts } from "@/src/lib/case-system/stage-map/timeRanOut";
+import { passedOn, timeEndedLine, timeRanOutLine, type TimeRanOutFacts } from "@/src/lib/case-system/stage-map/timeRanOut";
 import { isLeaveSentence, withLeaveRulesQuoted } from "@/src/lib/content-library/leaveRuleWords";
 import { ADD_EXACT_DATE, ADD_IT_LATER, DONT_KNOW_EXACT_DAY, HELD_ROUGH_DATE, HELD_ROUGH_DATE_LINE } from "@/src/lib/case-system/copy/askCopy";
 import { DATE_QUESTION_FACT, FACT_LABEL, factLabel } from "@/src/lib/case-system/copy/factLabels";
 import { useOfferChoices } from "@/app/_components/offerChoiceSave";
 import { exactDayKey } from "@/src/lib/case-system/caseFile/offerChoice";
-import { CHOOSE_ANOTHER_STEP, DATE_WAITS_FOR_CONFIRM, NOT_KNOWN_YET, stepGroupLabel } from "@/src/lib/case-system/copy/flowCopy";
+import { CHOOSE_ANOTHER_STEP, DATE_WAITS_FOR_CONFIRM, NOT_KNOWN_YET, STILL_POSSIBLE_HEADING, stepGroupLabel } from "@/src/lib/case-system/copy/flowCopy";
 import ReadMore from "@/app/_components/ReadMore";
 import { chooserGroupsOf } from "@/src/lib/case-system/stage-map/stepStages";
 import { storyNotesBelowHeldLines, storyNoteWithoutQuote } from "@/src/lib/case-system/flow/storyNotes";
@@ -612,6 +612,10 @@ export function NextStepCard({
   const passed = passedBars({ deadlines: kept }, today);
   // "Where you are" once the step's own time has run out, in the map's words with the engine's date (item 3, 4 Dec 2026).
   const timeRanOutWords = timeRanOutLine(summary.timeRanOut ?? null, passedOn(today));
+  // Once the step's counted time has ended, the card says so first, on the engine's day, then what can still be done in the
+  // official words (owner's live test B, 27 Dec 2026, item 4). At the running step and at the step it leads to.
+  const endedLine = timeEndedLine(summary.timeRanOut ?? null, passedOn(today));
+  const stillPossible = endedLine ? summary.timeRanOut?.stillPossible ?? [] : [];
   // Once the time to defend has passed, the step's sentence about a notice of intent to defend
   // (Form 18B, delivered within that time) is not shown on this card (Jason, 2026-10-24). On
   // this screen only: the published library and the full answer keep their text.
@@ -655,6 +659,18 @@ export function NextStepCard({
   return (
     <div data-testid="next-step-card" className="mt-4 rounded-2xl border-2 border-[#2f7d67] bg-[#f2fbf7] p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-[#2f7d67]">Your next step</p>
+      {endedLine ? (
+        <div data-testid="next-step-time-ended" className="mt-1 text-sm leading-6 text-[#16302b]">
+          <p className="font-semibold text-[#8a1c1c]" data-deadline={summary.timeRanOut?.date ?? undefined}>{endedLine}</p>
+          {stillPossible.length ? <p className="mt-2 font-semibold">{STILL_POSSIBLE_HEADING}</p> : null}
+          {stillPossible.map((rule) => (
+            <div key={`${rule.sourceId}:${rule.pinpoint}`} data-testid="next-step-still-possible" className="mt-1">
+              <p className="italic">&ldquo;<TermsExplained text={rule.quote} court={court} quoted />&rdquo;</p>
+              <QuotedRule rule={rule} quote={false} />
+            </div>
+          ))}
+        </div>
+      ) : null}
       {ranOut ? (
         // The counted deadline has passed: the plain fact and the date it was counted from (timeRanOut.ts; item 3, 4 Dec
         // 2026). The step after it opens from its own line: nothing about what to do next is in this one.
@@ -973,8 +989,11 @@ function AnswerView({
   notMarried = false,
   amount = null,
   cardFeesOf = null,
+  withoutWhereThingsStand = false,
 }: {
   answer: RenderedAnswer;
+  /** The step's own counted time has ended: its "Where things stand" (written for while the time runs) is left out (owner's live test B, item 4). */
+  withoutWhereThingsStand?: boolean;
   court: string;
   userWords?: string;
   /** Under the next-step card, the step whose fees the card lists: a sentence restating a fee it folds is left out (F5). */
@@ -998,7 +1017,7 @@ function AnswerView({
           the rules that apply to it, in the official words.
         </p>
       ) : null}
-      {answer.sections.map((section) => {
+      {answer.sections.filter((section) => !(withoutWhereThingsStand && section.heading === "Where things stand")).map((section) => {
         const own = withoutCardLead(section.heading, section.text, cardLead);
         const text = courtWords(section.heading === "What to do next" ? withoutFoldedFeeSentences(withoutLeaveSentencesForAmount(own, amount), cardFeesOf) : own, court);
         return (
@@ -1755,6 +1774,9 @@ export default function StageAnswerPanel({
   const ifRight = ifRightDeadline(stageId, file, dateAnswers, undefined, { words: userWords, city });
   // The story event a counted deadline from the day it happened starts from, as the case pages give it (16 Dec 2026).
   const countedFrom = stepCountedFrom(stageId, file, dateAnswers, { words: userWords, city });
+  // The working shown open under "Count my deadline", for every counted deadline, not only one counted from the day it
+  // happened (owner's live test B, 27 Dec 2026, item 6: the defence counted from the day served showed none).
+  const countWorking = stepCountWorking(stageId, file, dateAnswers, { words: userWords, city });
   /** The person chooses a step: from "Where is your case?", or the card's "Open this step" (whenTimeRunsOut). */
   function chooseStep(id: string) {
     setStageId(id);
@@ -2399,7 +2421,7 @@ export default function StageAnswerPanel({
             {dateStatus === "saved" ? <span className="text-sm text-[#2f7d67]">Saved to your case.</span> : null}
             {/* The count's working, open where the button was pressed: the day it is counted from and its event, and a later
                 start if the story gives one (CountedFrom.tsx; the owner's live test of T5, 24 Dec 2026, item 9). */}
-            {dateStatus === "saved" && countedFrom ? <span data-testid="stage-answer-dates-working-shown" className="block w-full text-sm text-[#16302b]"><CountedFromLine found={countedFrom} /></span> : null}
+            {dateStatus === "saved" && countWorking ? <span data-testid="stage-answer-dates-working-shown" className="block w-full text-sm text-[#16302b]"><CountedFromLine found={countWorking} /></span> : null}
             {dateStatus === "not-saved" ? (
               <span className="text-sm text-[#7a4b12]">Shown here, but it could not be saved to your case.</span>
             ) : null}
@@ -2445,6 +2467,7 @@ export default function StageAnswerPanel({
             notMarried={notMarried}
             amount={parseRecordedAmount(recordedAmount)}
             cardFeesOf={stageId}
+            withoutWhereThingsStand={Boolean(stageAfterTimeRanOut(stageId, result.nextStep.deadlines))}
           />
         </details>
       ) : result?.outcome === "rendered" ? (

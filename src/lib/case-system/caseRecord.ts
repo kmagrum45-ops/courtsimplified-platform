@@ -267,13 +267,15 @@ export function storedIntakeValues(masterResult: unknown): Record<string, string
  * Built from the saved record only -- never from the request -- and says
  * where each fact came from. Empty when nothing is recorded.
  */
-export function caseFactsText(record: CaseRecord, describe: { stepTitle?: (stepId: string) => string | undefined; dateQuestion?: (id: string) => string | undefined } = {}): string {
+export function caseFactsText(record: CaseRecord, describe: { stepTitle?: (stepId: string) => string | undefined; dateQuestion?: (id: string) => string | undefined; deadlines?: (stepId: string) => string[] } = {}): string {
   const lines: string[] = [];
   const from = (source: Provenance) => (source === "confirmed" ? "confirmed by the person" : "from their intake");
   if (record.side) lines.push(`Side: ${record.side.value === "responding" ? "responding to a case someone else started" : "bringing the case"} (${from(record.side.source)})`);
   if (record.position.confirmedStage) lines.push(`Where the case is: ${record.position.confirmedStage} (confirmed by the person)`);
   const stepId = record.position.stepId ?? record.startStepId;
   if (stepId) lines.push(`Their exact step: ${describe.stepTitle?.(stepId) ?? stepId} (chosen by the person)`);
+  // The step's counted deadlines with their days, so an answer says the day the site counted (owner's live test B, item 4).
+  if (stepId) lines.push(...(describe.deadlines?.(stepId) ?? []));
   for (const [id, fact] of Object.entries(record.dates)) {
     lines.push(`${describe.dateQuestion?.(id) ?? id}: ${dayWithTime(fact, (iso) => iso)} (${from(fact.source)})`);
   }

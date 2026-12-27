@@ -113,6 +113,8 @@ export const SOURCE_SAVED_ON: Partial<Record<RuleCitation["sourceId"], string>> 
   "oreg-302-18-construction-act-procedures": "2026-10-14",
   "toronto-how-to-file-a-claim": "2026-10-16",
   "oreg-258-98-small-claims-rules": "2026-09-27",
+  // The guide quoted under a missed defence (stage map whenTimeRunsOut.stillPossible; owner's live test B, 27 Dec 2026).
+  "guide-replying-to-a-claim": "2026-09-27",
   "rules-of-civil-procedure": "2026-09-27",
   "family-law-rules": "2026-09-30",
   "cja-courts-of-justice-act": "2026-09-27",

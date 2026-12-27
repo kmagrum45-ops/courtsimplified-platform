@@ -239,7 +239,11 @@ export type CaseStage = {
    * deadline's own; the date is the one the deadline engine counted from. test:time-ran-out checks every word of `toDo`
    * is in the rule's quote.
    */
-  whenTimeRunsOut?: { deadline: string; stage: string | null; toDo: string };
+  /**
+   * `stillPossible`: what can still be done once this time has run out, in the official words with their sources, shown
+   * under the line saying the time ended (owner's live test B, 27 Dec 2026, item 4). Quotes only; nothing of our own.
+   */
+  whenTimeRunsOut?: { deadline: string; stage: string | null; toDo: string; stillPossible?: readonly RuleCitation[] };
   rules: RuleCitation[];
   /**
    * Show the rules by name and link only, without their words: a step with no block drafted and
@@ -1680,7 +1684,7 @@ const DEFENDANT: CaseStage[] = [
     wentWrong: false,
     userQuestion: "I have been sued — what do I have to do, and by when?",
     title: "Served with a claim, time to defend still running",
-    whenTimeRunsOut: { deadline: "deadline:defence-20-days", stage: "defendant:defence-period-expired-not-yet-noted", toDo: "serve and file a defence" },
+    whenTimeRunsOut: { deadline: "deadline:defence-20-days", stage: "defendant:defence-period-expired-not-yet-noted", toDo: "serve and file a defence", stillPossible: [C.GUIDE_LATE_DEFENCE, C.R_11_05_NOTED_IN_DEFAULT] },
     description:
       "The defendant has been served with a claim and the 20 days to deliver a defence have not run out.",
     cues: [

@@ -26,7 +26,8 @@ import { ALL_STAGES, findStage, type CaseStage } from "./stageMap";
 import { computedDeadlinesFor, countFromDate } from "../../content-library/computedDeadline";
 import { DEADLINE_EVENTS, type CaseDates } from "../deadlines/deadlineEvents";
 import { formatForPerson } from "../dates";
-import { TIME_RAN_OUT_COUNTED, TIME_RAN_OUT_DATES, TIME_RAN_OUT_NO_DATE } from "../copy/flowCopy";
+import { TIME_ENDED, TIME_RAN_OUT_COUNTED, TIME_RAN_OUT_DATES, TIME_RAN_OUT_NO_DATE } from "../copy/flowCopy";
+import type { RuleCitation } from "./citations";
 
 /** The facts the card needs: which kind of step it is, the map's count and words, the engine's dates (null: not known). */
 export type TimeRanOutFacts = {
@@ -40,6 +41,8 @@ export type TimeRanOutFacts = {
   from: string | null;
   /** The counted last day (ISO), or null when it is not known. */
   date: string | null;
+  /** What can still be done once the time has run out, quoted (the map's whenTimeRunsOut.stillPossible); empty when none. */
+  stillPossible?: readonly RuleCitation[];
 };
 
 /** The running step whose time, once run out, leads to `stageId`; null when no step leads there that way. */
@@ -74,7 +77,19 @@ export function timeRanOutFacts(stageId: string, dates: CaseDates): TimeRanOutFa
     unit: deadline.length.unit,
     from: counted ? countFromDate(deadline, dates).from ?? null : null,
     date: counted?.date ?? null,
+    stillPossible: link.stillPossible ?? [],
   };
+}
+
+/**
+ * THE CARD'S FIRST SENTENCE ONCE THE TIME HAS ENDED (owner's live test B, 27 Dec 2026, item 4: "When the defence deadline has
+ * passed, the next-step card says first: 'The 20 days to file your Defence ended on Monday, November 23, 2026.'"). Only
+ * when the day was counted and has passed, at the running step or the step it leads to; null otherwise, so a running time
+ * is never said to have ended and an uncounted one is never given a day.
+ */
+export function timeEndedLine(facts: TimeRanOutFacts | null, passed: (date: string) => boolean): string | null {
+  if (!facts?.from || !facts.date || !facts.toDo || !passed(facts.date)) return null;
+  return TIME_ENDED(facts.count, facts.unit, facts.toDo, formatForPerson(facts.date));
 }
 
 /**

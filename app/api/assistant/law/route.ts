@@ -1,5 +1,5 @@
 import { retrievalSideOf, sideWordOf, type RetrievalSide } from "@/src/lib/case-system/caseFile/side";
-import { caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import { caseDeadlineFacts, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -125,6 +125,7 @@ export function createAssistantLawPost(overrides: Partial<Dependencies> = {}) {
         side: retrievalSideOf(record.side?.value),
         facts: caseFactsText(record, {
           stepTitle: (id) => caseStageLine(master, owned.court_path ?? null, id) ?? findStage(id)?.title,
+          deadlines: (id) => caseDeadlineFacts(master, owned.court_path ?? null, id),
           dateQuestion: (id) => allDateQuestions().find((question) => question.id === id)?.question,
         }),
       };

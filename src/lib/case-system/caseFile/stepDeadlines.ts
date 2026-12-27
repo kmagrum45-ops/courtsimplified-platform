@@ -8,7 +8,7 @@
  *
  * Pure: no React, no network. States no law of its own.
  */
-import { findStage, type StageDeadline } from "../stage-map/stageMap";
+import { ALL_STAGES, findStage, type StageDeadline } from "../stage-map/stageMap";
 import { caseDatesFrom, markStoryDates } from "../deadlines/deadlineEvents";
 import { computedDeadlinesFor, countFromDate, type ComputedDeadline } from "../../content-library/computedDeadline";
 import { keptForNotices, limitPassedState } from "../../content-library/nextStepPractical";
@@ -19,7 +19,7 @@ import { dayOfSlot } from "./factStatus";
 import { caseFileOfMaster } from "./caseFileOfMaster";
 import { fullDayIn, readCasePosition } from "../casePosition";
 import { stageLineWords } from "../stage-map/timeRanOut";
-import { isRealIsoDate, todayInOntario } from "../dates";
+import { formatForPerson, isRealIsoDate, todayInOntario } from "../dates";
 import { ISSUE_DEADLINE, ownClaimStep } from "../results/ownClaimStep";
 import { caseCountedFromOf, countedFromOf, type CountedFrom } from "./countedFrom";
 import { isLimitationDeadline } from "../../content-library/periodWords";
@@ -39,11 +39,23 @@ export type CountedDeadline = { id: string; what: string; date: string; passed: 
  */
 export type NoticeWords = { words: string; city: string };
 
-/** The step's time limits a page counts: the notice filter's, over the step's own (all of them without words). */
+/**
+ * The step's time limits a page counts: the notice filter's, over the step's own (all of them without words). At the step a
+ * running time leads to once it runs out (the map's whenTimeRunsOut, e.g. the missed defence), the running step's own deadline
+ * is kept too: the day it ended stays on the Overview, the Timeline and the Case file after "Open this step" (owner's live
+ * test B, 27 Dec 2026, item 4). Counted the same way, from the same dates; the step reached has no link of its own, so
+ * stageAfterTimeRanOut never moves it again.
+ */
 function stepLimits(stepId: string | null | undefined, notices?: NoticeWords | null): readonly StageDeadline[] {
   const stage = stepId ? findStage(stepId) : null;
   if (!stage) return [];
-  return notices ? keptForNotices(stage.deadlines, notices.words, notices.city) : stage.deadlines;
+  const ranOut = ALL_STAGES.flatMap((running) => {
+    const link = running.whenTimeRunsOut;
+    const own = link && link.stage === stage.id ? running.deadlines.find((deadline) => deadline.id === link.deadline) : undefined;
+    return own && !stage.deadlines.some((deadline) => deadline.id === own.id) ? [own] : [];
+  });
+  const all = [...ranOut, ...stage.deadlines];
+  return notices ? keptForNotices(all, notices.words, notices.city) : all;
 }
 
 export function countedStepDeadlines(stepId: string | null | undefined, dateAnswers: Record<string, string> | null | undefined, today: string = todayInOntario(), notices?: NoticeWords | null): CountedDeadline[] {
@@ -88,6 +100,24 @@ export function stepCountedFrom(stepId: string | null | undefined, file: CaseFil
   if (!file) return null;
   const presumed = countedStepDeadlines(stepId, fileDateAnswers(file, dateAnswers), todayInOntario(), notices).find((entry) => entry.fromDay);
   return presumed?.fromDay ? countedFromOf(file, presumed.fromDay, presumed) : null;
+}
+
+/**
+ * THE COUNT'S WORKING UNDER "COUNT MY DEADLINE" (owner's live test B, 27 Dec 2026, item 6: "'Count my deadline' shows its
+ * working open (closed in test B)"). A deadline counted from the day it happened keeps its story event (stepCountedFrom).
+ * Any other counted deadline (the defence, counted from the day the person was served) shows the day it was counted from,
+ * named in the stage map's own words for it (`countFrom`), with its last day, in the approved "Counted from" shape
+ * (flowCopy.ts COUNTED_FROM). The same count as every page (countedStepDeadlines); null when nothing is counted.
+ */
+export function stepCountWorking(stepId: string | null | undefined, file: CaseFile | null | undefined, dateAnswers: Record<string, string> | null | undefined, notices?: NoticeWords | null): CountedFrom | null {
+  const presumed = stepCountedFrom(stepId, file, dateAnswers, notices);
+  if (presumed) return presumed;
+  const answers = fileDateAnswers(file, dateAnswers);
+  const entry = countedStepDeadlines(stepId, answers, todayInOntario(), notices)[0];
+  const limit = entry ? stepLimits(stepId, notices).find((deadline) => deadline.id === entry.id) : undefined;
+  const from = limit ? countFromDate(limit, caseDatesFrom(answers)).from : undefined;
+  if (!entry || !limit || !from || !limit.countFrom) return null;
+  return { day: from, label: limit.countFrom, confirmed: true, lastDay: { date: entry.date, statutory: Boolean(entry.statutory) } };
 }
 
 /**
@@ -234,6 +264,18 @@ export function caseDateAnswers(master: unknown, courtPath: string | null): Reco
 /** Where the case is, for a step, counted from the case's own dates (null: say the step's title). */
 export function caseStageLine(master: unknown, courtPath: string | null, stepId: string | null | undefined, today: string = todayInOntario()): string | null {
   return countedStageLine(stepId, caseDateAnswers(master, courtPath), today);
+}
+
+/**
+ * THE COUNTED DEADLINES AS THE AI IS GIVEN THEM (owner's live test B, 27 Dec 2026, item 4: "never 'already passed' and 'have
+ * not run out' for the same deadline (the AI answer must use the computed deadline)"). The same deadlines the Overview and
+ * the Case file list (caseDeadlinesShown), each with the engine's day and whether it has passed, for caseFactsText. Words for
+ * the model only; no page shows them.
+ */
+export function caseDeadlineFacts(master: unknown, courtPath: string | null, stepId: string | null | undefined, today: string = todayInOntario()): string[] {
+  return caseDeadlinesShown(master, courtPath, stepId, today).map(
+    (entry) => `Deadline counted by the site for their step: ${entry.what}: ${formatForPerson(entry.date)} (${entry.passed ? "this day has passed" : "still to come"})`,
+  );
 }
 
 /**

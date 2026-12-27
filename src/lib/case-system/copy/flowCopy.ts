@@ -715,6 +715,11 @@ export const TIME_RAN_OUT_NO_DATE = (count: number, unit: string) => `more than 
 /** The counted last day has not passed: the person's chosen step stays theirs, and the line gives the two dates (site
  *  owner, 4 Dec 2026, decision 2): "you were served on November 2, 2026. The 20 days end on November 23, 2026." */
 export const TIME_RAN_OUT_DATES = (count: number, unit: string, from: string, end: string) => `you were served on ${from}. The ${count} ${unit} end on ${end}.`;
+/** The counted last day has passed: the next-step card's first sentence (owner's live test B, 27 Dec 2026, item 4): "The 20
+ *  days to file your Defence ended on Monday, November 23, 2026." The count and what it was for are the map's, the day the engine's. */
+export const TIME_ENDED = (count: number, unit: string, toDo: string, end: string) => `The ${count} ${unit} to ${toDo} ended on ${end}.`;
+/** Above the quoted rules under that sentence (the map's whenTimeRunsOut.stillPossible). UI words; the quotes state the law. */
+export const STILL_POSSIBLE_HEADING = "What can still be done, in the official words:";
 
 /**
  * THE SIDE MUST BE ANSWERED FIRST (site owner, 6 Dec 2026, round 11; places list docs/status/places/fix-side-forms.md).
