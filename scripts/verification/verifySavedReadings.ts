@@ -26,11 +26,16 @@
  *   5. The affidavit outline says each sentence once, for every story and reading (the owner's live test of T5, 24 Dec 2026,
  *      item 8: items 1/2, 3/4 and 5/6 repeated live).
  *   6. Each sentence under the day it is told (the owner's live tests of 27 Dec 2026, item 1; caseFile/eventSentences.ts), for
- *      every story and reading: no saved event's words hold a sentence reporting what was said ("It says ...", "She claims
- *      ...") that is told on another day (unless it is its day's only event: every day the story writes stays an event, build
- *      spec s. 3), and no affidavit statement starts with a sentence opening with It, They, He, She or
- *      This whose sentence before it in the story is in an earlier statement. Live T5 (case 66154bd0) had "September 16: Oil
- *      change with drain plug left loose" from the October 6 diagnosis's "It says ..."; the live readings are in the set.
+ *      every story and reading: no saved event's words add to their own a sentence reporting what was said ("It says ...", "She
+ *      claims ...") that is told on another day (an event read from that one sentence stays as read: every dated event the
+ *      story gives is in the events list, the owner's retest of test B, 27 Dec 2026, item 4), and no affidavit statement
+ *      starts with a sentence opening with It, They, He, She or This whose sentence before it in the story is in an earlier
+ *      statement. 6a plants S3's "She claims ..." in another August 14 event's words.
+ *   8. "Yes, this is right" confirms every event (the owner's retest of test B, 27 Dec 2026, items 1 and 4): every event as
+ *      left, saved as the press saves it and read back through GET /api/cases/events's own filter (eventsForStory), reads as
+ *      saved, for every story and reading (live S3's "Handed a Plaintiff's Claim" stayed "not yet confirmed" after three
+ *      presses: its words were two story sentences joined); 8a no event the reading kept is removed or joined; 8b live S3
+ *      keeps the branch falling on August 14, 2026; 8c the joined quote and a curly apostrophe read as saved.
  *   7. A person or a company from the story's own words (site owner, 27 Dec 2026, decision 2): every story giving the
  *      person's own name or saying "I am over 18" offers their name as a person, so page 1 never asks them "a person or a
  *      company?" (live S3 did); 7a checks the rule's edges (never over a company word, nothing when the story says nothing).
@@ -56,7 +61,9 @@ import { EXPECTED, type Expect } from "./savedReadings/expected";
 import { withObligationDates } from "../../src/lib/case-system/caseFile/obligationDates";
 import { limitationEventOf } from "../../src/lib/case-system/caseFile/limitationStart";
 import { sentences } from "../../src/lib/case-system/sentences";
-import { opensWithPronoun, reportsWhatWasSaid, sentenceDays } from "../../src/lib/case-system/caseFile/eventSentences";
+import { eventsBySentence, opensWithPronoun, reportsWhatWasSaid, sentenceDays } from "../../src/lib/case-system/caseFile/eventSentences";
+import { eventAlreadySaved, eventsAsLeft, checkedEvents, type StoryEvent } from "../../src/lib/case-system/caseFile/storyEvents";
+import { eventsForStory, liveCaseEvents, type CaseEventRow } from "../../src/lib/case-system/events/caseEventAdapter";
 
 /**
  * Check 6 (item 1 of 27 Dec 2026): the sentences put under a day they are not told on. Each saved event's words, and each
@@ -69,8 +76,9 @@ export function sentencesOffTheirDay(story: string, events: readonly Record<stri
   const off: string[] = [];
   for (const event of events) {
     const day = typeof event.occurredAtNormalized === "string" ? event.occurredAtNormalized : "";
-    // A day's only event stays as read: every day the story writes stays an event (build spec s. 3; eventSentences.ts).
-    if (events.filter((other) => other.occurredAtNormalized === day).length < 2) continue;
+    // A day the story writes only in a report stays an event, as read (the owner's retest of test B, 27 Dec 2026, item 4:
+    // S3's branch falling on August 14, 2026; eventSentences.ts): only a day the story tells in a sentence of its own is held.
+    if (!told.some((each) => each.day === day && !reportsWhatWasSaid(each.words))) continue;
     for (const piece of sentences(String(event.narrativeBasis ?? ""))) {
       const place = placeOf(piece);
       if (day && place?.day && place.day !== day && reportsWhatWasSaid(place.words)) off.push(`event ${day} "${event.title}" holds "${piece.trim().slice(0, 80)}" (told on ${place.day})`);
@@ -88,6 +96,18 @@ export function sentencesOffTheirDay(story: string, events: readonly Record<stri
   return off;
 }
 const OFF_THEIR_DAY = "each sentence is under the day it is told";
+
+/**
+ * The page-2 events that would still read "not yet confirmed" after "Yes, this is right": each event as left (storyEvents.ts
+ * eventsAsLeft), saved as the press saves it (built.events, the POST bodies), read back the way GET /api/cases/events reads
+ * the list (eventsForStory against the saved story, then liveCaseEvents), and looked for as the page looks (eventAlreadySaved).
+ */
+export function eventsStillPending(story: string, built: { events: readonly Record<string, unknown>[]; pageTwo: { readEvents?: StoryEvent[] } }): string[] {
+  const rows = built.events.map((body, index) => ({ id: `row-${index}`, source: body.source, title: body.title, narrative_basis: body.narrativeBasis, retracted_at: null, supersedes_event_id: null })) as unknown as CaseEventRow[];
+  const read = liveCaseEvents(eventsForStory(rows, story));
+  return eventsAsLeft(built.pageTwo.readEvents, undefined, undefined).filter((event) => !eventAlreadySaved(event, read)).map((event) => `${event.date} "${event.label}" (${event.quote.slice(0, 80)})`);
+}
+const YES_CONFIRMS = "\"Yes, this is right\" confirms every event";
 
 /** The affidavit outline's statements (the Drafts page's "affidavit-outline: N. <day>: <words>" lines): each sentence said twice. */
 export function affidavitRepeats(drafts: string): string[] {
@@ -165,6 +185,10 @@ export function savedReadingRows(): Row[] {
       // Each sentence under the day it is told (item 1 of 27 Dec 2026): a property of every story and reading, check 6 below.
       const offDay = sentencesOffTheirDay(story.story, built.events, views.drafts);
       row(OFF_THEIR_DAY, "events", offDay.length ? "FAIL" : "PASS", offDay.length ? offDay.join(" | ").slice(0, 300) : "each sentence on its own day");
+      // "Yes, this is right" confirms every line (the owner's retest of test B, 27 Dec 2026, item 1): each event as left, saved
+      // the way the press saves it and read back through GET /api/cases/events's own filter, reads as saved. Check 8 below.
+      const stuck = eventsStillPending(story.story, built);
+      row(YES_CONFIRMS, "events", stuck.length ? "FAIL" : "PASS", stuck.length ? `still "not yet confirmed" after Yes: ${stuck.join(" | ").slice(0, 300)}` : "every event confirmed");
       // The Case file prints the Overview's fact lines: each value expected there is expected on the Case file too.
       for (const item of expected) for (const place of item.places.includes("overview") && !item.places.includes("caseFile") ? [...item.places, "caseFile"] : item.places) {
         if (item.reading && !reading) { row(item.what, place, "PAID RUN", "needs the AI reading"); continue; }
@@ -242,6 +266,43 @@ function main() {
     const live = t5?.readings.find((each) => each.reading === "live-A");
     const asRead = (live?.events ?? []).map((event) => ({ occurredAtNormalized: event.date, title: event.label, narrativeBasis: event.quote }));
     say(Boolean(t5 && live) && sentencesOffTheirDay(t5!.story, asRead, "").length > 0, "6a. negative control: the live T5 reading's events as read (September 16 holding \"It says ...\") fail check 6");
+  }
+
+  // 8. "Yes, this is right" confirms every event, and every dated event stays (the owner's retest of test B, 27 Dec 2026, items
+  // 1 and 4): absolute, every story and reading.
+  {
+    const pendingRows = rows.filter((row) => row.what === YES_CONFIRMS);
+    const pendingFails = pendingRows.filter((row) => row.status === "FAIL");
+    say(pendingRows.length > 0 && pendingFails.length === 0, `8. "Yes, this is right" confirms every event, every story and reading (${pendingRows.length} cases)`, pendingFails.map((row) => `${row.story} ${row.reading}: ${row.seen}`).join("\n      "));
+    // 8a. An event is taken away only when it is a report on a day the story tells in a sentence of its own: every reading's
+    // events, the reading's checked list against what every screen gets (eventsBySentence).
+    const dropped: string[] = [];
+    for (const story of savedStories()) for (const reading of story.readings) {
+      const told = sentenceDays(story.story);
+      const kept = checkedEvents(reading.events as StoryEvent[], story.story);
+      const after = eventsBySentence(kept, story.story);
+      for (const event of kept.filter((each) => !after.some((other) => other.date === each.date && other.label === each.label))) {
+        if (!told.some((each) => each.day === event.date && !reportsWhatWasSaid(each.words))) dropped.push(`${story.id} ${reading.reading}: ${event.date} "${event.label}" removed, and the story writes that day only in a report`);
+      }
+    }
+    say(dropped.length === 0, "8a. no event is removed whose day the story writes only in a report (every dated event the story gives stays)", dropped.join("\n      "));
+    const pageTwoOf = (id: string, name: string) => {
+      const story = savedStories().find((each) => each.id === id);
+      const reading = story?.readings.find((each) => each.reading === name);
+      return story && reading ? buildSavedCase(story, reading, { confirm: true }).pageTwo.readEvents ?? [] : null;
+    };
+    const s3 = pageTwoOf("S3", "live-B");
+    say(Boolean(s3?.some((event) => event.date === "2026-08-14" && /branch/i.test(event.label) && event.act === "damage")), "8b. live S3: the branch falling on August 14, 2026 is in page 2's events list, with its damage mark");
+    const t5 = pageTwoOf("T5", "live-A");
+    say(Boolean(t5) && !t5!.some((event) => /drain plug/i.test(event.label)), "8b'. live T5: \"Oil change with drain plug left loose\" is still not an event of September 16 (the owner's item 1 of 27 Dec 2026)");
+    // 8c. Negative control: the quote #954 wrote (two story sentences that are not next to each other, as one) stays pending
+    // under a whole-quote filter, and the curly apostrophe a phone types matches the straight one.
+    const story = "On November 2, 2026, I was handed a Plaintiff’s Claim. The plaintiff is my neighbour. She claims $3,200.";
+    const joined = { date: "2026-11-02", label: "Handed a Plaintiff's Claim", quote: "On November 2, 2026, I was handed a Plaintiff's Claim. She claims $3,200." } as StoryEvent;
+    const asRow = [{ id: "a", source: "confirmed-from-narrative", title: joined.label, narrative_basis: joined.quote, retracted_at: null, supersedes_event_id: null }] as unknown as CaseEventRow[];
+    const wholeQuote = asRow.filter((row) => story.toLowerCase().includes(String(row.narrative_basis).toLowerCase()));
+    say(eventAlreadySaved(joined, liveCaseEvents(eventsForStory(asRow, story))) && !eventAlreadySaved(joined, wholeQuote) && eventsForStory(asRow, "A different story.").length === 0,
+      "8c. a quote of story sentences not next to each other, with a straight apostrophe where the story has a curly one, reads as saved (and a whole-quote filter, the old one, would not); a story without it drops it");
   }
 
   // 7. A person or a company, from the story's own words when the reading kept no kind (site owner, 27 Dec 2026, decision 2;

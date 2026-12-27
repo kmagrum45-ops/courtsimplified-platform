@@ -36,6 +36,7 @@ import { JUDGMENT_AND_ENFORCEMENT, SOON_AHEAD } from "../../../src/lib/case-syst
 import { formatForCourt, formatForPerson, todayInOntario } from "../../../src/lib/case-system/dates";
 import { authenticateRealTestUser } from "../harness/intakeDriver";
 import { deleteHarnessUser } from "../harness/realTestSession";
+import { isProdRun, signInProdTestAccount } from "../harness/prodTestAccount";
 import { autoAnswerSituation, HOME_NOTICE_BY_SPEC, startAnswersOf } from "../harness/situation";
 import { recordInitialUnknowns, tickIfAsked } from "../harness/intakeReview";
 import { chooseOffers } from "../harness/offers";
@@ -2189,7 +2190,9 @@ for (let repeat = 1; repeat <= REPEAT; repeat += 1) for (const [groupIndex, { jo
     test.setTimeout(1_200_000 * group.length);
     const address = storyAddress(groupIndex, repeat);
     await ownVisitor(page, baseURL, address);
-    const userId = await authenticateRealTestUser(page, { realCases: true });
+    // LIVE_PROD=1 (site owner, 27 Dec 2026): the owner's own production test account, signed in on the site's sign-in page;
+    // never created or deleted here (harness/prodTestAccount.ts).
+    const userId = isProdRun() ? (await signInProdTestAccount(page), "") : await authenticateRealTestUser(page, { realCases: true });
     const runs: Run[] = [];
     // THE ASKED-TWICE COUNTER (site owner, Round 18, Job 4c): every question shown on every page this story visits is recorded by the
     // same recorder the carry and matrix runs use (harness/askOnce.ts); at the end of each story, every fact asked again after the
@@ -2240,7 +2243,7 @@ for (let repeat = 1; repeat <= REPEAT; repeat += 1) for (const [groupIndex, { jo
         await info.attach(`table-story-${run.journey.id}.md`, { body: table, contentType: "text/markdown" });
         failed.push(...run.rows.filter((row) => !row.pass).map((row) => `${row.step} ${row.screen} ${row.rule}: ${row.seen}`));
       }
-      await deleteHarnessUser(userId).catch(() => {});
+      if (userId) await deleteHarnessUser(userId).catch(() => {});
       expect(failed, `${group.map((j) => `story ${j.id}`).join(" and ")}: every step passes the acceptance script`).toEqual([]);
     }
   });

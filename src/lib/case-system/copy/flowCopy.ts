@@ -550,6 +550,9 @@ export const STORY_EVENTS_COPY = {
   remove: "Remove",
   saving: "Saving…",
   failed: "This could not be saved. Try again.",
+  /** "Yes" pressed, and an event still does not read as saved (the owner's retest of test B, 27 Dec 2026, item 1: "every line
+   * must confirm with the one press, or the page must say plainly why not"). Ours, no law. */
+  notKept: (labels: readonly string[]) => `These could not be added to your Timeline: ${labels.map((label) => `“${label}”`).join(", ")}. You can remove them here and add them on your Timeline.`,
 } as const;
 /**
  * The label of a day the story says something was due, read by code (caseFile/obligationDates.ts; site owner, 23 Dec 2026:
