@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-418 documented, 26 without a header.
+417 documented, 27 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -84,7 +84,6 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:chat-plain-words` | **THE CHAT SPEAKS PLAINLY AND DOES NOT ASK WHAT IT HAS (Charter re-test, 27 Oct, root cause 4).**<br>Checks, as properties, through the chat's own route (app/api/guided-assistant) with a saved case in all three areas (a Charter claim, a Small Claims debt, a civil debt, a family case): - no reply carries the site's reasoning machinery: a profile's name, an inv |
 | `npm run test:chat-uses-record` | **THE SMALL CLAIMS CHAT SENDS THE RECORD'S ANSWER, NOT ITS OWN OLDER COPY (rule 3, site owner 6 Nov 2026; owner's read**<br>of the read pack: "chat stale copy"). |
 | `npm run test:check-oracles` | **No check can be satisfied by a comment. A check's oracle must be independent of the**<br>implementation's description of itself. |
-| `npm run test:checked-answer` | **Checked answers show only what the official text supports.**<br>WHAT THIS CATCHES: an answer the site shows without proof. The checked answer (retrieval/checkedAnswer.ts) lets the model answer first and then checks every statement against the library. This suite drives that pipeline with a fake drafter and a fake checker o |
 | `npm run test:child-support-draft` | **The child support draft carries recorded figures and cited rules, and**<br>calculates nothing. |
 | `npm run test:child-support-intake` | **The child support screen: the common case is small, the second income figure**<br>is absent rather than empty, and an out-of-scope situation is named. |
 | `npm run test:child-support-table-card` | **The table card explains the table and never works an example.**<br>COSTS NOTHING. Reads the component source and the vendored sources. No render, no network. |
@@ -458,4 +457,5 @@ purpose is undocumented is one nobody can safely change or delete.
 - `test:select-questions (scripts/verification/verifySelectQuestions.ts)`
 - `test:small-claims (scripts/verification/verifySmallClaimsEngine.ts)`
 - `test:user-facing-scenarios (scripts/verification/verifyUserFacingScenarioLibrary.ts)`
+- `test:checked-answer (scripts/verification/verifyCheckedAnswer.ts)`
 - `test:intake-recovery (scripts/verification/verifyIntakeRecovery.ts)`

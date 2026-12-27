@@ -262,8 +262,59 @@ function interestSentence(ctx: FormContext, before: string): string {
 export function defenceParagraphsOf(ctx: FormContext): string[] {
   const draft = chosenDraftOf(ctx, "9A");
   if (!draft) return [];
-  return [defencePartiesSentence(ctx), acceptedSentence(ctx), ...draft.paragraphs, raisedSentence(ctx, draft.paragraphs.join(" ")), askedSentence(ctx), ...documentsOf(draft)].filter(Boolean);
+  // The plaintiff's claim as theirs (the owner's retest of test B, 27 Dec 2026, item 2): a draft that already says it as the
+  // plaintiff's (a sentence with the amount claimed and "says", "claims", "is suing me" ...) prints as drafted; otherwise a
+  // drafted sentence restating the plaintiff's words as the person's own goes, and the claim prints as the plaintiff's.
+  const claimed = claimedAgainstOf(ctx);
+  const reported = !claimed || draft.paragraphs.some((paragraph) => storySentences(paragraph).some((sentence) => ATTRIBUTED.test(sentence) && figuresIn(sentence).some((figure) => sameMoney(figure, claimed.amount))));
+  const paragraphs = reported ? draft.paragraphs : draft.paragraphs.map((paragraph) => withoutRestated(paragraph, claimed.said)).filter(Boolean);
+  return [defencePartiesSentence(ctx), acceptedSentence(ctx), reported ? "" : claimed.paragraph, ...paragraphs, raisedSentence(ctx, paragraphs.join(" ")), askedSentence(ctx), ...documentsOf(draft)].filter(Boolean);
 }
+
+/** The words a claim is said with ("She claims", "is suing me for", "sued me for"). */
+const CLAIM_WORD = /\b(?:claims?|claiming|(?:is|are) suing (?:me|us)|sued (?:me|us)|suing (?:me|us)|(?:is|are) asking (?:me |us )?for)\b/i;
+/** What follows the amount and gives the plaintiff's reason ("because ...", "saying ..."). */
+const SAID_AFTER = /\b(?:because|saying(?: that)?|claiming(?: that)?|alleging(?: that)?)\s+(.+?)\s*[.!]?$/i;
+/** A sentence saying what someone else says or claims. */
+const ATTRIBUTED = /\b(?:says?|said|saying|claims?|claimed|claiming|alleges?|alleged|alleging|suing|sued|asking|asks?|asked|wants?)\b/i;
+const sameMoney = (a: number, b: number) => Math.round(a * 100) === Math.round(b * 100);
+
+/**
+ * The person's sentence saying what is claimed from them (a claim word and the amount claimed against them; forms/admission.ts
+ * amountClaimedAgainst), printed as the plaintiff's claim, never as the person's own statement (the owner's retest of test B,
+ * 27 Dec 2026, item 2: "The plaintiff claims $3,200, saying that a branch from my maple tree fell on her garage roof on August
+ * 14, 2026." for "She claims $3,200 because a branch ..."). The amount as they wrote it; their words after "because" or
+ * "saying", as written. Null when no sentence says it. The one owner, for both of Form 9A's paths.
+ */
+export function claimedAgainstOf(ctx: FormContext): { index: number; amount: number; said: string; paragraph: string } | null {
+  const amount = amountClaimedAgainst(ctx);
+  if (amount === null) return null;
+  const sentences = storySentences(ctx.reasons);
+  for (const [index, sentence] of sentences.entries()) {
+    // Said of the plaintiff, the claim word before the amount ("She claims $3,200", "is suing me for $12,000"), the one amount
+    // in it: "I paid $2,000 up front and I do not agree that I owe the $3,200 they claim" is the person's own (test:form-maps).
+    const figures = dollarFiguresIn(sentence);
+    const figure = figures.length === 1 && sameMoney(figures[0].value, amount) ? figures[0] : undefined;
+    if (!figure || !CLAIM_WORD.test(sentence.slice(0, figure.index))) continue;
+    const after = sentence.slice(sentence.indexOf(figure.text) + figure.text.length);
+    const said = SAID_AFTER.exec(after.trim())?.[1]?.trim() ?? "";
+    const who = ctx.plaintiffs.length > 1 ? "The plaintiffs claim" : "The plaintiff claims";
+    return { index, amount, said, paragraph: `${who} ${figure.text}${said ? `, saying that ${said}` : ""}.` };
+  }
+  return null;
+}
+
+/** A paragraph without its sentences that restate the plaintiff's words (`said`) as the person's own (a drafted 9A). */
+function withoutRestated(paragraph: string, said: string): string {
+  const theirs = new Set(contentWordsOf(said));
+  if (theirs.size < 3) return paragraph;
+  return storySentences(paragraph).filter((sentence) => {
+    if (ATTRIBUTED.test(sentence)) return true;
+    const own = contentWordsOf(sentence);
+    return !own.length || own.filter((word) => theirs.has(word)).length / own.length < 0.8;
+  }).join(" ");
+}
+const contentWordsOf = (text: string): string[] => (text.toLowerCase().match(/[a-z0-9$][a-z0-9$,']*/g) ?? []).map((word) => word.replace(/,+$/, "")).filter((word) => word.length > 3);
 
 /** Frame 1 of 9A: who the parties are, by their confirmed names. */
 function defencePartiesSentence(ctx: FormContext): string {
@@ -293,10 +344,12 @@ export function defenceCodeParagraphsOf(ctx: FormContext): string[] {
   const contact = heldContactWords(ctx);
   // A court step is never in a defence's reasons, dated or not (the 9A frame of 20 Dec 2026: "Court steps ('I was served',
   // 'I filed') are never included"; live S3: "On November 2, 2026, I was handed a Plaintiff's Claim ...").
+  // The sentence saying what is claimed from them prints as the plaintiff's claim, never among their own (item 2 of 27 Dec 2026).
+  const claimed = claimedAgainstOf(ctx);
   const leaveOut = (sentence: string) => ASKS.test(sentence) || deniesOwing(sentence) || isCourtStep(sentence);
-  const told = ownParagraphsOf(ctx, sentences, facts, contact, (index) => leaveOut(sentences[index]));
+  const told = ownParagraphsOf(ctx, sentences, facts, contact, (index) => index === claimed?.index || leaveOut(sentences[index]));
   if (!told.length) return [];
-  return [defencePartiesSentence(ctx), acceptedSentence(ctx), ...told, raisedSentence(ctx, told.join(" ")), askedSentence(ctx)].filter(Boolean);
+  return [defencePartiesSentence(ctx), acceptedSentence(ctx), claimed?.paragraph ?? "", ...told, raisedSentence(ctx, told.join(" ")), askedSentence(ctx)].filter(Boolean);
 }
 
 /** Change g: the person's own confirmed words denying they owe any of it, as they wrote them, unless the draft already holds them. */
@@ -307,8 +360,16 @@ function raisedSentence(ctx: FormContext, told: string): string {
   const own = !held && responseOf(ctx).said === "none" ? storySentences(ctx.reasons).find(deniesOwing) : undefined;
   const denial = held ?? (own ? { words: own, confirmed: true } : null);
   if (!denial?.confirmed || normalWords(told).includes(normalWords(denial.words))) return "";
+  // "I owe nothing" once (the owner's retest of test B, 27 Dec 2026, item 2): frame 2 already says "I do not accept that I owe
+  // any of the amount claimed.", so their own denial prints only when it says more, naming someone else (T2: "I think if anyone
+  // owes her it's Stoneline, not me.").
+  if (acceptedSentence(ctx) === NOTHING_ACCEPTED && !NAMES_SOMEONE.test(denial.words.replace(/^\W*\w+/, ""))) return "";
   return asSentence(denial.words);
 }
+
+const NOTHING_ACCEPTED = "I do not accept that I owe any of the amount claimed.";
+/** A capitalised word that is not "I": the denial names someone ("Stoneline"). */
+const NAMES_SOMEONE = /\b(?!I\b)[A-Z][A-Za-z'’.-]+/;
 
 /** Words that take back what a figure says ("I don't owe the $500"): no "I accept" is read from them. */
 const DENIES = /\b(?:no|not|don't|dont|never|nothing|none|dispute|deny|refuse)\b/i;
@@ -316,7 +377,7 @@ const DENIES = /\b(?:no|not|don't|dont|never|nothing|none|dispute|deny|refuse)\b
 /** Frame 2 of 9A, from the person's own answer only (forms/admission.ts): "I do not accept ..." / "I accept that I owe {amount} of the {amount} claimed." */
 function acceptedSentence(ctx: FormContext): string {
   const response = responseOf(ctx);
-  if (response.said === "none") return "I do not accept that I owe any of the amount claimed.";
+  if (response.said === "none") return NOTHING_ACCEPTED;
   const claimed = amountClaimedAgainst(ctx);
   if (response.said === "part" && claimed !== null) return `I accept that I owe ${formatAmountForForm(String(response.amount))} of the ${formatAmountForForm(String(claimed))} claimed.`;
   if (response.said !== "words" || claimed === null || DENIES.test(response.words)) return "";

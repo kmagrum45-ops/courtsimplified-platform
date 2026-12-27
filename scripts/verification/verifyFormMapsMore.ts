@@ -887,7 +887,9 @@ async function main() {
       ...Object.values(pdfValues(fillForm(FORM_9A, formContextOf({ ...DEFENCE, sections: { ...DEFENCE.sections, story: { text: asking } } } as Checkpoint)))),
       ...Object.values(pdfValues(fillForm(FORM_7A, formContextOf({ ...STARTER, sections: { ...STARTER.sections, story: { text: asking } } } as Checkpoint)))),
     ].filter((value): value is string => typeof value === "string");
-    assert.ok(values.some((value) => value.includes("They have now sued me for $3,200.")), "the story's last statement is missing: the check is not reading the reasons");
+    // The story's last statement, in the person's words or, on Form 9A, as the plaintiff's claim (the owner's retest of test B,
+    // 27 Dec 2026, item 2: "They have now sued me for $3,200." is "The plaintiffs claim $3,200.").
+    assert.ok(values.some((value) => /They have now sued me for \$3,200\.|The plaintiffs? claims? \$3,200\./.test(value)), "the story's last statement is missing: the check is not reading the reasons");
     assert.deepEqual(values.filter((value) => /What do I do now\?/.test(value)), [], "a question the person asked reached a form box");
   });
 

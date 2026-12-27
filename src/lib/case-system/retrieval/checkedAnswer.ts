@@ -153,6 +153,23 @@ Return JSON: {"results": [ ... ]}`;
 export type Draft = { scope: "ontario" | "outside"; asksForPrediction: boolean; statements: { text: string; cites: string[] }[] };
 
 const str = (value: unknown, max: number) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "");
+/**
+ * Words a person reads, whole or not at all (the owner's retest of test B, 27 Dec 2026, item 6: "no sentence or heading cut
+ * mid-word"): a statement, a correction or a topic longer than its limit is left out, never cut.
+ */
+const whole = (value: unknown, max: number) => {
+  const words = str(value, Number.MAX_SAFE_INTEGER);
+  return words.length <= max ? words : "";
+};
+
+/**
+ * What a statement is about, as the "could not confirm" line lists it: its first sentence (the shared splitter: "Under s. 4"
+ * is not cut at "s."), to its first ; or :, whole, never cut mid-word (item 6 of 27 Dec 2026: "each required elem."), without
+ * its closing punctuation (the line adds its own). The one owner of a topic the checker did not name.
+ */
+export function topicOf(text: string): string {
+  return (sharedSentences(text)[0] ?? text).split(/[;:]/)[0].trim().replace(/[\s.,!?]+$/, "");
+}
 
 export function parseDraft(raw: string): Draft | null {
   let parsed: unknown;
@@ -167,7 +184,7 @@ export function parseDraft(raw: string): Draft | null {
     .map((item) => {
       const value = (item ?? {}) as Record<string, unknown>;
       return {
-        text: str(value.text, STATEMENT_MAX),
+        text: whole(value.text, STATEMENT_MAX),
         cites: (Array.isArray(value.cites) ? value.cites : []).map((cite) => str(cite, 200)).filter(Boolean).slice(0, MAX_CITES_PER_STATEMENT),
       };
     })
@@ -207,8 +224,8 @@ export function parseCheck(raw: string): CheckResult[] | null {
         quote: str(value.quote, 1200),
         passage2: str(value.passage2, 200) || undefined,
         quote2: str(value.quote2, 1200) || undefined,
-        corrected: str(value.corrected, STATEMENT_MAX) || undefined,
-        topic: str(value.topic, 120),
+        corrected: whole(value.corrected, STATEMENT_MAX) || undefined,
+        topic: whole(value.topic, 120).replace(/[\s.,!?]+$/, ""),
       } as CheckResult;
     })
     .filter((result) => Number.isInteger(result.n));
@@ -474,8 +491,7 @@ export async function checkedAnswer(input: CheckedAnswerInput, deps: CheckedAnsw
       const texts = drafted.statements.map((statement) => statement.text);
       const judge = async (i: number, searchCount: number, hint?: string): Promise<Judged> => {
         const text = texts[i];
-        // The first sentence (the shared splitter: "Under s. 4" is not cut at "s."), to its first ; or :.
-        const fallbackTopic = (sharedSentences(text)[0] ?? text).split(/[;:]/)[0].slice(0, 80);
+        const fallbackTopic = topicOf(text);
         const passages = passagesFor(i, searchCount);
         const failed = (why: string, topic = fallbackTopic): Judged => ({ why, topic, text });
         if (!passages.length) return failed("no passage found");
@@ -613,16 +629,16 @@ export async function checkedAnswer(input: CheckedAnswerInput, deps: CheckedAnsw
     // (statuteEcho.ts: R. v. Morales beside Charter ss. 8 and 9, Charter re-test).
     const echoes = withoutStatuteEchoes(statements);
     for (const statement of echoes.dropped) {
-      notConfirmed.push(statement.text.slice(0, 80));
-      notConfirmedWhy.push({ topic: statement.text.slice(0, 80), why: "Its only source was a decision quoting an Act's own words, not what the court decided." });
+      notConfirmed.push(topicOf(statement.text));
+      notConfirmedWhy.push({ topic: topicOf(statement.text), why: "Its only source was a decision quoting an Act's own words, not what the court decided." });
     }
     // A statement giving a reason its rules do not give is not shown (citationCheck.ts: "Ottawa is
     // an appropriate location because the events occurred there" beside r. 13.1.01, Charter re-test 27 Oct).
     const reasoned = echoes.kept.filter((statement) => {
       const reason = addsReason(statement.text, statement.sources.map((source) => source.quote));
       if (!reason) return true;
-      notConfirmed.push(statement.text.slice(0, 80));
-      notConfirmedWhy.push({ topic: statement.text.slice(0, 80), why: `It gave a reason its sources do not give: "${reason.slice(0, 80)}".` });
+      notConfirmed.push(topicOf(statement.text));
+      notConfirmedWhy.push({ topic: topicOf(statement.text), why: `It gave a reason its sources do not give: "${reason.slice(0, 80)}".` });
       return false;
     });
     // The topics the library owns are said in its own words, as on the pages (libraryOwned.ts).
