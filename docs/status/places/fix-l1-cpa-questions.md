@@ -44,6 +44,21 @@ together" (the answer as a confirmed line, through reviewGroups); the Overview's
 Documents page's "Shows" line (both read evidenceLinksOf through scResults); the preparation bar (caseCheck.ts, through the
 same links).
 
+**By file:line (bundle 2's tree; 22 places):**
+- src/lib/case-system/caseFile/cpaQuestions.ts:22-23 (the two question ids), :79 asksStartInWriting, :85 asksLetterCancelled, :91 startInWritingWords, :96 letterCancelledWords, :102 answerOf, :108 cancellingLetterOf (owner).
+- src/lib/case-system/caseFile/missingFacts.ts:232-233 (FLOW_QUESTIONS rows), :291-292 (when page 1 asks).
+- src/lib/case-system/caseFile/factRegistry.ts:118-119.
+- src/lib/case-system/caseFile/factsOfQuestion.ts:27-28, :193-194.
+- src/lib/case-system/caseFile/factRecord.ts:48 (FACT_IDS).
+- src/lib/case-system/caseFile/factTypes.ts:100-101.
+- src/lib/case-system/caseFile/factMeanings.ts:64-65.
+- src/lib/case-system/caseFile/factPlaces.ts:214-215.
+- src/lib/case-system/caseFile/reviewGroups.ts:18.
+- src/lib/case-system/caseFile/pageOneReading.ts:60-61 (the "code" route).
+- src/lib/case-system/intake/questionBank.ts:745, :760.
+- src/lib/case-system/results/evidenceCovers.ts:123 evidenceLinksOf, :139 (the cancellation item takes only the cancelling letter).
+- src/lib/case-system/results/scResults.ts:25, :392 (passes cancellingLetterOf).
+
 ## How searched
 
 - `grep -rn "estimateExceeded\|ESTIMATE_QUESTION"` over src and scripts/verification (every table a page-1 yes/no fact is in:
