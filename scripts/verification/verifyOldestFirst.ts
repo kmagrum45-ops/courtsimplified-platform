@@ -4,9 +4,9 @@
  * Timeline listed what was recorded newest first while page 2's "What happened, in order" was oldest first.
  *
  * What it asserts, with no network:
- *   1. communicationLog.ts recordedSteps (the Timeline's "What you have recorded", the Case file's steps and log): oldest
- *      day first, undated last; two events on one day in the order they were saved (the route gives them newest saved
- *      first); a month before the days in it is never asserted, only kept apart by its own string;
+ *   1. caseEventAdapter.ts eventsOldestFirst (the events route gives every screen its rows in it: the Timeline, the Case
+ *      file's steps and log, the drafts): oldest day first, undated last; two events on one day in the order they were
+ *      saved (created_at); a month before the days in it is never asserted, only kept apart by its own string;
  *   2. PROPERTY: no ordering newest first of dated rows anywhere in app/ or src/ but the ones named below, each with why it
  *      is not a list of what happened. A new one fails until it is oldest first or named here with its reason;
  *   3. self-test: the scan catches a newest-first sort and a descending database order, and passes an oldest-first one.
@@ -17,7 +17,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { eventDayOf, recordedSteps } from "../../src/lib/case-workspace/communicationLog";
+import { eventsOldestFirst } from "../../src/lib/case-system/events/caseEventAdapter";
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -25,22 +25,22 @@ const check = (name: string, ok: boolean, detail = "") => {
   if (!ok) failed += 1;
 };
 
-// 1. The one order, with the rows as the route gives them: newest saved first.
-type Ev = { id: string; occurred_at_normalized: string | null };
-const asTheRouteGivesThem: Ev[] = [
-  { id: "oct20-saved-second", occurred_at_normalized: "2026-10-20" },
-  { id: "undated", occurred_at_normalized: null },
-  { id: "oct20-saved-first", occurred_at_normalized: "2026-10-20" },
-  { id: "sep14", occurred_at_normalized: "2026-09-14" },
-  { id: "oct01", occurred_at_normalized: "2026-10-01" },
+// 1. The one order, from the rows as the table holds them (newest saved first).
+type Ev = { id: string; occurred_at_normalized: string | null; created_at: string };
+const asTheTableGivesThem: Ev[] = [
+  { id: "oct20-saved-second", occurred_at_normalized: "2026-10-20", created_at: "2026-12-02T10:00:00Z" },
+  { id: "undated", occurred_at_normalized: null, created_at: "2026-12-01T12:00:00Z" },
+  { id: "oct20-saved-first", occurred_at_normalized: "2026-10-20", created_at: "2026-12-01T11:00:00Z" },
+  { id: "sep14", occurred_at_normalized: "2026-09-14", created_at: "2026-12-01T10:00:00Z" },
+  { id: "oct01", occurred_at_normalized: "2026-10-01", created_at: "2026-12-01T09:00:00Z" },
 ];
-const order = recordedSteps(asTheRouteGivesThem, eventDayOf, []).map((step) => (step.kind === "communication" ? step.entry.id : step.event.id));
+const order = eventsOldestFirst(asTheTableGivesThem).map((event) => event.id);
 check("1. oldest day first, undated last, two on one day in the order they were saved", JSON.stringify(order) === JSON.stringify(["sep14", "oct01", "oct20-saved-first", "oct20-saved-second", "undated"]), JSON.stringify(order));
 
 // 2. No other newest-first ordering of dated rows.
 const NEWEST_FIRST = /ascending: false|b\.[a-zA-Z_.]*(?:date|Date|day|Day|At|_at|occurred|On)[a-zA-Z_]*\)?\.localeCompare\(a\.|(?:day|date|Date|At|_at|On)[a-zA-Z]* < b\.[a-zA-Z_.]* \? 1 : -1/;
 const KEPT: Record<string, string> = {
-  "app/api/cases/events/route.ts": "the events route's rows, newest saved first: data, not a list on screen; suggestedDatesFromEvents takes the latest record of each kind, and recordedSteps orders it for every screen",
+  "app/api/cases/events/route.ts": "the events route's rows, newest saved first: data, not a list on screen; suggestedDatesFromEvents takes the latest record of each kind, and eventsOldestFirst orders what it gives every screen",
   "app/api/cases/chat/route.ts": "fetches the latest chat messages; shown oldest first (its own sort, line 44)",
   "app/api/cases/route.ts": "the person's cases, most recently worked on first: a list of cases, not of what happened in one",
   "app/dashboard/page.tsx": "the person's cases, most recently worked on first: a list of cases, not of what happened in one",

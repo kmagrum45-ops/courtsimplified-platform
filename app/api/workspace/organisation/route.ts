@@ -42,7 +42,8 @@ import { withConfirmedGuidance } from "@/src/lib/security/intakeGuidanceGate";
 
 import { createClient } from "@supabase/supabase-js";
 
-import { getAuthenticatedUser, getAuthenticatedOwnedCase } from "@/src/lib/supabase/serverAuth";
+import { getAuthenticatedUser, getAuthenticatedOwnedCase, getAuthenticatedOwnedCaseEvents } from "@/src/lib/supabase/serverAuth";
+import { liveCaseEvents } from "@/src/lib/case-system/events/caseEventAdapter";
 import { isUuid } from "@/src/lib/case-workspace/storagePaths";
 import {
   documentOrder,
@@ -53,6 +54,7 @@ import {
 import { buildTimeline, type TimelineDocumentInput } from "@/src/lib/case-workspace/timeline";
 import {
   buildCommunicationLog,
+  contactRowOf,
   type CommunicationRow,
 } from "@/src/lib/case-workspace/communicationLog";
 import { findDates, type DatePrecision, formatForPerson } from "@/src/lib/case-system/dates";
@@ -445,11 +447,12 @@ async function getOrganisation(req: NextRequest) {
     // ---- the chronology ----
 
     if (view === "timeline") {
-      const { data: eventRows } = await supabase
-        .from("workspace_timeline_events")
-        .select("id,event_date,event_date_precision,title,event_type")
-        .eq("user_id", user.id)
-        .eq("case_id", caseId);
+      /*
+       * No read of workspace_timeline_events (BIG TEST 1, item 4: one record of events). It selected title and
+       * event_date_precision, columns that table never had, and dropped the error, so this view always received no rows;
+       * nothing writes the table, and 20261221090000_one_events_record.sql copied its confirmed rows into the events table,
+       * which the Timeline lists.
+       */
 
       /*
        * THE DEADLINES, FROM THE ONE OWNER (round of 10 Dec 2026, item 1.1;
@@ -512,13 +515,7 @@ async function getOrganisation(req: NextRequest) {
 
       const timeline = buildTimeline({
         documents: timelineDocuments,
-        events: (eventRows ?? []).map((row) => ({
-          id: row.id,
-          eventDate: row.event_date,
-          eventDatePrecision: row.event_date_precision ?? "day",
-          title: row.title,
-          eventType: row.event_type,
-        })),
+        events: [],
         deadlines: computed,
         deadlineRules,
       });
@@ -529,19 +526,16 @@ async function getOrganisation(req: NextRequest) {
     // ---- the communication log ----
 
     if (view === "communications") {
-      const { data: rows, error } = await supabase
-        .from("workspace_communications")
-        .select("id,occurred_on,occurred_at_time,direction,other_party,method,summary,document_id")
-        .eq("user_id", user.id)
-        .eq("case_id", caseId);
-
-      if (error) {
-        console.error("workspace communications read error:", safeError(error));
-        return refuse(500, "CourtSimplified could not load the communication log.");
-      }
+      /*
+       * THE LOG IS A FILTER OF THE EVENTS (site owner, BIG TEST 1, item 4: "Communication log = a filtered view of those
+       * events"): the case's live events where contact_direction is set (supabase/migrations/20261221090000_one_events_record.sql),
+       * read through the one allowed read of the events (getAuthenticatedOwnedCaseEvents), the person's own token. The old workspace_communications rows were
+       * copied into the events by that migration; nothing reads that table any more.
+       */
+      const contacts = liveCaseEvents(await getAuthenticatedOwnedCaseEvents(req, user, caseId)).filter((event) => event.contact_direction);
 
       // The attached documents' names, the person's own rows only, so each entry can name its document (G5).
-      const attachedIds = [...new Set((rows ?? []).map((row) => row.document_id).filter((id): id is string => typeof id === "string"))];
+      const attachedIds = [...new Set(contacts.map((event) => event.related_document_id).filter((id): id is string => typeof id === "string"))];
       const names = new Map<string, string>();
       if (attachedIds.length) {
         const { data: attached } = await supabase
@@ -556,19 +550,9 @@ async function getOrganisation(req: NextRequest) {
       }
 
       const log = buildCommunicationLog(
-        (rows ?? []).map(
-          (row): CommunicationRow => ({
-            id: row.id,
-            occurredOn: row.occurred_on,
-            occurredAtTime: row.occurred_at_time,
-            direction: row.direction,
-            otherParty: row.other_party,
-            method: row.method,
-            summary: row.summary,
-            documentId: row.document_id,
-            documentName: row.document_id ? names.get(row.document_id) ?? null : null,
-          }),
-        ),
+        contacts
+          .map((event) => contactRowOf(event, event.related_document_id ? names.get(event.related_document_id) ?? null : null))
+          .filter((row): row is CommunicationRow => row !== null),
       );
 
       return NextResponse.json({ success: true, view, ...log });

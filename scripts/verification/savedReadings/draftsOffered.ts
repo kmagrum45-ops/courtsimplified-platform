@@ -21,32 +21,31 @@ import type { FormContext } from "../../../src/lib/case-system/forms/formMap";
 import { COURT_DOCUMENT_DRAFTING_ENABLED } from "../../../src/lib/case-system/policy/courtDocumentDrafting";
 import { FORM_COMPLETION_PAUSED } from "../../../src/lib/content-library/phaseScope";
 import type { StagePathway } from "../../../src/lib/case-system/stage-map/stageMap";
-import { COMMUNICATION_LOG_NAME, communicationTimeline, eventDayOf, sameCommunication, type CommunicationEntry } from "../../../src/lib/case-workspace/communicationLog";
+import { communicationTimeline, type CommunicationEntry } from "../../../src/lib/case-workspace/communicationLog";
 import { originatingDocumentRecorded, respondingDocumentStillDue } from "../../../app/builder/_components/respondingSide";
 import type { StoredCaseData } from "../../../app/builder/_components/builderTypes";
 
 export type DraftsOfCase = { courtPath: StagePathway | null; master: Record<string, unknown>; confirmedStage: string | null | undefined; responding: boolean; stepId: string | null | undefined };
 
-/** The page's drafts timeline: the route's rows (newest saved first) and the Communication log, oldest first (page ~:115-146). */
+/** The page's drafts timeline (page ~:117-140): the route's rows, oldest first (eventsOldestFirst), each once; a contact with the other side as its Communication log line. */
 export function draftTimelineOf(events: readonly Record<string, unknown>[], logged: readonly CommunicationEntry[]): TimelineEntry[] {
   const entries: TimelineEntry[] = [];
-  const joined = new Set<CommunicationEntry>();
-  for (const event of [...events].reverse()) {
-    const title = String(event.title ?? "");
-    const day = typeof event.occurred_at_normalized === "string" ? eventDayOf({ occurred_at_normalized: event.occurred_at_normalized }) : null;
-    const same = logged.find((entry) => !joined.has(entry) && sameCommunication({ day, label: title, fromStory: typeof event.narrative_basis === "string" && event.narrative_basis.trim() !== "" }, entry));
-    if (same) joined.add(same);
-    const description = typeof event.description === "string" ? event.description : null;
+  const loggedById = new Map(logged.map((entry) => [entry.id, entry]));
+  for (const event of events) {
+    const contact = typeof event.id === "string" && event.contact_direction ? loggedById.get(event.id) : undefined;
+    if (contact) {
+      entries.push(...communicationTimeline([{ ...contact, when: typeof event.occurred_at_raw === "string" ? event.occurred_at_raw : null }]));
+      continue;
+    }
     entries.push({
       date: event.date_certainty === "exact" && typeof event.occurred_at_normalized === "string" ? event.occurred_at_normalized : null,
       when: typeof event.occurred_at_raw === "string" ? event.occurred_at_raw : null,
-      title,
-      detail: same ? [description, `${COMMUNICATION_LOG_NAME}: ${same.headline}`].filter(Boolean).join(" — ") : description,
+      title: String(event.title ?? ""),
+      detail: typeof event.description === "string" ? event.description : null,
       source: "timeline",
       said: typeof event.narrative_basis === "string" && event.narrative_basis.trim() ? event.narrative_basis : null,
     });
   }
-  entries.push(...communicationTimeline(logged.filter((entry) => !joined.has(entry))));
   return entries;
 }
 

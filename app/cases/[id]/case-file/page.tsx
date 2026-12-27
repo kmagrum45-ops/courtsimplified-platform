@@ -35,7 +35,8 @@ import type { DecisionDetails } from "@/src/lib/case-workspace/courtDecision";
 
 import { readCaseDrafts } from "@/src/lib/case-system/drafts/caseDrafts";
 import { COURT_LABELS, authHeaders, caseTitle, useCaseHome } from "../../_components/CaseHomeContext";
-import { communicationWhen, eventDayOf, recordedSteps, type CommunicationEntry, COMMUNICATION_LOG_NAME } from "@/src/lib/case-workspace/communicationLog";
+import { communicationWhen, type CommunicationEntry, COMMUNICATION_LOG_NAME } from "@/src/lib/case-workspace/communicationLog";
+import { WHEN_IN_YOUR_WORDS_LABEL, whenInYourWords } from "@/src/lib/case-system/events/caseEventAdapter";
 import { evidenceRecordOf, type EvidenceDocumentIn } from "@/src/lib/case-system/evidence/evidenceRecord";
 
 type EventRow = {
@@ -45,6 +46,9 @@ type EventRow = {
   occurred_at_raw: string | null;
   occurred_at_normalized: string | null;
   date_certainty: string;
+  source: string;
+  /** Set on a contact with the other side: listed in the Communication log section, not under the steps. */
+  contact_direction?: string | null;
 };
 
 type DocumentRow = EvidenceDocumentIn & {
@@ -234,16 +238,17 @@ export default function CaseFileSection() {
         </FileSection>
 
         <FileSection title="Steps you recorded">
-          {events?.length ? (
+          {events?.some((event) => !event.contact_direction) ? (
             <ul className="space-y-2">
-              {/* The events, by the day each happened (communicationLog.ts recordedSteps); the log's entries have their own section
-                  below (owner's round of 18 Dec 2026, E7: "a Communication log section"). */}
-              {recordedSteps(events, eventDayOf, []).flatMap((step) => step.kind === "event" ? [(
-                <li key={step.event.id}>
-                  <strong>{whenText(step.event)}</strong>: {step.event.title}
-                  {step.event.description ? ` — ${step.event.description}` : ""}
+              {/* The events that are not contacts, oldest first as the events route gives them (eventsOldestFirst); a contact with
+                  the other side is listed once, in the Communication log section below (E7; BIG TEST 1, item 4). */}
+              {events.filter((event) => !event.contact_direction).map((event) => (
+                <li key={event.id}>
+                  <strong>{whenText(event)}</strong>: {event.title}
+                  {event.description ? ` — ${event.description}` : ""}
+                  {whenInYourWords(event) ? <span data-testid="case-file-event-words"> ({WHEN_IN_YOUR_WORDS_LABEL}: {whenInYourWords(event)})</span> : null}
                 </li>
-              )] : [])}
+              ))}
             </ul>
           ) : (
             // Before the records arrive, never "Nothing recorded yet" (round "BIG TEST 1", 8b).
@@ -254,13 +259,13 @@ export default function CaseFileSection() {
         <FileSection title={COMMUNICATION_LOG_NAME}>
           {communications.length ? (
             <ul className="space-y-2" data-testid="case-file-communication-log">
-              {/* Each entry by its day, with its document by exhibit and label (D5), through the same owner as the Timeline. */}
-              {recordedSteps([], eventDayOf, communications).flatMap((step) => step.kind === "event" ? [] : [(
-                <li key={step.entry.id} data-testid="case-file-communication">
-                  <strong>{communicationWhen(step.entry)}</strong>: {step.entry.headline} — {step.entry.summary}
-                  {step.entry.documentLine ? <span data-testid="communication-entry-document"> ({step.entry.documentLine})</span> : null}
+              {/* Each entry oldest first (buildCommunicationLog), with its document by exhibit and label (D5), through the same owner as the Timeline. */}
+              {communications.map((entry) => (
+                <li key={entry.id} data-testid="case-file-communication">
+                  <strong>{communicationWhen(entry)}</strong>: {entry.headline}{entry.summary ? ` — ${entry.summary}` : ""}
+                  {entry.documentLine ? <span data-testid="communication-entry-document"> ({entry.documentLine})</span> : null}
                 </li>
-              )])}
+              ))}
             </ul>
           ) : (
             <p data-testid="case-file-communications-empty">{loaded ? "Nothing recorded yet." : CASE_FILE_PREPARING}</p>

@@ -40,6 +40,7 @@
  * 15 Dec 2026).
  */
 import { readFileSync } from "node:fs";
+import { eventsOldestFirst } from "../../src/lib/case-system/events/caseEventAdapter";
 import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
 import { checkedEvents, sameDayOf, eventAlreadySaved, eventDateShown, eventsAsLeft, savedEventRequest, storyEventKey } from "../../src/lib/case-system/caseFile/storyEvents";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
@@ -154,7 +155,20 @@ check("6. the Chronology places a month-only event at the start of its month, un
 // A court day held with its time on the day of a confirmed event: one Chronology entry, the event's words with the time.
 // Asserted by running draftEntries in test:drafts-from-record check 14 (it replaced a source check here, which pinned the
 // old filter line and called the fix of live run 49900388546 a regression).
-check("6. the drafts read the saved events oldest first (the route lists the newest first)", /\.order\("created_at", \{ ascending: false \}\)/.test(readFileSync("app/api/cases/events/route.ts", "utf8")) && /\(events\?\.events \?\? \[\]\) as Array<Record<string, unknown>>\)\]\.reverse\(\)/.test(readFileSync("app/cases/[id]/drafts/page.tsx", "utf8")));
+// Oldest first, from one place (BIG TEST 1, item 4: "Every list on every page is oldest first"): the events route answers in
+// eventsOldestFirst's order, and the drafts read that order as given, with no turning round of their own.
+{
+  const row = (id: string, day: string | null, created: string, time: string | null = null) => ({ id, occurred_at_normalized: day, occurred_at_time: time, created_at: created });
+  const sorted = eventsOldestFirst([
+    row("undated", null, "2026-01-01T00:00:00Z"),
+    row("later", "2026-07-02", "2026-01-01T00:00:00Z"),
+    row("same-day-second", "2026-06-01", "2026-03-02T00:00:00Z"),
+    row("same-day-first", "2026-06-01", "2026-03-01T00:00:00Z"),
+  ]).map((event) => event.id);
+  check("6. saved events are listed oldest first, one day in the order recorded, undated last", JSON.stringify(sorted) === JSON.stringify(["same-day-first", "same-day-second", "later", "undated"]), JSON.stringify(sorted));
+  check("6. the drafts read the saved events in the route's order (eventsOldestFirst), never turned round",
+    /events: eventsOldestFirst\(/.test(readFileSync("app/api/cases/events/route.ts", "utf8")) && !/events\?\.events[^\n]*\.reverse\(\)/.test(readFileSync("app/cases/[id]/drafts/page.tsx", "utf8")));
+}
 
 // 7: the wiring.
 const read = (path: string) => readFileSync(path, "utf8");
