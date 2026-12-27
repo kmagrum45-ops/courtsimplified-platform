@@ -92,6 +92,9 @@ const ALLOWED_FOLDERS = [
   "scripts/verification/fixtures/",
   // Replaced rules, kept word for word with what replaced them; nothing there is in force (site owner, 9 Dec 2026).
   "docs/archive/",
+  // The box map: every form box and page line with its one source, written by buildBoxMap.ts and verifyBoxMapStories.ts
+  // (site owner's standing job for Lane B, 27 Dec 2026: "Write only under docs/spec/box-map/ and scripts/verification/").
+  "docs/spec/box-map/",
 ];
 
 export const MAX_CLAUDE_LINES = 165;
