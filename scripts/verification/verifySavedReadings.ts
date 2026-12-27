@@ -25,6 +25,12 @@
  *      from the earliest; and code marks none in T1, T2, T4, T5, S3 and S4, whose only "by <day>" is the person's own demand.
  *   5. The affidavit outline says each sentence once, for every story and reading (the owner's live test of T5, 24 Dec 2026,
  *      item 8: items 1/2, 3/4 and 5/6 repeated live).
+ *   6. Each sentence under the day it is told (the owner's live tests of 27 Dec 2026, item 1; caseFile/eventSentences.ts), for
+ *      every story and reading: no saved event's words hold a sentence reporting what was said ("It says ...", "She claims
+ *      ...") that is told on another day (unless it is its day's only event: every day the story writes stays an event, build
+ *      spec s. 3), and no affidavit statement starts with a sentence opening with It, They, He, She or
+ *      This whose sentence before it in the story is in an earlier statement. Live T5 (case 66154bd0) had "September 16: Oil
+ *      change with drain plug left loose" from the October 6 diagnosis's "It says ..."; the live readings are in the set.
  * The rows of the owner's T5 list of 24 Dec 2026 (items 2, 4, 5, 6, 7) are in expected.ts, each named "item N: ...", on the
  * pages they name, including the "documents" view (the checklist and the Documents page's evidence list; pages.ts).
  * With no reading, a value only the AI reading gives is "for the paid run", never PASS or FAIL.
@@ -45,6 +51,38 @@ import { EXPECTED, type Expect } from "./savedReadings/expected";
 import { withObligationDates } from "../../src/lib/case-system/caseFile/obligationDates";
 import { limitationEventOf } from "../../src/lib/case-system/caseFile/limitationStart";
 import { sentences } from "../../src/lib/case-system/sentences";
+import { opensWithPronoun, reportsWhatWasSaid, sentenceDays } from "../../src/lib/case-system/caseFile/eventSentences";
+
+/**
+ * Check 6 (item 1 of 27 Dec 2026): the sentences put under a day they are not told on. Each saved event's words, and each
+ * affidavit statement's first sentence (the Drafts page's "affidavit-outline: N. <day>: <words>" lines).
+ */
+export function sentencesOffTheirDay(story: string, events: readonly Record<string, unknown>[], drafts: string): string[] {
+  const told = sentenceDays(story);
+  const key = (text: string) => text.replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
+  const placeOf = (piece: string) => told.find((each) => each.key === key(piece) || each.key.includes(key(piece)) || key(piece).includes(each.key));
+  const off: string[] = [];
+  for (const event of events) {
+    const day = typeof event.occurredAtNormalized === "string" ? event.occurredAtNormalized : "";
+    // A day's only event stays as read: every day the story writes stays an event (build spec s. 3; eventSentences.ts).
+    if (events.filter((other) => other.occurredAtNormalized === day).length < 2) continue;
+    for (const piece of sentences(String(event.narrativeBasis ?? ""))) {
+      const place = placeOf(piece);
+      if (day && place?.day && place.day !== day && reportsWhatWasSaid(place.words)) off.push(`event ${day} "${event.title}" holds "${piece.trim().slice(0, 80)}" (told on ${place.day})`);
+    }
+  }
+  const statements = drafts.split("\n").map((line) => /^affidavit-outline: \d+\. [^:]+: (.*)$/.exec(line)?.[1]).filter((each): each is string => Boolean(each));
+  const where = (piece: string) => statements.findIndex((statement) => sentences(statement).some((each) => placeOf(each)?.at === placeOf(piece)?.at));
+  statements.forEach((statement, index) => {
+    const first = sentences(statement)[0]?.trim() ?? "";
+    const place = placeOf(first);
+    if (!place || !opensWithPronoun(place.words) || place.at === 0 || told[place.at - 1].paragraph !== place.paragraph) return;
+    const home = where(told[place.at - 1].words);
+    if (home >= 0 && home < index) off.push(`affidavit statement ${index + 1} starts with "${first.slice(0, 60)}", told after statement ${home + 1}'s sentence`);
+  });
+  return off;
+}
+const OFF_THEIR_DAY = "each sentence is under the day it is told";
 
 /** The affidavit outline's statements (the Drafts page's "affidavit-outline: N. <day>: <words>" lines): each sentence said twice. */
 export function affidavitRepeats(drafts: string): string[] {
@@ -108,7 +146,7 @@ export function savedReadingRows(): Row[] {
     const readings = [...story.readings, null];
     for (const reading of readings) {
       const name = reading?.reading ?? "none";
-      const { views } = pageViews(story, reading);
+      const { views, built } = pageViews(story, reading);
       const row = (what: string, place: string, status: Row["status"], seen: string) => rows.push({ key: `${story.id}|${name}|${what}|${place}`, story: story.id, reading: name, what, place, status, seen });
       for (const page of ["page1", "page2", "overview", "caseFile", "drafts"] as const) row(`${page} is drawn and holds the story's facts`, page, views[page].trim() ? "PASS" : "FAIL", views[page].trim() ? "drawn" : "(empty)");
       // A story checked with no reading has none of the paid run's page-1 answers either, so "Show me my case" is
@@ -119,6 +157,9 @@ export function savedReadingRows(): Row[] {
       // repeated). A property of every story and reading, so it is also check 5 below, never only a kept pass.
       const repeated = affidavitRepeats(views.drafts);
       row(AFFIDAVIT_ONCE, "drafts", repeated.length ? "FAIL" : "PASS", repeated.length ? `said again: ${repeated.join(" | ").slice(0, 300)}` : "each sentence once");
+      // Each sentence under the day it is told (item 1 of 27 Dec 2026): a property of every story and reading, check 6 below.
+      const offDay = sentencesOffTheirDay(story.story, built.events, views.drafts);
+      row(OFF_THEIR_DAY, "events", offDay.length ? "FAIL" : "PASS", offDay.length ? offDay.join(" | ").slice(0, 300) : "each sentence on its own day");
       // The Case file prints the Overview's fact lines: each value expected there is expected on the Case file too.
       for (const item of expected) for (const place of item.places.includes("overview") && !item.places.includes("caseFile") ? [...item.places, "caseFile"] : item.places) {
         if (item.reading && !reading) { row(item.what, place, "PAID RUN", "needs the AI reading"); continue; }
@@ -185,6 +226,18 @@ function main() {
   const outlineRows = rows.filter((row) => row.what === AFFIDAVIT_ONCE);
   const outlineFails = outlineRows.filter((row) => row.status === "FAIL");
   say(outlineRows.length > 0 && outlineFails.length === 0, `5. the affidavit outline says each sentence once, every story and reading (${outlineRows.length} outlines)`, outlineFails.map((row) => `${row.story} ${row.reading}: ${row.seen}`).join("\n      "));
+
+  // 6. Each sentence under the day it is told, every story and reading (item 1 of 27 Dec 2026): absolute, not a kept pass.
+  const dayRows = rows.filter((row) => row.what === OFF_THEIR_DAY);
+  const dayFails = dayRows.filter((row) => row.status === "FAIL");
+  say(dayRows.length > 0 && dayFails.length === 0, `6. each sentence is under the day it is told (events and affidavit), every story and reading (${dayRows.length} cases)`, dayFails.map((row) => `${row.story} ${row.reading}: ${row.seen}`).join("\n      "));
+  // 6a. Negative control: the live T5 reading's own events, as read, fail it.
+  {
+    const t5 = savedStories().find((each) => each.id === "T5");
+    const live = t5?.readings.find((each) => each.reading === "live-A");
+    const asRead = (live?.events ?? []).map((event) => ({ occurredAtNormalized: event.date, title: event.label, narrativeBasis: event.quote }));
+    say(Boolean(t5 && live) && sentencesOffTheirDay(t5!.story, asRead, "").length > 0, "6a. negative control: the live T5 reading's events as read (September 16 holding \"It says ...\") fail check 6");
+  }
 
   if (update) {
     const keep = [...new Set([...baseline.filter((key) => now.get(key)?.status === "PASS"), ...fresh.map((row) => row.key)])].sort();

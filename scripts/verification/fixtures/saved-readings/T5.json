@@ -4,7 +4,7 @@
   "city": "Ottawa",
   "start": "nothing-filed",
   "story": "My name is TEST Sophie Tremblay. I also go by my married name, TEST Sophie Roy. I live at 85 TEST Holland Avenue, Apartment 304, Ottawa, Ontario K1Y 0Y3. My phone is 613-555-0148 and my email is sophie.tremblay@test-mail.example. I am an individual, not a business, I am over 18, and I don't have a lawyer or anyone representing me.\nI am suing TEST Rideau Auto Care Inc., a corporation that runs a car repair shop under the name Rideau Auto Care. Its address is 1450 TEST Carling Avenue, Ottawa, Ontario K1Z 7L9. Its phone is 613-555-0193 and its email is service@rideauauto-test.example. The person I dealt with there is the service manager, TEST Kevin O'Brien.\nOn Monday, September 14, 2026, I brought my 2019 Honda Civic to Rideau Auto Care for a brake job. Kevin O'Brien gave me a written estimate of $680 including HST for front and rear brakes. I did not agree to any other work. When I picked up the car on Wednesday, September 16, 2026, they charged me $2,140 including HST. They had also done an oil change, replaced the battery and done a \"fuel system cleaning\" that I never asked for and was never told about. I said I had not agreed to it, but they would not give me my car back unless I paid, so I paid the full $2,140 by credit card that day under protest.\nOn Wednesday, September 30, 2026, while I was driving on Highway 417, the oil light came on and the engine seized. My friend TEST Natalie Gagnon was in the car with me and saw it happen. TEST Capital Towing towed the car to TEST Barrhaven Honda for $165, which I paid that day. I rented a car from TEST Ottawa Car Rentals from October 1 to October 14, 2026, for $420 in total.\nOn Tuesday, October 6, 2026, TEST Barrhaven Honda gave me a written diagnosis signed by their technician, TEST Priya Shah. It says the oil drain plug was left loose after the oil change on September 16, all the oil leaked out, and the engine was destroyed. They quoted $6,850 including HST to replace the engine, and I paid them that amount when the work was done on October 14, 2026.\nOn Tuesday, October 20, 2026, I sent Rideau Auto Care a demand letter by email and by registered mail asking them to pay me $8,895 by November 6, 2026. Canada Post shows the letter was delivered on Friday, October 23, 2026. On Monday, October 26, 2026, Kevin O'Brien emailed me back saying the shop was not responsible and would not pay anything.\nI want $8,895: $1,460 for the work I never agreed to (the $2,140 I was charged minus the $680 estimate), $6,850 for the replacement engine, $165 for the tow, and $420 for the rental car. I also want pre-judgment and post-judgment interest under the Courts of Justice Act starting from September 30, 2026, and my court costs. I have not filed anything in court yet. I want to file at the Small Claims Court in Ottawa, because the shop is in Ottawa, I live in Ottawa, and the work was done in Ottawa.\nNatalie Gagnon's address is 212 TEST Bank Street, Ottawa, Ontario K2P 1X1, and her phone is 613-555-0171.",
-  "note": "Real readings from the paid live run of 22 Dec 2026 (desktop 51220747902 = r1, phone 51220752083 = r2) on commit 821f422eb. `stated` and `missing` are the model's own output, word for word, before the site's checks (the run's /api/case/understand listener). The run did not save the reading's events and people: `events` and `people` are what page 2 showed after the site's checks, read back from that run's saved page-2 text (a quote the screen did not show is the story sentence holding the date, marked). The reading's kinds were not saved either: `kindShown` is the kind page 2 showed from the reading (\"from your story\"). Its step, court and matters were not saved by that run. The events' act marks were not saved either: the one event the run's case page names (\"Counted from <day> (<event>)\") carries its act again (`actFrom`); `countedFrom` is that line. r3 and r4 (paid live run of 24 Dec 2026, desktop 51633902872 and phone 51633907140, commit f1373c2) are the whole reading as /api/case/understand returned it (the run's listener kept it whole): stated, missing, events with their act marks, people and kinds, word for word.",
+  "note": "Real readings from the paid live run of 22 Dec 2026 (desktop 51220747902 = r1, phone 51220752083 = r2) on commit 821f422eb. `stated` and `missing` are the model's own output, word for word, before the site's checks (the run's /api/case/understand listener). The run did not save the reading's events and people: `events` and `people` are what page 2 showed after the site's checks, read back from that run's saved page-2 text (a quote the screen did not show is the story sentence holding the date, marked). The reading's kinds were not saved either: `kindShown` is the kind page 2 showed from the reading (\"from your story\"). Its step, court and matters were not saved by that run. The events' act marks were not saved either: the one event the run's case page names (\"Counted from <day> (<event>)\") carries its act again (`actFrom`); `countedFrom` is that line. r3 and r4 (paid live run of 24 Dec 2026, desktop 51633902872 and phone 51633907140, commit f1373c2) are the whole reading as /api/case/understand returned it (the run's listener kept it whole): stated, missing, events with their act marks, people and kinds, word for word. The reading named live-A is the live case of the owner's Chrome test of 27 Dec 2026 on production commit e801296, read back from the saved case (home.understood: the reading as the site kept it, after its checks; the hand answers are page 1's, flow.pageOneAnswered).",
   "readings": [
     {
       "reading": "r1",
@@ -1587,6 +1587,391 @@
           "organisation": "TEST Barrhaven Honda",
           "title": "technician",
           "did": "Signed the written diagnosis about the loose drain plug and engine damage"
+        }
+      ],
+      "kinds": [
+        "sc-claim-vehicle-repair-dispute",
+        "sc-claim-breach-of-contract-services",
+        "sc-claim-consumer-protection-act-issue",
+        "sc-claim-item-damaged-by-a-service"
+      ]
+    },
+    {
+      "reading": "live-A",
+      "run": "the owner's live Chrome test on courtsimplified.com, 27 Dec 2026 (case 66154bd0, the owner's account)",
+      "platform": "desktop",
+      "commit": "e801296",
+      "readSeconds": null,
+      "given": [],
+      "stated": [
+        {
+          "fact": "yourName",
+          "quote": "My name is TEST Sophie Tremblay.",
+          "value": "TEST Sophie Tremblay"
+        },
+        {
+          "fact": "yourOtherName",
+          "quote": "I also go by my married name, TEST Sophie Roy.",
+          "value": "TEST Sophie Roy"
+        },
+        {
+          "fact": "yourStreet",
+          "quote": "I live at 85 TEST Holland Avenue, Apartment 304, Ottawa, Ontario K1Y 0Y3.",
+          "value": "85 TEST Holland Avenue, Apartment 304"
+        },
+        {
+          "fact": "yourCity",
+          "quote": "I live at 85 TEST Holland Avenue, Apartment 304, Ottawa, Ontario K1Y 0Y3.",
+          "value": "Ottawa"
+        },
+        {
+          "fact": "yourProvince",
+          "quote": "I live at 85 TEST Holland Avenue, Apartment 304, Ottawa, Ontario K1Y 0Y3.",
+          "value": "Ontario"
+        },
+        {
+          "fact": "yourPostalCode",
+          "quote": "I live at 85 TEST Holland Avenue, Apartment 304, Ottawa, Ontario K1Y 0Y3.",
+          "value": "K1Y 0Y3"
+        },
+        {
+          "fact": "yourPhone",
+          "quote": "My phone is 613-555-0148 and my email is sophie.tremblay@test-mail.example.",
+          "value": "613-555-0148"
+        },
+        {
+          "fact": "yourEmail",
+          "quote": "My phone is 613-555-0148 and my email is sophie.tremblay@test-mail.example.",
+          "value": "sophie.tremblay@test-mail.example"
+        },
+        {
+          "fact": "yourKind",
+          "quote": "I am an individual, not a business, I am over 18, and I don't have a lawyer or anyone representing me.",
+          "value": "person"
+        },
+        {
+          "fact": "yourOver18",
+          "quote": "I am an individual, not a business, I am over 18, and I don't have a lawyer or anyone representing me.",
+          "value": "Yes"
+        },
+        {
+          "fact": "partyIsMinor",
+          "quote": "I am an individual, not a business, I am over 18, and I don't have a lawyer or anyone representing me.",
+          "value": "No"
+        },
+        {
+          "fact": "yourRepresentative",
+          "quote": "I am an individual, not a business, I am over 18, and I don't have a lawyer or anyone representing me.",
+          "value": "none"
+        },
+        {
+          "fact": "otherParty",
+          "quote": "I am suing TEST Rideau Auto Care Inc., a corporation that runs a car repair shop under the name Rideau Auto Care.",
+          "value": "TEST Rideau Auto Care Inc."
+        },
+        {
+          "fact": "otherPartyKind",
+          "quote": "I am suing TEST Rideau Auto Care Inc., a corporation that runs a car repair shop under the name Rideau Auto Care.",
+          "value": "company"
+        },
+        {
+          "fact": "otherPartyBusinessName",
+          "quote": "I am suing TEST Rideau Auto Care Inc., a corporation that runs a car repair shop under the name Rideau Auto Care.",
+          "value": "Rideau Auto Care"
+        },
+        {
+          "fact": "otherPartyStreet",
+          "quote": "Its address is 1450 TEST Carling Avenue, Ottawa, Ontario K1Z 7L9.",
+          "value": "1450 TEST Carling Avenue"
+        },
+        {
+          "fact": "otherPartyCity",
+          "quote": "Its address is 1450 TEST Carling Avenue, Ottawa, Ontario K1Z 7L9.",
+          "value": "Ottawa"
+        },
+        {
+          "fact": "otherPartyProvince",
+          "quote": "Its address is 1450 TEST Carling Avenue, Ottawa, Ontario K1Z 7L9.",
+          "value": "Ontario"
+        },
+        {
+          "fact": "otherPartyPostalCode",
+          "quote": "Its address is 1450 TEST Carling Avenue, Ottawa, Ontario K1Z 7L9.",
+          "value": "K1Z 7L9"
+        },
+        {
+          "fact": "otherPartyPhone",
+          "quote": "Its phone is 613-555-0193 and its email is service@rideauauto-test.example.",
+          "value": "613-555-0193"
+        },
+        {
+          "fact": "otherPartyEmail",
+          "quote": "Its phone is 613-555-0193 and its email is service@rideauauto-test.example.",
+          "value": "service@rideauauto-test.example"
+        },
+        {
+          "fact": "amount",
+          "quote": "I want $8,895: $1,460 for the work I never agreed to (the $2,140 I was charged minus the $680 estimate), $6,850 for the replacement engine, $165 for the tow, and $420 for the rental car.",
+          "value": "8895"
+        },
+        {
+          "fact": "whenHappened",
+          "quote": "When I picked up the car on Wednesday, September 16, 2026, they charged me $2,140 including HST.",
+          "value": "2026-09-16"
+        },
+        {
+          "fact": "wants",
+          "quote": "I want $8,895: $1,460 for the work I never agreed to (the $2,140 I was charged minus the $680 estimate), $6,850 for the replacement engine, $165 for the tow, and $420 for the rental car. I also want pre-judgment and post-judgment interest under the Courts of Justice Act starting from September 30, 2026, and my court costs.",
+          "value": "$8,895 for unauthorized work, the replacement engine, towing and rental car, plus pre-judgment and post-judgment interest and court costs."
+        },
+        {
+          "fact": "agreementTerms",
+          "quote": "On Monday, September 14, 2026, I brought my 2019 Honda Civic to Rideau Auto Care for a brake job. Kevin O'Brien gave me a written estimate of $680 including HST for front and rear brakes. I did not agree to any other work.",
+          "value": "Front and rear brake work estimated at $680 including HST; no other work authorized."
+        },
+        {
+          "fact": "evidence",
+          "quote": "Kevin O'Brien gave me a written estimate of $680 including HST for front and rear brakes.",
+          "value": "Written estimate of $680 including HST for front and rear brakes."
+        },
+        {
+          "fact": "evidence",
+          "quote": "When I picked up the car on Wednesday, September 16, 2026, they charged me $2,140 including HST. They had also done an oil change, replaced the battery and done a \"fuel system cleaning\" that I never asked for and was never told about. I said I had not agreed to it, but they would not give me my car back unless I paid, so I paid the full $2,140 by credit card that day under protest.",
+          "value": "Repair bill for $2,140 including HST."
+        },
+        {
+          "fact": "evidence",
+          "quote": "I said I had not agreed to it, but they would not give me my car back unless I paid, so I paid the full $2,140 by credit card that day under protest.",
+          "value": "Credit card payment record for $2,140."
+        },
+        {
+          "fact": "evidence",
+          "quote": "On Wednesday, September 30, 2026, while I was driving on Highway 417, the oil light came on and the engine seized. My friend TEST Natalie Gagnon was in the car with me and saw it happen.",
+          "value": "TEST Natalie Gagnon witnessed the engine seize."
+        },
+        {
+          "fact": "evidence",
+          "quote": "TEST Capital Towing towed the car to TEST Barrhaven Honda for $165, which I paid that day.",
+          "value": "Tow receipt for $165."
+        },
+        {
+          "fact": "evidence",
+          "quote": "I rented a car from TEST Ottawa Car Rentals from October 1 to October 14, 2026, for $420 in total.",
+          "value": "Rental car bill for $420 for October 1–14, 2026."
+        },
+        {
+          "fact": "evidence",
+          "quote": "On Tuesday, October 6, 2026, TEST Barrhaven Honda gave me a written diagnosis signed by their technician, TEST Priya Shah. It says the oil drain plug was left loose after the oil change on September 16, all the oil leaked out, and the engine was destroyed.",
+          "value": "Written diagnosis signed by technician TEST Priya Shah, attributing engine destruction to a loose oil drain plug after the September 16 oil change."
+        },
+        {
+          "fact": "evidence",
+          "quote": "They quoted $6,850 including HST to replace the engine, and I paid them that amount when the work was done on October 14, 2026.",
+          "value": "Quote of $6,850 including HST to replace the engine."
+        },
+        {
+          "fact": "evidence",
+          "quote": "They quoted $6,850 including HST to replace the engine, and I paid them that amount when the work was done on October 14, 2026.",
+          "value": "Replacement engine repair invoice for $6,850, paid October 14, 2026."
+        },
+        {
+          "fact": "evidence",
+          "quote": "On Tuesday, October 20, 2026, I sent Rideau Auto Care a demand letter by email and by registered mail asking them to pay me $8,895 by November 6, 2026.",
+          "value": "Demand letter sent by email and registered mail requesting $8,895 by November 6, 2026."
+        },
+        {
+          "fact": "evidence",
+          "quote": "Canada Post shows the letter was delivered on Friday, October 23, 2026.",
+          "value": "Canada Post delivery confirmation for October 23, 2026."
+        },
+        {
+          "fact": "evidence",
+          "quote": "On Monday, October 26, 2026, Kevin O'Brien emailed me back saying the shop was not responsible and would not pay anything.",
+          "value": "October 26, 2026 email from Kevin O'Brien denying responsibility and refusing payment."
+        },
+        {
+          "fact": "paymentHistory",
+          "quote": "I said I had not agreed to it, but they would not give me my car back unless I paid, so I paid the full $2,140 by credit card that day under protest.",
+          "value": "Paid the shop $2,140 by credit card under protest on September 16, 2026; paid $165 for towing, $420 for a rental car and $6,850 for the replacement engine. The shop refused reimbursement."
+        },
+        {
+          "fact": "amountPaid",
+          "quote": "I said I had not agreed to it, but they would not give me my car back unless I paid, so I paid the full $2,140 by credit card that day under protest.",
+          "value": "2140"
+        },
+        {
+          "fact": "settlementEfforts",
+          "quote": "On Tuesday, October 20, 2026, I sent Rideau Auto Care a demand letter by email and by registered mail asking them to pay me $8,895 by November 6, 2026. Canada Post shows the letter was delivered on Friday, October 23, 2026. On Monday, October 26, 2026, Kevin O'Brien emailed me back saying the shop was not responsible and would not pay anything.",
+          "value": "Sent a demand for $8,895 on October 20, 2026 by email and registered mail, requesting payment by November 6, 2026. Delivery was confirmed October 23; the service manager denied responsibility and refused payment on October 26."
+        },
+        {
+          "fact": "interestFrom",
+          "quote": "I also want pre-judgment and post-judgment interest under the Courts of Justice Act starting from September 30, 2026, and my court costs.",
+          "value": "2026-09-30"
+        },
+        {
+          "fact": "interestUnder",
+          "quote": "I also want pre-judgment and post-judgment interest under the Courts of Justice Act starting from September 30, 2026, and my court costs.",
+          "value": "Courts of Justice Act"
+        },
+        {
+          "fact": "noticeToContractor",
+          "quote": "On Tuesday, October 20, 2026, I sent Rideau Auto Care a demand letter by email and by registered mail asking them to pay me $8,895 by November 6, 2026.",
+          "value": "Yes"
+        },
+        {
+          "fact": "whereHappened",
+          "quote": "I want to file at the Small Claims Court in Ottawa, because the shop is in Ottawa, I live in Ottawa, and the work was done in Ottawa.",
+          "value": "Ottawa"
+        },
+        {
+          "fact": "estimateFromOtherSide",
+          "quote": "Kevin O'Brien gave me a written estimate of $680 including HST for front and rear brakes.",
+          "value": "Yes"
+        },
+        {
+          "fact": "estimateExceeded",
+          "quote": "Kevin O'Brien gave me a written estimate of $680 including HST for front and rear brakes. I did not agree to any other work. When I picked up the car on Wednesday, September 16, 2026, they charged me $2,140 including HST.",
+          "value": "Yes"
+        }
+      ],
+      "missing": [
+        "otherPartyRepresentative"
+      ],
+      "events": [
+        {
+          "date": "2026-09-14",
+          "label": "Car brought in for brake job",
+          "quote": "On Monday, September 14, 2026, I brought my 2019 Honda Civic to Rideau Auto Care for a brake job."
+        },
+        {
+          "date": "2026-09-14",
+          "label": "Written estimate of $680 given",
+          "quote": "On Monday, September 14, 2026, I brought my 2019 Honda Civic to Rideau Auto Care for a brake job. Kevin O'Brien gave me a written estimate of $680 including HST for front and rear brakes."
+        },
+        {
+          "date": "2026-09-16",
+          "label": "Oil change with drain plug left loose",
+          "quote": "It says the oil drain plug was left loose after the oil change on September 16, all the oil leaked out, and the engine was destroyed.",
+          "act": "work-done"
+        },
+        {
+          "date": "2026-09-16",
+          "label": "Car picked up, charged $2,140",
+          "quote": "When I picked up the car on Wednesday, September 16, 2026, they charged me $2,140 including HST."
+        },
+        {
+          "date": "2026-09-16",
+          "label": "Paid $2,140 by credit card under protest",
+          "quote": "When I picked up the car on Wednesday, September 16, 2026, they charged me $2,140 including HST. They had also done an oil change, replaced the battery and done a \"fuel system cleaning\" that I never asked for and was never told about. I said I had not agreed to it, but they would not give me my car back unless I paid, so I paid the full $2,140 by credit card that day under protest."
+        },
+        {
+          "date": "2026-09-30",
+          "label": "Oil light came on and engine seized",
+          "quote": "On Wednesday, September 30, 2026, while I was driving on Highway 417, the oil light came on and the engine seized.",
+          "act": "found-out"
+        },
+        {
+          "date": "2026-09-30",
+          "label": "Car towed to TEST Barrhaven Honda",
+          "quote": "On Wednesday, September 30, 2026, while I was driving on Highway 417, the oil light came on and the engine seized. My friend TEST Natalie Gagnon was in the car with me and saw it happen. TEST Capital Towing towed the car to TEST Barrhaven Honda for $165, which I paid that day."
+        },
+        {
+          "date": "2026-09-30",
+          "label": "Paid $165 for tow",
+          "quote": "On Wednesday, September 30, 2026, while I was driving on Highway 417, the oil light came on and the engine seized. My friend TEST Natalie Gagnon was in the car with me and saw it happen. TEST Capital Towing towed the car to TEST Barrhaven Honda for $165, which I paid that day."
+        },
+        {
+          "date": "2026-10-01",
+          "label": "Rental car period began",
+          "quote": "I rented a car from TEST Ottawa Car Rentals from October 1 to October 14, 2026, for $420 in total."
+        },
+        {
+          "date": "2026-10-06",
+          "label": "Written diagnosis given",
+          "quote": "On Tuesday, October 6, 2026, TEST Barrhaven Honda gave me a written diagnosis signed by their technician, TEST Priya Shah. It says the oil drain plug was left loose after the oil change on September 16, all the oil leaked out, and the engine was destroyed."
+        },
+        {
+          "date": "2026-10-14",
+          "label": "Engine replacement work done",
+          "quote": "They quoted $6,850 including HST to replace the engine, and I paid them that amount when the work was done on October 14, 2026."
+        },
+        {
+          "date": "2026-10-14",
+          "label": "Paid $6,850 for replacement engine",
+          "quote": "They quoted $6,850 including HST to replace the engine, and I paid them that amount when the work was done on October 14, 2026."
+        },
+        {
+          "date": "2026-10-14",
+          "label": "Rental car period ended",
+          "quote": "I rented a car from TEST Ottawa Car Rentals from October 1 to October 14, 2026, for $420 in total."
+        },
+        {
+          "date": "2026-10-20",
+          "label": "Demand letter sent by email and mail",
+          "quote": "On Tuesday, October 20, 2026, I sent Rideau Auto Care a demand letter by email and by registered mail asking them to pay me $8,895 by November 6, 2026."
+        },
+        {
+          "date": "2026-10-23",
+          "label": "Letter delivered according to Canada Post",
+          "quote": "Canada Post shows the letter was delivered on Friday, October 23, 2026."
+        },
+        {
+          "date": "2026-10-26",
+          "label": "Shop emailed it would not pay",
+          "quote": "On Monday, October 26, 2026, Kevin O'Brien emailed me back saying the shop was not responsible and would not pay anything."
+        },
+        {
+          "date": "2026-11-06",
+          "label": "Date requested for payment of $8,895",
+          "quote": "On Tuesday, October 20, 2026, I sent Rideau Auto Care a demand letter by email and by registered mail asking them to pay me $8,895 by November 6, 2026."
+        }
+      ],
+      "people": [
+        {
+          "did": "Dealt with you about the repairs; provided the estimate and later denied responsibility.",
+          "name": "TEST Kevin O'Brien",
+          "role": "contact",
+          "quote": "The person I dealt with there is the service manager, TEST Kevin O'Brien.",
+          "title": "service manager",
+          "organisation": "Rideau Auto Care"
+        },
+        {
+          "did": "Was in the car and saw the breakdown.",
+          "city": "Ottawa",
+          "name": "TEST Natalie Gagnon",
+          "role": "witness",
+          "phone": "613-555-0171",
+          "quote": "My friend TEST Natalie Gagnon was in the car with me and saw it happen.",
+          "street": "212 TEST Bank Street",
+          "province": "Ontario",
+          "postalCode": "K2P 1X1"
+        },
+        {
+          "did": "Towed the car to TEST Barrhaven Honda.",
+          "name": "TEST Capital Towing",
+          "role": "involved",
+          "quote": "TEST Capital Towing towed the car to TEST Barrhaven Honda for $165, which I paid that day."
+        },
+        {
+          "did": "Provided a written diagnosis, quoted an engine replacement and replaced the engine.",
+          "name": "TEST Barrhaven Honda",
+          "role": "expert",
+          "quote": "On Tuesday, October 6, 2026, TEST Barrhaven Honda gave me a written diagnosis signed by their technician, TEST Priya Shah. It says the oil drain plug was left loose after the oil change on September 16, all the oil leaked out, and the engine was destroyed. They quoted $6,850 including HST to replace the engine, and I paid them that amount when the work was done on October 14, 2026."
+        },
+        {
+          "did": "Signed the written diagnosis attributing the engine destruction to a loose oil drain plug.",
+          "name": "TEST Priya Shah",
+          "role": "expert",
+          "quote": "On Tuesday, October 6, 2026, TEST Barrhaven Honda gave me a written diagnosis signed by their technician, TEST Priya Shah. It says the oil drain plug was left loose after the oil change on September 16, all the oil leaked out, and the engine was destroyed.",
+          "title": "technician",
+          "organisation": "TEST Barrhaven Honda"
+        },
+        {
+          "did": "Provided the rental car from October 1 to October 14, 2026.",
+          "name": "TEST Ottawa Car Rentals",
+          "role": "involved",
+          "quote": "I rented a car from TEST Ottawa Car Rentals from October 1 to October 14, 2026, for $420 in total."
         }
       ],
       "kinds": [

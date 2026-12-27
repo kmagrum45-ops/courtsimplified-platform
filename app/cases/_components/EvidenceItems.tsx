@@ -8,7 +8,7 @@ import { EVIDENCE_ITEMS_COPY, RESULTS_ELEMENT_LINK_CANCEL, RESULTS_ELEMENT_LINK_
 import type { EvidenceItemChange } from "@/src/lib/case-system/evidence/evidenceItemLinks";
 import { CaseHomeContext, authHeaders } from "./CaseHomeContext";
 
-export type EvidenceItemRow = { item: string; elementId: string | null };
+export type EvidenceItemRow = { item: string; elementId: string | null; witness?: boolean };
 export type EvidenceLinkTarget = { elementId: string; name: string };
 
 /**
@@ -108,7 +108,7 @@ function EvidenceItem({ caseId, row, targets, onUploaded }: { caseId: string; ro
       ) : null}
       <input ref={input} type="file" accept={ACCEPT} className="hidden" onChange={(event) => void add(event.target.files)} />
       <WorkingButton working={state.busy} workingLabel={EVIDENCE_ITEMS_COPY.uploading} data-testid="evidence-item-upload" onClick={() => input.current?.click()} className="mt-2 rounded-xl border border-[#2f7d67] bg-white px-4 py-2 text-sm font-semibold text-[#2f7d67] disabled:opacity-50">
-        {EVIDENCE_ITEMS_COPY.upload}
+        {row.witness ? EVIDENCE_ITEMS_COPY.statement : EVIDENCE_ITEMS_COPY.upload}
       </WorkingButton>
       {state.message ? <span data-testid="evidence-item-message" className={`mt-1 block ${state.failed ? "text-[#a63b3b]" : "text-[#4d675f]"}`}>{state.message}</span> : null}
     </li>

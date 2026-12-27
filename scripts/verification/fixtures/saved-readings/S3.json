@@ -4,7 +4,7 @@
   "city": "Hamilton",
   "start": "served:small-claims-7A:2026-11-02",
   "story": "My name is TEST Daniel Wong, 9 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0161, email daniel.wong@test-mail.example. I am over 18 and have no lawyer. On November 2, 2026, I was handed a Plaintiff's Claim, claim number SC-26-00412, from the Small Claims Court in Hamilton. The plaintiff is my neighbour, TEST Paula Grant, of 11 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0162. She claims $3,200 because a branch from my maple tree fell on her garage roof on August 14, 2026. That night there was a severe windstorm; Environment Canada issued a wind warning that day. An arborist, TEST Sam Patel of TEST Hamilton Tree Care, inspected the tree on June 2, 2026 and wrote that it was healthy. I don't think I owe her anything. I want the claim dismissed.",
-  "note": "The owner's story from docs/spec/BUILD-SPEC.md, Appendix A (22 Dec 2026). Real readings from the paid live run of 23 Dec 2026 (desktop 51358604576 = r1, phone 51358610306 = r2) on commit c5f2489bb, taken the same way as T1 to T5's: `stated` and `missing` are the model's own output, word for word, before the site's checks; `events` and `people` are what page 2 showed after the site's checks, read back from that run's saved page-2 text; `kindShown` is the kind page 2 showed; `countedFrom` is the case page's \"Counted from\" line.",
+  "note": "The owner's story from docs/spec/BUILD-SPEC.md, Appendix A (22 Dec 2026). Real readings from the paid live run of 23 Dec 2026 (desktop 51358604576 = r1, phone 51358610306 = r2) on commit c5f2489bb, taken the same way as T1 to T5's: `stated` and `missing` are the model's own output, word for word, before the site's checks; `events` and `people` are what page 2 showed after the site's checks, read back from that run's saved page-2 text; `kindShown` is the kind page 2 showed; `countedFrom` is the case page's \"Counted from\" line. The reading named live-B is the live case of the owner's Chrome test of 27 Dec 2026 on production commit e801296, read back from the saved case (home.understood: the reading as the site kept it, after its checks; the hand answers are page 1's, flow.pageOneAnswered).",
   "readings": [
     {
       "reading": "r1",
@@ -500,6 +500,230 @@
         }
       ],
       "kindShown": "A neighbour's tree"
+    },
+    {
+      "reading": "live-B",
+      "run": "the owner's live Chrome test on courtsimplified.com, 27 Dec 2026 (case 5cd2d7a9, the owner's account)",
+      "platform": "desktop",
+      "commit": "e801296",
+      "readSeconds": null,
+      "given": [
+        {
+          "what": "If a claim has been issued by the court, what date is on it?",
+          "value": "October 26, 2026",
+          "where": "typed",
+          "facts": [
+            "sc-date-claim-issued"
+          ]
+        },
+        {
+          "what": "Do you want to make your own claim against the person suing you, or anyone else?",
+          "value": "No",
+          "where": "typed",
+          "facts": [
+            "defendantsClaim"
+          ]
+        }
+      ],
+      "stated": [
+        {
+          "fact": "yourName",
+          "quote": "My name is TEST Daniel Wong, 9 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0161, email daniel.wong@test-mail.example.",
+          "value": "TEST Daniel Wong"
+        },
+        {
+          "fact": "yourKind",
+          "quote": "My name is TEST Daniel Wong, 9 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0161, email daniel.wong@test-mail.example. I am over 18 and have no lawyer.",
+          "value": "person"
+        },
+        {
+          "fact": "yourStreet",
+          "quote": "My name is TEST Daniel Wong, 9 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0161, email daniel.wong@test-mail.example.",
+          "value": "9 TEST Oak Crescent"
+        },
+        {
+          "fact": "yourCity",
+          "quote": "My name is TEST Daniel Wong, 9 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0161, email daniel.wong@test-mail.example.",
+          "value": "Hamilton"
+        },
+        {
+          "fact": "yourProvince",
+          "quote": "My name is TEST Daniel Wong, 9 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0161, email daniel.wong@test-mail.example.",
+          "value": "Ontario"
+        },
+        {
+          "fact": "yourPostalCode",
+          "quote": "My name is TEST Daniel Wong, 9 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0161, email daniel.wong@test-mail.example.",
+          "value": "L8S 2B7"
+        },
+        {
+          "fact": "yourPhone",
+          "quote": "My name is TEST Daniel Wong, 9 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0161, email daniel.wong@test-mail.example.",
+          "value": "905-555-0161"
+        },
+        {
+          "fact": "yourEmail",
+          "quote": "My name is TEST Daniel Wong, 9 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0161, email daniel.wong@test-mail.example.",
+          "value": "daniel.wong@test-mail.example"
+        },
+        {
+          "fact": "yourOver18",
+          "quote": "I am over 18 and have no lawyer.",
+          "value": "Yes"
+        },
+        {
+          "fact": "partyIsMinor",
+          "quote": "I am over 18 and have no lawyer.",
+          "value": "No"
+        },
+        {
+          "fact": "yourRepresentative",
+          "quote": "I am over 18 and have no lawyer.",
+          "value": "none"
+        },
+        {
+          "fact": "otherPartyKind",
+          "quote": "The plaintiff is my neighbour, TEST Paula Grant, of 11 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0162. She claims $3,200 because a branch from my maple tree fell on her garage roof on August 14, 2026.",
+          "value": "person"
+        },
+        {
+          "fact": "otherParty",
+          "quote": "The plaintiff is my neighbour, TEST Paula Grant, of 11 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0162.",
+          "value": "TEST Paula Grant"
+        },
+        {
+          "fact": "otherPartyStreet",
+          "quote": "The plaintiff is my neighbour, TEST Paula Grant, of 11 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0162.",
+          "value": "11 TEST Oak Crescent"
+        },
+        {
+          "fact": "otherPartyCity",
+          "quote": "The plaintiff is my neighbour, TEST Paula Grant, of 11 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0162.",
+          "value": "Hamilton"
+        },
+        {
+          "fact": "otherPartyProvince",
+          "quote": "The plaintiff is my neighbour, TEST Paula Grant, of 11 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0162.",
+          "value": "Ontario"
+        },
+        {
+          "fact": "otherPartyPostalCode",
+          "quote": "The plaintiff is my neighbour, TEST Paula Grant, of 11 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0162.",
+          "value": "L8S 2B7"
+        },
+        {
+          "fact": "otherPartyPhone",
+          "quote": "The plaintiff is my neighbour, TEST Paula Grant, of 11 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0162.",
+          "value": "905-555-0162"
+        },
+        {
+          "fact": "amount",
+          "quote": "She claims $3,200 because a branch from my maple tree fell on her garage roof on August 14, 2026.",
+          "value": "3200"
+        },
+        {
+          "fact": "whenHappened",
+          "quote": "She claims $3,200 because a branch from my maple tree fell on her garage roof on August 14, 2026.",
+          "value": "2026-08-14"
+        },
+        {
+          "fact": "wants",
+          "quote": "I want the claim dismissed.",
+          "value": "The claim dismissed"
+        },
+        {
+          "fact": "evidence",
+          "quote": "That night there was a severe windstorm; Environment Canada issued a wind warning that day.",
+          "value": "Environment Canada wind warning for August 14, 2026"
+        },
+        {
+          "fact": "evidence",
+          "quote": "An arborist, TEST Sam Patel of TEST Hamilton Tree Care, inspected the tree on June 2, 2026 and wrote that it was healthy.",
+          "value": "Arborist TEST Sam Patel of TEST Hamilton Tree Care, who inspected the tree"
+        },
+        {
+          "fact": "evidence",
+          "quote": "An arborist, TEST Sam Patel of TEST Hamilton Tree Care, inspected the tree on June 2, 2026 and wrote that it was healthy.",
+          "value": "Arborist's written assessment dated June 2, 2026 stating the tree was healthy"
+        },
+        {
+          "fact": "responseFacts",
+          "quote": "She claims $3,200 because a branch from my maple tree fell on her garage roof on August 14, 2026. That night there was a severe windstorm; Environment Canada issued a wind warning that day. An arborist, TEST Sam Patel of TEST Hamilton Tree Care, inspected the tree on June 2, 2026 and wrote that it was healthy.",
+          "value": "There was a severe windstorm the night the branch fell, Environment Canada issued a wind warning that day, and an arborist had inspected the tree on June 2, 2026 and written that it was healthy."
+        },
+        {
+          "fact": "courtLocation",
+          "quote": "On November 2, 2026, I was handed a Plaintiff's Claim, claim number SC-26-00412, from the Small Claims Court in Hamilton.",
+          "value": "Hamilton"
+        },
+        {
+          "fact": "whereHappened",
+          "quote": "The plaintiff is my neighbour, TEST Paula Grant, of 11 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0162.",
+          "value": "Hamilton"
+        },
+        {
+          "fact": "outcome",
+          "quote": "I want the claim dismissed.",
+          "value": "I want the claim dismissed."
+        },
+        {
+          "fact": "admission",
+          "quote": "I don't think I owe her anything.",
+          "value": "I don't think I owe her anything."
+        },
+        {
+          "fact": "courtFileNumber",
+          "quote": "On November 2, 2026, I was handed a Plaintiff's Claim, claim number SC-26-00412, from the Small Claims Court in Hamilton.",
+          "value": "SC-26-00412"
+        }
+      ],
+      "missing": [
+        "otherPartyEmail",
+        "otherPartyOver18",
+        "otherPartyRepresentative",
+        "defenceFiled"
+      ],
+      "events": [
+        {
+          "date": "2026-06-02",
+          "label": "Arborist inspected the tree",
+          "quote": "An arborist, TEST Sam Patel of TEST Hamilton Tree Care, inspected the tree on June 2, 2026 and wrote that it was healthy."
+        },
+        {
+          "date": "2026-08-14",
+          "label": "Branch fell on garage roof",
+          "quote": "She claims $3,200 because a branch from my maple tree fell on her garage roof on August 14, 2026.",
+          "act": "damage"
+        },
+        {
+          "date": "2026-08-14",
+          "label": "Environment Canada issued a wind warning",
+          "quote": "She claims $3,200 because a branch from my maple tree fell on her garage roof on August 14, 2026. That night there was a severe windstorm; Environment Canada issued a wind warning that day."
+        },
+        {
+          "date": "2026-08-14",
+          "label": "Severe windstorm that night",
+          "quote": "She claims $3,200 because a branch from my maple tree fell on her garage roof on August 14, 2026. That night there was a severe windstorm; Environment Canada issued a wind warning that day."
+        },
+        {
+          "date": "2026-11-02",
+          "label": "Handed a Plaintiff's Claim",
+          "quote": "On November 2, 2026, I was handed a Plaintiff's Claim, claim number SC-26-00412, from the Small Claims Court in Hamilton."
+        }
+      ],
+      "people": [
+        {
+          "did": "Inspected the tree on June 2, 2026 and wrote that it was healthy.",
+          "name": "TEST Sam Patel",
+          "role": "expert",
+          "quote": "An arborist, TEST Sam Patel of TEST Hamilton Tree Care, inspected the tree on June 2, 2026 and wrote that it was healthy.",
+          "title": "Arborist",
+          "organisation": "TEST Hamilton Tree Care"
+        }
+      ],
+      "kinds": [
+        "sc-claim-neighbours-tree-fell"
+      ]
     }
   ]
 }

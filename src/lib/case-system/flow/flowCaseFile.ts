@@ -13,6 +13,7 @@ import { areaOfMaster } from "../caseFile/caseFileOfMaster";
 import { offerChoicesOf } from "../caseFile/offerChoice";
 import { readCheckpoint } from "../intakeCheckpoint";
 import { readingOfSections, withStoryStated } from "./storyStated";
+import { eventsBySentence } from "../caseFile/eventSentences";
 
 type Checkpoint = Parameters<typeof caseFileOf>[0];
 type Master = Parameters<typeof caseFileOf>[1];
@@ -21,7 +22,11 @@ export function flowCaseFileOf(checkpoint: Checkpoint, master: Master, signedIn:
   const base = caseFileOf(checkpoint, master);
   const sections = ((checkpoint as { sections?: Record<string, unknown> } | null)?.sections ?? {}) as Record<string, unknown>;
   const story = base.storyText ?? "";
-  return withStoryStated(base, { story, reading: readingOfSections(sections, story), signedIn, choices: offerChoicesOf(sections) });
+  const stated = withStoryStated(base, { story, reading: readingOfSections(sections, story), signedIn, choices: offerChoicesOf(sections) });
+  // Each sentence under the event it belongs to (caseFile/eventSentences.ts; the owner's live tests of 27 Dec 2026, item 1),
+  // after "When it happened" is set: no day an act mark gives moves.
+  if (stated.readEvents?.length) stated.readEvents = eventsBySentence(stated.readEvents, story);
+  return stated;
 }
 
 /**

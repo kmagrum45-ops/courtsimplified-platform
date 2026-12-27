@@ -404,7 +404,7 @@ export function affidavitEntries(ctx: FormContext, given: DraftGiven): TimelineE
 export function affidavitOutlineOfRecord(ctx: FormContext, given: DraftGiven): CaseDraft {
   const you = [...ctx.yours, ...ctx.others].find((party) => party.you);
   const entries = affidavitEntries(ctx, given);
-  const outline = affidavitOutlineDraft(entries, given.now);
+  const outline = affidavitOutlineDraft(entries, given.now, ctx.storyAsWritten);
   const about = you ? [partyName(you), addressLine(you)].filter(Boolean).join("\n") : "";
   const uploaded = evidenceRecordOf(ctx.file, given.documents).documents;
   const documents = uploaded.length ? uploaded.map(documentLine).join("\n") : uploadableEvidenceOf(confirmedEvidenceItems(ctx.file), ctx.file).map((item) => `${item} ${AFFIDAVIT_NOT_UPLOADED}`).join("\n");

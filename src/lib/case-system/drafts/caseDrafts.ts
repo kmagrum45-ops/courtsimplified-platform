@@ -21,6 +21,7 @@
 
 import { formatForCourt, withoutOpeningDay } from "../dates";
 import { monthKeyOf } from "../caseFile/storyEvents";
+import { opensWithPronoun, sentenceDays } from "../caseFile/eventSentences";
 import { userStory } from "../userStory";
 import { sentences } from "../sentences";
 import { readMadeFrom, type MadeFrom } from "./draftFreshness";
@@ -269,7 +270,7 @@ export function withoutLeadingDay(statement: string, day: string): string {
  * they happened, for the user to rewrite in their own words. It states no rule
  * about affidavits (that would need a source) and adds no fact.
  */
-export function affidavitOutlineDraft(entries: TimelineEntry[], now: Date): CaseDraft {
+export function affidavitOutlineDraft(entries: TimelineEntry[], now: Date, story?: string): CaseDraft {
   // One sentence of the person's gives two events ("On September 5 the transmission died ... towed, that was $150."): the
   // statement is the sentence, so it is written once, at the first event it gives. Paid run 51358604576, T1: paragraphs 2
   // and 3 were the same sentence, and paragraph 7 put "September 30, 2026:" before a letter sent on September 20.
@@ -279,11 +280,30 @@ export function affidavitOutlineDraft(entries: TimelineEntry[], now: Date): Case
   // statement with none left is not written.
   const said = new Set<string>();
   const key = (sentence: string) => sentence.replace(/\s+/g, " ").trim().toLowerCase();
-  const ordered = orderTimeline(entries).flatMap((entry) => {
+  const firstPass = orderTimeline(entries).flatMap((entry) => {
     const fresh = sentences(affidavitStatement(entry)).map((each) => each.trim()).filter((each) => each && !said.has(key(each)));
     fresh.forEach((each) => said.add(key(each)));
-    return fresh.length ? [{ entry, statement: fresh.join(" ") }] : [];
+    return fresh.length ? [{ entry, pieces: fresh }] : [];
   });
+  // A sentence that opens with It, They, He, She or This stays with the sentence before it in the story (the owner's live
+  // tests of 27 Dec 2026, item 1; caseFile/eventSentences.ts): T5's "They quoted $6,850 ..." joins October 6's statement,
+  // where the person told it, never a statement of its own under October 14. Within a statement, the person's order.
+  const told = sentenceDays(story ?? "");
+  const placeOf = (piece: string) => told.find((each) => key(each.words) === key(piece))?.at ?? -1;
+  firstPass.forEach((item, index) => {
+    for (const piece of [...item.pieces]) {
+      const at = placeOf(piece);
+      if (!opensWithPronoun(piece) || at <= 0 || told[at - 1].paragraph !== told[at].paragraph) continue;
+      const home = firstPass.findIndex((other) => other.pieces.some((each) => placeOf(each) === at - 1));
+      if (home < 0 || home >= index) continue;
+      item.pieces.splice(item.pieces.indexOf(piece), 1);
+      firstPass[home].pieces.push(piece);
+    }
+  });
+  const ordered = firstPass.filter((item) => item.pieces.length).map(({ entry, pieces }) => ({
+    entry,
+    statement: pieces.map((piece, index) => ({ piece, index, at: placeOf(piece) })).sort((a, b) => (a.at >= 0 && b.at >= 0 ? a.at - b.at : a.index - b.index)).map((each) => each.piece).join(" "),
+  }));
   // The day once (the owner's round of 25 Dec 2026, item 8): a statement that opens with the day its line already starts with
   // ("September 14, 2026: On Monday, September 14, 2026, I ...") starts at what follows ("September 14, 2026: I ...").
   const statements = ordered.map(({ entry, statement }, index) => `${index + 1}. ${formatEntryDate(entry)}: ${withoutLeadingDay(statement, formatEntryDate(entry))}`);

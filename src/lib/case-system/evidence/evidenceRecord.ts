@@ -22,6 +22,7 @@ import { documentDateWords, type DayFormat } from "../../case-workspace/document
 import { documentTypeById } from "../../case-workspace/documentTypes";
 import { exhibitLabel } from "../../case-workspace/exhibitNumbering";
 import { dollarFiguresIn } from "../format/dollarFigures";
+import { EVIDENCE_ITEMS_COPY } from "../copy/flowCopy";
 
 /** One saved document, as the documents list gives it (organisation route `shape`). Only what the record needs. */
 export type EvidenceDocumentIn = {
@@ -191,7 +192,10 @@ export function documentLine(doc: EvidenceDocument): string {
  */
 export function evidenceLines(record: EvidenceRecord): string[] {
   const haveWithout = record.items.filter((item) => item.answer === "have" && item.documentIds.length === 0).map((item) => `${item.name}: you said you have this (no document added yet)`);
-  return [...record.documents.map(documentLine), ...haveWithout, ...(record.told ? [`In your words: ${record.told}`] : [])];
+  // What they said they have, one item a line, under the Documents page's own heading: never "In your words:", since the list is
+  // often the story reading's (the owner's live tests of 27 Dec 2026, item 7), confirmed by the person on "Your case, together".
+  const told = record.told.split(/;\s+/).map((item) => item.trim()).filter(Boolean).map((item) => `${item.charAt(0).toUpperCase()}${item.slice(1)}`);
+  return [...record.documents.map(documentLine), ...haveWithout, ...(told.length ? [`${EVIDENCE_ITEMS_COPY.heading}:`, ...told] : [])];
 }
 
 /** Words that name a kind of document, by the type that holds it (what "the invoice" or "his texts" points at). */
