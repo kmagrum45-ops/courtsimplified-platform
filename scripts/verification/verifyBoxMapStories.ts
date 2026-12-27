@@ -35,9 +35,10 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { savedStories } from "./savedReadings/savedCase";
-import { pageViews, type PageViews } from "./savedReadings/pages";
+import { type PageViews } from "./savedReadings/pages";
+import { boxMapViews } from "./boxMap/pageOne";
 import { STORY_FACTS, type StoryFacts, type StoryParty } from "./boxMap/storyFacts";
-import { fieldOfFact, pageBoxOf, PAGE_BOXES, PAGE_ONE_DRAWS, type MapPage } from "./boxMap/fields";
+import { fieldOfFact, pageBoxOf, PAGE_BOXES, type MapPage } from "./boxMap/fields";
 import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
 import { fillForm, type BoxResult, type FormContext } from "../../src/lib/case-system/forms/formMap";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
@@ -358,7 +359,7 @@ const NOT_ON_PAGE_ONE: ReadonlySet<Detail> = new Set<Detail>(["amount"]);
 
 function pageRows(rows: Map<string, Row>, facts: StoryFacts, views: PageViews, reading: string) {
   for (const page of PAGES) {
-    const lines = linesOf(String(views[page as keyof PageViews] ?? "")).filter((line) => page !== "page1" || PAGE_ONE_DRAWS.test(line.label));
+    const lines = linesOf(String(views[page as keyof PageViews] ?? "")); // page 1 already cut to what it draws (boxMap/pageOne.ts)
     for (const item of itemsOf(facts)) {
       // A case fact page 1 asked (StoryFacts.askedOnPageOne) is drawn there as a question, not a "from your story" line.
       if (page === "page1" && item.who.kind === "case" && (facts.askedOnPageOne ?? []).some((key) => key === item.detail)) continue;
@@ -389,7 +390,7 @@ function pageRows(rows: Map<string, Row>, facts: StoryFacts, views: PageViews, r
  */
 function partyRows(rows: Map<string, Row>, facts: StoryFacts, views: PageViews, reading: string) {
   const others = facts.others.length;
-  const pageOne = linesOf(views.page1).filter((line) => PAGE_ONE_DRAWS.test(line.label));
+  const pageOne = linesOf(views.page1);
   const pageTwo = linesOf(views.page2);
   const count = (place: string, shown: string[]) =>
     addRow(rows, facts.id, place, `the other side: ${DETAIL_WORDS.count}`, String(others), reading, `${shown.length}: ${shown.join("; ")}`, shown.length === others);
@@ -448,7 +449,7 @@ async function main() {
   {
     const s3 = stories.find((story) => story.id === "S3")!;
     const facts = STORY_FACTS.find((each) => each.id === "S3")!;
-    const { views } = pageViews(s3, s3.readings[0] ?? null);
+    const { views } = boxMapViews(s3, s3.readings[0] ?? null);
     const cut = { ...views, page1: views.page1.split("\n").filter((line) => !line.startsWith("Claim number:")).join("\n") };
     const test = new Map<string, Row>();
     pageRows(test, facts, cut, "self-test");
@@ -459,7 +460,7 @@ async function main() {
     // A third defendant after confirming (the L-1 failure the owner reported) is a FAIL on the page that shows it.
     const s1 = stories.find((story) => story.id === "S1")!;
     const s1Facts = STORY_FACTS.find((each) => each.id === "S1")!;
-    const s1Views = pageViews(s1, s1.readings[0] ?? null).views;
+    const s1Views = boxMapViews(s1, s1.readings[0] ?? null).views;
     const extra = { ...s1Views, overview: s1Views.overview.replace(/^otherParty: (.*)$/m, "otherParty: $1; TEST Extra Party") };
     const counted = new Map<string, Row>();
     partyRows(counted, s1Facts, extra, "self-test");
@@ -474,6 +475,14 @@ async function main() {
     const kindRow = [...kinds.values()].find((each) => each.place === "page1" && each.box.endsWith(DETAIL_WORDS.kind) && each.expected === "company");
     assert.ok(kindRow && kindRow.pass.every((pass) => !pass), "self-test: S1's company shown on page 1 as a person must be a FAIL");
     console.log("PASS  self-test: S1's company shown on page 1 as a person is reported FAIL");
+
+    // The amount shown on page 1 is a FAIL (site owner, 27 Dec 2026: the amount is page 2 only).
+    const withAmount = { ...s1Views, page1: `${s1Views.page1}\namount: $9,000` };
+    const amounts = new Map<string, Row>();
+    pageRows(amounts, s1Facts, withAmount, "self-test");
+    const amountRow = [...amounts.values()].find((each) => each.place === "page1" && each.box.includes(DETAIL_WORDS.amount));
+    assert.ok(amountRow && amountRow.pass.every((pass) => !pass), "self-test: S1's amount shown on page 1 must be a FAIL");
+    console.log("PASS  self-test: S1's amount shown on page 1 is reported FAIL");
 
     // Reasons out of number, out of date order, or holding a phone, email or postal code are each reported.
     assert.deepEqual(reasonsProblems("1. On March 2, 2026, we met.\n2. On April 1, 2026, I paid.").length, 0);
@@ -492,7 +501,7 @@ async function main() {
     }
     story.readings.forEach((reading, index) => {
       const label = `r${index + 1}${reading.platform ? ` ${reading.platform}` : ""}`;
-      const { built, views } = pageViews(story, reading);
+      const { built, views } = boxMapViews(story, reading);
       pageRows(rows, facts, views, label);
       partyRows(rows, facts, views, label);
       for (const line of shownTwice(views)) { const set = twice.get(facts.id) ?? new Set(); set.add(line); twice.set(facts.id, set); }
