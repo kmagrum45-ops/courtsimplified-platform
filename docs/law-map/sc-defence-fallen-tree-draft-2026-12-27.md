@@ -1,8 +1,11 @@
-# DRAFT for the owner's approval: the person being sued over a tree or branch that came down (item 8, 27 Dec 2026)
+# The person being sued over a tree or branch that came down (item 8, 27 Dec 2026): approved, shipped as "needs review"
 
-**Nothing here reaches a screen.** No stage, card, answer or copy file reads this file. It waits for the owner's yes
-(the owner's live tests of 27 Dec 2026, item 8: "Draft the kind's parts from docs/sources only (say which), and send the
-wording for the architect's approval before shipping").
+**Approved by the owner on 27 Dec 2026** ("Item 8: yes. Add the defendant view ..., map it, keep its three procedural
+notes (quoted rules; the dates still come from the deadline map). Remove Forestry Act s. 10(3) ... Lands as "needs
+review""). It ships as `sc-defence-sued-over-a-fallen-tree` in src/lib/case-system/intake/moreClaimTypes/sc-defendant-side-2.ts,
+with its records in docs/sources/catalogue-verification/sc-defendant-side-2.json, mapped from `sc-claim-neighbours-tree-fell`
+in defendantViews.json; wording rows 235-241 of docs/status/needs-review-wording.md. **Forestry Act s. 10 (3) is left
+out** (row 12 below keeps the record of what was drafted). Below is the draft as the owner approved it.
 
 ## What is missing, and what is asked
 

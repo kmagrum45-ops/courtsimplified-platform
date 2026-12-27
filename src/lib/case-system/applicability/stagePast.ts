@@ -50,6 +50,7 @@ export const ITEM_STEPS: Readonly<Partial<Record<ItemKey, readonly string[]>>> =
   [note("sc-defence-sued-by-a-contractor", 0)]: BEFORE_DEFENCE,
   [note("sc-defence-sued-by-a-former-partner", 0)]: BEFORE_DEFENCE,
   [note("sc-defence-money-you-say-was-a-gift", 0)]: BEFORE_DEFENCE,
+  [note("sc-defence-sued-over-a-fallen-tree", 0)]: BEFORE_DEFENCE,
 };
 
 /** Whether this item's step is behind the person (false for an item bound to no step, or with no step known). */
