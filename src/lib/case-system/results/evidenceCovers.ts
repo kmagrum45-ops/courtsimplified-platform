@@ -15,7 +15,8 @@
 import type { CaseFile } from "../caseFile/caseFile";
 import { dollarFiguresIn } from "../format/dollarFigures";
 import { sentences } from "../sentences";
-import { findDates } from "../dates";
+import { formatForCourt } from "../dates";
+import type { StoryEvent } from "../caseFile/storyEvents";
 import { peopleOf, personName } from "../parties/parties";
 import { evidenceItemKey, type EvidenceItemLinks } from "../evidence/evidenceItemLinks";
 
@@ -85,16 +86,15 @@ const figuresOf = (text: string): number[] => dollarFiguresIn(text).map((figure)
  * more figures (the claim's own breakdown, which names every figure). Only the first: a later sentence about the same money
  * ("I paid the full $2,140 ... I had not agreed to it") tells what happened next, not what the paper is.
  */
-function itemWords(item: string, story: string): Set<string> {
+function itemWords(item: string, story: string, dated: readonly Pick<StoryEvent, "date" | "quote">[]): Set<string> {
   const mine = figuresOf(item);
   const told = mine.length ? sentences(story).find((sentence) => { const there = figuresOf(sentence); return there.length < 3 && there.some((value) => mine.includes(value)); }) : undefined;
-  // And the first story sentence that writes the item's day, never one writing three or more days (what the story says the
-  // paper is: "On November 10, 2026, I emailed him a letter asking for my $4,500 back"; item 6 of L-1, 27 Dec 2026).
-  const days = daysOf(item);
-  const dated = days.length ? sentences(story).find((sentence) => { const there = daysOf(sentence); return there.length < 3 && there.some((day) => days.includes(day)); }) : undefined;
-  return new Set([item, ...(told ? [told] : []), ...(dated && dated !== told ? [dated] : [])].flatMap(keyWordsOf));
+  // And the story's own sentence for the item's day (what the story says the paper is: "On November 10, 2026, I emailed him a
+  // letter asking for my $4,500 back"; item 6 of L-1, 27 Dec 2026). The days are the case file's: each story event read with a
+  // full day (CaseFile.readEvents), written as the court writes it, found in the item's words; never a date read anew here.
+  const said = dated.find((event) => /^\d{4}-\d{2}-\d{2}$/.test(event.date) && item.includes(formatForCourt(event.date)))?.quote;
+  return new Set([item, ...(told ? [told] : []), ...(said && said !== told ? [said] : [])].flatMap(keyWordsOf));
 }
-const daysOf = (text: string): string[] => findDates(text).filter((date) => date.precision === "day").map((date) => date.iso);
 
 /** The kind's item for the amount claimed (its id begins "amount"), the item every amount claimed supports, or null. */
 export const amountTargetOf = (targets: readonly EvidenceTarget[]): EvidenceTarget | null => targets.find((target) => target.amountPart || /^amount/.test(target.elementId)) ?? null;
@@ -117,7 +117,7 @@ export const amountTargetOf = (targets: readonly EvidenceTarget[]): EvidenceTarg
  *   4. else none (the Documents page says it is not linked to a checklist item yet, and the person can link it).
  * A suggestion the person can change (CLAUDE.md s. 4); it says nothing about whether the evidence is enough (s. 3). Pure.
  */
-export function evidenceLinksOf(items: readonly string[], targets: readonly EvidenceTarget[], story: string, claimed: readonly number[] = [], moves: EvidenceItemLinks = {}): Map<string, string | null> {
+export function evidenceLinksOf(items: readonly string[], targets: readonly EvidenceTarget[], story: string, claimed: readonly number[] = [], moves: EvidenceItemLinks = {}, dated: readonly Pick<StoryEvent, "date" | "quote">[] = []): Map<string, string | null> {
   const bags = targets.map((target) => new Set([target.name, ...target.categories.flatMap((category) => [category.name, ...(category.examples ?? [])])].flatMap(keyWordsOf)));
   const usedBy = new Map<string, number>();
   for (const bag of bags) for (const word of bag) usedBy.set(word, (usedBy.get(word) ?? 0) + 1);
@@ -127,7 +127,7 @@ export function evidenceLinksOf(items: readonly string[], targets: readonly Evid
   for (const item of items) {
     const moved = moves[evidenceItemKey(item)]?.element;
     if (moved !== undefined && (moved === "" || targets.some((target) => target.elementId === moved))) { out.set(item, moved || null); continue; }
-    const words = itemWords(item, story);
+    const words = itemWords(item, story, dated);
     let best: { at: number; score: number } = { at: -1, score: 0 };
     targets.forEach((target, at) => {
       const telling = [...words].filter((word) => bags[at].has(word) && !PAPER_WORDS.has(word));

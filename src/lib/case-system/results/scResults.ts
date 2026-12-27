@@ -377,7 +377,7 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   // 25 Dec 2026): over the kind's items as the Overview shows them (shows(): an item behind the person's step is not offered).
   const targets: EvidenceTarget[] = type.plaintiffElements.filter((element) => shows("element", element.id)).map((element) => ({ elementId: element.id, name: element.name, categories: element.evidenceCategories ?? [], ...(element.amountPart ? { amountPart: true } : {}) }));
   const parts = amountBreakdownOf(record);
-  const evidenceLinks = evidenceLinksOf(evidenceItems, targets, record.storyText ?? "", parts.map((part) => part.amount), heldEvidenceItemLinks(record.evidenceItemLinks));
+  const evidenceLinks = evidenceLinksOf(evidenceItems, targets, record.storyText ?? "", parts.map((part) => part.amount), heldEvidenceItemLinks(record.evidenceItemLinks), record.readEvents ?? []);
   const partsUnder = partsUnderOf(parts, evidenceLinks, targets);
   const elements = type.plaintiffElements.flatMap((element) => {
     const key = itemKey(type.id, "element", element.id);

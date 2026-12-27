@@ -241,12 +241,21 @@ const story = "They charged me $900 for the brakes. The tow cost $120.";
   const real: EvidenceTarget[] = (kind?.plaintiffElements ?? []).map((element) => ({ elementId: element.id, name: element.name, categories: element.evidenceCategories ?? [], ...(element.amountPart ? { amountPart: true } : {}) }));
   const l1 = "On September 3, 2026, I hired TEST Mike Doyle of TEST Brightline Renovations to redo my bathroom for $11,000. We signed a written quote. On September 5, 2026, I paid him a $4,500 deposit by e-transfer. He promised to start on October 1, 2026. He never showed up. On November 10, 2026, I emailed him a letter asking for my $4,500 back within 14 days.";
   const LETTER = "November 10, 2026 emailed letter requesting the deposit back within 14 days";
-  const links = evidenceLinksOf(["Signed written quote", "E-transfer record for the $4,500 deposit", LETTER], real, l1, [4500]);
+  // The case file's dated events for L-1 (CaseFile.readEvents: the day and the story's own sentence), as the reading gives them.
+  const l1Dated = [
+    { date: "2026-09-03", quote: "On September 3, 2026, I hired TEST Mike Doyle of TEST Brightline Renovations to redo my bathroom for $11,000." },
+    { date: "2026-09-05", quote: "On September 5, 2026, I paid him a $4,500 deposit by e-transfer." },
+    { date: "2026-11-10", quote: "On November 10, 2026, I emailed him a letter asking for my $4,500 back within 14 days." },
+  ];
+  const links = evidenceLinksOf(["Signed written quote", "E-transfer record for the $4,500 deposit", LETTER], real, l1, [4500], {}, l1Dated);
   check("8. L-1: the letter asking for the deposit back proves the refund was asked for, not the agreement", links.get(LETTER) === "refund-not-made-dtl", JSON.stringify([...links]));
   check("8. L-1: the signed quote and the e-transfer record still prove the agreement and the deposit", links.get("Signed written quote") === "agreement-and-deposit-dtl" && links.get("E-transfer record for the $4,500 deposit") === "agreement-and-deposit-dtl", JSON.stringify([...links]));
   // The story's sentence for the item's day counts: an item that names nothing but its day is read by what the story says it is.
-  const byDay = evidenceLinksOf(["Email of November 10, 2026"], real, "We signed a written quote. On November 10, 2026, I emailed him asking for my deposit back.", []);
-  const noDay = evidenceLinksOf(["Email of November 10, 2026"], real, "We signed a written quote.", []);
+  // The day is the case file's (an event read with that day), never a date this code reads from the words anew: with no event
+  // of that day, or with the sentence only in the story text, the item links nothing.
+  const asked = "On November 10, 2026, I emailed him asking for my deposit back.";
+  const byDay = evidenceLinksOf(["Email of November 10, 2026"], real, `We signed a written quote. ${asked}`, [], {}, [{ date: "2026-11-10", quote: asked }]);
+  const noDay = evidenceLinksOf(["Email of November 10, 2026"], real, `We signed a written quote. ${asked}`, [], {}, [{ date: "2026-09-03", quote: "We signed a written quote." }]);
   check("8. an item read by its day: the story's sentence for that day says what it is (\"Email of November 10, 2026\" -> the refund)", byDay.get("Email of November 10, 2026") === "refund-not-made-dtl" && noDay.get("Email of November 10, 2026") === null, JSON.stringify([...byDay, ...noDay]));
 }
 
