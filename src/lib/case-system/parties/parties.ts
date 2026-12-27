@@ -19,6 +19,7 @@
  * Pure: no React, no network, no model. States no law.
  */
 import { wholeSentences } from "../sentences";
+import { otherKindFromStory, yourKindFromStory } from "./partyKindFromStory";
 import { PROVINCE_IN_ADDRESS, isOntario, provinceCode } from "./province";
 import { isOntarioCity, isPlaceName, partyDetailFits } from "../caseFile/factTypes";
 
@@ -711,6 +712,17 @@ export function storyPartyOffers(story: string, record: PartiesRecord, named?: {
   // above): with two, "Alice lives at ..." was offered for Bob (review of 13 Dec 2026).
   const firstOther = fromStory.find((offer) => offer.party === "other:1" && offer.partyName);
   fromStory.push(...offersOf("other:1", readList(readOther), firstOther?.partyName ?? name, firstOther?.kind));
+  // A kind nothing above gave, from the story's own words (site owner, 27 Dec 2026, decision 2; partyKindFromStory.ts): the
+  // person telling the story is a person when they give their own first and last name or say "I am over 18" / "I am an
+  // individual" (S3: Daniel Wong was asked "a person or a company?" for himself); another named party is a person when the
+  // name has no company word and the story calls them "my neighbour", "my landlord" and the like. Only ever fills a gap.
+  const yourName = fromStory.find((offer) => offer.party === "you" && (offer.detail === "fullName" || offer.detail === "firstName"))?.value;
+  const yourKind = read.yourKind ?? yourKindFromStory(story, yourName);
+  fromStory.forEach((offer, at) => {
+    if (offer.kind) return;
+    const kind = offer.party === "you" ? yourKind : otherKindFromStory(story, offer.partyName);
+    if (kind) fromStory[at] = { ...offer, kind };
+  });
   // The province of an Ontario city the story gives (round of 15 Dec 2026, E6: T1's Defendant 1 had "Hamilton" offered and
   // "Province" still asked): "ON", with the city's own quote, for each party whose city is offered and whose province the
   // story does not write. Offered like any story detail (Yes / No / I'm not sure), never filled without a Yes (s. 4).
