@@ -8,7 +8,7 @@ box whose answer is in the story is filled, with the story's value, on every pag
 ## Lane B's form-map work, in five lines (27 Dec 2026)
 
 1. **Finished:** maps for all 29 Small Claims forms and 28 Family forms; box labels (C1, complete 20 Dec); the shared fit check (#898); the 7A "Also known as" rule (#899); Form 13A's witness rows (#914, 20 Dec).
-2. **In progress:** nothing open. Waiting on the owner: wording for s. 18 and s. 20 to 23, the revised 14C details, the five Civil Word-file decisions, and the 30B/29E court-label boxes.
+2. **In progress:** story L-1 in the box map (owner, 27 Dec, through Lane A); its rows run on the saved reading now on main. Waiting on the owner: wording for s. 18 and s. 20 to 23, the revised 14C details, the five Civil Word-file decisions, and the 30B/29E court-label boxes.
 3. **Lane B owns:** `src/lib/case-system/forms/maps/`, `docs/sources/forms/`, `boxGeometry.json` and the font maps (through `scripts/forms`), `docs/forms/` with the samples, `textFit.ts`, `boxLabel.ts` and `labelCorrections.ts`, the form rule index and guide (approved wording only), and `test:form-maps`.
 4. **New in this job:** `docs/spec/box-map/`, `scripts/verification/boxMap/`, `scripts/verification/buildBoxMap.ts` and `scripts/verification/verifyBoxMapStories.ts`.
 5. **Not Lane B's:** the pages, the case record and the free page builder (`scripts/verification/savedReadings/`, `test:saved-readings`). These belong to Lane A, so every FAIL below goes to Lane A.
@@ -36,14 +36,20 @@ script: Lane B may not edit `package.json` in this job, so Lane A can wire it as
 
 ## How the check works
 
-- **What each story says:** `scripts/verification/boxMap/storyFacts.ts` copies each value word for word from the saved story: names, addresses, phones, emails, other names, the people, the claim number, the court office and the amount. Stories: F-1, S1, S2, S3 (Daniel), S4 and T5, with every saved real reading of each (16 readings).
+- **What each story says:** `scripts/verification/boxMap/storyFacts.ts` copies each value word for word from the saved story: names, addresses, phones, emails, other names, the people, the claim number, the court office and the amount. Stories: F-1, S1, S2, S3 (Daniel), S4, T5 and L-1, with every saved real reading of each (17 readings). Each other-side party also carries whether it is a person or a business, and L-1's business carries "incorporation not known". A value the person types on page 1 that the story does not write (L-1's postal codes and the defendants' address and phone) is marked `notInStory`: the saved reading does not hold it, so it is listed in `results.md` under "Checked live only" for the live tester, never counted PASS or FAIL.
 - **Where each value must appear:** from the box map (`scripts/verification/boxMap/fields.ts`):
   - **Pages:** every page line that is that field's box: page 1, "Your case, together", the Overview and the Case file.
   - **Step forms:** a form of the case's step must hold the value, and a blank box there is a FAIL.
   - **Other forms:** on every other Small Claims form, a value the form fills must be the story's.
 - **How values are compared:** spaces, commas, capitals and "Ontario"/"ON" are evened out; phones by their digits; amounts by their figure. A first-name box and a last-name box are read together as one name.
 - **Page 1 as it really draws:** the parties' entries, the people and the questions. Case facts the story gives are held from the story and not drawn there; see flag 5 in `flags.md`.
-- **Self-test:** S3's page 1 with its claim number line removed is reported FAIL, the owner's example. With the page 1 rule above, the real S3 page 1 fails it as well.
+- **The parties as a whole** (owner, 27 Dec, for L-1; held to every story):
+  - **How many:** exactly as many other-side parties as the story names on page 1 (its numbered "other:<n>" entries), "Your case, together" ("The other party" and "Also named"), the Overview and the Case file ("otherParty"), each draft's "Defendant" lines, and the plaintiffs and defendants every form is filled from (Form 7A, then Form 1A's copies). A third defendant after confirming is a FAIL.
+  - **Person or business:** page 1's name entry for each party (a company's name, or a person's), and every form's name boxes (a company's whole name in the last-name box with no first name; a person's first name in its own box).
+  - **Business name or other name they use:** the `alsoKnownAs` value on every page and form that has the box (Form 7A's "Also known as").
+  - **No legal name demanded** for a business whose incorporation the story does not know: no line on page 1 or "Your case, together" asks for a legal name.
+- **Reasons** (owner, 27 Dec, for L-1): on every form, numbered 1 to n, with no phone, email or postal code; on Form 7A, the paragraphs in date order. The date-order rule was stated for Form 7A, so on a defence (Form 9A, 10A), whose approved A1 frames put the plaintiff's claim before the defendant's own account, a date-order break alone is listed under "Owner to decide", neither PASS nor FAIL. A paragraph's date is the first it gives (a date with no year takes the year the paragraph writes next; a date whose paragraph writes no year at all is a reference, such as a contract term, and is not ordered). The closing paragraph saying what the person asks for is not an event and is not ordered.
+- **Self-tests:** S3's page 1 with its claim number line removed is reported FAIL, the owner's example (with the page 1 rule above, the real S3 page 1 fails it as well). S1's Overview with a third other party, S1's company shown on page 1 as a person, and reasons out of number, out of date order or with a phone, email or postal code are each reported FAIL.
 
 ## First results (27 Dec 2026, main at 4b8b298cd)
 
@@ -66,6 +72,34 @@ further parties for F-1 and S1, and the 7A "Also known as" by-hand line for S2 a
 
 These need confirming on screen (`flags.md` section 6).
 
+## With L-1 and the parties checks (27 Dec 2026, main at 83b566882)
+
+2,309 rows: **2,263 PASS, 46 FAIL**, none for the owner to decide. Of the 46, 13 are the page 1 rows above, 2 are L-1's
+court office and amount on page 1 (the same fault), and 31 are L-1's second defendant:
+
+| Story | Page or form | Box | Expected | Shown |
+|---|---|---|---|---|
+| L-1 | page 1, page 2, Overview, Case file | the other side: number of parties | 2 | 1: TEST Mike Doyle |
+| L-1 | page 1, page 2, Overview, Case file | other party 2: name | TEST Brightline Renovations | no line |
+| L-1 | drafts your-story, affidavit-outline, starting-document | defendants: number of parties | 2 | 1: TEST Mike Doyle |
+| L-1 | 7A + 1A (every form's parties) | defendants | 2 | 1: TEST Mike Doyle |
+| L-1 | forms 1B, 1C, 8A, 9A, 9B, 11A, 11.3A, 13A, 14A, 14B, 14C, 14D, 15B, 18A, 20H, 20L, 20M, 20P, 20R | defendant(s) | TEST Brightline Renovations | TEST Mike Doyle only |
+
+Why, as the saved reading shows it: the reading holds one other party, TEST Mike Doyle, with "TEST Brightline Renovations"
+as his business name (`otherPartyBusinessName`). Suing TEST Brightline Renovations as a second, separate defendant was the
+owner's answer on page 1 in the live run, which the saved reading does not record. So the free check sees one defendant.
+Lane A's bundle 2 (one row per party, every defendant on every page) is the fix in progress; the check reruns when it
+merges.
+
+What L-1 already passes: TEST Mike Doyle is a person on page 1; his business name shows on page 1, page 2, the Overview
+and the Case file as "Business name or other name they use: TEST Brightline Renovations"; no page asks for a legal name;
+Form 7A's reasons are 6 numbered paragraphs in date order with no phone, email or postal code.
+
+**S3's Form 9A** now passes: since #965 its 5 reasons paragraphs are in date order, so the earlier owner question is not
+needed for S3. The rule stays: on a defence, a date-order break alone is listed under "Owner to decide".
+
+Every other story's party count, each party's person-or-business, and the reasons PASS on every page, draft and form.
+
 ## For Lane A (Lane B fixes none of these)
 
 1. **Page 1 does not show the story's case facts as "from your story" lines.** These are the claim number (S3), the court office (all six stories) and the amount (all six). The owner's rule is that every value the story gives shows on page 1.
@@ -73,10 +107,10 @@ These need confirming on screen (`flags.md` section 6).
 3. **The Overview and the Case file may show lines twice.** The list is above and in `flags.md` section 6.
 4. **Boxes reading more than one place** (`flags.md` section 3): confirm each alternative is the one record's own input. Examples are the claim number's question ids and Form 10A's own-claim party.
 5. **Fields no page shows before a form uses them** (`flags.md` section 2): the representative, under 18, the person's side, the further-party ticks, the reasons and the own claim.
+6. **L-1's second defendant:** TEST Brightline Renovations shows on no page, draft or form (31 rows above). Lane A's bundle 2 is the fix in progress. If the second defendant comes only from a page 1 answer, the saved reading needs that answer for the free check to see it.
 
 ## Part 2 (the live tester)
 
-This waits on the production test account Lane A is setting up. Lane A has not yet named its private local file to Lane B.
-Once it does, each run will be on courtsimplified.com's live site in a real browser, only for the stories a live merge
+This waits on two things: the owner filling in the production test account's private local file (Lane A named it; its lines are empty), and Lane A's `prodTestAccount.ts` and `prodRun.sh` merging, which Lane B will use rather than a copy. Then each run will be on courtsimplified.com's live site in a real browser, only for the stories a live merge
 affects, comparing every page and downloaded PDF against this map. The password is never printed, committed or captured in
 a screenshot.
