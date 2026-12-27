@@ -488,7 +488,7 @@ console.log("\n8. Walkthrough fixes, 2026-10-13 (each a property, not today's li
     const route = readFileSync(path.join(ROOT, "app", "api", "workspace", "organisation", "route.ts"), "utf8");
     check(
       "the Case file and Timeline count only the kept notices, with the person's words and city",
-      /keptForNotices\(stage\.deadlines, notices\.words, notices\.city\)/.test(owner) &&
+      /keptForNotices\((?:stage\.deadlines|all), notices\.words, notices\.city\)/.test(owner) && /const all = \[\.\.\.ranOut, \.\.\.stage\.deadlines\]/.test(owner) &&
         /words: userWordsOf\(record\.intakeData\), city: readCaseRecord\(record, courtPath\)\.city/.test(owner) &&
         /caseTimelineDeadlines\(/.test(route) && !/computedDeadlinesFor\(/.test(route),
     );
