@@ -47,8 +47,10 @@ kind with a checklist (the person bringing the claim; the person sued has no evi
 - `test:obligation-dates` (or the suite that reads obligationDates.ts): a due day inside a longer reading quote is one event; no earlier agreement when the day's sentence says "promised".
 - `test:evidence-links`: L-1's letter links to "The deposit was not refunded after the cancellation"; the existing T5 links unchanged.
 - `test:saved-readings` with L-1's saved reading (scripts/verification/fixtures/saved-readings/L-1.json, one real reading recorded on 27 Dec 2026 as the owner allowed).
+- Item 7 (no "I have this" pre-selected): the one place a checklist line was pressed for the person, src/lib/case-system/results/scResults.ts :391 (`recorded: pressed ?? null`; the `coveredBy` field it came from is deleted, read nowhere else). Read by app/builder/_flow/ResultsBlocks.tsx :116 (`shownRecorded`, via scResults `recordedNow`), the Overview checklist and the preparation bar. Count: 1 place set it; 0 copies.
 
 ## How searched
+- Item 7: `grep -rn "\"have\""` over src and app for every place that sets the answer (only scResults.ts :167, a saved press, and :396, the pre-selection); `grep -rn coveredBy` (scResults only).
 
 - `grep -rn "Work to start\|written quote"` over src and app; `grep -rn "withObligationDates\|obligationEvents"`.
 - `grep -rn "evidenceLinksOf\|evidenceLinks"` over src and app; the L-1 probe printing scResults' links.

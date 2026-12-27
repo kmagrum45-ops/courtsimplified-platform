@@ -26,6 +26,8 @@
  *      under a ground they do not use;
  *   6. (item 3) the vehicle-repair kind has the careless-work item (repair-work-quality) before its amount item, with the
  *      four kinds of evidence the owner named (a diagnosis or report, the repair invoice, photos, the original work order);
+ *   8a. (the owner's L-1 round, 27 Dec 2026, item 7) evidence linked to a checklist line never presses "I have this": on every
+ *      saved reading, with nothing pressed or uploaded, no line is recorded, and the linked evidence is still listed;
  *   7. (the damages text, owner 26 and 27 Dec 2026) the text without guide line 66 is the full text minus that one sentence,
  *      nothing added or reworded, and every part with the damages name uses one of the two texts, never its own copy.
  *
@@ -40,6 +42,8 @@ import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { CLAIM_GROUNDS } from "../../src/lib/case-system/intake/claimGrounds";
 import { amountTargetOf, evidenceLinksOf, partsUnderOf, type EvidenceTarget } from "../../src/lib/case-system/results/evidenceCovers";
 import { DAMAGES_PART_EXPLANATION, DAMAGES_PART_EXPLANATION_WITHOUT_LINE_66, DAMAGES_PART_NAME } from "../../src/lib/case-system/intake/amountPartText";
+import { scResults } from "../../src/lib/case-system/results/scResults";
+import { buildSavedCase, savedStories } from "./savedReadings/savedCase";
 import { evidenceItemKey, flowWithEvidenceItems, heldEvidenceItemLinks, readEvidenceItemChanges, elementLinksOf } from "../../src/lib/case-system/evidence/evidenceItemLinks";
 
 let failed = 0;
@@ -209,6 +213,24 @@ const story = "They charged me $900 for the brakes. The tow cost $120.";
   const own = CLAIM_TYPES.flatMap((type) => type.plaintiffElements.filter((element) => element.name === DAMAGES_PART_NAME && element.plainExplanation !== DAMAGES_PART_EXPLANATION && element.plainExplanation !== DAMAGES_PART_EXPLANATION_WITHOUT_LINE_66).map((element) => `${type.id}: ${element.id}`));
   const users = CLAIM_TYPES.filter((type) => type.plaintiffElements.some((element) => element.name === DAMAGES_PART_NAME)).length;
   check(`7. every part named "${DAMAGES_PART_NAME}" uses the one damages text or its one variant (${users} kinds)`, users > 0 && own.length === 0, own.join(", "));
+}
+
+// 8a. Linked evidence never presses "I have this" for the person (the owner's live test of L-1, 27 Dec 2026, item 7: "don't
+// pre-select 'I have this'"): on every saved reading, confirmed, with nothing pressed and nothing uploaded, no checklist line
+// is recorded, while the evidence the story names is still listed with its line (so this is not passed by having none).
+{
+  let linesWithEvidence = 0;
+  const recorded: string[] = [];
+  for (const story of savedStories()) {
+    for (const reading of story.readings) {
+      const built = buildSavedCase(story, reading, { confirm: true });
+      for (const line of scResults(built.shown).elements) {
+        if (line.covered?.length) linesWithEvidence += 1;
+        if (line.recorded !== null && !line.documentIds.length) recorded.push(`${story.id}: ${line.elementId} = ${line.recorded}`);
+      }
+    }
+  }
+  check("8a. with nothing pressed or uploaded, no checklist line says \"I have this\", the linked evidence still listed with it", linesWithEvidence > 0 && recorded.length === 0, `${linesWithEvidence} lines with evidence; recorded: ${recorded.join(", ")}`);
 }
 
 // 8. What the story says the paper is (the owner's live test of L-1, 27 Dec 2026, item 6: "the November 10 letter is proof of
