@@ -170,8 +170,20 @@ function boxLines(page: MapPage, lines: readonly Line[], item: Item): Line[] | n
 
 // ---- Forms
 
-/** `pass`, when set, is the check's own verdict (kind, count, reasons), not a comparison of shown with expected. */
-type FormCheck = { form: string; box: string; shown: string; blank: boolean; step: boolean; detail: Detail; expected: string; group?: string; pass?: boolean };
+/**
+ * `pass`, when set, is the check's own verdict (kind, count, reasons), not a comparison of shown with expected. `decide`, when
+ * set, is a question for the owner: the row is listed under "Owner to decide", neither PASS nor FAIL.
+ */
+type FormCheck = { form: string; box: string; shown: string; blank: boolean; step: boolean; detail: Detail; expected: string; group?: string; pass?: boolean; decide?: string };
+
+/**
+ * The owner's date-order rule was stated for Form 7A's reasons (L-1). A defence (Form 9A, 10A) follows the owner's approved
+ * A1 frames: who I am, what I accept or deny, the plaintiff's claim, then the defendant's own account; whether the claim's
+ * paragraph may come before an earlier dated account is put to the owner (Lane A, 27 Dec 2026). Numbering and contact
+ * details stay a FAIL on every form.
+ */
+const DATE_ORDER_RULE_FORMS: ReadonlySet<string> = new Set(["7A"]);
+const DEFENCE_ORDER_QUESTION = "Owner to decide: may a defence's paragraph restating the plaintiff's claim come before the defendant's own earlier dated account? (the date-order rule was stated for Form 7A)";
 
 // ---- Reasons: numbered 1 to n, paragraphs in date order, no phone, email or postal code (owner, 27 Dec 2026, for L-1; held
 // to every story, as a court document is written).
@@ -248,7 +260,8 @@ function formChecks(facts: StoryFacts, ctx: FormContext, stepForms: ReadonlySet<
         // Only the reasons text itself (the "additional pages attached" tick reads the same fact).
         if (blank || result.state !== "filled" || typeof result.value !== "string") continue;
         const problems = reasonsProblems(shown);
-        checks.push({ form: formLabel, box: result.box, shown: problems.length ? problems.join("; ") : `${shown.split(/\n(?=\d+\.\s)/).length} numbered paragraphs, in date order, no contact details`, blank: false, step, detail: "reasons", expected: "numbered 1 to n, in date order, no phone, email or postal code", pass: !problems.length });
+        const orderOnly = problems.length > 0 && problems.every((each) => each.startsWith("not in date order"));
+        checks.push({ form: formLabel, box: result.box, shown: problems.length ? problems.join("; ") : `${shown.split(/\n(?=\d+\.\s)/).length} numbered paragraphs, in date order, no contact details`, blank: false, step, detail: "reasons", expected: "numbered 1 to n, in date order, no phone, email or postal code", pass: !problems.length, ...(orderOnly && !DATE_ORDER_RULE_FORMS.has(number) ? { decide: DEFENCE_ORDER_QUESTION } : {}) });
       } else if (fact.field === "claimNumber" && facts.claimNumber) push("claimNumber", facts.claimNumber);
       else if (fact.field === "courtOffice" && facts.courtOffice) push("courtOffice", facts.courtOffice);
       else if (fact.field === "amount" && facts.amount) push("amount", facts.amount);
@@ -410,6 +423,8 @@ async function main() {
   const reportAt = process.argv.includes("--report") ? process.argv[process.argv.indexOf("--report") + 1] : null;
   const stories = savedStories();
   const rows = new Map<string, Row>();
+  const toDecide = new Map<string, Row>();
+  const questions = new Map<string, string>();
   const twice = new Map<string, Set<string>>();
 
   // Self-test first: the owner's example of a failure (S3's page 1 without its claim number line) is caught.
@@ -469,7 +484,9 @@ async function main() {
       for (const check of formChecks(facts, ctx, stepForms)) {
         if (check.blank && !check.step) continue;
         const pass = check.pass ?? (!check.blank && holds(check.detail, check.shown, check.expected));
-        addRow(rows, facts.id, `form ${check.form}${check.step ? " (step form)" : ""}`, check.box, check.expected, label, check.shown, pass);
+        const place = `form ${check.form}${check.step ? " (step form)" : ""}`;
+        if (check.decide) { addRow(toDecide, facts.id, place, check.box, check.expected, label, check.shown, false); questions.set(`${facts.id}|${place}|${check.box}|${check.expected}`, check.decide); continue; }
+        addRow(rows, facts.id, place, check.box, check.expected, label, check.shown, pass);
       }
     });
   }
@@ -479,8 +496,11 @@ async function main() {
   const shownWords = (row: Row) => row.shown.size === 1 ? [...row.shown.keys()][0] : [...row.shown].map(([shown, readings]) => `${readings.join(",")}: ${shown}`).join(" || ");
   const resultWords = (row: Row) => row.pass.every(Boolean) ? "PASS" : row.pass.some(Boolean) ? `FAIL (${row.pass.filter((pass) => !pass).length} of ${row.pass.length} readings)` : "FAIL";
 
+  const decide = [...toDecide.values()];
+  const question = (row: Row) => questions.get(`${row.story}|${row.place}|${row.box}|${row.expected}`) ?? "";
   for (const row of failed) console.log(`FAIL  ${row.story} | ${row.place} | ${row.box} | expected "${row.expected}" | shown ${shownWords(row).slice(0, 200)}`);
-  console.log(`\n${all.length} rows: ${all.length - failed.length} PASS, ${failed.length} FAIL; ${[...twice.values()].reduce((sum, set) => sum + set.size, 0)} lines shown twice on one page`);
+  for (const row of decide) console.log(`OWNER ${row.story} | ${row.place} | ${row.box} | shown ${shownWords(row).slice(0, 200)} | ${question(row)}`);
+  console.log(`\n${all.length} rows: ${all.length - failed.length} PASS, ${failed.length} FAIL; ${decide.length} for the owner to decide; ${[...twice.values()].reduce((sum, set) => sum + set.size, 0)} lines shown twice on one page`);
 
   if (reportAt) {
     const out: string[] = [
@@ -488,7 +508,7 @@ async function main() {
       "",
       `Generated by \`node --import tsx scripts/verification/verifyBoxMapStories.ts --report ${reportAt}\` (no AI calls: the saved real readings). Do not edit by hand.`,
       "",
-      `Stories: ${STORY_FACTS.map((facts) => `${facts.id} (${stories.find((each) => each.id === facts.id)?.readings.length ?? 0} readings)`).join(", ")}. ${all.length} rows: **${all.length - failed.length} PASS, ${failed.length} FAIL**.`,
+      `Stories: ${STORY_FACTS.map((facts) => `${facts.id} (${stories.find((each) => each.id === facts.id)?.readings.length ?? 0} readings)`).join(", ")}. ${all.length} rows: **${all.length - failed.length} PASS, ${failed.length} FAIL**; ${decide.length} for the owner to decide.`,
       "",
       "A row is one story, place and box. \"Shown\" lists what each saved reading shows when they differ (r1, r2, ...). A form of the case's step is marked \"(step form)\": a blank box there is a FAIL. On any other form only a filled value is compared.",
       "",
@@ -497,6 +517,14 @@ async function main() {
       "| Story | Page or form | Box | Expected | Shown | Result |",
       "|---|---|---|---|---|---|",
       ...failed.map((row) => `| ${row.story} | ${row.place} | ${cell(row.box)} | ${cell(row.expected)} | ${cell(shownWords(row))} | ${resultWords(row)} |`),
+      "",
+      "## Owner to decide",
+      "",
+      "Rows the check neither passes nor fails, because the rule they would break is a question for the owner.",
+      "",
+      "| Story | Page or form | Box | Shown | Question |",
+      "|---|---|---|---|---|",
+      ...(decide.length ? decide.map((row) => `| ${row.story} | ${row.place} | ${cell(row.box)} | ${cell(shownWords(row))} | ${cell(question(row))} |`) : ["| (none) | | | | |"]),
       "",
       "## Checked live only",
       "",

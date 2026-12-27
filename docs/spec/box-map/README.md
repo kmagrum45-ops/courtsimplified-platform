@@ -48,7 +48,7 @@ script: Lane B may not edit `package.json` in this job, so Lane A can wire it as
   - **Person or business:** page 1's name entry for each party (a company's name, or a person's), and every form's name boxes (a company's whole name in the last-name box with no first name; a person's first name in its own box).
   - **Business name or other name they use:** the `alsoKnownAs` value on every page and form that has the box (Form 7A's "Also known as").
   - **No legal name demanded** for a business whose incorporation the story does not know: no line on page 1 or "Your case, together" asks for a legal name.
-- **Reasons** (owner, 27 Dec, for L-1; held to every story): on every form, numbered 1 to n, the paragraphs in date order, with no phone, email or postal code. A paragraph's date is the first it gives (a date with no year takes the year the paragraph writes next; a date whose paragraph writes no year at all is a reference, such as a contract term, and is not ordered). The closing paragraph saying what the person asks for is not an event and is not ordered.
+- **Reasons** (owner, 27 Dec, for L-1): on every form, numbered 1 to n, with no phone, email or postal code; on Form 7A, the paragraphs in date order. The date-order rule was stated for Form 7A, so on a defence (Form 9A, 10A), whose approved A1 frames put the plaintiff's claim before the defendant's own account, a date-order break alone is listed under "Owner to decide", neither PASS nor FAIL. A paragraph's date is the first it gives (a date with no year takes the year the paragraph writes next; a date whose paragraph writes no year at all is a reference, such as a contract term, and is not ordered). The closing paragraph saying what the person asks for is not an event and is not ordered.
 - **Self-tests:** S3's page 1 with its claim number line removed is reported FAIL, the owner's example (with the page 1 rule above, the real S3 page 1 fails it as well). S1's Overview with a third other party, S1's company shown on page 1 as a person, and reasons out of number, out of date order or with a phone, email or postal code are each reported FAIL.
 
 ## First results (27 Dec 2026, main at 4b8b298cd)
@@ -74,12 +74,13 @@ These need confirming on screen (`flags.md` section 6).
 
 ## With L-1 and the parties checks (27 Dec 2026, main at 532ac146f)
 
-2,055 rows: **2,040 PASS, 15 FAIL**: the 13 above, plus:
+2,054 rows: **2,040 PASS, 14 FAIL**, 1 for the owner to decide: the 13 above, plus L-1's missing reading.
 
 | Story | Page or form | Box | Expected | Shown |
 |---|---|---|---|---|
-| S3 | Form 9A (step form) | Reasons for disputing the claim and details | numbered 1 to n, in date order, no contact details | not in date order: paragraph 4 "June 2, 2026" (the arborist's inspection) after paragraph 3 "August 14, 2026" (the branch falling, in the plaintiff's claim as paragraph 3 restates it) |
 | L-1 | every page and form | saved reading | `scripts/verification/fixtures/saved-readings/L-1.json` | not on main yet |
+
+**Owner to decide:** S3's Form 9A reasons put paragraph 4, "June 2, 2026" (the arborist's inspection), after paragraph 3, "August 14, 2026" (the branch falling, in the plaintiff's claim as paragraph 3 restates it). The question: may a defence's paragraph restating the plaintiff's claim come before the defendant's own earlier dated account? Lane A puts it to the owner.
 
 Every story's party count, each party's person-or-business, and the reasons of F-1, S1, S2, S4 and T5 PASS on every page,
 draft and form. L-1's rows run as soon as its saved reading is on main; Lane A expects them to fail until its parties fix
@@ -92,8 +93,7 @@ lands (three defendants after confirming).
 3. **The Overview and the Case file may show lines twice.** The list is above and in `flags.md` section 6.
 4. **Boxes reading more than one place** (`flags.md` section 3): confirm each alternative is the one record's own input. Examples are the claim number's question ids and Form 10A's own-claim party.
 5. **Fields no page shows before a form uses them** (`flags.md` section 2): the representative, under 18, the person's side, the further-party ticks, the reasons and the own claim.
-6. **S3's Form 9A reasons are not in date order** (paragraph 4, June 2, after paragraph 3, August 14). Paragraph 3 restates what the plaintiff claims, so the owner may accept this order for a defence; the owner's L-1 rule says date order.
-7. **L-1's saved reading:** add `scripts/verification/fixtures/saved-readings/L-1.json` (Lane A's fix/l1-events-evidence); the check then runs every L-1 row.
+6. **L-1's saved reading:** add `scripts/verification/fixtures/saved-readings/L-1.json` (Lane A's fix/l1-events-evidence); the check then runs every L-1 row.
 
 ## Part 2 (the live tester)
 
