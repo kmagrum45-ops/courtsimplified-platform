@@ -14,12 +14,14 @@ This PR, as approved by the owner on 26 Dec 2026 ("Batch 6 as drafted"):
 (Line numbers are before the edit.)
 
 **The 4 new parts**
-- [src/lib/case-system/intake/moreClaimTypes/sc-housing-1.ts](src/lib/case-system/intake/moreClaimTypes/sc-housing-1.ts): amount-tenantformer before landlord-conduct-listed-in-s29 (line 211), first in its kind; amount-landlordformer before rent-lawfully-required-not-paid (line 55), first in its kind.
-- [src/lib/case-system/intake/moreClaimTypes/sc-housing-2.ts](src/lib/case-system/intake/moreClaimTypes/sc-housing-2.ts): amount-rooming after room-is-a-rental-unit (line 199).
-- [src/lib/case-system/intake/moreClaimTypes/sc-property-damage-2.ts](src/lib/case-system/intake/moreClaimTypes/sc-property-damage-2.ts): amount-ld after value-of-belongings-ld (line 570), last in its kind; the file gains the amountPartText import.
+- [src/lib/case-system/intake/moreClaimTypes/sc-housing-1.ts:211](src/lib/case-system/intake/moreClaimTypes/sc-housing-1.ts#L211): amount-tenantformer before landlord-conduct-listed-in-s29, first in its kind.
+- [src/lib/case-system/intake/moreClaimTypes/sc-housing-1.ts:55](src/lib/case-system/intake/moreClaimTypes/sc-housing-1.ts#L55): amount-landlordformer before rent-lawfully-required-not-paid, first in its kind.
+- [src/lib/case-system/intake/moreClaimTypes/sc-housing-2.ts:199](src/lib/case-system/intake/moreClaimTypes/sc-housing-2.ts#L199): amount-rooming after room-is-a-rental-unit.
+- [src/lib/case-system/intake/moreClaimTypes/sc-property-damage-2.ts:570](src/lib/case-system/intake/moreClaimTypes/sc-property-damage-2.ts#L570): amount-ld after value-of-belongings-ld, last in its kind.
+- [src/lib/case-system/intake/moreClaimTypes/sc-property-damage-2.ts:39](src/lib/case-system/intake/moreClaimTypes/sc-property-damage-2.ts#L39): the file gains the amountPartText import.
 
 **Grounds, records, lists**
-- [src/lib/case-system/intake/claimGrounds.ts](src/lib/case-system/intake/claimGrounds.ts): the `needed` lists of sc-claim-tenant-against-former-landlord (line 67), sc-claim-rooming-or-boarding-house (line 60) and sc-claim-landlord-against-former-tenant (line 52) gain the new part. The disposed-of-belongings kind has no grounds entry.
+- [src/lib/case-system/intake/claimGrounds.ts:52](src/lib/case-system/intake/claimGrounds.ts#L52), [:60](src/lib/case-system/intake/claimGrounds.ts#L60), [:67](src/lib/case-system/intake/claimGrounds.ts#L67): the `needed` lists of sc-claim-landlord-against-former-tenant, sc-claim-rooming-or-boarding-house and sc-claim-tenant-against-former-landlord gain the new part. The disposed-of-belongings kind has no grounds entry.
 - [docs/status/f2-parts-check.json](docs/status/f2-parts-check.json): an "ALL" entry for each of the 3 new `needed` items.
 - [docs/sources/catalogue-verification.json](docs/sources/catalogue-verification.json): 4 new records.
 - [scripts/verification/evidenceLinksNoAmountItem.json](scripts/verification/evidenceLinksNoAmountItem.json): 4 kinds come off (30 to 26).
@@ -38,4 +40,4 @@ This PR, as approved by the owner on 26 Dec 2026 ("Batch 6 as drafted"):
 
 - **Names**, with git grep in `src`, `scripts` and `docs`: each kind id and element id above; each new id (none was in use); `amountPart`, `amountTargetOf`.
 - **Words:** the shared text is only in amountPartText.ts; the four kinds' proceduralNotes were read and are not touched.
-- **Count:** 10 places.
+- **Count:** 12 places.
