@@ -36,7 +36,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { ALL_STAGES } from "../../src/lib/case-system/stage-map/stageMap";
 import { FINAL_STEPS, USUAL_NEXT, movesFrom } from "../../src/lib/case-system/stage-map/stageSequence";
-import { JUDGMENT_AND_ENFORCEMENT, NOT_JUDGMENT_STEPS, SOON_AHEAD, mainLine, stepsInOrder } from "../../src/lib/case-system/stage-map/stepsInOrder";
+import { JUDGMENT_AND_ENFORCEMENT, NOT_JUDGMENT_STEPS, SOON_AHEAD, howStepsCome, mainLine, stepsInOrder } from "../../src/lib/case-system/stage-map/stepsInOrder";
 import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
 import { fillForm } from "../../src/lib/case-system/forms/formMap";
 import { boxCounts } from "../../src/lib/case-system/forms/boxCounts";
@@ -174,6 +174,21 @@ check("the person sued at trial: neither the judgment nor its enforcement is wha
 const unknownSet = [...JUDGMENT_AND_ENFORCEMENT, ...Object.keys(NOT_JUDGMENT_STEPS)].filter((step) => !ALL_STAGES.some((stage) => stage.id === step));
 const unplaced = ALL_STAGES.filter((stage) => /judgment|enforc|garnish|debtor/i.test(stage.title) && !JUDGMENT_AND_ENFORCEMENT.includes(stage.id) && !(stage.id in NOT_JUDGMENT_STEPS)).map((stage) => `${stage.id} (${stage.title})`);
 check("every step whose title names a judgment, enforcement, garnishment or a debtor is a judgment or enforcement step or declared not one, with its reason; every one named is a step of the map", unplaced.length === 0 && unknownSet.length === 0, [...unplaced, ...unknownSet].join("; "));
+// What brings each later step (the owner's retest of test B, 27 Dec 2026, item 9: "Noted in default" was listed as if it happened).
+{
+  const missing: string[] = [];
+  for (const { id, responding } of views) {
+    const order = stepsInOrder(id, responding);
+    if (!order) continue;
+    const comes = howStepsCome(order);
+    for (const step of [...order.soon, ...order.later]) if (!comes[step]?.when) missing.push(`${id} (${responding ? "responding" : "starting"}): ${step}`);
+  }
+  check("every step after the person's, shown or folded, has the map's move that brings it, with its words", missing.length === 0, missing.slice(0, 8).join("; "));
+  const s3 = stepsInOrder("defendant:defence-period-expired-not-yet-noted", true);
+  const noting = s3 ? howStepsCome(s3)["defendant:noted-in-default"] : undefined;
+  check("live S3: \"Noted in default\" comes by the plaintiff's request (Form 9B), as the map says", Boolean(s3?.soon.includes("defendant:noted-in-default") && noting && /9B/.test(noting.when) && noting.by !== "time"), JSON.stringify(noting));
+  check("the Forms tab writes \"May come next if:\" and the move's words under each later step's title", /const comes = order \? howStepsCome\(order\) : \{\}/.test(tab) && /FORMS_STEPS\.mayComeIf\} <TermsExplained text=\{comes\[id\]!\.when\}/.test(tab));
+}
 check("the Forms tab draws what usually comes next under its heading and folds the later steps", /order\.soon\.map\(/.test(tab) && /<details data-testid="forms-steps-later">[\s\S]*FORMS_STEPS\.later[\s\S]*order\.later\.map\(/.test(tab) && !/order\.after\.map\(/.test(tab));
 
 console.log(failed ? `\n${failed} check(s) FAILED.` : "\nAll steps-in-order checks passed.");

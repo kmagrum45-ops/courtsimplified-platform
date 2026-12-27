@@ -13,7 +13,7 @@
  * panel's "What can happen next" (nextStepsFor). Checked by test:steps-in-order.
  */
 import { ALL_STAGES } from "./stageMap";
-import { FINAL_STEPS, STARTING_POINTS, USUAL_NEXT, movesFrom } from "./stageSequence";
+import { FINAL_STEPS, STARTING_POINTS, USUAL_NEXT, movesFrom, type StageMove } from "./stageSequence";
 import { stepWordsWithoutDates } from "./timeRanOut";
 
 /** How many steps ahead the ordinary course is followed. */
@@ -109,6 +109,22 @@ const RESPONDING_SIDES = ["defendant", "respondent"];
 export function stepsInOrder(stepId: string | null | undefined, responding: boolean): StepsInOrder | null {
   const order = ordinaryOrder(stepId, responding);
   return order ? { ...order, ...soonAndLater(order.current, order.after) } : null;
+}
+
+/**
+ * How each step after the person's comes: the map's move into it from the step before it in `after` (the person's own step
+ * for the first), never time running out when another move leads there. The Forms tab writes each one's `when` under its title,
+ * so a later step reads as possible, never as if it happened (the owner's retest of test B, 27 Dec 2026, item 9: "Noted in
+ * default" was listed under "Steps that usually come next" with nothing saying what brings it). The words are the map's own.
+ */
+export function howStepsCome(order: Pick<StepsInOrder, "current" | "after">): Record<string, StageMove | undefined> {
+  const out: Record<string, StageMove | undefined> = {};
+  order.after.forEach((id, index) => {
+    const from = index === 0 ? order.current : order.after[index - 1];
+    const into = movesFrom(from).filter((move) => move.to === id);
+    out[id] = into.find((move) => move.by !== "time") ?? into[0];
+  });
+  return out;
 }
 
 /** What is shown as usually coming next, and the rest (F6): at most SOON_AHEAD steps, stopping before the first judgment or

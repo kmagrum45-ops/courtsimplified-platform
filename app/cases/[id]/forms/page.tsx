@@ -5,7 +5,7 @@ import { CASE_DETAILS_ANCHOR, CASE_DETAILS_LINK, FORMS_HEADER } from "@/src/lib/
 import { formsHeaderOf } from "@/src/lib/case-system/caseFile/formsHeader";
 import { amountAttrs } from "@/src/lib/case-system/caseFile/amounts";
 import { FormLine, OneFormOpen, type FormLineForm } from "../../_components/CaseFormLines";
-import { stepsInOrder, stepTitleOf } from "@/src/lib/case-system/stage-map/stepsInOrder";
+import { howStepsCome, stepsInOrder, stepTitleOf } from "@/src/lib/case-system/stage-map/stepsInOrder";
 import { FORMS_STEPS } from "@/src/lib/case-system/copy/flowCopy";
 import { practicalFor, withoutDivorceApplication, type PracticalCourt } from "@/src/lib/content-library/nextStepPractical";
 import FormsWorkspace from "../../../forms/FormsWorkspace";
@@ -51,11 +51,14 @@ export default function CaseFormsSection() {
   const header = formsHeaderOf(caseFile, courtCity);
   // The forms the lines list, left out of the cards below (practicalKeys), so each form is listed once.
   const listedKeys = [...listed].map((key) => `form:${key}`);
+  // What brings each later step, in the map's own words (stepsInOrder.ts howStepsCome; retest of test B, item 9).
+  const comes = order ? howStepsCome(order) : {};
   const otherStep = (id: string) => {
     const forms = firstTime(withoutDivorceApplication(practicalFor(id, courtPath as PracticalCourt, city, responding, userWords, noticeStepId, { sideKnown, courtCity: stepOfficeOf(caseFile, id).city, served }), notMarried)?.forms ?? []);
     return (
       <li key={id} data-testid="forms-step" data-step={id} className="space-y-2">
         <p className="font-semibold text-[#16302b]"><TermsExplained text={stepTitleOf(id)} court={courtPath} /></p>
+        {comes[id] ? <p data-testid="forms-step-when" className="text-sm text-[#4d675f]">{FORMS_STEPS.mayComeIf} <TermsExplained text={comes[id]!.when} court={courtPath} /></p> : null}
         {/* Another step's forms: data-other-step, never data-fact, so the agreement check reads only the person's own step. */}
         {forms.length
           ? <ul className="space-y-2">{forms.map((form) => <FormLine key={`${form.court}-${form.number}`} form={form} marks={{ "data-other-step": "form" }} />)}</ul>

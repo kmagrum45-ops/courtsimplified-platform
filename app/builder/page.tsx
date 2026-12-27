@@ -9,7 +9,7 @@ import { SmallClaimsFlow } from "./_flow/SmallClaimsFlow";
 import { TogetherHeading, WhatWeHave } from "./_flow/CaseTogether";
 import { PAGE_HEADINGS } from "../../src/lib/case-system/copy/flowCopy";
 import { answerSituation, sideOf, withSituationDates, type Situation } from "../../src/lib/case-system/situation/situation";
-import { chosenStepIn } from "../../src/lib/case-system/caseStep";
+import { chosenStepIn, chosenStepWithSource } from "../../src/lib/case-system/caseStep";
 import { flowCaseFileOf } from "../../src/lib/case-system/flow/flowCaseFile";
 import { caseFileOf, childSupportStartFrom, knownSideOf, respondsToTheCase, claimKindOf, heldServiceWords, kindForAnalysis, unsureDateQuestions, withCaseFileDates } from "../../src/lib/case-system/caseFile/caseFile";
 import { stageHeldElsewhere } from "../../src/lib/case-system/caseFile/stageHeld";
@@ -2205,7 +2205,8 @@ function BuilderPageContent() {
               confirmedStage={confirmedStage}
               held={stageHeldElsewhere(caseFileOf(reviewView?.checkpoint ?? null, existingMasterResult))}
               // A case already going: the step the next step follows, the latest chosen (the step page's, else the start's).
-              stepWords={situation.where === "going" || situation.where === "served" ? findStage(savedPosition.stepId ?? chosenStepIn(savedPosition, situation, courtPath) ?? "")?.userQuestion ?? null : null}
+              stepWords={situation.where === "going" || situation.where === "served" ? findStage(chosenStepWithSource(savedPosition, situation, courtPath).step ?? "")?.userQuestion ?? null : null}
+              fromStart={chosenStepWithSource(savedPosition, situation, courtPath).fromStart}
               basis={
                 stageBasis && stageBasis.stage === confirmedStage
                   ? stageBasis.because

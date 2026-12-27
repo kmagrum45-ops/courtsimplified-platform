@@ -46,7 +46,7 @@ export const CaseHomeContext = createContext<CaseHome | null>(null);
  * the preparation bar at the top of each page, and the Overview's bar, "Still to do" and "Things to sort out", from one result.
  * null while it loads or when it could not run.
  */
-export const CaseCheckContext = createContext<{ check: CaseCheck | null; checkForms: string[]; fixHref: (fix: CaseCheckFix) => string | null } | null>(null);
+export const CaseCheckContext = createContext<{ check: CaseCheck | null; checkForms: string[]; fixHref: (fix: CaseCheckFix) => string | null; refresh?: () => void } | null>(null);
 
 export function useCaseHome(): CaseHome {
   const value = useContext(CaseHomeContext);

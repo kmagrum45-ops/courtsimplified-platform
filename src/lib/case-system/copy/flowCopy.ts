@@ -647,6 +647,9 @@ export const FORMS_STEPS = {
   later: "Later steps",
   openEnded: "What comes after this depends on what happens in your case.",
   noForm: "No form is listed for you at this step.",
+  /** Before the map's own words for what brings a later step (stageSequence.ts StageMove.when): the owner's words, retest of
+   *  test B, 27 Dec 2026, item 9 ("label later steps as possible ('may come next if…')"). */
+  mayComeIf: "May come next if:",
   /** The full catalogue below the steps, on the case's Forms tab (the owner's words). */
   otherForm: "A different form",
   /** One line per form (site owner, fix list of 22 Dec 2026, item 3: "Form 7A: Plaintiff's Claim, 25 boxes filled, 3 to fill

@@ -651,3 +651,10 @@ The owner asked that "every line must confirm with the one press, or the page mu
 | # | Where | Words | Source | Quote or ours | Status |
 |---|---|---|---|---|---|
 | 249 | Page 2, under "What happened, in order", after "Yes, this is right", when a line does not read back as saved | "These could not be added to your Timeline: “{label}”, “{label}”. You can remove them here and add them on your Timeline." | none | ours, no law | needs review |
+
+## 40. "Check my case file" and the later steps on the Forms tab (owner's retest of test B, 27 Dec 2026, items 5 and 9; branch fix/owner-retest-b-check-step)
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 250 | Case page, under "Check my case file", after a run that added nothing to "Things to sort out" above it | "The full read of your case found nothing more than the list above." | none | ours, no law | needs review |
+| 251 | Forms tab, under each step listed after the person's ("Steps that usually come next" and "Later steps") | "May come next if: {the map's own words for the move that brings it}", e.g. "May come next if: The plaintiff files a request to note you in default (Form 9B)." | the move's words are the stage map's (stageSequence.ts StageMove.when, each quoting its rule), already shown in "What can happen next" | ours ("May come next if:", the owner's words "may come next if…"), the rest the map's | needs review |
