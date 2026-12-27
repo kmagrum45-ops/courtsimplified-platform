@@ -665,7 +665,7 @@ export function NextStepCard({
           {stillPossible.length ? <p className="mt-2 font-semibold">{STILL_POSSIBLE_HEADING}</p> : null}
           {stillPossible.map((rule) => (
             <div key={`${rule.sourceId}:${rule.pinpoint}`} data-testid="next-step-still-possible" className="mt-1">
-              <p className="italic">&ldquo;<TermsExplained text={rule.quote} court={court} quoted />&rdquo;</p>
+              <p className="italic"><TermsExplained text={rule.quote} court={court} quoted /></p>
               <QuotedRule rule={rule} quote={false} />
             </div>
           ))}

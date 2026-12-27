@@ -323,6 +323,9 @@ export function familyFeeNotesFor(claims: FamilyClaims | null, exemptionLeads: b
  * "next-step-card"). Moved from the component unchanged, 2026-10-29.
  */
 export const CARD_TEXT = {
+  // The step's fees, on the next-step card and the Case file (retest of test B, 27 Dec 2026, item 10: the Case file's fees sat under
+  // "Your evidence" with no heading of their own).
+  costs: "What it costs",
   // The date the fee list was last checked against the saved fee regulation (feesAsOf below).
   feesAsOf: "Fees as of {date}.",
   // A fee only some people pay, folded under the step's own fees (round of 15 Dec 2026, F5: the $228 under "Other fees").

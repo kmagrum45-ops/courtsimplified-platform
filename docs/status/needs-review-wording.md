@@ -651,3 +651,10 @@ The owner asked that "every line must confirm with the one press, or the page mu
 | # | Where | Words | Source | Quote or ours | Status |
 |---|---|---|---|---|---|
 | 249 | Page 2, under "What happened, in order", after "Yes, this is right", when a line does not read back as saved | "These could not be added to your Timeline: “{label}”, “{label}”. You can remove them here and add them on your Timeline." | none | ours, no law | needs review |
+
+## 41. The served claim's upload button; the Case file's fees heading (owner's retest of test B, 27 Dec 2026, item 10; branch fix/owner-retest-b-evidence-small)
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 252 | Preparation bar, "Still to do", the person sued: the served claim's upload button | "Upload the Plaintiff's Claim you were served with" (was "Upload your Plaintiff's Claim (Form 7A) and every attached page") | none | ours, no law (the owner's words) | the owner's own words, 27 Dec 2026 |
+| 253 | Case file, the fees' own heading | "What it costs" (the next-step card's heading, now one text read by both) | none | ours, no law | unchanged words, new place |

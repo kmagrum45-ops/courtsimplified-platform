@@ -238,18 +238,28 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
   ); };
   // After "Yes, this is right", "Confirmed" and the next button are scrolled into view: the list folds away above them, so
   // they were left off screen (the owner's live test of T5, 24 Dec 2026, item 9).
+  // The owner's retest of test B, 27 Dec 2026, item 10: the page was left at its footer. The scroll is instant, to the block's top,
+  // after the fold has laid out (a smooth centred scroll ran while the list collapsed, and the page ended at its bottom).
   const confirmedRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (storyConfirmedNow) confirmedRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (!storyConfirmedNow) return;
+    const frame = requestAnimationFrame(() => confirmedRef.current?.scrollIntoView({ behavior: "auto", block: "start" }));
+    return () => cancelAnimationFrame(frame);
   }, [storyConfirmedNow, folded]);
-  // data-story-fit: "reading" while the story fit is asked (useStoryFit.ts), so a check reads the Overview once it is saved.
-  if (folded) return (
-    <section ref={confirmedRef} data-testid="together-have" data-folded="yes" data-story-fit={storyFitReading ? "reading" : "settled"} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
+  // "Confirmed" and the next button, one block, folded or not (item 10: before the fold, "Confirmed" showed with no button).
+  const confirmedNext = (
+    <>
       <p role="status" data-testid="story-confirmed" className="text-sm text-[#2f7d67]">{STORY_CONFIRMED}</p>
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <button type="button" data-testid="together-next-step" onClick={onNextStep} className="rounded-xl bg-[#2f7d67] px-5 py-3 text-sm font-semibold text-white">{GO_TO_NEXT_STEP}</button>
         {caseId ? <a data-testid="case-details-link" href={`/cases/${encodeURIComponent(caseId)}#${CASE_DETAILS_ANCHOR}`} className="text-sm font-semibold text-[#2f7d67] underline">{CASE_DETAILS_LINK}</a> : null}
       </div>
+    </>
+  );
+  // data-story-fit: "reading" while the story fit is asked (useStoryFit.ts), so a check reads the Overview once it is saved.
+  if (folded) return (
+    <section ref={confirmedRef} data-testid="together-have" data-folded="yes" data-story-fit={storyFitReading ? "reading" : "settled"} className="rounded-2xl border border-[#d8e6df] bg-white p-4">
+      {confirmedNext}
     </section>
   );
   return (
@@ -390,7 +400,7 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
           <WorkingNote working={Boolean(storyEvents?.saving)}>{STORY_EVENTS_COPY.saving}</WorkingNote>
           {storyEvents?.error ? <p role="alert" data-testid="story-events-save-error" className="mt-2 text-sm text-red-800">{storyEvents.error}</p> : null}
         </div>
-      ) : storyConfirmedNow ? <p ref={(element) => { confirmedRef.current = element; }} role="status" data-testid="story-confirmed" className="mt-3 text-sm text-[#2f7d67]">{STORY_CONFIRMED}</p> : null}
+      ) : storyConfirmedNow ? <div ref={(element) => { confirmedRef.current = element; }} className="mt-3">{confirmedNext}</div> : null}
       {error ? <p role="alert" data-testid="together-save-error" className="mt-2 text-sm text-red-800">{error}</p> : null}
       {partiesError ? <p role="alert" data-testid="together-parties-save-error" className="mt-2 text-sm text-red-800">{partiesError}</p> : null}
     </section>
