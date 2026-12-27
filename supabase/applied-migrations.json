@@ -374,5 +374,21 @@
     "ref": "fddlpnibovkkkgboabqb",
     "appliedAt": "2026-12-27",
     "appliedBy": "site owner, by hand in the Supabase SQL Editor (staging, then production), not through db:migrate; its check query passed on both; not in supabase_migrations.schema_migrations"
+  },
+  {
+    "migration": "20261221090000_one_events_record.sql",
+    "sha256": "b685238c8066de1e98ddf57863072d66692a8014d2ebf1775a20cc5dab52184b",
+    "environment": "staging",
+    "ref": "icpvzwxyjsdgyqfkwycw",
+    "appliedAt": "2026-12-27",
+    "appliedBy": "site owner, by hand in the Supabase SQL Editor (staging, then production), not through db:migrate; its check query passed on both; not in supabase_migrations.schema_migrations"
+  },
+  {
+    "migration": "20261221090000_one_events_record.sql",
+    "sha256": "b685238c8066de1e98ddf57863072d66692a8014d2ebf1775a20cc5dab52184b",
+    "environment": "production",
+    "ref": "fddlpnibovkkkgboabqb",
+    "appliedAt": "2026-12-27",
+    "appliedBy": "site owner, by hand in the Supabase SQL Editor (staging, then production), not through db:migrate; its check query passed on both; not in supabase_migrations.schema_migrations"
   }
 ]
