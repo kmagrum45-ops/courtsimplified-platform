@@ -23,7 +23,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { OTHER_PARTY_QUESTION, changeQuestionOf, pageOneHref, questionAnchor } from "../../src/lib/case-system/flow/pageAddress";
 import { savedStories, buildSavedCase } from "./savedReadings/savedCase";
-import { pageOneStoryLines } from "../../src/lib/case-system/caseFile/flowAnswers";
+import { PAGE_ONE_STORY_IDS, pageOneStoryLines } from "../../src/lib/case-system/caseFile/flowAnswers";
+import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
 import { storyNoteWithoutQuote } from "../../src/lib/case-system/flow/storyNotes";
 import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 
@@ -97,7 +98,17 @@ check("6. page 1 goes to its heading only with no box named, or once the box nev
   const s3 = savedStories().find((story) => story.id === "S3");
   const built = s3 ? buildSavedCase(s3, s3.readings[s3.readings.length - 1], { confirm: false }) : null;
   const lines = built ? pageOneStoryLines(built.pageOne) : [];
-  check("8. page 1's story lines for S3: the claim number first, then the court office and what they accept they owe", lines[0]?.fact === "sc-claim-number" && lines[0]?.words === "SC-26-00412" && lines.some((line) => line.fact === "sc-court-office"), JSON.stringify(lines));
+  check("8. page 1's story lines for S3: the claim number first, then the court office", lines[0]?.fact === "sc-claim-number" && lines[0]?.words === "SC-26-00412" && lines.some((line) => line.fact === "sc-court-office"), JSON.stringify(lines));
+  // Only which case it is (site owner, 27 Dec 2026: "Page 1 shows who and which case (parties, claim number, court office);
+  // the money is shown and confirmed on page 2, so it isn't shown twice"). Over every saved story, so a new story cannot slip
+  // a money line onto page 1; S3 is the control: page 2 still holds what they accept they owe as waiting.
+  const pageOneFacts = savedStories().flatMap((story) => {
+    const each = buildSavedCase(story, story.readings[story.readings.length - 1] ?? null, { confirm: false });
+    return pageOneStoryLines(each.pageOne).map((line) => `${story.id}:${line.fact}`);
+  });
+  check("8. on every saved story page 1 shows only the claim number and the court office", pageOneFacts.every((fact) => PAGE_ONE_STORY_IDS.has(fact.split(":")[1])), JSON.stringify(pageOneFacts));
+  const s3PageTwo = built ? reviewLines(built.pageOne).filter((line) => line.pending).map((line) => line.fact) : [];
+  check("8. control: S3's page 2 still holds \"what they accept they owe\" as waiting, and page 1 does not show it", s3PageTwo.includes("sc-defendant-admission-payment") && !lines.some((line) => line.fact === "sc-defendant-admission-payment"), JSON.stringify(s3PageTwo));
   // The words come from the one owner of story notes (flow/storyNotes.ts; test:reading-stated check 21), never built on the page.
   check("8. page 1 draws them with the approved words, through the one story-note owner", /pageOneStoryLines\(record\)/.test(questions) && /storyNoteWithoutQuote\(record\?\.storyPendingAnswers\?\.\[line\.fact\]/.test(questions) && !/STORY_NOT_CONFIRMED/.test(questions) && /data-testid="case-questions-story-line"/.test(questions));
   check("8. those words read \"from your story, not yet confirmed\"", storyNoteWithoutQuote({ quote: "" }).includes("from your story, not yet confirmed"));

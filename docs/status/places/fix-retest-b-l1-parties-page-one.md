@@ -85,6 +85,8 @@ no slot: missingFacts.ts flowQuestions):
   Asked only when the kind's checklist has a cancellation item, the evidence the story gives holds a dated letter or email,
   and the story never says "cancel" (then the story answers it).
 
+**Page 1 shows only which case it is (site owner, 27 Dec 2026, on this PR):** "Amount: keep it on page 2 only. Page 1 shows who and which case (parties, claim number, court office); the money is shown and confirmed on page 2, so it isn't shown twice." One owner: src/lib/case-system/caseFile/flowAnswers.ts:199 pageOneStoryLines, limited by PAGE_ONE_STORY_IDS (:206); drawn by app/builder/_flow/CaseQuestions.tsx (case-questions-story-line); checked over every saved story by test:change-lands check 8.
+
 ## Every place
 
 ### From fix-intake-top-and-page-one-lines.md: the intake opens at its top with no cursor placed; page 1 shows what the story already gave (owner's retest of test B, 27 Dec 2026, item 3; live test of L-1, item 8)
