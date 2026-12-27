@@ -8,7 +8,7 @@ import { isLimitationDeadline, periodRest } from "../../../src/lib/content-libra
 import { limitationWhat } from "../../../src/lib/case-system/results/scResults";
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
 import { dayOfSlot, questionStatus, storyDayWaiting } from "../../../src/lib/case-system/caseFile/factStatus";
-import { ifRightDeadline, stepCountedFrom } from "../../../src/lib/case-system/caseFile/stepDeadlines";
+import { ifRightDeadline, stepCountedFrom, stepCountWorking } from "../../../src/lib/case-system/caseFile/stepDeadlines";
 import { togetherHref } from "../../../src/lib/case-system/flow/pageAddress";
 import IfRightDeadlineLine from "../../_components/IfRightDeadline";
 import CountedFromLine from "../../_components/CountedFrom";
@@ -1774,6 +1774,9 @@ export default function StageAnswerPanel({
   const ifRight = ifRightDeadline(stageId, file, dateAnswers, undefined, { words: userWords, city });
   // The story event a counted deadline from the day it happened starts from, as the case pages give it (16 Dec 2026).
   const countedFrom = stepCountedFrom(stageId, file, dateAnswers, { words: userWords, city });
+  // The working shown open under "Count my deadline", for every counted deadline, not only one counted from the day it
+  // happened (owner's live test B, 27 Dec 2026, item 6: the defence counted from the day served showed none).
+  const countWorking = stepCountWorking(stageId, file, dateAnswers, { words: userWords, city });
   /** The person chooses a step: from "Where is your case?", or the card's "Open this step" (whenTimeRunsOut). */
   function chooseStep(id: string) {
     setStageId(id);
@@ -2418,7 +2421,7 @@ export default function StageAnswerPanel({
             {dateStatus === "saved" ? <span className="text-sm text-[#2f7d67]">Saved to your case.</span> : null}
             {/* The count's working, open where the button was pressed: the day it is counted from and its event, and a later
                 start if the story gives one (CountedFrom.tsx; the owner's live test of T5, 24 Dec 2026, item 9). */}
-            {dateStatus === "saved" && countedFrom ? <span data-testid="stage-answer-dates-working-shown" className="block w-full text-sm text-[#16302b]"><CountedFromLine found={countedFrom} /></span> : null}
+            {dateStatus === "saved" && countWorking ? <span data-testid="stage-answer-dates-working-shown" className="block w-full text-sm text-[#16302b]"><CountedFromLine found={countWorking} /></span> : null}
             {dateStatus === "not-saved" ? (
               <span className="text-sm text-[#7a4b12]">Shown here, but it could not be saved to your case.</span>
             ) : null}

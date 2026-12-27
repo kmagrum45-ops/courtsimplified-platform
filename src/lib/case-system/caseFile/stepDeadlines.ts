@@ -103,6 +103,24 @@ export function stepCountedFrom(stepId: string | null | undefined, file: CaseFil
 }
 
 /**
+ * THE COUNT'S WORKING UNDER "COUNT MY DEADLINE" (owner's live test B, 27 Dec 2026, item 6: "'Count my deadline' shows its
+ * working open (closed in test B)"). A deadline counted from the day it happened keeps its story event (stepCountedFrom).
+ * Any other counted deadline (the defence, counted from the day the person was served) shows the day it was counted from,
+ * named in the stage map's own words for it (`countFrom`), with its last day, in the approved "Counted from" shape
+ * (flowCopy.ts COUNTED_FROM). The same count as every page (countedStepDeadlines); null when nothing is counted.
+ */
+export function stepCountWorking(stepId: string | null | undefined, file: CaseFile | null | undefined, dateAnswers: Record<string, string> | null | undefined, notices?: NoticeWords | null): CountedFrom | null {
+  const presumed = stepCountedFrom(stepId, file, dateAnswers, notices);
+  if (presumed) return presumed;
+  const answers = fileDateAnswers(file, dateAnswers);
+  const entry = countedStepDeadlines(stepId, answers, todayInOntario(), notices)[0];
+  const limit = entry ? stepLimits(stepId, notices).find((deadline) => deadline.id === entry.id) : undefined;
+  const from = limit ? countFromDate(limit, caseDatesFrom(answers)).from : undefined;
+  if (!entry || !limit || !from || !limit.countFrom) return null;
+  return { day: from, label: limit.countFrom, confirmed: true, lastDay: { date: entry.date, statutory: Boolean(entry.statutory) } };
+}
+
+/**
  * THE ONE SOURCE of the deadlines the case page ("What we have so far") and the case file page ("Deadlines worked out
  * from your dates") show (Chrome check of #544, 6 Nov, F4: the next-step card said 3 March 2028, the case file page
  * "None yet"). The same count the next-step card makes, over the same dates: the step page's dates, with the case

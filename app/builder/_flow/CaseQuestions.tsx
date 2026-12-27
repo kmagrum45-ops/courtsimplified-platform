@@ -106,12 +106,7 @@ export function CaseQuestions() {
   // that box once it is drawn, never the heading above it (owner, round of 18 Dec 2026, E2: T1's "Change" on "Their address"
   // jumped to the top of page 1). The browser's own jump comes before the boxes are drawn, and the heading took it over.
   useEffect(() => {
-    const toHeading = () => {
-      pageRef.current?.scrollIntoView({ block: "start", behavior: "auto" });
-      headingRef.current?.focus({ preventScroll: true });
-    };
     const anchor = window.location.hash.slice(1);
-    if (!anchor) { toHeading(); return; }
     const startedAt = Date.now();
     let timer: ReturnType<typeof setTimeout> | null = null;
     // The person moving the page themselves ends the keeping in view.
@@ -119,13 +114,28 @@ export function CaseQuestions() {
     const intents = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
     const mine = () => { theirs = true; };
     intents.forEach((name) => window.addEventListener(name, mine, { passive: true, once: true }));
+    // Kept in view while the page fills in (the owner's live tests of 27 Dec 2026, item 6: both opened partway down, because
+    // what is drawn after the first scroll, such as the story's reading and the boxes it fills, moved page 1 down). Looked up
+    // again each time: the box can be drawn anew as the page fills in. Page 1's own top when no box is named.
+    const target = () => (anchor ? document.getElementById(anchor) : pageRef.current);
     const keep = (until: number) => {
       if (theirs) return;
-      // Looked up again each time: the box can be drawn anew as the page fills in.
-      const box = document.getElementById(anchor);
+      const box = target();
       if (box && Math.abs(box.getBoundingClientRect().top) > 48) box.scrollIntoView({ block: "start" });
       if (Date.now() < until) timer = setTimeout(() => keep(until), 150);
     };
+    const toHeading = () => {
+      pageRef.current?.scrollIntoView({ block: "start", behavior: "auto" });
+      headingRef.current?.focus({ preventScroll: true });
+      timer = setTimeout(() => keep(Date.now() + SETTLE_MS), 150);
+    };
+    if (!anchor) {
+      toHeading();
+      return () => {
+        if (timer) clearTimeout(timer);
+        intents.forEach((name) => window.removeEventListener(name, mine));
+      };
+    }
     const land = () => {
       const box = document.getElementById(anchor);
       if (box) {
