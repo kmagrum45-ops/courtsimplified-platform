@@ -32,6 +32,7 @@
  */
 
 import type { ClaimType } from "../claimTypes";
+import { DAMAGES_PART_ALSO_CITES, DAMAGES_PART_EXPLANATION, DAMAGES_PART_EXPLANATION_WITHOUT_LINE_66, DAMAGES_PART_NAME, DAMAGES_PART_SOURCE } from "../amountPartText";
 
 const V = "2026-10-07";
 
@@ -263,6 +264,22 @@ export const TYPES_GAPS_3: ClaimType[] = [
         verifiedAt: V,
         evidenceCategories: [INJURY_RECORDS, LOSS_RECORDS],
       },
+      {
+        // The kind's part for the amount claimed (owner's decision of 26 Dec 2026 on the damages text; batch 7 approved 27 Dec 2026): the shared damages text, in full.
+        id: "amount-batt",
+        name: DAMAGES_PART_NAME,
+        plainExplanation: DAMAGES_PART_EXPLANATION,
+        sourceUrl: DAMAGES_PART_SOURCE,
+        verifiedAt: "2026-12-27",
+        alsoCites: DAMAGES_PART_ALSO_CITES,
+        evidenceCategories: [
+          {
+            name: "How the amount claimed is worked out",
+            why: "Shows each sum claimed and how the total was reached.",
+            examples: ["A written total of each sum claimed", "A list of any payments already received"],
+          },
+        ],
+      },
     ],
     defendantConsiderations: [
       {
@@ -491,6 +508,22 @@ export const TYPES_GAPS_3: ClaimType[] = [
             name: "Who saw them",
             why: "Shows the words reached people other than you.",
             examples: ["Likes, shares, comments or view counts", "Messages from people who saw it"],
+          },
+        ],
+      },
+      {
+        // The kind's part for the amount claimed (owner's decision of 26 Dec 2026 on the damages text; batch 7 approved 27 Dec 2026): the shared damages text without guide line 66 (owner, 27 Dec 2026: the kind's own parts say damage is presumed).
+        id: "amount-har",
+        name: DAMAGES_PART_NAME,
+        plainExplanation: DAMAGES_PART_EXPLANATION_WITHOUT_LINE_66,
+        sourceUrl: DAMAGES_PART_SOURCE,
+        verifiedAt: "2026-12-27",
+        alsoCites: DAMAGES_PART_ALSO_CITES,
+        evidenceCategories: [
+          {
+            name: "How the amount claimed is shown",
+            why: "Shows what was done, said or posted, who saw or heard it, and what followed.",
+            examples: ["Copies of the messages, posts or other conduct, and where", "The names of people who saw or heard it", "Notes or records of effects on work, health or reputation", "Records of any costs"],
           },
         ],
       },

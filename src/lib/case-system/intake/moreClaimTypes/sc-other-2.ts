@@ -39,7 +39,7 @@
  */
 
 import type { ClaimType } from "../claimTypes";
-import { AMOUNT_PART_EXPLANATION, AMOUNT_PART_NAME, AMOUNT_PART_SOURCE } from "../amountPartText";
+import { AMOUNT_PART_EXPLANATION, AMOUNT_PART_NAME, AMOUNT_PART_SOURCE, DAMAGES_PART_ALSO_CITES, DAMAGES_PART_EXPLANATION, DAMAGES_PART_NAME, DAMAGES_PART_SOURCE } from "../amountPartText";
 
 const V = "2026-10-07";
 
@@ -1007,6 +1007,22 @@ export const TYPES_SC_OTHER_2: ClaimType[] = [
             name: "What came next",
             why: "Shows how the harm followed the care.",
             examples: ["Records from the next doctor, clinic or hospital", "A dated list of symptoms and visits"],
+          },
+        ],
+      },
+      {
+        // The kind's part for the amount claimed (owner's decision of 26 Dec 2026 on the damages text; batch 7 approved 27 Dec 2026): the shared damages text, in full.
+        id: "amount-hosp",
+        name: DAMAGES_PART_NAME,
+        plainExplanation: DAMAGES_PART_EXPLANATION,
+        sourceUrl: DAMAGES_PART_SOURCE,
+        verifiedAt: "2026-12-27",
+        alsoCites: DAMAGES_PART_ALSO_CITES,
+        evidenceCategories: [
+          {
+            name: "How the amount claimed is worked out",
+            why: "Shows each sum claimed and how the total was reached.",
+            examples: ["A written total of each sum claimed", "A list of any payments already received"],
           },
         ],
       },

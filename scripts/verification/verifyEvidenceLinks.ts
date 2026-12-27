@@ -25,7 +25,9 @@
  *      (claimGrounds.ts) nor drawn inside one (partOf): a person using the other ground would have their amounts placed
  *      under a ground they do not use;
  *   6. (item 3) the vehicle-repair kind has the careless-work item (repair-work-quality) before its amount item, with the
- *      four kinds of evidence the owner named (a diagnosis or report, the repair invoice, photos, the original work order).
+ *      four kinds of evidence the owner named (a diagnosis or report, the repair invoice, photos, the original work order);
+ *   7. (the damages text, owner 26 and 27 Dec 2026) the text without guide line 66 is the full text minus that one sentence,
+ *      nothing added or reworded, and every part with the damages name uses one of the two texts, never its own copy.
  *
  * Exists to catch: a piece of evidence linked to the wrong item by a shared paper word (the $6,850 engine quote went to the
  * estimate item through its "what was quoted" line in the first build), a person's move lost, a file uploaded for a piece
@@ -37,6 +39,7 @@ import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { CLAIM_GROUNDS } from "../../src/lib/case-system/intake/claimGrounds";
 import { amountTargetOf, evidenceLinksOf, partsUnderOf, type EvidenceTarget } from "../../src/lib/case-system/results/evidenceCovers";
+import { DAMAGES_PART_EXPLANATION, DAMAGES_PART_EXPLANATION_WITHOUT_LINE_66, DAMAGES_PART_NAME } from "../../src/lib/case-system/intake/amountPartText";
 import { evidenceItemKey, flowWithEvidenceItems, heldEvidenceItemLinks, readEvidenceItemChanges, elementLinksOf } from "../../src/lib/case-system/evidence/evidenceItemLinks";
 
 let failed = 0;
@@ -190,6 +193,22 @@ const story = "They charged me $900 for the brakes. The tow cost $120.";
   const words = JSON.stringify(quality?.evidenceCategories ?? []).toLowerCase();
   check("6. the vehicle-repair kind has the careless-work item before its amount item", ids.includes("repair-work-quality") && ids.indexOf("repair-work-quality") < ids.findIndex((id) => /^amount/.test(id)), ids.join(", "));
   check("6. with the four kinds of evidence the owner named: a diagnosis or report, the repair invoice, photos, the original work order", ["diagnosis", "invoice", "photo", "work order"].every((word) => words.includes(word)), words.slice(0, 300));
+}
+
+// 7. The one damages text and its one variant (owner, 26 and 27 Dec 2026; amount parts batch 7).
+{
+  const quote66 = "You have to prove the amount owing.";
+  const fullHas = DAMAGES_PART_EXPLANATION.includes(quote66);
+  const shortHas = DAMAGES_PART_EXPLANATION_WITHOUT_LINE_66.includes(quote66);
+  // Nothing added or reworded: the short text is the full text with one stretch removed, and that stretch is guide line 66's sentence.
+  const at = DAMAGES_PART_EXPLANATION.indexOf(" It also says:");
+  const removed = DAMAGES_PART_EXPLANATION.length - DAMAGES_PART_EXPLANATION_WITHOUT_LINE_66.length;
+  const oneStretch = at > 0 && DAMAGES_PART_EXPLANATION.slice(0, at) + DAMAGES_PART_EXPLANATION.slice(at + removed) === DAMAGES_PART_EXPLANATION_WITHOUT_LINE_66 && DAMAGES_PART_EXPLANATION.slice(at, at + removed).includes(quote66);
+  check("7. the damages text without guide line 66 is the full text minus that one sentence, nothing else changed", fullHas && !shortHas && oneStretch);
+  // Every part named with the damages name uses one of the two texts, word for word (one copy: no part writes its own).
+  const own = CLAIM_TYPES.flatMap((type) => type.plaintiffElements.filter((element) => element.name === DAMAGES_PART_NAME && element.plainExplanation !== DAMAGES_PART_EXPLANATION && element.plainExplanation !== DAMAGES_PART_EXPLANATION_WITHOUT_LINE_66).map((element) => `${type.id}: ${element.id}`));
+  const users = CLAIM_TYPES.filter((type) => type.plaintiffElements.some((element) => element.name === DAMAGES_PART_NAME)).length;
+  check(`7. every part named "${DAMAGES_PART_NAME}" uses the one damages text or its one variant (${users} kinds)`, users > 0 && own.length === 0, own.join(", "));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed.`); process.exit(1); }

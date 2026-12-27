@@ -36,6 +36,7 @@
  */
 
 import type { ClaimType } from "../claimTypes";
+import { DAMAGES_PART_ALSO_CITES, DAMAGES_PART_EXPLANATION_WITHOUT_LINE_66, DAMAGES_PART_NAME, DAMAGES_PART_SOURCE } from "../amountPartText";
 
 const VERIFIED = "2026-10-07";
 
@@ -992,6 +993,22 @@ export const TYPES_SC_OTHER_1: ClaimType[] = [
           },
         ],
       },
+      {
+        // The kind's part for the amount claimed (owner's decision of 26 Dec 2026 on the damages text; batch 7 approved 27 Dec 2026): the shared damages text without guide line 66 (owner, 27 Dec 2026: the kind's own parts say damage is presumed).
+        id: "amount-defo",
+        name: DAMAGES_PART_NAME,
+        plainExplanation: DAMAGES_PART_EXPLANATION_WITHOUT_LINE_66,
+        sourceUrl: DAMAGES_PART_SOURCE,
+        verifiedAt: "2026-12-27",
+        alsoCites: DAMAGES_PART_ALSO_CITES,
+        evidenceCategories: [
+          {
+            name: "How the amount claimed is shown",
+            why: "Shows what was said or posted, who saw or heard it, and what followed.",
+            examples: ["Copies of what was said or posted, and where", "The names of people who saw or heard it", "Notes or records of effects on work, health or reputation", "Records of any costs"],
+          },
+        ],
+      },
     ],
     defendantConsiderations: [
       {
@@ -1168,6 +1185,22 @@ export const TYPES_SC_OTHER_1: ClaimType[] = [
             name: "What the information was",
             why: "Shows the records were of a private kind.",
             examples: ["The type of record (bank, health, employment, messages)", "How much was seen"],
+          },
+        ],
+      },
+      {
+        // The kind's part for the amount claimed (owner's decision of 26 Dec 2026 on the damages text; batch 7 approved 27 Dec 2026): the shared damages text without guide line 66 (owner, 27 Dec 2026: damages-priv's own words say damages are modest where there is no pecuniary loss). Placed before damages-priv so that a calculation of the amount claimed links to this part (the linker gives a tie to the part that comes first).
+        id: "amount-priv",
+        name: DAMAGES_PART_NAME,
+        plainExplanation: DAMAGES_PART_EXPLANATION_WITHOUT_LINE_66,
+        sourceUrl: DAMAGES_PART_SOURCE,
+        verifiedAt: "2026-12-27",
+        alsoCites: DAMAGES_PART_ALSO_CITES,
+        evidenceCategories: [
+          {
+            name: "How the amount claimed is shown",
+            why: "Shows what was looked at, taken or shared, who it reached, and what followed.",
+            examples: ["Records of what was looked at, taken or shared, and where", "The names of anyone the information was shared with", "Notes or records of effects on work, health or reputation", "Records of any costs"],
           },
         ],
       },
