@@ -917,3 +917,15 @@ Lane B changes none of these. Each is the step map's or the next-step table's to
 
 - **27 Dec 2026, owner standing job (box map + live tester):** Part 1 built on forms/box-map (2ea9e5d89): docs/spec/box-map/ (fields, forms: 1,506 SC boxes, pages, flags, results) and scripts/verification/verifyBoxMapStories.ts (free, saved readings): 1,941 rows, 1,928 PASS, 13 FAIL (page 1 shows no story case facts: S3 claim number, every court office and amount), sent to Lane A. Waiting for the CI slot. Part 2 waits on the production test account file name from Lane A.
 - **27 Dec 2026, box map merged:** #962 squash 532ac146f (gate typecheck-and-build passed; first run failed only test:docs-allow-list, fixed by listing docs/spec/box-map/ in the suite with the owner's instruction). Slot back to Lane A. Part 2 waits on the owner filling C:\Users\kmagr\.courtsimplified\.env.test.local and Lane A's prodTestAccount.ts / prodRun.sh merging. Next: L-1 (owner via Lane A): every defendant's name, kind, business/other name, address, phone, exactly two defendants everywhere, reasons numbered in date order with no phone/email/postal code; FAIL "no saved reading yet" until Lane A's L-1.json is on main.
+
+### 27 Dec 2026: #966 merged (box map with L-1), d97f0b745
+
+- The free check now covers L-1 and the parties as a whole: party count on every page, draft and form; person or business;
+  business or other name; no legal name demanded when incorporation is not known; reasons numbered, in date order (7A),
+  no contact details. On main 83b566882: 2,309 rows, 2,263 PASS, 46 FAIL, none for the owner to decide.
+- S3's Form 9A reasons are in date order since #965, so the owner question for S3 fell away.
+- L-1's second defendant (31 rows) waits for Lane A's bundle 2; it comes from a page 1 answer, so the check will build it
+  through bundle 2's own withAgainstChosen(..., "both"), incorporated "unknown", Same address (Lane A's instruction).
+- Correction, local commit 5d097a68b (follow-up PR): L-1's court office was asked on page 1, not stated in the story; its
+  page 1 FAIL was the check's error. New StoryFacts.askedOnPageOne; 2,308 rows, 45 FAIL.
+- Owner questions: the amount on page 1 as a "from your story" line (Lane A's report); the 6 L-1 lines shown twice (4b).
