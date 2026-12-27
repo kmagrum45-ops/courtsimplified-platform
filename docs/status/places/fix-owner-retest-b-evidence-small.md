@@ -54,6 +54,7 @@ file, (d) page 2 (Small Claims).
 **Item 10 (c)**
 - [app/cases/[id]/case-file/page.tsx:169](app/cases/[id]/case-file/page.tsx#L169): the fee list, into a section of its own.
 - [app/_components/NextStepPractical.tsx:191](app/_components/NextStepPractical.tsx#L191): "What it costs", now `COSTS_HEADING`.
+- [src/lib/content-library/nextStepPractical.ts:325](src/lib/content-library/nextStepPractical.ts#L325): `CARD_TEXT.costs`, the one copy of the heading both read.
 
 **Item 10 (d)**
 - [app/builder/_flow/CaseTogether.tsx:241](app/builder/_flow/CaseTogether.tsx#L241): the scroll; the folded block at :247; the unfolded "Confirmed" at :393.
