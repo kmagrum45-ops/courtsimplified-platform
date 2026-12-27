@@ -59,7 +59,6 @@ import { storyPartyOffers, type PartiesRecord } from "../../src/lib/case-system/
 import { pageViews, type PageViews } from "./savedReadings/pages";
 import { EXPECTED, type Expect } from "./savedReadings/expected";
 import { withObligationDates } from "../../src/lib/case-system/caseFile/obligationDates";
-import { checkedEvents } from "../../src/lib/case-system/caseFile/storyEvents";
 import { limitationEventOf } from "../../src/lib/case-system/caseFile/limitationStart";
 import { sentences } from "../../src/lib/case-system/sentences";
 import { eventsBySentence, opensWithPronoun, reportsWhatWasSaid, sentenceDays } from "../../src/lib/case-system/caseFile/eventSentences";
