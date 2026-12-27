@@ -52,9 +52,10 @@ import { knownSideOf } from "../../../src/lib/case-system/caseFile/caseFile";
 import { OFFER_CHOICES } from "../../../src/lib/case-system/copy/suggestionCopy";
 import {
   ANSWER_SAVED, REVIEW_CHANGE, ANSWER_UNSURE_SAVED, ANSWER_UNSURE_SAVED_CHOICE, CASE_QUESTIONS_HEADING, CASE_QUESTIONS_INTRO, DATE_BOX_EXAMPLE, FLOW_YES_NO, KINDS_SHOW_ALL,
-  COURT_OFFICE_TO_FILE, FLOW_ANSWER_LABELS, OWN_CLAIM_QUESTION, SAVE_FAILED, SHOW_MY_CASE, SHOW_MY_CASE_WAITS, SHOW_MY_CASE_WORKING, USE_STORY_WORDS, STORY_NOT_CONFIRMED,
+  COURT_OFFICE_TO_FILE, FLOW_ANSWER_LABELS, OWN_CLAIM_QUESTION, SAVE_FAILED, SHOW_MY_CASE, SHOW_MY_CASE_WAITS, SHOW_MY_CASE_WORKING, USE_STORY_WORDS,
 } from "../../../src/lib/case-system/copy/flowCopy";
 import { pageOneStoryLines } from "../../../src/lib/case-system/caseFile/flowAnswers";
+import { storyNoteWithoutQuote } from "../../../src/lib/case-system/flow/storyNotes";
 import { factLabel } from "../../../src/lib/case-system/copy/factLabels";
 import { SLOT_FACTS, type SlotFact } from "../../../src/lib/case-system/caseFile/slotFacts";
 import { factsOfQuestion } from "../../../src/lib/case-system/caseFile/factsOfQuestion";
@@ -298,7 +299,7 @@ export function CaseQuestions() {
         <dl data-testid="case-questions-story-lines" className="space-y-1 text-sm">
           {storyLines.map((line) => (
             <div key={line.fact} data-testid="case-questions-story-line" data-fact={line.fact}>
-              <dt className="inline font-semibold">{line.label}:</dt> <dd className="inline">{line.words} <span className="text-[#4f685f]">{STORY_NOT_CONFIRMED("")}</span></dd>
+              <dt className="inline font-semibold">{line.label}:</dt> <dd className="inline">{line.words} <span className="text-[#4f685f]">{storyNoteWithoutQuote(record?.storyPendingAnswers?.[line.fact] ?? { quote: "" })}</span></dd>
             </div>
           ))}
         </dl>

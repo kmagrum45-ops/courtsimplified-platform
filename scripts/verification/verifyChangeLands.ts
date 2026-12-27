@@ -24,6 +24,7 @@ import path from "node:path";
 import { OTHER_PARTY_QUESTION, changeQuestionOf, pageOneHref, questionAnchor } from "../../src/lib/case-system/flow/pageAddress";
 import { savedStories, buildSavedCase } from "./savedReadings/savedCase";
 import { pageOneStoryLines } from "../../src/lib/case-system/caseFile/flowAnswers";
+import { storyNoteWithoutQuote } from "../../src/lib/case-system/flow/storyNotes";
 import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 
 let failures = 0;
@@ -97,7 +98,9 @@ check("6. page 1 goes to its heading only with no box named, or once the box nev
   const built = s3 ? buildSavedCase(s3, s3.readings[s3.readings.length - 1], { confirm: false }) : null;
   const lines = built ? pageOneStoryLines(built.pageOne) : [];
   check("8. page 1's story lines for S3: the claim number first, then the court office and what they accept they owe", lines[0]?.fact === "sc-claim-number" && lines[0]?.words === "SC-26-00412" && lines.some((line) => line.fact === "sc-court-office"), JSON.stringify(lines));
-  check("8. page 1 draws them with the approved words", /pageOneStoryLines\(record\)/.test(questions) && /STORY_NOT_CONFIRMED\(""\)/.test(questions) && /data-testid="case-questions-story-line"/.test(questions));
+  // The words come from the one owner of story notes (flow/storyNotes.ts; test:reading-stated check 21), never built on the page.
+  check("8. page 1 draws them with the approved words, through the one story-note owner", /pageOneStoryLines\(record\)/.test(questions) && /storyNoteWithoutQuote\(record\?\.storyPendingAnswers\?\.\[line\.fact\]/.test(questions) && !/STORY_NOT_CONFIRMED/.test(questions) && /data-testid="case-questions-story-line"/.test(questions));
+  check("8. those words read \"from your story, not yet confirmed\"", storyNoteWithoutQuote({ quote: "" }).includes("from your story, not yet confirmed"));
   const confirmed = s3 ? buildSavedCase(s3, s3.readings[s3.readings.length - 1]) : null;
   check("8. once page 2 confirms them, page 1 shows none as waiting", confirmed ? pageOneStoryLines(caseFileOfMaster(confirmed.master, "small-claims")).length === 0 : false);
 }
