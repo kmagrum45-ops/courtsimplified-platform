@@ -15,7 +15,7 @@
 import type { CaseFile } from "../caseFile/caseFile";
 import { dollarFiguresIn } from "../format/dollarFigures";
 import { sentences } from "../sentences";
-import { findDates } from "../dates";
+import { sentenceDays } from "../caseFile/eventSentences";
 import { peopleOf, personName } from "../parties/parties";
 import { evidenceItemKey, type EvidenceItemLinks } from "../evidence/evidenceItemLinks";
 
@@ -88,13 +88,13 @@ const figuresOf = (text: string): number[] => dollarFiguresIn(text).map((figure)
 function itemWords(item: string, story: string): Set<string> {
   const mine = figuresOf(item);
   const told = mine.length ? sentences(story).find((sentence) => { const there = figuresOf(sentence); return there.length < 3 && there.some((value) => mine.includes(value)); }) : undefined;
-  // And the first story sentence that writes the item's day, never one writing three or more days (what the story says the
-  // paper is: "On November 10, 2026, I emailed him a letter asking for my $4,500 back"; item 6 of L-1, 27 Dec 2026).
-  const days = daysOf(item);
-  const dated = days.length ? sentences(story).find((sentence) => { const there = daysOf(sentence); return there.length < 3 && there.some((day) => days.includes(day)); }) : undefined;
+  // And the first story sentence told on the item's day (what the story says the paper is: "On November 10, 2026, I emailed him
+  // a letter asking for my $4,500 back"; item 6 of L-1, 27 Dec 2026). Each day is the case file's reading of the words
+  // (caseFile/eventSentences.ts sentenceDays, the one owner of the day a sentence tells), never a date read anew here.
+  const day = sentenceDays(item).find((told) => told.day)?.day ?? null;
+  const dated = day ? sentenceDays(story).find((told) => told.day === day)?.words : undefined;
   return new Set([item, ...(told ? [told] : []), ...(dated && dated !== told ? [dated] : [])].flatMap(keyWordsOf));
 }
-const daysOf = (text: string): string[] => findDates(text).filter((date) => date.precision === "day").map((date) => date.iso);
 
 /** The kind's item for the amount claimed (its id begins "amount"), the item every amount claimed supports, or null. */
 export const amountTargetOf = (targets: readonly EvidenceTarget[]): EvidenceTarget | null => targets.find((target) => target.amountPart || /^amount/.test(target.elementId)) ?? null;
