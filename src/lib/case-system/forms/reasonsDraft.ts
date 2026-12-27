@@ -303,16 +303,19 @@ function inDateOrder(paragraphs: readonly string[], input: DraftInput): string[]
     const ordered = [...keyed].sort(compare);
     return { keys: ordered, first: { ...ordered[0], index } };
   });
-  // A sentence that writes a later day of its own starts a paragraph of its own (the owner's live tests of 27 Dec 2026,
-  // item 1): the live T5 draft held "On October 6, 2026, TEST Barrhaven Honda gave me a written diagnosis ..." and the
-  // sentence after it in its September 16 paragraph, so the diagnosis was told before the engine seized on September 30.
-  // Split, each part goes to its place in date order, and a part starting on the day the one before it ends joins it (below).
-  const split = sorted.flatMap(({ keys, first }) => {
+  // A sentence that writes a day of its own begins a paragraph of its own when a later paragraph starts between the day
+  // before it and its own day (the owner's live tests of 27 Dec 2026, item 1): the live T5 draft held "On October 6, 2026,
+  // TEST Barrhaven Honda gave me a written diagnosis ..." and the sentence after it in its September 16 paragraph, with the
+  // paragraph of September 30 after it, so the diagnosis was told before the engine seized. Split there only: days nothing
+  // else falls between stay together in the person's order (T5's demand letter of October 20 and the reply of October 26). Each part goes to its place in date
+  // order, and a part starting on the day the one before it ends joins it (below).
+  const laterStarts = sorted.map((_each, index) => sorted.slice(index + 1).map((later) => later.first.day).filter(Boolean));
+  const split = sorted.flatMap(({ keys, first }, index) => {
     const parts: Keyed[][] = [];
     for (const key of keys) {
       const last = parts.at(-1);
       const before = last?.at(-1);
-      if (last && before && key.day && key.day > before.day && courtDaysIn(key.sentence).length) parts.push([key]);
+      if (last && before && key.day && key.day > before.day && laterStarts[index].some((day) => day > before.day && day < key.day) && courtDaysIn(key.sentence).length) parts.push([key]);
       else if (last) last.push(key);
       else parts.push([key]);
     }
