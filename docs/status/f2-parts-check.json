@@ -233,6 +233,15 @@
    "reason": "Illness and its cause are needed for both the negligence and the Sale of Goods Act ground (no damages without the illness caused by the food)."
   },
   {
+   "kind": "sc-claim-food-poisoning",
+   "item": "amount-scfood",
+   "was": "new",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court (docs/sources/corpus/guide-getting-ready-for-court.txt; and making-claim, guide-making-a-claim.txt)",
+   "quote": "",
+   "reason": "Added 27 Dec 2026 (the owner's damages text of 26 Dec 2026; batch 7 approved 27 Dec 2026). The amount claimed and how it is shown is needed whatever ground is used (the claim must '[c]alculate and explain the amount of money')."
+  },
+  {
    "kind": "sc-claim-franchise-dispute",
    "item": "agreement-terms-franchise",
    "was": "needed",
@@ -323,6 +332,15 @@
    "reason": "Information: Merrifield says there is no recognized tort of harassment in Ontario, so the claim must fit one of the listed grounds. Not an element. Tag 'other' is correct."
   },
   {
+   "kind": "sc-claim-harassment-or-cyberbullying",
+   "item": "amount-har",
+   "was": "new",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court (docs/sources/corpus/guide-getting-ready-for-court.txt; and making-claim, guide-making-a-claim.txt)",
+   "quote": "",
+   "reason": "Added 27 Dec 2026 (the owner's damages text of 26 Dec 2026; batch 7 approved 27 Dec 2026). The amount claimed and how it is shown is needed whatever ground is used (the claim must '[c]alculate and explain the amount of money')."
+  },
+  {
    "kind": "sc-claim-home-inspector-missed-defects",
    "item": "inspection-agreement-hid",
    "was": "needed",
@@ -404,6 +422,15 @@
    "reason": "Injury and causation are needed under both the negligence and the services-quality ground."
   },
   {
+   "kind": "sc-claim-injury-from-a-cosmetic-procedure",
+   "item": "amount-sccos",
+   "was": "new",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court (docs/sources/corpus/guide-getting-ready-for-court.txt; and making-claim, guide-making-a-claim.txt)",
+   "quote": "",
+   "reason": "Added 27 Dec 2026 (the owner's damages text of 26 Dec 2026; batch 7 approved 27 Dec 2026). The amount claimed and how it is shown is needed whatever ground is used (the claim must '[c]alculate and explain the amount of money')."
+  },
+  {
    "kind": "sc-claim-injury-from-a-defective-product",
    "item": "damage-and-cause-scprod",
    "was": "needed",
@@ -411,6 +438,15 @@
    "file": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt; docs/sources/decisions/clements-v-clements-2012-SCC-32.english.txt",
    "quote": "",
    "reason": "Injury and causation are needed under both the negligence and the Sale of Goods Act ground."
+  },
+  {
+   "kind": "sc-claim-injury-from-a-defective-product",
+   "item": "amount-scprod",
+   "was": "new",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court (docs/sources/corpus/guide-getting-ready-for-court.txt; and making-claim, guide-making-a-claim.txt)",
+   "quote": "",
+   "reason": "Added 27 Dec 2026 (the owner's damages text of 26 Dec 2026; batch 7 approved 27 Dec 2026). The amount claimed and how it is shown is needed whatever ground is used (the claim must '[c]alculate and explain the amount of money')."
   },
   {
    "kind": "sc-claim-injury-on-public-transit",

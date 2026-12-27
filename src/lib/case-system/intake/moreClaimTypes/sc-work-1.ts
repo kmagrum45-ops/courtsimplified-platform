@@ -36,7 +36,7 @@
  */
 
 import type { ClaimType } from "../claimTypes";
-import { AMOUNT_PART_EXPLANATION, AMOUNT_PART_NAME, AMOUNT_PART_SOURCE } from "../amountPartText";
+import { AMOUNT_PART_EXPLANATION, AMOUNT_PART_NAME, AMOUNT_PART_SOURCE, DAMAGES_PART_ALSO_CITES, DAMAGES_PART_EXPLANATION_WITHOUT_LINE_66, DAMAGES_PART_NAME, DAMAGES_PART_SOURCE } from "../amountPartText";
 
 const VERIFIED = "2026-10-07";
 
@@ -1261,6 +1261,22 @@ export const TYPES_SC_WORK_1: ClaimType[] = [
             name: "Effect on work",
             why: "Shows the words were about the person's job or trade, and what followed.",
             examples: ["A job offer withdrawn after the reference", "Lost clients or contracts", "Messages showing the words were about the person's work"],
+          },
+        ],
+      },
+      {
+        // The kind's part for the amount claimed (owner's decision of 26 Dec 2026 on the damages text; batch 7 approved 27 Dec 2026): the shared damages text without guide line 66 (owner, 27 Dec 2026: the kind's own parts say damage is presumed).
+        id: "amount-def",
+        name: DAMAGES_PART_NAME,
+        plainExplanation: DAMAGES_PART_EXPLANATION_WITHOUT_LINE_66,
+        sourceUrl: DAMAGES_PART_SOURCE,
+        verifiedAt: "2026-12-27",
+        alsoCites: DAMAGES_PART_ALSO_CITES,
+        evidenceCategories: [
+          {
+            name: "How the amount claimed is shown",
+            why: "Shows what was said or posted, who saw or heard it, and what followed.",
+            examples: ["Copies or notes of what was said or written, and to whom", "The names of people who saw or heard it", "Notes or records of effects on work, health or reputation", "Records of any costs"],
           },
         ],
       },

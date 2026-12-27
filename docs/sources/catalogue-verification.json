@@ -10821,6 +10821,326 @@
     }
    ],
    "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: vendored text in docs/sources/corpus/guide-making-a-claim.txt, read 2026-12-26 (the four quotes on lines 33, 57, 58 and 60). The text is the one shared text of this part (amountPartText.ts), copied from sc-claim-unpaid-debt-services|plaintiffElement|amount-unpaid (verified 2026-09-30), with the changed first letters in square brackets; added as this kind's part for the amount claimed (the owner's decision 4 on #946, batch 6 approved by the owner 26 Dec 2026). The part imports the shared text, so it is identical to the verified part and the quotes are as verified."
+  },
+  {
+   "key": "sc-claim-defamation-online-or-in-print|plaintiffElement|amount-defo",
+   "verifiedAt": "2026-12-27",
+   "outcome": "authored",
+   "fingerprint": "de7fee2f34299cf19bfe77b400947cf7392e6e0c1a89a77d8bc739c14fb018fd",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Assessment hearing",
+     "quote": "A non-liquidated claim is a claim where the amount in dispute is not fixed under a clear and distinctly stated agreement (for example, damage to property or a personal injury)."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Evidence you can present at trial",
+     "quote": "Evidence that may help prove your case at trial might include: documents, records (including audio or visual records), or written statements."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Evidence you can present at trial",
+     "quote": "Examples of documents which might be used as evidence include: hospital records, medical reports, financial records, receipts, bills, estimates, photographs identified by the person who took them, and other documents that show the party’s loss or property damage."
+    }
+   ],
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court: vendored text in docs/sources/corpus/guide-getting-ready-for-court.txt, read 2026-12-26 (lines 300, 66, 226 and 227); https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: guide-making-a-claim.txt (line 60). The text is the one shared damages text (amountPartText.ts DAMAGES_PART_EXPLANATION), approved by the owner on 26 Dec 2026 with its name; each quote was matched character for character by a script and by a second agent on 26 Dec 2026. Changed first letters are in square brackets. Added as this kind's part for the amount claimed (batch 7, approved by the owner 27 Dec 2026). Version: without line 66 (guide lines 300, 60, 226, 227): the shared text with its one sentence quoting line 66, and that sentence's joining words, left out (owner, 27 Dec 2026), made in amountPartText.ts from the one text."
+  },
+  {
+   "key": "sc-claim-bad-reference-or-employer-defamation|plaintiffElement|amount-def",
+   "verifiedAt": "2026-12-27",
+   "outcome": "authored",
+   "fingerprint": "de7fee2f34299cf19bfe77b400947cf7392e6e0c1a89a77d8bc739c14fb018fd",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Assessment hearing",
+     "quote": "A non-liquidated claim is a claim where the amount in dispute is not fixed under a clear and distinctly stated agreement (for example, damage to property or a personal injury)."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Evidence you can present at trial",
+     "quote": "Evidence that may help prove your case at trial might include: documents, records (including audio or visual records), or written statements."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Evidence you can present at trial",
+     "quote": "Examples of documents which might be used as evidence include: hospital records, medical reports, financial records, receipts, bills, estimates, photographs identified by the person who took them, and other documents that show the party’s loss or property damage."
+    }
+   ],
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court: vendored text in docs/sources/corpus/guide-getting-ready-for-court.txt, read 2026-12-26 (lines 300, 66, 226 and 227); https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: guide-making-a-claim.txt (line 60). The text is the one shared damages text (amountPartText.ts DAMAGES_PART_EXPLANATION), approved by the owner on 26 Dec 2026 with its name; each quote was matched character for character by a script and by a second agent on 26 Dec 2026. Changed first letters are in square brackets. Added as this kind's part for the amount claimed (batch 7, approved by the owner 27 Dec 2026). Version: without line 66 (guide lines 300, 60, 226, 227): the shared text with its one sentence quoting line 66, and that sentence's joining words, left out (owner, 27 Dec 2026), made in amountPartText.ts from the one text."
+  },
+  {
+   "key": "sc-claim-harassment-or-cyberbullying|plaintiffElement|amount-har",
+   "verifiedAt": "2026-12-27",
+   "outcome": "authored",
+   "fingerprint": "de7fee2f34299cf19bfe77b400947cf7392e6e0c1a89a77d8bc739c14fb018fd",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Assessment hearing",
+     "quote": "A non-liquidated claim is a claim where the amount in dispute is not fixed under a clear and distinctly stated agreement (for example, damage to property or a personal injury)."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Evidence you can present at trial",
+     "quote": "Evidence that may help prove your case at trial might include: documents, records (including audio or visual records), or written statements."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Evidence you can present at trial",
+     "quote": "Examples of documents which might be used as evidence include: hospital records, medical reports, financial records, receipts, bills, estimates, photographs identified by the person who took them, and other documents that show the party’s loss or property damage."
+    }
+   ],
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court: vendored text in docs/sources/corpus/guide-getting-ready-for-court.txt, read 2026-12-26 (lines 300, 66, 226 and 227); https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: guide-making-a-claim.txt (line 60). The text is the one shared damages text (amountPartText.ts DAMAGES_PART_EXPLANATION), approved by the owner on 26 Dec 2026 with its name; each quote was matched character for character by a script and by a second agent on 26 Dec 2026. Changed first letters are in square brackets. Added as this kind's part for the amount claimed (batch 7, approved by the owner 27 Dec 2026). Version: without line 66 (guide lines 300, 60, 226, 227): the shared text with its one sentence quoting line 66, and that sentence's joining words, left out (owner, 27 Dec 2026), made in amountPartText.ts from the one text."
+  },
+  {
+   "key": "sc-claim-privacy-breach-or-intrusion|plaintiffElement|amount-priv",
+   "verifiedAt": "2026-12-27",
+   "outcome": "authored",
+   "fingerprint": "de7fee2f34299cf19bfe77b400947cf7392e6e0c1a89a77d8bc739c14fb018fd",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Assessment hearing",
+     "quote": "A non-liquidated claim is a claim where the amount in dispute is not fixed under a clear and distinctly stated agreement (for example, damage to property or a personal injury)."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Evidence you can present at trial",
+     "quote": "Evidence that may help prove your case at trial might include: documents, records (including audio or visual records), or written statements."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Evidence you can present at trial",
+     "quote": "Examples of documents which might be used as evidence include: hospital records, medical reports, financial records, receipts, bills, estimates, photographs identified by the person who took them, and other documents that show the party’s loss or property damage."
+    }
+   ],
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court: vendored text in docs/sources/corpus/guide-getting-ready-for-court.txt, read 2026-12-26 (lines 300, 66, 226 and 227); https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: guide-making-a-claim.txt (line 60). The text is the one shared damages text (amountPartText.ts DAMAGES_PART_EXPLANATION), approved by the owner on 26 Dec 2026 with its name; each quote was matched character for character by a script and by a second agent on 26 Dec 2026. Changed first letters are in square brackets. Added as this kind's part for the amount claimed (batch 7, approved by the owner 27 Dec 2026). Version: without line 66 (guide lines 300, 60, 226, 227): the shared text with its one sentence quoting line 66, and that sentence's joining words, left out (owner, 27 Dec 2026), made in amountPartText.ts from the one text."
+  },
+  {
+   "key": "sc-claim-minor-assault-or-battery|plaintiffElement|amount-batt",
+   "verifiedAt": "2026-12-27",
+   "outcome": "authored",
+   "fingerprint": "25b8d2beb41f00a6d66d0e2936928ad80d8aade64cfea41e519366dbaee0efd4",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Assessment hearing",
+     "quote": "A non-liquidated claim is a claim where the amount in dispute is not fixed under a clear and distinctly stated agreement (for example, damage to property or a personal injury)."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Preparing for a settlement conference (If you are the plaintiff)",
+     "quote": "You have to prove the amount owing. For example, it is not enough to prove that the dry cleaner ruined your suit. You have to prove what the suit was worth, or what it cost to repair the damage."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Evidence you can present at trial",
+     "quote": "Evidence that may help prove your case at trial might include: documents, records (including audio or visual records), or written statements."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Evidence you can present at trial",
+     "quote": "Examples of documents which might be used as evidence include: hospital records, medical reports, financial records, receipts, bills, estimates, photographs identified by the person who took them, and other documents that show the party’s loss or property damage."
+    }
+   ],
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court: vendored text in docs/sources/corpus/guide-getting-ready-for-court.txt, read 2026-12-26 (lines 300, 66, 226 and 227); https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: guide-making-a-claim.txt (line 60). The text is the one shared damages text (amountPartText.ts DAMAGES_PART_EXPLANATION), approved by the owner on 26 Dec 2026 with its name; each quote was matched character for character by a script and by a second agent on 26 Dec 2026. Changed first letters are in square brackets. Added as this kind's part for the amount claimed (batch 7, approved by the owner 27 Dec 2026). Version: full text (guide lines 300, 60, 66, 226, 227)."
+  },
+  {
+   "key": "sc-claim-against-a-hospital-or-clinic|plaintiffElement|amount-hosp",
+   "verifiedAt": "2026-12-27",
+   "outcome": "authored",
+   "fingerprint": "25b8d2beb41f00a6d66d0e2936928ad80d8aade64cfea41e519366dbaee0efd4",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Assessment hearing",
+     "quote": "A non-liquidated claim is a claim where the amount in dispute is not fixed under a clear and distinctly stated agreement (for example, damage to property or a personal injury)."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Preparing for a settlement conference (If you are the plaintiff)",
+     "quote": "You have to prove the amount owing. For example, it is not enough to prove that the dry cleaner ruined your suit. You have to prove what the suit was worth, or what it cost to repair the damage."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Evidence you can present at trial",
+     "quote": "Evidence that may help prove your case at trial might include: documents, records (including audio or visual records), or written statements."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Evidence you can present at trial",
+     "quote": "Examples of documents which might be used as evidence include: hospital records, medical reports, financial records, receipts, bills, estimates, photographs identified by the person who took them, and other documents that show the party’s loss or property damage."
+    }
+   ],
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court: vendored text in docs/sources/corpus/guide-getting-ready-for-court.txt, read 2026-12-26 (lines 300, 66, 226 and 227); https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: guide-making-a-claim.txt (line 60). The text is the one shared damages text (amountPartText.ts DAMAGES_PART_EXPLANATION), approved by the owner on 26 Dec 2026 with its name; each quote was matched character for character by a script and by a second agent on 26 Dec 2026. Changed first letters are in square brackets. Added as this kind's part for the amount claimed (batch 7, approved by the owner 27 Dec 2026). Version: full text (guide lines 300, 60, 66, 226, 227)."
+  },
+  {
+   "key": "sc-claim-professional-negligence-medical-or-dental|plaintiffElement|amount-scmed",
+   "verifiedAt": "2026-12-27",
+   "outcome": "authored",
+   "fingerprint": "25b8d2beb41f00a6d66d0e2936928ad80d8aade64cfea41e519366dbaee0efd4",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Assessment hearing",
+     "quote": "A non-liquidated claim is a claim where the amount in dispute is not fixed under a clear and distinctly stated agreement (for example, damage to property or a personal injury)."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Preparing for a settlement conference (If you are the plaintiff)",
+     "quote": "You have to prove the amount owing. For example, it is not enough to prove that the dry cleaner ruined your suit. You have to prove what the suit was worth, or what it cost to repair the damage."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Evidence you can present at trial",
+     "quote": "Evidence that may help prove your case at trial might include: documents, records (including audio or visual records), or written statements."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Evidence you can present at trial",
+     "quote": "Examples of documents which might be used as evidence include: hospital records, medical reports, financial records, receipts, bills, estimates, photographs identified by the person who took them, and other documents that show the party’s loss or property damage."
+    }
+   ],
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court: vendored text in docs/sources/corpus/guide-getting-ready-for-court.txt, read 2026-12-26 (lines 300, 66, 226 and 227); https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: guide-making-a-claim.txt (line 60). The text is the one shared damages text (amountPartText.ts DAMAGES_PART_EXPLANATION), approved by the owner on 26 Dec 2026 with its name; each quote was matched character for character by a script and by a second agent on 26 Dec 2026. Changed first letters are in square brackets. Added as this kind's part for the amount claimed (batch 7, approved by the owner 27 Dec 2026). Version: full text (guide lines 300, 60, 66, 226, 227)."
+  },
+  {
+   "key": "sc-claim-injury-from-a-cosmetic-procedure|plaintiffElement|amount-sccos",
+   "verifiedAt": "2026-12-27",
+   "outcome": "authored",
+   "fingerprint": "25b8d2beb41f00a6d66d0e2936928ad80d8aade64cfea41e519366dbaee0efd4",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Assessment hearing",
+     "quote": "A non-liquidated claim is a claim where the amount in dispute is not fixed under a clear and distinctly stated agreement (for example, damage to property or a personal injury)."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Preparing for a settlement conference (If you are the plaintiff)",
+     "quote": "You have to prove the amount owing. For example, it is not enough to prove that the dry cleaner ruined your suit. You have to prove what the suit was worth, or what it cost to repair the damage."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Evidence you can present at trial",
+     "quote": "Evidence that may help prove your case at trial might include: documents, records (including audio or visual records), or written statements."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Evidence you can present at trial",
+     "quote": "Examples of documents which might be used as evidence include: hospital records, medical reports, financial records, receipts, bills, estimates, photographs identified by the person who took them, and other documents that show the party’s loss or property damage."
+    }
+   ],
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court: vendored text in docs/sources/corpus/guide-getting-ready-for-court.txt, read 2026-12-26 (lines 300, 66, 226 and 227); https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: guide-making-a-claim.txt (line 60). The text is the one shared damages text (amountPartText.ts DAMAGES_PART_EXPLANATION), approved by the owner on 26 Dec 2026 with its name; each quote was matched character for character by a script and by a second agent on 26 Dec 2026. Changed first letters are in square brackets. Added as this kind's part for the amount claimed (batch 7, approved by the owner 27 Dec 2026). Version: full text (guide lines 300, 60, 66, 226, 227)."
+  },
+  {
+   "key": "sc-claim-injury-from-a-defective-product|plaintiffElement|amount-scprod",
+   "verifiedAt": "2026-12-27",
+   "outcome": "authored",
+   "fingerprint": "25b8d2beb41f00a6d66d0e2936928ad80d8aade64cfea41e519366dbaee0efd4",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Assessment hearing",
+     "quote": "A non-liquidated claim is a claim where the amount in dispute is not fixed under a clear and distinctly stated agreement (for example, damage to property or a personal injury)."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Preparing for a settlement conference (If you are the plaintiff)",
+     "quote": "You have to prove the amount owing. For example, it is not enough to prove that the dry cleaner ruined your suit. You have to prove what the suit was worth, or what it cost to repair the damage."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Evidence you can present at trial",
+     "quote": "Evidence that may help prove your case at trial might include: documents, records (including audio or visual records), or written statements."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Evidence you can present at trial",
+     "quote": "Examples of documents which might be used as evidence include: hospital records, medical reports, financial records, receipts, bills, estimates, photographs identified by the person who took them, and other documents that show the party’s loss or property damage."
+    }
+   ],
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court: vendored text in docs/sources/corpus/guide-getting-ready-for-court.txt, read 2026-12-26 (lines 300, 66, 226 and 227); https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: guide-making-a-claim.txt (line 60). The text is the one shared damages text (amountPartText.ts DAMAGES_PART_EXPLANATION), approved by the owner on 26 Dec 2026 with its name; each quote was matched character for character by a script and by a second agent on 26 Dec 2026. Changed first letters are in square brackets. Added as this kind's part for the amount claimed (batch 7, approved by the owner 27 Dec 2026). Version: full text (guide lines 300, 60, 66, 226, 227)."
+  },
+  {
+   "key": "sc-claim-food-poisoning|plaintiffElement|amount-scfood",
+   "verifiedAt": "2026-12-27",
+   "outcome": "authored",
+   "fingerprint": "25b8d2beb41f00a6d66d0e2936928ad80d8aade64cfea41e519366dbaee0efd4",
+   "sources": [
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Assessment hearing",
+     "quote": "A non-liquidated claim is a claim where the amount in dispute is not fixed under a clear and distinctly stated agreement (for example, damage to property or a personal injury)."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim",
+     "pinpoint": "Making a claim -- How to fill out the claim form",
+     "quote": "Calculate and explain the amount of money and any interest you are claiming."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Preparing for a settlement conference (If you are the plaintiff)",
+     "quote": "You have to prove the amount owing. For example, it is not enough to prove that the dry cleaner ruined your suit. You have to prove what the suit was worth, or what it cost to repair the damage."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Evidence you can present at trial",
+     "quote": "Evidence that may help prove your case at trial might include: documents, records (including audio or visual records), or written statements."
+    },
+    {
+     "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court",
+     "pinpoint": "Getting ready for court -- Evidence you can present at trial",
+     "quote": "Examples of documents which might be used as evidence include: hospital records, medical reports, financial records, receipts, bills, estimates, photographs identified by the person who took them, and other documents that show the party’s loss or property damage."
+    }
+   ],
+   "howRead": "https://www.ontario.ca/document/guide-procedures-small-claims-court/getting-ready-court: vendored text in docs/sources/corpus/guide-getting-ready-for-court.txt, read 2026-12-26 (lines 300, 66, 226 and 227); https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim: guide-making-a-claim.txt (line 60). The text is the one shared damages text (amountPartText.ts DAMAGES_PART_EXPLANATION), approved by the owner on 26 Dec 2026 with its name; each quote was matched character for character by a script and by a second agent on 26 Dec 2026. Changed first letters are in square brackets. Added as this kind's part for the amount claimed (batch 7, approved by the owner 27 Dec 2026). Version: full text (guide lines 300, 60, 66, 226, 227)."
   }
  ],
  "nextSteps": [
