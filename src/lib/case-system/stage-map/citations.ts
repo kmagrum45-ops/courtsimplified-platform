@@ -1352,3 +1352,9 @@ export const R_12_02_MAILED_RECEIVED = scc(
   "r. 12.02 (6)",
   "A document required under this rule to be sent by mail shall be mailed in the manner described in subrule 8.07 (1), and is deemed to have been received on the fifth day after it is mailed.",
 );
+// The owner's live test of L-1, 27 Dec 2026, item 2: a person sued under the business name they carry on business in
+// (page 1's "Who are you making the claim against?", PartiesStep.tsx; corpus oreg-258-98-small-claims-rules.txt line 855).
+export const R_5_06_BUSINESS_NAME = scc(
+  "r. 5.06 (1)",
+  "If a person carries on business in a business name other than his or her own name, a proceeding may be commenced by or against the person using the business name.",
+);

@@ -32,7 +32,9 @@ export function formsHeaderOf(file: CaseFile | null | undefined, office: string)
   const held = otherPartyOf(file);
   return {
     side: knownSideOf(file),
-    party: held.names.length ? held.words : "",
+    // Every other party, as a sentence says them ("You're suing TEST Mike Doyle and TEST Brightline Renovations for $4,500";
+    // the owner's live test of L-1, 27 Dec 2026, item 4).
+    party: held.names.length ? held.together : "",
     // Written as money, "$4,500" (the paid live run of 22 Dec 2026, 51220747902: T1 read "for 4500"); words that are not a
     // plain sum stay as the person typed them (formatRecordedAmount).
     // The person being sued's amount as the flow shows it, never asked of them (amounts.ts amountShownOf; item 5 (f) of 27 Dec 2026).

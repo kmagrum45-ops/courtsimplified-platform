@@ -21,7 +21,7 @@ import { authHeaders, CaseHomeContext } from "../cases/_components/CaseHomeConte
 import { caseFileOf, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { readCheckpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { otherPartyAddressSuggestionOf, otherPartySuggestionOf, partiesRecordOf, partiesToConfirmOf, type PartiesToConfirm } from "../../src/lib/case-system/parties/otherPartySuggestion";
-import { withOfferAccepted, withOfferDeclined, withOfferUnsure, type PartiesRecord, type PartyOffer } from "../../src/lib/case-system/parties/parties";
+import { partyName, withOfferAccepted, withOfferDeclined, withOfferUnsure, type PartiesRecord, type PartyOffer } from "../../src/lib/case-system/parties/parties";
 import { FROM_YOUR_STORY } from "../../src/lib/case-system/caseFile/storyOffers";
 import { OTHER_PARTY_SUGGESTED_ASK } from "../../src/lib/case-system/copy/askCopy";
 import { REVIEW_CHANGE, REVIEW_CHANGE_SAVE, SAVE_FAILED, STORY_EVENTS_COPY } from "../../src/lib/case-system/copy/flowCopy";
@@ -152,11 +152,14 @@ export function usePartiesSave(): { save: (change: (record: PartiesRecord) => Pa
  */
 export function OtherPartyAddressLine({ file, address, quote, layout, change, waits }: { file: CaseFile; address: PartyOffer[]; quote: string; layout: "review" | "case"; change: { href: string; testId: string } | null; waits?: ReactNode }) {
   const other = otherPartyOf(file);
-  const held = other.held && other.list.length === 1 ? addressLine(other.list[0]) : "";
+  // Every other party's address under their name when there are more than one (the owner's live test of L-1, 27 Dec 2026,
+  // item 4: "every page shows every defendant with their address"); the one party's address alone otherwise.
+  const each = other.held && other.list.length > 1 ? other.list.flatMap((party) => (addressLine(party) ? [{ name: partyName(party), line: addressLine(party) }] : [])) : [];
+  const held = other.held && other.list.length === 1 ? addressLine(other.list[0]) : each.map((one) => `${one.name}: ${one.line}`).join("; ");
   if (!held && !address.length) return null;
   const value = (
     <>
-      {held ? <span data-party-detail="address">{held}</span> : null}
+      {each.length ? each.map((one) => <span key={one.name} data-party-detail="address" className="block">{one.name}: {one.line}</span>) : held ? <span data-party-detail="address">{held}</span> : null}
       {address.length && waits ? <><span data-party-detail="address" data-suggested="yes">{address.map((item) => item.value).join(", ")}</span>{waits}</> : address.length ? <OtherPartySuggestion address={address} quote={quote} /> : null}
     </>
   );

@@ -740,6 +740,36 @@ export const QUESTION_BANK: IntakeQuestion[] = [
     status: "reviewed",
   },
   {
+    // The owner's live test of L-1, 27 Dec 2026, item 5 (the owner's words: "Was the October 1 start date written in the quote?"). Page 1 puts the
+    // story's own day and paper in (caseFile/cpaQuestions.ts startInWritingWords). A plain factual question: no law in it. Needs review.
+    id: "sc-start-date-in-writing",
+    courtArea: "small-claims",
+    appliesWhen: { field: "disputeCategory", op: "equals", value: "work-or-services" },
+    text: "Was the start date written in the agreement?",
+    answerType: "yes-no",
+    allowUnknown: true,
+    sensitive: false,
+    phase: "substance",
+    covers: ["Whether the day the work was to start was written in the agreement"],
+    reviewedAt: "2026-12-27",
+    status: "draft",
+  },
+  {
+    // The owner's live test of L-1, 27 Dec 2026, item 6 ("ASK whether her November 10 letter said she was cancelling the agreement"). Page 1 puts the
+    // story's own day and paper in (caseFile/cpaQuestions.ts letterCancelledWords). A plain factual question: no law in it. Needs review.
+    id: "sc-letter-cancelled",
+    courtArea: "small-claims",
+    appliesWhen: { field: "disputeCategory", op: "equals", value: "work-or-services" },
+    text: "Did your letter say you were cancelling the agreement?",
+    answerType: "yes-no",
+    allowUnknown: true,
+    sensitive: false,
+    phase: "substance",
+    covers: ["Whether the person's own letter or email said they were cancelling the agreement"],
+    reviewedAt: "2026-12-27",
+    status: "draft",
+  },
+  {
     id: "sc-evidence-available",
     courtArea: "small-claims",
     appliesWhen: { field: "role", op: "equals", value: "bringing" },

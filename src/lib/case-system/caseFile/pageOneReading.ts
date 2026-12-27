@@ -13,11 +13,14 @@
  *   kind      the reading's kinds (flow/storyAnswers.ts kindRead).
  *   reading   a fact the checked reading reads (readingStated.ts READ_FACTS; "servedDate" is the rules reader's), held as
  *             the question's answer by flow/storyAnswers.ts storyAnswers, the way `held` says, while page 1 asks it.
+ *   code      the story's own words read by code (caseFile/cpaQuestions.ts): `asks` says whether page 1 still asks it.
  *
  * Whatever is held is "from your story, not yet confirmed" until the person confirms it on page 2 (s. 4): it fills no form
  * box and counts no deadline before then. test:never-ask-what-reading-holds checks every page-1 question has an entry and
  * that a reading fact held stops its question. Pure: no React, no network, no AI call. States no law.
  */
+import type { CaseFile } from "./caseFile";
+import { asksLetterCancelled, asksStartInWriting } from "./cpaQuestions";
 
 /** How a reading fact is held as a question's answer. */
 export type HeldAs = "yes-no" | "words" | "date" | "amount" | "office" | "own-claim-party";
@@ -26,7 +29,10 @@ export type PageOneAnswer =
   | { by: "slot"; fact: string }
   | { by: "extra"; fact: string }
   | { by: "kind" }
-  | { by: "reading"; fact: string; held: HeldAs };
+  | { by: "reading"; fact: string; held: HeldAs }
+  // The story's own words, read by code (caseFile/cpaQuestions.ts): `asks` is false when they answer it (the start day's own
+  // sentence names the agreement; the story says it cancelled), and page 1 does not ask it. Items 5 and 6 of L-1, 27 Dec 2026.
+  | { by: "code"; fact: string; asks: (file: CaseFile, kind: string | null | undefined) => boolean };
 
 /** The rules reader's facts a page-1 question may be held from (flow/storyStated.ts storyReadOf reads them too). */
 export const RULES_READER_FACTS: readonly string[] = ["servedDate"];
@@ -51,6 +57,8 @@ export const PAGE_ONE_READING: Readonly<Record<string, PageOneAnswer>> = {
   "sc-contractor-completion-date": { by: "extra", fact: "completionDate" },
   "sc-contractor-notice-before-replacement": { by: "reading", fact: "noticeToContractor", held: "yes-no" },
   "sc-estimate-exceeded": { by: "reading", fact: "estimateExceeded", held: "yes-no" },
+  "sc-start-date-in-writing": { by: "code", fact: "startDateWritten", asks: asksStartInWriting },
+  "sc-letter-cancelled": { by: "code", fact: "letterCancelled", asks: asksLetterCancelled },
   "sc-defendant-response-facts": { by: "extra", fact: "responseFacts" },
   "sc-defendant-admission-payment": { by: "reading", fact: "admission", held: "words" },
   "sc-own-claim-amount": { by: "reading", fact: "ownClaimAmount", held: "amount" },

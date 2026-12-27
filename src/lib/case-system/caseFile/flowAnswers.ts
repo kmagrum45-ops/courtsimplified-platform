@@ -11,7 +11,7 @@
  */
 import { SLOT_FACTS, type CaseFile } from "./caseFile";
 import { FLOW_QUESTIONS } from "./missingFacts";
-import { claimNumberOf } from "./claimNumber";
+import { CLAIM_NUMBER_ISSUED_QUESTION, CLAIM_NUMBER_QUESTION, claimNumberOf } from "./claimNumber";
 import { AMOUNT_PAID_BY, AMOUNT_PAID_BY_YOU, AMOUNT_PAID_FOR, AMOUNT_PAID_TO_YOU, KIND_ITEM_WORDS, COURT_OFFICE_TO_FILE, FLOW_ANSWER_LABELS, NOT_KNOWN_YET, UNDERSTOOD_EXTRA_LABELS } from "../copy/flowCopy";
 import { STATED_EXTRAS, extraAnswerId, storyReadOf } from "../flow/storyStated";
 import { sentences } from "../sentences";
@@ -186,6 +186,24 @@ export function amountPaidLabel(record: CaseFile): string {
 
 /** A stated extra's label on every screen (the one place: page 2, the case page and the Forms page). */
 export const extraLabelOf = (record: CaseFile, fact: (typeof STATED_EXTRAS)[number]): string => (fact === "amountPaid" ? amountPaidLabel(record) : UNDERSTOOD_EXTRA_LABELS[fact]);
+
+/**
+ * Page 1's lines for what the story already gave (the owner's retest of test B, 27 Dec 2026, item 3: "the claim number shows
+ * as a 'from your story' line (it showed only from page 2)"): page 2's own lines (flowAnswerLines) still waiting for its one
+ * confirmation (storyPendingAnswers), the claim number first. Page 1 never asks them; page 2 confirms them.
+ *
+ * Only which case it is (site owner, 27 Dec 2026, on bundle 2: "Page 1 shows who and which case (parties, claim number,
+ * court office); the money is shown and confirmed on page 2, so it isn't shown twice"): the claim number and the court
+ * office. The parties are page 1's Parties step. Any other answer, money above all, is page 2's alone.
+ */
+export function pageOneStoryLines(record: CaseFile | null | undefined): FlowAnswerLine[] {
+  const pending = record?.storyPendingAnswers ?? {};
+  const lines = flowAnswerLines(record).filter((line) => PAGE_ONE_STORY_IDS.has(line.fact) && pending[line.fact] && !line.notKnown && line.words.trim());
+  return [...lines.filter((line) => CLAIM_NUMBER_IDS.has(line.fact)), ...lines.filter((line) => !CLAIM_NUMBER_IDS.has(line.fact))];
+}
+const CLAIM_NUMBER_IDS = new Set<string>([CLAIM_NUMBER_QUESTION, CLAIM_NUMBER_ISSUED_QUESTION]);
+/** Which case it is, the only story answers page 1 shows (the owner's decision above). */
+export const PAGE_ONE_STORY_IDS: ReadonlySet<string> = new Set<string>([...CLAIM_NUMBER_IDS, COURT_OFFICE_QUESTION]);
 
 /** The Questions page's no-slot answers the record holds, in the page's order. */
 export function flowAnswerLines(record: CaseFile | null | undefined): FlowAnswerLine[] {

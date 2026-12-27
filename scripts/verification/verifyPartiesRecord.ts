@@ -23,14 +23,29 @@
  *      saved copy (the whole form's box, the saved intake) still holds the name: the fact's status is the gate (carry,
  *      14 Nov: "Jordan Testwood" shown again on the review after removal and reload, in 10 of 12 runs).
  *
+ *   9. one row per party, whatever the order (the owner's live test of L-1, 27 Dec 2026, item 1): L-1's saved reading through
+ *      page 1's starting record, its saves and page 2's Yes; a story name's Change opens the boxes of the row's kind; "Same
+ *      address as Defendant 1" copies the address and phone; the title and the Forms header name every other party; and (item 2)
+ *      "Who are you making the claim against?" is asked once, each answer ends in its own rows, and a business's "I don't
+ *      know" whether it is incorporated is kept on its row, with no full legal name asked.
+ *
  * WHAT FAILURE THIS CATCHES: a second copy of a party, a merged party, a detail asked after "I'm not sure", or a party
  * detail left in the story's facts.
  *
  * Run: npm run test:parties-record
  */
 import assert from "node:assert/strict";
-import { caseFileOf, followAnswer, CASE_FILE_SECTION, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
-import { readParties, detailStatus, detailsToAsk, partyName, peopleOf, personAbout, personAddress, personName, personTitleLine, storyPartyOffers, storyWithoutPartyDetails, startConflicts, withoutStartHeld, type CasePerson, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
+import { answeredInIntake, caseFileOf, followAnswer, heldOtherName, CASE_FILE_SECTION, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
+import { againstQuestionOf, withAgainstChosen, asksIncorporated, businessNameOnly, type AgainstQuestion, type AgainstChoice, readParties, detailStatus, detailsToAsk, partyName, peopleOf, personAbout, personAddress, personName, personTitleLine, storyPartyOffers, storyWithoutPartyDetails, startConflicts, withoutStartHeld, nameBoxesOfOffer, offersOfParty, withAllConfirmed, withHeldOtherName, withHeldYourName, withNameParts, withSameAddressAs, withStartLocation, type CasePerson, type PartiesRecord, type PartyOffer } from "../../src/lib/case-system/parties/parties";
+import { partiesToConfirmOf, storyPartyOffersOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
+import { pageTwoConfirmOffers } from "../../src/lib/case-system/flow/pageTwoParties";
+import { writeParties, type CaseWriteRecovery } from "../../app/_components/caseWrite";
+import { locationOf } from "../../src/lib/case-system/intakeStory";
+import { namesTogether } from "../../src/lib/case-system/caseFile/otherParty";
+import { partiesTitle } from "../../src/lib/case-system/caseTitle";
+import { savedStories, buildSavedCase } from "./savedReadings/savedCase";
+import path from "node:path";
+import { R_5_06_BUSINESS_NAME } from "../../src/lib/case-system/stage-map/citations";
 import { partiesRecordOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
 import { readFileSync } from "node:fs";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
@@ -214,6 +229,152 @@ check("the person's own address sentence gives their phone and email, one of eac
   const s1 = yours(storyPartyOffers("We are TEST James Porter and TEST Linda Porter, a married couple living at 22 TEST Maple Drive, Oshawa, Ontario L1G 3T4 (James 905-555-0131, james.porter@test-mail.example; Linda 905-555-0132, linda.porter@test-mail.example).", empty));
   assert.equal(s1.street, "22 TEST Maple Drive", JSON.stringify(s1));
   assert.ok(!s1.phone && !s1.email, `two people's phones or emails were given to one: ${JSON.stringify(s1)}`);
+});
+
+// 9. One row per party, whatever the order (the owner's live test of L-1, 27 Dec 2026, item 1: "Adding, changing or confirming
+// a party never splits a row, blanks a name, copies a person into a new row, or moves an address or business name to another
+// row"). L-1's saved real reading, through the site's own pieces: page 1's starting record (an empty Defendant 1), its saves
+// (caseWrite.ts writeParties), the offers each entry shows (parties.ts offersOfParty) and page 2's one "Yes, this is right"
+// (partiesToConfirmOf, pageTwoConfirmOffers, withAllConfirmed). Each order of "type the address in Defendant 1's boxes", "Add
+// another defendant" and "Yes" ends with Mike's name, business name and address in one row, and no other row holding any.
+{
+  const l1Story = savedStories().find((story) => story.id === "L-1");
+  const asked: (AgainstQuestion | null)[] = [];
+  const runOrder = (order: readonly ("address" | "add" | "yes" | "same" | AgainstChoice | "unknown")[]) => {
+    const built = buildSavedCase(l1Story!, l1Story!.readings[0], { confirm: false });
+    const master = built.master as Record<string, any>;
+    const cp = master.intakeCheckpoint;
+    const sections = cp.sections as Record<string, any>;
+    const recovery = { read: (s: string, k: string) => sections[s]?.[k], put: (s: string, k: string, v: unknown) => { sections[s] = { ...(sections[s] ?? {}), [k]: v }; }, getReview: () => ({ checkpoint: cp }), getSavedMaster: () => master } as unknown as CaseWriteRecovery;
+    let n = 0;
+    const newId = () => `n${++n}`;
+    const latest = (): PartiesRecord => {
+      const now = caseFileOf(cp, master as never);
+      const list = now.parties.list.map((party) => ({ ...party, details: { ...party.details }, unsure: [...party.unsure] }));
+      if (!list.some((party) => party.you)) list.unshift({ id: "you", you: true, side: "yours", details: {}, unsure: [] });
+      if (!list.some((party) => party.side === "other")) list.push({ id: "d1", side: "other", details: {}, unsure: [] });
+      return { version: 1, list: withNameParts(withHeldYourName(withHeldOtherName(withStartLocation(list, { location: locationOf(sections), answered: answeredInIntake(sections) }), heldOtherName(now)), null)), declined: sections.caseFile?.parties?.declined ?? [] };
+    };
+    const save = (change: (record: PartiesRecord) => PartiesRecord) => writeParties(recovery, change(latest()));
+    save((record) => ({ ...record, list: record.list.map((party) => (party.id === "d1" ? { ...party, kind: "person", kindFrom: "story" } : party)) }));
+    const shown: string[] = [];
+    for (const step of order) {
+      if (step === "address") save((record) => ({ ...record, list: record.list.map((party) => (party.id === "d1" ? { ...party, details: { ...party.details, street: "310 TEST Industrial Avenue, Unit 4", city: "Ottawa", province: "ON", postalCode: "K1G 0Z4" } } : party)) }));
+      if (step === "add") {
+        save((record) => ({ ...record, list: [...record.list, { id: "d2", side: "other", details: {}, unsure: [] }] }));
+        const record = latest();
+        const offers = storyPartyOffersOf(caseFileOf(cp, master as never), sections, true, "small-claims", record);
+        const second = record.list.find((party) => party.id === "d2")!;
+        shown.push(...offersOfParty(record, offers, second).map((offer) => `${offer.detail}:${offer.value}`));
+      }
+      if (step === "person" || step === "business" || step === "both") {
+        const record = latest();
+        const question = againstQuestionOf(record, storyPartyOffersOf(caseFileOf(cp, master as never), sections, true, "small-claims", record));
+        asked.push(question);
+        if (question) save((current) => withAgainstChosen(current, question, step, newId));
+      }
+      if (step === "same") save((record) => { const others = record.list.filter((party) => party.side === "other"); return others.length > 1 ? withSameAddressAs(record, others[1].id, others[0].id) : record; });
+      if (step === "unknown") save((record) => ({ ...record, list: record.list.map((party) => (asksIncorporated(party) ? { ...party, incorporated: "unknown" as const } : party)) }));
+      if (step === "yes") {
+        const file = caseFileOf(cp, master as never);
+        const toConfirm = partiesToConfirmOf(file, sections, true, "small-claims");
+        writeParties(recovery, withAllConfirmed(toConfirm.record, pageTwoConfirmOffers(file, toConfirm), toConfirm.people, newId));
+      }
+    }
+    const record = latest();
+    return { others: record.list.filter((party) => party.side === "other"), shown, after: againstQuestionOf(record, storyPartyOffersOf(caseFileOf(cp, master as never), sections, true, "small-claims", record)), saved: sections.caseFile?.parties };
+  };
+  check("9. L-1, every order of typing the address, adding a defendant and Yes: one row holds Mike's name, business name and address; no row is split, blanked or copied", () => {
+    assert.ok(l1Story, "L-1 is not saved");
+    for (const order of [["address", "yes"], ["address", "add", "yes"], ["add", "address", "yes"], ["yes", "address"], ["yes", "add", "address"]] as const) {
+      const { others, shown } = runOrder(order);
+      const said = `${order.join(" > ")}: ${JSON.stringify(others.map((party) => ({ name: partyName(party), ...party.details })))}`;
+      const mike = others.filter((party) => partyName(party) === "TEST Mike Doyle");
+      assert.equal(mike.length, 1, `Mike in ${mike.length} rows; ${said}`);
+      assert.equal(mike[0].details.street, "310 TEST Industrial Avenue, Unit 4", `Mike has no address; ${said}`);
+      assert.equal(mike[0].details.alsoKnownAs, "TEST Brightline Renovations", `Mike's business name left his row; ${said}`);
+      assert.ok(others.every((party) => party === mike[0] || (!partyName(party) && !Object.values(party.details).some(Boolean))), `another row holds a name or a detail; ${said}`);
+      assert.deepEqual(shown, [], `Defendant 2 was offered Mike's details: ${shown.join(", ")}`);
+    }
+  });
+
+// 9d. "X of Y" (the owner's live test of L-1, 27 Dec 2026, item 2): page 1 asks once whom the claim is against (the person,
+  // using the business name too; the business; both), and a business is asked whether it is incorporated, with "I don't know".
+  check("9d. L-1: \"Who are you making the claim against?\" is asked once; each answer, in each order, ends in its rows; a business's \"I don't know\" asks no full legal name", () => {
+    assert.ok(l1Story, "L-1 is not saved");
+    const each: [readonly ("address" | "add" | "yes" | "same" | AgainstChoice | "unknown")[], string[]][] = [
+      [["both", "address", "same", "unknown", "yes"], ["TEST Mike Doyle", "TEST Brightline Renovations"]],
+      [["address", "both", "same", "unknown", "yes"], ["TEST Mike Doyle", "TEST Brightline Renovations"]],
+      [["add", "both", "address", "same", "unknown", "yes"], ["TEST Mike Doyle", "TEST Brightline Renovations"]],
+      [["address", "person", "yes"], ["TEST Mike Doyle"]],
+      [["address", "business", "unknown", "yes"], ["TEST Brightline Renovations"]],
+      [["business", "address", "yes"], ["TEST Brightline Renovations"]],
+    ];
+    for (const [order, names] of each) {
+      asked.length = 0;
+      const { others, after, saved } = runOrder(order);
+      const said = `${order.join(" > ")}: ${JSON.stringify(others.map((party) => ({ name: partyName(party), kind: party.kind, incorporated: party.incorporated, ...party.details })))}`;
+      const first = asked[0];
+      assert.ok(first && first.name.value === "TEST Mike Doyle" && first.business.value === "TEST Brightline Renovations", `not asked on page 1; ${said}`);
+      assert.equal(after, null, `asked again after the answer; ${said}`);
+      assert.deepEqual(others.map((party) => partyName(party)), names, `the rows; ${said}`);
+      for (const party of others) assert.equal(party.details.street, "310 TEST Industrial Avenue, Unit 4", `${partyName(party)} has no address; ${said}`);
+      const mike = others.find((party) => partyName(party) === "TEST Mike Doyle");
+      if (mike) assert.ok(mike.kind === "person" && mike.details.alsoKnownAs === "TEST Brightline Renovations", `Mike is not the person using the business name; ${said}`);
+      const business = others.find((party) => partyName(party) === "TEST Brightline Renovations");
+      if (business) {
+        assert.ok(business.kind === "company" && !business.details.alsoKnownAs, `Brightline is not its own business row; ${said}`);
+        if (order.includes("unknown")) {
+          assert.ok(business.incorporated === "unknown" && businessNameOnly(business) && !asksIncorporated(business), `"I don't know" was not kept on Brightline's row; ${said}`);
+          assert.equal(readParties(saved)?.list.find((party) => party.id === business.id)?.incorporated, "unknown", "the saved record lost \"I don't know\"");
+        } else assert.ok(asksIncorporated(business), `Brightline is not asked whether it is incorporated; ${said}`);
+      }
+    }
+    // A business whose name says it is a company is not asked ("Inc."), nor is a business the record already holds.
+    const offer = (detail: PartyOffer["detail"], value: string): PartyOffer => ({ key: `other:1:${detail}`, party: "other:1", partyName: "TEST Mike Doyle", detail, value, quote: "", kind: "person" });
+    const blank: PartiesRecord = { version: 1, declined: [], list: [{ id: "d1", side: "other", details: {}, unsure: [] }] };
+    assert.equal(againstQuestionOf(blank, [offer("fullName", "TEST Mike Doyle"), offer("alsoKnownAs", "TEST Brightline Renovations Inc.")]), null, "asked for an Inc.");
+    assert.ok(againstQuestionOf(blank, [offer("fullName", "TEST Mike Doyle"), offer("alsoKnownAs", "TEST Brightline Renovations")]));
+    assert.ok(!asksIncorporated({ id: "x", side: "other", kind: "company", details: { companyName: "TEST Brightline Renovations Ltd." }, unsure: [] }), "asked whether a Ltd. is incorporated");
+    assert.equal(readParties({ version: 1, declined: [], list: [{ id: "x", side: "other", kind: "company", details: {}, unsure: [], incorporated: "maybe" }] }), null, "an unknown answer was read");
+    // The rule shown with the question is the regulation's own words (test:citations reads it back out of the saved text).
+    assert.equal(R_5_06_BUSINESS_NAME.pinpoint, "r. 5.06 (1)");
+    const step = readFileSync(path.join(process.cwd(), "app/_components/PartiesStep.tsx"), "utf8");
+    assert.ok(/againstQuestionOf\(record, offers\)/.test(step) && /withAgainstChosen\(current, against, choice, newId\)/.test(step) && /R_5_06_BUSINESS_NAME\.quote/.test(step), "page 1 does not ask the question through the one owner");
+  });
+}
+
+check("9a. a story name's Change opens the boxes of the row's kind (item 1 of L-1: a company row's name box, never a person's it does not draw)", () => {
+  const offer = { key: "k", party: "other:1", detail: "fullName", value: "TEST Mike Doyle", quote: "", kind: "person" } as PartyOffer;
+  assert.deepEqual(nameBoxesOfOffer(offer, "company"), { companyName: "TEST Mike Doyle" });
+  assert.deepEqual(nameBoxesOfOffer(offer, "person"), { firstName: "TEST Mike", lastName: "Doyle" });
+  assert.deepEqual(nameBoxesOfOffer({ ...offer, detail: "companyName", value: "Stoneline Concrete Ltd.", kind: "company" }), { companyName: "Stoneline Concrete Ltd." }, "without a row kind, a company's name stays its company box");
+});
+
+check("9b. \"Same address as Defendant 1\" copies the address and the phone, each its own after that (item 3 of L-1)", () => {
+  const record: PartiesRecord = { version: 1, declined: [], list: [
+    { id: "a", side: "other", kind: "person", details: { fullName: "TEST Mike Doyle", street: "310 TEST Industrial Avenue, Unit 4", city: "Ottawa", province: "ON", postalCode: "K1G 0Z4", phone: "613-555-0193", email: "mike@test-mail.example" }, unsure: [] },
+    { id: "b", side: "other", kind: "company", details: { companyName: "TEST Brightline Renovations" }, unsure: ["phone"] },
+  ] };
+  const after = withSameAddressAs(record, "b", "a").list.find((party) => party.id === "b")!;
+  assert.deepEqual({ street: after.details.street, city: after.details.city, province: after.details.province, postalCode: after.details.postalCode, phone: after.details.phone }, { street: "310 TEST Industrial Avenue, Unit 4", city: "Ottawa", province: "ON", postalCode: "K1G 0Z4", phone: "613-555-0193" });
+  assert.equal(after.details.companyName, "TEST Brightline Renovations", "the name changed");
+  assert.equal(after.details.email, undefined, "more than the address and phone was copied");
+  assert.deepEqual(after.unsure, [], "a copied detail stayed \"not sure\"");
+  assert.deepEqual(withSameAddressAs(record, "a", "a"), record);
+});
+
+check("9c. every page names every other party as a sentence says them (item 4 of L-1): the Forms header and the case title", () => {
+  assert.equal(namesTogether(["A"]), "A");
+  assert.equal(namesTogether(["TEST Mike Doyle", "TEST Brightline Renovations"]), "TEST Mike Doyle and TEST Brightline Renovations");
+  assert.equal(namesTogether(["A", "B", "C"]), "A, B and C");
+  const parties = { version: 1, declined: [], list: [
+    { id: "a", side: "other", kind: "person", details: { fullName: "TEST Mike Doyle" }, unsure: [] },
+    { id: "b", side: "other", kind: "company", details: { companyName: "TEST Brightline Renovations" }, unsure: [] },
+  ] };
+  assert.equal(partiesTitle(parties, "small-claims"), "Your case with TEST Mike Doyle and TEST Brightline Renovations");
+  const page = readFileSync(path.join(process.cwd(), "app/_components/OtherPartySuggestion.tsx"), "utf8");
+  assert.ok(/other\.list\.length > 1 \? other\.list\.flatMap/.test(page), "\"Their address\" no longer lists every other party's address");
 });
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

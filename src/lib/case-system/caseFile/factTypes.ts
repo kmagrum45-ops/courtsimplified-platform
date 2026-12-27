@@ -97,6 +97,8 @@ export const FACT_TYPES: Record<CaseFact, FactType> = {
   completionDate: "date",
   noticeToContractor: "yes-no",
   estimateExceeded: "yes-no",
+  startDateWritten: "yes-no",
+  letterCancelled: "yes-no",
   publishedInNewspaperOrBroadcast: "yes-no",
   timeline: "words",
   livingSituation: "words",

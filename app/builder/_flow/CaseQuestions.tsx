@@ -54,6 +54,8 @@ import {
   ANSWER_SAVED, REVIEW_CHANGE, ANSWER_UNSURE_SAVED, ANSWER_UNSURE_SAVED_CHOICE, CASE_QUESTIONS_HEADING, CASE_QUESTIONS_INTRO, DATE_BOX_EXAMPLE, FLOW_YES_NO, KINDS_SHOW_ALL,
   COURT_OFFICE_TO_FILE, FLOW_ANSWER_LABELS, OWN_CLAIM_QUESTION, SAVE_FAILED, SHOW_MY_CASE, SHOW_MY_CASE_WAITS, SHOW_MY_CASE_WORKING, USE_STORY_WORDS,
 } from "../../../src/lib/case-system/copy/flowCopy";
+import { pageOneStoryLines } from "../../../src/lib/case-system/caseFile/flowAnswers";
+import { storyNoteWithoutQuote } from "../../../src/lib/case-system/flow/storyNotes";
 import { factLabel } from "../../../src/lib/case-system/copy/factLabels";
 import { SLOT_FACTS, type SlotFact } from "../../../src/lib/case-system/caseFile/slotFacts";
 import { factsOfQuestion } from "../../../src/lib/case-system/caseFile/factsOfQuestion";
@@ -284,12 +286,24 @@ export function CaseQuestions() {
 
   const acknowledgement = view && record ? acknowledgementOfSections((view.checkpoint as { sections?: Record<string, unknown> }).sections, record.storyText ?? "", knownSideOf(record)) : null;
   const box = "mt-2 w-full rounded-xl border border-[#d8e6df] px-3 py-2";
+  const storyLines = pageOneStoryLines(record);
   return (
     <section ref={pageRef} data-testid="case-questions" className="mt-6 scroll-mt-4 space-y-4">
       <h2 ref={headingRef} tabIndex={-1} data-testid="case-questions-heading" data-asks={fields.length ? "yes" : "no"} className="text-2xl font-bold text-[#10231f] outline-none">{fields.length ? CASE_QUESTIONS_HEADING : NOTHING_ASKED_HEADING}</h2>
       {/* The reading's acknowledgement of the story, once, at the top of the first page after the reading (site owner, 9 Dec
           2026): the site's own sentence with the saved reading's phrase, checked again against the story (understanding/acknowledgement.ts). */}
       {acknowledgement ? <p data-testid="case-questions-acknowledgement" className="text-[15px] leading-7 text-[#16302b]">{acknowledgement}</p> : null}
+      {/* What the story already gave that this page would ask, each as a line with the approved words, the claim number first
+          (the owner's retest of test B, 27 Dec 2026, item 3); confirmed on page 2 (flowAnswers.ts pageOneStoryLines). */}
+      {storyLines.length ? (
+        <dl data-testid="case-questions-story-lines" className="space-y-1 text-sm">
+          {storyLines.map((line) => (
+            <div key={line.fact} data-testid="case-questions-story-line" data-fact={line.fact}>
+              <dt className="inline font-semibold">{line.label}:</dt> <dd className="inline">{line.words} <span className="text-[#4f685f]">{storyNoteWithoutQuote(record?.storyPendingAnswers?.[line.fact] ?? { quote: "" })}</span></dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
       {/* "Choose I'm not sure ..." only when something is asked (the owner's round of 25 Dec 2026, item 10). */}
       {fields.length ? <p data-testid="case-questions-intro" className="text-sm text-[#4d675f]">{CASE_QUESTIONS_INTRO}</p> : null}
       <div id="q-parties"><PartiesStep heading="The parties" storyInView confirmOnPageTwo /></div>

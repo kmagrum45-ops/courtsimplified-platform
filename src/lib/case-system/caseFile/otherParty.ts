@@ -52,6 +52,9 @@ export type HeldOtherParty = {
   list: Party[];
   /** The names as one line ("Circle K Convenience Stores Ltd.; Test Manager"), "" when none. */
   words: string;
+  /** The names as a sentence says them ("TEST Mike Doyle and TEST Brightline Renovations"; "A, B and C"), "" when none: the
+   *  case title and the Forms header (the owner's live test of L-1, 27 Dec 2026, item 4). */
+  together: string;
   /** The label every screen uses for the line. */
   label: string;
   /** The case itself says there is none (the person removed the party or said they are not sure): no older copy may bring one back. */
@@ -70,7 +73,9 @@ export type HeldOtherParty = {
   described: string;
 };
 
-const NOBODY: HeldOtherParty = { settled: false, names: [], parties: [], list: [], words: "", label: OTHER_PARTY_LABEL, held: false, source: "none", aiLabel: "", described: "" };
+/** Names as a sentence says them: "A", "A and B", "A, B and C". */
+export const namesTogether = (names: readonly string[]): string => (names.length < 2 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+const NOBODY: HeldOtherParty = { settled: false, names: [], parties: [], list: [], words: "", together: "", label: OTHER_PARTY_LABEL, held: false, source: "none", aiLabel: "", described: "" };
 
 /** The AI's words for this many other parties ("[the other party]", "[the other party], [other party 2]"), no name in them. */
 export function otherPartyAiLabel(count: number): string {
@@ -109,7 +114,7 @@ function heldOtherPartyOf(file: Pick<CaseFile, "parties" | "otherParty"> | null 
 
 function build(parties: { name: string; kind: PartyKind | null }[], source: HeldOtherParty["source"], list: Party[] = []): HeldOtherParty {
   const names = parties.map((party) => party.name);
-  return { settled: false, names, parties, list, words: names.join("; "), label: OTHER_PARTY_LABEL, held: true, source, aiLabel: otherPartyAiLabel(names.length), described: "" };
+  return { settled: false, names, parties, list, words: names.join("; "), together: namesTogether(names), label: OTHER_PARTY_LABEL, held: true, source, aiLabel: otherPartyAiLabel(names.length), described: "" };
 }
 
 /**

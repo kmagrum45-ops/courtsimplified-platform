@@ -22,6 +22,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { OTHER_PARTY_QUESTION, changeQuestionOf, pageOneHref, questionAnchor } from "../../src/lib/case-system/flow/pageAddress";
+import { savedStories, buildSavedCase } from "./savedReadings/savedCase";
+import { PAGE_ONE_STORY_IDS, pageOneStoryLines } from "../../src/lib/case-system/caseFile/flowAnswers";
+import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
+import { storyNoteWithoutQuote } from "../../src/lib/case-system/flow/storyNotes";
+import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -78,6 +83,38 @@ check("6. page 1 reads the address's box and waits for it to be drawn", /window\
 // Branch runs 50448531629 and 50448533552: the box was reached once, then the page grew above it and it ended off screen.
 check("6. page 1 keeps the box in view while the page settles, and the person's own scroll, touch, click or key ends that", /SETTLE_MS/.test(questions) && /const keep = /.test(questions) && /"wheel", "touchstart", "pointerdown", "keydown"/.test(questions) && /if \(theirs\) return;/.test(questions));
 check("6. page 1 goes to its heading only with no box named, or once the box never came", /if \(!anchor\) \{\s*toHeading\(\);\s*return /.test(questions) && /else toHeading\(\);/.test(questions));
+
+// 7. The intake's start page opens at its top, no box given the cursor by itself (the owner's retest of test B and live test of
+// L-1, 27 Dec 2026: "opened partway down, cursor in 'City or municipality'", reported fixed twice; the cause was this page,
+// HomeLocationGate.tsx, which #956's search of app/builder missed).
+{
+  const opening = home.match(/useEffect\(\(\) => \{\s*if \(hydrated && path\)[^\n]*\n/)?.[0] ?? "";
+  check("7. the start page's opening scrolls the window to its top", /window\.scrollTo\(\{ top: 0/.test(opening), opening);
+  check("7. no box on the start page is given the cursor or scrolled to by itself as it opens (the reading's suggestion, after the person's press, may be)", !/scrollAndFocus\(cityRef|cityRef\.current\??\.focus|autoFocus/.test(home) && (home.match(/scrollAndFocus\(/g) ?? []).length <= 1);
+}
+
+// 8. Page 1 shows what the story already gave, the claim number first (retest of test B, item 3): S3's saved reading.
+{
+  const s3 = savedStories().find((story) => story.id === "S3");
+  const built = s3 ? buildSavedCase(s3, s3.readings[s3.readings.length - 1], { confirm: false }) : null;
+  const lines = built ? pageOneStoryLines(built.pageOne) : [];
+  check("8. page 1's story lines for S3: the claim number first, then the court office", lines[0]?.fact === "sc-claim-number" && lines[0]?.words === "SC-26-00412" && lines.some((line) => line.fact === "sc-court-office"), JSON.stringify(lines));
+  // Only which case it is (site owner, 27 Dec 2026: "Page 1 shows who and which case (parties, claim number, court office);
+  // the money is shown and confirmed on page 2, so it isn't shown twice"). Over every saved story, so a new story cannot slip
+  // a money line onto page 1; S3 is the control: page 2 still holds what they accept they owe as waiting.
+  const pageOneFacts = savedStories().flatMap((story) => {
+    const each = buildSavedCase(story, story.readings[story.readings.length - 1] ?? null, { confirm: false });
+    return pageOneStoryLines(each.pageOne).map((line) => `${story.id}:${line.fact}`);
+  });
+  check("8. on every saved story page 1 shows only the claim number and the court office", pageOneFacts.every((fact) => PAGE_ONE_STORY_IDS.has(fact.split(":")[1])), JSON.stringify(pageOneFacts));
+  const s3PageTwo = built ? reviewLines(built.pageOne).filter((line) => line.pending).map((line) => line.fact) : [];
+  check("8. control: S3's page 2 still holds \"what they accept they owe\" as waiting, and page 1 does not show it", s3PageTwo.includes("sc-defendant-admission-payment") && !lines.some((line) => line.fact === "sc-defendant-admission-payment"), JSON.stringify(s3PageTwo));
+  // The words come from the one owner of story notes (flow/storyNotes.ts; test:reading-stated check 21), never built on the page.
+  check("8. page 1 draws them with the approved words, through the one story-note owner", /pageOneStoryLines\(record\)/.test(questions) && /storyNoteWithoutQuote\(record\?\.storyPendingAnswers\?\.\[line\.fact\]/.test(questions) && !/STORY_NOT_CONFIRMED/.test(questions) && /data-testid="case-questions-story-line"/.test(questions));
+  check("8. those words read \"from your story, not yet confirmed\"", storyNoteWithoutQuote({ quote: "" }).includes("from your story, not yet confirmed"));
+  const confirmed = s3 ? buildSavedCase(s3, s3.readings[s3.readings.length - 1]) : null;
+  check("8. once page 2 confirms them, page 1 shows none as waiting", confirmed ? pageOneStoryLines(caseFileOfMaster(confirmed.master, "small-claims")).length === 0 : false);
+}
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nEvery Change and Add it link to page 1 lands on the box it names.");

@@ -12,6 +12,9 @@
  *      the kind question's kinds, or a fact the reading reads (READ_FACTS) or the rules reader reads.
  *   3. For every question held from a reading fact: a case where page 1 asks it (found among the situations, kinds and
  *      steps below) stops asking it once the reading holds that fact. The property, not a list: a new entry is checked too.
+ *   3b. For every question the story's own words answer by code (by "code", caseFile/cpaQuestions.ts; L-1 items 5 and 6, 27 Dec
+ *      2026): a case where page 1 asks it, and the same case with the story's words answering it, where it is not asked.
+ *      A code entry with no such cases fails (self-tested).
  *   4. T5 (run 50957001914): the s. 10 estimate question's answer is kept from T5's own sentences, held from the story as
  *      "Yes", and not asked.
  *
@@ -54,6 +57,7 @@ for (const [question, answer] of Object.entries(PAGE_ONE_READING)) {
   if (answer.by === "slot") check(`2. ${question}: a slot the story is offered into (${answer.fact}), the fact it asks`, (STATED_FACTS as readonly string[]).includes(answer.fact) && asks.includes(answer.fact as never), `asks ${asks.join(",")}`);
   else if (answer.by === "extra") check(`2. ${question}: a story fact with no slot (${answer.fact})`, (STATED_EXTRAS as readonly string[]).includes(answer.fact));
   else if (answer.by === "kind") check(`2. ${question}: the reading's kinds`, question === KIND_QUESTION);
+  else if (answer.by === "code") check(`2. ${question}: a code reader of the story's own words, the fact it asks (${answer.fact})`, typeof answer.asks === "function" && asks.includes(answer.fact as never), `asks ${asks.join(",")}`);
   else check(`2. ${question}: a fact the reading reads (${answer.fact})`, readFacts.has(answer.fact));
 }
 
@@ -95,6 +99,32 @@ for (const [question, answer] of Object.entries(PAGE_ONE_READING)) {
   check(`3. ${question}: held from the reading's ${answer.fact}`, typeof held === "string" && held.length > 0, String(held));
   if (typeof held === "string") check(`3. ${question}: then not asked`, !asked(found.build({ [question]: held }, read), question));
 }
+
+// 3b. A question the story's own words answer, read by code (by: "code"; items 5 and 6 of L-1, 27 Dec 2026): for each, a case
+// where page 1 asks it, and the same case with the story's words answering it, where its reader says so and page 1 does not ask
+// it. A new code entry fails here until it is given its two cases.
+const DEPOSIT_KIND = "sc-claim-contractor-took-deposit-and-left";
+const WORK_DUE = (quote: string) => [{ date: "2026-10-01", label: "Work to start", quote, act: "work-due" as const }];
+const STARTING = (extra: Partial<CaseFile>): CaseFile => ({ ...caseOf("starting", DEPOSIT_KIND, {}, {}), ...extra });
+const CODE_CASES: Record<string, { asked: CaseFile; answered: CaseFile }> = {
+  "sc-start-date-in-writing": {
+    asked: STARTING({ storyText: "We signed a written quote. He promised to start on October 1, 2026.", readEvents: WORK_DUE("He promised to start on October 1, 2026."), evidence: { state: "answered", value: "Signed written quote" } } as Partial<CaseFile>),
+    answered: STARTING({ storyText: "We signed a written quote. The quote said he would start on October 1, 2026.", readEvents: WORK_DUE("The quote said he would start on October 1, 2026."), evidence: { state: "answered", value: "Signed written quote" } } as Partial<CaseFile>),
+  },
+  "sc-letter-cancelled": {
+    asked: STARTING({ storyText: "On November 10, 2026, I emailed him a letter asking for my $4,500 back.", evidence: { state: "answered", value: "November 10, 2026 emailed letter asking for the deposit back" } } as Partial<CaseFile>),
+    answered: STARTING({ storyText: "On November 10, 2026, I emailed him a letter cancelling the agreement and asking for my $4,500 back.", evidence: { state: "answered", value: "November 10, 2026 emailed letter asking for the deposit back" } } as Partial<CaseFile>),
+  },
+};
+const withoutCases = (entries: Record<string, (typeof PAGE_ONE_READING)[string]>) => Object.entries(entries).filter(([question, answer]) => answer.by === "code" && !CODE_CASES[question]).map(([question]) => question);
+for (const [question, answer] of Object.entries(PAGE_ONE_READING)) {
+  if (answer.by !== "code") continue;
+  const cases = CODE_CASES[question];
+  if (!cases) { check(`3b. ${question}: given a case that asks it and one whose story answers it (add it to CODE_CASES)`, false); continue; }
+  check(`3b. ${question}: page 1 asks it while the story's words do not answer it`, answer.asks(cases.asked, DEPOSIT_KIND) && asked(cases.asked, question));
+  check(`3b. ${question}: not asked once the story's own words answer it`, !answer.asks(cases.answered, DEPOSIT_KIND) && !asked(cases.answered, question));
+}
+check("3b. self-test: a code entry with no cases is named", withoutCases({ ...PAGE_ONE_READING, "sc-a-code-question-never-given-cases": { by: "code", fact: "x", asks: () => true } }).includes("sc-a-code-question-never-given-cases") && withoutCases(PAGE_ONE_READING).length === 0);
 
 // 4. T5: the s. 10 estimate question, from T5's own sentences.
 const ESTIMATE = "Kevin O'Brien gave me a written estimate of $680 including HST for front and rear brakes. I did not agree to any other work. When I picked up the car on Wednesday, September 16, 2026, they charged me $2,140 including HST.";
