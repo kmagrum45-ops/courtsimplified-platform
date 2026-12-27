@@ -84,7 +84,9 @@ export function visibleOf(party: StoryParty): StoryParty {
 /** "<story>: <who> <detail> = <value>" for every value typed on page 1, for the report. */
 function typedOnPageOne(facts: StoryFacts): string[] {
   const all = [{ who: "you", party: facts.you }, ...facts.yours.map((party) => ({ who: `also on your side (${party.name})`, party })), ...facts.others.map((party, index) => ({ who: facts.others.length > 1 ? `other party ${index + 1} (${party.name})` : "the other party", party }))];
-  return all.flatMap(({ who, party }) => (party.notInStory ?? []).map((key) => `${facts.id}: ${who} ${DETAIL_WORDS[key as Detail] ?? key} = ${String(party[key])}`));
+  const typed = all.flatMap(({ who, party }) => (party.notInStory ?? []).map((key) => `${facts.id}: ${who} ${DETAIL_WORDS[key as Detail] ?? key} = ${String(party[key])}`));
+  const asked = (facts.askedOnPageOne ?? []).map((key) => `${facts.id}: the case ${DETAIL_WORDS[key]} = ${String(facts[key])} (asked and answered on page 1; later pages are checked)`);
+  return [...typed, ...asked];
 }
 
 function itemsOf(facts: StoryFacts): Item[] {
@@ -351,6 +353,8 @@ function pageRows(rows: Map<string, Row>, facts: StoryFacts, views: PageViews, r
   for (const page of PAGES) {
     const lines = linesOf(String(views[page as keyof PageViews] ?? "")).filter((line) => page !== "page1" || PAGE_ONE_DRAWS.test(line.label));
     for (const item of itemsOf(facts)) {
+      // A case fact page 1 asked (StoryFacts.askedOnPageOne) is drawn there as a question, not a "from your story" line.
+      if (page === "page1" && item.who.kind === "case" && (facts.askedOnPageOne ?? []).some((key) => key === item.detail)) continue;
       const found = boxLines(page, lines, item);
       if (found === null) continue;
       const pass = found.some((line) => holds(item.detail, line.value, item.value));

@@ -46,6 +46,12 @@ export type StoryFacts = {
   courtOffice?: string;
   /** The amount claimed (by the person, or against them), as the story writes it. */
   amount?: string;
+  /**
+   * A case fact the story does not state, which page 1 asked and the person answered there (the saved reading's `given`).
+   * Page 1 drew it as a question, not as a "from your story" line, so no page 1 row is made for it; it is listed under
+   * "Checked live only". Every later page and form still checks it, from the answer the saved case holds.
+   */
+  askedOnPageOne?: readonly ("claimNumber" | "courtOffice" | "amount")[];
 };
 
 export const STORY_FACTS: readonly StoryFacts[] = [
@@ -119,6 +125,8 @@ export const STORY_FACTS: readonly StoryFacts[] = [
       { name: "TEST Brightline Renovations", kind: "company", incorporated: "unknown", street: "310 TEST Industrial Avenue, Unit 4", city: "Ottawa", province: "Ontario", postalCode: "K1G 0Z4", phone: "613-555-0193", notInStory: ["street", "city", "province", "postalCode", "phone"] },
     ],
     people: [],
-    courtOffice: "Ottawa", amount: "$4,500",
+    // The court office is not in the story: page 1 asked "Which Small Claims court office will you file your claim at?" and
+    // the owner answered "Ottawa" (L-1.json readings[0].given; its note: "Page 1 asked the court office (Ottawa, item 7)").
+    courtOffice: "Ottawa", amount: "$4,500", askedOnPageOne: ["courtOffice"],
   },
 ];
