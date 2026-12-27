@@ -1,3 +1,5 @@
+import path from "node:path";
+import { readFileSync } from "node:fs";
 /**
  * Checked answers show only what the official text supports.
  *
@@ -30,6 +32,7 @@ import {
   DECLINE_TO_JUDGE,
   parseCheck,
   parseDraft,
+  topicOf,
   statementRejection,
   withoutTalkAboutPassages,
   numberNotStatedOrWorkedOut,
@@ -460,6 +463,18 @@ async function main() {
 
   // ---- 7. The pure checks
   check("parseDraft keeps at most ten statements and drops empty ones", (parseDraft(JSON.stringify({ statements: Array.from({ length: 14 }, (_, i) => ({ text: `Statement number ${i} here.`, cites: ["x"] })).concat([{ text: "", cites: [] }]) }))?.statements.length ?? 0) === 10);
+  // The owner's retest of test B (27 Dec 2026, item 6): "no sentence or heading cut mid-word ('you intend to rely on tha',
+  // 'award her up to t', 'each required elem.')". A topic is whole; an over-long statement, correction or topic is left out.
+  {
+    const LONG_FIRST = "To succeed, the plaintiff must prove each required element of negligence on a balance of probabilities, and you intend to rely on that test";
+    check("item 6: a topic is the whole first sentence, never cut mid-word", topicOf(`${LONG_FIRST}. Then more.`) === LONG_FIRST && topicOf("Under s. 4 the court may award her up to the limit; more words.") === "Under s. 4 the court may award her up to the limit");
+    const longText = `${"The court may award costs under the rule ".repeat(16)}.`;
+    check("item 6: a statement over the limit is left out, never cut", !(parseDraft(JSON.stringify({ statements: [{ text: longText, cites: ["x"] }, { text: "A short statement here.", cites: ["x"] }] }))?.statements ?? []).some((statement) => statement.text !== "A short statement here."));
+    const parsed = parseCheck(JSON.stringify({ results: [{ n: 1, verdict: "corrected", corrected: longText, topic: `${"each required element ".repeat(8)}.` }] }))?.[0];
+    check("item 6: a correction or topic over the limit is left out, never cut", parsed?.corrected === undefined && parsed?.topic === "");
+    const source = readFileSync(path.join(process.cwd(), "src/lib/case-system/retrieval/checkedAnswer.ts"), "utf8");
+    check("item 6: no statement text or topic is sliced for the screen", !/(?:statement\.text|text\)\[0\] \?\? text\)[^\n]*)\.slice\(0, \d+\)/.test(source) && !/topic: str\(/.test(source) && !/(?:text|corrected): str\(value/.test(source));
+  }
   check("parseCheck treats an unknown verdict as unsupported", parseCheck(JSON.stringify({ results: [{ n: 1, verdict: "maybe" }] }))?.[0].verdict === "unsupported");
   const fakePassage = { id: "p", sourceId: "s", text: "A tenant may terminate a tenancy by giving at least 60 days notice.", pinpoint: "s. 44", heading: "", source: { id: "s", title: "Some Act", url: "", readableUrl: "", tier: "legislation", file: "" } } as unknown as Passage;
   check("a number from the person's own words is allowed", statementRejection("You were served on September 20 and must give 60 days notice.", [{ passage: fakePassage, quote: "giving at least 60 days notice" }], "I was served on September 20") === null);

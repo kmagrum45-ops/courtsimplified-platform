@@ -17,25 +17,65 @@ const KIND_LABEL = { legislation: "Law or rule", guidance: "Official guide", dec
  * comparing OpenCase, whose answers end with numbered references). The same
  * citation used twice is one number.
  */
-export function numberedSources(answer: Pick<CheckedAnswerView, "statements">): {
-  list: { n: number; citation: string; sourceUrl: string; kind: keyof typeof KIND_LABEL }[];
-  numbersFor: number[][];
-} {
-  const list: { n: number; citation: string; sourceUrl: string; kind: keyof typeof KIND_LABEL }[] = [];
-  const numbersFor = answer.statements.map((statement) =>
-    [
-      ...new Set(
-        statement.sources.map((source) => {
-          const found = list.find((entry) => entry.citation === source.citation);
-          if (found) return found.n;
-          const entry = { n: list.length + 1, citation: source.citation, sourceUrl: source.sourceUrl, kind: source.kind };
-          list.push(entry);
-          return entry.n;
-        }),
-      ),
-    ],
+type Reference = { n: number; citation: string; sourceUrl: string; kind: keyof typeof KIND_LABEL };
+export type Numbering = { list: Reference[]; numbersFor: number[][] };
+
+export function numberedSources(answer: Pick<CheckedAnswerView, "statements">): Numbering {
+  const { list, numbersFor } = numberedSourcesAcross([answer]);
+  return { list, numbersFor: numbersFor[0] };
+}
+
+/**
+ * One numbering across several answers (the strategy's four parts; owner's retest of test B, 27 Dec 2026, item 6: "numbering
+ * in order with no repeats"): a citation keeps its first number in every part, the list is drawn once, and each statement's
+ * numbers are in order.
+ */
+export function numberedSourcesAcross(answers: readonly Pick<CheckedAnswerView, "statements">[]): { list: Reference[]; numbersFor: number[][][] } {
+  const list: Reference[] = [];
+  const numbersFor = answers.map((answer) =>
+    answer.statements.map((statement) =>
+      [
+        ...new Set(
+          statement.sources.map((source) => {
+            const found = list.find((entry) => entry.citation === source.citation);
+            if (found) return found.n;
+            const entry = { n: list.length + 1, citation: source.citation, sourceUrl: source.sourceUrl, kind: source.kind };
+            list.push(entry);
+            return entry.n;
+          }),
+        ),
+      ].sort((a, b) => a - b),
+    ),
   );
   return { list, numbersFor };
+}
+
+/** The numbered references, drawn once under the answer (or under all the strategy's parts). */
+export function ReferencesList({ list }: { list: Reference[] }) {
+  if (!list.length) return null;
+  return (
+    <div data-testid="checked-answer-references" className="mt-4 border-t border-[#d8e6df] pt-3">
+      <p className="text-xs font-semibold uppercase tracking-wide text-[#2f7d67]">References</p>
+      <ol className="mt-1 space-y-1 text-xs text-[#24463d]">
+        {list.map((entry) => {
+          const link = publicSourceUrl(entry.sourceUrl);
+          return (
+            <li key={entry.n}>
+              <span className="font-semibold">{entry.n}.</span>{" "}
+              {link ? (
+                <a href={link} target="_blank" rel="noreferrer" className="underline">
+                  {entry.citation}
+                </a>
+              ) : (
+                entry.citation
+              )}{" "}
+              <span className="text-[#4d675f]">· {KIND_LABEL[entry.kind]}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
 }
 
 /** A statement's sources as one line, each citation once. */
@@ -43,7 +83,8 @@ export function citationLine(sources: { citation: string }[]): string {
   return [...new Set(sources.map((source) => source.citation))].join("; ");
 }
 
-export default function CheckedAnswerPanel({ answer }: { answer: CheckedAnswerView }) {
+/** `numbering`: one numbering shared with other answers (the strategy), whose references list is drawn by the caller. */
+export default function CheckedAnswerPanel({ answer, numbering }: { answer: CheckedAnswerView; numbering?: { numbersFor: number[][] } }) {
   if (answer.status === "unavailable") return null;
   if (answer.status === "outside-scope") {
     return (
@@ -52,7 +93,8 @@ export default function CheckedAnswerPanel({ answer }: { answer: CheckedAnswerVi
       </div>
     );
   }
-  const references = numberedSources(answer);
+  const own = numbering ? null : numberedSources(answer);
+  const references = { numbersFor: numbering?.numbersFor ?? own?.numbersFor ?? [] };
   return (
     <div data-testid="checked-answer" className="text-sm leading-6 text-[#24463d]">
       {answer.declinedToJudge ? <p className="mb-3 font-semibold text-[#16302b]">{DECLINE_TO_JUDGE}</p> : null}
@@ -101,29 +143,7 @@ export default function CheckedAnswerPanel({ answer }: { answer: CheckedAnswerVi
           </ol>
         </>
       ) : null}
-      {references.list.length ? (
-        <div data-testid="checked-answer-references" className="mt-4 border-t border-[#d8e6df] pt-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[#2f7d67]">References</p>
-          <ol className="mt-1 space-y-1 text-xs text-[#24463d]">
-            {references.list.map((entry) => {
-              const link = publicSourceUrl(entry.sourceUrl);
-              return (
-                <li key={entry.n}>
-                  <span className="font-semibold">{entry.n}.</span>{" "}
-                  {link ? (
-                    <a href={link} target="_blank" rel="noreferrer" className="underline">
-                      {entry.citation}
-                    </a>
-                  ) : (
-                    entry.citation
-                  )}{" "}
-                  <span className="text-[#4d675f]">· {KIND_LABEL[entry.kind]}</span>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      ) : null}
+      {own ? <ReferencesList list={own.list} /> : null}
       {answer.notConfirmed.length ? (
         <p className="mt-3 text-xs leading-5 text-[#7a5418]">
           We could not confirm these against the official text yet, so we have not answered them: {answer.notConfirmed.join("; ")}.

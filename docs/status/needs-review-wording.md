@@ -651,3 +651,11 @@ The owner asked that "every line must confirm with the one press, or the page mu
 | # | Where | Words | Source | Quote or ours | Status |
 |---|---|---|---|---|---|
 | 249 | Page 2, under "What happened, in order", after "Yes, this is right", when a line does not read back as saved | "These could not be added to your Timeline: “{label}”, “{label}”. You can remove them here and add them on your Timeline." | none | ours, no law | needs review |
+
+## 42. Form 9A's reasons: the plaintiff's claim as the plaintiff's, "I owe nothing" once; strategy topics whole (owner's retest of test B, 27 Dec 2026, items 2 and 6; branch fix/owner-retest-b-reasons-strategy)
+
+The owner gave the sentence for item 2 himself: "The plaintiff claims $3,200, saying that a branch from my maple tree fell on her garage roof on August 14, 2026." The frame is code; the amount and the words after "saying that" are the person's own, as written. Change g's sentence (the person's own denial) no longer prints when frame 2 already says it and it names no one else. Item 6 changes no words: a topic in the "could not confirm" line is now the whole first sentence instead of its first 80 characters.
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 254 | Form 9A reasons box (Drafts page, Forms tab, the PDF), the person being sued: after frame 2 | "The plaintiff claims {the amount as they wrote it}, saying that {their words after "because" or "saying"}." ("The plaintiffs claim" for more than one); replaces their sentence "She claims $N because ..." among their own paragraphs | none | ours, no law (the owner's words, 27 Dec 2026) | the owner's own words, 27 Dec 2026 |

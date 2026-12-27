@@ -69,7 +69,8 @@ import { findDates, findDayMonthWithoutYear } from "../../src/lib/case-system/da
 import { chosenDraftOf, defenceParagraphsOf, draftAmountOf } from "../../src/lib/case-system/forms/claimReasons";
 import { claimDraftOfRecord } from "../../src/lib/case-system/drafts/recordDrafts";
 import { REASONS_DRAFT } from "../../src/lib/case-system/copy/flowCopy";
-import { ADMISSION_QUESTION } from "../../src/lib/case-system/forms/admission";
+import { ADMISSION_QUESTION, amountClaimedAgainst, deniesOwing } from "../../src/lib/case-system/forms/admission";
+import { respondsToTheCase } from "../../src/lib/case-system/caseFile/caseFile";
 import { checkedReasonsDraft, flowWithReasonsDraft, heldReasonsDraft, isCourtStep, flowWithOfferedDraft, readReasonsDraft, reasonsKeyOf, type ConfirmedEvent, type DraftInput, type ReasonsDraft } from "../../src/lib/case-system/forms/reasonsDraft";
 import { documentsParagraphOf } from "../../src/lib/case-system/forms/reasonsDocuments";
 import { confirmedEventsOf, createReasonsDraftPost } from "../../app/api/case/reasons-draft/route";
@@ -351,6 +352,62 @@ check("15b. Form 9A change g (site owner, 24 Dec 2026, T2): their confirmed sent
   assert.ok(!pending.includes(DENIAL), "printed before the person confirmed it");
   const changed = defenceParagraphsOf({ ...base, file: { ...file, answers: { ...file.answers, [ADMISSION_QUESTION]: "I owe $2,000 of it" } } });
   assert.ok(!changed.includes(DENIAL), "printed after the person changed their answer to accept part");
+});
+
+// The owner's retest of test B (27 Dec 2026, item 2): "what the plaintiff claims stays the plaintiff's claim, never the
+// defendant's own statement: 'The plaintiff claims $3,200, saying that a branch from my maple tree fell on her garage roof on
+// August 14, 2026.' Keep the amount claimed. Don't say 'I owe nothing' twice. Add a check on all defendant fixtures."
+const NAMES_SOMEONE_ELSE = (sentence: string) => /\b(?!I\b)[A-Z][A-Za-z'’.-]+/.test(sentence.replace(/^\W*\w+/, ""));
+const claimRuleBroken = (ctx: ReturnType<typeof formContextOf>, text: string): string[] => {
+  const amount = amountClaimedAgainst(ctx);
+  const broken: string[] = [];
+  const paragraphs = text.split("\n").map((line) => line.replace(/^\d+\.\s*/, ""));
+  const claimed = paragraphs.filter((paragraph) => /^The plaintiffs? claims? /.test(paragraph));
+  if (amount !== null) {
+    const stated = paragraphs.filter((paragraph) => dollarFiguresIn(paragraph).some((figure) => Math.round(figure.value * 100) === Math.round(amount * 100)));
+    if (stated.length !== 1) broken.push(`the amount claimed is stated ${stated.length} times`);
+  }
+  if (claimed.length > 1) broken.push("the claim is stated twice");
+  // The person's sentence giving the plaintiff's reason as their own ("She claims $3,200 because ...") never prints.
+  if (paragraphs.some((paragraph) => storySentences(paragraph).some((sentence) => /\b(?:claims?|suing|sued)\b[^.]*\$[\d,.]+[^.]*\bbecause\b/i.test(sentence) && !/^The plaintiffs? claims? /.test(sentence)))) broken.push("the plaintiff's reason is in the person's own words");
+  const denials = paragraphs.flatMap((paragraph) => storySentences(paragraph)).filter((sentence) => (deniesOwing(sentence) || /^I do not accept that I owe any/.test(sentence)) && !NAMES_SOMEONE_ELSE(sentence));
+  if (denials.length > 1) broken.push(`"I owe nothing" said ${denials.length} times: ${denials.join(" | ")}`);
+  return broken;
+};
+
+check("15c. Form 9A (owner's retest of test B, 27 Dec 2026, item 2), every defendant saved reading: what is claimed is the plaintiff's (\"The plaintiff claims $N, saying that ...\"), the amount claimed once, \"I owe nothing\" once", () => {
+  let seen = 0;
+  for (const story of stories) for (const reading of story.readings) {
+    const built = buildSavedCase(story, reading);
+    const ctx = formContextOf(built.checkpoint, built.master);
+    if (!respondsToTheCase(ctx.file)) continue;
+    seen += 1;
+    const text = claimReasonsOf(ctx);
+    assert.deepEqual(claimRuleBroken(ctx, text), [], `${story.id} ${reading.reading}:\n${text}`);
+    if (amountClaimedAgainst(ctx) !== null && /\b(?:claims?|suing|sued)\b/i.test(ctx.reasons)) assert.match(text, /\n\d+\. The plaintiffs? claims? \$/, `${story.id} ${reading.reading}: the claim is not stated as the plaintiff's\n${text}`);
+  }
+  assert.ok(seen >= 5, `only ${seen} defendant readings`);
+  const s3 = stories.find((each) => each.id === "S3");
+  assert.ok(s3, "S3 is not in the set");
+  const built = buildSavedCase(s3, s3.readings[0]);
+  assert.match(claimReasonsOf(formContextOf(built.checkpoint, built.master)), /\n3\. The plaintiff claims \$3,200, saying that a branch from my maple tree fell on her garage roof on August 14, 2026\.\n/);
+});
+
+check("15d. Form 9A drafted (A1b, item 2 of 27 Dec 2026, S3): a drafted sentence restating the plaintiff's words as the person's own goes, and the claim prints as the plaintiff's", () => {
+  const s3 = defending.find((each) => each.id === "S3");
+  assert.ok(s3, "S3 is not in the set");
+  // A drafted sentence giving the plaintiff's claim as the person's own, with the amount (a draft must hold the amount and the days).
+  const RESTATED = "On August 14, 2026, a branch from my maple tree fell on her garage roof, $3,200.";
+  const raw = { paragraphs: [{ text: `${RESTATED} That night there was a severe windstorm; Environment Canada issued a wind warning that day. An arborist inspected the tree on June 2, 2026 and wrote that it was healthy.` }] };
+  const checked = checkedReasonsDraft(raw, inputOf(s3, "9A"));
+  assert.ok(checked.draft, `refused; missing: ${checked.missing.join(", ")}; dropped: ${JSON.stringify(checked.dropped)}`);
+  const ctx = withChosen(s3, { form: "9A", reasonsKey: reasonsKeyOf(s3.ctx.reasons), amount: draftAmountOf(s3.ctx, "9A"), ...checked.draft, documents: "", draftedAt: "" });
+  assert.ok(chosenDraftOf(ctx, "9A"), "the draft was not used");
+  const text = claimReasonsOf(ctx);
+  assert.ok(!text.includes(RESTATED), text);
+  assert.ok(text.includes("That night there was a severe windstorm"), text);
+  assert.match(text, /\n3\. The plaintiff claims \$3,200, saying that a branch from my maple tree fell on her garage roof on August 14, 2026\.\n/);
+  assert.deepEqual(claimRuleBroken(ctx, text), [], text);
 });
 
 check("16. A1b: the court steps and filing lines are left out of the code's reasons too, and a complaint filed elsewhere stays", () => {
