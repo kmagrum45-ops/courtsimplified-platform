@@ -593,3 +593,14 @@ A second agent checked the draft on 26 Dec 2026: 4 pass, 3 weak, 1 fail (the lie
 | 224 | Evidence of amount-lpf | "How the amount claimed is worked out" / "Shows each sum claimed and how the total was reached." / A written calculation of the total claimed; A list of any money already given back | none | ours, no law | approved by the owner, 26 Dec 2026 |
 | 225 | Evidence of amount-condocorp | "How the amount claimed is worked out" / "Shows each sum claimed and how the total was reached." / A written calculation of the total claimed; A list of any money already paid back | none | ours, no law | approved by the owner, 26 Dec 2026 |
 | 226 | Evidence of amount-sublet | "Each person's share and what is claimed" / "Shows each person's share of the costs and what you claim was not paid." / A written calculation of each person's share; A list of what each person paid, with dates (row 208's approved line) | none | ours, no law | approved by the owner, 26 Dec 2026 |
+
+## 35. Amount parts, batch 6, the exempt tenancies (owner's decision 4 on #946; approved 26 Dec 2026; branch content/amount-parts-batch-6)
+
+On 26 Dec 2026 the owner approved batch 6 as drafted and decided that no ground is added for a home the Residential Tenancies Act exempts (s. 5) until one is drafted from docs/sources and shown to the architect; the gap is recorded in docs/law-map/gap-rta-exempt-home-ground-2026-12-26.md. No forum note or other part is changed. The evidence lines are plain words with no law.
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 227 | New part on four kinds (amount-tenantformer, amount-rooming, amount-landlordformer, amount-ld) | the shared text of row 191 (amountPartText.ts), word for word | guide, lines 33, 57, 58, 60 | quotes plus the verified part's own sentences | approved by the owner, 26 Dec 2026 |
+| 228 | Evidence of amount-tenantformer and amount-rooming | "How the amount claimed is worked out" / "Shows each sum claimed and how the total was reached." / A written total of each sum claimed; A list of any money already paid back | none | ours, no law | approved by the owner, 26 Dec 2026 |
+| 229 | Evidence of amount-landlordformer | "What is claimed from the former tenant" / "Shows each sum claimed, such as rent or repair costs, and what has been paid." / A written total of each sum claimed; A list of any payments received | none | ours, no law | approved by the owner, 26 Dec 2026 |
+| 230 | Evidence of amount-ld | "How the amount claimed is worked out" / "Shows each sum claimed for the belongings and how the total was reached." / A written total of each sum claimed; A list of any belongings or money already given back | none | ours, no law | approved by the owner, 26 Dec 2026 |

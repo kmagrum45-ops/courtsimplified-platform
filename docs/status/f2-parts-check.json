@@ -570,6 +570,15 @@
    "owner": "owner, 18 Dec 2026: \"the room/site is a rental unit under the Act\" moves under \"You need these\" (applies to both grounds)"
   },
   {
+   "kind": "sc-claim-rooming-or-boarding-house",
+   "item": "amount-rooming",
+   "was": "new",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (docs/sources/corpus/guide-making-a-claim.txt)",
+   "quote": "",
+   "reason": "Added 26 Dec 2026 (owner's decision 4 on #946, batch 6 approved). The amount claimed and how it is worked out is needed whatever ground is used (the claim must '[c]alculate and explain the amount of money')."
+  },
+  {
    "kind": "sc-claim-short-term-rental-guest-damage",
    "item": "guest-caused-damage-sr",
    "was": "needed",
@@ -822,6 +831,24 @@
    "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (not saved locally; item text only)",
    "quote": "",
    "reason": "The amount claimed and how it is worked out is needed whatever ground is used (the claim must 'calculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-tenant-against-former-landlord",
+   "item": "amount-tenantformer",
+   "was": "new",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (docs/sources/corpus/guide-making-a-claim.txt)",
+   "quote": "",
+   "reason": "Added 26 Dec 2026 (owner's decision 4 on #946, batch 6 approved). The amount claimed and how it is worked out is needed whatever ground is used (the claim must '[c]alculate and explain the amount of money')."
+  },
+  {
+   "kind": "sc-claim-landlord-against-former-tenant",
+   "item": "amount-landlordformer",
+   "was": "new",
+   "call": "ALL",
+   "file": "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim (docs/sources/corpus/guide-making-a-claim.txt)",
+   "quote": "",
+   "reason": "Added 26 Dec 2026 (owner's decision 4 on #946, batch 6 approved). The amount claimed and how it is worked out is needed whatever ground is used (the claim must '[c]alculate and explain the amount of money')."
   }
  ]
 }
