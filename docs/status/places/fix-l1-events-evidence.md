@@ -53,6 +53,6 @@ kind with a checklist (the person bringing the claim; the person sued has no evi
 - `grep -rn "Work to start\|written quote"` over src and app; `grep -rn "withObligationDates\|obligationEvents"`.
 - `grep -rn "evidenceLinksOf\|evidenceLinks"` over src and app; the L-1 probe printing scResults' links.
 
-## The one owner
+## Owner
 
 Item 5: `withObligationDates` (obligationDates.ts). Item 6: `evidenceLinksOf` (evidenceCovers.ts).
