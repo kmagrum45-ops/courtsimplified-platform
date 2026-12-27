@@ -52,11 +52,12 @@ export const reportsWhatWasSaid = (sentence: string): boolean => REPORTS.test(se
 type Told = { at: number; paragraph: number; words: string; key: string; day: string | null };
 
 /**
- * The story's sentences in order, each with the day it is told on (see the header). Pure.
+ * A text's sentences in order, each with the day it is told on (see the header): text work, reading no case fact (the callers
+ * pass the story as written). Pure.
  */
-export function sentenceDays(story: string): Told[] {
+export function sentenceDays(text: string): Told[] {
   const out: Told[] = [];
-  (story ?? "").split(/\n+/).forEach((paragraph, index) => {
+  (text ?? "").split(/\n+/).forEach((paragraph, index) => {
     let before: string | null = null;
     for (const words of sentences(paragraph).map((each) => each.trim()).filter(Boolean)) {
       const own = findDates(words).find((date) => date.precision === "day" && isRealIsoDate(date.iso))?.iso ?? null;

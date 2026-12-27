@@ -14,6 +14,7 @@ import type { Side } from "../caseFile/side";
 import { sideLabelOf } from "../caseFile/sideWords";
 import { getStageLabel, type UniversalStage } from "../../../../app/builder/_components/builderTypes";
 import { optionWords } from "./rawKeys";
+import { monthNumber } from "../dates";
 
 /** The Case file page while its records load (site owner, round "BIG TEST 1" of 19 Dec 2026, item 8b: "while loading, show
  *  "Preparing your case file…", never "Nothing recorded yet""). */
@@ -123,11 +124,12 @@ export const PREPARATION_WORDS = {
 /**
  * A label put after "Upload your": its first letter in small type, unless its first word keeps its capital (the owner's live
  * tests of 27 Dec 2026, item 7: "Upload your canada Post delivery confirmation", "Upload your october 26, 2026 email"): a month
- * or a weekday, a word in capitals ("TEST", "HST"), or a name of two capitalized words ("Canada Post", "Environment Canada").
+ * (read by dates.ts monthNumber, the one reader of month names), a word in capitals ("TEST", "HST"), or a name of two capitalized
+ * words ("Canada Post", "Environment Canada").
  */
 export function withOwnCapital(name: string): string {
   const [first = "", second = ""] = name.trim().split(/\s+/);
-  const keeps = /^(?:January|February|March|April|May|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/.test(first)
+  const keeps = (/^[A-Z]/.test(first) && monthNumber(first.replace(/[.,]+$/, "")) !== null)
     || (first.length > 1 && first === first.toUpperCase() && /[A-Z]/.test(first))
     || (/^[A-Z]/.test(first) && /^[A-Z]/.test(second));
   return keeps ? name : `${name.charAt(0).toLowerCase()}${name.slice(1)}`;
