@@ -659,3 +659,10 @@ The owner gave the sentence for item 2 himself: "The plaintiff claims $3,200, sa
 | # | Where | Words | Source | Quote or ours | Status |
 |---|---|---|---|---|---|
 | 254 | Form 9A reasons box (Drafts page, Forms tab, the PDF), the person being sued: after frame 2 | "The plaintiff claims {the amount as they wrote it}, saying that {their words after "because" or "saying"}." ("The plaintiffs claim" for more than one); replaces their sentence "She claims $N because ..." among their own paragraphs | none | ours, no law (the owner's words, 27 Dec 2026) | the owner's own words, 27 Dec 2026 |
+
+## 40. "Check my case file" and the later steps on the Forms tab (owner's retest of test B, 27 Dec 2026, items 5 and 9; branch fix/owner-retest-b-check-step)
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 250 | Case page, under "Check my case file", after a run that added nothing to "Things to sort out" above it | "The full read of your case found nothing more than the list above." | none | ours, no law | needs review |
+| 251 | Forms tab, under each step listed after the person's ("Steps that usually come next" and "Later steps") | "May come next if: {the map's own words for the move that brings it}", e.g. "May come next if: The plaintiff files a request to note you in default (Form 9B)." | the move's words are the stage map's (stageSequence.ts StageMove.when, each quoting its rule), already shown in "What can happen next" | ours ("May come next if:", the owner's words "may come next if…"), the rest the map's | needs review |

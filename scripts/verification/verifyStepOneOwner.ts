@@ -22,7 +22,7 @@
 import { stepWordsWithoutDates } from "../../src/lib/case-system/stage-map/timeRanOut";
 import fs from "node:fs";
 import path from "node:path";
-import { chosenStepIn, stepOfCase } from "../../src/lib/case-system/caseStep";
+import { chosenStepIn, chosenStepWithSource, stepOfCase } from "../../src/lib/case-system/caseStep";
 import { broadStageOfStep, situationLine, stepFromSituation, type Situation } from "../../src/lib/case-system/situation/situation";
 import { ALL_STAGES, findStage } from "../../src/lib/case-system/stage-map/stageMap";
 import { stepAndQuoteFromStory } from "../../src/lib/case-system/intake/caseReader";
@@ -47,6 +47,12 @@ if (situation && step) {
   const none = { stepId: null, confirmedStage: null } as const;
   check("no step page pick, no confirmed stage: the start step", chosenStepIn(none, situation, "small-claims") === step);
   check("the step page's pick wins", chosenStepIn({ ...none, stepId: "x:picked" }, situation, "small-claims") === "x:picked");
+  // "(your answer at the start)" only for the start answers' own step (the owner's retest of test B, 27 Dec 2026, item 7).
+  check("the start answers' step is from the start", chosenStepWithSource(none, situation, "small-claims").fromStart === true);
+  const served = { where: "served", court: "small-claims", stage: "just-served" } as unknown as Situation;
+  const opened = chosenStepWithSource({ ...none, stepId: "defendant:defence-period-expired-not-yet-noted" }, served, "small-claims");
+  check("a step saved by \"Open this step\" when the start answers give none (live S3) is not from the start", stepFromSituation(served, "small-claims") === null && opened.step === "defendant:defence-period-expired-not-yet-noted" && opened.fromStart === false, JSON.stringify(opened));
+  check("a picked step other than the start answers' is not from the start", chosenStepWithSource({ ...none, stepId: "x:picked" }, situation, "small-claims").fromStart === false);
   const own = broadStageOfStep(step);
   check("a confirmed stage that agrees keeps the start step", chosenStepIn({ stepId: null, confirmedStage: own, } as never, situation, "small-claims") === step);
   const other = (["conference", "trial", "motion", "enforcement"] as const).find((candidate) => candidate !== own)!;
@@ -86,6 +92,11 @@ walk(path.join(ROOT, "app"));
 walk(path.join(ROOT, "src"));
 const COPY = /\b\w*[pP]osition\.stepId\s*\?\?[^\n]*stepFromSituation\(/;
 const copies = files.map((file) => path.relative(ROOT, file).split(path.sep).join("/")).filter((rel) => rel !== "src/lib/case-system/caseStep.ts" && COPY.test(fs.readFileSync(path.join(ROOT, rel), "utf8")));
+{
+  const label = fs.readFileSync(path.resolve("app/builder/_components/StageConfirmation.tsx"), "utf8");
+  const pages = ["app/cases/[id]/page.tsx", "app/builder/page.tsx"].map((file) => fs.readFileSync(path.resolve(file), "utf8"));
+  check("\"(your answer at the start)\" shows only when the step is the start answers' own, and both pages say whether it is (chosenStepWithSource)", /stepWords && fromStart \? <span data-testid="stage-confirmed-basis"> \(your answer at the start\)/.test(label) && pages.every((page) => /fromStart=\{/.test(page) && /chosenStepWithSource\(/.test(page)));
+}
 check("no page writes 'position.stepId ?? stepFromSituation(' itself (chosenStepIn is the one rule)", copies.length === 0, copies.join(", "));
 const NOW_LINE = /now: [“"`]/;
 const withoutComments = (source: string) => source.split("\n").filter((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line)).join("\n");

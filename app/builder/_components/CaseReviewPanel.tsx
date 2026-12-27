@@ -7,7 +7,7 @@ import type { CaseReviewFinding } from "../../../src/lib/case-system/caseReview/
 import CaseCheckList from "../../_components/CaseCheckList";
 import { publicSourceUrl } from "../../../src/lib/content-library/publicSourceUrl";
 import type { CaseCheck, CaseCheckFix } from "../../../src/lib/case-system/caseReview/caseCheck";
-import { REVIEW_NOTHING_FOUND } from "../../../src/lib/case-system/copy/caseWords";
+import { REVIEW_NOTHING_FOUND, REVIEW_NOTHING_MORE } from "../../../src/lib/case-system/copy/caseWords";
 
 /**
  * Case review panel. Shows what the review found in the user's own record and
@@ -26,9 +26,12 @@ import { REVIEW_NOTHING_FOUND } from "../../../src/lib/case-system/copy/caseWord
  * `fixHref`: where each item is fixed on this page's case (the builder's parties, amount, story or the fact's own Change;
  * the Documents tab); without it the items are listed with no link.
  * `checkShown`: the page already lists the check's items (the case page's "Things to sort out"), so this panel adds only what the
- * AI review located.
+ * AI review located, and `onChecked` reads the page's check again after a run so that list is the run's own.
+ * After a run the panel always shows a result (the owner's retest of test B, 27 Dec 2026, item 5: "shows nothing after running
+ * (empty under 'Check again'), as in earlier tests"): what the AI located; else, where the page lists the check, that the full read
+ * found nothing more (or nothing at all, when the check has no items either); else the check's own list.
  */
-export default function CaseReviewPanel({ caseId, formNumbers = [], fixHref, checkShown = false }: { caseId: string | null; formNumbers?: readonly string[]; fixHref?: (fix: CaseCheckFix) => string | null; checkShown?: boolean }) {
+export default function CaseReviewPanel({ caseId, formNumbers = [], fixHref, checkShown = false, onChecked }: { caseId: string | null; formNumbers?: readonly string[]; fixHref?: (fix: CaseCheckFix) => string | null; checkShown?: boolean; onChecked?: () => void }) {
   const [findings, setFindings] = useState<CaseReviewFinding[] | null>(null);
   const [aiRan, setAiRan] = useState(false);
   const [check, setCheck] = useState<CaseCheck | null>(null);
@@ -62,6 +65,7 @@ export default function CaseReviewPanel({ caseId, formNumbers = [], fixHref, che
       setAiRan(json.result.aiRan === true);
       setCheck((json.check as CaseCheck | undefined) ?? null);
       setHidden({});
+      onChecked?.();
     } catch {
       setError("The review could not run right now.");
     } finally {
@@ -109,7 +113,9 @@ export default function CaseReviewPanel({ caseId, formNumbers = [], fixHref, che
               <CaseCheckList check={check} items={items} fixHref={fixHref} coveredTestId="case-review-covered" noneTestId="case-review-nothing-found" showNone={false} onHide={(id, how) => setHidden((current) => ({ ...current, [id]: how }))} />
             </div>
           ) : null}
-          {visible.length === 0 ? (items.length ? null : (
+          {visible.length === 0 ? (items.length ? (checkShown ? (
+            <p data-testid="case-review-nothing-more" className="text-sm text-[#4d675f]">{REVIEW_NOTHING_MORE}</p>
+          ) : null) : (
             <p data-testid="case-review-nothing-found" className="text-sm text-[#4d675f]">{REVIEW_NOTHING_FOUND}</p>
           )) : (
             <ul className="space-y-3">
