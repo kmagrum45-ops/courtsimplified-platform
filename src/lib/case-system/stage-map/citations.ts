@@ -79,7 +79,10 @@ export type CorpusSourceId =
   | "toronto-how-to-file-a-claim"
   // 2026-12-08 (site owner's item B0-H): the Superior Court's own page on how
   // Small Claims documents are filed (online, by mail or in person).
-  | "scj-filing-for-small-claims";
+  | "scj-filing-for-small-claims"
+  // 2026-12-27 (site owner's live test B, item 4): what the court's guide says a defendant can still do once the 20 days
+  // have passed (the next-step card, beside r. 11.05 (1)).
+  | "guide-replying-to-a-claim";
 
 /** The page a person opens to read the law for themselves. */
 export const OFFICIAL_URLS: Record<CorpusSourceId, string> = {
@@ -118,6 +121,7 @@ export const OFFICIAL_URLS: Record<CorpusSourceId, string> = {
   "toronto-how-to-file-a-claim":
     "https://www.toronto.ca/city-government/accountability-operations-customer-service/complaints-claims-compliments/make-a-claim-against-the-city/how-to-file-a-claim/",
   "scj-filing-for-small-claims": "https://www.ontariocourts.ca/scj/filing-procedures/filing/filing-for-small-claims/",
+  "guide-replying-to-a-claim": "https://www.ontario.ca/document/guide-procedures-small-claims-court/replying-claim",
 };
 
 /** How each source is named to a user. Shown beside the quote. */
@@ -158,6 +162,7 @@ export const SOURCE_NAMES: Record<CorpusSourceId, string> = {
   "oreg-302-18-construction-act-procedures": "O. Reg. 302/18 (Construction Act, procedures for lien actions)",
   "toronto-how-to-file-a-claim": "toronto.ca, How to File a Claim",
   "scj-filing-for-small-claims": "Superior Court of Justice, Filing for Small Claims Court",
+  "guide-replying-to-a-claim": "ontario.ca, Guide to Procedures in Small Claims Court: Replying to a claim",
 };
 
 export type RuleCitation = {
@@ -282,6 +287,27 @@ export const R_11_03_ASSESSMENT = scc(
   "r. 11.03 (2)",
   "To obtain judgment, the plaintiff may, (a) file a notice of motion and supporting affidavit (Form 15A) requesting a motion in writing for an assessment of damages, setting out the reasons why the motion should be granted and attaching any relevant documents; or (b) file a request for an assessment hearing, which may be in Form 9B.",
 );
+
+/**
+ * Once noted in default (owner's live test B, 27 Dec 2026, item 4: "what happens once noted in default"). The whole
+ * subrule, with its exception; it applies only after the clerk has noted the defendant in default, never the moment the
+ * 20 days pass (second-agent check, 27 Dec 2026).
+ */
+export const R_11_05_NOTED_IN_DEFAULT = scc(
+  "r. 11.05 (1)",
+  "A defendant who has been noted in default shall not file a defence or take any other step in the proceeding, except making a motion under rule 11.06, without leave of the court or the plaintiff's consent.",
+);
+
+/**
+ * A defence after the 20 days (owner's live test B, item 4: "filing a late defence before being noted in default"). The
+ * guide's checklist (line 130 of the saved page), whose cut-off is being noted in default, as r. 11.01 (1) and r. 11.05 (1)
+ * have it; the same guide's earlier sentence about the plaintiff's request is not used (second-agent check, 27 Dec 2026).
+ */
+export const GUIDE_LATE_DEFENCE: RuleCitation = {
+  sourceId: "guide-replying-to-a-claim",
+  pinpoint: "Checklist: Replying to a claim",
+  quote: "You can try to file your defence after the 20-day period expires. The court office will accept your defence for filing as long as you have not been noted in default.",
+};
 
 export const R_11_06_SET_ASIDE = scc(
   "r. 11.06",

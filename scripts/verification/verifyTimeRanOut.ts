@@ -16,6 +16,13 @@
  * than N days". Never a line that disagrees with the engine's own count, and never silently left out where there is a
  * date to give.
  *
+ * Once the day has passed (owner's live test B, 27 Dec 2026, item 4): the next-step card says first "The N days to ... ended
+ * on <weekday, date>." (the map's count and words, the engine's day), then the link's quoted rules (stillPossible), each a
+ * citation of its own; the running step's "Where things stand" is left out of the full answer; at the step the time leads
+ * to, the running step's deadline stays on the Overview, the Timeline and the Case file (stepLimits); and the AI is given
+ * each counted deadline with its day and whether it has passed. Live case B said "already passed" beside "have not run out",
+ * and listed no deadline after "Open this step".
+ *
  * Failure it exists to catch: the #465 re-test, where Small Claims, civil and
  * family next-step pages said "time to defend/answer still running" right
  * beside "That date has already passed".
@@ -25,7 +32,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { ALL_STAGES, findStage } from "../../src/lib/case-system/stage-map/stageMap";
 import { NOT_COVERED, stageAfterTimeRanOut } from "../../app/builder/_components/StageAnswerPanel";
-import { passedOn, stageLineWords, stepWordsWithoutDates, timeRanOutFacts, timeRanOutLine } from "../../src/lib/case-system/stage-map/timeRanOut";
+import { passedOn, stageLineWords, stepWordsWithoutDates, timeEndedLine, timeRanOutFacts, timeRanOutLine } from "../../src/lib/case-system/stage-map/timeRanOut";
+import * as CITATIONS from "../../src/lib/case-system/stage-map/citations";
+import { caseDeadlineFacts, caseDeadlinesShown, caseTimelineDeadlines } from "../../src/lib/case-system/caseFile/stepDeadlines";
+import { caseFactsText, readCaseRecord } from "../../src/lib/case-system/caseRecord";
 import type { CaseDates } from "../../src/lib/case-system/deadlines/deadlineEvents";
 import { formatForPerson } from "../../src/lib/case-system/dates";
 import { fileStageLine } from "../../src/lib/case-system/caseFile/stepDeadlines";
@@ -230,6 +240,36 @@ const newBare = bareTitles.filter(({ file }) => !declared.has(file)).map(({ file
 check("no page shows a step's title as where the case is without the time-ran-out line (or is declared not fixed, with why)", newBare.length === 0, newBare.join(", "));
 const stale = [...declared].filter((file) => !bareTitles.some((bare) => bare.file === file));
 check("every declared not-fixed place still has a bare title (fixed ones are deleted from the list)", stale.length === 0, stale.join(", "));
+// ITEM 4 (owner's live test B, 27 Dec 2026). Every link, at the running step and the step it leads to.
+const ENDED = /^The \d+ \w+ to [a-z ]+ ended on [A-Z][a-z]+day, [A-Z][a-z]+ \d{1,2}, \d{4}\.$/;
+const citationValues = new Set(Object.values(CITATIONS).filter((value) => typeof value === "object" && value !== null && "quote" in value));
+for (const stage of linked) {
+  const link = stage.whenTimeRunsOut!;
+  const deadline = stage.deadlines.find((item) => item.id === link.deadline)!;
+  const served = { [deadline.countFromEvent as string]: "2026-11-02" } as CaseDates;
+  for (const id of [stage.id, link.stage].filter((each): each is string => Boolean(each))) {
+    const facts = timeRanOutFacts(id, served);
+    const ended = timeEndedLine(facts, passedAlways) ?? "";
+    check(`${id}: once the day has passed, the card's first sentence is the map's count and words with the engine's day: "${ended}"`, ENDED.test(ended) && ended.includes(`The ${deadline.length.count} ${deadline.length.unit} to ${link.toDo} ended on ${formatForPerson(facts!.date!)}.`), ended);
+    check(`${id}: while the time runs, no "ended" sentence`, timeEndedLine(facts, passedNever) === null);
+    check(`${id}: with the day served not known, no "ended" sentence (no day is given that was not counted)`, timeEndedLine(timeRanOutFacts(id, {}), passedAlways) === null);
+    check(`${id}: what can still be done is the link's own quoted rules, each a citation the stage-map suite reads back from its source`, (facts?.stillPossible ?? []).every((rule) => citationValues.has(rule)) && (facts?.stillPossible ?? []).length === (link.stillPossible ?? []).length);
+  }
+  if (!link.stage) continue;
+  // After "Open this step": the step reached lists the running step's deadline, on the same day, on every page (the three lists).
+  const master = { position: { stepId: link.stage, dateAnswers: { [String(deadline.countFromEvent === "served-with-claim" ? "sc-date-claim-served" : "")]: "2026-11-02" } } };
+  const court = stage.id.startsWith("civil:") ? "civil" : stage.id.startsWith("family:") ? "family" : "small-claims";
+  if (court !== "small-claims") continue;
+  const atRunning = caseDeadlinesShown(master, court, stage.id, "2026-12-27").find((entry) => entry.id === deadline.id);
+  const atReached = caseDeadlinesShown(master, court, link.stage, "2026-12-27").find((entry) => entry.id === deadline.id);
+  check(`${link.stage}: after "Open this step" the Overview and the Case file still list ${deadline.id}, on the same day, passed`, Boolean(atRunning && atReached && atReached.date === atRunning.date && atReached.passed), JSON.stringify({ atRunning, atReached }));
+  check(`${link.stage}: so does the Timeline`, caseTimelineDeadlines(master, court, link.stage, "2026-12-27").computed.some((entry) => entry.deadlineId === deadline.id && entry.date === atRunning?.date));
+  const told = caseFactsText(readCaseRecord(master, court), { deadlines: (id) => caseDeadlineFacts(master, court, id, "2026-12-27") });
+  check(`${link.stage}: the AI is given the counted day and that it has passed`, Boolean(atRunning) && told.includes(`${formatForPerson(atRunning!.date)} (this day has passed)`), told);
+}
+check("the Small Claims defence link quotes what can still be done (the guide on a late defence, r. 11.05 (1))", (findStage("defendant:served-defence-period-running")?.whenTimeRunsOut?.stillPossible ?? []).map((rule) => rule.pinpoint).join(" + ") === "Checklist: Replying to a claim + r. 11.05 (1)");
+check("the card says the ended line first and the full answer leaves out \"Where things stand\" once the time has ended", card.includes("timeEndedLine(summary.timeRanOut ?? null, passedOn(today))") && card.indexOf("data-testid=\"next-step-time-ended\"") < card.indexOf("data-testid=\"next-step-time-ran-out\"") && card.includes("withoutWhereThingsStand={Boolean(stageAfterTimeRanOut(stageId, result.nextStep.deadlines))}"));
+check("both AI routes give the counted deadlines", ["app/api/assistant/law/route.ts", "app/api/case/strategy/route.ts"].every((file) => readFileSync(file, "utf8").includes("deadlines: (id) => caseDeadlineFacts(master, owned.court_path ?? null, id)")));
 check("the route gives the card the facts", readFileSync("app/api/case/stage-answer/route.ts", "utf8").includes("timeRanOut: timeRanOutFacts(stageId, dates),"));
 
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }
