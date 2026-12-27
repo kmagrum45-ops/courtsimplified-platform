@@ -1030,6 +1030,189 @@
         }
       ],
       "howRead": "Vendored corpus file docs/sources/corpus/limitations-act-2002.txt"
+    },
+    {
+      "key": "sc-defence-sued-over-a-fallen-tree|plaintiffElement|care-with-the-tree-tf",
+      "verifiedAt": "2026-12-27",
+      "outcome": "authored",
+      "fingerprint": "cf8e10bdfa7fb7482f575de8d00f548a92253bd9a99a8d1e58625368967431d5",
+      "sources": [
+        {
+          "sourceUrl": "docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt",
+          "pinpoint": "Mustapha v. Culligan of Canada Ltd., 2008 SCC 27, para. 3",
+          "quote": "A successful action in negligence requires that the plaintiff demonstrate (1) that the defendant owed him a duty of care; (2) that the defendant's behaviour breached the standard of care; (3) that the plaintiff sustained damage; and (4) that the damage was caused, in fact and in law, by the defendant's breach."
+        },
+        {
+          "sourceUrl": "docs/sources/decisions/ryan-v-victoria-city-1999-1-SCR-201.english.txt",
+          "pinpoint": "Ryan v. Victoria (City), [1999] 1 S.C.R. 201, para. 28",
+          "quote": "Conduct is negligent if it creates an objectively unreasonable risk of harm. To avoid liability, a person must exercise the standard of care that would be expected of an ordinary, reasonable and prudent person in the same circumstances."
+        },
+        {
+          "sourceUrl": "https://www.ontariocourts.ca/scj/guides-and-service-resources/guide-to-representing-yourself/civil-resources-to-help-self-represented-litigants/steps-to-civil-case/",
+          "pinpoint": "Steps to a civil case -- The trial (burden of proof)",
+          "quote": "In every civil case, the plaintiff has the burden of proof to establish on a balance of probabilities the allegations contained in the Statement of Claim. This means that the plaintiff must present evidence that will convince the judge that, more likely than not (i.e., greater than a 50% chance), it would be correct to rule in favour of the plaintiff."
+        }
+      ],
+      "howRead": "Saved decisions docs/sources/decisions/mustapha-v-culligan-2008-SCC-27.english.txt (para. 3) and ryan-v-victoria-city-1999-1-SCR-201.english.txt (para. 28); vendored corpus file docs/sources/corpus/scj-steps-to-a-civil-case.txt (the burden of proof passage; the same sentence and record as this file's other entries). Added 2026-12-27 for the person being sued over a fallen tree (site owner, live tests of 27 Dec 2026, item 8, approved the same day: \"Item 8: yes\"); every quote was matched word for word by script and checked by a second agent (docs/law-map/sc-defence-fallen-tree-draft-2026-12-27.md)."
+    },
+    {
+      "key": "sc-defence-sued-over-a-fallen-tree|plaintiffElement|fall-caused-the-damage-tf",
+      "verifiedAt": "2026-12-27",
+      "outcome": "authored",
+      "fingerprint": "fb9875f56c3c71fb8569d979ed7ad269c594f0146455955ff60cf3e81567afd7",
+      "sources": [
+        {
+          "sourceUrl": "docs/sources/decisions/clements-v-clements-2012-SCC-32.english.txt",
+          "pinpoint": "Clements v. Clements, 2012 SCC 32, paras. 8-9",
+          "quote": "The test for showing causation is the “but for” test. The plaintiff must show on a balance of probabilities that “but for” the defendant’s negligent act, the injury would not have occurred. ... The “but for” causation test must be applied in a robust common sense fashion."
+        }
+      ],
+      "howRead": "Saved decision docs/sources/decisions/clements-v-clements-2012-SCC-32.english.txt (paras. 8 and 9, McLachlin C.J. for the majority). Added 2026-12-27 for the person being sued over a fallen tree (site owner, live tests of 27 Dec 2026, item 8, approved the same day: \"Item 8: yes\"); every quote was matched word for word by script and checked by a second agent (docs/law-map/sc-defence-fallen-tree-draft-2026-12-27.md)."
+    },
+    {
+      "key": "sc-defence-sued-over-a-fallen-tree|plaintiffElement|amount-claimed-tf",
+      "verifiedAt": "2026-12-27",
+      "outcome": "authored",
+      "fingerprint": "174733582da7e96cc44ef95c9cffe190777dc90bfeb819368edb0cce025ccd75",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/980258_e.doc",
+          "pinpoint": "r. 7.01 (2), para. 1 iii and para. 2",
+          "quote": "The amount of the claim and the relief requested. ... If the plaintiff's claim is based in whole or in part on a document, a copy of the document shall be attached to each copy of the claim, unless it is unavailable, in which case the claim shall state the reason why the document is not attached."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/oreg-258-98-small-claims-rules.txt (r. 7.01 (2), lines 904-923). Added 2026-12-27 for the person being sued over a fallen tree (site owner, live tests of 27 Dec 2026, item 8, approved the same day: \"Item 8: yes\"); every quote was matched word for word by script and checked by a second agent (docs/law-map/sc-defence-fallen-tree-draft-2026-12-27.md)."
+    },
+    {
+      "key": "sc-defence-sued-over-a-fallen-tree|defendantConsideration|dispute-the-claim-tf",
+      "verifiedAt": "2026-12-27",
+      "outcome": "authored",
+      "fingerprint": "6d9ff83fa09ee5ae69bd201eb0545f642448e5be969a66da54232b57c9314e32",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/980258_e.doc",
+          "pinpoint": "rr. 9.01, 9.02 (1)",
+          "quote": "A defendant who wishes to dispute a plaintiff's claim shall, within 20 days of being served with the claim, (a) serve on every other party a defence (Form 9A); and (b) file the defence, with proof of service, with the clerk. ... The reasons why the defendant disputes the plaintiff's claim, expressed in concise non-technical language with a reasonable amount of detail. ... If the defence is based in whole or in part on a document, a copy of the document shall be attached to each copy of the defence, unless it is unavailable, in which case the defence shall state the reason why the document is not attached."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/oreg-258-98-small-claims-rules.txt (rr. 9.01 and 9.02 (1), lines 1326-1346). Added 2026-12-27 for the person being sued over a fallen tree (site owner, live tests of 27 Dec 2026, item 8, approved the same day: \"Item 8: yes\"); every quote was matched word for word by script and checked by a second agent (docs/law-map/sc-defence-fallen-tree-draft-2026-12-27.md)."
+    },
+    {
+      "key": "sc-defence-sued-over-a-fallen-tree|defendantConsideration|what-reasonable-care-means-tf",
+      "verifiedAt": "2026-12-27",
+      "outcome": "authored",
+      "fingerprint": "d2080c788e86d3cc7b7d370f2a0d66d29ac9b92f69d6824284a7a885f3c780df",
+      "sources": [
+        {
+          "sourceUrl": "docs/sources/decisions/ryan-v-victoria-city-1999-1-SCR-201.english.txt",
+          "pinpoint": "Ryan v. Victoria (City), [1999] 1 S.C.R. 201, para. 28",
+          "quote": "in the same circumstances. The ... measure of what is reasonable depends on the facts of each case, including the likelihood of a known or foreseeable harm, the gravity of that harm, and the burden or cost which would be incurred to prevent the injury. In addition, one may look to external indicators of reasonable conduct, such as custom, industry practice, and statutory or regulatory standards."
+        }
+      ],
+      "howRead": "Saved decision docs/sources/decisions/ryan-v-victoria-city-1999-1-SCR-201.english.txt (para. 28; the saved text has a page number, 222, inside the sentence, skipped with \" ... \", and \"exter-nal\" split across a line). Added 2026-12-27 for the person being sued over a fallen tree (site owner, live tests of 27 Dec 2026, item 8, approved the same day: \"Item 8: yes\"); every quote was matched word for word by script and checked by a second agent (docs/law-map/sc-defence-fallen-tree-draft-2026-12-27.md)."
+    },
+    {
+      "key": "sc-defence-sued-over-a-fallen-tree|defendantConsideration|not-caused-by-lack-of-care-tf",
+      "verifiedAt": "2026-12-27",
+      "outcome": "authored",
+      "fingerprint": "76ee1c6806074bdf50fa990047993950c260f1e1aa942ff63236ff1006e031dc",
+      "sources": [
+        {
+          "sourceUrl": "docs/sources/decisions/clements-v-clements-2012-SCC-32.english.txt",
+          "pinpoint": "Clements v. Clements, 2012 SCC 32, para. 8",
+          "quote": "Inherent in the phrase “but for” is the requirement that the defendant’s negligence was necessary to bring about the injury — in other words that the injury would not have occurred without the defendant’s negligence. This is a factual inquiry. If the plaintiff does not establish this on a balance of probabilities, having regard to all the evidence, her action against the defendant fails."
+        }
+      ],
+      "howRead": "Saved decision docs/sources/decisions/clements-v-clements-2012-SCC-32.english.txt (para. 8, McLachlin C.J. for the majority). Added 2026-12-27 for the person being sued over a fallen tree (site owner, live tests of 27 Dec 2026, item 8, approved the same day: \"Item 8: yes\"); every quote was matched word for word by script and checked by a second agent (docs/law-map/sc-defence-fallen-tree-draft-2026-12-27.md)."
+    },
+    {
+      "key": "sc-defence-sued-over-a-fallen-tree|defendantConsideration|boundary-tree-tf",
+      "verifiedAt": "2026-12-27",
+      "outcome": "authored",
+      "fingerprint": "0dc972be905fdbc57a8a45f1c4606c445346dec57159867c95645bb4dcc29174",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/90f26_e.doc",
+          "pinpoint": "s. 10 (2)",
+          "quote": "Every tree whose trunk is growing on the boundary between adjoining lands is the common property of the owners of the adjoining lands."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/forestry-act.txt (s. 10 (2), lines 180-182). s. 10 (3), an offence provision, left out on the owner's decision of 27 Dec 2026. Added 2026-12-27 for the person being sued over a fallen tree (site owner, live tests of 27 Dec 2026, item 8, approved the same day: \"Item 8: yes\"); every quote was matched word for word by script and checked by a second agent (docs/law-map/sc-defence-fallen-tree-draft-2026-12-27.md)."
+    },
+    {
+      "key": "sc-defence-sued-over-a-fallen-tree|defendantConsideration|shared-fault-tf",
+      "verifiedAt": "2026-12-27",
+      "outcome": "authored",
+      "fingerprint": "ae975a80341c736b50774b1c73c298f64255687902fea2387ef3e7d02000a72b",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/elaws_statutes_90n01_e.doc",
+          "pinpoint": "ss. 1, 3",
+          "quote": "Where damages have been caused or contributed to by the fault or neglect of two or more persons, the court shall determine the degree in which each of such persons is at fault or negligent, and, where two or more persons are found at fault or negligent, they are jointly and severally liable to the person suffering loss or damage for such fault or negligence ... In any action for damages that is founded upon the fault or negligence of the defendant if fault or negligence is found on the part of the plaintiff that contributed to the damages, the court shall apportion the damages in proportion to the degree of fault or negligence found against the parties respectively."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/negligence-act.txt (s. 1, lines 13-17; s. 3, lines 35-39). Added 2026-12-27 for the person being sued over a fallen tree (site owner, live tests of 27 Dec 2026, item 8, approved the same day: \"Item 8: yes\"); every quote was matched word for word by script and checked by a second agent (docs/law-map/sc-defence-fallen-tree-draft-2026-12-27.md)."
+    },
+    {
+      "key": "sc-defence-sued-over-a-fallen-tree|defendantConsideration|claim-against-someone-else-tf",
+      "verifiedAt": "2026-12-27",
+      "outcome": "authored",
+      "fingerprint": "f020c4d009efe2c3c19e12bec7d687edd9c11d9e187fda267e1ed85a1d985568",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/elaws_statutes_90n01_e.doc",
+          "pinpoint": "s. 5",
+          "quote": "Wherever it appears that a person not already a party to an action is or may be wholly or partly responsible for the damages claimed, such person may be added as a party defendant to the action upon such terms as are considered just or may be made a third party to the action in the manner prescribed by the rules of court for adding third parties."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/980258_e.doc",
+          "pinpoint": "O. Reg. 258/98, r. 10.01 (1)-(2)",
+          "quote": "against any other person, (i) arising out of the transaction or occurrence relied upon by the plaintiff, or (ii) related to the plaintiff's claim ... The defendant's claim shall be in Form 10A and may be issued, (a) within 20 days after the day on which the defence is filed; or (b) after the time described in clause (a) but before trial or default judgment, with leave of the court."
+        }
+      ],
+      "howRead": "Vendored corpus files docs/sources/corpus/negligence-act.txt (s. 5, lines 47-51) and oreg-258-98-small-claims-rules.txt (r. 10.01 (1) (b) and (2), lines 1420-1431). Added 2026-12-27 for the person being sued over a fallen tree (site owner, live tests of 27 Dec 2026, item 8, approved the same day: \"Item 8: yes\"); every quote was matched word for word by script and checked by a second agent (docs/law-map/sc-defence-fallen-tree-draft-2026-12-27.md)."
+    },
+    {
+      "key": "sc-defence-sued-over-a-fallen-tree|proceduralNote|sc-defence-sued-over-a-fallen-tree#note0",
+      "verifiedAt": "2026-12-27",
+      "outcome": "authored",
+      "fingerprint": "39b14c2c7545e1ce0215bd83faf7ede0779aa3fb7d059943dbc0da881bfc2240",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/document/guide-procedures-small-claims-court/replying-claim",
+          "pinpoint": "Replying to a claim > What happens if you ignore the claim; How much time you have to file a defence",
+          "quote": "If you ignore the claim it will be assumed that you admit to the truth of what is claimed against you. The plaintiff can then get a judgment against you, with no further notice to you, just as if there had been a trial. ... You have 20 calendar days from the date you were served with the claim to file your defence. After 20 days, the plaintiff can have you noted in default."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/guide-replying-to-a-claim.txt (lines 29 and 42). The days themselves are counted by the deadline map, not by this note (owner, 27 Dec 2026). Added 2026-12-27 for the person being sued over a fallen tree (site owner, live tests of 27 Dec 2026, item 8, approved the same day: \"Item 8: yes\"); every quote was matched word for word by script and checked by a second agent (docs/law-map/sc-defence-fallen-tree-draft-2026-12-27.md)."
+    },
+    {
+      "key": "sc-defence-sued-over-a-fallen-tree|proceduralNote|sc-defence-sued-over-a-fallen-tree#note1",
+      "verifiedAt": "2026-12-27",
+      "outcome": "authored",
+      "fingerprint": "8ff6d2cb809102d6f9e380f9ceb9fed12435f42cf2a2cff948530a3504ce321c",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/90l17_e.doc",
+          "pinpoint": "s. 22 (1)-(5); s. 26",
+          "quote": "If any tree is thrown down by accident or otherwise so as to cause damage to a line fence, the owner or occupant of the land on which the tree stood shall immediately remove the tree and repair the fence. ... On the neglect or refusal of the owner or occupant of the land on which the tree stood so to do for forty-eight hours after notice in writing to remove the tree, the adjoining land-owner may remove it in the most convenient and inexpensive manner, and may make good the fence so damaged, and may retain the tree to remunerate the adjoining land-owner for such removal. ... A person who repairs a fence under subsection (2) may recover the costs of the work in the same manner as an owner under subsection 11 (3) may recover the value of work done by that owner. ... For the purpose of such removal, the owner of the tree may enter into and upon the adjoining land doing no unnecessary spoil or waste. ... All questions arising under this section shall be adjusted by three fence-viewers of the municipality, the decision of any two of whom is binding upon the parties. ... This Act, except section 20, does not apply to land in an area that is subject to a by-law passed under subsection 98 (1) of the Municipal Act, 2001 or subsection 109 (1) of the City of Toronto Act, 2006, as the case may be."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/line-fences-act.txt (s. 22 (1)-(5), lines 786-813; s. 26, lines 890-893). Added 2026-12-27 for the person being sued over a fallen tree (site owner, live tests of 27 Dec 2026, item 8, approved the same day: \"Item 8: yes\"); every quote was matched word for word by script and checked by a second agent (docs/law-map/sc-defence-fallen-tree-draft-2026-12-27.md)."
+    },
+    {
+      "key": "sc-defence-sued-over-a-fallen-tree|proceduralNote|sc-defence-sued-over-a-fallen-tree#note2",
+      "verifiedAt": "2026-12-27",
+      "outcome": "authored",
+      "fingerprint": "c3ee8f4ed620895d2c4b914b433f2b9ef3da6b872267141b4e70406cc44e5c55",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02l24_e.doc",
+          "pinpoint": "ss. 4, 5 (1), 5 (2)",
+          "quote": "Unless this Act provides otherwise, a proceeding shall not be commenced in respect of a claim after the second anniversary of the day on which the claim was discovered. ... A claim is discovered on the earlier of, ... A person with a claim shall be presumed to have known of the matters referred to in clause (1) (a) on the day the act or omission on which the claim is based took place, unless the contrary is proved."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/limitations-act-2002.txt (s. 4, lines 110-112; s. 5 (1), line 115; s. 5 (2), lines 131-134). The two years are counted by the deadline map, not by this note. Added 2026-12-27 for the person being sued over a fallen tree (site owner, live tests of 27 Dec 2026, item 8, approved the same day: \"Item 8: yes\"); every quote was matched word for word by script and checked by a second agent (docs/law-map/sc-defence-fallen-tree-draft-2026-12-27.md)."
     }
   ],
   "unverifiable": []

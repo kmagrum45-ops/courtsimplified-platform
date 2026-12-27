@@ -14,7 +14,8 @@
     "sc-claim-dog-bite-animal-injury": "sc-defence-sued-as-parent-owner-or-employer",
     "sc-claim-damage-caused-by-a-dog": "sc-defence-sued-as-parent-owner-or-employer",
     "sc-claim-damage-caused-by-a-child": "sc-defence-sued-as-parent-owner-or-employer",
-    "sc-claim-gift-or-loan-between-former-partners": "sc-defence-sued-by-a-former-partner"
+    "sc-claim-gift-or-loan-between-former-partners": "sc-defence-sued-by-a-former-partner",
+    "sc-claim-neighbours-tree-fell": "sc-defence-sued-over-a-fallen-tree"
   },
   "hiddenForDefendant": [
     "sc-claim-against-a-hospital-or-clinic",
@@ -114,7 +115,6 @@
     "sc-claim-minor-assault-or-battery",
     "sc-claim-mobile-home-park",
     "sc-claim-moving-company-damage-or-loss",
-    "sc-claim-neighbours-tree-fell",
     "sc-claim-new-home-defects",
     "sc-claim-new-vehicle-defects",
     "sc-claim-noise-and-nuisance",

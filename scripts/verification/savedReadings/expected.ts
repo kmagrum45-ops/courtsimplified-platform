@@ -282,6 +282,12 @@ export const EXPECTED: Record<string, Expect[]> = {
     // What the person being sued wants "comes only from their answer" (site owner, 20 Dec 2026, A5): page 1's outcome
     // question, its answer filled from their own words (storyStated.ts storyReadOf: their "I want ..." is their outcome).
     { what: "what you want: the claim dismissed", pattern: "^outcome: .*claim dismissed", places: ["page1", "page2", "overview"] },
+    // Item 8 of the owner's live tests of 27 Dec 2026 (approved the same day): a person being sued over a neighbour's tree
+    // sees the view written for them (sc-defence-sued-over-a-fallen-tree), not the generic served view; the arborist's report
+    // and the wind warning each show the part they answer.
+    { what: "item 8: the arborist's inspection answers the tree-care part", pattern: "^checklist care-with-the-tree-tf: have \\(from the evidence you listed: .*Arborist", places: ["documents"], reading: true },
+    { what: "item 8: the wind warning answers the cause part", pattern: "^checklist fall-caused-the-damage-tf: have \\(from the evidence you listed: .*wind warning", places: ["documents"], reading: true },
+    { what: "item 8: not the generic served view", pattern: "^checklist [a-z-]+-confused:", places: ["documents"], reading: true, absent: true },
     ...["2026-06-02", "2026-08-14", "2026-11-02"].map((day) => ({ what: `the event on ${day}`, pattern: day, places: ["events"] })),
     { what: "the court office is never asked (the claim says Hamilton)", pattern: "court office", places: ["notAsked"] },
     { what: "the court office Hamilton (from the claim)", pattern: "^Court office (?:you will file at|where the claim is filed): Hamilton$", places: ["page2", "overview"] },

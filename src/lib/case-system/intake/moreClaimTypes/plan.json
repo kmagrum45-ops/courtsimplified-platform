@@ -935,6 +935,11 @@
         "id": "sc-defence-money-you-say-was-a-gift",
         "name": "Being sued over money you say was a gift",
         "sensitive": false
+      },
+      {
+        "id": "sc-defence-sued-over-a-fallen-tree",
+        "name": "Being sued over a tree or branch from your land that came down",
+        "sensitive": false
       }
     ]
   },

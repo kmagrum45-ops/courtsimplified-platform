@@ -291,6 +291,7 @@ export const DECLARED_PROFILES: ClaimTypeProfile[] = [
   d("defendant-side", "sc-defence-sued-by-a-contractor", "Being sued by a contractor over work you dispute"),
   d("defendant-side", "sc-defence-sued-by-a-former-partner", "Being sued by a former partner over money or property"),
   d("defendant-side", "sc-defence-money-you-say-was-a-gift", "Being sued over money you say was a gift"),
+  d("defendant-side", "sc-defence-sued-over-a-fallen-tree", "Being sued over a tree or branch from your land that came down"),
 
   // ---------------------------------------------------------------------------
   // OUT OF SCOPE — forum-check profiles that route, never instruct
