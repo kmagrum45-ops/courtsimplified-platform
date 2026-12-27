@@ -56,6 +56,18 @@ Courts and sides: every court and side (the parties record is one for all; Small
 (OtherPartySuggestion.tsx:155 `OtherPartyAddressLine`); the Forms header (caseFile/formsHeader.ts); every form's defendant
 boxes (forms/formContext.ts:94 `defendants = otherPartyOf(file).list`); the preparation bar's form blanks.
 
+
+**Site files this branch changes (9):**
+- [app/_components/PartiesStep.tsx](app/_components/PartiesStep.tsx): page 1 entries (offers per row, Change by row kind, Same address, the against and incorporated questions, the Business name label).
+- [app/_components/OtherPartySuggestion.tsx](app/_components/OtherPartySuggestion.tsx): "Their address" lists every defendant.
+- [app/builder/page.tsx](app/builder/page.tsx): the case title through `titleNamesOf`.
+- [src/lib/case-system/parties/parties.ts](src/lib/case-system/parties/parties.ts): the one owner (partyOfOffer, offersOfParty, storyPartyOffers, nameBoxesOfOffer, withSameAddressAs, againstQuestionOf, withAgainstChosen, asksIncorporated, businessNameOnly, Party.incorporated).
+- [src/lib/case-system/caseFile/otherParty.ts](src/lib/case-system/caseFile/otherParty.ts): `together` and `namesTogether`.
+- [src/lib/case-system/caseFile/formsHeader.ts](src/lib/case-system/caseFile/formsHeader.ts): the Forms header names every defendant.
+- [src/lib/case-system/caseTitle.ts](src/lib/case-system/caseTitle.ts): `titleNamesOf`.
+- [src/lib/case-system/copy/flowCopy.ts](src/lib/case-system/copy/flowCopy.ts): SAME_ADDRESS_AS, AGAINST_WORDS.
+- [src/lib/case-system/stage-map/citations.ts](src/lib/case-system/stage-map/citations.ts): R_5_06_BUSINESS_NAME (test:stage-map checks it word for word).
+
 ## How searched
 
 - `grep -rn "partyOfOffer\|withOfferAccepted\|nameBoxesOfOffer"` over app and src (the callers above).
