@@ -923,30 +923,38 @@ for (const story of STORIES.filter((each) => !ONLY.length || ONLY.includes(each.
         }
       }
 
-      // (G5, round of 15 Dec 2026: "the attached document shows on the saved entry") A Communication log entry added with the
-      // log's own form, one uploaded document picked from its list as a person does; the saved entry, and the Case file's
-      // "Steps you recorded", name that document. Last, so the entry changes nothing read above.
+      // (G5, round of 15 Dec 2026: "the attached document shows on the saved entry") A contact with the other side added with
+      // the one form on the Timeline (BIG TEST 1, item 4: the log's own form is deleted), one uploaded document picked from its
+      // list as a person does; the Communication log's entry, and the Case file's log section, name that document. Last, so
+      // the entry changes nothing read above.
       {
-        await page.goto(`/cases/${caseId}/documents`);
+        await page.goto(`/cases/${caseId}/timeline`);
         await passNotice(page);
-        await page.getByRole("button", { name: "Communication log", exact: true }).click({ timeout: 30_000 }).catch(() => {});
-        await page.getByTestId("communication-add").first().click({ timeout: 30_000 }).catch(() => {});
+        await page.getByRole("button", { name: "Add something that happened", exact: true }).first().click({ timeout: 30_000 }).catch(() => {});
         const summary = `TEST: they wrote about ${story.docs[0].name}.`;
-        await page.getByTestId("communication-date").fill("2026-09-21").catch(() => {});
-        await page.getByTestId("communication-method").selectOption("email").catch(() => {});
-        await page.getByTestId("communication-summary").fill(summary).catch(() => {});
-        const choices = await page.getByTestId("communication-document").locator("option").evaluateAll((options) => (options as HTMLOptionElement[]).filter((option) => option.value).map((option) => ({ value: option.value, name: (option.textContent ?? "").trim() }))).catch(() => [] as { value: string; name: string }[]);
+        await page.getByTestId("event-contact").check().catch(() => {});
+        await page.getByTestId("event-contact-received").check().catch(() => {});
+        await page.getByTestId("event-contact-method-email").check().catch(() => {});
+        await page.getByTestId("event-date").fill("2026-09-21").catch(() => {});
+        await page.getByTestId("event-description").fill(summary).catch(() => {});
+        // The document list is read when the form opens.
+        const offered = await page.getByTestId("event-document").locator("option").nth(1).waitFor({ state: "attached", timeout: 30_000 }).then(() => true, () => false);
+        const choices = !offered ? [] : await page.getByTestId("event-document").locator("option").evaluateAll((options) => (options as HTMLOptionElement[]).filter((option) => option.value).map((option) => ({ value: option.value, name: (option.textContent ?? "").trim() }))).catch(() => [] as { value: string; name: string }[]);
         const attached = choices.find((choice) => choice.name.includes(story.docs[0].name)) ?? choices[0] ?? null;
         if (!attached) {
-          failed.push("(G5) the Communication log's document list offers none of the uploaded documents");
-          const why = "the log offered no document to attach";
+          failed.push("(G5) the Timeline's document list offers none of the uploaded documents");
+          const why = "the Timeline offered no document to attach";
           checks.cannot(failed, "(G5) the saved log entry names its document", why);
           checks.cannot(failed, "(G5) the Case file's log entry names its document", why);
           checks.cannot(failed, "(D5) the log entry names its document by exhibit and label", why);
         } else {
           checks.mark("(G5) the saved log entry names its document");
-          await page.getByTestId("communication-document").selectOption(attached.value).catch(() => {});
-          await page.getByTestId("communication-save").first().click({ timeout: 30_000 }).catch(() => {});
+          await page.getByTestId("event-document").selectOption(attached.value).catch(() => {});
+          await page.getByTestId("event-save").first().click({ timeout: 30_000 }).catch(() => {});
+          const listed = await page.locator('[data-testid="recorded-event"][data-contact="true"]').filter({ hasText: summary }).first().waitFor({ timeout: 30_000 }).then(() => true, () => false);
+          if (!listed) failed.push("(G5) the contact saved on the Timeline's one form is not listed on the Timeline");
+          await page.goto(`/cases/${caseId}/documents`);
+          await page.getByRole("button", { name: "Communication log", exact: true }).click({ timeout: 30_000 }).catch(() => {});
           const entry = page.getByTestId("communication-entry").filter({ hasText: summary }).first();
           const saved = await entry.waitFor({ timeout: 30_000 }).then(() => true, () => false);
           const onEntry = saved ? (await entry.getByTestId("communication-entry-document").innerText({ timeout: 10_000 }).catch(() => "")).trim() : "";

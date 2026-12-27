@@ -48,7 +48,7 @@ import { supabase } from "../../../src/lib/supabase/client";
 import { VerifiedServingPanel } from "../../../src/components/case-workspace/VerifiedServingPanel";
 import { DOCUMENT_TYPES } from "../../../src/lib/case-workspace/documentTypes";
 import { DOCUMENT_DATE_END_LABEL } from "../../../src/lib/case-workspace/documentDate";
-import { COMMUNICATION_ADD_WORDS, COMMUNICATION_LOG_NAME, COMMUNICATION_METHODS, MAX_COMMUNICATION_PARTY, MAX_COMMUNICATION_SUMMARY } from "../../../src/lib/case-workspace/communicationLog";
+import { COMMUNICATION_LOG_NAME, CONTACT_WORDS, communicationWhen, type CommunicationEntry } from "../../../src/lib/case-workspace/communicationLog";
 import { todayInOntario, type DatePrecision, formatForPerson } from "../../../src/lib/case-system/dates";
 import { EXHIBIT_NUMBERING_WORDS, exhibitLabel, placeDocumentAt, renumberWarning } from "../../../src/lib/case-workspace/exhibitNumbering";
 import { DETAIL_EDIT_WORDS, SUGGESTION_WORDS, suggestedNotes } from "../../../src/lib/case-workspace/documentSuggestions";
@@ -174,15 +174,7 @@ function notesBesideStanding(item: TimelineItem): string[] {
   return item.standing ? item.notes.filter((note) => note !== item.standing!.statement) : item.notes;
 }
 
-type CommunicationEntry = {
-  id: string;
-  headline: string;
-  displayDate: string;
-  summary: string;
-  noDocumentNote: string | null;
-  /** "Document: <its name>" where one is attached (communicationLog.ts toEntry; G5). */
-  documentLine: string | null;
-};
+// A log entry: the shared shape (communicationLog.ts toEntry), so the screen keeps no copy of its own.
 
 type ExhibitIndexEntry = {
   label: string;
@@ -474,7 +466,7 @@ export default function CaseWorkspace({
           {section === "timeline" ? <TimelineView items={timeline} /> : null}
 
           {section === "communications" ? (
-            <CommunicationsView caseId={caseId} entries={communications} documents={[...dated, ...dateNeeded]} onAdded={() => void load("communications", COMMUNICATION_LOG_BLOCK)} />
+            <CommunicationsView caseId={caseId} entries={communications} />
           ) : null}
 
           {section === "exhibit-book" ? (
@@ -1348,156 +1340,33 @@ function DeadlinesView({ items, ifRight, loading }: { items: TimelineItem[]; ifR
 function CommunicationsView({
   caseId,
   entries,
-  documents,
-  onAdded,
 }: {
   caseId: string;
   entries: CommunicationEntry[];
-  documents: DocumentView[];
-  onAdded: () => void;
 }) {
-  const words = COMMUNICATION_ADD_WORDS;
-  const [adding, setAdding] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState("");
-  const [occurredOn, setOccurredOn] = useState("");
-  const [occurredAtTime, setOccurredAtTime] = useState("");
-  const [direction, setDirection] = useState<"sent" | "received">("received");
-  const [otherParty, setOtherParty] = useState("");
-  const [method, setMethod] = useState<string>(COMMUNICATION_METHODS[0].id);
-  const [summary, setSummary] = useState("");
-  const [documentId, setDocumentId] = useState("");
-
-  const reset = () => {
-    setOccurredOn("");
-    setOccurredAtTime("");
-    setDirection("received");
-    setOtherParty("");
-    setMethod(COMMUNICATION_METHODS[0].id);
-    setSummary("");
-    setDocumentId("");
-    setFailed("");
-  };
-
-  const submit = async () => {
-    setSaving(true);
-    setFailed("");
-    try {
-      const headers = await authHeaders();
-      if (!headers) { setFailed("Please sign in again."); return; }
-      const response = await fetch("/api/workspace/communications", {
-        method: "POST",
-        headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({ caseId, occurredOn, occurredAtTime, direction, otherParty, method, summary, documentId }),
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok || !payload.success) { setFailed(payload.error || words.failed); return; }
-      reset();
-      setAdding(false);
-      onAdded();
-    } catch {
-      setFailed(words.failed);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const field = "mt-1 w-full rounded-xl border border-[#d8e6df] px-3 py-2 text-sm";
-
+  /*
+   * THE LOG IS A FILTER OF THE EVENTS (site owner, BIG TEST 1, item 4: "Communication log = a filtered view of those events.
+   * Delete the separate log store and form"). Its entries are the case's contact events (the organisation route,
+   * view=communications), and they are added with the one form on the Timeline, "This was a contact with the other side".
+   */
   return (
     <section data-keep-in-view={COMMUNICATION_LOG_BLOCK} className="rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-semibold text-[#10231f]">{COMMUNICATION_LOG_NAME}</h2>
-        {!adding ? (
-          <button
-            type="button"
-            data-testid="communication-add"
-            onClick={() => setAdding(true)}
-            className="rounded-full border border-[#2f7d67] px-3 py-1 text-sm font-semibold text-[#2f7d67]"
-          >
-            {words.add}
-          </button>
-        ) : null}
-      </div>
+      <h2 className="font-semibold text-[#10231f]">{COMMUNICATION_LOG_NAME}</h2>
       <p className="mt-1 text-sm text-[#6b8078]">
         What was said, when, and whether a document goes with it.
       </p>
-
-      {adding ? (
-        <form
-          data-testid="communication-form"
-          className="mt-4 grid gap-3 rounded-2xl border border-[#e8efec] p-4"
-          onSubmit={(event) => { event.preventDefault(); void submit(); }}
-        >
-          <h3 className="text-sm font-semibold text-[#10231f]">{words.heading}</h3>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-sm">
-              {words.date}
-              <input data-testid="communication-date" type="date" required max={todayInOntario()} value={occurredOn} onChange={(event) => setOccurredOn(event.target.value)} className={field} />
-            </label>
-            <label className="text-sm">
-              {words.time}
-              <input data-testid="communication-time" type="time" value={occurredAtTime} onChange={(event) => setOccurredAtTime(event.target.value)} className={field} />
-            </label>
-          </div>
-          <fieldset className="text-sm">
-            <legend>{words.direction}</legend>
-            <div className="mt-1 flex gap-4">
-              <label className="flex items-center gap-2">
-                <input type="radio" name="communication-direction" data-testid="communication-received" checked={direction === "received"} onChange={() => setDirection("received")} />
-                {words.directionReceived}
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="radio" name="communication-direction" data-testid="communication-sent" checked={direction === "sent"} onChange={() => setDirection("sent")} />
-                {words.directionSent}
-              </label>
-            </div>
-          </fieldset>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-sm">
-              {words.otherParty}
-              <input data-testid="communication-party" type="text" maxLength={MAX_COMMUNICATION_PARTY} value={otherParty} onChange={(event) => setOtherParty(event.target.value)} className={field} />
-            </label>
-            <label className="text-sm">
-              {words.method}
-              <select data-testid="communication-method" value={method} onChange={(event) => setMethod(event.target.value)} className={field}>
-                {COMMUNICATION_METHODS.map((entry) => (
-                  <option key={entry.id} value={entry.id}>{entry.label}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <label className="text-sm">
-            {words.summary}
-            <textarea data-testid="communication-summary" required rows={3} maxLength={MAX_COMMUNICATION_SUMMARY} value={summary} onChange={(event) => setSummary(event.target.value)} className={field} />
-          </label>
-          <label className="text-sm">
-            {words.document}
-            <select data-testid="communication-document" value={documentId} onChange={(event) => setDocumentId(event.target.value)} className={field}>
-              <option value="">{words.noDocument}</option>
-              {documents.map((document) => (
-                <option key={document.id} value={document.id}>{documentName({ exhibit: document.exhibitNumber !== null ? exhibitLabel(document.exhibitNumber, document.exhibitSuffix) : null, label: document.name ?? documentNameOf(document) })}</option>
-              ))}
-            </select>
-          </label>
-          {failed ? <p className="text-sm text-[#a0322b]" role="alert">{failed}</p> : null}
-          <div className="flex gap-3">
-            <WorkingButton type="submit" data-testid="communication-save" disabled={saving} working={saving} workingLabel={words.saving} className="rounded-full bg-[#2f7d67] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-              {words.save}
-            </WorkingButton>
-            <button type="button" disabled={saving} onClick={() => { reset(); setAdding(false); }} className="rounded-full border border-[#d8e6df] px-4 py-2 text-sm">
-              {words.cancel}
-            </button>
-          </div>
-        </form>
-      ) : null}
+      <p className="mt-2 text-sm text-[#16302b]">
+        {CONTACT_WORDS.addOnTimeline}{" "}
+        <a data-testid="communication-add-on-timeline" href={`/cases/${encodeURIComponent(caseId)}/timeline`} className="font-semibold text-[#2f7d67] underline">Add something that happened</a>
+      </p>
 
       <ul className="mt-4 divide-y divide-[#e8efec]">
         {entries.map((entry) => (
           <li key={entry.id} className="py-3" data-testid="communication-entry">
-            <p className="text-xs text-[#6b8078]">{entry.displayDate}</p>
+            <p className="text-xs text-[#6b8078]">{communicationWhen(entry)}</p>
             <p className="text-sm font-medium">{entry.headline}</p>
-            <p className="text-sm">{entry.summary}</p>
+            {entry.summary ? <p className="text-sm">{entry.summary}</p> : null}
+            {entry.trackingNumber ? <p className="mt-1 text-sm text-[#16302b]">{CONTACT_WORDS.trackingNumber.replace(/ \(if any\)$/, "")}: {entry.trackingNumber}</p> : null}
             {entry.documentLine ? <p data-testid="communication-entry-document" className="mt-1 text-sm text-[#16302b]">{entry.documentLine}</p> : null}
             {entry.noDocumentNote ? (
               <p className="mt-1 text-xs text-[#6b8078]">{entry.noDocumentNote}</p>
@@ -1506,7 +1375,7 @@ function CommunicationsView({
         ))}
       </ul>
 
-      {entries.length === 0 && !adding ? (
+      {entries.length === 0 ? (
         <p className="mt-4 text-sm text-[#6b8078]">Nothing logged yet.</p>
       ) : null}
     </section>

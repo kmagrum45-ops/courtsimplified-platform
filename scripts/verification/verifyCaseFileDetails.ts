@@ -92,7 +92,7 @@ check("4. page 2's answer lines hold none of them", !pageTwo.some((fact) => /^(c
 // 5. The Case file page.
 const page = fs.readFileSync("app/cases/[id]/case-file/page.tsx", "utf8");
 check("5. the Case file page has a Communication log section in the log's own name", /<FileSection title=\{COMMUNICATION_LOG_NAME\}>/.test(page) && /data-testid="case-file-communication-log"/.test(page));
-check("5. \"Steps you recorded\" lists the events only", /recordedSteps\(events, eventDayOf, \[\]\)/.test(page) && /recordedSteps\(\[\], eventDayOf, communications\)/.test(page));
+check("5. \"Steps you recorded\" lists the events that are not contacts; the log section lists the contacts (each event once)", /events\.filter\(\(event\) => !event\.contact_direction\)/.test(page) && /communications\.map\(\(entry\) =>/.test(page));
 
 // 6. While loading (round "BIG TEST 1", 8b). Every empty-section line on the page ("Nothing recorded yet.", "No documents
 //    saved yet.") is drawn only once the records have loaded; before that, the one loading line. A new empty line drawn

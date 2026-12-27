@@ -50,7 +50,7 @@ import { caseRouteWrite } from "../../../builder/_components/positionSave";
 import { authHeaders, useCaseHome } from "../../_components/CaseHomeContext";
 import { WorkingButton } from "@/app/_components/Working";
 import { DRAFT_UPDATE_WORDS, draftChanges, draftToShow, draftUpdateOf, madeFromOf, updateChangesSomething, withMadePrints, type DraftChange, type DraftUpdate } from "@/src/lib/case-system/drafts/draftFreshness";
-import { COMMUNICATION_LOG_NAME, communicationTimeline, eventDayOf, sameCommunication, type CommunicationEntry } from "@/src/lib/case-workspace/communicationLog";
+import { COMMUNICATION_LOG_NAME, communicationTimeline, type CommunicationEntry } from "@/src/lib/case-workspace/communicationLog";
 
 type SaveState = "idle" | "saving" | "saved" | "failed";
 
@@ -115,23 +115,24 @@ export default function CaseDraftsSection() {
         fetch(`/api/workspace/organisation?caseId=${encodeURIComponent(caseId)}&view=communications`, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ]);
       const entries: TimelineEntry[] = [];
-      const logged = (communications?.entries ?? []) as CommunicationEntry[];
-      // A log entry that is the same thing as a story event on the same day is one line, the event's, naming the log too
-      // (communicationLog.ts sameCommunication; round of 18 Dec 2026, E5).
-      const joined = new Set<CommunicationEntry>();
-      // Oldest first (the route lists the newest first), so two things on one day keep the order they were recorded in: the
-      // story's own order for events added from page 2 (C4; the first live run listed T1's tow before the transmission failure).
-      for (const event of [...((events?.events ?? []) as Array<Record<string, unknown>>)].reverse()) {
-        const title = String(event.title ?? "");
-        const day = typeof event.occurred_at_normalized === "string" ? eventDayOf({ occurred_at_normalized: event.occurred_at_normalized }) : null;
-        const same = logged.find((entry) => !joined.has(entry) && sameCommunication({ day, label: title, fromStory: typeof event.narrative_basis === "string" && event.narrative_basis.trim() !== "" }, entry));
-        if (same) joined.add(same);
+      // Each contact event's line in the Communication log, built once by the log's owner (communicationLog.ts toEntry).
+      const loggedById = new Map(((communications?.entries ?? []) as CommunicationEntry[]).map((entry) => [entry.id, entry]));
+      // One record (BIG TEST 1, item 4: "Chronology and Affidavit list each event once"): every event, a contact with the
+      // other side included, oldest first as the events route gives them (eventsOldestFirst), so two things on one day keep
+      // the order they were recorded in: the story's own order for events added from page 2 (C4).
+      for (const event of (events?.events ?? []) as Array<Record<string, unknown>>) {
+        const logged = typeof event.id === "string" && event.contact_direction ? loggedById.get(event.id) : undefined;
+        if (logged) {
+          // A contact as its log line, in the first person for the affidavit outline (communicationTimeline; A2).
+          entries.push(...communicationTimeline([{ ...logged, when: typeof event.occurred_at_raw === "string" ? event.occurred_at_raw : null }]));
+          continue;
+        }
         const description = typeof event.description === "string" ? event.description : null;
         entries.push({
           date: event.date_certainty === "exact" && typeof event.occurred_at_normalized === "string" ? event.occurred_at_normalized : null,
           when: typeof event.occurred_at_raw === "string" ? event.occurred_at_raw : null,
-          title,
-          detail: same ? [description, `${COMMUNICATION_LOG_NAME}: ${same.headline}`].filter(Boolean).join(" — ") : description,
+          title: String(event.title ?? ""),
+          detail: description,
           source: "timeline",
           // The story's own sentence a confirmed event was read from, in the person's own (first-person) words: the
           // affidavit outline's statement (A2, owner's round of 18 Dec 2026; caseDrafts.ts affidavitStatement).
@@ -140,9 +141,6 @@ export default function CaseDraftsSection() {
       }
       // The documents reach the drafts only through the one evidence record (recordDrafts.ts draftEntries; round of 15 Dec
       // 2026, A2: this page named them by file name, "Exhibit 1: A2-online-ad.pdf").
-      // And every Communication log entry, through its one owner (communicationLog.ts communicationTimeline; site owner,
-      // 15 Dec 2026, C4).
-      entries.push(...communicationTimeline(logged.filter((entry) => !joined.has(entry))));
       setTimeline(entries);
       // A document's date is in the record only once the person confirmed it (the organisation route's dateConfirmedByUser):
       // the drafts list its confirmed details, never a date the site read and they have not checked.

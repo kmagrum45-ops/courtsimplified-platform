@@ -29,6 +29,7 @@
 
 import { caseEventType, type CaseEventType } from "./caseEventTypes";
 import { isRealIsoDate } from "../dates";
+import { contactHeadline, parseContact, type ContactFields } from "../../case-workspace/communicationLog";
 
 /** ISO calendar date, as a date picker produces. Never parsed from prose. */
 
@@ -94,6 +95,14 @@ export type ParsedEvent = {
   supersedesEventId: string | null;
   acknowledgedCollision: boolean;
   dryRun: boolean;
+  /** The time of day the person gave, as HH:MM, or null. */
+  occurredAtTime: string | null;
+  /**
+   * A contact with the other side (BIG TEST 1, item 4: "One entry form ... with an optional "This was a contact with the
+   * other side" section"), checked by the log's one owner (communicationLog.ts parseContact); null when not a contact.
+   * Only "Something else that happened" (other-user-described) can be a contact: a court step is not a log entry.
+   */
+  contact: ContactFields | null;
 };
 
 export function parseEventRequest(raw: Record<string, unknown>): ParsedEvent | null {
@@ -104,7 +113,11 @@ export function parseEventRequest(raw: Record<string, unknown>): ParsedEvent | n
   // a plausible-looking type somebody invented.
   if (!caseEventType(eventTypeValue)) return null;
 
-  const title = text(raw.title);
+  // A contact's title is its line in the log when the person gives none ("Sent to Ms Tremblay by email").
+  const contact = parseContact(raw.contact);
+  if (!contact.ok) return null;
+  if (contact.contact && eventTypeValue !== "other-user-described") return null;
+  const title = text(raw.title) || (contact.contact ? contactHeadline(contact.contact) : "");
   if (!title) return null;
 
   const dateCertainty = certainty(raw.dateCertainty ?? "unknown");
@@ -135,6 +148,10 @@ export function parseEventRequest(raw: Record<string, unknown>): ParsedEvent | n
   }
   if (raw.dryRun !== undefined && typeof raw.dryRun !== "boolean") return null;
 
+  const time = text(raw.occurredAtTime);
+  if (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return null;
+
+
   return {
     eventType: eventTypeValue as CaseEventType,
     title,
@@ -151,5 +168,23 @@ export function parseEventRequest(raw: Record<string, unknown>): ParsedEvent | n
     supersedesEventId,
     acknowledgedCollision: raw.acknowledgedCollision === true,
     dryRun: raw.dryRun === true,
+    occurredAtTime: time || null,
+    contact: contact.contact,
   };
+}
+
+/** The words a removal is kept with (case_events.retraction_reason is required when retracted_at is set). */
+export const REMOVED_BY_PERSON = "Removed by the person.";
+
+/**
+ * A removal of one event (BIG TEST 1, item 4: "Each entry has Change and Remove"): the case and the event, nothing else.
+ * Remove withdraws the row (retracted_at) and keeps it, so what the person was shown stays auditable; Change is a
+ * correction, a new row carrying supersedesEventId (parseEventRequest).
+ */
+export function parseRemoval(raw: Record<string, unknown>): { caseId: string; eventId: string } | null {
+  const keys = Object.keys(raw);
+  if (keys.length !== 3 || !keys.includes("caseId") || !keys.includes("eventId") || raw.action !== "remove") return null;
+  const caseId = text(raw.caseId);
+  const eventId = text(raw.eventId);
+  return UUID_PATTERN.test(caseId) && UUID_PATTERN.test(eventId) ? { caseId, eventId } : null;
 }

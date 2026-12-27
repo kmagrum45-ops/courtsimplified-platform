@@ -33,7 +33,8 @@
  * NO MODEL IS CALLED HERE. Pure functions.
  */
 
-import { isRealIsoDate, todayInOntario, formatForPerson, formatTimeForCourt } from "../case-system/dates";
+import { formatForPerson, formatTimeForCourt } from "../case-system/dates";
+import type { CaseEventRow } from "../case-system/events/caseEventAdapter";
 import type { TimelineEntry } from "../case-system/drafts/caseDrafts";
 
 /** The log's name, by id: its tab, its heading, and the mark on its entries where other lists show them (C4). */
@@ -46,6 +47,7 @@ export type CommunicationMethod =
   | "text-message"
   | "phone"
   | "letter"
+  | "registered-mail"
   | "in-person"
   | "other";
 
@@ -57,19 +59,29 @@ export const COMMUNICATION_METHODS: readonly { id: CommunicationMethod; label: s
   { id: "text-message", label: "Text message" },
   { id: "phone", label: "Phone call" },
   { id: "letter", label: "Letter" },
+  { id: "registered-mail", label: "Registered mail" },
   { id: "in-person", label: "In person" },
   { id: "other", label: "Something else" },
 ];
 
 export type CommunicationRow = {
   id: string;
-  occurredOn: string;
+  /** The day it happened, or null when the person did not pick one ("Not knowing the date is a complete answer"). */
+  occurredOn: string | null;
   occurredAtTime: string | null;
   direction: CommunicationDirection;
   otherParty: string | null;
+  /** The first of its methods. */
   method: CommunicationMethod;
+  /** Every method, in the order given (an event can be a letter AND registered mail); just [method] when absent. */
+  methods?: readonly CommunicationMethod[];
   summary: string;
   documentId: string | null;
+  /** The number or address used ("613-555-0188"), as the person wrote it. */
+  details?: string | null;
+  trackingNumber?: string | null;
+  /** false only when the person said nobody answered. */
+  answered?: boolean | null;
   /** The attached document's name (the person's label, or the file's name), read by the route; null with none. */
   documentName?: string | null;
 };
@@ -101,6 +113,26 @@ export const NO_DOCUMENT_NOTE = "No document recorded for this.";
 /** The one line naming an entry's attached document (round of 15 Dec 2026, G5). */
 export const ATTACHED_DOCUMENT_LINE = (name: string): string => `Document: ${name}`;
 
+/** The words for an entry with no picked day, as the Timeline says it. */
+export const NO_DATE_WORDS = "No date recorded";
+
+/**
+ * An unanswered call (site owner, BIG TEST 1, item 4): "Unanswered calls read "Phoned Derek Holloway (613-555-0188). No
+ * answer.", not "Sent to … by phone call"." The person, then the number when given.
+ */
+export const NO_ANSWER_HEADLINE = (person: string | null, details: string | null): string =>
+  `Phoned${person ? ` ${person}` : ""}${details ? ` (${details})` : ""}. No answer.`;
+
+/** Whether an entry is a call nobody answered: the person said so (answered false), and a phone call was the way. */
+export const unansweredCall = (row: Pick<CommunicationRow, "answered" | "method" | "methods">): boolean =>
+  row.answered === false && (row.methods ?? [row.method]).includes("phone");
+
+/** Every method of an entry in the log's words, lower case, joined ("letter and registered mail"). */
+function methodsWords(row: Pick<CommunicationRow, "method" | "methods">): string {
+  const words = (row.methods?.length ? row.methods : [row.method]).map((method) => methodLabel(method).toLowerCase());
+  return words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}` : words[0];
+}
+
 export function toEntry(row: CommunicationRow): CommunicationEntry {
   const verb = row.direction === "sent" ? "Sent" : "Received";
   const preposition = row.direction === "sent" ? "to" : "from";
@@ -113,14 +145,17 @@ export function toEntry(row: CommunicationRow): CommunicationEntry {
    * merits, and an exhibit book's index has to read identically every time it is
    * generated.
    */
-  const headline = party
-    ? `${verb} ${preposition} ${party} by ${methodLabel(row.method).toLowerCase()}`
-    : `${verb} by ${methodLabel(row.method).toLowerCase()}`;
+  const how = methodsWords(row);
+  const headline = unansweredCall(row)
+    ? NO_ANSWER_HEADLINE(party ?? null, row.details?.trim() || null)
+    : party
+    ? `${verb} ${preposition} ${party} by ${how}`
+    : `${verb} by ${how}`;
 
   return {
     ...row,
     headline,
-    displayDate: formatForPerson(row.occurredOn, "day"),
+    displayDate: row.occurredOn ? formatForPerson(row.occurredOn, "day") : NO_DATE_WORDS,
     noDocumentNote: row.documentId === null ? NO_DOCUMENT_NOTE : null,
     documentLine: row.documentId !== null && row.documentName?.trim() ? ATTACHED_DOCUMENT_LINE(row.documentName.trim()) : null,
   };
@@ -143,8 +178,8 @@ export function communicationWhen(entry: Pick<CommunicationEntry, "displayDate" 
  * file list it: its day, its time in the court's words, its headline ("Sent to Ms Tremblay by email") and the person's own
  * words, in the log's order (date, then time).
  */
-export function communicationTimeline(entries: readonly (Pick<CommunicationEntry, "occurredOn" | "occurredAtTime" | "headline" | "summary"> & Partial<Pick<CommunicationEntry, "direction" | "method" | "otherParty">>)[]): TimelineEntry[] {
-  return entries.map((entry) => ({ date: entry.occurredOn, when: null, time: communicationTime(entry.occurredAtTime), title: entry.headline, detail: entry.summary, source: "timeline" as const, said: entry.direction && entry.method ? firstPersonLine({ direction: entry.direction, method: entry.method, otherParty: entry.otherParty ?? null, summary: entry.summary }) : null }));
+export function communicationTimeline(entries: readonly (Pick<CommunicationEntry, "occurredOn" | "occurredAtTime" | "headline" | "summary"> & Partial<Pick<CommunicationEntry, "direction" | "method" | "methods" | "otherParty" | "answered" | "details">> & { when?: string | null })[]): TimelineEntry[] {
+  return entries.map((entry) => ({ date: entry.occurredOn, when: entry.when ?? null, time: communicationTime(entry.occurredAtTime), title: entry.headline, detail: entry.summary || null, source: "timeline" as const, said: entry.direction && entry.method ? firstPersonLine({ direction: entry.direction, method: entry.method, methods: entry.methods, answered: entry.answered, details: entry.details, otherParty: entry.otherParty ?? null, summary: entry.summary }) : null }));
 }
 
 /**
@@ -153,78 +188,26 @@ export function communicationTimeline(entries: readonly (Pick<CommunicationEntry
  * headline's facts restated ("I received this from TEST Grace Whitfield by email"), then the person's own words after a
  * colon. Assembled from the same fields as the headline (toEntry), so it says nothing the entry does not.
  */
-export function firstPersonLine(entry: Pick<CommunicationRow, "direction" | "method" | "otherParty" | "summary">): string {
+export function firstPersonLine(entry: Pick<CommunicationRow, "direction" | "method" | "otherParty" | "summary"> & Partial<Pick<CommunicationRow, "methods" | "answered" | "details">>): string {
   const party = entry.otherParty?.trim();
   const sent = entry.direction === "sent";
+  if (unansweredCall(entry)) {
+    const words = entry.summary?.trim();
+    const call = `I ${NO_ANSWER_HEADLINE(party ?? null, entry.details?.trim() || null).replace(/^Phoned/, "phoned")}`;
+    return words ? `${call} ${words}` : call;
+  }
   const who = party ? ` ${sent ? "to" : "from"} ${party}` : "";
-  const line = `I ${sent ? "sent" : "received"} this${who} by ${methodLabel(entry.method).toLowerCase()}`;
+  const line = `I ${sent ? "sent" : "received"} this${who} by ${methodsWords(entry)}`;
   const words = entry.summary?.trim();
   return words ? `${line}: ${words}` : `${line}.`;
 }
 
-/** One row of a list of what the person recorded: a case event, a Communication log entry, or both when they are the same
- *  thing on the same day (sameCommunication). */
-export type RecordedStep<E> = { kind: "event"; event: E } | { kind: "communication"; entry: CommunicationEntry } | { kind: "both"; event: E; entry: CommunicationEntry };
-
-/** The words a story event's label uses for each way of communicating; "something else" is never matched. */
-const METHOD_WORDS: Record<CommunicationMethod, RegExp | null> = {
-  email: /\be-?mail(?:ed|s)?\b/i,
-  "text-message": /\b(?:text(?:ed|s)?|message[sd]?)\b/i,
-  phone: /\b(?:call(?:ed|s)?|phon(?:e|ed))\b/i,
-  letter: /\bletters?\b/i,
-  "in-person": /\b(?:in person|met)\b/i,
-  other: null,
-};
-/** The words a label uses for each direction. */
-const DIRECTION_WORDS: Record<CommunicationDirection, RegExp> = {
-  sent: /\b(?:sent|sends?|mailed|e-?mailed|texted|called|delivered|gave|given)\b/i,
-  received: /\b(?:received|got|replied|answered|came)\b/i,
-};
-
 /**
- * Whether a story event and a Communication log entry are the same thing (site owner, round of 18 Dec 2026, E5: "one entry
- * when a story event and a log entry are the same thing on the same day (T1 Sep 20), naming both sources"): the same day,
- * the event read from the story, and its label naming the entry's way and direction ("Demand letter sent for $4,500" and
- * "Sent to Jordan Pell by letter", both September 20). Nothing else is the same thing. Pure.
+ * THE MATCHING OF TWO STORES IS GONE (BIG TEST 1, item 4). A contact with the other side is now an event
+ * (supabase/migrations/20261221090000_one_events_record.sql), so the Timeline, the Case file and the drafts list one record
+ * and nothing has to decide whether a story event and a log entry are "the same thing" (the old sameCommunication and
+ * recordedSteps). The Communication log is the events where contact_direction is set (contactRowOf).
  */
-export function sameCommunication(event: { day: string | null; label: string; fromStory: boolean }, entry: Pick<CommunicationEntry, "occurredOn" | "method" | "direction">): boolean {
-  const way = METHOD_WORDS[entry.method];
-  return Boolean(event.fromStory && event.day && way && event.day === entry.occurredOn && way.test(event.label) && DIRECTION_WORDS[entry.direction].test(event.label));
-}
-
-/**
- * The one order of a list of the case's events and the Communication log's entries (the Case file's "Steps you recorded",
- * the Timeline's "What you have recorded"): by the day each happened, OLDEST first (site owner's fix list of 22 Dec 2026,
- * item 12: "every list oldest first, everywhere"; T5's Timeline was newest first while page 2's "What happened, in order"
- * was oldest first), undated last. Two on one day: the events in the order they were saved (the events route gives them
- * newest saved first, so read backwards), then the log's entries in the log's own order. #829 put the log after every
- * event, so T1's September 21 entry was listed out of its place (live run 49920334445). `dayOf` gives an event's day
- * ("2026-09-05", or "2026-09" for a month), or null. npm run test:oldest-first.
- */
-/** A case event's day for recordedSteps: its normalized date ("2026-09-05", or "2026-09"), else null. */
-export const eventDayOf = (event: { occurred_at_normalized: string | null }): string | null => event.occurred_at_normalized?.match(/^\d{4}-\d{2}(?:-\d{2})?/)?.[0] ?? null;
-
-export function recordedSteps<E>(events: readonly E[], dayOf: (event: E) => string | null, entries: readonly CommunicationEntry[], about?: (event: E) => { label: string; fromStory: boolean }): RecordedStep<E>[] {
-  // With the events' labels given, a log entry that is the same thing as an event is listed once, with it (E5).
-  const joined = new Map<E, CommunicationEntry>();
-  const used = new Set<CommunicationEntry>();
-  if (about) for (const event of events) {
-    const match = entries.find((entry) => !used.has(entry) && sameCommunication({ day: dayOf(event), ...about(event) }, entry));
-    if (match) { joined.set(event, match); used.add(match); }
-  }
-  const rows: { step: RecordedStep<E>; day: string }[] = [
-    // The events backwards: the route gives them newest saved first, and two on one day keep the order they were saved in.
-    ...[...events].reverse().map((event) => {
-      const entry = joined.get(event);
-      return { step: entry ? { kind: "both" as const, event, entry } : { kind: "event" as const, event }, day: dayOf(event) ?? "" };
-    }),
-    ...entries.filter((entry) => !used.has(entry)).map((entry) => ({ step: { kind: "communication" as const, entry }, day: `${entry.occurredOn}${entry.occurredAtTime ? `T${entry.occurredAtTime}` : ""}` })),
-  ];
-  return rows
-    .map((row, index) => ({ ...row, index }))
-    .sort((a, b) => (a.day === b.day ? a.index - b.index : !a.day ? 1 : !b.day ? -1 : a.day < b.day ? -1 : 1))
-    .map((row) => row.step);
-}
 
 export type CommunicationLog = {
   entries: CommunicationEntry[];
@@ -241,7 +224,8 @@ export type CommunicationLog = {
 
 export function buildCommunicationLog(rows: readonly CommunicationRow[]): CommunicationLog {
   const entries = rows.map(toEntry).sort((a, b) => {
-    if (a.occurredOn !== b.occurredOn) return a.occurredOn < b.occurredOn ? -1 : 1;
+    // Oldest first; an entry with no picked day goes last (it asserts nothing about when).
+    if (a.occurredOn !== b.occurredOn) return !a.occurredOn ? 1 : !b.occurredOn ? -1 : a.occurredOn < b.occurredOn ? -1 : 1;
     /*
      * Within a day, timed entries come before untimed ones and in time order. An
      * untimed entry has no position within the day, so putting it last is the only
@@ -272,72 +256,103 @@ export function buildCommunicationLog(rows: readonly CommunicationRow[]): Commun
 }
 
 // ---------------------------------------------------------------------------
-// Adding an entry (round of 10 Dec 2026, Part 2.5: the log had no "Add").
+// A contact with the other side, as an event (BIG TEST 1, item 4: "One entry form ("Add something that happened") with an
+// optional "This was a contact with the other side" section"). The log's own form and route are deleted.
 // ---------------------------------------------------------------------------
 
-/** The words of the Add form, by id: the screen shows these and keeps no copy of its own. */
-export const COMMUNICATION_ADD_WORDS = {
-  add: "Add",
-  heading: "Add to the log",
-  date: "Date",
-  time: "Time (if you know it)",
+/** The words of the contact section of "Add something that happened", by id: the screen keeps no copy of its own. */
+export const CONTACT_WORDS = {
+  section: "This was a contact with the other side",
   direction: "Sent or received",
   directionSent: "I sent it",
   directionReceived: "I received it",
-  otherParty: "Who it was with",
-  method: "How",
-  summary: "What was said, in your words",
+  person: "Who it was with",
+  methods: "How",
+  details: "The number or address used (if any)",
+  trackingNumber: "Tracking number (if any)",
+  noAnswer: "Nobody answered",
+  time: "Time (if you know it)",
   document: "A document that goes with it (if any)",
   noDocument: "None",
-  save: "Save",
-  saving: "Saving...",
-  cancel: "Cancel",
+  /** The Communication log's line where its own form was: entries are added on the Timeline. */
+  addOnTimeline: "To add to the log, add something that happened on your Timeline and tick \"This was a contact with the other side\".",
   failed: "That could not be saved. Please try again.",
 } as const;
 
 export const MAX_COMMUNICATION_SUMMARY = 2000;
 export const MAX_COMMUNICATION_PARTY = 200;
+/** The number, address or tracking number as the person wrote it. */
+export const MAX_CONTACT_DETAIL = 200;
 
-/** No log entry is dated before this (a year like 0000 passes the calendar check but the database refuses it). */
-export const EARLIEST_COMMUNICATION_DATE = "1900-01-01";
-
-export type NewCommunication = Omit<CommunicationRow, "id">;
+/** A contact's fields, as the events route stores them (the events table's contact columns). */
+export type ContactFields = {
+  direction: CommunicationDirection;
+  person: string | null;
+  methods: CommunicationMethod[];
+  details: string | null;
+  trackingNumber: string | null;
+  /** false only when the person ticked "Nobody answered" on a phone call; otherwise null. */
+  answered: false | null;
+};
 
 /**
- * The one check of a new entry, used by the save route. A real date not after today (Ontario's day); a time only
- * as HH:MM; one of the directions and methods above; the summary required. The backing document is checked against
- * the case by the route, which can read it.
+ * The one check of a contact section sent with an event (the events route). Absent or null: not a contact. Otherwise one
+ * of the directions, one or more of the methods (no repeats), and the free words within their lengths. "Nobody answered"
+ * counts only with a phone call among the methods.
  */
-export function parseNewCommunication(
-  input: Record<string, unknown>,
-  today: string = todayInOntario(),
-): { ok: true; entry: NewCommunication } | { ok: false; error: string } {
+export function parseContact(input: unknown): { ok: true; contact: ContactFields | null } | { ok: false; error: string } {
+  if (input === undefined || input === null) return { ok: true, contact: null };
+  if (typeof input !== "object" || Array.isArray(input)) return { ok: false, error: "The contact could not be read." };
+  const raw = input as Record<string, unknown>;
   const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-  const occurredOn = text(input.occurredOn);
-  if (!isRealIsoDate(occurredOn) || occurredOn < EARLIEST_COMMUNICATION_DATE) return { ok: false, error: "A real date is required." };
-  if (occurredOn > today) return { ok: false, error: "The date cannot be after today." };
-  const time = text(input.occurredAtTime);
-  if (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { ok: false, error: "The time must be like 14:30." };
-  const direction = text(input.direction);
+  const direction = text(raw.direction);
   if (!COMMUNICATION_DIRECTIONS.includes(direction as CommunicationDirection)) return { ok: false, error: "Choose sent or received." };
-  const method = text(input.method);
-  if (!COMMUNICATION_METHODS.some((entry) => entry.id === method)) return { ok: false, error: "Choose how it happened." };
-  const summary = text(input.summary);
-  if (!summary) return { ok: false, error: "Say what was said." };
-  if (summary.length > MAX_COMMUNICATION_SUMMARY) return { ok: false, error: `Keep it under ${MAX_COMMUNICATION_SUMMARY} characters.` };
-  const otherParty = text(input.otherParty);
-  if (otherParty.length > MAX_COMMUNICATION_PARTY) return { ok: false, error: `Keep the name under ${MAX_COMMUNICATION_PARTY} characters.` };
-  const documentId = text(input.documentId);
+  const methods = Array.isArray(raw.methods) ? raw.methods.map(text) : [];
+  if (!methods.length || new Set(methods).size !== methods.length || !methods.every((method) => COMMUNICATION_METHODS.some((entry) => entry.id === method))) return { ok: false, error: "Choose how it happened." };
+  const person = text(raw.person);
+  const details = text(raw.details);
+  const trackingNumber = text(raw.trackingNumber);
+  if (person.length > MAX_COMMUNICATION_PARTY) return { ok: false, error: `Keep the name under ${MAX_COMMUNICATION_PARTY} characters.` };
+  if (details.length > MAX_CONTACT_DETAIL || trackingNumber.length > MAX_CONTACT_DETAIL) return { ok: false, error: `Keep it under ${MAX_CONTACT_DETAIL} characters.` };
+  if (raw.noAnswer !== undefined && typeof raw.noAnswer !== "boolean") return { ok: false, error: "The contact could not be read." };
   return {
     ok: true,
-    entry: {
-      occurredOn,
-      occurredAtTime: time || null,
+    contact: {
       direction: direction as CommunicationDirection,
-      otherParty: otherParty || null,
-      method: method as CommunicationMethod,
-      summary,
-      documentId: documentId || null,
+      person: person || null,
+      methods: methods as CommunicationMethod[],
+      details: details || null,
+      trackingNumber: trackingNumber || null,
+      answered: raw.noAnswer === true && methods.includes("phone") ? false : null,
     },
+  };
+}
+
+/** A contact's line, as the log and the Timeline show it (toEntry): what the events route stores as its title. */
+export const contactHeadline = (contact: ContactFields): string =>
+  toEntry({ id: "", occurredOn: null, occurredAtTime: null, direction: contact.direction, otherParty: contact.person, method: contact.methods[0], methods: contact.methods, summary: "", documentId: null, details: contact.details, answered: contact.answered }).headline;
+
+/**
+ * A contact event as one row of the Communication log: the log is a filter of the case's events (BIG TEST 1, item 4).
+ * Null for an event that is not a contact.
+ */
+export function contactRowOf(event: CaseEventRow, documentName: string | null = null): CommunicationRow | null {
+  if (event.contact_direction !== "sent" && event.contact_direction !== "received") return null;
+  const methods = (event.contact_methods ?? []).filter((method): method is CommunicationMethod => COMMUNICATION_METHODS.some((entry) => entry.id === method));
+  if (!methods.length) return null;
+  return {
+    id: event.id,
+    occurredOn: event.occurred_at_normalized,
+    occurredAtTime: event.occurred_at_time ?? null,
+    direction: event.contact_direction,
+    otherParty: event.contact_person ?? null,
+    method: methods[0],
+    methods,
+    summary: event.description ?? "",
+    documentId: event.related_document_id,
+    documentName: event.related_document_id ? documentName : null,
+    details: event.contact_details ?? null,
+    trackingNumber: event.contact_tracking_number ?? null,
+    answered: event.contact_answered === false ? false : null,
   };
 }

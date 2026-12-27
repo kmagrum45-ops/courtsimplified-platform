@@ -25,11 +25,13 @@
  *   4. A sentence about a missing document that grades the case. CLAUDE.md §3 allows
  *      "no document recorded for this" and forbids anything about weakness.
  *
- *   5. A log entry that cannot be added, or is added without the one check (round of
- *      10 Dec 2026, Part 2.5): parseNewCommunication refuses an unreal or future date, a
- *      malformed time, a direction or method outside the lists and an empty summary; the
- *      save route uses it and writes only the signed-in owner's case; the screen has an
- *      Add control and keeps no copy of the form's words.
+ *   5. A contact with the other side that cannot be added, or is added without the one
+ *      check (BIG TEST 1, item 4: one entry form): parseEventRequest with its contact
+ *      section refuses an unreal date, a malformed time, a direction or method outside the
+ *      lists and a court step as a contact; the events route uses it, writes only the
+ *      signed-in owner's case, refuses a future contact and a court decision as its
+ *      document; the Timeline has the contact section and keeps no copy of its words; the
+ *      log has no form of its own.
  *
  *   6. A book that is silent, or whose cover is wrong for its court (site owner, BIG TEST 1, Part 2, item 3): every page
  *      numbered "Page N of M", a tab page before each exhibit and its pages stamped (read back from the PDF above); each
@@ -59,12 +61,12 @@ import {
 } from "../../src/lib/case-workspace/exhibitNumbering";
 import { buildTimeline } from "../../src/lib/case-workspace/timeline";
 import {
-  COMMUNICATION_ADD_WORDS,
+  CONTACT_WORDS,
   NO_DOCUMENT_NOTE,
   buildCommunicationLog,
-  parseNewCommunication,
   type CommunicationRow,
 } from "../../src/lib/case-workspace/communicationLog";
+import { parseEventRequest } from "../../src/lib/case-system/events/caseEventRequest";
 import { readFileSync as readSource, readdirSync } from "node:fs";
 import path from "node:path";
 import { buildExhibitBook, exhibitBookHeading, exhibitBookTitle } from "../../src/lib/case-workspace/exhibitBook";
@@ -488,58 +490,52 @@ async function main() {
   }
 
   // -------------------------------------------------------------------------
-  // 5b. AN ENTRY CAN BE ADDED (round of 10 Dec 2026, Part 2.5: the log had no "Add")
+  // 5b. AN ENTRY CAN BE ADDED, through the one form (BIG TEST 1, item 4: "A contact with the other side is an event. One
+  // entry form ("Add something that happened") with an optional "This was a contact with the other side" section ...
+  // Delete the separate log store and form")
   // -------------------------------------------------------------------------
 
   {
     const problems: string[] = [];
-    const today = "2026-12-12";
-    const good = { occurredOn: "2026-08-10", occurredAtTime: "14:30", direction: "received", otherParty: " Ms Tremblay ", method: "text-message", summary: " They said they would pay Friday ", documentId: "" };
-    const ok = parseNewCommunication(good, today);
-    if (!ok.ok) problems.push(`a good entry was refused: ${ok.error}`);
+    const caseId = "00000000-0000-4000-8000-000000000001";
+    const good = { caseId, eventType: "other-user-described", source: "user-stated", occurredAtRaw: "August 10, 2026", occurredAtNormalized: "2026-08-10", dateCertainty: "exact", occurredAtTime: "14:30", description: " They said they would pay Friday ", contact: { direction: "received", person: " Ms Tremblay ", methods: ["text-message"] } };
+    const ok = parseEventRequest(good);
+    if (!ok) problems.push("a good contact was refused");
     else {
-      if (ok.entry.otherParty !== "Ms Tremblay" || ok.entry.summary !== "They said they would pay Friday") problems.push("the words were not trimmed");
-      if (ok.entry.documentId !== null) problems.push("no document should be stored as null");
-      const shown = buildCommunicationLog([{ id: "n1", ...ok.entry }]).entries[0];
-      if (shown.headline !== "Received from Ms Tremblay by text message") problems.push(`the new entry reads "${shown.headline}"`);
+      if (ok.contact?.person !== "Ms Tremblay" || ok.description !== "They said they would pay Friday") problems.push("the words were not trimmed");
+      if (ok.relatedDocumentId !== null) problems.push("no document should be stored as null");
+      if (ok.title !== "Received from Ms Tremblay by text message") problems.push(`the new contact is titled "${ok.title}"`);
     }
     const refused: [string, Record<string, unknown>][] = [
-      ["a date that does not exist", { ...good, occurredOn: "2026-02-30" }],
-      ["a date after today", { ...good, occurredOn: "2026-12-13" }],
-      ["a year the database refuses", { ...good, occurredOn: "0000-01-01" }],
+      ["a date that does not exist", { ...good, occurredAtNormalized: "2026-02-30" }],
       ["a time that is not HH:MM", { ...good, occurredAtTime: "2pm" }],
-      ["a direction not in the list", { ...good, direction: "forwarded" }],
-      ["a method not in the list", { ...good, method: "fax" }],
-      ["no summary", { ...good, summary: "   " }],
-      ["a summary over the limit", { ...good, summary: "x".repeat(2001) }],
+      ["a direction not in the list", { ...good, contact: { ...good.contact, direction: "forwarded" } }],
+      ["a method not in the list", { ...good, contact: { ...good.contact, methods: ["fax"] } }],
+      ["no method", { ...good, contact: { ...good.contact, methods: [] } }],
+      ["a name over the limit", { ...good, contact: { ...good.contact, person: "x".repeat(201) } }],
+      ["a court step as a contact", { ...good, eventType: "claim-served" }],
     ];
-    for (const [what, input] of refused) if (parseNewCommunication(input, today).ok) problems.push(`${what} was accepted`);
-    if (!parseNewCommunication({ ...good, occurredAtTime: "" }, today).ok) problems.push("an entry with no time was refused");
-    if (!parseNewCommunication({ ...good, occurredOn: today }, today).ok) problems.push("today's date was refused");
+    for (const [what, input] of refused) if (parseEventRequest(input)) problems.push(`${what} was accepted`);
+    if (!parseEventRequest({ ...good, occurredAtTime: "" })) problems.push("a contact with no time was refused");
 
-    // The route and the screen go through the one owner: the route checks with parseNewCommunication and writes
-    // the authenticated user's id; the screen has an Add control and shows the owner's words, not its own copy.
+    // The route and the screen go through the one owner: the events route checks with parseEventRequest, writes the
+    // authenticated user's id, refuses a date after today on a contact, and accepts a linked document only when it is this
+    // case's own, not deleted, and never an uploaded court decision (CLAUDE.md, CanLII terms).
     const root = path.resolve(__dirname, "../..");
-    const route = readSource(path.join(root, "app/api/workspace/communications/route.ts"), "utf8");
-    if (!route.includes("parseNewCommunication(body)")) problems.push("the save route does not check the entry with parseNewCommunication");
-    if (!route.includes("user_id: user.id")) problems.push("the save route does not write the signed-in user's id");
-    // The ownership check must be the call itself, and its refusal must come before the service-role client is made
-    // and before the insert; the import line alone also names getAuthenticatedOwnedCase (review of 13 Dec 2026).
-    const ownedCall = route.indexOf("await getAuthenticatedOwnedCase(req, user, caseId)");
-    const ownedRefusal = route.indexOf('if (!ownedCase) return refuse(404');
-    const adminMade = route.indexOf("const supabase = getSupabaseAdmin()");
-    const insert = route.indexOf(".insert(");
-    if (ownedCall < 0 || ownedRefusal < ownedCall) problems.push("the save route does not check that the case is the signed-in user's and refuse otherwise");
-    else if (adminMade < ownedRefusal || insert < ownedRefusal) problems.push("the save route reaches the service-role client or the insert before refusing a case that is not the user's");
-    // An uploaded court decision is never a log entry's backing document (CLAUDE.md, CanLII terms): the server refuses it.
-    if (!/user_type\s*===\s*COURT_DECISION_TYPE/.test(route)) problems.push("the save route accepts an uploaded court decision as the backing document");
+    const route = readSource(path.join(root, "app/api/cases/events/route.ts"), "utf8");
+    if (!route.includes("parseEventRequest(raw)")) problems.push("the events route does not check the entry with parseEventRequest");
+    if (!route.includes("user_id: user.id")) problems.push("the events route does not write the signed-in user's id");
+    if (!/parsed\.contact && parsed\.occurredAtNormalized && parsed\.occurredAtNormalized > todayInOntario\(\)/.test(route)) problems.push("the events route accepts a contact dated after today");
+    if (!/user_type === COURT_DECISION_TYPE/.test(route) || !/\.eq\("case_id", caseId\)\s*\.eq\("user_id", user\.id\)\s*\.is\("deleted_at", null\)/.test(route)) problems.push("the events route accepts a linked document that is not this case's own, or an uploaded court decision");
+    const timelineScreen = readSource(path.join(root, "app/cases/_components/CaseTimeline.tsx"), "utf8");
+    if (!timelineScreen.includes('data-testid="event-contact"')) problems.push("the one form has no contact section");
+    for (const word of [CONTACT_WORDS.section, CONTACT_WORDS.person, CONTACT_WORDS.trackingNumber]) if (timelineScreen.includes(word)) problems.push(`the Timeline keeps its own copy of "${word}"`);
     const screen = readSource(path.join(root, "app/cases/_components/CaseWorkspace.tsx"), "utf8");
-    if (!screen.includes('data-testid="communication-add"')) problems.push("the log has no Add control");
-    if (!screen.includes("/api/workspace/communications")) problems.push("the Add form does not save through the route");
-    for (const word of [COMMUNICATION_ADD_WORDS.heading, COMMUNICATION_ADD_WORDS.summary]) if (screen.includes(word)) problems.push(`the screen keeps its own copy of "${word}"`);
+    if (screen.includes('data-testid="communication-form"') || screen.includes("/api/workspace/communications")) problems.push("the log still has a form of its own");
+    if (!screen.includes('data-testid="communication-add-on-timeline"')) problems.push("the log does not point to the one form");
 
-    if (problems.length === 0) pass("an entry can be added to the communication log, checked once by the log's owner");
-    else fail("adding to the communication log", problems.join("\n"));
+    if (problems.length === 0) pass("a contact is added through the one form, checked once by the log's owner");
+    else fail("adding a contact with the other side", problems.join("\n"));
   }
 
   // -------------------------------------------------------------------------

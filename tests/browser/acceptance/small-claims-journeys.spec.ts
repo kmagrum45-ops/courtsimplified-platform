@@ -566,25 +566,31 @@ async function readingSummaryRows(page: Page, run: Run, id: string) {
 const LOG_ENTRY = { day: "2026-09-21", summary: "TEST: they said they got my demand letter." } as const;
 const addsLogEntry = (id: string) => id === "T1";
 
+/**
+ * A contact with the other side, added as a person does (BIG TEST 1, item 4: "One entry form ("Add something that happened")
+ * with an optional "This was a contact with the other side" section"; the log's own form is deleted): on the Timeline, the
+ * box ticked, received, by phone, the day picked, their words. Then the Communication log, a filter of the events, lists it.
+ */
 async function addLogEntry(run: Run, page: Page, caseId: string): Promise<string[]> {
+  await page.goto(`/cases/${caseId}/timeline`);
+  if (!(await press(run, page.getByRole("button", { name: "Add something that happened", exact: true }).first()))) return ["the Timeline's \"Add something that happened\" could not be pressed"];
+  await page.getByTestId("event-contact").check().catch(() => {});
+  await page.getByTestId("event-contact-received").check().catch(() => {});
+  await page.getByTestId("event-contact-method-phone").check().catch(() => {});
+  await page.getByTestId("event-date").fill(LOG_ENTRY.day).catch(() => {});
+  await page.getByTestId("event-description").fill(LOG_ENTRY.summary).catch(() => {});
+  // The save's own answer, so a refused save says why (the route's 400s are not in the server log).
+  const answer = page.waitForResponse((response) => response.url().includes("/api/cases/events") && response.request().method() === "POST", { timeout: 30_000 })
+    .then(async (response) => `${response.status()} ${(await response.text().catch(() => "")).slice(0, 200)}`, () => "no save request was sent");
+  if (!(await press(run, page.getByTestId("event-save").first()))) return ["the contact could not be saved"];
+  const sent = await answer;
+  // The saved row itself (the list reloads after a save), never the words still in the form's box.
+  const onTimeline = await page.locator('[data-testid="recorded-event"][data-contact="true"]').filter({ hasText: LOG_ENTRY.summary }).first().waitFor({ timeout: 30_000 }).then(() => true).catch(() => false);
   await page.goto(`/cases/${caseId}/documents`);
   await page.getByRole("button", { name: "Communication log", exact: true }).click({ timeout: 30_000 }).catch(() => {});
-  if (!(await press(run, page.getByTestId("communication-add").first()))) return ["the Communication log's Add could not be pressed"];
-  await page.getByTestId("communication-date").fill(LOG_ENTRY.day).catch(() => {});
-  await page.getByTestId("communication-received").check().catch(() => {});
-  await page.getByTestId("communication-method").selectOption("phone").catch(() => {});
-  await page.getByTestId("communication-summary").fill(LOG_ENTRY.summary).catch(() => {});
-  // The save's own answer, so a refused save says why (the route's 400s are not in the server log).
-  const answer = page.waitForResponse((response) => response.url().includes("/api/workspace/communications") && response.request().method() === "POST", { timeout: 30_000 })
-    .then(async (response) => `${response.status()} ${(await response.text().catch(() => "")).slice(0, 200)}`, () => "no save request was sent");
-  if (!(await press(run, page.getByTestId("communication-save").first()))) return ["the log entry could not be saved"];
-  const sent = await answer;
-  // The saved row itself (the log reloads after a save), never the words still in the form's box: React copies a
-  // controlled textarea's value into its text, so getByText(summary) matched the unsaved form (#829's first runs).
   const saved = await page.getByTestId("communication-entry").filter({ hasText: LOG_ENTRY.summary }).first().waitFor({ timeout: 30_000 }).then(() => true).catch(() => false);
-  const said = await page.locator('[data-testid="communication-form"] [role="alert"]').first().innerText({ timeout: 2_000 }).catch(() => "");
-  await run.screen("Communication log after Add", [said], true);
-  return saved ? [] : [`the saved log entry is not in the Communication log (save: ${sent}${said ? `; the form says: "${said}"` : ""})`];
+  await run.screen("Communication log after Add", [], true);
+  return saved && onTimeline ? [] : [`the saved contact is not ${saved ? "on the Timeline" : "in the Communication log"} (save: ${sent})`];
 }
 
 async function press(run: Run, target: Locator): Promise<boolean> {
@@ -1917,14 +1923,15 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     run.add(caseFile.step, "Timeline", "(C4) the story's events are on the Timeline", recorded.some((row) => row.includes(shown)) ? [] : [`"What you have recorded" has nothing on ${shown} (${recorded.map((row) => row.replace(/\s+/g, " ").slice(0, 80)).join(" | ") || "empty"})`]);
   }
   if (logProblems) {
-    await run.waited(page.getByTestId("recorded-communication").first().waitFor({ timeout: 30_000 }), "the Timeline never showed the Communication log entry");
-    const logged = await page.getByTestId("recorded-communication").allInnerTexts().catch(() => [] as string[]);
+    // A contact is an event (BIG TEST 1, item 4): one list, the contact marked as one.
+    await run.waited(page.locator('[data-testid="recorded-event"][data-contact="true"]').first().waitFor({ timeout: 30_000 }), "the Timeline never showed the Communication log entry");
+    const logged = await page.locator('[data-testid="recorded-event"][data-contact="true"]').allInnerTexts().catch(() => [] as string[]);
     run.add(caseFile.step, "Timeline", "(C4) the Communication log entry is on the Timeline", logged.some((row) => row.includes(LOG_ENTRY.summary) && row.includes(formatForPerson(LOG_ENTRY.day))) ? [] : [`"What you have recorded" has no log entry on ${formatForPerson(LOG_ENTRY.day)} (${logged.join(" | ") || "none"})`]);
-    // One list in date order, oldest first (communicationLog.ts recordedSteps; owner fix list 22 Dec, item 12): #829 listed the log entry after every event.
+    // One list in date order, oldest first (BIG TEST 1, item 4: "Every list on every page is oldest first"; eventsOldestFirst).
     const rows = await page.locator('[data-testid="recorded-event"], [data-testid="recorded-communication"]').allInnerTexts().catch(() => [] as string[]);
     const days = rows.map((row) => row.match(/(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}/)?.[0]).filter((day): day is string => Boolean(day));
     const outOfOrder = days.filter((day, index) => index > 0 && Date.parse(day) < Date.parse(days[index - 1]));
-    run.add(caseFile.step, "Timeline", "(C4) \"What you have recorded\" is in date order, oldest first, log entries among the events", days.length >= 2 && !outOfOrder.length ? [] : [`the list's days in order: ${days.join(" | ") || "none read"}`]);
+    run.add(caseFile.step, "Timeline", "(C4) \"What you have recorded\" is in date order, oldest first, contacts among the events", days.length >= 2 && !outOfOrder.length ? [] : [`the list's days in order: ${days.join(" | ") || "none read"}`]);
   }
   await page.getByRole("button", { name: "Deadlines", exact: true }).click({ timeout: 30_000 }).catch(() => {});
   // Its answer, whichever it is: counted deadlines, the "If … is right" line, or the empty line (shown only once loaded).
