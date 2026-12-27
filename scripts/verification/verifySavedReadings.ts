@@ -363,6 +363,22 @@ function main() {
     say(edges.every(([, ok]) => ok), "7a. the story rule's edges (negative controls)", edges.filter(([, ok]) => !ok).map(([what]) => what).join("\n      "));
   }
 
+  // 9. The Parties step's own answers reach the saved case through the step's changes (the owner's live test of L-1, 27 Dec
+  // 2026, items 2 and 3: sue both, "I don't know" if incorporated, "Same address as Defendant 1"). Fails if a "parties" answer
+  // in a saved reading is not applied, or L-1 does not end with the person and the business each their own defendant.
+  {
+    const l1 = savedStories().find((story) => story.id === "L-1");
+    const built = l1 ? buildSavedCase(l1, l1.readings[0] ?? null) : null;
+    const others = built ? built.shown.parties.list.filter((party) => party.side === "other") : [];
+    const mike = others.find((party) => party.kind === "person");
+    const business = others.find((party) => party.kind === "company");
+    const notApplied = savedStories().flatMap((story) => story.readings.flatMap((reading) => buildSavedCase(story, reading).refused.filter((line) => line.startsWith("page 1 parties answer not applied")).map((line) => `${story.id}|${reading.reading}: ${line}`)));
+    say(notApplied.length === 0, "9. every Parties step answer in a saved reading is applied", notApplied.join("\n      "));
+    say(others.length === 2 && Boolean(mike && business) && business?.incorporated === "unknown" && Boolean(business?.details.street) && business?.details.street === mike?.details.street && business?.details.phone === mike?.details.phone,
+      "9. L-1: TEST Mike Doyle (a person) and TEST Brightline Renovations (a business, incorporated \"I don't know\", Mike's address and phone) are each a defendant",
+      JSON.stringify(others.map((party) => ({ kind: party.kind, incorporated: party.incorporated, street: party.details.street }))));
+  }
+
   if (update) {
     const keep = [...new Set([...baseline.filter((key) => now.get(key)?.status === "PASS"), ...fresh.map((row) => row.key)])].sort();
     if (lost.length) console.log(`      --update: ${lost.length} lost passes are NOT dropped silently; fix them, or remove them by hand with the reason in the commit`);

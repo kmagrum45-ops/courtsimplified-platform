@@ -4,7 +4,7 @@
   "city": "Ottawa",
   "start": "nothing-filed",
   "story": "My name is TEST Laura Bennett. I live at 42 TEST Fernbank Road, Ottawa, Ontario, phone 613-555-0148, email laura.bennett@test-mail.example. I am over 18 and have no lawyer. On September 3, 2026, I hired TEST Mike Doyle of TEST Brightline Renovations to redo my bathroom for $11,000. We signed a written quote. On September 5, 2026, I paid him a $4,500 deposit by e-transfer. He promised to start on October 1, 2026. He never showed up. I texted him on October 2, October 8 and October 15. He replied once, on October 8, saying \"next week for sure,\" and then stopped answering. On November 10, 2026, I emailed him a letter asking for my $4,500 back within 14 days. He never replied and never returned any money. I want my $4,500 deposit back, plus interest.",
-  "note": "The owner's live test of 27 Dec 2026 (story L-1). r1 is one real page-1 reading (owner allowed \"one fast reading allowed to save the real reading\"), the site's own call (understandCase, intakeOnly, input from understandInputOfSavedCase, as scripts/eval/whenHappenedStability.ts makes it) on commit 4b8b298cd21f89487668e846a73f7abbffd32f31, run locally on 27 Dec 2026 and kept whole: stated, missing, events and kinds word for word. The reading returned no people. given: the owner's answers on page 1 of the live test. Page 1 asked the court office (Ottawa, item 7) and the finish date (the story gives only the promised start, so \"I do not know yet\"). The owner's other answers (postal code K2K 1R3; both defendants served at 310 TEST Industrial Avenue, Unit 4, Ottawa, Ontario K1G 0Z4, phone 613-555-0193; sue TEST Mike Doyle as a person and TEST Brightline Renovations as a business; \"I don't know if it's incorporated\") were typed on page 2's parties, which this harness does not press.",
+  "note": "The owner's live test of 27 Dec 2026 (story L-1). r1 is one real page-1 reading (owner allowed \"one fast reading allowed to save the real reading\"), the site's own call (understandCase, intakeOnly, input from understandInputOfSavedCase, as scripts/eval/whenHappenedStability.ts makes it) on commit 4b8b298cd21f89487668e846a73f7abbffd32f31, run locally on 27 Dec 2026 and kept whole: stated, missing, events and kinds word for word. The reading returned no people. given: the owner's answers on page 1 of the live test. Page 1 asked the court office (Ottawa, item 7) and the finish date (the story gives only the promised start, so \"I do not know yet\"). The owner's other answers (postal code K2K 1R3; both defendants served at 310 TEST Industrial Avenue, Unit 4, Ottawa, Ontario K1G 0Z4, phone 613-555-0193; sue TEST Mike Doyle as a person and TEST Brightline Renovations as a business; \"I don't know if it's incorporated\") were typed on page 2's parties, which this harness does not press. The Parties step answers (owner, L-1 items 2 and 3): sue both TEST Mike Doyle (a person using the business name) and TEST Brightline Renovations (its own entry), \"I don't know\" if it is incorporated, Mike's address 310 TEST Industrial Avenue, Unit 4, Ottawa K1G 0Z4, phone 613-555-0193, \"Same address as Defendant 1\" for Brightline, and the person's postal code K2K 1R3; given entries with where \"parties\", applied by savedCase.ts through the step's own changes.",
   "readings": [
     {
       "reading": "r1",
@@ -24,6 +24,90 @@
           "value": "I do not know yet",
           "where": "unsure",
           "facts": []
+        },
+        {
+          "what": "Who are you making the claim against?",
+          "where": "parties",
+          "value": "both",
+          "facts": [
+            "against"
+          ]
+        },
+        {
+          "what": "Is TEST Brightline Renovations incorporated?",
+          "where": "parties",
+          "value": "unknown",
+          "facts": [
+            "incorporated"
+          ]
+        },
+        {
+          "what": "Defendant 1: street",
+          "where": "parties",
+          "value": "310 TEST Industrial Avenue, Unit 4",
+          "facts": [
+            "detail",
+            "Defendant 1",
+            "street"
+          ]
+        },
+        {
+          "what": "Defendant 1: city",
+          "where": "parties",
+          "value": "Ottawa",
+          "facts": [
+            "detail",
+            "Defendant 1",
+            "city"
+          ]
+        },
+        {
+          "what": "Defendant 1: province",
+          "where": "parties",
+          "value": "Ontario",
+          "facts": [
+            "detail",
+            "Defendant 1",
+            "province"
+          ]
+        },
+        {
+          "what": "Defendant 1: postalCode",
+          "where": "parties",
+          "value": "K1G 0Z4",
+          "facts": [
+            "detail",
+            "Defendant 1",
+            "postalCode"
+          ]
+        },
+        {
+          "what": "Defendant 1: phone",
+          "where": "parties",
+          "value": "613-555-0193",
+          "facts": [
+            "detail",
+            "Defendant 1",
+            "phone"
+          ]
+        },
+        {
+          "what": "Same address as Defendant 1",
+          "where": "parties",
+          "value": "Defendant 1",
+          "facts": [
+            "same-address"
+          ]
+        },
+        {
+          "what": "Your postal code",
+          "where": "parties",
+          "value": "K2K 1R3",
+          "facts": [
+            "detail",
+            "you",
+            "postalCode"
+          ]
         }
       ],
       "stated": [
