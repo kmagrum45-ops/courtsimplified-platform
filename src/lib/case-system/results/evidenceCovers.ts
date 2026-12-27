@@ -15,6 +15,7 @@
 import type { CaseFile } from "../caseFile/caseFile";
 import { dollarFiguresIn } from "../format/dollarFigures";
 import { sentences } from "../sentences";
+import { findDates } from "../dates";
 import { peopleOf, personName } from "../parties/parties";
 import { evidenceItemKey, type EvidenceItemLinks } from "../evidence/evidenceItemLinks";
 
@@ -54,7 +55,11 @@ export type EvidenceTarget = { elementId: string; name: string; categories: read
 const PAPER_WORDS = new Set(["receipt", "invoice", "record", "payment", "written", "copy", "document", "letter", "email", "text", "photo", "statement", "dated", "signed", "including", "hst", "test"]);
 /** Words too common to say what an item is about. */
 const COMMON = new Set(["was", "were", "is", "are", "be", "been", "it", "its", "what", "which", "who", "when", "has", "have", "had", "not", "no", "all", "but", "by", "at", "as", "so", "if", "than", "then", "them", "they", "he", "she", "him", "her", "my", "me", "we", "our", "you", "can", "may", "must", "shows", "show", "says", "said", "one", "two", "after", "before", "did", "done", "get", "got", "gave", "give", "made", "make", "also", "would", "could", "every", "each", "how", "why", "where", "out", "up", "back", "day", "days", "first", "last", "new", "own", "same", "such", "only", "very", "just", "over", "under", "into", "onto", "upon", "off", "per", "more", "most", "some", "much", "many", "car"]);
-const QUOTE_FORMS: Record<string, string> = { quoted: "quote", quoting: "quote", charge: "charged", charges: "charged", charging: "charged", diagnosed: "diagnosis", damaged: "damage", damages: "damage" };
+// Asking, requesting and demanding are one word here (the owner's live test of L-1, 27 Dec 2026, item 6: "the November 10
+// letter is proof of the demand for the refund, not proof of the agreement": its "requesting the deposit back" meets "Requests
+// for the refund", "Messages asking for the deposit back" and "Demand letter").
+const ASKING_FORMS = Object.fromEntries(["ask", "asks", "asked", "asking", "request", "requests", "requested", "requesting", "demand", "demands", "demanded", "demanding"].map((word) => [word, "request"]));
+const QUOTE_FORMS: Record<string, string> = { quoted: "quote", quoting: "quote", charge: "charged", charges: "charged", charging: "charged", diagnosed: "diagnosis", damaged: "damage", damages: "damage", ...ASKING_FORMS };
 const keyWordsOf = (text: string): string[] => wordsOf(text).map((word) => QUOTE_FORMS[word] ?? word).filter((word) => word.length > 2 && !COMMON.has(word) && !/^\d+$/.test(word));
 /** Words that name a paper, a picture or a recording (a thing that can be uploaded). */
 const UPLOADABLE = new Set(["receipt", "invoice", "record", "letter", "email", "text", "photo", "statement", "document", "copy", "estimate", "quote", "contract", "report", "message", "messages", "screenshot", "video", "recording", "diagnosis", "agreement", "form", "notice", "log"]);
@@ -83,8 +88,13 @@ const figuresOf = (text: string): number[] => dollarFiguresIn(text).map((figure)
 function itemWords(item: string, story: string): Set<string> {
   const mine = figuresOf(item);
   const told = mine.length ? sentences(story).find((sentence) => { const there = figuresOf(sentence); return there.length < 3 && there.some((value) => mine.includes(value)); }) : undefined;
-  return new Set([item, ...(told ? [told] : [])].flatMap(keyWordsOf));
+  // And the first story sentence that writes the item's day, never one writing three or more days (what the story says the
+  // paper is: "On November 10, 2026, I emailed him a letter asking for my $4,500 back"; item 6 of L-1, 27 Dec 2026).
+  const days = daysOf(item);
+  const dated = days.length ? sentences(story).find((sentence) => { const there = daysOf(sentence); return there.length < 3 && there.some((day) => days.includes(day)); }) : undefined;
+  return new Set([item, ...(told ? [told] : []), ...(dated && dated !== told ? [dated] : [])].flatMap(keyWordsOf));
 }
+const daysOf = (text: string): string[] => findDates(text).filter((date) => date.precision === "day").map((date) => date.iso);
 
 /** The kind's item for the amount claimed (its id begins "amount"), the item every amount claimed supports, or null. */
 export const amountTargetOf = (targets: readonly EvidenceTarget[]): EvidenceTarget | null => targets.find((target) => target.amountPart || /^amount/.test(target.elementId)) ?? null;

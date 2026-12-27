@@ -56,7 +56,7 @@ export type SavedStory = { id: string; name: string; city: string; start: string
 
 export const SAVED_READINGS_DIR = path.join("scripts", "verification", "fixtures", "saved-readings");
 export function savedStories(): SavedStory[] {
-  const order = ["T1", "T2", "T3", "T4", "T5", "F-1", "S1", "S2", "S3", "S4"];
+  const order = ["T1", "T2", "T3", "T4", "T5", "F-1", "S1", "S2", "S3", "S4", "L-1"];
   return fs.readdirSync(SAVED_READINGS_DIR).filter((name) => name.endsWith(".json") && name !== "baseline.json")
     .map((name) => JSON.parse(fs.readFileSync(path.join(SAVED_READINGS_DIR, name), "utf8")) as SavedStory)
     .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
