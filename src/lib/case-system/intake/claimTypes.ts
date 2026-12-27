@@ -289,6 +289,9 @@ export type EvidenceCategory = {
   name: string;
   why: string;
   examples: string[];
+  /** The upload button's words for this group's first example, when they are not "Upload your {example}" (the owner's retest
+   *  of test B, 27 Dec 2026, item 10: "Upload the Plaintiff's Claim you were served with"). Plain words, no law. */
+  uploadButton?: string;
 };
 
 /**

@@ -32,6 +32,7 @@ import { createStrategyPost } from "../../app/api/case/strategy/route";
 import { statementRejection, type CheckedAnswer } from "../../src/lib/case-system/retrieval/checkedAnswer";
 import type { Passage } from "../../src/lib/case-system/retrieval/corpusIndex";
 import { buildStrategy, strategyQuestions } from "../../src/lib/case-system/retrieval/strategy";
+import { numberedSourcesAcross } from "../../app/_components/CheckedAnswerPanel";
 import { strategyEnabled } from "../../src/lib/content-library/phaseScope";
 import { ALL_EVERYONE } from "./switchStatesForTests";
 
@@ -161,6 +162,22 @@ async function main() {
     check("saved case: the date given is sent", /2026-11-16/.test(input?.facts ?? ""), input?.facts);
     check("saved case: no name the site knows is sent", !/Ottoline|Brackenbury|Peregrine|Quill/.test(JSON.stringify(input)), input?.facts);
     check("Family: applicant and respondent, never plaintiff or defendant", strategyQuestions("defendant", "family").every((seat) => !/\bplaintiff\b|\bdefendant\b/i.test(seat.question.replace(/never plaintiff or defendant/i, ""))));
+  }
+
+  // The owner's retest of test B (27 Dec 2026, item 6): "numbering in order with no repeats". One numbering across the four
+  // parts: a citation keeps one number everywhere, the references are numbered 1, 2, 3 ... once, each statement's in order.
+  {
+    const source = (citation: string) => ({ citation, sourceUrl: "", kind: "legislation" as const, quote: "q", passageId: citation });
+    const parts = [
+      { statements: [{ text: "a", sources: [source("r. 7.01"), source("s. 23")] }] },
+      { statements: [{ text: "b", sources: [source("r. 9.01"), source("r. 7.01")] }, { text: "c", sources: [source("s. 23")] }] },
+      { statements: [{ text: "d", sources: [source("r. 11.01"), source("r. 9.01")] }] },
+    ];
+    const { list, numbersFor } = numberedSourcesAcross(parts as never);
+    check("item 6: references numbered once, in order, no repeats", list.map((entry) => entry.n).join(",") === "1,2,3,4" && new Set(list.map((entry) => entry.citation)).size === list.length, JSON.stringify(list));
+    check("item 6: a citation keeps its number in every part, each statement's numbers in order", JSON.stringify(numbersFor) === JSON.stringify([[[1, 2]], [[1, 3], [2]], [[3, 4]]]), JSON.stringify(numbersFor));
+    const panel = readFileSync(path.join(ROOT, "app/_components/StrategyPanel.tsx"), "utf8");
+    check("item 6: the strategy passes one numbering to each part and draws the references once", /numberedSourcesAcross\(sections\.map/.test(panel) && /numbering=\{\{ numbersFor: numbering\.numbersFor\[index\] \}\}/.test(panel) && (panel.match(/<ReferencesList /g) ?? []).length === 1);
   }
 
   const rules = readFileSync(path.join(ROOT, "CLAUDE.md"), "utf8");

@@ -37,7 +37,7 @@ import { readCaseDrafts } from "@/src/lib/case-system/drafts/caseDrafts";
 import { positionSavesSettled, savePositionQueued } from "../../builder/_components/positionSave";
 import { userWordsOf } from "@/src/lib/content-library/forms/formsInText";
 import { authHeaders, builderHref, CaseCheckContext, useCaseHome } from "../_components/CaseHomeContext";
-import { caseStageOf, caseStageWords, chosenStepIn, noticeStepForCase, stepStoryText } from "@/src/lib/case-system/caseStep";
+import { caseStageOf, caseStageWords, chosenStepWithSource, noticeStepForCase, stepStoryText } from "@/src/lib/case-system/caseStep";
 import { stageRecordedFromAnswers, suggestionForSide } from "@/app/builder/_components/stageFromAnswers";
 import { sideOf, situationOfCase } from "@/src/lib/case-system/situation/situation";
 import { shownCaseFileOfMaster } from "@/src/lib/case-system/flow/flowCaseFile";
@@ -164,7 +164,7 @@ export default function CaseOverviewPage() {
   const situation = situationOfCase(master);
   const fromSituation = courtPath ? stageRecordedFromAnswers(courtPath, null, "not-sure", situation) : null;
   const confirmed = (unsettledFromAnswers ? null : position.confirmedStage) ?? fromSituation?.stage ?? null;
-  const chosenStep = courtPath ? chosenStepIn(position, situation, courtPath) : null;
+  const { step: chosenStep, fromStart: chosenFromStart } = courtPath ? chosenStepWithSource(position, situation, courtPath) : { step: null, fromStart: false };
   // A Small Claims case already going whose person said "not sure" where it is: the card opens on the step the story gives, with
   // its words, as page 2's does (one rule, caseReader.ts stepAndQuoteFromStory). Story 21's case page said "Where is your case:
   // Not known yet" while its own header named the step (full run of #697, 8 Dec 2026).
@@ -275,6 +275,7 @@ export default function CaseOverviewPage() {
             confirmedStage={confirmed}
             // A case already going: the step the next step follows, the latest chosen.
             stepWords={situation.where === "going" || situation.where === "served" ? findStage(chosenStep ?? "")?.userQuestion ?? null : null}
+            fromStart={chosenFromStart}
             held={stageHeldElsewhere(ownFile)}
             onConfirm={(stage) => void confirmStage(stage)}
           />
@@ -397,7 +398,7 @@ export default function CaseOverviewPage() {
             "nothing needs sorting out" line that was not computed. */}
         {check ? <CaseCheckList check={check} items={itemsNotInPreparation(check)} fixHref={checkFix} coveredTestId="case-to-sort-out-covered" noneTestId="case-to-sort-out-none" showNone={!check.preparation.todo.length} /> : null}
         {/* The key dates the Timeline card below counts, named in what the check read (E8). */}
-        <CaseReviewPanel caseId={caseId} formNumbers={checkForms} fixHref={checkFix} checkShown />
+        <CaseReviewPanel caseId={caseId} formNumbers={checkForms} fixHref={checkFix} checkShown onChecked={caseCheck?.refresh} />
       </section>
 
       {/* The case's strategy, the one place for it, behind its switch (site owner, 19 Dec 2026, BIG TEST 1 item 9). */}

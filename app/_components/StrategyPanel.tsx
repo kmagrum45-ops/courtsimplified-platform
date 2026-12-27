@@ -3,7 +3,7 @@
 import { retrievalSideOf, sideWordOf } from "@/src/lib/case-system/caseFile/side";
 import { useState } from "react";
 
-import CheckedAnswerPanel from "./CheckedAnswerPanel";
+import CheckedAnswerPanel, { numberedSourcesAcross, ReferencesList } from "./CheckedAnswerPanel";
 import type { CheckedAnswerView } from "@/src/lib/case-system/intelligence/intelligenceTypes";
 import { supabase } from "@/src/lib/supabase/client";
 import { useFeatureOn } from "./useFeatureOn";
@@ -30,6 +30,8 @@ export default function StrategyPanel({ story, courtPath, side, caseId = null }:
   const [sections, setSections] = useState<Section[]>([]);
   const strategyOn = useFeatureOn("strategy");
   if (!strategyOn) return null;
+  // One numbering across the four parts, the references drawn once (owner's retest of test B, 27 Dec 2026, item 6).
+  const numbering = numberedSourcesAcross(sections.map((section) => section.answer));
   if (!story || story.trim().length < 20 || !["small-claims", "civil", "family"].includes(courtPath)) return null;
   // A side that is not known stays unknown: it is never sent as the plaintiff. A saved case gives the route its own side;
   // without one, the strategy waits until the side is answered.
@@ -67,12 +69,13 @@ export default function StrategyPanel({ story, courtPath, side, caseId = null }:
       {state === "loading" ? <p className="text-xs text-[#4d675f]">Working through each side and checking every statement against the official law. This can take up to two minutes.</p> : null}
       {state === "error" ? <p className="text-xs text-[#7a5418]">The strategy could not be built just now. Please try again.</p> : null}
       {state === "done" && sections.length === 0 ? <p className="text-xs text-[#7a5418]">Nothing could be confirmed against the official law this time.</p> : null}
-      {sections.map((section) => (
+      {sections.map((section, index) => (
         <section key={section.seat} className="mt-5">
           <h3 className="mb-2 text-base font-bold text-[#10231f]">{section.title}</h3>
-          <CheckedAnswerPanel answer={section.answer} />
+          <CheckedAnswerPanel answer={section.answer} numbering={{ numbersFor: numbering.numbersFor[index] }} />
         </section>
       ))}
+      <ReferencesList list={numbering.list} />
     </div>
   );
 }

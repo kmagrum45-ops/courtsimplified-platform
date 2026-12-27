@@ -152,6 +152,9 @@ export function caseCheckedWords(checked: { documents: number; exhibits: number;
 
 /** The check found nothing missing, unclear or mismatched (E8; it was "Nothing to check right now"). */
 export const REVIEW_NOTHING_FOUND = "Nothing missing, unclear or mismatched was found.";
+/** After "Check my case file" on the case page, when the full read added nothing to the list the page shows above it ("Things to
+ *  sort out"): the run's result is never an empty space (the owner's retest of test B, 27 Dec 2026, item 5). Ours, no law. */
+export const REVIEW_NOTHING_MORE = "The full read of your case found nothing more than the list above.";
 
 export function stageInWords(stage: string): string {
   return getStageLabel(stage as UniversalStage) || "Not confirmed yet";

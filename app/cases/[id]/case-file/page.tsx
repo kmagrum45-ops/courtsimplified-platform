@@ -25,6 +25,7 @@ import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
 import CountedFromLine from "@/app/_components/CountedFrom";
 import { shownCaseFileOfMaster } from "@/src/lib/case-system/flow/flowCaseFile";
 import { storyWordsOfFile } from "@/src/lib/case-system/caseFile/caseFile";
+import { CARD_TEXT } from "@/src/lib/content-library/nextStepPractical";
 import { CASE_FILE_PREPARING } from "@/src/lib/case-system/copy/caseWords";
 import { formatForPerson, formatMomentForPerson } from "@/src/lib/case-system/dates";
 import { keyDateLines } from "../../_components/keyDateLines";
@@ -170,14 +171,18 @@ export default function CaseFileSection() {
             with its time), printed with no links or buttons. */}
         <FileSection title="What we have so far">
           <CaseFactsPanel printed />
-          {/* The fee, one short line each: the fee's own label and amount (the next-step card's "What it costs" items), without
-              its source, notes or waiver (D2 part 2). */}
-          {fees.length ? (
-            <ul className="mt-3 space-y-1" data-testid="case-file-fees">
+        </FileSection>
+
+        {/* The fee, one short line each: the fee's own label and amount (the next-step card's "What it costs" items), without
+            its source, notes or waiver (D2 part 2); under its own heading, never under the fact lines' last group, "Your evidence"
+            (retest of test B, 27 Dec 2026, item 10). */}
+        {fees.length ? (
+          <FileSection title={CARD_TEXT.costs}>
+            <ul className="space-y-1" data-testid="case-file-fees">
               {fees.map((fee) => <li key={fee.id} data-fact="fee" data-fee={fee.id}>{fee.label}: <strong>${fee.amount}</strong></li>)}
             </ul>
-          ) : null}
-        </FileSection>
+          </FileSection>
+        ) : null}
 
         {/* The case's dates, each with its time when it was given with one, as the Timeline lists them (keyDateLines; round of
             15 Dec 2026, C3: the conference's "1:30 p.m." was not on this page). */}

@@ -57,9 +57,14 @@ function obligationOf(lead: string, sentence: string): Obligation | null {
 }
 
 /** The agreement a day belongs to, in the story's words: the nearest named before it in its sentence, else in an earlier one. */
+// An earlier sentence's agreement only when the day's own sentence gives no source of its own (the owner's live test of L-1, 27
+// Dec 2026, item 5: "Never add a source the story doesn't give": "He promised to start on October 1, 2026." after "We signed a
+// written quote." is the promise, never "(written quote)"; "Work was to start by May 15, 2026." after "we signed a contract"
+// is still the contract's).
+const OWN_SOURCE = /\b(?:promis\w*|said|says|told|tells|assured|texted|emailed|wrote|written)\b/i;
 function agreementOf(lead: string, earlier: readonly string[]): string {
   const last = (text: string) => [...text.matchAll(AGREEMENT)].pop()?.[0];
-  const found = last(lead) ?? [...earlier].reverse().map(last).find(Boolean);
+  const found = last(lead) ?? (OWN_SOURCE.test(lead) ? undefined : [...earlier].reverse().map(last).find(Boolean));
   return found ? found.replace(/\s+/g, " ").trim().toLowerCase().replace(/^invoice/, "invoice") : "";
 }
 
@@ -92,16 +97,17 @@ function obligationEvents(story: string): StoryEvent[] {
 }
 
 /**
- * The events with every due day the story writes marked: an event on that day from the same sentence with no mark gets the
- * mark (the reading's own label kept); a day no event marks yet is added as its own event. An event the reading already
- * marked is left as it is.
+ * The events with every due day the story writes marked: an event on that day whose quote holds the same sentence, with no
+ * mark, gets the mark (the reading's own label kept; L-1's "He promised to start on October 1, 2026. He never showed up." holds
+ * "He promised to start on October 1, 2026.": October 1 once, the owner's live test of L-1, 27 Dec 2026, item 5); a day no
+ * event marks yet is added as its own event. An event the reading already marked is left as it is.
  */
 export function withObligationDates(events: readonly StoryEvent[], story: string): StoryEvent[] {
   const normal = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
   let next = [...events];
   for (const due of obligationEvents(story)) {
     if (next.some((event) => event.date === due.date && event.act)) continue;
-    const same = next.find((event) => event.date === due.date && normal(event.quote) === normal(due.quote));
+    const same = next.find((event) => event.date === due.date && normal(event.quote).includes(normal(due.quote)));
     if (same) next = next.map((event) => (event === same ? { ...event, act: due.act } : event));
     else next.push(due);
   }

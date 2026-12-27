@@ -141,6 +141,17 @@ export function chosenStepIn(position: Pick<CasePosition, "stepId" | "confirmedS
 }
 
 /**
+ * The step `chosenStepIn` gives, and whether it is the start answers' own step (`fromStart`): only then is it labelled "your
+ * answer at the start" (StageConfirmation.tsx). A step saved by "Open this step" or the step picker is not (the owner's retest
+ * of test B, 27 Dec 2026, item 7: S3's start answers give no step, yet "I missed the 20 days — is it too late to defend
+ * myself?", saved by "Open this step", was labelled his answer at the start).
+ */
+export function chosenStepWithSource(position: Pick<CasePosition, "stepId" | "confirmedStage" | "confirmedStageFrom">, situation: Situation, courtPath: StagePathway): { step: string | null; fromStart: boolean } {
+  const step = chosenStepIn(position, situation, courtPath);
+  return { step, fromStart: Boolean(step) && step === stepFromSituation(situation, courtPath) };
+}
+
+/**
  * Whether the step a case's next-step panel shows is the person's own ("Your step:", with "Not right? Choose another step"),
  * never offered as "Suggested step:" with Yes / No. Small Claims: the step comes from the person's own answers (and the
  * story, for a case already going), so it is theirs on every page (site owner, 27 Nov 2026, for page 2; round of 18 Dec

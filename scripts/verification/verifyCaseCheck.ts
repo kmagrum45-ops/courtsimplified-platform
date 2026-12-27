@@ -63,7 +63,11 @@ import { isLimitationDeadline, stepLimitationOf } from "../../src/lib/case-syste
 import { ALL_STAGES } from "../../src/lib/case-system/stage-map/stageMap";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
 import { evidenceRecordOf, type EvidenceRecord, type EvidenceDocument } from "../../src/lib/case-system/evidence/evidenceRecord";
-import { evidenceExampleOf } from "../../src/lib/case-system/results/scResults";
+import { evidenceExampleOf, evidenceUploadButtonOf, scResults } from "../../src/lib/case-system/results/scResults";
+import { savedStories, buildSavedCase } from "./savedReadings/savedCase";
+import { caseCheckOfCase } from "../../src/lib/case-system/caseReview/caseCheckOfCase";
+import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
+import { stepOfCase } from "../../src/lib/case-system/caseStep";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import type { CaseReviewFinding } from "../../src/lib/case-system/caseReview/caseReview";
@@ -310,6 +314,18 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   const contractFile = withChecklist(CLAIM_TYPES.find((each) => each.id === "sc-claim-contractor-poor-or-incomplete-work")!);
   const contractButtons = caseCheckOf({ file: contractFile, evidence: evidenceRecordOf(contractFile, []), evidenceExample: (id) => evidenceExampleOf(contractFile, id) }).preparation.todo.map((item) => preparationButtonWords(item));
   check("(bar) a contractor's case asks for the signed contract or quote (T4)", contractButtons.includes("Upload your signed contract or quote"), JSON.stringify(contractButtons));
+  // The owner's words for the served claim (retest of test B, 27 Dec 2026, item 10), kept with the kind's own example as data
+  // (EvidenceCategory.uploadButton), never by matching its words: on the bar, through caseCheckOf, every group that gives its own
+  // button words shows them for its first example, and every other button stays "Upload your ...".
+  const own = CLAIM_TYPES.filter((type) => type.courtArea === "small-claims").flatMap((type) => type.plaintiffElements.flatMap((element) => (element.evidenceCategories ?? []).filter((category) => category.uploadButton).map((category) => ({ type, element, category }))));
+  const shown = own.map(({ type, element, category }) => {
+    const kindFile = withChecklist(type);
+    const item = caseCheckOf({ file: kindFile, evidence: evidenceRecordOf(kindFile, []), evidenceExample: (id) => evidenceExampleOf(kindFile, id), evidenceUploadButton: (id) => evidenceUploadButtonOf(kindFile, id) })
+      .preparation.todo.find((each) => each.kind === "evidence-without-document" && each.what === element.name);
+    return { want: category.uploadButton, got: item ? preparationButtonWords(item) : null };
+  });
+  check("the served claim's upload button is the owner's \"Upload the Plaintiff's Claim you were served with\", from the kind's data", own.length > 0 && shown.some((each) => each.got === "Upload the Plaintiff's Claim you were served with") && shown.every((each) => each.got === each.want), JSON.stringify(shown));
+  check("a button with no words of its own is still \"Upload your ...\" (no example's words are matched in code)", PREPARATION_WORDS.upload("The Plaintiff's Claim (Form 7A) and every attached page") === "Upload your Plaintiff's Claim (Form 7A) and every attached page");
   check("(bar) a blank box's button names the box and its form", todo.some((item) => item.kind === "form-blank" && preparationButtonWords(item) === PREPARATION_WORDS.fillIn(item.what!, item.form!)));
   // Site owner, 19 Dec 2026, BIG TEST 1 item 9: "Each step shows one main button (the next thing to do). Everything else is a
   // secondary link." The bar sits above every case page, so none of its buttons is a main (filled) one.
@@ -431,8 +447,13 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   check("the one list draws each item with its fix link and source, and what was checked", /data-testid="case-check-item"/.test(list) && /caseCheckFixWords\(/.test(list) && /caseCheckedWords\(check\.checked\)/.test(list));
   check("the panel draws the check with the one list, never its own", /<CaseCheckList /.test(panel) && !/data-testid="case-check-item"/.test(panel));
   const casePage = read("app/cases/[id]/page.tsx");
-  check("the case page gives the panel the step's forms and where each item is fixed (caseCheckHref)", /<CaseReviewPanel caseId=\{caseId\} formNumbers=\{checkForms\} fixHref=\{checkFix\} checkShown \/>/.test(casePage) && /caseCheckHref\(/.test(casePage));
+  check("the case page gives the panel the step's forms and where each item is fixed (caseCheckHref)", /<CaseReviewPanel caseId=\{caseId\} formNumbers=\{checkForms\} fixHref=\{checkFix\} checkShown onChecked=\{caseCheck\?\.refresh\} \/>/.test(casePage) && /caseCheckHref\(/.test(casePage));
   check("\"Things to sort out\" is the one check drawn by the one list (the items the bar's Still to do does not list), with no list of its own and no uncomputed nothing-to-sort line", /useContext\(CaseCheckContext\)/.test(casePage) && /<CaseCheckList check=\{check\} items=\{itemsNotInPreparation\(check\)\}[^>]*showNone=\{!check\.preparation\.todo\.length\}/.test(casePage) && !/todo\.includes\(/.test(casePage) && !/toSortOut/.test(casePage) && !/needs sorting out right now/.test(casePage));
+  // The owner's retest of test B, 27 Dec 2026, item 5: "Check my case file" showed nothing after running (empty under "Check
+  // again"): on the case page the panel drew null when the AI kept nothing and the check had items, and threw the fresh check away.
+  check("after a run the panel always shows a result: where the page lists the check, that the full read found nothing more; never null for a check with items", /checkShown \? \(\s*<p data-testid="case-review-nothing-more"[^>]*>\{REVIEW_NOTHING_MORE\}/.test(panel) && !/items\.length \? null :/.test(panel));
+  const layout = read("app/cases/[id]/layout.tsx");
+  check("a run reads the case layout's one check again (the panel's onChecked is the context's refresh, which changes useCaseCheck's key)", /onChecked\?\.\(\)/.test(panel) && /refresh: \(\) => setCheckRun\(/.test(layout) && /useCaseCheck\(caseRecord\?\.id, checkForms, `[^`]*\$\{checkRun\}`\)/.test(layout));
   const forms = read("app/forms/FormsWorkspace.tsx");
   check("the Forms tab reads the one check for Missing information and To check before filing, drawn by the one list", /useCaseCheck\(/.test(forms) && /<FormBlanks fill=\{fill\} check=\{check\}/.test(forms) && /caseCheckHref\(/.test(forms) && /<CaseCheckList /.test(forms) && !/data-testid="case-check-item"/.test(forms));
   check("the Forms tab reads no analysis list of risks and gaps, and keeps no uncomputed 'nothing flagged' line", !/risksAndGaps/.test(forms) && !/flagged for you to check/.test(forms));
@@ -449,7 +470,41 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   const bad = examples.map((example) => PREPARATION_WORDS.upload(example)).filter((words) => doubled.test(words));
   check(`no upload button doubles an article, over every kind's evidence examples (${examples.length})`, examples.length > 0 && !bad.length);
   if (bad.length) console.log(bad.slice(0, 5).join("\n"));
-  check("an example's own article is dropped, the words after it kept as written", PREPARATION_WORDS.upload("The Plaintiff's Claim (Form 7A) and every attached page") === "Upload your Plaintiff's Claim (Form 7A) and every attached page" && PREPARATION_WORDS.upload("Signed contract") === "Upload your signed contract");
+  check("an example's own article is dropped, the words after it kept as written", PREPARATION_WORDS.upload("The Notice of Garnishment (Form 20E) and every attached page") === "Upload your Notice of Garnishment (Form 20E) and every attached page" && PREPARATION_WORDS.upload("Signed contract") === "Upload your signed contract");
+}
+
+// One "Still to do" line per piece of evidence, for the person sued too (the owner's retest of test B, 27 Dec 2026, item 8: the
+// arborist report and the wind warning were asked twice: scResults gave the person sued no links, so every checklist item's own
+// example was listed beside each piece). Over every saved reading: no item a confirmed piece proves is listed as missing one.
+{
+  const problems: string[] = [];
+  let defendantCases = 0;
+  for (const story of savedStories()) for (const reading of [...story.readings, null]) {
+    const built = buildSavedCase(story, reading);
+    const file = caseFileOfMaster(built.master, "small-claims");
+    const results = scResults(file, undefined, undefined, stepOfCase(built.master, "small-claims") || null);
+    if (results.responding) defendantCases += 1;
+    const proven = new Set(results.evidenceLinks.map((link) => link.elementId).filter(Boolean));
+    const names = results.linkTargets.filter((target) => proven.has(target.elementId)).map((target) => target.name);
+    const todo = caseCheckOfCase("00000000-0000-4000-8000-000000000001", built.master, "small-claims", [], [], [], []).preparation.todo;
+    for (const item of todo) if (item.kind === "evidence-without-document" && names.some((name) => item.text.startsWith(`${name}:`))) problems.push(`${story.id} ${reading?.reading ?? "none"}: "${item.text.slice(0, 90)}" is listed though a confirmed piece proves it`);
+  }
+  check(`no checklist item a confirmed piece of evidence proves is listed as missing one, both sides, every saved reading (${defendantCases} cases of the person sued)`, defendantCases > 0 && problems.length === 0, problems.slice(0, 6).join(" | "));
+  const s3 = savedStories().find((story) => story.id === "S3");
+  const liveB = s3?.readings.find((reading) => reading.reading === "live-B");
+  const todo = s3 && liveB ? caseCheckOfCase("00000000-0000-4000-8000-000000000001", buildSavedCase(s3, liveB).master, "small-claims", [], [], [], []).preparation.todo : [];
+  const lines = (pattern: RegExp) => todo.filter((item) => item.kind === "evidence-without-document" && pattern.test(preparationButtonWords(item))).length;
+  check("live S3: the arborist's report and the wind warning are each one \"Still to do\" line", lines(/arborist/i) === 1 && lines(/wind|weather/i) === 1, todo.map((item) => preparationButtonWords(item)).join(" | "));
+}
+
+// Item 10 of the owner's retest of test B (27 Dec 2026), read where only the page's source holds it.
+{
+  const callers = ["app/builder/_components/StageAnswerPanel.tsx", "app/forms/guide/FormGuideList.tsx", "app/_components/NextStepPractical.tsx"].map(read).join("\n");
+  check("(a) no official quote gets marks around it besides TermsExplained's own (quoted)", !/(?:&ldquo;|“)\s*<TermsExplained[^>]*\bquoted\b/.test(callers) && !/<TermsExplained[^>]*\bquoted \/>\s*(?:&rdquo;|”)/.test(callers));
+  const caseFilePage = read("app/cases/[id]/case-file/page.tsx");
+  check("(c) the Case file prints the fees under their own heading, the next-step card's \"What it costs\", never under the fact lines' last group", /<FileSection title=\{CARD_TEXT\.costs\}>\s*<ul className="space-y-1" data-testid="case-file-fees">/.test(caseFilePage) && /\{CARD_TEXT\.costs\}/.test(read("app/_components/NextStepPractical.tsx")));
+  const together = read("app/builder/_flow/CaseTogether.tsx");
+  check("(d) after \"Yes, this is right\", \"Confirmed\" always comes with the next button (one block, folded or not), scrolled to at once", (together.match(/\{confirmedNext\}/g) ?? []).length === 2 && (together.match(/data-testid="story-confirmed"/g) ?? []).length === 1 && /scrollIntoView\(\{ behavior: "auto", block: "start" \}\)/.test(together));
 }
 
 console.log(failed ? `\n${failed} check(s) FAILED.` : "\nAll case-check checks passed.");

@@ -79,6 +79,8 @@ export type StageConfirmationProps = {
    * next step below follows (case 16: "I'm starting it" above a filed case's step).
    */
   stepWords?: string | null;
+  /** Whether `stepWords` is the start answers' own step (caseStep.ts chosenStepWithSource): only then "(your answer at the start)". */
+  fromStart?: boolean;
   /**
    * The stage the case file holds from another place (stageHeld.ts, C9): the person's own stage is shown as recorded,
    * with Change; "I'm not sure" shows the quiet "add it when you know" line. Never asked again.
@@ -93,6 +95,7 @@ export default function StageConfirmation({
   confirmedStage,
   basis = null,
   stepWords = null,
+  fromStart = false,
   held = null,
 }: StageConfirmationProps) {
   // Nothing pre-selected from the suggestion (owner, 31 Oct): the list starts on "Choose one".
@@ -131,7 +134,7 @@ export default function StageConfirmation({
       >
         <p className="text-sm text-[#4d675f]">
           Stage recorded: <strong className="text-[#10231f]">{stepWords ?? labelFor(confirmedStage, pathway)}</strong>
-          {basis && basis !== stepWords ? <span data-testid="stage-confirmed-basis"> (from your answer: &ldquo;{basis}&rdquo;)</span> : stepWords ? <span data-testid="stage-confirmed-basis"> (your answer at the start)</span> : null}
+          {basis && basis !== stepWords ? <span data-testid="stage-confirmed-basis"> (from your answer: &ldquo;{basis}&rdquo;)</span> : stepWords && fromStart ? <span data-testid="stage-confirmed-basis"> (your answer at the start)</span> : null}
         </p>
         <button
           type="button"

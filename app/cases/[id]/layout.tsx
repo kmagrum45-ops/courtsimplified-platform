@@ -223,8 +223,10 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
     // form's boxes counted under this court's form of the same number.
     return (casePracticalOf({ master, courtPath, stepId, city: readCaseRecord(master, caseRecord.court_path).city, responding }).practical?.forms ?? []).filter((form) => form.court === caseRecord.court_path).map((form) => form.number);
   }, [caseRecord]);
-  const check = useCaseCheck(caseRecord?.id, checkForms, `${pathname ?? ""}|${caseRecord?.updated_at ?? ""}`);
-  const caseCheck = useMemo(() => caseRecord ? { check, checkForms, fixHref: (fix: CaseCheckFix) => caseCheckHref(fix, caseRecord.id, builderHref(caseRecord, { openReview: true }), fill ? fill.addHref : null) } : null, [caseRecord, check, checkForms, fill]);
+  // `checkRun`: "Check my case file" reads the check again, so "Things to sort out" shows the run's own (retest of test B, item 5).
+  const [checkRun, setCheckRun] = useState(0);
+  const check = useCaseCheck(caseRecord?.id, checkForms, `${pathname ?? ""}|${caseRecord?.updated_at ?? ""}|${checkRun}`);
+  const caseCheck = useMemo(() => caseRecord ? { check, checkForms, fixHref: (fix: CaseCheckFix) => caseCheckHref(fix, caseRecord.id, builderHref(caseRecord, { openReview: true }), fill ? fill.addHref : null), refresh: () => setCheckRun((run) => run + 1) } : null, [caseRecord, check, checkForms, fill]);
 
   if (state === "loading" || caseRecord && caseRecord.id !== caseId) {
     return (
