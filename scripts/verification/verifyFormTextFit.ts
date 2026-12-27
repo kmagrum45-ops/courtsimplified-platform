@@ -102,8 +102,9 @@ async function main() {
       const attached = results.find((result) => result.box === "Additional pages attached because more room was needed");
       assert.ok(attached?.state === "filled" && attached.value === true, "the attached-pages box is not ticked");
       const onForm = words(text);
-      // Form 7A's reasons are the numbered paragraphs (claimReasons.ts, 23 Dec 2026); Form 9A's, the person's words.
-      const all = words(map === FORM_7A ? claimReasonsOf(ctx) : ctx.reasons);
+      // Both forms' reasons are the numbered paragraphs (claimReasons.ts: Form 7A since 23 Dec 2026, Form 9A since the owner's
+      // live tests of 27 Dec 2026, item 3), the one owner of what the reasons boxes print.
+      const all = words(claimReasonsOf(ctx));
       assert.deepEqual(onForm, all.slice(0, onForm.length), "the boxes do not hold the start of the reasons, in order");
       assert.ok(onForm.length > 200 && onForm.length < all.length, `${onForm.length} of ${all.length} words in the boxes`);
     });

@@ -38,6 +38,7 @@ import { fullDayIn } from "../casePosition";
 import { sentences } from "../sentences";
 import { confirmedKindOf, considerationsForSide, viewForSide } from "./kindView";
 import { fitsStory, storyFitFor, evidenceKey, exampleKey, considerationKey, storyFitWording } from "./storyFit";
+import { exampleFitsService } from "../caseFile/servedPersonally";
 import { bringsTheCase, respondsToTheCase } from "../caseFile/caseFile";
 import { practicalFor } from "../../content-library/nextStepPractical";
 import { filledFormFor } from "../forms/maps";
@@ -314,7 +315,7 @@ export function evidenceForRecord(record: CaseFile | null | undefined, answers: 
     if (seen.has(key)) return false;
     seen.add(key);
     return fitsStory(fit, evidenceKey(category.name));
-  }).map((category) => ({ ...category, name: say(category.name), why: say(category.why), examples: category.examples.filter((example) => fitsStory(fit, exampleKey(category.name, example))).map(say) }));
+  }).map((category) => ({ ...category, name: say(category.name), why: say(category.why), examples: category.examples.filter((example) => fitsStory(fit, exampleKey(category.name, example)) && exampleFitsService(record, example)).map(say) }));
 }
 
 /**
@@ -342,7 +343,8 @@ export function evidenceExampleOf(record: CaseFile | null | undefined, elementId
   const say = storyFitWording(record, type.id);
   for (const category of element.evidenceCategories ?? []) {
     if (!fitsStory(fit, evidenceKey(category.name))) continue;
-    const example = category.examples.find((each) => !NOT_A_PAPER.test(each) && fitsStory(fit, exampleKey(category.name, each)));
+    // Handed the papers: never "Upload your envelope, with any postmark" (caseFile/servedPersonally.ts; item 5 (a) of 27 Dec 2026).
+    const example = category.examples.find((each) => !NOT_A_PAPER.test(each) && fitsStory(fit, exampleKey(category.name, each)) && exampleFitsService(record, each));
     if (example) return say(example);
   }
   return null;

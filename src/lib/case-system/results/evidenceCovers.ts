@@ -61,12 +61,13 @@ const UPLOADABLE = new Set(["receipt", "invoice", "record", "letter", "email", "
 
 /**
  * The confirmed evidence that is a thing to upload, without a person: an item that names a witness the case holds
- * (parties.people, role "witness") and no paper, picture or recording ("Witness TEST Natalie Gagnon, who saw the engine
- * seize") is the person, who is not uploaded; the bar never asks to "Upload" them and the affidavit outline never lists
- * them as a document (the owner's round of 25 Dec 2026, items 5 and 8). Pure.
+ * or expert the case holds (parties.people, role "witness" or "expert") and no paper, picture or recording ("Witness TEST
+ * Natalie Gagnon, who saw the engine seize"; S3's "Arborist TEST Sam Patel of TEST Hamilton Tree Care, who inspected the
+ * tree") is the person, who is not uploaded; the bar never asks to "Upload" them and the affidavit outline never lists them
+ * as a document (the owner's round of 25 Dec 2026, items 5 and 8; live test of S3, 27 Dec 2026, items 5 (d) and 7). Pure.
  */
 export function uploadableEvidenceOf(items: readonly string[], file: Pick<CaseFile, "parties"> | null | undefined): string[] {
-  const witnesses = peopleOf(file?.parties?.people, ["witness"]).map((person) => personName(person).toLowerCase()).filter(Boolean);
+  const witnesses = peopleOf(file?.parties?.people, ["witness", "expert"]).map((person) => personName(person).toLowerCase()).filter(Boolean);
   return items.filter((item) => !(witnesses.some((name) => item.toLowerCase().includes(name)) && !wordsOf(item).some((word) => UPLOADABLE.has(word))));
 }
 

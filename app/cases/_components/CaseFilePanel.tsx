@@ -12,7 +12,7 @@ import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { formatForPerson } from "@/src/lib/case-system/dates";
 import { askedBesidesMoneyOf, moneyFoldsOf } from "@/src/lib/case-system/caseFile/moneyOnce";
-import { amountBreakdownOf, AMOUNT_AGAINST_LABEL, claimsOf } from "@/src/lib/case-system/caseFile/amounts";
+import { amountBreakdownOf, AMOUNT_AGAINST_LABEL, amountWordsOf, claimsOf } from "@/src/lib/case-system/caseFile/amounts";
 import { factLabel } from "@/src/lib/case-system/copy/factLabels";
 import { dateSlotOf } from "@/src/lib/case-system/caseFile/dateSlots";
 import { claimKindOf, conferenceKind, courtDateIsConference, isUnsureAnswer, slotText, type CaseFile, type SlotFact } from "@/src/lib/case-system/caseFile/caseFile";
@@ -69,6 +69,8 @@ function shownValue(fact: SlotFact, file: CaseFile, stageLine?: (stepId: string)
   if (fact === "claimKind" && slot.state === "answered") return slot.confirmed && typeof slot.value === "string" ? caseFileKindWords(file) : claimKindOf(file, inWords).words ?? "";
   // A list of choices ("decision-making-responsibility, parenting-time" on case 14): each in its words.
   if (slot.state === "answered" && Array.isArray(slot.value)) return inWords(slot.value.filter((item) => item !== "not-sure"));
+  // The person being sued's amount: "$3,200 claimed against you" (amounts.ts amountWordsOf; item 5 (c) of 27 Dec 2026).
+  if (fact === "amount") return amountWordsOf(file, slotText(slot, (iso) => formatForPerson(iso)));
   return slotText(slot, (iso) => formatForPerson(iso));
 }
 

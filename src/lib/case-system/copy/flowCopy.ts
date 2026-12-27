@@ -99,7 +99,8 @@ export const FLOW_ANSWER_LABELS: Readonly<Record<string, string>> = {
   "sc-court-office": "Court office where the claim is filed",
   // The claim number (B2, 15 Dec 2026): by its fact, so both sides' questions show under one label.
   courtFileNumber: "Claim number",
-  responseFacts: "The facts you disagree with",
+  // The person being sued's own facts (the owner's live test of S3, 27 Dec 2026, item 5 (b): "under 'Your side of what happened', not 'The facts you disagree with'").
+  responseFacts: "Your side of what happened",
   admission: "What you accept you owe",
   // The person being sued's own claim (site owner, 1 Dec 2026).
   ownClaimAmount: "Amount of your own claim",
@@ -111,7 +112,7 @@ export const FLOW_ANSWER_LABELS: Readonly<Record<string, string>> = {
 export const KIND_NOT_CHOSEN = "not chosen yet";
 export const FLOW_CONTINUE = "Continue";
 /** The Understood step's lines for facts with no slot of their own (flow/storyStated.ts STATED_EXTRAS). */
-export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it", completionDate: "When the work was to be finished", responseFacts: "The facts you disagree with", claimAgainst: "The claim against you", contractPrice: "Contract price", amountPaid: "Amount paid", defenceFiledDate: "Day the defence was filed", interestFrom: "Interest claimed from", interestUnder: "Interest claimed under", interestRate: "Interest rate agreed" } as const;
+export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it", completionDate: "When the work was to be finished", responseFacts: "Your side of what happened", claimAgainst: "The claim against you", contractPrice: "Contract price", amountPaid: "Amount paid", defenceFiledDate: "Day the defence was filed", interestFrom: "Interest claimed from", interestUnder: "Interest claimed under", interestRate: "Interest rate agreed" } as const;
 /** The amount paid by who paid, read from its sentence (site owner, 9 Dec 2026, item 2 and the decision after it). A third
  *  party: "Paid by your insurer: $1,000"; a third party's payment is never the person's. */
 /**

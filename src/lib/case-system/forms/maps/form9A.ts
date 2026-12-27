@@ -24,6 +24,7 @@ import { splitToBoxes } from "../textFit";
 import { extraAnswerOf } from "../../flow/storyStated";
 import { ADMISSION_QUESTION, responseOf } from "../admission";
 import { claimReasonsOf } from "../claimReasons";
+import { formatAmountForForm } from "../../format/recordedAmount";
 
 export { ADMISSION_QUESTION };
 
@@ -54,9 +55,6 @@ const defendant = (ctx: FormContext) => ctx.defendants[0];
 const claimNumber = claimNumberBox();
 // The court office from its one owner (caseFile/courtCity.ts courtOfficeOf); blank, with this reason, while the record holds none.
 const courtNameBox = courtOfficeNameBox(FORM_BOX_WHY.courtOfficeNotHeld);
-const RESPONSE = "what the person says to the claim: dispute it, admit all of it, or admit part (and how much), each by the person's own choice";
-const TERMS = "the terms of payment the person proposes (amount, per week or month, first payment date), if they admit any of the claim";
-const termsBox = blank(FORM_BOX_WHY.termsByHand, TERMS);
 const signedBox = blank(FORM_BOX_WHY.writtenOnTheDay);
 
 // What the person says to the claim: its one reader (forms/admission.ts), read by these boxes and by the drafted reasons.
@@ -71,9 +69,28 @@ const responseBlank = (forDispute: boolean) => (ctx: FormContext): string | null
   if (response.said === "nothing" && !forDispute) return FORM_BOX_WHY.responseByHand;
   return null;
 };
-const disputeBox: BoxEntry = { kind: "fill", fact: RESPONSE_FACT, read: (ctx) => (responseOf(ctx).said === "none" ? true : null), missing: { what: RESPONSE_MISSING, addAt: "story" }, blankWhen: responseBlank(true) };
-/** An admit box: unticked when the person accepts none of the claim (ticked by hand otherwise). */
-const admitBox: BoxEntry = { kind: "fill", fact: RESPONSE_FACT, read: (ctx) => (responseOf(ctx).said === "none" ? false : null), missing: { what: RESPONSE_MISSING, addAt: "story" }, blankWhen: responseBlank(false) };
+// The three boxes, each ticked or unticked by what the confirmed record says (admission.ts responseOf; the owner's live tests of
+// 27 Dec 2026, item 2): none ticks Dispute, all ticks Admit the full claim, part ticks Admit part with its amount.
+const decided = (ctx: FormContext): "none" | "all" | "part" | null => { const said = responseOf(ctx).said; return said === "none" || said === "all" || said === "part" ? said : null; };
+const responseBox = (ticks: "none" | "all" | "part"): BoxEntry => ({ kind: "fill", fact: RESPONSE_FACT, read: (ctx) => { const said = decided(ctx); return said === null ? null : said === ticks; }, missing: { what: RESPONSE_MISSING, addAt: "story" }, blankWhen: responseBlank(ticks === "none") });
+const disputeBox = responseBox("none");
+const admitAllBox = responseBox("all");
+const admitPartBox = responseBox("part");
+/**
+ * The terms of payment: the person's own proposal, written by hand when they admit any of it; no note when the record says they
+ * dispute all of it (the owner's live tests of 27 Dec 2026, item 2: no by-hand note when the record decides it).
+ */
+const termsBox: BoxEntry = {
+  kind: "fill", fact: RESPONSE_FACT, read: () => null, missing: { what: "", addAt: "story" }, optional: true,
+  blankWhen: (ctx) => notTheDefendant(ctx) ?? (decided(ctx) === "none" ? null : FORM_BOX_WHY.termsByHand),
+};
+/** The amount they admit, when the record says they admit part (written by hand otherwise). */
+const admittedAmountBox: BoxEntry = {
+  kind: "fill", fact: RESPONSE_FACT,
+  read: (ctx) => { const response = responseOf(ctx); return response.said === "part" ? formatAmountForForm(String(response.amount)) : null; },
+  missing: { what: "", addAt: "story" }, optional: true,
+  blankWhen: (ctx) => notTheDefendant(ctx) ?? (decided(ctx) === null ? FORM_BOX_WHY.admittedAmountByHand : null),
+};
 
 /**
  * Each payment box's section (owner, round of 18 Dec 2026, C1: "give vague ones their section"): the line printed by it on
@@ -127,13 +144,13 @@ export const FORM_9A: FormMapDefinition = {
       missing: { what: "the name of each defendant on your side", addAt: "parties" },
     },
     "Dispute the claim made against me/us": disputeBox,
-    "Admit the full claim and propose the following terms of payment": admitBox,
+    "Admit the full claim and propose the following terms of payment": admitAllBox,
     "Amount 1": termsBox,
     "week/month 1": termsBox,
     "Day and month of payment 1": termsBox,
     "Year of payment (yy) 1": termsBox,
-    "Admit part of the claim in the amount of": admitBox,
-    "Amount 2": blank(FORM_BOX_WHY.admittedAmountByHand, RESPONSE),
+    "Admit part of the claim in the amount of": admitPartBox,
+    "Amount 2": admittedAmountBox,
     "Amount 3": termsBox,
     "week/month 2": termsBox,
     "Day and month of payment 2": termsBox,

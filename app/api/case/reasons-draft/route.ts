@@ -114,7 +114,12 @@ export function createReasonsDraftPost(overrides: Partial<Dependencies> = {}) {
     if (reused) return NextResponse.json({ ok: true, draft: { ...reused, documents: saved.documentsParagraph(documents) }, reused: true });
     if (!deps.hasAi()) return NextResponse.json({ ok: true, draft: null, skipped: "no-ai" });
     const checked = await deps.draft(input, caseId).catch(() => null);
-    if (!checked?.draft) return NextResponse.json({ ok: true, draft: null, skipped: checked ? "check-refused" : "draft-failed", dropped: checked?.dropped.length ?? 0, missing: checked?.missing ?? [] });
+    if (!checked?.draft) {
+      // Why a draft was refused, kept so the next refusal can be reported (the owner's live tests of 27 Dec 2026, item 3: live S3's
+      // two refusals left no record). Counts and kinds only: never the person's words, a day or an amount.
+      if (checked) console.warn("reasons-draft check refused", { form, missingDays: checked.missing.filter((each) => !each.startsWith("$")).length, missingAmounts: checked.missing.filter((each) => each.startsWith("$")).length, dropped: refusedKinds(checked.dropped) });
+      return NextResponse.json({ ok: true, draft: null, skipped: checked ? "check-refused" : "draft-failed", dropped: checked?.dropped.length ?? 0, missing: checked?.missing ?? [] });
+    }
     const draft: ReasonsDraft = {
       form,
       reasonsKey: reasonsKeyOf(saved.reasons),
@@ -131,4 +136,11 @@ export function createReasonsDraftPost(overrides: Partial<Dependencies> = {}) {
 
 // Behind the confirmed-intake gate, which also runs the request inside the case's names so none reaches the model as typed
 // (requestNames.ts).
+/** The kinds of the sentences the check dropped ("law", "court step", "word", "date", "amount", "number", "too long"), counted. */
+function refusedKinds(dropped: readonly { why: string }[]): Record<string, number> {
+  const kinds: Record<string, number> = {};
+  for (const { why } of dropped) { const kind = why.split(":")[0].trim(); kinds[kind] = (kinds[kind] ?? 0) + 1; }
+  return kinds;
+}
+
 export const POST = withConfirmedGuidance(createReasonsDraftPost(), { currentAnalysis: true });

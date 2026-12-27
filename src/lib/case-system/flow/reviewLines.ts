@@ -25,7 +25,7 @@ import { extraAnswerId, STATED_EXTRAS } from "./storyStated";
 import { extraHeld, extraLabelOf, extraSourceOf, flowAnswerLines } from "../caseFile/flowAnswers";
 import { NOT_KNOWN_YET, type TogetherGroup } from "../copy/flowCopy";
 import { REVIEW_GROUP_OF_FACT } from "../caseFile/reviewGroups";
-import { amountBreakdownOf, type AmountPart } from "../caseFile/amounts";
+import { amountBreakdownOf, amountWordsOf, type AmountPart } from "../caseFile/amounts";
 import { askedBesidesMoneyOf, moneyFoldsOf, type AskedBesidesMoney } from "../caseFile/moneyOnce";
 import { COURT_OFFICE_QUESTION } from "../caseFile/courtCity";
 import { SHOWN_WITH_EVENTS, settlementToldByEvents } from "../caseFile/settlementOnce";
@@ -103,7 +103,9 @@ export function reviewLines(record: CaseFile | null | undefined): ReviewLine[] {
     // "Settled" is also a partial answer ("March 2026 (day not given yet)"): only the "not sure" one reads as not known. A
     // kind of claim said not sure has no name to show: it reads as not known too, never blank (30 Nov 2026, rule (i)).
     if (status === "settled" && (words === "Not sure yet" || !words.trim())) return [{ kind: "slot", fact, words: NOT_KNOWN_YET, notAnswered: false, value: slot?.value, notKnown: true }];
-    return [{ kind: "slot", fact, words, notAnswered: false, value: slot.value, ...(slot.storyPending ? { pending: slot.storyPending } : {}) }];
+    // The person being sued's amount: "$3,200 claimed against you" (amounts.ts amountWordsOf; item 5 (c) of 27 Dec 2026).
+    const shown = fact === "amount" ? amountWordsOf(record, words) : words;
+    return [{ kind: "slot", fact, words: shown, notAnswered: false, value: slot.value, ...(slot.storyPending ? { pending: slot.storyPending } : {}) }];
   });
   const extras = STATED_EXTRAS.flatMap((fact): ReviewLine[] => {
     const held = extraHeld(record, fact);

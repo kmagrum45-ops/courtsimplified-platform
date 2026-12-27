@@ -7,11 +7,11 @@
  *
  * Each part comes from the fact's one owner, over the CONFIRMED case file the Forms tab already reads (caseFileOfMaster
  * through casePractical.ts): the side from knownSideOf, the other party from otherPartyOf (a name held, never a description),
- * the amount from claimsOf (the amount slot), the court office from the step's office (casePracticalOf courtCity). A part
+ * the amount from amountShownOf (the amount slot, or the story's figure shown to the person being sued), the court office from the step's office (casePracticalOf courtCity). A part
  * the case does not hold is left out, never "Not known yet" (the line points to the Overview, where that is said).
  */
 import { formatRecordedAmount } from "../format/recordedAmount";
-import { claimsOf } from "./amounts";
+import { amountShownOf } from "./amounts";
 import { knownSideOf, type CaseFile } from "./caseFile";
 import { otherPartyOf } from "./otherParty";
 import type { Side } from "./side";
@@ -35,7 +35,8 @@ export function formsHeaderOf(file: CaseFile | null | undefined, office: string)
     party: held.names.length ? held.words : "",
     // Written as money, "$4,500" (the paid live run of 22 Dec 2026, 51220747902: T1 read "for 4500"); words that are not a
     // plain sum stay as the person typed them (formatRecordedAmount).
-    amount: formatRecordedAmount(claimsOf(file).own),
+    // The person being sued's amount as the flow shows it, never asked of them (amounts.ts amountShownOf; item 5 (f) of 27 Dec 2026).
+    amount: formatRecordedAmount(amountShownOf(file)),
     office: office.trim(),
   };
 }

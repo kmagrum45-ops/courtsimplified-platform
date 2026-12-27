@@ -10,6 +10,9 @@ import { dollarFiguresIn } from "../format/dollarFigures";
 import type { FormContext } from "./formMap";
 import type { CaseFile } from "../caseFile/caseFile";
 import { sentences } from "../sentences";
+import { parseRecordedAmount } from "../format/recordedAmount";
+import { respondsToTheCase } from "../caseFile/caseFile";
+import { formStoryReadOf } from "./mapHelpers";
 
 /**
  * WHAT THE PERSON SAYS TO THE CLAIM (site owner, 1 Dec 2026, finding 6: they said they dispute it, and the form printed
@@ -28,7 +31,7 @@ const NONE_ACCEPTED = /^\s*(?:no|nope|none|nothing|no part|not any|zero|i (?:do 
  * only with no figure in the sentence ("I don't owe the full $12,000, only $2,000" accepts part). Paid run 51633902872, T2:
  * the reading kept "I think if anyone owes her it's Stoneline, not me" as what they accept they owe.
  */
-const DENIES_OWING = /\b(?:i|we)\s+(?:do not|don['’]?t|dont|did not|didn['’]?t|didnt|never)\s+owe\b|\b(?:i|we)\s+owe\s+(?:\w+\s+)?(?:nothing|no money|none of it)\b|\bowe[sd]?\b[^.;]{0,60}\bnot\s+(?:me|us)\b/i;
+const DENIES_OWING = /\b(?:i|we)\s+(?:do not|don['’]?t|dont|did not|didn['’]?t|didnt|never)\s+owe\b|\b(?:i|we)\s+(?:do not|don['’]?t|dont)\s+(?:think|believe|feel|agree)\s+(?:that\s+)?(?:i|we)\s+owe\b|\b(?:i|we)\s+owe\s+(?:\w+\s+)?(?:nothing|no money|none of it)\b|\bowe[sd]?\b[^.;]{0,60}\bnot\s+(?:me|us)\b/i;
 
 /** A sentence in which the person being sued says they owe none of it (DENIES_OWING), with no figure in it. */
 export function deniesOwing(quote: string): boolean {
@@ -39,13 +42,53 @@ export function deniesOwing(quote: string): boolean {
 export const ADMISSION_NONE = "Nothing";
 /** Whether the person's answer accepts none of the claim (a plain "no", with no amount in it). */
 const acceptsNone = (words: string): boolean => NONE_ACCEPTED.test(words) && !dollarFiguresIn(words).length;
-export type Response = { said: "none" } | { said: "words"; words: string } | { said: "unsure" } | { said: "nothing" };
+/**
+ * THE AMOUNT CLAIMED AGAINST THE PERSON BEING SUED (the owner's live tests of 27 Dec 2026, items 2, 3 and 5c): the amount the
+ * record holds, else, for the person being sued, the one amount the story says is claimed from them (the story reader,
+ * mapHelpers.ts formStoryReadOf). They are never asked it (owner, 30 Nov 2026) and it is never held as theirs
+ * (flow/storyAnswers.ts), so without this the Defence's boxes and drafted reasons had no amount: live S3 (case 5cd2d7a9), the
+ * drafted 9A reasons were refused twice because the check had none to match "$3,200" against. It fills no box of its own;
+ * it decides "Admit the full claim" against "Admit part" and is the amount the drafted reasons are checked against.
+ */
+export function amountClaimedAgainst(ctx: FormContext): number | null {
+  if (ctx.amount !== null) return ctx.amount;
+  if (!respondsToTheCase(ctx.file)) return null;
+  const read = formStoryReadOf(ctx).amount;
+  return read && typeof read.value === "string" ? parseRecordedAmount(read.value) : null;
+}
+
+/** The answer accepts the whole claim ("all of it", "the full amount"), with no word taking it back. */
+const ACCEPTS_ALL = /\b(?:all of it|the (?:whole|full|entire) (?:claim|amount|thing)|everything (?:she|he|they) (?:claims?|asks? for))\b/i;
+/** The answer says they owe or accept a sum ("I owe $500", "I accept $500"), never that they do not. */
+const OWES_A_SUM = /\b(?:owe|accept|admit|agree to pay)\b/i;
+const TAKES_IT_BACK = /\b(?:do not|don['’]?t|dont|did not|didn['’]?t|not|never|no longer)\s+(?:\w+\s+)?(?:owe|accept|admit|agree)\b/i;
+
+/**
+ * What the person says to the claim, read from their confirmed answer (the owner's live tests of 27 Dec 2026, item 2: "when the
+ * confirmed record says the person accepts owing nothing (or denies owing), tick 'Dispute'; partial: 'Admit part' with the
+ * amount; full: 'Admit the full claim'. No 'tick by hand' note when the record decides it"):
+ *   none   a plain "no", "Nothing" (the reading's ADMISSION_NONE), or their sentence denying they owe any of it (deniesOwing);
+ *   all    they accept the whole claim, in words, or the one sum they owe is the amount claimed against them;
+ *   part   the one sum they say they owe is less than the amount claimed against them (or no amount is held);
+ *   words  anything else: quoted back, ticked by hand.
+ */
+export type Response = { said: "none" } | { said: "all" } | { said: "part"; amount: number } | { said: "words"; words: string } | { said: "unsure" } | { said: "nothing" };
 export function responseOf(ctx: FormContext): Response {
   const words = (ctx.file.answers?.[ADMISSION_QUESTION] ?? "").trim();
   if (ctx.file.unknownQuestions?.includes(ADMISSION_QUESTION) || (words && isUnsureAnswer(words))) return { said: "unsure" };
   if (!words) return { said: "nothing" };
   // An amount anywhere in the answer ("no, but I owe $500") is not a plain "no" (the one figure reader, dollarFigures.ts).
-  return acceptsNone(words) ? { said: "none" } : { said: "words", words };
+  if (acceptsNone(words) || words === ADMISSION_NONE || deniesOwing(words)) return { said: "none" };
+  if (TAKES_IT_BACK.test(words)) return { said: "words", words };
+  const figures = dollarFiguresIn(words).map((figure) => figure.value);
+  const claimed = amountClaimedAgainst(ctx);
+  const cents = (value: number) => Math.round(value * 100);
+  if (figures.length === 1 && OWES_A_SUM.test(words)) {
+    if (claimed !== null && cents(figures[0]) === cents(claimed)) return { said: "all" };
+    if (claimed === null || figures[0] < claimed) return { said: "part", amount: figures[0] };
+  }
+  if (!figures.length && ACCEPTS_ALL.test(words)) return { said: "all" };
+  return { said: "words", words };
 }
 
 /**

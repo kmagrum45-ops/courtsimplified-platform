@@ -14,6 +14,7 @@ import type { EvidenceDocumentIn } from "../evidence/evidenceRecord";
 import { formContextOf } from "./formContext";
 import { documentsParagraphOf } from "./reasonsDocuments";
 import type { ReasonsForm } from "./reasonsDraft";
+import { draftAmountOf } from "./claimReasons";
 
 export type ReasonsDraftCase = {
   side: ReturnType<typeof knownSideOf>;
@@ -36,5 +37,7 @@ export function reasonsDraftCaseOf(master: unknown, caseId: string, form: Reason
   const ctx = formContextOf(checkpoint, saved);
   // The person's own side: the plaintiffs on Form 7A, the defendants on Form 9A.
   const we = (form === "7A" ? ctx.plaintiffs : ctx.defendants).length > 1;
-  return { side: knownSideOf(ctx.file), reasons: ctx.reasons, amount: ctx.amount, documentsParagraph: (documents) => documentsParagraphOf(ctx.file, documents, we), offered: ctx.file.reasonsDraftOffered };
+  // Form 9A is drafted and checked against the amount claimed against the person (claimReasons.ts draftAmountOf): live S3
+  // (27 Dec 2026) had none, so the check demanded "$3,200" back and refused both drafts.
+  return { side: knownSideOf(ctx.file), reasons: ctx.reasons, amount: draftAmountOf(ctx, form), documentsParagraph: (documents) => documentsParagraphOf(ctx.file, documents, we), offered: ctx.file.reasonsDraftOffered };
 }
