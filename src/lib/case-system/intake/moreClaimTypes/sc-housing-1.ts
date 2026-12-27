@@ -223,7 +223,7 @@ export const TYPES_SC_HOUSING_1: ClaimType[] = [
     typicalDefendantProfile: "either",
     plaintiffElements: [
       {
-        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 6 approved 26 Dec 2026). The kind's three grounds are routes under the Residential Tenancies Act (s. 29 (1), s. 135); this part is the amount claimed, whatever the route. No ground is added for a home the Act exempts (owner, 26 Dec 2026: a gap in the law map).
+        // The kind's part for the amount claimed (owner's decision 4 on #946, batch 6 approved 26 Dec 2026). The kind's three grounds are routes under the Residential Tenancies Act (s. 29 (1), s. 57 (1), s. 135 (1)); this part is the amount claimed, whatever the route. No ground is added for a home the Act exempts (owner, 26 Dec 2026: a gap in the law map).
         id: "amount-tenantformer",
         name: AMOUNT_PART_NAME,
         plainExplanation: AMOUNT_PART_EXPLANATION,

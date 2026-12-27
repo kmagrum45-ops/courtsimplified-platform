@@ -16,12 +16,12 @@ Four Small Claims kinds now carry an amount part (batch 6, #946 decision 4):
 | sc-claim-tenant-against-former-landlord | landlord-conduct-listed-in-s29, money-collected-or-retained-against-the-act, notice-given-in-bad-faith |
 | sc-claim-rooming-or-boarding-house | rooming-house-landlord-obligations, rooming-house-money-collected |
 | sc-claim-landlord-against-former-tenant | rent-lawfully-required-not-paid, undue-damage-wilful-or-negligent |
-| sc-claim-landlord-disposed-of-belongings | none (its parts are act-covers-the-home-ld, disposal-rules-ld, value-of-belongings-ld) |
+| sc-claim-landlord-disposed-of-belongings | none (its parts are act-covers-the-home-ld, disposal-rules-ld, value-of-belongings-ld, amount-ld) |
 
 Each ground listed is a route under the Residential Tenancies Act, 2006. The notes of the first three kinds give a Small
 Claims route for a home the Act exempts (s. 5); the fourth kind's note says the Board decides it "Where the Residential
 Tenancies Act, 2006 applies", and its own first part is whether the Act covers the home. For a person whose home is
-exempt, none of the listed grounds is theirs, and the basis that does apply to them is not on the kind.
+exempt, none of the listed grounds is theirs, and no ground for that case is on the kind.
 
 ## Next
 
