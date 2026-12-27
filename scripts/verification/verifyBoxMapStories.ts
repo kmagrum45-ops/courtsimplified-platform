@@ -349,6 +349,13 @@ function addRow(rows: Map<string, Row>, story: string, place: string, box: strin
 }
 
 
+/**
+ * Case facts page 1 must NOT show (site owner, 27 Dec 2026, through Lane A): "Amount: keep it on page 2 only. Page 1 shows
+ * who and which case (parties, claim number, court office); the money is shown and confirmed on page 2, so it isn't shown
+ * twice." The row passes when no page 1 line holds the story's amount.
+ */
+const NOT_ON_PAGE_ONE: ReadonlySet<Detail> = new Set<Detail>(["amount"]);
+
 function pageRows(rows: Map<string, Row>, facts: StoryFacts, views: PageViews, reading: string) {
   for (const page of PAGES) {
     const lines = linesOf(String(views[page as keyof PageViews] ?? "")).filter((line) => page !== "page1" || PAGE_ONE_DRAWS.test(line.label));
@@ -357,6 +364,12 @@ function pageRows(rows: Map<string, Row>, facts: StoryFacts, views: PageViews, r
       if (page === "page1" && item.who.kind === "case" && (facts.askedOnPageOne ?? []).some((key) => key === item.detail)) continue;
       const found = boxLines(page, lines, item);
       if (found === null) continue;
+      if (page === "page1" && item.who.kind === "case" && NOT_ON_PAGE_ONE.has(item.detail)) {
+        const shownThere = found.filter((line) => holds(item.detail, line.value, item.value));
+        const shown = shownThere.length ? [...new Set(shownThere.map((line) => `${line.label}: ${line.value}`))].join(" | ") : "(none)";
+        addRow(rows, facts.id, page, `${whoWords(item, facts)}: ${DETAIL_WORDS[item.detail]} (page 2 only)`, `not on page 1 (${item.value} is shown and confirmed on page 2)`, reading, shown, !shownThere.length);
+        continue;
+      }
       const pass = found.some((line) => holds(item.detail, line.value, item.value));
       const shown = found.length ? [...new Set(found.map((line) => `${line.label}: ${line.value}`))].join(" | ") : "(no line)";
       addRow(rows, facts.id, page, `${whoWords(item, facts)}: ${DETAIL_WORDS[item.detail]}`, item.value, reading, shown, pass);
