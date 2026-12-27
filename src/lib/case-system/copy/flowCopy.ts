@@ -441,6 +441,8 @@ export const EVIDENCE_ITEMS_COPY = {
   heading: "The evidence you said you have",
   intro: "Add a file for each one when you have it.",
   upload: "Upload a file for this",
+  /** A witness the person listed (evidenceCovers.ts uploadableEvidenceOf): the person is not uploaded (the owner's live tests of 27 Dec 2026, item 7). */
+  statement: "Add a written statement, if you have one",
   uploading: "Uploading…",
   added: "Added to your documents.",
   /** The checklist item a piece of evidence is linked to (owner's item 4 of 25 Dec 2026): "Shows: <item>", a suggestion the person can change. */

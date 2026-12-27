@@ -50,6 +50,7 @@ import { amountBreakdownOf, differenceOf } from "../caseFile/amounts";
 import { formStoryReadOf } from "./mapHelpers";
 import { knownSideOf, respondsToTheCase } from "../caseFile/caseFile";
 import { daysWrittenIn, withCourtDates } from "../caseFile/storyEvents";
+import { opensWithPronoun } from "../caseFile/eventSentences";
 import { contactValuesIn, partyName, peopleOf, personName, storySentences, type Party } from "../parties/parties";
 import type { FormContext } from "./formMap";
 import { heldReasonsDraft, isCourtStep, type ReasonsDraft, type ReasonsForm } from "./reasonsDraft";
@@ -342,7 +343,10 @@ export function claimParagraphsOf(ctx: FormContext): string[] {
     if (isCourtStep(sentence) && !daysNamed(sentence).size && !figuresIn(sentence).length) return;
     const days = daysNamed(sentence);
     const newDay = days.size > 0 && currentDays.size > 0 && ![...days].some((day) => currentDays.has(day));
-    if (newDay || (!days.size && undated >= MOST_UNDATED)) close();
+    // A sentence that opens with It, They, He, She or This stays with the sentence before it (the owner's live tests of 27
+    // Dec 2026, item 1): T5's "It says the oil drain plug was left loose after the oil change on September 16, ..." is told
+    // in October 6's paragraph and stays there, never a paragraph of its own.
+    if (!opensWithPronoun(sentence) && (newDay || (!days.size && undated >= MOST_UNDATED))) close();
     if (days.size) days.forEach((day) => currentDays.add(day));
     else undated += 1;
     const words = asSentence(defendantNamed(courtDates(sentence), ctx));

@@ -7,7 +7,7 @@ import CaseWorkspace from "../../_components/CaseWorkspace";
 import { useCaseHome } from "../../_components/CaseHomeContext";
 import EvidenceItems from "../../_components/EvidenceItems";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
-import { confirmedEvidenceItems } from "@/src/lib/case-system/results/evidenceCovers";
+import { confirmedEvidenceItems, uploadableEvidenceOf } from "@/src/lib/case-system/results/evidenceCovers";
 import { scResults } from "@/src/lib/case-system/results/scResults";
 
 /**
@@ -21,11 +21,13 @@ export default function CaseDocumentsSection() {
   const [refreshKey, setRefreshKey] = useState(0);
   const { items, targets } = useMemo(() => {
     const file = caseFileOfMaster(caseRecord.master_result, courtPath);
+    // A witness the person listed is a person, not a file: their row offers a written statement (item 7 of 27 Dec 2026).
+    const withWitness = <T extends { item: string }>(rows: T[]) => { const papers = new Set(uploadableEvidenceOf(rows.map((row) => row.item), file)); return rows.map((row) => ({ ...row, witness: !papers.has(row.item) })); };
     if (courtPath === "small-claims") {
       const results = scResults(file, undefined, undefined, stepId || undefined);
-      if (results.evidenceLinks.length) return { items: results.evidenceLinks, targets: results.linkTargets };
+      if (results.evidenceLinks.length) return { items: withWitness(results.evidenceLinks), targets: results.linkTargets };
     }
-    return { items: confirmedEvidenceItems(file).map((item) => ({ item, elementId: null })), targets: [] };
+    return { items: withWitness(confirmedEvidenceItems(file).map((item) => ({ item, elementId: null }))), targets: [] };
   }, [caseRecord.master_result, courtPath, stepId]);
   return (
     <div className="space-y-6">

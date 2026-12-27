@@ -37,6 +37,7 @@ import { daysWithYearsIn, lawWordsIn, withEventYears } from "../caseFile/storyEv
 import { storyKeyOf } from "../results/storyFit";
 import { storySentences } from "../parties/parties";
 import { courtDaysIn, isRealIsoDate, withoutOpeningDay } from "../dates";
+import { opensWithPronoun } from "../caseFile/eventSentences";
 
 export type ReasonsForm = "7A" | "9A";
 
@@ -266,6 +267,10 @@ function inDateOrder(paragraphs: readonly string[], input: DraftInput): string[]
   const ownDays = own.map((sentence) => {
     const held = basis.filter((event) => event.words.includes(norm(sentence))).map((event) => event.date).sort()[0];
     const written = daysWithYearsIn(sentence).full.sort()[0];
+    // A sentence that opens with It, They, He, She or This and writes no full day of its own stays with the sentence before
+    // it (the owner's live tests of 27 Dec 2026, item 1): T5's "It says the oil drain plug was left loose after the oil
+    // change on September 16, ..." is October 6's, whatever other day an event's words hold it under.
+    if (opensWithPronoun(sentence) && !written && before) return before;
     before = held ?? written ?? before;
     return before;
   });
@@ -298,9 +303,24 @@ function inDateOrder(paragraphs: readonly string[], input: DraftInput): string[]
     const ordered = [...keyed].sort(compare);
     return { keys: ordered, first: { ...ordered[0], index } };
   });
+  // A sentence that writes a later day of its own starts a paragraph of its own (the owner's live tests of 27 Dec 2026,
+  // item 1): the live T5 draft held "On October 6, 2026, TEST Barrhaven Honda gave me a written diagnosis ..." and the
+  // sentence after it in its September 16 paragraph, so the diagnosis was told before the engine seized on September 30.
+  // Split, each part goes to its place in date order, and a part starting on the day the one before it ends joins it (below).
+  const split = sorted.flatMap(({ keys, first }) => {
+    const parts: Keyed[][] = [];
+    for (const key of keys) {
+      const last = parts.at(-1);
+      const before = last?.at(-1);
+      if (last && before && key.day && key.day > before.day && courtDaysIn(key.sentence).length) parts.push([key]);
+      else if (last) last.push(key);
+      else parts.push([key]);
+    }
+    return parts.map((part, at) => ({ keys: part, first: { ...part[0], index: first.index + at / 100 } }));
+  });
   // A paragraph that starts on the day the one before it ends joins it (item 6(c)), its sentences sorted again.
   const joined: Keyed[][] = [];
-  for (const { keys } of [...sorted].sort((a, b) => compare(a.first, b.first))) {
+  for (const { keys } of [...split].sort((a, b) => compare(a.first, b.first))) {
     const last = joined.at(-1);
     if (last && keys[0].day && last[last.length - 1].day === keys[0].day) last.splice(0, last.length, ...[...last, ...keys].sort(compare));
     else joined.push([...keys]);

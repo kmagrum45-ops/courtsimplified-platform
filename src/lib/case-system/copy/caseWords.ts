@@ -113,12 +113,25 @@ export const PREPARATION_WORDS = {
   // 51220752083, T2's preparation bar).
   upload: (name: string) => {
     const rest = name.replace(/^(?:the|a|an|your)\s+/i, "");
-    return `Upload your ${rest !== name ? rest : `${name.charAt(0).toLowerCase()}${name.slice(1)}`}`;
+    return `Upload your ${rest !== name ? rest : withOwnCapital(name)}`;
   },
   fillIn: (what: string, form: string) => `Fill in ${what.charAt(0).toLowerCase()}${what.slice(1)} on Form ${form}`,
   confirm: "Confirm your case details",
   seeAll: "See everything to check",
 } as const;
+
+/**
+ * A label put after "Upload your": its first letter in small type, unless its first word keeps its capital (the owner's live
+ * tests of 27 Dec 2026, item 7: "Upload your canada Post delivery confirmation", "Upload your october 26, 2026 email"): a month
+ * or a weekday, a word in capitals ("TEST", "HST"), or a name of two capitalized words ("Canada Post", "Environment Canada").
+ */
+export function withOwnCapital(name: string): string {
+  const [first = "", second = ""] = name.trim().split(/\s+/);
+  const keeps = /^(?:January|February|March|April|May|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/.test(first)
+    || (first.length > 1 && first === first.toUpperCase() && /[A-Z]/.test(first))
+    || (/^[A-Z]/.test(first) && /^[A-Z]/.test(second));
+  return keeps ? name : `${name.charAt(0).toLowerCase()}${name.slice(1)}`;
+}
 
 /** The bar's colour by the share done (site owner, 20 Dec 2026): under 40% orange, 40-79% yellow, 80-99% light green, 100% green. */
 export function preparationColour(done: number, total: number): "orange" | "yellow" | "light-green" | "green" {
