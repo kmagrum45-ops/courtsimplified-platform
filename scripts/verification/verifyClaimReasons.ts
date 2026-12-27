@@ -18,7 +18,9 @@
  *      tells something happening at a party's address stays (T4's "On April 6, 2026, I signed a written quote ... at 27 TEST
  *      Cedar Lane for $8,400"): the negative control for the leaving out;
  *   5. the interest is claimed once: the person's own interest sentence or change e's, never both;
- *   6. the person being sued (T2, S3) keeps their own words, never "I claim": Form 7A is not their claim;
+ *   6. the person being sued (T2, S3): Form 9A's reasons are numbered paragraphs from the confirmed record, as Form 7A's are
+ *      (the owner's live tests of 27 Dec 2026, item 3, replacing "their own words, unnumbered"), never "I claim", with no
+ *      phone, email, postal code, "over 18", lawyer status or court step;
  *   7. a story that tells nothing of what happened gives no reasons, so the box says what is missing;
  *   8. NEGATIVE CONTROL: a word the person never wrote ("breached the warranty"), put in a paragraph, is caught by 2.
  *
@@ -64,7 +66,7 @@ import { formatAmountForForm } from "../../src/lib/case-system/format/recordedAm
 import { contactValuesIn, partyName, storySentences } from "../../src/lib/case-system/parties/parties";
 import { knownSideOf } from "../../src/lib/case-system/caseFile/caseFile";
 import { findDates, findDayMonthWithoutYear } from "../../src/lib/case-system/dates";
-import { chosenDraftOf, defenceParagraphsOf } from "../../src/lib/case-system/forms/claimReasons";
+import { chosenDraftOf, defenceParagraphsOf, draftAmountOf } from "../../src/lib/case-system/forms/claimReasons";
 import { claimDraftOfRecord } from "../../src/lib/case-system/drafts/recordDrafts";
 import { REASONS_DRAFT } from "../../src/lib/case-system/copy/flowCopy";
 import { ADMISSION_QUESTION } from "../../src/lib/case-system/forms/admission";
@@ -167,10 +169,15 @@ check("5. the interest is claimed once in each story's reasons (the person's own
   assert.ok(t4 && /Courts of Justice Act/.test(claimParagraphsOf(t4.ctx).at(-1) ?? ""), "T4's interest is not in the amount paragraph");
 });
 
-check(`6. the person being sued keeps their own words, never "I claim" (${defending.map((each) => each.id).join(", ")})`, () => {
+check(`6. the person being sued: numbered paragraphs from the record, never "I claim", no contact details, "over 18", lawyer status or court step (${defending.map((each) => each.id).join(", ")})`, () => {
   for (const { id, ctx } of defending) {
-    assert.equal(claimReasonsOf(ctx), ctx.reasons, `${id}: the reasons were rewritten`);
-    assert.ok(!/^1\. /.test(claimReasonsOf(ctx)), `${id}: numbered as a claim`);
+    const text = claimReasonsOf(ctx);
+    const paragraphs = text.split("\n");
+    assert.ok(paragraphs.length > 1 && paragraphs.every((paragraph, at) => paragraph.startsWith(`${at + 1}. `)), `${id}: not numbered paragraphs: ${text}`);
+    assert.ok(!/\bI claim\b/.test(text), `${id}: "I claim" in a defence: ${text}`);
+    assert.ok(!/\d{3}[-. ]\d{3}[-. ]\d{4}|@|[A-Z]\d[A-Z] ?\d[A-Z]\d/.test(text), `${id}: a phone, an email or a postal code: ${text}`);
+    assert.ok(!/over 18|lawyer/i.test(text), `${id}: "over 18" or lawyer status: ${text}`);
+    assert.ok(!/\bwas handed\b|\bI was served\b|\bI filed\b/i.test(text), `${id}: a court step: ${text}`);
   }
 });
 
@@ -316,7 +323,7 @@ check("15. A1b: Form 9A with a drafted defence chosen (T2): the parties, \"I do 
   const checked = checkedReasonsDraft(raw, inputOf(t2, "9A"));
   assert.deepEqual(checked.dropped.map((each) => each.why), ["court step", "court step"]);
   assert.ok(checked.draft, `refused; missing: ${checked.missing.join(", ")}`);
-  const ctx = withChosen(t2, { form: "9A", reasonsKey: reasonsKeyOf(t2.ctx.reasons), amount: t2.ctx.amount, ...checked.draft, documents: "", draftedAt: "" });
+  const ctx = withChosen(t2, { form: "9A", reasonsKey: reasonsKeyOf(t2.ctx.reasons), amount: draftAmountOf(t2.ctx, "9A"), ...checked.draft, documents: "", draftedAt: "" });
   const text = claimReasonsOf(ctx);
   // T2's own name is not confirmed in the saved case, so "I am ..., the defendant." is left out (a side with no confirmed name is).
   // Before 24 Dec 2026 T2's answer was their sentence itself, which names no amount, so no "I accept" line printed; the
@@ -334,7 +341,7 @@ check("15b. Form 9A change g (site owner, 24 Dec 2026, T2): their confirmed sent
   const happened = "In July, I built the patio at 17 Oakridge Crescent in London. The plaintiff says it cracked by the end of September, and is suing me for $12,000.";
   const checked = checkedReasonsDraft({ paragraphs: [{ text: happened }] }, inputOf(t2, "9A"));
   assert.ok(checked.draft, `refused; missing: ${checked.missing.join(", ")}`);
-  const base = withChosen(t2, { form: "9A", reasonsKey: reasonsKeyOf(t2.ctx.reasons), amount: t2.ctx.amount, ...checked.draft, documents: "", draftedAt: "" });
+  const base = withChosen(t2, { form: "9A", reasonsKey: reasonsKeyOf(t2.ctx.reasons), amount: draftAmountOf(t2.ctx, "9A"), ...checked.draft, documents: "", draftedAt: "" });
   const file = { ...base.file, readStated: { ...(base.file.readStated ?? {}), admission: { value: "Nothing", quote: DENIAL } }, answers: { ...(base.file.answers ?? {}), [ADMISSION_QUESTION]: "Nothing" }, storyPendingAnswers: {} };
   const paragraphs = defenceParagraphsOf({ ...base, file });
   const at = paragraphs.indexOf(DENIAL);

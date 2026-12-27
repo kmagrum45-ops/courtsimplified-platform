@@ -183,8 +183,11 @@ function heldContactWords(ctx: FormContext): string[] {
  * 613-555-0156 and his email is ...", and T5's witness's "address is ... and her phone is ...", were printed in Form 7A's
  * reasons. Contact details go in the party boxes, never in the reasons.
  */
-/** A sentence about the person themselves only: over 18, an individual, no lawyer (the owner's live tests of 27 Dec 2026, item 3). */
-const ABOUT_THEMSELVES = /^\s*(?:i am|i'm|we are)\b[^.!?]*\b(?:over 18|over the age of 18|an adult|an individual|not a business|(?:have|has) no lawyer|(?:do not|don't|dont) have a lawyer|no lawyer|represent(?:ing)? (?:myself|ourselves))\b/i;
+/**
+ * A sentence about the person themselves only: over 18, an individual, no lawyer (the owner's live tests of 27 Dec 2026, item
+ * 3). Tested on one sentence (sentences.ts splits the text), so it reads to the sentence's end.
+ */
+const ABOUT_THEMSELVES = /^\s*(?:i am|i'm|we are)\b.*\b(?:over 18|over the age of 18|an adult|an individual|not a business|(?:have|has) no lawyer|(?:do not|don't|dont) have a lawyer|no lawyer|represent(?:ing)? (?:myself|ourselves))\b/i;
 function onlyPartyDetails(sentence: string, facts: readonly string[], contact: readonly string[]): boolean {
   if (daysNamed(sentence).size || figuresIn(sentence).length) return false;
   if (ABOUT_THEMSELVES.test(sentence)) return true;

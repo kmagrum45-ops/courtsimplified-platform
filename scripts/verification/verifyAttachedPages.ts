@@ -141,8 +141,9 @@ async function main() {
     const ctx = formContextOf(rec);
     const results = fillForm(map, ctx);
     const inBoxes = reasons.map((box) => results.find((result) => result.box === box)).map((result) => (result?.state === "filled" ? String(result.value) : "")).join(" ");
-    // The reasons the form prints: Form 7A's numbered paragraphs (claimReasons.ts, 23 Dec 2026); Form 9A's, the person's words.
-    const told = map === FORM_7A ? claimReasonsOf(ctx) : ctx.reasons;
+    // The reasons the form prints: the numbered paragraphs (claimReasons.ts; Form 7A since 23 Dec 2026, Form 9A since the
+    // owner's live tests of 27 Dec 2026, item 3).
+    const told = claimReasonsOf(ctx);
     const overflow = words(told).slice(words(inBoxes).length).join(" ");
     const bytes = await filledFormPdf(map, ctx);
     const { pages, width, height, lines } = await pageLines(bytes);

@@ -28,8 +28,9 @@
  *      each detail they ask fills its Defendant box; a box saved under another id, or a detail the form does not read,
  *      is caught.
  *   11. Form 9A's three response boxes follow the person's own answer to "Is there any part of this claim you accept you
- *      owe?" (2 Dec 2026, finding 6): "no" ticks "Dispute the claim" on the official PDF and neither admit box; any other
- *      words tick nothing and quote them; "not sure" ticks nothing; not answered, the box is missing and links to that
+ *      owe?" (2 Dec 2026, finding 6): "no" ticks "Dispute the claim" on the official PDF and neither admit box; a part with
+ *      its amount ticks "Admit part" with the amount beside it (owner, 27 Dec 2026, item 2); any other words tick nothing
+ *      and quote them; "not sure" ticks nothing; not answered, the box is missing and links to that
  *      question;
  *   12. no box of any form gives a reason about the site ("the site", "not asked", "does not ask"), filled from full
  *      and empty records; a negative control shows the pattern catches it.
@@ -244,7 +245,9 @@ const EXPECTED_9A: Record<string, BoxValue> = {
   "Last name or name of company for defendant": "Defendant", "First name of defendant": "Test", "Second name of defendant": "Avery", "Defendant also known as": "T. A. Defendant",
   "Defendant's address (street number, apartment, unit)": "7 Sample Crescent", "Defendant's city/town": "Kingston", "Defendant's province": "ON", "Defendant's phone number": "613-555-0142", "Defendant's postal code": "K7L 1A1", "Defendant's email address": "test.defendant@example.com",
   "Name(s) of defendant(s)": "Test Avery Defendant; Second Defendant Ltd.",
-  "Reasons for disputing the claim and details": "I hired Example Renovations Inc. in June 2026 to redo my kitchen. They left in August 2026 with the cabinets unfinished and the sink not connected. I paid $2,000 up front and I do not agree that I owe the $3,200 they claim.",
+  // Since 27 Dec 2026 Form 9A's reasons are numbered paragraphs from the confirmed record, as Form 7A's (the owner's live
+  // tests, item 3; forms/claimReasons.ts defenceCodeParagraphsOf): the parties by their names, then the person's own words.
+  "Reasons for disputing the claim and details": "1. We are Test Avery Defendant and Second Defendant Ltd., the defendants. The plaintiffs are Example Renovations Inc. and Pat Owner. 2. I hired Example Renovations Inc. in June 2026 to redo my kitchen. They left in August 2026 with the cabinets unfinished and the sink not connected. I paid $2,000 up front and I do not agree that I owe the $3,200 they claim.",
 };
 /**
  * Form 10A for the same defence, the person's own claim against the person who sued them (OWN_CLAIM_VS_PLAINTIFF): the
@@ -772,9 +775,18 @@ async function unmappedBoxes(map: FormMapDefinition): Promise<string[]> {
   return [...names].filter((name) => !(name in map.boxes));
 }
 
+/**
+ * The reasons' own frame (forms/claimReasons.ts: the paragraph numbers, defencePartiesSentence's "We are ..., the
+ * defendants." / "I am ..., the defendant." / "The plaintiff(s) is/are ...", acceptedSentence's and askedSentence's fixed
+ * sentences): the site's approved wording around the record's names and words, never a fact of its own. Taken out before
+ * the pieces are compared, so a word the record does not hold is still caught.
+ */
+const REASONS_FRAME = [/(?:^|\n)\d+\. /g, /\bWe are /g, /\bI am /g, /, the defendants?\./g, /\bThe plaintiffs are /g, /\bThe plaintiff is /g, /\bI do not accept that I owe any of the amount claimed\./g, /\bI ask that the claim be dismissed\./g, / and /g];
+const withoutFrame = (value: string) => REASONS_FRAME.reduce((text, frame) => text.replace(frame, "\n"), value);
 /** Every piece of a filled value ("a; b", "Name: x", "street, city ON, postal") is in the record's own words. */
 function piecesNotInRecord(value: string, record: string): string[] {
-  return value.split(/;\s|:\s|,\s/).map((piece) => piece.trim()).filter(Boolean).filter((piece) => !record.includes(piece) && !piece.split(/\s+/).every((word) => record.includes(word)));
+  value = withoutFrame(value);
+  return value.split(/\n|;\s|:\s|,\s/).map((piece) => piece.trim().replace(/\.$/, "")).filter(Boolean).filter((piece) => !record.includes(piece) && !piece.split(/\s+/).every((word) => record.includes(word)));
 }
 
 async function main() {
@@ -1059,7 +1071,19 @@ async function main() {
       assert.deepEqual(RESPONSE_BOXES.map((box) => read.get(box)), [true, false, false]);
     });
   }
-  for (const said of ["I owe $500 of it", "No, but I accept the $500 for the sink", "Some of it, I can't pay it all at once"]) {
+  // A part the record decides, with its amount, ticks "Admit part" and writes the amount (the owner's live tests of 27 Dec
+  // 2026, item 2: "partial -> 'Admit part' with the amount"); before, every part ticked nothing.
+  for (const said of ["I owe $500 of it", "No, but I accept the $500 for the sink"]) {
+    await check(`11. 9A: "${said}" ticks "Admit part" on the official PDF with $500 beside it, and neither other box`, async () => {
+      const record = withAdmission(said);
+      const read = await readBack(await filledPdf(FORM_9A, formContextOf(record)));
+      assert.deepEqual(RESPONSE_BOXES.map((box) => read.get(box)), [false, false, true]);
+      const amount = fillForm(FORM_9A, formContextOf(record)).find((item) => item.box === "Amount 2");
+      assert.ok(amount?.state === "filled" && /^500(?:\.00)?$/.test(String(amount.value).replace(/[$,\s]/g, "")), JSON.stringify(amount));
+    });
+  }
+  // A part with no amount the record gives is the person's own words: nothing ticked, each box quotes them.
+  for (const said of ["Some of it, I can't pay it all at once"]) {
     await check(`11. 9A: "${said}" ticks nothing; each box says to tick by hand, with the person's own words`, () => {
       const results = responseOf(withAdmission(said));
       assert.ok(results.every((item) => item.state === "blank" && item.why.includes(said)), JSON.stringify(results));
