@@ -291,9 +291,11 @@ export function claimedAgainstOf(ctx: FormContext): { index: number; amount: num
   if (amount === null) return null;
   const sentences = storySentences(ctx.reasons);
   for (const [index, sentence] of sentences.entries()) {
-    if (!CLAIM_WORD.test(sentence)) continue;
-    const figure = dollarFiguresIn(sentence).find((each) => sameMoney(each.value, amount));
-    if (!figure) continue;
+    // Said of the plaintiff, the claim word before the amount ("She claims $3,200", "is suing me for $12,000"), the one amount
+    // in it: "I paid $2,000 up front and I do not agree that I owe the $3,200 they claim" is the person's own (test:form-maps).
+    const figures = dollarFiguresIn(sentence);
+    const figure = figures.length === 1 && sameMoney(figures[0].value, amount) ? figures[0] : undefined;
+    if (!figure || !CLAIM_WORD.test(sentence.slice(0, figure.index))) continue;
     const after = sentence.slice(sentence.indexOf(figure.text) + figure.text.length);
     const said = SAID_AFTER.exec(after.trim())?.[1]?.trim() ?? "";
     const who = ctx.plaintiffs.length > 1 ? "The plaintiffs claim" : "The plaintiff claims";
