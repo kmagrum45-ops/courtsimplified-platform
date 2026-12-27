@@ -51,5 +51,10 @@ export function partiesTitle(raw: unknown, court: string | null | undefined): st
   const record = readParties(raw);
   // The first other party, read from the one owner (caseFile/otherParty.ts) over the record this save writes.
   const other = otherPartyOf({ parties: { list: record?.list ?? [], recorded: true }, otherParty: { state: "not-asked", confirmed: false } });
-  return other.held ? caseTitleFromIntake(other.names[0], court) : null;
+  // Every other party ("Your case with TEST Mike Doyle and TEST Brightline Renovations"; item 4 of L-1, 27 Dec 2026); the first
+  // alone when all of them would not fit the title.
+  return other.held ? caseTitleFromIntake(titleNamesOf(other), court) : null;
 }
+
+/** Who the title names: every other party when they fit, else the first (the one rule for every title made from the parties). */
+export const titleNamesOf = (other: { names: readonly string[]; together: string }): string => (other.together.length <= 60 ? other.together : other.names[0] ?? "");

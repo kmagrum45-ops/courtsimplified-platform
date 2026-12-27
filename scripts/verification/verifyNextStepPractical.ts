@@ -343,6 +343,18 @@ for (const court of COURTS) {
   check("servedPartiesOf: a person in Hamilton, ON is a person, inside Ontario", JSON.stringify(servedPartiesOf(fileWith([you, { id: "o", side: "other", kind: "person", details: { fullName: "Jordan Pell", city: "Hamilton", province: "ON" }, unsure: [] }]))) === JSON.stringify({ kinds: ["person"], outsideOntario: false }));
   check("servedPartiesOf: a company in Gatineau, QC is outside Ontario", JSON.stringify(servedPartiesOf(fileWith([you, { id: "o", side: "other", kind: "company", details: { companyName: "Test Co. Inc.", province: "QC" }, unsure: [] }]))) === JSON.stringify({ kinds: ["company"], outsideOntario: true }));
   check("servedPartiesOf: a party with no kind counts as either", (servedPartiesOf(fileWith([you, { id: "o", side: "other", details: { fullName: "Sam Lee" }, unsure: [] }]))?.kinds ?? []).length === 2);
+  // L-1 item 9 (owner's live test of 27 Dec 2026): Laura sues TEST Mike Doyle, a person, and TEST Brightline Renovations, a
+  // business, each its own row; the claim's service lines show how to serve each kind (r. 8.02 (a) and (c)), not only
+  // "leave a copy with the person". The lines come from the map's own SERVICE table; nothing new is written here.
+  const laura = fileWith([
+    you,
+    { id: "mike", side: "other", kind: "person", details: { fullName: "TEST Mike Doyle", alsoKnownAs: "TEST Brightline Renovations", street: "310 TEST Industrial Avenue, Unit 4", city: "Ottawa", province: "Ontario" }, unsure: [] },
+    { id: "brightline", side: "other", kind: "company", details: { companyName: "TEST Brightline Renovations", street: "310 TEST Industrial Avenue, Unit 4", city: "Ottawa", province: "Ontario" }, unsure: [] },
+  ]);
+  const l1 = pinpoints(scServe, "small-claims", servedPartiesOf(laura));
+  check("L-1 item 9: a person and a business served: both the individual's and the corporation's service lines", has(l1, "r. 8.02 (a)", "leave a copy with them") && has(l1, "r. 8.02 (c)"), l1.join(" || "));
+  const l1Unknown = pinpoints(scServe, "small-claims", servedPartiesOf(fileWith([you, { id: "brightline", side: "other", details: { companyName: "TEST Brightline Renovations" }, unsure: [] }])));
+  check("L-1 item 9: a business whose kind is not set yet still gets the corporation's line", has(l1Unknown, "r. 8.02 (c)"), l1Unknown.join(" || "));
   const panel = readFileSync(path.join(ROOT, "app", "builder", "_components", "StageAnswerPanel.tsx"), "utf8");
   const formsTab = (readFileSync(path.join(ROOT, "app", "cases", "[id]", "forms", "page.tsx"), "utf8") + "\n" + readFileSync(path.join(ROOT, "app/cases/_components/casePractical.ts"), "utf8"));
   check("the Overview's card and the Forms tab pass who is served", /served=\{servedPartiesOf\(file\)\}/.test(panel) && /const served = servedPartiesOf\(caseFile\);/.test(formsTab) && /served=\{served\}/.test(formsTab) && /timeRanOut, courtCity, served \}/.test(formsTab));

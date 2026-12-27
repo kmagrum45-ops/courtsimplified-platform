@@ -22,7 +22,7 @@
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { supabase } from "../../src/lib/supabase/client";
-import { ALSO_KNOWN_AS_LABEL, CHILD_PARENT_NAME_HINT, PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PARTY_MORE_LINKS, PERSON_OR_COMPANY, RESULTS_VERIFIED } from "../../src/lib/case-system/copy/flowCopy";
+import { AGAINST_WORDS, ALSO_KNOWN_AS_LABEL, SAME_ADDRESS_AS, CHILD_PARENT_NAME_HINT, PARTY_DETAIL_LABELS, PARTY_KIND_WORDS, PARTY_MORE_LINKS, PERSON_OR_COMPANY, RESULTS_VERIFIED } from "../../src/lib/case-system/copy/flowCopy";
 import { parentAsk } from "../../src/lib/case-system/results/scResults";
 import { missingForLink } from "../../src/lib/case-system/parties/partyMore";
 import { SourceLink } from "./SourceLink";
@@ -45,10 +45,12 @@ import SideNeeded, { startQuestionHref } from "./SideNeeded";
 import { locationOf } from "../../src/lib/case-system/intakeStory";
 import {
   accountEmailToOffer, ACCOUNT_OFFER_KEY, detailStatus, detailsToAsk, partyName, partyOfOffer, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation,
-  nameBoxesOfOffer, withOfferAccepted, withOfferDeclined, withOfferUnsure,
+  nameBoxesOfOffer, offersOfParty, withOfferAccepted, withOfferDeclined, withOfferUnsure, withSameAddressAs, SAME_ADDRESS_DETAILS,
   type CasePerson, type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer,
-  isCompanyName,
+  isCompanyName, againstQuestionOf, withAgainstChosen, asksIncorporated, businessNameOnly, type AgainstChoice, type Incorporated,
 } from "../../src/lib/case-system/parties/parties";
+import { R_5_06_BUSINESS_NAME, officialUrl, sourceName } from "../../src/lib/case-system/stage-map/citations";
+import { SOURCE_SAVED_ON } from "../../src/lib/content-library/nextStepPractical";
 import { FROM_YOUR_ACCOUNT, OFFER_CHOICES } from "../../src/lib/case-system/copy/suggestionCopy";
 import { factStatus } from "../../src/lib/case-system/caseFile/factStatus";
 import { boxView } from "../../src/lib/case-system/caseFile/boxView";
@@ -72,7 +74,8 @@ const optionalOf = (party: Party, group: OptionalGroup): PartyDetail[] =>
 /** Page 1's story lines in the order the boxes are drawn: the name, then the address, phone and email. */
 const LINE_ORDER: readonly PartyDetail[] = ["fullName", "companyName", "firstName", "secondName", "lastName", "alsoKnownAs", "street", "city", "province", "postalCode", "phone", "email"];
 /** A detail's label on this party's entry: another name in the party's own point of view (B5), the rest as everywhere. */
-const labelFor = (party: Party, detail: PartyDetail): string => (detail === "alsoKnownAs" ? (party.you ? ALSO_KNOWN_AS_LABEL.you : ALSO_KNOWN_AS_LABEL.other) : LABELS[detail]);
+// A business not incorporated, or not known to be, is asked for its business name, never a full legal name (item 2 of L-1).
+const labelFor = (party: Party, detail: PartyDetail): string => (detail === "alsoKnownAs" ? (party.you ? ALSO_KNOWN_AS_LABEL.you : ALSO_KNOWN_AS_LABEL.other) : detail === "companyName" && businessNameOnly(party) ? AGAINST_WORDS.businessName : LABELS[detail]);
 
 const newId = () => `p-${Math.random().toString(36).slice(2, 10)}`;
 /** The answers the case holds (builder.initialAnswers), kept whole when one more is added. */
@@ -211,12 +214,13 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   // The three choices' changes are parties.ts's (one owner with the other party's suggestion on the other pages).
   const acceptOffer = (offer: PartyOffer) => save((current) => withOfferAccepted(current, offer, newId));
   // The boxes a story value fills: a name its name boxes (as No on a suggested name does), any other detail its own box.
-  const boxesOfOffer = (offer: PartyOffer): Partial<Record<PartyDetail, string>> => { const named = nameBoxesOfOffer(offer); return Object.keys(named).length ? named : { [offer.detail]: offer.value }; };
-  const storyLineOpen = (party: Party, offer: PartyOffer) => Object.keys(boxesOfOffer(offer)).some((detail) => storyBoxes[`${party.id}:${detail}`] !== undefined);
+  // The row's kind decides the boxes (item 1 of L-1, 27 Dec 2026: a company row's Change opened a person's boxes it never draws).
+  const boxesOfOffer = (offer: PartyOffer, party?: Party): Partial<Record<PartyDetail, string>> => { const named = nameBoxesOfOffer(offer, party?.kind); return Object.keys(named).length ? named : { [offer.detail]: offer.value }; };
+  const storyLineOpen = (party: Party, offer: PartyOffer) => Object.keys(boxesOfOffer(offer, party)).some((detail) => storyBoxes[`${party.id}:${detail}`] !== undefined);
   // Change on a page-1 story line: its boxes, filled with the story's words, the cursor in the first. A name for a party
   // holding no kind takes the kind the story's name brought, as the story's (kindFrom), so the name boxes are drawn.
   const changeStoryLine = (party: Party, offer: PartyOffer) => {
-    const boxes = boxesOfOffer(offer);
+    const boxes = boxesOfOffer(offer, party);
     const keys = Object.keys(boxes);
     if (!keys.length) return;
     if (!party.kind && offer.kind && keys.some((detail) => detail === "firstName" || detail === "lastName" || detail === "companyName")) {
@@ -237,7 +241,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   // party holding none, is kept as the story's (shown "From your story" with Change), so the name boxes are drawn.
   const declineOffer = (offer: PartyOffer) => {
     const target = partyOfOffer(record, offer) ?? record.list.find((party) => party.side === "other" && !partyName(party) && offer.party === "other:1");
-    const boxes = target ? nameBoxesOfOffer(offer) : {};
+    const boxes = target ? nameBoxesOfOffer(offer, target.kind) : {};
     const keys = Object.keys(boxes);
     save((current) => {
       const declined = withOfferDeclined(current, offer);
@@ -254,7 +258,22 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
     });
   };
   const unsureOffer = (offer: PartyOffer) => save((current) => withOfferUnsure(current, offer));
-  const offersFor = (party: Party) => offers.filter((offer) => partyOfOffer(record, offer)?.id === party.id || (!partyOfOffer(record, offer) && party.side === "other" && !partyName(party) && offer.party === "other:1"));
+  // "X of Y" (item 2 of L-1, 27 Dec 2026): who the claim is against, asked once, on the row the story's person is for (or the
+  // first other row); the answer is rows (parties.ts withAgainstChosen). Small Claims and Civil, never Family.
+  const against = familyCourt ? null : againstQuestionOf(record, offers);
+  const againstRowId = against ? (against.rowId ?? record.list.find((party) => party.side === "other")?.id ?? null) : null;
+  const chooseAgainst = (choice: AgainstChoice) => { if (against) save((current) => withAgainstChosen(current, against, choice, newId)); };
+  const setIncorporated = (id: string, incorporated: Incorporated) => update(id, (party) => ({ ...party, incorporated }));
+  // Only the offers for this row (parties.ts offersOfParty): never a copy on every nameless row (item 1 of L-1, 27 Dec 2026).
+  const offersFor = (party: Party) => offersOfParty(record, offers, party);
+  // The first party on the same side, when this is a further one and the first holds an address this one does not.
+  const trimmed = (value?: string) => (value ?? "").trim();
+  const sameAddressFrom = (party: Party): Party | undefined => {
+    if (party.you) return undefined;
+    const first = record.list.find((other) => other.side === party.side && !other.you);
+    if (!first || first.id === party.id || !trimmed(first.details.street)) return undefined;
+    return SAME_ADDRESS_DETAILS.some((detail) => trimmed(first.details[detail]) && trimmed(first.details[detail]) !== trimmed(party.details[detail])) ? first : undefined;
+  };
   const unheldOffers = offers.filter((offer) => offer.party !== "you" && !partyOfOffer(record, offer) && offer.party !== "other:1");
   // Whether the other side is a person or a company, as the reading read it from the story with its quote (decision 2),
   // through the one owner of what the story states (storyReadOf). Only for the first other party, never in Family (every
@@ -412,6 +431,29 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
                 note={parentOffer.line.sourceUrl ? <><SourceLink url={parentOffer.line.sourceUrl} className="underline">{sourceLinkLabel(parentOffer.line.sourceUrl, parentOffer.line.text)}</SourceLink>{parentOffer.line.verifiedAt ? ` (${RESULTS_VERIFIED(parentOffer.line.verifiedAt)})` : ""}</> : null}
                 onUse={() => writeAnswer(recovery, "builder", "initialAnswers", { ...heldAnswers(recovery.read("builder", "initialAnswers")), [PARTY_IS_MINOR_ANSWER]: "Yes" })} />
             ) : null}
+            {against && party.id === againstRowId ? (
+              <div role="group" aria-label={AGAINST_WORDS.question} data-testid="parties-against" className="space-y-2 rounded border border-[#d8e6df] p-2 text-sm">
+                <p className="font-semibold">{AGAINST_WORDS.question}</p>
+                <span className="flex flex-col gap-2">
+                  <button type="button" data-testid="parties-against-person" className="rounded border px-3 py-1 text-left" onClick={() => chooseAgainst("person")}>{AGAINST_WORDS.person(against.name.value, against.business.value)}</button>
+                  <button type="button" data-testid="parties-against-business" className="rounded border px-3 py-1 text-left" onClick={() => chooseAgainst("business")}>{AGAINST_WORDS.business(against.business.value)}</button>
+                  <button type="button" data-testid="parties-against-both" className="rounded border px-3 py-1 text-left" onClick={() => chooseAgainst("both")}>{AGAINST_WORDS.both(against.name.value, against.business.value)}</button>
+                </span>
+                <span data-testid="parties-against-rule" className="block text-xs">
+                  <span className="italic">“{R_5_06_BUSINESS_NAME.quote}”</span>{" "}
+                  <a href={officialUrl(R_5_06_BUSINESS_NAME)} target="_blank" rel="noreferrer" className="underline">{sourceName(R_5_06_BUSINESS_NAME)}</a>, {R_5_06_BUSINESS_NAME.pinpoint}
+                  {SOURCE_SAVED_ON[R_5_06_BUSINESS_NAME.sourceId] ? ` · checked ${SOURCE_SAVED_ON[R_5_06_BUSINESS_NAME.sourceId]}` : ""}
+                </span>
+              </div>
+            ) : null}
+            {asksIncorporated(party) ? (
+              <div role="group" aria-label={AGAINST_WORDS.incorporated(partyName(party))} data-testid="parties-incorporated" className="flex flex-wrap gap-2 text-sm">
+                <span className="font-semibold">{AGAINST_WORDS.incorporated(partyName(party))}</span>
+                <button type="button" data-testid="parties-incorporated-yes" className="rounded border px-3 py-1" onClick={() => setIncorporated(party.id, "yes")}>{AGAINST_WORDS.yes}</button>
+                <button type="button" data-testid="parties-incorporated-no" className="rounded border px-3 py-1" onClick={() => setIncorporated(party.id, "no")}>{AGAINST_WORDS.no}</button>
+                <button type="button" data-testid="parties-incorporated-unknown" className="rounded border px-3 py-1" onClick={() => setIncorporated(party.id, "unknown")}>{AGAINST_WORDS.unknown}</button>
+              </div>
+            ) : null}
             {/* Page 1: each value the story gives, as a plain line with Change, never a box and never Yes / No (owner, 21 Dec
                 2026). Names first, then the address, phone and email, as the boxes are ordered. */}
             {confirmOnPageTwo ? [...own].sort((a, b) => LINE_ORDER.indexOf(a.detail) - LINE_ORDER.indexOf(b.detail)).filter((offer) => !storyLineOpen(party, offer)).map((offer) => (
@@ -449,6 +491,11 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
                 ? box(party, "alsoKnownAs", true)
                 : <button type="button" data-testid="parties-also-known-as-open" className="block text-left text-sm text-[#2f7d67] underline" onClick={() => setShowOptional((current) => ({ ...current, [`${party.id}:alsoKnownAs`]: true }))}>{ALSO_KNOWN_AS_LABEL.add}</button>
               : null}
+            {/* One address for several parties (item 3 of L-1, 27 Dec 2026): a further party on the same side copies the first's
+                address and phone, each its own detail after that (parties.ts withSameAddressAs). */}
+            {sameAddressFrom(party) ? (
+              <button type="button" data-testid="parties-same-address" className="block text-left text-sm text-[#2f7d67] underline" onClick={() => save((current) => withSameAddressAs(current, party.id, sameAddressFrom(party)!.id))}>{SAME_ADDRESS_AS(`${sideWord(party)} 1`)}</button>
+            ) : null}
             {(["street", "city", "province", "postalCode"] as PartyDetail[]).map((detail) => box(party, detail))}
             {/* Once the kind is chosen, so the name boxes above come first (round of 18 Dec 2026, E1: "name boxes before the
                 account-email question"); the email box stays hidden while the offer waits (box, above). */}

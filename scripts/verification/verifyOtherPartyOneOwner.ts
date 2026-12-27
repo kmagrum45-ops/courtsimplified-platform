@@ -215,7 +215,7 @@ check("a question about the person's own side is not", factOfAskedText("Are you 
     && boxesOf("fullName", "Alex", "person") === JSON.stringify({ firstName: "Alex" })
     && boxesOf("fullName", "Testgoods Inc.") === JSON.stringify({ companyName: "Testgoods Inc." })
     && boxesOf("street", "88 Barton Street East") === "{}", boxesOf("fullName", "Jordan Pell", "person"));
-  check("6. the Parties step's No fills the boxes as drafts and leaves an unchanged one unsaved", /const declineOffer = \(offer: PartyOffer\) => \{/.test(step) && /nameBoxesOfOffer\(offer\)/.test(step) && /setDrafts\(\(current\) => \(\{ \.\.\.current, \.\.\.filled \}\)\)/.test(step)
+  check("6. the Parties step's No fills the boxes as drafts and leaves an unchanged one unsaved", /const declineOffer = \(offer: PartyOffer\) => \{/.test(step) && /nameBoxesOfOffer\(offer(?:, [\w.?]+)?\)/.test(step) && /setDrafts\(\(current\) => \(\{ \.\.\.current, \.\.\.filled \}\)\)/.test(step)
     && /if \(declinedNames\[key\] !== undefined && typed === declinedNames\[key\]\.trim\(\)\) return;/.test(step) && /withOfferDeclined\(current, offer\)/.test(step));
   const declined = offer ? withOfferDeclined(partiesRecordOf(plain, undefined), offer) : null;
   check("6. No: never suggested again, and nothing is held", otherPartySuggestionOf(fileOf(declined), sections(declined), false) === null && !otherPartyOf(fileOf(declined)).held);

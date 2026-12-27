@@ -283,6 +283,8 @@ export const CASE_PEOPLE = {
 } as const;
 /** Another name a party uses, on the Parties step (round of 15 Dec 2026, B5): the person's own entry in the site owner's words,
  *  another party's from its point of view (draft). Asked with " (if any)"; held, the label alone. Fills the forms' "Also known as". */
+/** A further party's entry: copy the first one's address and phone (the owner's own words, live test of L-1, 27 Dec 2026, item 3). */
+export const SAME_ADDRESS_AS = (who: string) => `Same address as ${who}`;
 export const ALSO_KNOWN_AS_LABEL = { you: "Other name you use (also known as)", other: "Business name or other name they use", ifAny: " (if any)", add: "Add other name" } as const;
 /**
  * The Parties step's two links to the optional boxes (round of 15 Dec 2026, E9: "separate 'Add phone and email' from 'Add a
@@ -300,6 +302,21 @@ export const PARTY_MORE_LINKS = {
     return `Add ${/^[aeiou]/.test(listed) ? "an" : "a"} ${listed} (if you have ${words.length === 1 ? "one" : "them"})`;
   },
   representative: (you: boolean): string => (you ? "Add your representative (if you have one)" : "Add their representative (if they have one)"),
+} as const;
+/**
+ * "X OF Y" (the owner's live test of L-1, 27 Dec 2026, item 2): the story names a person "of" a business whose name has no
+ * company word; page 1 asks once whom the claim is against (parties.ts againstQuestionOf), and, for a business, whether it
+ * is incorporated, with "I don't know". Needs review (needs-review-wording.md section 43).
+ */
+export const AGAINST_WORDS = {
+  question: "Who are you making the claim against?",
+  person: (person: string, business: string) => `${person}, using the business name ${business} too`,
+  business: (business: string) => `${business}, the business`,
+  both: (person: string, business: string) => `Both: ${person} and ${business}`,
+  incorporated: (business: string) => `Is ${business} incorporated?`,
+  yes: "Yes", no: "No", unknown: "I don't know",
+  /** The name box of a business that is not incorporated, or not known to be: no "full legal name" is asked for. */
+  businessName: "Business name",
 } as const;
 /** A party's two kinds, as the buttons and the held line say them. */
 export const PARTY_KIND_WORDS = { person: "A person", company: "A company or business" } as const;

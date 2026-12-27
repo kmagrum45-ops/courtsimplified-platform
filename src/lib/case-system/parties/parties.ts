@@ -30,6 +30,8 @@ export const PARTY_DETAILS = [
 export type PartyDetail = (typeof PARTY_DETAILS)[number];
 export type PartySide = "yours" | "other";
 export type PartyKind = "person" | "company";
+export const INCORPORATED = ["yes", "no", "unknown"] as const;
+export type Incorporated = (typeof INCORPORATED)[number];
 
 export type Party = {
   id: string;
@@ -41,6 +43,9 @@ export type Party = {
    *  as "A person" / "A company or business" with "From your story" and Change (round of 18 Dec 2026, E1). */
   kindFrom?: "story";
   details: Partial<Record<PartyDetail, string>>;
+  /** A business on the other side: whether it is incorporated, as the person answered (item 2 of L-1, 27 Dec 2026); "unknown"
+   *  is their "I don't know", and then no full legal name is asked for. Only on a company row. */
+  incorporated?: Incorporated;
   /** Details the person said "I'm not sure" about: never asked again. */
   unsure: PartyDetail[];
   /**
@@ -143,7 +148,8 @@ export function readParties(raw: unknown): PartiesRecord | null {
     }
     const unsure = party.unsure === undefined ? [] : party.unsure;
     if (!Array.isArray(unsure) || !unsure.every(isDetail)) return null;
-    list.push({ id: party.id, ...(party.you === true ? { you: true as const } : {}), side: party.side, ...(party.kind ? { kind: party.kind as PartyKind } : {}), ...(party.kind && party.kindFrom === "story" ? { kindFrom: "story" as const } : {}), details, unsure: [...new Set(unsure as PartyDetail[])] });
+    if (party.incorporated !== undefined && !(INCORPORATED as readonly unknown[]).includes(party.incorporated)) return null;
+    list.push({ id: party.id, ...(party.you === true ? { you: true as const } : {}), side: party.side, ...(party.kind ? { kind: party.kind as PartyKind } : {}), ...(party.kind && party.kindFrom === "story" ? { kindFrom: "story" as const } : {}), details, unsure: [...new Set(unsure as PartyDetail[])] , ...(party.kind === "company" && party.incorporated ? { incorporated: party.incorporated as Incorporated } : {}) });
   }
   if (list.filter((party) => party.you).length > 1) return null;
   const people = readPeople(record.people);
@@ -709,7 +715,87 @@ export function partyOfOffer(record: Pick<PartiesRecord, "list">, offer: PartyOf
   // An unnamed offer for the first other party (an address typed as an answer) is for the one other party held.
   const others = record.list.filter((party) => party.side === "other");
   if (offer.party === "other:1" && !offer.partyName) return others.length === 1 ? others[0] : undefined;
-  return record.list.find((party) => party.side === "other" && offer.partyName && (sameName(partyName(party), offer.partyName) || sameName(clean(party.details.fullName), offer.partyName) || sameName(clean(party.details.companyName), offer.partyName)));
+  const byName = record.list.find((party) => party.side === "other" && offer.partyName && (sameName(partyName(party), offer.partyName) || sameName(clean(party.details.fullName), offer.partyName) || sameName(clean(party.details.companyName), offer.partyName)));
+  if (byName || !offer.partyName) return byName;
+  // A named party no row holds yet is the Nth other row when that row has no name, whatever else it holds (the owner's live
+  // test of L-1, 27 Dec 2026, item 1: the address typed into Defendant 1's boxes before the story's "TEST Mike Doyle" was
+  // accepted stayed on a nameless row, and "Yes, this is right" made Mike a second row with no address). One row per party.
+  const nth = others[Number(offer.party.split(":")[1]) - 1];
+  return nth && !partyName(nth) ? nth : undefined;
+}
+
+/**
+ * "X OF Y" (the owner's live test of L-1, 27 Dec 2026, item 2): the story names a person "of" a business whose name has no
+ * company word (Inc., Ltd., Corp., Limited, Incorporated, LLP: isCompanyName), so the story's other party is a person with
+ * a business name (the reading's otherPartyBusinessName, offered as alsoKnownAs). Who the claim is against is the person's
+ * choice, asked once on page 1: the person (using the business name too, O. Reg. 258/98 r. 5.06 (1)), the business, or
+ * both. Null once a row holds either name (the answer, or the person's own typing) or either offer was turned down.
+ */
+export type AgainstQuestion = { name: PartyOffer; business: PartyOffer; rowId: string | null };
+export type AgainstChoice = "person" | "business" | "both";
+export function againstQuestionOf(record: Pick<PartiesRecord, "list">, offers: readonly PartyOffer[]): AgainstQuestion | null {
+  for (const business of offers) {
+    if (business.detail !== "alsoKnownAs" || !business.party.startsWith("other:") || !clean(business.value) || isCompanyName(business.value)) continue;
+    const name = offers.find((offer) => offer.party === business.party && (offer.detail === "fullName" || offer.detail === "firstName") && offer.kind !== "company" && !isCompanyName(offer.value));
+    if (!name) continue;
+    const named = (party: Party) => [partyName(party), clean(party.details.fullName), clean(party.details.companyName)].filter(Boolean);
+    if (record.list.some((party) => party.side === "other" && named(party).some((held) => sameName(held, name.value) || sameName(held, business.value)))) continue;
+    return { name, business, rowId: partyOfOffer(record, name)?.id ?? null };
+  }
+  return null;
+}
+/**
+ * The answer, as rows (one row per party, item 1): "person" -- the story's person on their row, with the business name as
+ * the other name they use; "business" -- that row is the business, and the person's name and the business-name offer are
+ * set aside (never offered again); "both" -- the person as for "person", and the business its own new row. The kind is the
+ * person's choice, never "from your story". Pure.
+ */
+export function withAgainstChosen(record: PartiesRecord, question: AgainstQuestion, choice: AgainstChoice, newId: () => string): PartiesRecord {
+  const businessRow = (party: Party): Party => ({ ...party, kind: "company", kindFrom: undefined, details: { ...party.details, companyName: clean(question.business.value) } });
+  // The business goes into a nameless other row the person already added ("Add another defendant"), never a row beside it.
+  const withBusinessRow = (from: PartiesRecord, notId?: string): PartiesRecord => {
+    const blank = from.list.find((party) => party.side === "other" && party.id !== notId && !partyName(party));
+    return blank
+      ? { ...from, list: from.list.map((party) => (party.id === blank.id ? businessRow(party) : party)) }
+      : { ...from, list: [...from.list, businessRow({ id: newId(), side: "other", details: {}, unsure: [] })] };
+  };
+  if (choice === "business") {
+    const declined = { ...record, declined: [...new Set([...record.declined, question.name.key, question.business.key])] };
+    const row = question.rowId ? declined.list.find((party) => party.id === question.rowId && !partyName(party)) : undefined;
+    return row ? { ...declined, list: declined.list.map((party) => (party.id === row.id ? businessRow(party) : party)) } : withBusinessRow(declined);
+  }
+  const person: PartyOffer = { ...question.name, kind: "person" };
+  let next = withOfferAccepted(record, person, newId);
+  next = withOfferAccepted(next, { ...question.business, partyName: question.name.value, kind: "person" }, newId);
+  const held = partyOfOffer(next, person);
+  next = { ...next, list: next.list.map((party) => (party.id === held?.id ? { ...party, kind: "person" as const, kindFrom: undefined } : party)) };
+  return choice === "person" ? next : withBusinessRow(next, held?.id);
+}
+/** Whether a business on the other side is asked if it is incorporated (item 2): named with no company word, not answered. */
+export const asksIncorporated = (party: Party): boolean => party.side === "other" && party.kind === "company" && !party.incorporated && Boolean(clean(party.details.companyName)) && !isCompanyName(clean(party.details.companyName));
+/** A business that is not incorporated, or not known to be: its name box asks for its business name, never a full legal name. */
+export const businessNameOnly = (party: Party): boolean => party.kind === "company" && (party.incorporated === "no" || party.incorporated === "unknown");
+
+/**
+ * The offers one entry shows (the one owner, page 1's Parties step): only those for that row (partyOfOffer), never every
+ * nameless row's copy (item 1 of L-1, 27 Dec 2026: "Add another defendant" pre-filled Defendant 2 as Mike Doyle).
+ */
+export function offersOfParty(record: Pick<PartiesRecord, "list">, offers: readonly PartyOffer[], party: Party): PartyOffer[] {
+  return offers.filter((offer) => partyOfOffer(record, offer)?.id === party.id);
+}
+
+/** The details "Same address as ..." copies: the address and the phone (item 3 of L-1, 27 Dec 2026). */
+export const SAME_ADDRESS_DETAILS = ["street", "city", "province", "postalCode", "phone"] as const satisfies readonly PartyDetail[];
+/**
+ * One address for several parties (the owner's live test of L-1, 27 Dec 2026, item 3: "offer 'Same address as Defendant 1',
+ * copying the phone too"): the address and phone `from` holds, copied into `to`, each its own detail after that (a change to
+ * one never changes the other). A detail `from` does not hold is left as `to` has it. Pure.
+ */
+export function withSameAddressAs(record: PartiesRecord, toId: string, fromId: string): PartiesRecord {
+  const from = record.list.find((party) => party.id === fromId);
+  if (!from || fromId === toId) return record;
+  const copied = Object.fromEntries(SAME_ADDRESS_DETAILS.map((detail) => [detail, clean(from.details[detail])]).filter(([, value]) => value));
+  return { ...record, list: record.list.map((party) => (party.id === toId ? { ...party, details: { ...party.details, ...copied }, unsure: party.unsure.filter((detail) => !(detail in copied)) } : party)) };
 }
 
 /** A name given whole that the record already holds split ("Test Plaintiff" as first and last name) is held. */
@@ -731,10 +817,17 @@ export function storyPartyOffers(story: string, record: PartiesRecord, named?: {
   // detail the reading did not give, then what the person gave elsewhere for a detail neither gives (findings 2 and 3).
   const read = given.readDetails ?? {};
   const oneOther = record.list.filter((party) => party.side === "other").length <= 1;
+  // With more than one other party, the reading's business name for the first is kept when it is offered under that party's
+  // name (it goes to the row holding it, partyOfOffer): Brightline, Mike's business name, left his row when a second defendant
+  // was added (the owner's live test of L-1, 27 Dec 2026, item 1). The reading reads it as the other party's own other name
+  // (readingStated.ts otherPartyBusinessName). Its address and phone name no party, so they stay for one other party only
+  // (review of 13 Dec 2026: "Alice lives at ..." was offered for Bob).
+  const otherNamed = Boolean(named?.value.trim());
+  const namedOnly = (details: ReadDetails | undefined): ReadDetails | undefined => (details?.alsoKnownAs ? { alsoKnownAs: details.alsoKnownAs } : undefined);
   // Two or more other parties the reading named, each with their own details (build spec s. 3, F-1): each offered under
   // their own name, as other:1, other:2 ... in the reading's order; the story's own sentences only for a party it does not name.
   const readOthers = read.others && read.others.length > 1 ? read.others : undefined;
-  const readOther = readOthers ? undefined : oneOther ? read.other : undefined;
+  const readOther = readOthers ? undefined : oneOther ? read.other : otherNamed ? namedOnly(read.other) : undefined;
   const readYou = offersOf("you", readList(read.you), undefined, read.yourKind);
   const readOtherOffers = (readOthers ?? []).flatMap((party, at) => {
     const kind: PartyKind = party.kind ?? (isCompanyName(party.name) ? "company" : "person");
@@ -849,10 +942,18 @@ export function withOfferDeclined(record: PartiesRecord, offer: PartyOffer): Par
  * person's whole name split as withNameParts splits it (the last word the last name, one word the first name); a first or
  * last name in its own box. Nothing for any other detail. Never saved by this: the step keeps them as drafts. Pure.
  */
-export function nameBoxesOfOffer(offer: PartyOffer): Partial<Record<PartyDetail, string>> {
+export function nameBoxesOfOffer(offer: PartyOffer, kind?: PartyKind): Partial<Record<PartyDetail, string>> {
   const value = clean(offer.value);
   if (!value) return {};
-  if (offer.detail === "companyName" || (offer.detail === "fullName" && (offer.kind === "company" || isCompanyName(value)))) return { companyName: value };
+  // The boxes of the row's kind, when it has one (item 1 of L-1, 27 Dec 2026: "A company or business" then "Change" opened a
+  // person's name boxes a company row never draws, so the name went with no box to type one).
+  const asKind = kind ?? offer.kind;
+  if (kind === "person" && (offer.detail === "companyName" || offer.detail === "fullName")) {
+    const parts = value.split(" ");
+    return parts.length < 2 ? { firstName: value } : { firstName: parts.slice(0, -1).join(" "), lastName: parts[parts.length - 1] };
+  }
+  if (offer.detail === "companyName" || (offer.detail === "fullName" && (asKind === "company" || isCompanyName(value)))) return { companyName: value };
+  if (kind === "company" && (offer.detail === "firstName" || offer.detail === "lastName")) return { companyName: value };
   if (offer.detail === "fullName") {
     const parts = value.split(" ");
     return parts.length < 2 ? { firstName: value } : { firstName: parts.slice(0, -1).join(" "), lastName: parts[parts.length - 1] };

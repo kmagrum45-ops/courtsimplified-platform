@@ -675,3 +675,17 @@ The owner gave the sentence for item 2 himself: "The plaintiff claims $3,200, sa
 | # | Where | Words | Source | Quote or ours | Status |
 |---|---|---|---|---|---|
 | 254 | Form 9A reasons box (Drafts page, Forms tab, the PDF), the person being sued: after frame 2 | "The plaintiff claims {the amount as they wrote it}, saying that {their words after "because" or "saying"}." ("The plaintiffs claim" for more than one); replaces their sentence "She claims $N because ..." among their own paragraphs | none | ours, no law (the owner's words, 27 Dec 2026) | the owner's own words, 27 Dec 2026 |
+
+## 43. A further party's entry: one address for several (owner's live test of L-1, 27 Dec 2026, item 3; branch fix/l1-party-rows)
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 255 | Page 1's Parties step, on each further party's entry on the same side, when the first one holds an address | "Same address as {Defendant 1}" (the court's own word for the side and the number), copying the address and phone | none | ours, no law (the owner's words) | the owner's own words, 27 Dec 2026 |
+
+## 44. "X of Y": who the claim is against, and whether a business is incorporated (owner's live test of L-1, 27 Dec 2026, item 2; branch fix/l1-party-rows)
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 256 | Page 1's Parties step, on the story's person's entry, when the story names a person with a business name that has no company word (Inc., Ltd., Corp., Limited, Incorporated, LLP) | "Who are you making the claim against?" with three buttons: "{TEST Mike Doyle}, using the business name {TEST Brightline Renovations} too"; "{TEST Brightline Renovations}, the business"; "Both: {TEST Mike Doyle} and {TEST Brightline Renovations}" | none | ours, no law (the question is the owner's words; the buttons are ours) | needs review |
+| 257 | Under that question | "If a person carries on business in a business name other than his or her own name, a proceeding may be commenced by or against the person using the business name." Rules of the Small Claims Court, O. Reg. 258/98, r. 5.06 (1), with "checked {date}" | O. Reg. 258/98 r. 5.06 (1), corpus oreg-258-98-small-claims-rules.txt line 855; https://www.ontario.ca/laws/regulation/980258 | quote (test:stage-map reads it back out of the saved text) | needs review |
+| 258 | Page 1's Parties step, on a business entry on the other side whose name has no company word | "Is {TEST Brightline Renovations} incorporated?" with "Yes", "No", "I don't know"; after "No" or "I don't know" the name box is labelled "Business name" instead of "Company's full legal name" | none | ours, no law | needs review |
