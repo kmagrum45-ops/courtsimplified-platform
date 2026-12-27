@@ -50,7 +50,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { savedStories, buildSavedCase, SAVED_READINGS_DIR } from "./savedReadings/savedCase";
 import { storyPartyOffersOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
-import { otherKindFromStory, yourKindFromStory } from "../../src/lib/case-system/parties/partyKindFromStory";
+import { storyPartyOffers, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
 import { pageViews, type PageViews } from "./savedReadings/pages";
 import { EXPECTED, type Expect } from "./savedReadings/expected";
 import { withObligationDates } from "../../src/lib/case-system/caseFile/obligationDates";
@@ -245,7 +245,7 @@ function main() {
   }
 
   // 7. A person or a company, from the story's own words when the reading kept no kind (site owner, 27 Dec 2026, decision 2;
-  // parties/partyKindFromStory.ts). Every story and reading whose story gives the person's own first and last name ("My name
+  // parties.ts storyPartyOffers, the one place a story party offer gets its kind). Every story and reading whose story gives the person's own first and last name ("My name
   // is ...", "We are ...") or says "I am over 18" / "I am an individual" offers their name with a kind, so page 1 never asks
   // them "a person or a company?" (PartiesStep: the question is hidden once their name offer brings a kind). Live S3 (case
   // 5cd2d7a9, Daniel Wong) asked it; its reading is in the set. Absolute, not a kept pass.
@@ -263,15 +263,21 @@ function main() {
       }
     }
     say(problems.length === 0 && ["S1", "S3", "S4"].every((id) => checked.includes(id)), "7. the person telling the story is offered as a person when the story gives their own name or says \"I am over 18\" (S1, S3, S4 included)", problems.join("\n      "));
-    // 7a. The rule's edges: only ever a person, never over a company word, and nothing when the story says nothing.
+    // 7a. The rule's edges, through the one place (storyPartyOffers, a blank record): only ever a person, never over a company
+    // word, and nothing when the story says nothing.
+    const blank: PartiesRecord = { version: 1, list: [], declined: [] };
+    const named = (value: string) => ({ fullName: { value, quote: value } });
+    const kindOf = (story: string, party: "you" | "other:1", read?: { you?: ReturnType<typeof named>; other?: ReturnType<typeof named> }) =>
+      storyPartyOffers(story, blank, null, { readDetails: read }).find((offer) => offer.party === party && (offer.detail === "fullName" || offer.detail === "firstName" || offer.detail === "companyName"))?.kind;
     const edges: [string, boolean][] = [
-      ["\"My name is TEST Daniel Wong\" gives a person", yourKindFromStory("My name is TEST Daniel Wong, 9 Oak Crescent.", "TEST Daniel Wong") === "person"],
-      ["\"I am over 18\" gives a person with no name", yourKindFromStory("I am over 18 and have no lawyer.") === "person"],
-      ["a company's own name is never a person", yourKindFromStory("We are TEST Acme Renovations Inc.", "TEST Acme Renovations Inc.") === undefined],
-      ["a name the story only mentions is not given as their own", yourKindFromStory("I paid TEST Daniel Wong.", "TEST Daniel Wong") === undefined],
-      ["\"my neighbour, TEST Paula Grant\" is a person", otherKindFromStory("The plaintiff is my neighbour, TEST Paula Grant, of 11 Oak Crescent.", "TEST Paula Grant") === "person"],
-      ["\"my landlord, Carter Property Management Inc.\" is not read as a person", otherKindFromStory("My landlord, Carter Property Management Inc., kept my deposit.", "Carter Property Management Inc.") === undefined],
-      ["a named party the story does not call a neighbour, friend or the like gets nothing", otherKindFromStory("I am suing TEST Paula Grant.", "TEST Paula Grant") === undefined],
+      ["\"My name is TEST Daniel Wong\" gives a person", kindOf("My name is TEST Daniel Wong, 9 Oak Crescent.", "you", { you: named("TEST Daniel Wong") }) === "person"],
+      ["\"I am over 18\" gives a person", kindOf("My name is Sam. I am over 18 and have no lawyer.", "you", { you: named("Sam") }) === "person"],
+      ["a one-word name and nothing else gives nothing", kindOf("My name is Sam.", "you", { you: named("Sam") }) === undefined],
+      ["a company's own name is never a person", kindOf("We are TEST Acme Renovations Inc.", "you", { you: named("TEST Acme Renovations Inc.") }) === undefined],
+      ["a name the story only mentions is not given as their own", kindOf("I paid TEST Daniel Wong.", "you", { you: named("TEST Daniel Wong") }) === undefined],
+      ["\"my neighbour, TEST Paula Grant\" is a person", kindOf("The plaintiff is my neighbour, TEST Paula Grant, of 11 Oak Crescent.", "other:1", { other: named("TEST Paula Grant") }) === "person"],
+      ["\"my landlord, Carter Property Management Inc.\" is not read as a person", kindOf("My landlord, Carter Property Management Inc., kept my deposit.", "other:1", { other: named("Carter Property Management Inc.") }) === undefined],
+      ["a named party the story does not call a neighbour, friend or the like gets nothing", kindOf("Then TEST Paula Grant sent a letter.", "other:1", { other: named("TEST Paula Grant") }) === undefined],
     ];
     say(edges.every(([, ok]) => ok), "7a. the story rule's edges (negative controls)", edges.filter(([, ok]) => !ok).map(([what]) => what).join("\n      "));
   }

@@ -20,12 +20,12 @@ suing and the person sued. Measured on the saved stories: S1, S3 and S4 offered 
 Stored (1, unchanged): `src/lib/case-system/parties/parties.ts:33 Party.kind` with `kindFrom: "story"`, set when the person
 says Yes to a name offer that brings a kind (`withOfferAccepted`, parties.ts) or page 2's one Yes (`withAllConfirmed`).
 
-Worked out (1 owner, changed; 1 new rule file):
+Worked out (1 owner, changed):
 - `src/lib/case-system/parties/parties.ts storyPartyOffers` (the one place every story party offer gets its kind): after the
   reading's kind, the name's own company word and the reading's other-party kind, an offer still without a kind takes it
-  from `partyKindFromStory.ts`: `yourKindFromStory` for the person, `otherKindFromStory` for another named party. It only
-  fills a gap, and only ever says "a person".
-- `src/lib/case-system/parties/partyKindFromStory.ts` (new): the owner's rule, pure, no AI.
+  from the owner's rule, two private helpers beside it in the same file (`yourKindFromStory` for the person,
+  `otherKindFromStory` for another named party). It only fills a gap, and only ever says "a person". The helpers are not
+  exported: a separate exported story reader would be a second place reading the story (test:one-decider found it).
 
 Shown (every reader of the offers; none changed, all read `storyPartyOffers` through `storyPartyOffersOf`):
 - `app/_components/PartiesStep.tsx:436` the "a person or a company?" question (`parties-kind`): hidden once the party's
@@ -42,9 +42,9 @@ person in `allStoryOffers` and for the reading's named others (parties.ts, earli
 
 ## Owner
 
-`parties.ts storyPartyOffers`, the one place a story party offer gets its kind; the rule itself in `partyKindFromStory.ts`.
+`parties.ts storyPartyOffers`, the one place a story party offer gets its kind; the rule itself in its two private helpers in the same file.
 Check: `npm run test:saved-readings` checks 7 and 7a (every saved story and reading giving the person's own name or "I am
-over 18" offers them as a person; the rule's edges). Negative control run: with main's parties.ts, check 7 fails on S1, S3
+over 18" offers them as a person; the rule's edges, through storyPartyOffers). Negative control run: with main's parties.ts, check 7 fails on S1, S3
 and S4.
 
 ## How searched
