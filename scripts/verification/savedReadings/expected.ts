@@ -142,9 +142,10 @@ export const EXPECTED: Record<string, Expect[]> = {
     // Item 5: no event the story did not state (a worked-out day, a label saying more than its quote).
     { what: "item 5: no worked-out \"payment deadline passed\" event", pattern: "passed|not paid|unpaid", places: ["events"], absent: true },
     { what: "item 5: no worked-out \"payment deadline passed\" event, on page 2", pattern: "^\\d{4}-\\d{2}-\\d{2}: .*(?:passed|not paid|unpaid)", places: ["page2"], absent: true },
-    // Item 6: each checklist item the listed evidence covers is answered "I have this"; the Documents page lists the evidence.
-    { what: "item 6: the estimate item answered by the written estimate", pattern: "^checklist estimate-or-max-agreed: have \\(from the evidence you listed: Written estimate", places: ["documents"], reading: true },
-    { what: "item 6: the charged item answered by the payment record", pattern: "^checklist charged-over-permitted-limit: have \\(from the evidence you listed: ", places: ["documents"], reading: true },
+    // Item 6: the listed evidence is shown with each checklist item it covers; the owner's L-1 round of 27 Dec 2026, item 7,
+    // replaced "answered 'I have this'" with "never pressed for the person": the item stays not answered until they press it.
+    { what: "item 6: the written estimate listed with the estimate item, not pressed for them (L-1 item 7)", pattern: "^checklist estimate-or-max-agreed: not answered \\(from the evidence you listed: Written estimate", places: ["documents"], reading: true },
+    { what: "item 6: the payment record listed with the charged item, not pressed for them (L-1 item 7)", pattern: "^checklist charged-over-permitted-limit: not answered \\(from the evidence you listed: ", places: ["documents"], reading: true },
     { what: "item 6: the Documents page lists the tow receipt", pattern: "^evidence you said you have: Tow receipt for \\$165$", places: ["documents"], reading: true },
     { what: "item 6: the Documents page lists the diagnosis", pattern: "^evidence you said you have: Written diagnosis.*TEST Priya Shah", places: ["documents"], reading: true },
     // Round of 25 Dec 2026, item 4: each piece of evidence linked to the item it proves, by what it is.
@@ -284,9 +285,9 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "what you want: the claim dismissed", pattern: "^outcome: .*claim dismissed", places: ["page1", "page2", "overview"] },
     // Item 8 of the owner's live tests of 27 Dec 2026 (approved the same day): a person being sued over a neighbour's tree
     // sees the view written for them (sc-defence-sued-over-a-fallen-tree), not the generic served view; the arborist's report
-    // and the wind warning each show the part they answer.
-    { what: "item 8: the arborist's inspection answers the tree-care part", pattern: "^checklist care-with-the-tree-tf: have \\(from the evidence you listed: .*Arborist", places: ["documents"], reading: true },
-    { what: "item 8: the wind warning answers the cause part", pattern: "^checklist fall-caused-the-damage-tf: have \\(from the evidence you listed: .*wind warning", places: ["documents"], reading: true },
+    // and the wind warning each show the part they answer, never pressed "I have this" for the person (L-1 round, item 7).
+    { what: "item 8: the arborist's inspection listed with the tree-care part, not pressed for them (L-1 item 7)", pattern: "^checklist care-with-the-tree-tf: not answered \\(from the evidence you listed: .*Arborist", places: ["documents"], reading: true },
+    { what: "item 8: the wind warning listed with the cause part, not pressed for them (L-1 item 7)", pattern: "^checklist fall-caused-the-damage-tf: not answered \\(from the evidence you listed: .*wind warning", places: ["documents"], reading: true },
     { what: "item 8: not the generic served view", pattern: "^checklist [a-z-]+-confused:", places: ["documents"], reading: true, absent: true },
     ...["2026-06-02", "2026-08-14", "2026-11-02"].map((day) => ({ what: `the event on ${day}`, pattern: day, places: ["events"] })),
     { what: "the court office is never asked (the claim says Hamilton)", pattern: "court office", places: ["notAsked"] },

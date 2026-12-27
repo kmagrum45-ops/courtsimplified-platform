@@ -26,6 +26,8 @@
  *      under a ground they do not use;
  *   6. (item 3) the vehicle-repair kind has the careless-work item (repair-work-quality) before its amount item, with the
  *      four kinds of evidence the owner named (a diagnosis or report, the repair invoice, photos, the original work order);
+ *   8a. (the owner's L-1 round, 27 Dec 2026, item 7) evidence linked to a checklist line never presses "I have this": on every
+ *      saved reading, with nothing pressed or uploaded, no line is recorded, and the linked evidence is still listed;
  *   7. (the damages text, owner 26 and 27 Dec 2026) the text without guide line 66 is the full text minus that one sentence,
  *      nothing added or reworded, and every part with the damages name uses one of the two texts, never its own copy.
  *
@@ -40,6 +42,8 @@ import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { CLAIM_GROUNDS } from "../../src/lib/case-system/intake/claimGrounds";
 import { amountTargetOf, evidenceLinksOf, partsUnderOf, type EvidenceTarget } from "../../src/lib/case-system/results/evidenceCovers";
 import { DAMAGES_PART_EXPLANATION, DAMAGES_PART_EXPLANATION_WITHOUT_LINE_66, DAMAGES_PART_NAME } from "../../src/lib/case-system/intake/amountPartText";
+import { scResults } from "../../src/lib/case-system/results/scResults";
+import { buildSavedCase, savedStories } from "./savedReadings/savedCase";
 import { evidenceItemKey, flowWithEvidenceItems, heldEvidenceItemLinks, readEvidenceItemChanges, elementLinksOf } from "../../src/lib/case-system/evidence/evidenceItemLinks";
 
 let failed = 0;
@@ -209,6 +213,41 @@ const story = "They charged me $900 for the brakes. The tow cost $120.";
   const own = CLAIM_TYPES.flatMap((type) => type.plaintiffElements.filter((element) => element.name === DAMAGES_PART_NAME && element.plainExplanation !== DAMAGES_PART_EXPLANATION && element.plainExplanation !== DAMAGES_PART_EXPLANATION_WITHOUT_LINE_66).map((element) => `${type.id}: ${element.id}`));
   const users = CLAIM_TYPES.filter((type) => type.plaintiffElements.some((element) => element.name === DAMAGES_PART_NAME)).length;
   check(`7. every part named "${DAMAGES_PART_NAME}" uses the one damages text or its one variant (${users} kinds)`, users > 0 && own.length === 0, own.join(", "));
+}
+
+// 8a. Linked evidence never presses "I have this" for the person (the owner's live test of L-1, 27 Dec 2026, item 7: "don't
+// pre-select 'I have this'"): on every saved reading, confirmed, with nothing pressed and nothing uploaded, no checklist line
+// is recorded, while the evidence the story names is still listed with its line (so this is not passed by having none).
+{
+  let linesWithEvidence = 0;
+  const recorded: string[] = [];
+  for (const story of savedStories()) {
+    for (const reading of story.readings) {
+      const built = buildSavedCase(story, reading, { confirm: true });
+      for (const line of scResults(built.shown).elements) {
+        if (line.covered?.length) linesWithEvidence += 1;
+        if (line.recorded !== null && !line.documentIds.length) recorded.push(`${story.id}: ${line.elementId} = ${line.recorded}`);
+      }
+    }
+  }
+  check("8a. with nothing pressed or uploaded, no checklist line says \"I have this\", the linked evidence still listed with it", linesWithEvidence > 0 && recorded.length === 0, `${linesWithEvidence} lines with evidence; recorded: ${recorded.join(", ")}`);
+}
+
+// 8. What the story says the paper is (the owner's live test of L-1, 27 Dec 2026, item 6: "the November 10 letter is proof of
+// the demand for the refund, not proof of the agreement. Each document's purpose comes from what the story says it is."): the
+// deposit kind's own checklist, L-1's story and its confirmed evidence as the real reading gave it.
+{
+  const kind = CLAIM_TYPES.find((type) => type.id === "sc-claim-contractor-took-deposit-and-left");
+  const real: EvidenceTarget[] = (kind?.plaintiffElements ?? []).map((element) => ({ elementId: element.id, name: element.name, categories: element.evidenceCategories ?? [], ...(element.amountPart ? { amountPart: true } : {}) }));
+  const l1 = "On September 3, 2026, I hired TEST Mike Doyle of TEST Brightline Renovations to redo my bathroom for $11,000. We signed a written quote. On September 5, 2026, I paid him a $4,500 deposit by e-transfer. He promised to start on October 1, 2026. He never showed up. On November 10, 2026, I emailed him a letter asking for my $4,500 back within 14 days.";
+  const LETTER = "November 10, 2026 emailed letter requesting the deposit back within 14 days";
+  const links = evidenceLinksOf(["Signed written quote", "E-transfer record for the $4,500 deposit", LETTER], real, l1, [4500]);
+  check("8. L-1: the letter asking for the deposit back proves the refund was asked for, not the agreement", links.get(LETTER) === "refund-not-made-dtl", JSON.stringify([...links]));
+  check("8. L-1: the signed quote and the e-transfer record still prove the agreement and the deposit", links.get("Signed written quote") === "agreement-and-deposit-dtl" && links.get("E-transfer record for the $4,500 deposit") === "agreement-and-deposit-dtl", JSON.stringify([...links]));
+  // The story's sentence for the item's day counts: an item that names nothing but its day is read by what the story says it is.
+  const byDay = evidenceLinksOf(["Email of November 10, 2026"], real, "We signed a written quote. On November 10, 2026, I emailed him asking for my deposit back.", []);
+  const noDay = evidenceLinksOf(["Email of November 10, 2026"], real, "We signed a written quote.", []);
+  check("8. an item read by its day: the story's sentence for that day says what it is (\"Email of November 10, 2026\" -> the refund)", byDay.get("Email of November 10, 2026") === "refund-not-made-dtl" && noDay.get("Email of November 10, 2026") === null, JSON.stringify([...byDay, ...noDay]));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed.`); process.exit(1); }

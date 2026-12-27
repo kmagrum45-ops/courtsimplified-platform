@@ -1,0 +1,231 @@
+{
+  "id": "L-1",
+  "name": "Ottawa deposit kept, contractor never started (TEST Laura Bennett v. TEST Mike Doyle and TEST Brightline Renovations)",
+  "city": "Ottawa",
+  "start": "nothing-filed",
+  "story": "My name is TEST Laura Bennett. I live at 42 TEST Fernbank Road, Ottawa, Ontario, phone 613-555-0148, email laura.bennett@test-mail.example. I am over 18 and have no lawyer. On September 3, 2026, I hired TEST Mike Doyle of TEST Brightline Renovations to redo my bathroom for $11,000. We signed a written quote. On September 5, 2026, I paid him a $4,500 deposit by e-transfer. He promised to start on October 1, 2026. He never showed up. I texted him on October 2, October 8 and October 15. He replied once, on October 8, saying \"next week for sure,\" and then stopped answering. On November 10, 2026, I emailed him a letter asking for my $4,500 back within 14 days. He never replied and never returned any money. I want my $4,500 deposit back, plus interest.",
+  "note": "The owner's live test of 27 Dec 2026 (story L-1). r1 is one real page-1 reading (owner allowed \"one fast reading allowed to save the real reading\"), the site's own call (understandCase, intakeOnly, input from understandInputOfSavedCase, as scripts/eval/whenHappenedStability.ts makes it) on commit 4b8b298cd21f89487668e846a73f7abbffd32f31, run locally on 27 Dec 2026 and kept whole: stated, missing, events and kinds word for word. The reading returned no people. given: the owner's answers on page 1 of the live test. Page 1 asked the court office (Ottawa, item 7) and the finish date (the story gives only the promised start, so \"I do not know yet\"). The owner's other answers (postal code K2K 1R3; both defendants served at 310 TEST Industrial Avenue, Unit 4, Ottawa, Ontario K1G 0Z4, phone 613-555-0193; sue TEST Mike Doyle as a person and TEST Brightline Renovations as a business; \"I don't know if it's incorporated\") were typed on page 2's parties, which this harness does not press.",
+  "readings": [
+    {
+      "reading": "r1",
+      "run": "local one reading, 27 Dec 2026",
+      "platform": "none (no browser)",
+      "commit": "4b8b298cd21f89487668e846a73f7abbffd32f31",
+      "readSeconds": 13,
+      "given": [
+        {
+          "what": "Which Small Claims court office will you file your claim at?",
+          "value": "Ottawa",
+          "where": "choice",
+          "facts": []
+        },
+        {
+          "what": "Was a date agreed for the work to be finished? If so, what was it?",
+          "value": "I do not know yet",
+          "where": "unsure",
+          "facts": []
+        }
+      ],
+      "stated": [
+        {
+          "fact": "yourName",
+          "value": "TEST Laura Bennett",
+          "quote": "My name is TEST Laura Bennett."
+        },
+        {
+          "fact": "yourStreet",
+          "value": "42 TEST Fernbank Road",
+          "quote": "I live at 42 TEST Fernbank Road, Ottawa, Ontario, phone 613-555-0148, email laura.bennett@test-mail.example."
+        },
+        {
+          "fact": "yourCity",
+          "value": "Ottawa",
+          "quote": "I live at 42 TEST Fernbank Road, Ottawa, Ontario, phone 613-555-0148, email laura.bennett@test-mail.example."
+        },
+        {
+          "fact": "yourProvince",
+          "value": "Ontario",
+          "quote": "I live at 42 TEST Fernbank Road, Ottawa, Ontario, phone 613-555-0148, email laura.bennett@test-mail.example."
+        },
+        {
+          "fact": "yourPhone",
+          "value": "613-555-0148",
+          "quote": "I live at 42 TEST Fernbank Road, Ottawa, Ontario, phone 613-555-0148, email laura.bennett@test-mail.example."
+        },
+        {
+          "fact": "yourEmail",
+          "value": "laura.bennett@test-mail.example",
+          "quote": "I live at 42 TEST Fernbank Road, Ottawa, Ontario, phone 613-555-0148, email laura.bennett@test-mail.example."
+        },
+        {
+          "fact": "yourOver18",
+          "value": "Yes",
+          "quote": "I am over 18 and have no lawyer."
+        },
+        {
+          "fact": "partyIsMinor",
+          "value": "No",
+          "quote": "I am over 18 and have no lawyer."
+        },
+        {
+          "fact": "yourRepresentative",
+          "value": "none",
+          "quote": "I am over 18 and have no lawyer."
+        },
+        {
+          "fact": "otherParty",
+          "value": "TEST Mike Doyle",
+          "quote": "On September 3, 2026, I hired TEST Mike Doyle of TEST Brightline Renovations to redo my bathroom for $11,000."
+        },
+        {
+          "fact": "otherPartyKind",
+          "value": "person",
+          "quote": "On September 3, 2026, I hired TEST Mike Doyle of TEST Brightline Renovations to redo my bathroom for $11,000."
+        },
+        {
+          "fact": "otherPartyBusinessName",
+          "value": "TEST Brightline Renovations",
+          "quote": "On September 3, 2026, I hired TEST Mike Doyle of TEST Brightline Renovations to redo my bathroom for $11,000."
+        },
+        {
+          "fact": "amount",
+          "value": "4500",
+          "quote": "I want my $4,500 deposit back, plus interest."
+        },
+        {
+          "fact": "whenHappened",
+          "value": "2026-10-01",
+          "quote": "He promised to start on October 1, 2026. He never showed up."
+        },
+        {
+          "fact": "wants",
+          "value": "Return of the $4,500 deposit, plus interest.",
+          "quote": "I want my $4,500 deposit back, plus interest."
+        },
+        {
+          "fact": "agreementTerms",
+          "value": "TEST Mike Doyle of TEST Brightline Renovations agreed to redo the bathroom for $11,000, with work to start October 1, 2026. A written quote was signed.",
+          "quote": "On September 3, 2026, I hired TEST Mike Doyle of TEST Brightline Renovations to redo my bathroom for $11,000."
+        },
+        {
+          "fact": "evidence",
+          "value": "Signed written quote",
+          "quote": "We signed a written quote."
+        },
+        {
+          "fact": "evidence",
+          "value": "E-transfer record for the $4,500 deposit",
+          "quote": "On September 5, 2026, I paid him a $4,500 deposit by e-transfer."
+        },
+        {
+          "fact": "evidence",
+          "value": "Texts sent October 2, October 8 and October 15, 2026",
+          "quote": "I texted him on October 2, October 8 and October 15."
+        },
+        {
+          "fact": "evidence",
+          "value": "October 8 reply promising to come the following week",
+          "quote": "He replied once, on October 8, saying \"next week for sure,\" and then stopped answering."
+        },
+        {
+          "fact": "evidence",
+          "value": "November 10, 2026 emailed letter requesting the deposit back within 14 days",
+          "quote": "On November 10, 2026, I emailed him a letter asking for my $4,500 back within 14 days."
+        },
+        {
+          "fact": "paymentHistory",
+          "value": "Paid a $4,500 deposit by e-transfer on September 5, 2026; no money has been returned.",
+          "quote": "On September 5, 2026, I paid him a $4,500 deposit by e-transfer."
+        },
+        {
+          "fact": "contractPrice",
+          "value": "11000",
+          "quote": "On September 3, 2026, I hired TEST Mike Doyle of TEST Brightline Renovations to redo my bathroom for $11,000."
+        },
+        {
+          "fact": "amountPaid",
+          "value": "4500",
+          "quote": "On September 5, 2026, I paid him a $4,500 deposit by e-transfer."
+        },
+        {
+          "fact": "settlementEfforts",
+          "value": "Texted on October 2, October 8 and October 15, 2026, then emailed a letter on November 10 requesting the $4,500 back within 14 days. He replied once to the texts but never replied to the letter or returned any money.",
+          "quote": "I texted him on October 2, October 8 and October 15."
+        },
+        {
+          "fact": "noticeToContractor",
+          "value": "Yes",
+          "quote": "On November 10, 2026, I emailed him a letter asking for my $4,500 back within 14 days."
+        }
+      ],
+      "missing": [
+        "yourPostalCode",
+        "otherPartyStreet",
+        "otherPartyCity",
+        "otherPartyProvince",
+        "otherPartyPostalCode",
+        "otherPartyPhone",
+        "otherPartyEmail",
+        "otherPartyOver18",
+        "whereHappened",
+        "completionDate",
+        "interestFrom",
+        "interestUnder",
+        "interestRate"
+      ],
+      "events": [
+        {
+          "date": "2026-09-03",
+          "label": "Hired TEST Mike Doyle for bathroom redo",
+          "quote": "On September 3, 2026, I hired TEST Mike Doyle of TEST Brightline Renovations to redo my bathroom for $11,000."
+        },
+        {
+          "date": "2026-09-05",
+          "label": "Paid $4,500 deposit by e-transfer",
+          "quote": "On September 5, 2026, I paid him a $4,500 deposit by e-transfer."
+        },
+        {
+          "date": "2026-10-01",
+          "label": "Promised start; never showed up",
+          "quote": "He promised to start on October 1, 2026. He never showed up."
+        },
+        {
+          "date": "2026-10-02",
+          "label": "Texted TEST Mike Doyle",
+          "quote": "I texted him on October 2, October 8 and October 15."
+        },
+        {
+          "date": "2026-10-08",
+          "label": "Texted TEST Mike Doyle",
+          "quote": "I texted him on October 2, October 8 and October 15."
+        },
+        {
+          "date": "2026-10-08",
+          "label": "Replied saying next week for sure",
+          "quote": "He replied once, on October 8, saying \"next week for sure,\" and then stopped answering."
+        },
+        {
+          "date": "2026-10-15",
+          "label": "Texted TEST Mike Doyle",
+          "quote": "I texted him on October 2, October 8 and October 15."
+        },
+        {
+          "date": "2026-11-10",
+          "label": "Emailed letter asking for $4,500 back",
+          "quote": "On November 10, 2026, I emailed him a letter asking for my $4,500 back within 14 days."
+        },
+        {
+          "date": "2026-11-24",
+          "label": "Requested refund deadline passed; no money returned",
+          "quote": "On November 10, 2026, I emailed him a letter asking for my $4,500 back within 14 days. He never replied and never returned any money."
+        }
+      ],
+      "people": [],
+      "kinds": [
+        "sc-claim-contractor-took-deposit-and-left",
+        "sc-claim-breach-of-contract-services",
+        "sc-claim-deposit-not-returned"
+      ]
+    }
+  ]
+}

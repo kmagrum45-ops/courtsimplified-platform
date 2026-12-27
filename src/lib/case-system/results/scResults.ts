@@ -119,13 +119,9 @@ export type ElementLine = SourcedLine & {
   /** "I have this" came only from linking a document (providedVia "document-link"), not from the button or an answer. */
   haveByLink: boolean;
   /**
-   * "I have this" came from the evidence the person confirmed, not from a press: the item that names one of this element's
-   * examples (evidenceCovers.ts; the owner's live test of T5, 24 Dec 2026, item 6). Any press replaces it.
-   */
-  coveredBy?: string;
-  /**
    * Every piece of confirmed evidence linked to this item, by what it is or by the person's move (evidenceCovers.ts
-   * evidenceLinksOf; the owner's item 4 of 25 Dec 2026). `coveredBy` is these joined, for an item not pressed.
+   * evidenceLinksOf; the owner's item 4 of 25 Dec 2026). Shown with the item; never presses "I have this" for the person
+   * (owner's L-1 round, 27 Dec 2026, item 7: only the person's own press or a linked upload says they have it).
    */
   covered?: string[];
   /** The parts of the amount claimed that sit under this item (evidenceCovers.ts partsUnderOf; item 3 of 25 Dec 2026). */
@@ -388,12 +384,12 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
     if (!shows("element", element.id)) return [];
     const line = lineOf(key, element.name, element.plainExplanation, element.sourceUrl, element.verifiedAt, element.alsoCites);
     // A cut deadline element is still something to show the court: it stays in the checklist (the cut is from D only).
-    // Not pressed yet, and the evidence the person confirmed names one of its examples: "I have this", from that item (item 6).
+    // Only the person's own press says "I have this" (owner's L-1 round, 27 Dec 2026, item 7: "don't pre-select 'I have this'";
+    // this replaces the T5 item 6 pre-selection of 24 Dec 2026). The evidence that names one of its examples is listed with it.
     const pressed = recordedFor(record, element.id);
     const covered = evidenceItems.filter((item) => evidenceLinks.get(item) === element.id);
-    const coveredBy = pressed || !covered.length ? null : covered.join("; ");
     const amountsClaimed = partsUnder.filter((part) => part.elementId === element.id).map(({ figure, words }) => ({ figure, words }));
-    return route(key, line) === "deadline" ? [] : [{ ...line, elementId: element.id, recorded: pressed ?? (coveredBy ? "have" : null), documentIds: linkedFor(record, element.id), haveByLink: haveByLinkFor(record, element.id), ...(coveredBy ? { coveredBy } : {}), ...(covered.length ? { covered } : {}), ...(amountsClaimed.length ? { amountsClaimed } : {}) }];
+    return route(key, line) === "deadline" ? [] : [{ ...line, elementId: element.id, recorded: pressed ?? null, documentIds: linkedFor(record, element.id), haveByLink: haveByLinkFor(record, element.id), ...(covered.length ? { covered } : {}), ...(amountsClaimed.length ? { amountsClaimed } : {}) }];
   });
   // Opposing argument is not drawn (nor asked about) for the person suing while the strategy switch is off; a kept notice
   // or time limit filed under it is still drawn, in the deadlines block (the 10-day municipal notice, deadlineLines.ts).
