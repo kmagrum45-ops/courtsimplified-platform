@@ -89,7 +89,7 @@ if (!t5) { console.log("FAIL  T5 is not in the saved readings"); process.exit(1)
   const questions = read("app/builder/_flow/CaseQuestions.tsx");
   const parties = read("app/_components/PartiesStep.tsx");
   check("10. \"Choose I'm not sure ...\" only when page 1 asks something", /\{fields\.length \? <p data-testid="case-questions-intro"[^>]*>\{CASE_QUESTIONS_INTRO\}<\/p> : null\}/.test(questions));
-  check("10. the person's city and province held from the start carry the story tag when the story gives them (the tag is drawn by storyGivesStart, which asks the one case-file function)", /storyGivesStart\(party, detail\) \? <><span data-testid="parties-detail-story-tag"[^>]*>\{storyNoteWithoutQuote\(\{ quote: "" \}\)\}/.test(parties) && /storyGivesOwnDetail\(storyFile, detail, party\.details\[detail\]\)/.test(parties));
+  check("10. the person's city and province held from the start carry the story tag when the story gives them (the tag is drawn by storyGivesStart, which asks the one case-file function)", /storyGivesStart\(party, detail\)(?: \|\| storyMarked\(party, detail\))? \? <><span data-testid="parties-detail-story-tag"[^>]*>\{storyNoteWithoutQuote\(\{ quote: "" \}\)\}/.test(parties) && /storyGivesOwnDetail\(storyFile, detail, party\.details\[detail\]\)/.test(parties));
   // The function itself, on each T5 reading (T5's story: "... in Ottawa, Ontario"): the held city and province the story gives
   // are tagged, the province by its code; a value the story does not give is not.
   const tags = t5.readings.map((reading) => {
