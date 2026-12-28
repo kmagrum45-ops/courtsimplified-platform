@@ -75,6 +75,13 @@ export type DraftInput = {
   reasons: string;
   amount: number | null;
   events: readonly ConfirmedEvent[];
+  /**
+   * Form 9A: the code's sentence saying what is claimed against the person (claimReasons.ts claimedAgainstOf: "The plaintiff
+   * claims $3,200, saying that ..."), its amount and the plaintiff's words, put in date order among the drafted sentences
+   * (the owner, 28 Dec 2026, item 1: S3's June 2 before August 14, and "That night" right after the claim it follows). Never
+   * sent to the AI (intelligence/reasonsDraftModel.ts sends only the reasons and the events).
+   */
+  claimed?: { sentence: string; amount: number; said: string } | null;
 };
 
 /** Plain joining words: they add no fact. */
@@ -257,40 +264,32 @@ export type CheckedDraft = {
 function inDateOrder(paragraphs: readonly string[], input: DraftInput): string[] {
   const own = storySentences(input.reasons).map((sentence) => sentence.trim()).filter(Boolean);
   if (!own.length || !paragraphs.length) return [...paragraphs];
-  const tokens = (text: string): Set<string> => {
-    const out = new Set<string>();
-    for (const word of wordsOf(text)) {
-      const lower = word.toLowerCase().replace(/[’‘]/g, "'");
-      if (JOINING_WORDS.has(lower) || FRAME_WORDS.has(lower) || MONTH_WORDS.has(lower) || lower.length < 3) continue;
-      out.add(stem(word));
-    }
-    for (const value of centsIn(text)) out.add(`$${value}`);
-    return out;
-  };
   const basis = input.events.map((event) => ({ date: event.date, words: norm(event.basis) }));
+  // The days of the confirmed events whose words hold each of the person's sentences (L-1's "I texted him on October 2,
+  // October 8 and October 15." is held under all three).
+  const heldDays = own.map((sentence) => basis.filter((event) => event.words.includes(norm(sentence))).map((event) => event.date).sort());
   let before = "";
-  const ownDays = own.map((sentence) => {
-    const held = basis.filter((event) => event.words.includes(norm(sentence))).map((event) => event.date).sort()[0];
+  const ownDays = own.map((sentence, at) => {
+    const held = heldDays[at][0];
     const written = daysWithYearsIn(sentence).full.sort()[0];
-    // A sentence that opens with It, They, He, She or This and writes no full day of its own stays with the sentence before
-    // it (the owner's live tests of 27 Dec 2026, item 1): T5's "It says the oil drain plug was left loose after the oil
-    // change on September 16, ..." is October 6's, whatever other day an event's words hold it under.
-    if (opensWithPronoun(sentence) && !written && before) return before;
-    before = held ?? written ?? before;
+    // A confirmed event on a day the sentence itself writes, with or without its year, is the sentence's own day (the owner,
+    // 28 Dec 2026, item 1): L-1's "He replied once, on October 8, saying ..." is October 8's (its event's day), never the
+    // October 2 of the sentence before it.
+    const writesHeld = heldDays[at].find((day) => writesDay(sentence, day));
+    // A sentence that opens with It, They, He, She or This and writes no day of its own that a confirmed event holds it under
+    // stays with the sentence before it (the owner's live tests of 27 Dec 2026, item 1): T5's "It says the oil drain plug was
+    // left loose after the oil change on September 16, ..." is October 6's, whatever other day an event's words hold it under.
+    if (opensWithPronoun(sentence) && !written && !writesHeld && before) return before;
+    before = writesHeld ?? held ?? written ?? before;
     return before;
   });
-  const ownTokens = own.map(tokens);
   const keyOf = (sentence: string, previous: { day: string; at: number }) => {
-    const mine = tokens(sentence);
-    let at = -1;
-    let best = 0;
-    ownTokens.forEach((theirs, index) => {
-      let shared = 0;
-      for (const token of mine) if (theirs.has(token)) shared += 1;
-      const score = mine.size ? shared / mine.size : 0;
-      if (score > best) { best = score; at = index; }
-    });
-    const found = at >= 0 && best >= 0.3 ? { day: ownDays[at], at } : previous;
+    const at = toldIndexOf(sentence, own);
+    // A drafted sentence that writes one of the days its own sentence's confirmed events hold is that day's (the owner, 28 Dec
+    // 2026, item 1): L-1's "On October 8, 2026, I texted ..." sorts under October 8, before the October 15 text, so the reply of
+    // October 8 comes before it.
+    const ownDay = at >= 0 ? (daysWithYearsIn(sentence).full.filter((day) => heldDays[at].includes(day)).sort()[0] ?? ownDays[at]) : "";
+    const found = at >= 0 ? { day: ownDay, at } : previous;
     const phase = /\b(?:paid|pay|pays|paying|payment)\b/i.test(sentence) ? 2 : /\bcharg(?:e|ed|es|ing)\b/i.test(sentence) ? 0 : 1;
     return { ...found, phase };
   };
@@ -306,21 +305,25 @@ function inDateOrder(paragraphs: readonly string[], input: DraftInput): string[]
       return key;
     });
     const ordered = [...keyed].sort(compare);
-    return { keys: ordered, first: { ...ordered[0], index } };
+    return { keys: ordered, first: { ...ordered[0], index }, moved: ordered.some((key, at) => key !== keyed[at]) };
   });
   // A sentence that writes a day of its own begins a paragraph of its own when a later paragraph starts between the day
   // before it and its own day (the owner's live tests of 27 Dec 2026, item 1): the live T5 draft held "On October 6, 2026,
   // TEST Barrhaven Honda gave me a written diagnosis ..." and the sentence after it in its September 16 paragraph, with the
   // paragraph of September 30 after it, so the diagnosis was told before the engine seized. Split there only: days nothing
   // else falls between stay together in the person's order (T5's demand letter of October 20 and the reply of October 26). Each part goes to its place in date
-  // order, and a part starting on the day the one before it ends joins it (below).
+  // order, and a part starting on the day the one before it ends joins it (below). A paragraph whose sentences the date order
+  // moved splits too, at each sentence writing a day of its own other than the one before it (the owner, 28 Dec 2026, item 1):
+  // live S3's "That night there was a severe windstorm ... An arborist ... inspected the tree on June 2, 2026 ..." is June 2's
+  // paragraph, then August 14's (the claim, then "That night"), never one paragraph of both.
   const laterStarts = sorted.map((_each, index) => sorted.slice(index + 1).map((later) => later.first.day).filter(Boolean));
-  const split = sorted.flatMap(({ keys, first }, index) => {
+  const split = sorted.flatMap(({ keys, first, moved }, index) => {
     const parts: Keyed[][] = [];
     for (const key of keys) {
       const last = parts.at(-1);
       const before = last?.at(-1);
-      if (last && before && key.day && key.day > before.day && laterStarts[index].some((day) => day > before.day && day < key.day) && courtDaysIn(key.sentence).length) parts.push([key]);
+      const between = laterStarts[index].some((day) => day > before?.day! && day < key.day);
+      if (last && before && key.day && key.day > before.day && (between || moved) && courtDaysIn(key.sentence).length) parts.push([key]);
       else if (last) last.push(key);
       else parts.push([key]);
     }
@@ -333,10 +336,90 @@ function inDateOrder(paragraphs: readonly string[], input: DraftInput): string[]
     if (last && keys[0].day && last[last.length - 1].day === keys[0].day) last.splice(0, last.length, ...[...last, ...keys].sort(compare));
     else joined.push([...keys]);
   }
-  return joined.map((keys) => withoutRepeatedDays(keys.map((each) => each.sentence)));
+  // A paragraph the date order moved sentences in (its sentences no longer in the order drafted) splits at each sentence that
+  // writes a day of its own other than the day before it (the owner, 28 Dec 2026, item 1), so each day it now holds is a
+  // paragraph: live S3's June 2 arborist, then August 14's claim and "That night ...".
+  const days = joined.flatMap((keys) => {
+    if (keys.every((key, at) => at === 0 || key.index > keys[at - 1].index)) return [keys];
+    const parts: Keyed[][] = [];
+    for (const key of keys) {
+      const last = parts.at(-1);
+      if (last && key.day !== last[last.length - 1].day && courtDaysIn(key.sentence).length) parts.push([key]);
+      else if (last) last.push(key);
+      else parts.push([key]);
+    }
+    return parts;
+  });
+  return days.map((keys) => withoutRepeatedDays(keys.map((each) => each.sentence)));
+}
+
+/** Whether a sentence writes this day ("2026-10-08"): as "October 8, 2026", or as "October 8" with no year. */
+function writesDay(sentence: string, day: string): boolean {
+  const written = daysWithYearsIn(sentence);
+  return written.full.includes(day) || written.noYear.includes(day.slice(5));
+}
+
+/** A text's words for matching it to the person's own sentence: no joining, frame or month word, each stemmed, and its amounts. */
+function matchTokens(text: string): Set<string> {
+  const out = new Set<string>();
+  for (const word of wordsOf(text)) {
+    const lower = word.toLowerCase().replace(/[’‘]/g, "'");
+    if (JOINING_WORDS.has(lower) || FRAME_WORDS.has(lower) || MONTH_WORDS.has(lower) || lower.length < 3) continue;
+    out.add(stem(word));
+  }
+  for (const value of centsIn(text)) out.add(`$${value}`);
+  return out;
+}
+
+/** The index of the person's own sentence a drafted sentence tells (the most of its words shared, at least 30%), or -1. */
+function toldIndexOf(sentence: string, own: readonly string[]): number {
+  const mine = matchTokens(sentence);
+  let at = -1;
+  let best = 0;
+  own.forEach((theirs, index) => {
+    const words = matchTokens(theirs);
+    let shared = 0;
+    for (const token of mine) if (words.has(token)) shared += 1;
+    const score = mine.size ? shared / mine.size : 0;
+    if (score > best) { best = score; at = index; }
+  });
+  return at >= 0 && best >= 0.3 ? at : -1;
+}
+
+/**
+ * The person's own sentence (storySentences of their reasons) that a drafted sentence tells, or null: the one matcher the
+ * date order (inDateOrder) and the forms' reading of who did it (claimReasons.ts) share.
+ */
+export function toldSentenceOf(sentence: string, reasons: string): string | null {
+  const own = storySentences(reasons).map((each) => each.trim()).filter(Boolean);
+  const at = toldIndexOf(sentence, own);
+  return at >= 0 ? own[at] : null;
 }
 
 const escaped = (words: string): string => words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** A sentence saying what someone else says or claims. */
+const ATTRIBUTED = /\b(?:says?|said|saying|claims?|claimed|claiming|alleges?|alleged|alleging|suing|sued|asking|asks?|asked|wants?)\b/i;
+
+/** A text's content words (longer than three letters, figures kept), lower case. */
+export const contentWordsOf = (text: string): string[] => (text.toLowerCase().match(/[a-z0-9$][a-z0-9$,']*/g) ?? []).map((word) => word.replace(/,+$/, "")).filter((word) => word.length > 3);
+
+/** Whether paragraphs already say the claim as the plaintiff's: a sentence with the amount claimed and "says", "claims", "is suing me" .... */
+export function claimReported(paragraphs: readonly string[], amount: number): boolean {
+  const cents = Math.round(amount * 100);
+  return paragraphs.some((paragraph) => storySentences(paragraph).some((sentence) => ATTRIBUTED.test(sentence) && centsIn(sentence).includes(cents)));
+}
+
+/** A paragraph without its sentences that restate the plaintiff's words (`said`) as the person's own (a drafted 9A). */
+export function withoutRestated(paragraph: string, said: string): string {
+  const theirs = new Set(contentWordsOf(said));
+  if (theirs.size < 3) return paragraph;
+  return storySentences(paragraph).filter((sentence) => {
+    if (ATTRIBUTED.test(sentence)) return true;
+    const own = contentWordsOf(sentence);
+    return !own.length || own.filter((word) => theirs.has(word)).length / own.length < 0.8;
+  }).join(" ");
+}
 
 /**
  * A paragraph's sentences, joined, each day written once (item 6(d) of 25 Dec 2026: "don't repeat the same date in two
@@ -373,6 +456,11 @@ export function checkedReasonsDraft(raw: unknown, input: DraftInput): CheckedDra
     }
     if (kept.length) paragraphs.push(kept.join(" "));
   }
+  // Form 9A: the plaintiff's claim as theirs, in date order with the rest, unless the draft already says it as theirs; a drafted
+  // sentence restating the plaintiff's words as the person's own then goes (as claimReasons.ts defenceParagraphsOf does for a
+  // draft made before 28 Dec 2026).
+  const claimed = input.form === "9A" && paragraphs.length && input.claimed && !claimReported(paragraphs, input.claimed.amount) ? input.claimed : null;
+  if (claimed) paragraphs.splice(0, paragraphs.length, claimed.sentence, ...paragraphs.map((paragraph) => withoutRestated(paragraph, claimed.said)).filter(Boolean));
   const calculation = checkedCalculation(answer.calculation, input, record);
   const all = [...paragraphs, ...calculation.map((line) => `${line.label} $${line.amount}`)].join(" ");
   const keptDays = new Set([...daysWithYearsIn(all).full.map((day) => day.slice(5)), ...daysWithYearsIn(all).noYear]);
@@ -417,7 +505,7 @@ export function heldReasonsDraft(value: unknown, form: ReasonsForm, reasons: str
 export function draftInputKeyOf(input: DraftInput): string {
   const cents = input.amount === null ? "none" : String(Math.round(input.amount * 100));
   const events = input.events.map((event) => [event.date, event.title.trim(), event.basis.trim()].join("|")).join("\n");
-  return `${input.form}:${cents}:${storyKeyOf(input.reasons)}:${storyKeyOf(events)}:${input.events.length}`;
+  return `${input.form}:2:${cents}:${storyKeyOf(input.reasons)}:${storyKeyOf(events)}:${input.events.length}`;
 }
 
 /** The draft saved with the case as offered, only when it was made from this same input (its form and key); null otherwise. */

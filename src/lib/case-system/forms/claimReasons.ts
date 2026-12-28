@@ -28,7 +28,8 @@
  *           ...", moved here from where they wrote it) only when it says more: other relief, or amounts the claim does not
  *           write, or interest that Form 7A's interest box does not yet carry (the owner, 27 Dec 2026, night, decision 1:
  *           the interest goes in the form's box and the costs are in its printed words; change e's sentence is retired).
- *           Several defendants: a drafted "the defendant" reads "the defendants" (forSeveral).
+ *           Several defendants: a drafted "the defendant" reads the name of the one who did it, from the person's own
+ *           sentence it tells, else "the defendants" (forSeveralByActor; the owner, 28 Dec 2026, item 1).
  *
  * A filing line ("I want to file in Ottawa", "I have not filed anything yet") that names no day and no amount is left out
  * too (owner, 23 Dec 2026: "No filing lines"; reasonsDraft.ts isCourtStep).
@@ -57,7 +58,7 @@ import { daysWrittenIn, withCourtDates } from "../caseFile/storyEvents";
 import { opensWithPronoun } from "../caseFile/eventSentences";
 import { contactValuesIn, partyName, peopleOf, personName, storySentences, type Party } from "../parties/parties";
 import type { FormContext } from "./formMap";
-import { heldReasonsDraft, isCourtStep, type ReasonsDraft, type ReasonsForm } from "./reasonsDraft";
+import { claimReported, contentWordsOf, heldReasonsDraft, isCourtStep, toldSentenceOf, withoutRestated, type ReasonsDraft, type ReasonsForm } from "./reasonsDraft";
 import { amountClaimedAgainst, deniesOwing, denialInOwnWords, responseOf } from "./admission";
 
 /** Undated sentences a paragraph holds before the next starts a new one, so no paragraph runs on. */
@@ -276,6 +277,53 @@ function forSeveral(paragraph: string, party: "defendant" | "plaintiff"): string
   return paragraph.replace(/\b([Tt])he ([a-z]+)(['’]s\b)?(?: (was|is|has)\b)?/g, (whole: string, t: string, word: string, owns?: string, verb?: string) => (word !== party ? whole : `${t}he ${party}s${owns ? "'" : ""}${verb ? ` ${agree[verb]}` : ""}`));
 }
 
+/** He, him, his, she, her: one person. */
+const ONE_PERSON = /\b(?:he|him|his|himself|she|her|hers|herself)\b/i;
+
+/** A party's names as the person may write them: the full name, a person's last name, a company's name without "Inc.". */
+function namesOf(party: Party): string[] {
+  const full = partyName(party);
+  if (!full) return [];
+  const last = party.kind === "person" ? (party.details.lastName ?? "").trim() : "";
+  const bare = full.replace(/,?\s+(?:inc|ltd|limited|corp|corporation|co|llc)\.?$/i, "");
+  return [...new Set([full, bare, last].filter((name) => name.length >= 3))];
+}
+
+const writesName = (sentence: string, name: string): boolean => new RegExp(`(?:^|[^\\p{L}])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}])`, "iu").test(sentence);
+
+/**
+ * WHO DID IT, FROM THE PERSON'S OWN SENTENCE (the owner, 28 Dec 2026, item 1: "Who did it is taken from the event ('TEST Mike
+ * Doyle replied', never 'the defendants replied' for one person's act)"). With several on the other side, the one of them the
+ * person's own sentence that a drafted sentence tells (reasonsDraft.ts toldSentenceOf) is about: the one it names, or, naming
+ * none, the one person among them when it says he, him, his, she or her (L-1: "He replied once, on October 8, ..." is TEST
+ * Mike Doyle's, TEST Brightline Renovations being a business). Null when it names more than one, or none and no one person.
+ */
+function actorOf(own: string | null, others: readonly Party[]): Party | null {
+  if (!own) return null;
+  const named = others.filter((party) => namesOf(party).some((name) => writesName(own, name)));
+  if (named.length) return named.length === 1 ? named[0] : null;
+  const people = others.filter((party) => party.kind === "person" && partyName(party));
+  return people.length === 1 && ONE_PERSON.test(own) ? people[0] : null;
+}
+
+/**
+ * Several on the other side: each drafted sentence's "the defendant" (or "the plaintiff") reads the name of the one of them who
+ * did it (actorOf), else "the defendants" (forSeveral). A sentence with no such words is as drafted.
+ */
+function forSeveralByActor(paragraph: string, party: "defendant" | "plaintiff", others: readonly Party[], reasons: string): string {
+  const single = new RegExp(`\\b([Tt])he ${party}(?!s)(['’]s)?\\b`, "g");
+  // A frame's own sentence that tells none of the person's words ("The defendant did not reply.") goes on from the sentence
+  // before it: L-1's "I sent TEST Mike Doyle a demand letter ... The defendant did not reply." is TEST Mike Doyle's.
+  let before: Party | null = null;
+  return storySentences(paragraph).map((sentence) => {
+    const told = toldSentenceOf(sentence, reasons);
+    const one = told ? actorOf(told, others) : before;
+    before = one;
+    if (!new RegExp(`\\b[Tt]he ${party}\\b`).test(sentence)) return sentence;
+    return one ? sentence.replace(single, (_whole: string, _t: string, owns?: string) => `${partyName(one)}${owns ? "'s" : ""}`) : forSeveral(sentence, party);
+  }).join(" ");
+}
+
 // Change e's sentence ("I also claim interest under the Courts of Justice Act and my costs.") is no longer printed (the owner,
 // 27 Dec 2026, night, decision 1): Form 7A's interest box and its own printed words claim the interest and the costs.
 
@@ -304,18 +352,43 @@ export function defenceParagraphsOf(ctx: FormContext): string[] {
   // plaintiff's (a sentence with the amount claimed and "says", "claims", "is suing me" ...) prints as drafted; otherwise a
   // drafted sentence restating the plaintiff's words as the person's own goes, and the claim prints as the plaintiff's.
   const claimed = claimedAgainstOf(ctx);
-  const reported = !claimed || draft.paragraphs.some((paragraph) => storySentences(paragraph).some((sentence) => ATTRIBUTED.test(sentence) && figuresIn(sentence).some((figure) => sameMoney(figure, claimed.amount))));
-  const own = ctx.plaintiffs.length > 1 ? draft.paragraphs.map((paragraph) => forSeveral(paragraph, "plaintiff")) : draft.paragraphs;
+  const reported = !claimed || claimReported(draft.paragraphs, claimed.amount);
+  const own = ctx.plaintiffs.length > 1 ? draft.paragraphs.map((paragraph) => forSeveralByActor(paragraph, "plaintiff", ctx.plaintiffs, ctx.reasons)) : draft.paragraphs;
   const paragraphs = reported ? own : own.map((paragraph) => withoutRestated(paragraph, claimed.said)).filter(Boolean);
   return [defencePartiesSentence(ctx), acceptedSentence(ctx), reported ? "" : claimed.paragraph, ...paragraphs, raisedSentence(ctx, paragraphs.join(" ")), askedSentence(ctx), ...documentsOf(draft)].filter(Boolean);
+}
+
+/**
+ * FORM 9A'S "WHY I/WE DISAGREE" BOX WITHOUT WHAT THE REASONS ALREADY SAY (the owner, 28 Dec 2026, item 2: live S3's box
+ * repeated paragraphs 3 and 4 word for word). The person's confirmed answer (`answer`), sentence by sentence: a sentence is
+ * left out when each part of it (split at ";", "," and "and") is told in one of the reasons' numbered paragraphs (80% of its
+ * words longer than three letters in that paragraph). What is left prints in their words; when nothing is left, the box points
+ * to the paragraphs that tell it ("See paragraphs 3 and 4 above."). Nothing is reworded and nothing added.
+ */
+export function whyDisagreeOf(ctx: FormContext, answer: string): string {
+  const words = answer.trim();
+  if (!words || !respondsToTheCase(ctx.file)) return words;
+  const defence = defenceParagraphsOf(ctx);
+  const paragraphs = (defence.length ? defence : defenceCodeParagraphsOf(ctx)).map((paragraph) => new Set(contentWordsOf(paragraph)));
+  if (!paragraphs.length) return words;
+  const where = new Set<number>();
+  const untold = storySentences(words).filter((sentence) => {
+    const parts = sentence.split(/;|,\s*(?:and\s+)?|\s+and\s+/i).map(contentWordsOf).filter((part) => part.length >= 2);
+    if (!parts.length) return true;
+    const homes = parts.map((part) => paragraphs.findIndex((held, at) => at > 0 && part.filter((word) => held.has(word)).length / part.length >= 0.8));
+    if (homes.some((home) => home < 0)) return true;
+    homes.forEach((home) => where.add(home + 1));
+    return false;
+  });
+  if (untold.length) return untold.map((sentence) => asSentence(sentence)).join(" ");
+  const numbers = [...where].sort((a, b) => a - b).map(String);
+  return numbers.length === 1 ? `See paragraph ${numbers[0]} above.` : `See paragraphs ${listed(numbers)} above.`;
 }
 
 /** The words a claim is said with ("She claims", "is suing me for", "sued me for"). */
 const CLAIM_WORD = /\b(?:claims?|claiming|(?:is|are) suing (?:me|us)|sued (?:me|us)|suing (?:me|us)|(?:is|are) asking (?:me |us )?for)\b/i;
 /** What follows the amount and gives the plaintiff's reason ("because ...", "saying ..."). */
 const SAID_AFTER = /\b(?:because|saying(?: that)?|claiming(?: that)?|alleging(?: that)?)\s+(.+?)\s*[.!]?$/i;
-/** A sentence saying what someone else says or claims. */
-const ATTRIBUTED = /\b(?:says?|said|saying|claims?|claimed|claiming|alleges?|alleged|alleging|suing|sued|asking|asks?|asked|wants?)\b/i;
 const sameMoney = (a: number, b: number) => Math.round(a * 100) === Math.round(b * 100);
 
 /**
@@ -343,17 +416,6 @@ export function claimedAgainstOf(ctx: FormContext): { index: number; amount: num
   return null;
 }
 
-/** A paragraph without its sentences that restate the plaintiff's words (`said`) as the person's own (a drafted 9A). */
-function withoutRestated(paragraph: string, said: string): string {
-  const theirs = new Set(contentWordsOf(said));
-  if (theirs.size < 3) return paragraph;
-  return storySentences(paragraph).filter((sentence) => {
-    if (ATTRIBUTED.test(sentence)) return true;
-    const own = contentWordsOf(sentence);
-    return !own.length || own.filter((word) => theirs.has(word)).length / own.length < 0.8;
-  }).join(" ");
-}
-const contentWordsOf = (text: string): string[] => (text.toLowerCase().match(/[a-z0-9$][a-z0-9$,']*/g) ?? []).map((word) => word.replace(/,+$/, "")).filter((word) => word.length > 3);
 
 /** Frame 1 of 9A: who the parties are, by their confirmed names. */
 function defencePartiesSentence(ctx: FormContext): string {
@@ -479,7 +541,7 @@ export function claimParagraphsOf(ctx: FormContext): string[] {
 
   const draft = chosenDraftOf(ctx, "7A");
   if (draft) {
-    const drafted = ctx.defendants.length > 1 ? draft.paragraphs.map((paragraph) => forSeveral(paragraph, "defendant")) : draft.paragraphs;
+    const drafted = ctx.defendants.length > 1 ? draft.paragraphs.map((paragraph) => forSeveralByActor(paragraph, "defendant", ctx.defendants, ctx.reasons)) : draft.paragraphs;
     const parties = partiesParagraph(ctx, drafted.join(" "));
     return [parties, ...drafted, lastParagraph(draft.calculation.length ? draft.calculation : codeCalculationOf(ctx)), ...documentsOf(draft)].filter(Boolean);
   }

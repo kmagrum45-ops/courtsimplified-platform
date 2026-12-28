@@ -108,7 +108,7 @@ export function createReasonsDraftPost(overrides: Partial<Dependencies> = {}) {
     if (saved.reasons.trim().length < 20) return NextResponse.json({ ok: true, draft: null, skipped: "nothing-to-draft" });
 
     const [events, documents] = await Promise.all([deps.events(request, user, caseId).catch(() => []), deps.documents(request, user, caseId).catch(() => [])]);
-    const input: DraftInput = { form, reasons: saved.reasons, amount: saved.amount, events };
+    const input: DraftInput = { form, reasons: saved.reasons, amount: saved.amount, events, claimed: saved.claimed };
     // The same record drafted before: its saved draft, no AI call (decision 2 on #946).
     const reused = offeredDraftFor(saved.offered, input);
     if (reused) return NextResponse.json({ ok: true, draft: { ...reused, documents: saved.documentsParagraph(documents) }, reused: true });

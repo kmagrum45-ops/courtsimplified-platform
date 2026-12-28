@@ -23,7 +23,7 @@ import { withSections } from "./boxSections";
 import { splitToBoxes } from "../textFit";
 import { extraAnswerOf } from "../../flow/storyStated";
 import { ADMISSION_QUESTION, responseOf } from "../admission";
-import { claimReasonsOf } from "../claimReasons";
+import { claimReasonsOf, whyDisagreeOf } from "../claimReasons";
 import { formatAmountForForm } from "../../format/recordedAmount";
 
 export { ADMISSION_QUESTION };
@@ -161,11 +161,13 @@ export const FORM_9A: FormMapDefinition = {
     "Claim Number, page 3": claimNumber,
     "Reasons for disputing the claim and details, continued": { kind: "fill", fact: "story, continued", read: (ctx) => reasons(ctx)[1], missing: { what: "", addAt: "story" }, optional: true, blankWhen: notTheDefendant },
     // Why she disagrees: her own answer to page 1's question (round of 15 Dec 2026, B3: T2 answered it and the box stayed
-    // blank). Confirmed only: from the story it waits for "Yes, this is right" (formMap.ts, by the answers fact).
+    // blank). Confirmed only: from the story it waits for "Yes, this is right" (formMap.ts, by the answers fact). Without what
+    // the reasons above already say (the owner, 28 Dec 2026, item 2: live S3 repeated paragraphs 3 and 4): claimReasons.ts
+    // whyDisagreeOf.
     "Reasons for disagreeing with all or part of the claim": {
       kind: "fill",
       fact: `why the person disagrees, in their own words | answers["${RESPONSE_FACTS_QUESTION}"]`,
-      read: (ctx) => disagreeAnswer(ctx) || null,
+      read: (ctx) => whyDisagreeOf(ctx, disagreeAnswer(ctx)) || null,
       missing: { what: "why you disagree with all or part of the claim, in your own words", addAt: "story" },
       blankWhen: (ctx) => notTheDefendant(ctx) ?? (disagreeNotSure(ctx) ? FORM_BOX_WHY.disagreeInYourWords : null),
     },

@@ -40,9 +40,15 @@
  *   12. calculation lines that do not add up, or whose amount is not in their quoted words, are not used;
  *   13. a chosen draft prints the parties, the draft, the code's calculation and the person's own amount sentence, then the
  *       documents; every printed sentence of the draft passes the checker again (nothing added);
+ *   13b-d. who did it (the owner, 28 Dec 2026, item 1): with several defendants, a drafted "the defendant" prints the name of
+ *       the one the person's own sentence is about (L-1: "TEST Mike Doyle replied", "I paid TEST Mike Doyle"), "the
+ *       defendants" where it names both or is not one person's, and the live L-1 draft's October 8 reply sorts between the
+ *       October 8 and October 15 texts, by code; negative controls: one defendant, two people, a frame-only sentence;
  *   14. a chosen draft is read only for the reasons, amount and form it was drafted for; "go back" restores the code's;
  *   15. Form 9A (T2): the court steps of the person being sued are dropped, the parties printed, and no "I accept" is read
- *       from an answer that accepts nothing in an amount;
+ *       from an answer that accepts nothing in an amount; 15d. live S3's draft in date order, the plaintiff's claim placed by
+ *       code (June 2's arborist, then August 14's claim and "That night"); 15e. Form 9A's "Why I/we disagree" box never
+ *       repeats the reasons (item 2 of 28 Dec 2026): told already, it points to the paragraphs; untold, in their words;
  *   16. filing lines are out of the code's reasons too, and a complaint filed elsewhere or a demand letter served stays;
  *   17. the documents paragraph lists the numbered exhibits in order with their names and dates, never an unnumbered one;
  *   18. the route (createReasonsDraftPost, with stand-ins) drafts with the confirmed events for the person bringing the claim,
@@ -51,7 +57,9 @@
  *       real paid-run draft: a day's events one paragraph, the work before its payment, a quote before its payment, a witness
  *       right after what they saw and before the next thing that day, no day written twice in a paragraph (round of 25 Dec
  *       2026, item 6(c), (d)); the last paragraph states the amount and its parts once, a difference explained as the story
- *       explains it (item 6(a)); 19b. a charge opens its day, before what was done and the payment (item 6(b));
+ *       explains it (item 6(a)); 19b. a charge opens its day, before what was done and the payment (item 6(b)); 19c. EVERY
+ *       saved story, drafted from its own sentences last first, comes back in the order its confirmed events give (item 1 of
+ *       28 Dec 2026: "Check every fixture"; a story whose own sentences carry a word of law is refused and named);
  *   20. the Form 7A draft's reasons heading says who wrote them: "drafted from your confirmed case" once the drafted
  *       paragraphs are chosen, "in your words" only for the person's own words (item 7 of 24 Dec 2026).
  *
@@ -73,19 +81,20 @@ import { formatAmountForForm } from "../../src/lib/case-system/format/recordedAm
 import { contactValuesIn, partyName, storySentences } from "../../src/lib/case-system/parties/parties";
 import { knownSideOf } from "../../src/lib/case-system/caseFile/caseFile";
 import { findDates, findDayMonthWithoutYear } from "../../src/lib/case-system/dates";
-import { chosenDraftOf, defenceParagraphsOf, draftAmountOf } from "../../src/lib/case-system/forms/claimReasons";
+import { chosenDraftOf, claimedAgainstOf, defenceParagraphsOf, draftAmountOf, whyDisagreeOf } from "../../src/lib/case-system/forms/claimReasons";
 import { claimDraftOfRecord } from "../../src/lib/case-system/drafts/recordDrafts";
 import { REASONS_DRAFT } from "../../src/lib/case-system/copy/flowCopy";
 import { ADMISSION_QUESTION, amountClaimedAgainst, deniesOwing } from "../../src/lib/case-system/forms/admission";
 import { respondsToTheCase } from "../../src/lib/case-system/caseFile/caseFile";
 import { REASONS_DRAFT_SYSTEM_PROMPT_7A } from "../../src/lib/case-system/intelligence/reasonsDraftModel";
-import { checkedReasonsDraft, flowWithReasonsDraft, heldReasonsDraft, isCourtStep, flowWithOfferedDraft, readReasonsDraft, reasonsKeyOf, type ConfirmedEvent, type DraftInput, type ReasonsDraft } from "../../src/lib/case-system/forms/reasonsDraft";
+import { checkedReasonsDraft, toldSentenceOf, flowWithReasonsDraft, heldReasonsDraft, isCourtStep, flowWithOfferedDraft, readReasonsDraft, reasonsKeyOf, type ConfirmedEvent, type DraftInput, type ReasonsDraft } from "../../src/lib/case-system/forms/reasonsDraft";
 import { documentsParagraphOf } from "../../src/lib/case-system/forms/reasonsDocuments";
 import { confirmedEventsOf, createReasonsDraftPost } from "../../app/api/case/reasons-draft/route";
 import { interestSuggestionOf, suggestedMemberOf } from "../../src/lib/case-system/flow/interestSuggestion";
 import { storyReadOf } from "../../src/lib/case-system/flow/storyStated";
 import { fillForm, pdfValues } from "../../src/lib/case-system/forms/formMap";
 import { FORM_7A } from "../../src/lib/case-system/forms/maps/form7A";
+import { FORM_9A } from "../../src/lib/case-system/forms/maps/form9A";
 
 let failed = 0;
 const check = (name: string, run: () => void) => {
@@ -339,9 +348,11 @@ const eventsOf = (built: ReturnType<typeof buildSavedCase>): ConfirmedEvent[] =>
     scheduled_for_raw: null, scheduled_for_normalized: null, scheduled_for_certainty: "unknown", source: "confirmed-from-narrative",
     narrative_basis: (body.narrativeBasis as string) ?? null, related_document_id: null, supersedes_event_id: null, retracted_at: null, created_at: "2026-12-23T00:00:00Z",
   })));
-const inputOf = (each: { ctx: ReturnType<typeof formContextOf>; built: ReturnType<typeof buildSavedCase> }, form: "7A" | "9A"): DraftInput => ({
-  form, reasons: each.ctx.reasons, amount: each.ctx.amount, events: eventsOf(each.built),
-});
+const inputOf = (each: { ctx: ReturnType<typeof formContextOf>; built: ReturnType<typeof buildSavedCase> }, form: "7A" | "9A"): DraftInput => {
+  // As the route gives it (forms/reasonsDraftCase.ts): Form 9A carries the code's sentence of what is claimed against them.
+  const claimed = form === "9A" ? claimedAgainstOf(each.ctx) : null;
+  return { form, reasons: each.ctx.reasons, amount: form === "9A" ? draftAmountOf(each.ctx, "9A") : each.ctx.amount, events: eventsOf(each.built), claimed: claimed ? { sentence: claimed.paragraph, amount: claimed.amount, said: claimed.said } : null };
+};
 
 /** A draft of T3 as the frames ask for it, written only from T3's own words (what a good model answer looks like). */
 const T3_DRAFT = {
@@ -465,7 +476,7 @@ check("13. A1b: T3 with the draft chosen prints the parties, the draft, the code
 
 // The owner, 27 Dec 2026, night, item 1: live L-1 (two defendants) printed the drafted paragraphs' "the defendant" and ended with
 // "I want my $4,500 deposit back, plus interest." with no "I claim". The draft below is the one production drafted for L-1.
-check("13b. A1b: L-1's chosen draft, with two defendants, prints \"the defendants\" and ends with \"I claim $4,500.00.\"", () => {
+check("13b. A1b: L-1's chosen draft, with two defendants: \"the defendants\" where the person's sentence names both, the one who did it by name where it is one person's act (the owner, 28 Dec 2026, item 1), and it ends with \"I claim $4,500.00.\"", () => {
   const l1 = byId.get("L-1");
   assert.ok(l1, "L-1 is not in the set");
   assert.ok(l1.ctx.defendants.length > 1, `L-1 holds ${l1.ctx.defendants.length} defendant(s)`);
@@ -477,10 +488,55 @@ check("13b. A1b: L-1's chosen draft, with two defendants, prints \"the defendant
   const draft: ReasonsDraft = { form: "7A", reasonsKey: reasonsKeyOf(l1.ctx.reasons), amount: l1.ctx.amount, paragraphs, calculation: [], documents: "", draftedAt: "2026-12-27T00:00:00Z" };
   const printed = claimParagraphsOf(withChosen(l1, draft));
   assert.ok(printed[0].includes("The defendants are"), printed[0]);
+  // "On September 3, 2026, I hired TEST Mike Doyle of TEST Brightline Renovations ...": both named, so both.
   assert.equal(printed[1], "On September 3, 2026, the defendants and I signed a written quote for the defendants to redo my bathroom for $11,000.");
-  assert.equal(printed[3], "The defendants promised to start on October 1, 2026. The defendants never showed up. The defendants' crew never came.");
+  // "On September 5, 2026, I paid him ...", "He promised to start ...": one person's act, by name.
+  assert.equal(printed[2], "On September 5, 2026, I paid TEST Mike Doyle a $4,500 deposit by e-transfer.");
+  assert.equal(printed[3], "TEST Mike Doyle promised to start on October 1, 2026. TEST Mike Doyle never showed up. TEST Mike Doyle's crew never came.");
   assert.ok(!/\bthe defendant\b(?!s)/i.test(printed.slice(1).join(" ")), "a drafted \"the defendant\" is left for two defendants");
   assert.match(printed.at(-1) ?? "", /^I claim \$4,500\.00\./);
+});
+
+check("13c. A1b, the live L-1 draft (production, 28 Dec 2026; the owner's item 1): the October 8 reply comes after the October 8 text and before the October 15 text, by code, whether or not the model wrote its day; one person's act is theirs by name (\"TEST Mike Doyle replied\", \"TEST Mike Doyle did not reply\"), never \"the defendants\"", () => {
+  const l1 = byId.get("L-1");
+  assert.ok(l1, "L-1 is not in the set");
+  for (const replyDay of ["On October 8, 2026, the defendant", "The defendant"]) {
+    // The live draft as the model wrote it (TL-1-21's PDF before "the defendants"), the reply last in its paragraph.
+    const raw = { paragraphs: [
+      "On September 3, 2026, the defendant and I agreed to redo my bathroom for $11,000.",
+      "I paid the defendant a $4,500 deposit by e-transfer on September 5, 2026.",
+      "The defendant promised to start on October 1, 2026. The defendant never showed up.",
+      `On October 2, 2026, I texted the defendant. On October 8, 2026, I texted the defendant. On October 15, 2026, I texted the defendant. ${replyDay} replied "next week for sure," and then stopped answering.`,
+      "On November 10, 2026, I sent the defendant a demand letter by email, asking for my $4,500 back within 14 days. The defendant did not reply. The defendant never returned any money.",
+    ] };
+    const checked = checkedReasonsDraft(raw, inputOf(l1, "7A"));
+    assert.ok(checked.draft, `refused; missing: ${checked.missing.join(", ")}; dropped: ${JSON.stringify(checked.dropped)}`);
+    const text = claimReasonsOf(withChosen(l1, { form: "7A", reasonsKey: reasonsKeyOf(l1.ctx.reasons), amount: l1.ctx.amount, ...checked.draft, documents: "", draftedAt: "" }));
+    const at = (words: string) => { const found = text.indexOf(words); assert.ok(found >= 0, `no "${words}" in:\n${text}`); return found; };
+    assert.ok(at("October 2, 2026, I texted") < at("October 8, 2026, I texted") && at("October 8, 2026, I texted") < at("replied \"next week for sure,\"") && at("replied \"next week for sure,\"") < at("October 15, 2026, I texted"), `the reply is not between the October 8 and October 15 texts (${replyDay}):\n${text}`);
+    assert.match(text, /TEST Mike Doyle replied "next week for sure,"/, text);
+    assert.match(text, /TEST Mike Doyle did not reply\./, text);
+    assert.match(text, /I texted TEST Mike Doyle\./, text);
+    assert.doesNotMatch(text, /the defendants (?:replied|did not reply|never|promised)|I (?:texted|paid) the defendants/i, `one person's act printed as both defendants':\n${text}`);
+  }
+});
+
+check("13d. who did it, NEGATIVE CONTROLS: one defendant stays \"the defendant\"; a sentence naming both, or saying he of two people, stays \"the defendants\"; a drafted sentence telling none of the person's words takes the one before it", () => {
+  const l1 = byId.get("L-1");
+  assert.ok(l1, "L-1 is not in the set");
+  assert.equal(toldSentenceOf("I texted the defendant on October 2, 2026.", l1.ctx.reasons), "I texted him on October 2, October 8 and October 15.");
+  assert.equal(toldSentenceOf("The defendant did not reply.", l1.ctx.reasons), null, "a frame sentence was matched to the person's words");
+  const draft = (paragraphs: string[]): ReasonsDraft => ({ form: "7A", reasonsKey: reasonsKeyOf(l1.ctx.reasons), amount: l1.ctx.amount, paragraphs, calculation: [], documents: "", draftedAt: "" });
+  // Both people: "he" no longer tells which one, so both.
+  const people = withChosen(l1, draft(["On September 5, 2026, I paid the defendant a $4,500 deposit by e-transfer."]));
+  const bothPeople = { ...people, defendants: people.defendants.map((party) => ({ ...party, kind: "person" as const })) };
+  assert.match(claimParagraphsOf(bothPeople)[1], /I paid the defendants a \$4,500 deposit/, "\"him\" of two people was given to one of them");
+  // One defendant: "the defendant", never a name put in by this rule.
+  const t3 = byId.get("T3");
+  assert.ok(t3, "T3 is not in the set");
+  const one = chosenT3();
+  assert.ok(one, "T3's draft was refused");
+  assert.ok(claimParagraphsOf(withChosen(t3, one)).slice(1, -1).join(" ").includes("the defendant"), "one defendant lost \"the defendant\"");
 });
 
 check("14. A1b: a chosen draft is read only for the reasons, the amount and the form it was drafted for; otherwise the code's reasons print", () => {
@@ -588,8 +644,64 @@ check("15d. Form 9A drafted (A1b, item 2 of 27 Dec 2026, S3): a drafted sentence
   const text = claimReasonsOf(ctx);
   assert.ok(!text.includes(RESTATED), text);
   assert.ok(text.includes("That night there was a severe windstorm"), text);
-  assert.match(text, /\n3\. The plaintiff claims \$3,200, saying that a branch from my maple tree fell on her garage roof on August 14, 2026\.\n/);
+  // In date order by code (the owner, 28 Dec 2026, item 1): June 2's arborist, then August 14's claim with "That night" after it.
+  assert.match(text, /\n3\. An arborist inspected the tree on June 2, 2026 and wrote that it was healthy\.\n4\. The plaintiff claims \$3,200, saying that a branch from my maple tree fell on her garage roof on August 14, 2026\. That night there was a severe windstorm; Environment Canada issued a wind warning that day\.\n/);
   assert.deepEqual(claimRuleBroken(ctx, text), [], text);
+});
+
+check("15e. Form 9A's \"Why I/we disagree\" box never repeats the reasons (the owner, 28 Dec 2026, item 2; live S3): an answer the reasons already tell points to their paragraphs; a sentence they do not tell prints in the person's words; no reasons, the answer whole", () => {
+  const s3 = defending.find((each) => each.id === "S3");
+  assert.ok(s3, "S3 is not in the set");
+  // Live S3's confirmed answer, word for word (the 9A PDF of 28 Dec 2026).
+  const answer = "There was a severe windstorm that night, Environment Canada issued a wind warning that day, and an arborist inspected the tree on June 2, 2026 and wrote that it was healthy.";
+  const raw = { paragraphs: [{ text: "That night there was a severe windstorm; Environment Canada issued a wind warning that day. An arborist, TEST Sam Patel of TEST Hamilton Tree Care, inspected the tree on June 2, 2026 and wrote that it was healthy." }] };
+  const checked = checkedReasonsDraft(raw, inputOf(s3, "9A"));
+  assert.ok(checked.draft, `refused; missing: ${checked.missing.join(", ")}`);
+  const drafted = withChosen(s3, { form: "9A", reasonsKey: reasonsKeyOf(s3.ctx.reasons), amount: draftAmountOf(s3.ctx, "9A"), ...checked.draft, documents: "", draftedAt: "" });
+  assert.equal(whyDisagreeOf(drafted, answer), "See paragraphs 3 and 4 above.", claimReasonsOf(drafted));
+  // The code's reasons (no draft chosen): both told in paragraph 4.
+  assert.equal(whyDisagreeOf(s3.ctx, answer), "See paragraph 4 above.", claimReasonsOf(s3.ctx));
+  // NEGATIVE CONTROLS: what the reasons do not say stays, in the person's words, and nothing else.
+  assert.equal(whyDisagreeOf(s3.ctx, `${answer} The branch was not dead.`), "The branch was not dead.");
+  assert.equal(whyDisagreeOf(s3.ctx, "The roof was already damaged before the storm."), "The roof was already damaged before the storm.");
+  // And the box itself prints it (form9A.ts reads whyDisagreeOf).
+  const boxed = { ...drafted, file: { ...drafted.file, answers: { ...drafted.file.answers, "sc-defendant-response-facts": answer } } };
+  const box = pdfValues(fillForm(FORM_9A, boxed))["Reasons for disagreeing with all or part of the claim"];
+  assert.equal(box, "See paragraphs 3 and 4 above.", `Form 9A's box reads: ${String(box)}`);
+});
+
+check("19c. every saved story, drafted in reverse (the person's own sentences, last first): code puts them back in the order the confirmed events give, so no day comes after a later one (the owner, 28 Dec 2026, item 1: \"Check every fixture\")", () => {
+  let checkedStories = 0;
+  const refused: string[] = [];
+  for (const each of [...bringing.map((one) => ({ ...one, form: "7A" as const })), ...defending.map((one) => ({ ...one, form: "9A" as const }))]) {
+    const input = inputOf(each, each.form);
+    const own = storySentences(input.reasons).map((sentence) => sentence.trim()).filter((sentence) => sentence && !isCourtStep(sentence));
+    const daysOf = (sentence: string): string[] => input.events.filter((event) => event.basis.replace(/\s+/g, " ").toLowerCase().includes(sentence.replace(/\s+/g, " ").toLowerCase())).map((event) => event.date).sort();
+    if (own.filter((sentence) => daysOf(sentence).length).length < 2) continue;
+    // Last first, at most the checker's twelve paragraphs (two or more sentences a paragraph when the story is long).
+    const reversed = [...own].reverse();
+    const size = Math.ceil(reversed.length / 12);
+    const paragraphs = Array.from({ length: Math.ceil(reversed.length / size) }, (_each, at) => reversed.slice(at * size, at * size + size).join(" "));
+    const checked = checkedReasonsDraft({ paragraphs }, input);
+    if (!checked.draft) {
+      // Refused only when the person's own sentence carries a word of law (F-1's "we owe you"), which no draft may print.
+      assert.ok(checked.dropped.length && checked.dropped.every((each) => each.why === "law"), `${each.id}: refused for ${checked.missing.join(", ")}; dropped ${JSON.stringify(checked.dropped)}`);
+      refused.push(each.id);
+      continue;
+    }
+    checkedStories += 1;
+    let last = "";
+    for (const sentence of checked.draft.paragraphs.flatMap((paragraph) => storySentences(paragraph))) {
+      const told = toldSentenceOf(sentence, input.reasons);
+      const held = told ? daysOf(told) : [];
+      if (!held.length) continue;
+      const written = (sentence.match(/(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}/g) ?? []).map((day) => findDates(day)[0]?.iso ?? "").filter((day) => held.includes(day)).sort();
+      const day = written[0] ?? held[0];
+      assert.ok(day >= last, `${each.id}: "${sentence}" (${day}) comes after a day of ${last}:\n${checked.draft.paragraphs.join("\n")}`);
+      last = day;
+    }
+  }
+  assert.ok(checkedStories >= 8, `only ${checkedStories} saved stories were checked; refused for their own law words: ${refused.join(", ")}`);
 });
 
 check("16. A1b: the court steps and filing lines are left out of the code's reasons too, and a complaint filed elsewhere stays", () => {
