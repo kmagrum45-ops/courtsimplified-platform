@@ -20,10 +20,9 @@
  * Pure: no React, no network, no AI. States no law.
  */
 import type { ContactFields, CommunicationMethod } from "../../case-workspace/communicationLog";
+import { MONTH_WORDS_EN } from "../dates";
 
 type EventLike = { date: string; label: string; quote: string };
-
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /**
  * Court papers and their steps: never a contact with the other side. "claim" covers the claim and its number; the side's
@@ -41,7 +40,7 @@ const CONTACT_VERB = /\b(texted|text-messaged|emailed|e-mailed|phoned|called|mes
 function dayAt(quote: string, date: string): number {
   const [, month, day] = date.match(/^\d{4}-(\d{2})-(\d{2})$/) ?? [];
   if (!month || !day) return -1;
-  const found = new RegExp(`\\b${MONTHS[Number(month) - 1]}\\s+${Number(day)}(?!\\d)`).exec(quote);
+  const found = new RegExp(`\\b${MONTH_WORDS_EN[Number(month) - 1]}\\s+${Number(day)}(?!\\d)`).exec(quote);
   return found ? found.index : -1;
 }
 
