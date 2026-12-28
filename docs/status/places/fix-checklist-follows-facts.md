@@ -120,8 +120,10 @@ ANSWER_TIME_MS), so "up to two minutes" was short and is now "up to three minute
 - the page: app/_components/StrategyPanel.tsx:27 (STRATEGY_WORKING, STRATEGY_PART_EMPTY, STRATEGY_PART_ON_STEP_CARD), drawn
   on the case page through app/_components/CaseStrategySection.tsx.
 
-Not done here, and why: "no stray numbers, no repeated question, lists start at 1" needs S3's strategy as it was drawn, which
-exists only in the owner's test; not reproduced without it.
+- no stray numbers, no question said back: strategy.ts withoutListNumber and buildStrategy (a statement's own list number,
+  "3. The defendant may ...", is left off, since statements left to the step card leave gaps; a statement that is only a
+  question is dropped). S3's strategy as drawn exists only in the owner's test, so the cause is the likeliest one in the
+  code, not one read from S3's own output: to be seen in the Lane B round.
 
 ## How searched
 

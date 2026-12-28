@@ -81,6 +81,9 @@ export type StrategyDeps = { answer?: (input: CheckedAnswerInput, deps: { timeou
  * All four seats, side by side, each a thorough checked answer. Never throws:
  * a seat that cannot be answered comes back "unavailable", and the page says so.
  */
+/** A statement without the list number it was written with ("2. ", "(b) ", "iii) "): never a section number ("s. 10"). */
+export const withoutListNumber = (text: string): string => text.replace(/^\s*(?:\(?(?:\d{1,2}|[a-h]|i{1,3}|iv|v)[.)])\s+/i, "").trim();
+
 export async function buildStrategy(input: StrategyInput, deps: StrategyDeps = {}): Promise<{ sections: StrategySection[]; missingLaw: string[] }> {
   const answer = deps.answer ?? ((question, options) => checkedAnswer(question, options));
   const timeoutMs = deps.timeoutMs ?? ANSWER_TIME_MS;
@@ -99,8 +102,13 @@ export async function buildStrategy(input: StrategyInput, deps: StrategyDeps = {
     // Every seat is returned, answered or not, so the page shows each part or says plainly why it is empty (the owner's
     // Chrome test of 28 Dec 2026, item H: S3's "Steps, tools and timing" was missing).
     sections: seats.map((seat, i) => {
-      const kept = answers[i].statements.filter((statement) => !isMapOwnedInstruction(statement.text));
-      const toStepCard = answers[i].statements.length - kept.length;
+      const own = answers[i].statements.filter((statement) => !isMapOwnedInstruction(statement.text));
+      const toStepCard = answers[i].statements.length - own.length;
+      // No stray numbers and no question asked back (item H): a statement's own list number ("3. The defendant may ...")
+      // is left off, since the page numbers nothing by itself and a statement left to the step card leaves a gap; a
+      // "statement" that is only a question (the part's question said back) is not a statement. The checked words and
+      // their sources are otherwise unchanged.
+      const kept = own.map((statement) => ({ ...statement, text: withoutListNumber(statement.text) })).filter((statement) => statement.text && !/\?\s*$/.test(statement.text));
       return { seat: seat.seat, title: seat.title, answer: checkedAnswerView({ ...answers[i], statements: kept }), ...(toStepCard ? { toStepCard } : {}) };
     }),
     missingLaw: [...new Set(answers.flatMap((item) => item.missingLaw))],
