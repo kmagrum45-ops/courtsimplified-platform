@@ -369,6 +369,20 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     const expected = item.kept ? "kept" : "the quote does not show the answer";
     check(`10. ${item.fact} "${item.value}" ${item.kept ? "kept" : "rejected"}: "${item.quote}"`, result === expected, `got: ${result}`);
   }
+  // The s. 10 answer told over several sentences (the owner's Chrome test of M-1, 28 Dec 2026, item A): the estimate's own
+  // sentence quoted, the charge over it a few sentences on. The story's passage from one through the other is kept as the
+  // quote; never another business's later figure, never a charge too far from the estimate to be about it.
+  {
+    const estimate = "On August 20, 2026, the mover gave me a written estimate of $1,850.00 to move me.";
+    const over = (between: string, charge: string) => `${estimate} ${between} ${charge}`;
+    const kept = (story: string) => checkedStated([{ fact: "estimateExceeded", value: "Yes", quote: estimate }], story).kept[0]?.quote ?? null;
+    const m1 = over("We both signed it. It says the crew wraps and protects furniture. The move was on September 12, 2026.", "That day they charged me $2,490.00, which is $640.00 more than the estimate.");
+    check("10. s. 10 answer: the estimate's sentence through the charge's, three sentences on, kept as the quote", kept(m1) === m1, String(kept(m1)));
+    check("10. s. 10 answer: a later estimate and charge from another business is not the other side's", kept(over("The dresser broke.", "Another company gave me an estimate of $400 and charged me $520.")) === null);
+    const far = over("One. Two words here. Three words here. Four words here. Five words here.", "That day they charged me $2,490.00, which is $640.00 more than the estimate.");
+    check("10. s. 10 answer: a charge more than four sentences after the estimate is not read as over it", kept(far) === null, String(kept(far)));
+    check("10. s. 10 answer: the estimate's sentence with no charge after it is still rejected", kept(`${estimate} We both signed it.`) === null);
+  }
   const yesNo = Object.entries(READ_FACTS).filter(([, { type }]) => type === "yes-no").map(([fact]) => fact);
   const covered = yesNo.filter((fact) => ["Yes", "No"].every((value) => CASES.some((item) => item.fact === fact && item.value === value && item.kept && quoteShowsAnswer(fact, value, item.quote))));
   check(`10. every yes/no fact of the list (${yesNo.length}) has its own check, keeping a shown "Yes" and a shown "No"`, yesNo.length >= 3 && covered.length === yesNo.length, `no check: ${yesNo.filter((fact) => !covered.includes(fact)).join(", ")}`);

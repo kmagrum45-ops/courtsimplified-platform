@@ -418,6 +418,9 @@ const YES_NO_SHOWN: Record<string, { yes: (quote: string, named: readonly string
   },
 };
 
+/** How many sentences after the estimate's own the charge over it may come (checkedStated, the s. 10 answer). */
+const ESTIMATE_SPAN = 4;
+
 /** Whether a yes/no value is shown by its quote's own words (exported for the suite and the live run's table). */
 export function quoteShowsAnswer(fact: string, value: string, quote: string, named: readonly string[] = []): boolean {
   const check = YES_NO_SHOWN[fact];
@@ -1166,6 +1169,19 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     if ((why === "value not in the quote" || why === "quote not in the story") && writtenValue) {
       const own = sentences(story).map((sentence) => sentence.trim()).filter((sentence) => sentence.split(/\s+/).length >= 3 && refusal(sentence) === null);
       if (own.length === 1) { quoted = own[0]; why = null; }
+    }
+    // The s. 10 answer told over two sentences in a row (the owner's Chrome test of M-1, 28 Dec 2026, item A: "gave me a
+    // written estimate ... of $1,850.00 ...", three sentences later "That day they charged me $2,490.00 ..., which is $640.00
+    // more than the estimate."): the reading quoted the first, which shows the estimate and not the charge. The story from the
+    // sentence it quoted through each of the next ESTIMATE_SPAN sentences in turn is checked, by the same checks, and the
+    // first passage that shows it is kept as the quote (the story's own words, in one piece).
+    if (why === "the quote does not show the answer" && id === "estimateExceeded") {
+      const told = sentences(story).map((sentence) => sentence.trim());
+      const at = told.findIndex((sentence) => normal(sentence).includes(normal(said)));
+      for (let end = at + 1; at >= 0 && end < told.length && end <= at + ESTIMATE_SPAN; end++) {
+        const passage = told.slice(at, end + 1).join(" ");
+        if (refusal(passage) === null) { quoted = passage; why = null; break; }
+      }
     }
     if (why) { rejected.push({ fact: id, why }); continue; }
     // Evidence comes one entry for each piece (fix list of 22 Dec 2026, item 6c): each is checked on its own above, the

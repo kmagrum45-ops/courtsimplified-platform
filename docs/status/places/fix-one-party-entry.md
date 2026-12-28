@@ -43,6 +43,13 @@ never asked again): scripts/verification/verifyBoxMapStories.ts:1, story facts s
 (M-1 added), saved readings scripts/verification/fixtures/saved-readings/M-1.json (new), order
 scripts/verification/savedReadings/savedCase.ts:62.
 
+Item A, the reading half (the owner's Chrome test of M-1, 28 Dec 2026): the s. 10 answer (the other side's estimate and a
+charge over it) is kept when the estimate's sentence and the charge's sentence, up to four sentences on, show it together;
+the story's passage is kept as the quote. Worked out at src/lib/case-system/caseFile/readingStated.ts:1176 (checkedStated),
+the span ESTIMATE_SPAN beside quoteShowsAnswer. Read by page 1's asker (caseFile/missingFacts.ts:295) and by the answer the
+story gives (readingStated.ts readingAnswersOf, storyAnswers), shown on page 2 to confirm. M-1's saved reading: refused
+before ("the quote does not show the answer"), kept after. The kind half (which kinds carry the point) is its own PR.
+
 ## How searched
 
 - grep `otherPartyStreet`, `whyNotOtherSide`, `checkedStated(` in src and app (callers above; one caller of checkedStated).
