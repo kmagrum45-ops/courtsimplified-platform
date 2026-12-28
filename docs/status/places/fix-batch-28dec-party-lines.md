@@ -24,24 +24,26 @@ Also in this PR (page 2 labels, the owner's decisions of 28 Dec 2026): row 274's
 
 Stored (1, not changed): `file.parties.list` (each party's `details`: alsoKnownAs, phone, email, street ...).
 
-Worked out (2):
-- `src/lib/case-system/caseFile/storyLines.ts` otherPartyContactLines (CHANGED, THE ONE OWNER of the other side's other
+Worked out (3):
+- `src/lib/case-system/caseFile/storyLines.ts:175` otherPartyContactLines (CHANGED, THE ONE OWNER of the other side's other
   name, phone and email): one other party, as before ("Business name or other name they use", "Their phone number",
   "Their email address"); two or more, each one's by name ("Business name or other name of {name}", "Phone number of
   {name}", "Email address of {name}"), facts `party:{id}:alsoKnownAs|phone|email` (grouped under "The other side" by
   reviewLines.ts caseFileGroupOf).
-- `src/lib/case-system/caseFile/storyLines.ts` morePartyLines (CHANGED): no longer lists the other parties (their address is
+- `src/lib/case-system/caseFile/storyLines.ts:210` heldOtherAddresses (NEW, THE ONE OWNER of which addresses "Their address"
+  shows: one party's alone, two or more each with its name).
+- `src/lib/case-system/caseFile/storyLines.ts:233` morePartyLines (CHANGED): no longer lists the other parties (their address is
   on "Their address", the rest on the lines above); a further party on the person's own side and the people stay.
 
-Labels (1, CHANGED): `src/lib/case-system/copy/flowCopy.ts` CASE_FILE_DETAIL_LABELS.partyOtherName (new words, row 276),
-FLOW_ANSWER_LABELS estimate-exceeded (row 274, approved).
+Labels (1, CHANGED): `src/lib/case-system/copy/flowCopy.ts:237` CASE_FILE_DETAIL_LABELS.partyOtherName (new words, row 276),
+`flowCopy.ts:88` FLOW_ANSWER_LABELS estimate-exceeded (row 274, approved).
 
 Shown (4), each reading the owners above, no copy of their own:
-- Page 2, "The other side" (`app/builder/_flow/CaseTogether.tsx` contactLines, through `src/lib/case-system/flow/pageTwoParties.ts`).
-- The case page's "What we have so far" and the Case file (`app/cases/_components/CaseFilePanel.tsx` heldExtraLines).
-- "Their address", every other party's address by name (`app/_components/OtherPartySuggestion.tsx` OtherPartyAddressLine,
-  not changed: the one place an address is shown).
-- Form 7A (`src/lib/case-system/forms/maps/form7A.ts`), not changed: the PDF's one shared "Also known as" box, so the
+- Page 2, "The other side" (`app/builder/_flow/CaseTogether.tsx:363` contactLines, through `src/lib/case-system/flow/pageTwoParties.ts:9`).
+- The case page's "What we have so far" and the Case file (`app/cases/_components/CaseFilePanel.tsx:110` heldExtraLines).
+- "Their address", every other party's address by name (`app/_components/OtherPartySuggestion.tsx:156` OtherPartyAddressLine,
+  CHANGED to read heldOtherAddresses: the one place an address is shown).
+- Form 7A (`src/lib/case-system/forms/maps/form7A.ts:79`), not changed: the PDF's one shared "Also known as" box, so the
   defendant's other name is a note to write it by hand on the defendant's line.
 
 ## How searched
