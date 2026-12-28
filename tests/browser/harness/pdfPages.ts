@@ -11,9 +11,10 @@ import { pdfjsServer } from "../../../src/lib/pdf/pdfjsServer";
 /**
  * `fields`: every filled box's value, apart from the printed page text (the form's own words); `filled`: those values with the
  * text of the pages attached when they ran over a box (attachedPages.ts: each headed with the box's heading and "(continued)"),
- * so a row can read what the site wrote without the form's printed words.
+ * so a row can read what the site wrote without the form's printed words. `named`: each box by its name, a text box's value
+ * and a tick box's "ticked" or "" (Form 7A's "the Courts of Justice Act": the owner, 27 Dec 2026, late night, decision 1).
  */
-export type PdfRead = { pages: Buffer[]; text: string; fields: string[]; filled: string };
+export type PdfRead = { pages: Buffer[]; text: string; fields: string[]; filled: string; named: Record<string, string> };
 
 export async function readPdf(bytes: Uint8Array, scale = 1.25): Promise<PdfRead> {
   const lib = await pdfjsServer();
@@ -23,6 +24,7 @@ export async function readPdf(bytes: Uint8Array, scale = 1.25): Promise<PdfRead>
   const pages: Buffer[] = [];
   const words: string[] = [];
   const fields: string[] = [];
+  const named: Record<string, string> = {};
   try {
     for (let n = 1; n <= doc.numPages; n++) {
       const page = await doc.getPage(n);
@@ -37,14 +39,16 @@ export async function readPdf(bytes: Uint8Array, scale = 1.25): Promise<PdfRead>
       words.push(content.items.map((item) => ("str" in item ? item.str : "")).join(" "));
       // A filled box's value is an annotation, not page text: read it too.
       for (const annotation of await page.getAnnotations()) {
-        const value = (annotation as { fieldValue?: unknown }).fieldValue;
-        if (typeof value === "string" && value.trim()) fields.push(value);
+        const box = annotation as { fieldValue?: unknown; fieldName?: unknown; checkBox?: unknown; exportValue?: unknown };
+        const value = box.fieldValue;
+        if (typeof box.fieldName === "string") named[box.fieldName] = box.checkBox === true ? (value === box.exportValue ? "ticked" : "") : typeof value === "string" ? value : "";
+        if (box.checkBox !== true && typeof value === "string" && value.trim()) fields.push(value);
       }
     }
   } finally {
     await task.destroy();
   }
-  return { pages, text: [...words, ...fields].join("\n"), fields, filled: [...fields, ...words.filter((page) => /\(continued\)/.test(page))].join("\n") };
+  return { pages, text: [...words, ...fields].join("\n"), fields, filled: [...fields, ...words.filter((page) => /\(continued\)/.test(page))].join("\n"), named };
 }
 
 /** The pages as one page of images, for a full-page screenshot. */

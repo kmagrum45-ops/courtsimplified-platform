@@ -460,9 +460,13 @@ export function claimParagraphsOf(ctx: FormContext): string[] {
   // claims prejudgment interest from (Date) under: ... and postjudgment interest, and court costs"; SCR 7.01-7A), so the reasons
   // end with the claim. The person's sentence asking for the amount, and their own interest sentence, are left out when they
   // only repeat the amount, the interest or the costs, once the form's interest boxes carry the interest (interestHeld); a
-  // sentence asking for other relief (the return of property) stays. While the boxes carry no interest (L-1's "plus interest"
-  // names neither the Act, a rate nor a day), a sentence asking for interest stays, so the claim to it is never lost.
-  const interestHeld = (["interestUnder", "interestFrom"] as const).some((id) => Boolean(ctx.file.answers?.[id]?.trim()) || Boolean(ctx.pendingAnswers?.includes(id)));
+  // sentence asking for other relief (the return of property) stays. While the boxes carry no interest, a sentence asking for
+  // interest stays, so the claim to it is never lost. The boxes carry it only once confirmed (the owner, 27 Dec 2026, late
+  // night, decision 1: "After confirmation, drop the person's repeated sentence"): an interest answer still "from your story,
+  // not yet confirmed" fills no box (ctx.file is the confirmed record, formContext.ts confirmedOnly), so it drops nothing.
+  // L-1's "plus interest" names no Act, rate or day: the Courts of Justice Act from October 1, 2026 is suggested
+  // (flow/interestSuggestion.ts), and once confirmed its reasons end "I claim $4,500.00.".
+  const interestHeld = (["interestUnder", "interestFrom"] as const).some((id) => Boolean(ctx.file.answers?.[id]?.trim()));
   // A sentence giving amounts the claim does not already write (T4's "$6,900 to rebuild the fence and $250 for the removal", its
   // parts) says more than the amount, and stays: only the claim's own amount, and the figures its calculation lines print, are
   // a repeat.

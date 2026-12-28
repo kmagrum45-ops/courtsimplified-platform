@@ -26,7 +26,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Locator, type Page, type Request, type TestInfo } from "@playwright/test";
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
-import { STORY_CONFIRM_YES, CASE_FILE_DETAIL_LABELS, COURT_OFFICE_TO_FILE, FLOW_ANSWER_LABELS, FORMS_STEPS, PARTY_KIND_WORDS, READING_PROGRESS, READING_STEPS, START_CONFLICT_ASK, TERM_GLOSSARY_LINK, TOGETHER_GROUPS, UNDERSTOOD_EXTRA_LABELS } from "../../../src/lib/case-system/copy/flowCopy";
+import { STORY_CONFIRM_YES, INTEREST_SUGGESTED, CASE_FILE_DETAIL_LABELS, COURT_OFFICE_TO_FILE, FLOW_ANSWER_LABELS, FORMS_STEPS, PARTY_KIND_WORDS, READING_PROGRESS, READING_STEPS, START_CONFLICT_ASK, TERM_GLOSSARY_LINK, TOGETHER_GROUPS, UNDERSTOOD_EXTRA_LABELS } from "../../../src/lib/case-system/copy/flowCopy";
 import { GO_TO_NEXT_STEP } from "../../../src/lib/case-system/copy/caseWords";
 import { pagesHtml, readPdf } from "../harness/pdfPages";
 import { smallClaimsOfficeOf } from "../../../src/lib/case-system/caseFile/courtCity";
@@ -661,7 +661,11 @@ const addsLogEntry = (id: string) => id === "T1";
  */
 async function addLogEntry(run: Run, page: Page, caseId: string): Promise<string[]> {
   await page.goto(`/cases/${caseId}/timeline`);
-  if (!(await press(run, page.getByRole("button", { name: "Add something that happened", exact: true }).first()))) return ["the Timeline's \"Add something that happened\" could not be pressed"];
+  // The button shows once the Timeline has loaded its records: wait for it (live T1 on production, 27 Dec 2026, desktop and
+  // phone: pressed the moment the page opened, it was not shown yet, and the row failed though TT1-19 shows the button).
+  const addButton = page.getByRole("button", { name: "Add something that happened", exact: true }).first();
+  await run.waited(addButton.waitFor({ state: "visible", timeout: 60_000 }), "the Timeline never showed \"Add something that happened\"");
+  if (!(await press(run, addButton))) return ["the Timeline's \"Add something that happened\" could not be pressed"];
   await page.getByTestId("event-contact").check().catch(() => {});
   await page.getByTestId("event-contact-received").check().catch(() => {});
   await page.getByTestId("event-contact-method-phone").check().catch(() => {});
@@ -924,20 +928,20 @@ async function countedFromOnceRow(page: Page, run: Run, step: string) {
 /** The stories whose run presses "Check my case file" and builds the case strategy (each a model call; the owner named these). */
 const CHECK_AND_STRATEGY: ReadonlySet<string> = new Set(["S3", "L-1"]);
 
-async function filledPdf(run: Run, opened: Locator, form: string): Promise<{ step: string; filled: string; problem?: string }> {
+async function filledPdf(run: Run, opened: Locator, form: string): Promise<{ step: string; filled: string; named: Record<string, string>; problem?: string }> {
   const fallback = `T${run.journey.id}-pdf-${form}`;
   const button = opened.locator('[data-testid="filled-form-download"]').first();
-  if (!(await button.isVisible().catch(() => false))) return { step: fallback, filled: "", problem: `Form ${form} shows no button to download the filled PDF` };
+  if (!(await button.isVisible().catch(() => false))) return { step: fallback, filled: "", named: {}, problem: `Form ${form} shows no button to download the filled PDF` };
   const downloading = run.page.waitForEvent("download", { timeout: 120_000 });
   await press(run, button);
   const download = await downloading.catch((error: Error) => error);
-  if (download instanceof Error) return { step: fallback, filled: "", problem: `the filled Form ${form} PDF did not download within 2 minutes (${download.message.split("\n")[0].slice(0, 120)})` };
+  if (download instanceof Error) return { step: fallback, filled: "", named: {}, problem: `the filled Form ${form} PDF did not download within 2 minutes (${download.message.split("\n")[0].slice(0, 120)})` };
   const file = run.info.outputPath(`form-${form}.pdf`);
   await download.saveAs(file);
   const read = await readPdf(new Uint8Array(fs.readFileSync(file))).catch(() => null);
-  if (!read) return { step: fallback, filled: "", problem: `the downloaded Form ${form} could not be read as a PDF` };
+  if (!read) return { step: fallback, filled: "", named: {}, problem: `the downloaded Form ${form} could not be read as a PDF` };
   const step = await run.capture(`Form ${form} PDF`, pagesHtml(read.pages, `Form ${form}, the filled PDF as downloaded`), read.text);
-  return { step, filled: read.filled };
+  return { step, filled: read.filled, named: read.named };
 }
 
 /**
@@ -960,7 +964,27 @@ async function caseCheckRow(page: Page, run: Run) {
   run.add(shown.step, "Check my case file", "(night 4) \"Check my case file\" shows what it found after running", [...failedWords, ...(said ? [] : ["nothing shows under \"Check again\" after the check ran"])]);
 }
 
-/** A block's text that ends in the middle of a word: its last word only begins another word on the panel ("tha", "elem."). */
+/**
+ * The words of the saved official texts (docs/sources/corpus), the dictionary a cut word is checked against: "element" is in
+ * them, "elem" and "tha" are not. Read once.
+ */
+let corpusWords: Set<string> | null = null;
+function wordsOfTheCorpus(): Set<string> {
+  if (corpusWords) return corpusWords;
+  const folder = path.join(process.cwd(), "docs/sources/corpus");
+  // A word written at least three times: a typo or a word broken across a line in a saved text ("tha") is not a word.
+  const counts = new Map<string, number>();
+  for (const name of fs.readdirSync(folder).filter((each) => each.endsWith(".txt"))) for (const word of fs.readFileSync(path.join(folder, name), "utf8").toLowerCase().match(/[a-z]+/g) ?? []) counts.set(word, (counts.get(word) ?? 0) + 1);
+  corpusWords = new Set([...counts].filter(([, count]) => count >= 3).map(([word]) => word));
+  return corpusWords;
+}
+
+/**
+ * A block's text that ends in the middle of a word ("you intend to rely on tha", "award her up to t", "each required elem."):
+ * its last word is one letter other than "a" or "I", or only begins another word on the panel and is no word of the saved
+ * official texts. The live S3 run of 27 Dec 2026 (night) flagged "... establish every element." under a rule without the
+ * dictionary: "element" begins "elements", yet is a whole word.
+ */
 function cutMidWord(blocks: readonly string[]): string[] {
   const wordsOf = (text: string) => text.toLowerCase().match(/[a-z][a-z'’]*/g) ?? [];
   const inside = new Set(blocks.flatMap((block) => wordsOf(block).slice(0, -1)));
@@ -968,7 +992,8 @@ function cutMidWord(blocks: readonly string[]): string[] {
   return blocks.filter((block) => {
     const last = wordsOf(block).at(-1);
     if (!last || inside.has(last)) return false;
-    return [...every].some((word) => word !== last && word.startsWith(last));
+    if (last.length === 1) return last !== "a" && last !== "i";
+    return !wordsOfTheCorpus().has(last.replace(/['’]s$/, "")) && [...every].some((word) => word !== last && word.startsWith(last));
   });
 }
 
@@ -1072,6 +1097,17 @@ async function pageTwoBeforeYes(page: Page, run: Run, step: string, route: Route
     const named = new RegExp(pattern, "i");
     const words = (await page.locator('[data-testid="flow-review-line"][data-fact="otherParty"] [data-party-name]').first().innerText({ timeout: 10_000 }).catch(() => "")).trim();
     run.add(step, PAGE_TWO, "(y1) other party offered", named.test(words) ? [] : [`the story names ${pattern}; page 2's other side reads "${words || "nothing"}"`]);
+  }
+  // (late night 1) L-1 asks for interest and names no agreed rate: the Courts of Justice Act from October 1, 2026 is suggested,
+  // not yet confirmed, each line with its source under it (the owner, 27 Dec 2026, late night, decision 1).
+  if (run.journey.id === "L-1") {
+    const line = async (fact: string) => (await page.locator(`[data-testid="flow-review-line"][data-fact~="${fact}"]`).first().innerText({ timeout: 10_000 }).catch((error: Error) => `(no line: ${error.message.split("\n")[0].slice(0, 80)})`)).replace(/\s+/g, " ");
+    const [under, from] = [await line("interestUnder"), await line("interestFrom")];
+    const problems = [
+      ...(/Courts of Justice Act/.test(under) && /not yet confirmed/i.test(under) && under.includes(INTEREST_SUGGESTED.under.quote) ? [] : [`"Interest claimed under" reads "${under.slice(0, 260)}"`]),
+      ...(/October 1, 2026/.test(from) && from.includes(INTEREST_SUGGESTED.from.quote) ? [] : [`"Interest claimed from" reads "${from.slice(0, 260)}"`]),
+    ];
+    run.add(step, PAGE_TWO, "(late night 1) interest suggested: the Courts of Justice Act from October 1, 2026, not yet confirmed, each with its source", problems);
   }
   if (run.journey.id !== "T4") return;
   const groups = await page.getByTestId("together-group").evaluateAll((nodes) => nodes.map((node) => ({ id: node.getAttribute("data-group") ?? "", heading: (node.querySelector("h4")?.textContent ?? "").trim(), text: (node.textContent ?? "").replace(/\s+/g, " ") }))).catch(() => [] as { id: string; heading: string; text: string }[]);
@@ -1990,15 +2026,32 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
         if (pdf7A.problem) {
           run.cannot(pdf7A.step, "Form 7A PDF", "(night 1) the downloaded Form 7A's reasons open their last paragraph with the claim (\"I claim $X\")", pdf7A.problem);
           if (several) run.cannot(pdf7A.step, "Form 7A PDF", "(night 1) with more than one defendant, the downloaded Form 7A's reasons say \"the defendants\", never \"the defendant\"", pdf7A.problem);
+          if (journey.id === "L-1") run.cannot(pdf7A.step, "Form 7A PDF", "(late night 1) the downloaded Form 7A ticks \"the Courts of Justice Act\" from October 1, 2026, and its reasons end \"I claim $4,500.00.\"", pdf7A.problem);
         } else {
+          // (late night 1) L-1's confirmed interest: the Act ticked, the start date October 1, 2026, the agreement unticked, and the
+          // reasons end with the claim, its "plus interest" sentence left out (the owner, 27 Dec 2026, late night, decision 1).
+          if (journey.id === "L-1") {
+            const named = pdf7A.named;
+            const filledText = pdf7A.filled.replace(/\s+/g, " ");
+            run.add(pdf7A.step, "Form 7A PDF", "(late night 1) the downloaded Form 7A ticks \"the Courts of Justice Act\" from October 1, 2026, and its reasons end \"I claim $4,500.00.\"", [
+              ...(named["the Courts of Justice Act"] === "ticked" ? [] : [`"the Courts of Justice Act" is ${named["the Courts of Justice Act"] === undefined ? "not on the PDF" : "not ticked"}`]),
+              ...(named["Start date for accruing prejudgement interest"] === "October 1, 2026" ? [] : [`the start date reads "${named["Start date for accruing prejudgement interest"] ?? "(no box)"}"`]),
+              ...(named["an agreement at the rate of"] ? ['"an agreement at the rate of" is ticked'] : []),
+              ...(/I claim \$4,500\.00\.(?! I want)/.test(filledText) && !/plus interest/i.test(filledText) ? [] : [`the reasons' end: "${filledText.slice(-200)}"`]),
+            ]);
+          }
           run.add(pdf7A.step, "Form 7A PDF", "(night 1) the downloaded Form 7A's reasons open their last paragraph with the claim (\"I claim $X\")", /\b(?:I|We) claim \$[\d,]+\.\d{2}(?:\.|, worked out as follows:)/.test(pdf7A.filled) ? [] : [`no "I claim $X" in the PDF's reasons: "${pdf7A.filled.replace(/\s+/g, " ").slice(-240)}"`]);
           if (several) {
             const single = pdf7A.filled.replace(/\s+/g, " ").match(/[^.]*\bthe defendant\b(?!s)[^.]*\./gi) ?? [];
             run.add(pdf7A.step, "Form 7A PDF", "(night 1) with more than one defendant, the downloaded Form 7A's reasons say \"the defendants\", never \"the defendant\"", single.map((sentence) => `"${sentence.trim().slice(0, 160)}"`));
           }
         }
-      } else run.cannot(`T${id}-reasons-7A`, "Form 7A drafted reasons", "(A1b) Form 7A's reasons drafted as numbered paragraphs, chosen, and printed on the form", "Form 7A did not open");
+      } else {
+        run.cannot(`T${id}-reasons-7A`, "Form 7A drafted reasons", "(A1b) Form 7A's reasons drafted as numbered paragraphs, chosen, and printed on the form", "Form 7A did not open");
+        if (journey.id === "L-1") run.cannot(`T${id}-pdf-7A`, "Form 7A PDF", "(late night 1) the downloaded Form 7A ticks \"the Courts of Justice Act\" from October 1, 2026, and its reasons end \"I claim $4,500.00.\"", "Form 7A did not open");
+      }
     } else {
+      if (journey.id === "L-1") run.cannot(`T${id}-pdf-7A`, "Form 7A PDF", "(late night 1) the downloaded Form 7A ticks \"the Courts of Justice Act\" from October 1, 2026, and its reasons end \"I claim $4,500.00.\"", "the Forms tab showed no Form 7A line with Open");
       run.cannot(`T${id}-forms`, "Form 7A from my case", "(4.2) the opened form's court office, names and amount", "the Forms tab showed no Form 7A line with Open for a person starting a claim");
       run.cannot(`T${id}-reasons-7A`, "Form 7A drafted reasons", "(A1b) Form 7A's reasons drafted as numbered paragraphs, chosen, and printed on the form", "the Forms tab showed no Form 7A line with Open");
       if (journey.id === "T4") run.cannot(`T${id}-forms`, "Form 7A from my case", "(T4-4) Form 7A carries the parties, court office, amount and interest T4's story gave", "the Forms tab showed no Form 7A line with Open");

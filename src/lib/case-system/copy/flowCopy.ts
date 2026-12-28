@@ -113,6 +113,26 @@ export const KIND_NOT_CHOSEN = "not chosen yet";
 export const FLOW_CONTINUE = "Continue";
 /** The Understood step's lines for facts with no slot of their own (flow/storyStated.ts STATED_EXTRAS). */
 export const UNDERSTOOD_EXTRA_LABELS = { paymentHistory: "What was paid", settlementEfforts: "What you have tried to settle it", completionDate: "When the work was to be finished", responseFacts: "Your side of what happened", claimAgainst: "The claim against you", contractPrice: "Contract price", amountPaid: "Amount paid", defenceFiledDate: "Day the defence was filed", interestFrom: "Interest claimed from", interestUnder: "Interest claimed under", interestRate: "Interest rate agreed" } as const;
+/**
+ * Under the interest suggestion's two lines on page 2 (flow/interestSuggestion.ts; site owner, 27 Dec 2026, late night,
+ * decision 1: "editable, with the source shown"). `lead` is ours (needs the owner's review); `quote` is the official text word
+ * for word: Form 7A's instructions (docs/sources/forms/scr-7a-aug22-en-fil.pdf) and the Courts of Justice Act, s. 128 (1)
+ * (docs/sources/corpus/cja-courts-of-justice-act.txt, lines 6108-6111).
+ */
+export const INTEREST_SUGGESTED = {
+  under: {
+    lead: "Suggested because your story asks for interest and names no agreed rate. Form 7A's instructions say:",
+    quote: "You and the defendant may have a contract that sets an annual interest rate. If so, use that rate. If not, claim the Courts of Justice Act interest rate",
+    source: "Form 7A, Plaintiff's Claim (Aug. 1, 2022), instructions",
+    href: "https://ontariocourtforms.on.ca/static/media/uploads/courtforms/scc/07a/scr-7a-aug22-en-fil.pdf",
+  },
+  from: {
+    lead: "Suggested as the day you said it happened. The Courts of Justice Act, s. 128 (1), says interest is",
+    quote: "calculated from the date the cause of action arose to the date of the order",
+    source: "Courts of Justice Act, s. 128 (1)",
+    href: "https://www.ontario.ca/laws/statute/90c43",
+  },
+} as const;
 /** The amount paid by who paid, read from its sentence (site owner, 9 Dec 2026, item 2 and the decision after it). A third
  *  party: "Paid by your insurer: $1,000"; a third party's payment is never the person's. */
 /**
