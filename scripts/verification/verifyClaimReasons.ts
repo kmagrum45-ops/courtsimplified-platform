@@ -23,6 +23,7 @@
  *      the Courts of Justice Act, from the day the two years count from, each marked a suggestion (flow/interestSuggestion.ts;
  *      the owner, 27 Dec 2026, late night, decision 1; L-1: October 1, 2026); 5d. it fills Form 7A only once confirmed;
  *      5e. negative controls: the person being sued, an interest-free loan, a conflict of interest, a rate already given;
+ *      5f. page 2 draws the suggested day's source even when the day shares "When it happened"'s line (suggestedMemberOf);
  *   6. the person being sued (T2, S3): Form 9A's reasons are numbered paragraphs from the confirmed record, as Form 7A's are
  *      (the owner's live tests of 27 Dec 2026, item 3, replacing "their own words, unnumbered"), never "I claim", with no
  *      phone, email, postal code, "over 18", lawyer status or court step;
@@ -61,6 +62,7 @@
  *
  * Run: npm run test:claim-reasons
  */
+import fs from "node:fs";
 import { dollarFiguresIn } from "../../src/lib/case-system/format/dollarFigures";
 import assert from "node:assert/strict";
 import { savedStories } from "./savedReadings/savedCase";
@@ -80,7 +82,7 @@ import { REASONS_DRAFT_SYSTEM_PROMPT_7A } from "../../src/lib/case-system/intell
 import { checkedReasonsDraft, flowWithReasonsDraft, heldReasonsDraft, isCourtStep, flowWithOfferedDraft, readReasonsDraft, reasonsKeyOf, type ConfirmedEvent, type DraftInput, type ReasonsDraft } from "../../src/lib/case-system/forms/reasonsDraft";
 import { documentsParagraphOf } from "../../src/lib/case-system/forms/reasonsDocuments";
 import { confirmedEventsOf, createReasonsDraftPost } from "../../app/api/case/reasons-draft/route";
-import { interestSuggestionOf } from "../../src/lib/case-system/flow/interestSuggestion";
+import { interestSuggestionOf, suggestedMemberOf } from "../../src/lib/case-system/flow/interestSuggestion";
 import { storyReadOf } from "../../src/lib/case-system/flow/storyStated";
 import { fillForm, pdfValues } from "../../src/lib/case-system/forms/formMap";
 import { FORM_7A } from "../../src/lib/case-system/forms/maps/form7A";
@@ -277,6 +279,17 @@ check("5e. NEGATIVE CONTROLS: no suggestion for the person being sued, an intere
   const agreed = { ...l1, answers: { ...(l1.answers ?? {}), interestRate: "5%" } } as typeof l1;
   assert.equal(interestSuggestionOf(agreed, "2026-10-01"), null, "a rate already given, yet the Act was suggested");
   assert.equal(interestSuggestionOf(l1, "October 2026")?.from ?? null, null, "a day that is not a full day was suggested");
+});
+
+check("5f. page 2 draws the suggested interest day's source even when it shares \"When it happened\"'s line (live L-1, 28 Dec 2026, TL-1-09)", () => {
+  const story = { quote: "He promised to start on October 1, 2026. He never showed up." };
+  const shared = [{ fact: "whenHappened", pending: story }, { fact: "interestFrom", pending: { ...story, suggested: true as const } }];
+  assert.equal(suggestedMemberOf(shared)?.fact, "interestFrom", "the shared line's suggested member is not the interest day");
+  assert.equal(suggestedMemberOf([{ fact: "interestUnder", pending: { quote: "plus interest", suggested: true as const } }])?.fact, "interestUnder");
+  // NEGATIVE CONTROL: a line of story values only has no suggestion, so no source is drawn under it.
+  assert.equal(suggestedMemberOf([{ fact: "whenHappened", pending: story }, { fact: "amount", pending: null }]), null);
+  const page = fs.readFileSync("app/builder/_flow/CaseTogether.tsx", "utf8");
+  assert.ok(page.includes("const suggested = suggestedMemberOf(group);") && !page.includes("mark?.suggested ? suggestedSourceOf"), "page 2 does not read the line's source through suggestedMemberOf");
 });
 
 check("5b. a sentence asking for other relief stays after the claim (negative control: the return of property)", () => {
