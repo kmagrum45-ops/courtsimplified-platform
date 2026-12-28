@@ -816,6 +816,10 @@ function pastRelativeClause(before: readonly string[]): string[] {
   }
   return [...before];
 }
+/** A company's suffix that a comma ends, the last word of its name before its address block: "Inc.,", "Ltd.,". */
+const COMPANY_SUFFIX_ENDED = /^(?:Inc|Ltd|Limited|Corp|Corporation|Co|LLC|LLP)\.?,$/i;
+/** A word of an address block (numbers, capitalised words, postal codes, an email, "Unit", "Suite", "email", "phone"). */
+const inAddressBlock = (token: string): boolean => /^[\p{Lu}\d]/u.test(token) || token.includes("@") || /^(?:unit|suite|apt|apartment|email|e-mail|phone|tel|telephone|cell|fax)[,:]?$/i.test(token);
 /** The words after a value up to the end of its clause: "and", "but", a semicolon (never a comma: "12 King St, Hamilton"). */
 function restOfClause(after: readonly string[]): string[] {
   const end = after.findIndex((token, at) => at > 0 && (/^(?:and|but|while|whereas)$/i.test(bareWord(token)) || /;$/.test(after[at - 1])));
@@ -868,6 +872,13 @@ function whyNotOtherSide(value: string, quote: string, otherNames: ReadonlySet<s
     const sued = clauseAll.findIndex((token) => SUE_WORD.test(bareWord(token)));
     const clause = sued < 0 ? clauseAll : clauseAll.slice(0, sued);
     if (clause.some((token, at2) => isPersonWord(token) && !(at2 === 0 && isPossessive(token)))) continue;
+    // The other side's own address block, set off by commas right after their name: "TEST Rideau Movers Inc., 2250 TEST Walkley
+    // Road, Unit 6, Ottawa, Ontario K1G 3T4, email bookings@..., gave me a written estimate ... to move me from 77 TEST Bank
+    // Street" (the owner's live test of 28 Dec 2026, M-1): every detail in it is theirs, whatever the sentence goes on to say
+    // of the person. Only right after one of their name's own words that a comma ends (or its "Inc.," or "Ltd.,"), with nothing
+    // but the block's own words between it and the value (numbers, capitalised words, "Unit", "email", "phone").
+    const between = before.slice(0, index).reverse();
+    if (otherNames.has(bareWord(nearest)) && (/,$/.test(nearest) || COMPANY_SUFFIX_ENDED.test(between[0] ?? "")) && between.every(inAddressBlock)) return null;
     // The person named after the value, in its own clause ("the house at 12 King St that I rent"); a later clause about
     // another party ("..., and its owner TEST Gary Northwood, who signed our contract ...") says nothing of this address.
     const after = restOfClause(flat.slice(at + wanted.length, span.end).split(" ").filter(Boolean));

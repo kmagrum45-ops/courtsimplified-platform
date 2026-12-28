@@ -129,4 +129,20 @@ export const STORY_FACTS: readonly StoryFacts[] = [
     // the owner answered "Ottawa" (L-1.json readings[0].given; its note: "Page 1 asked the court office (Ottawa, item 7)").
     courtOffice: "Ottawa", amount: "$4,500", askedOnPageOne: ["courtOffice"],
   },
+  // M-1 (the owner's live Chrome test of 28 Dec 2026, production case cec60a50; owner: "save it as a fixture from case
+  // cec60a50's story"). A company the story names with its address and email; the story gives no phone, which the owner's
+  // tester typed on the Parties step (M-1.json readings[0].given). Page 1 asked only the court office (flow.pageOneAnswered).
+  // TEST Kevin Marsh, the crew lead, is a witness (the owner's item F of 28 Dec 2026: "a witness ... goes under witnesses").
+  {
+    id: "M-1", side: "bringing",
+    you: { name: "TEST Priya Nair", street: "18 TEST Fifth Avenue", city: "Ottawa", province: "Ontario", postalCode: "K1S 2M6", phone: "613-555-0151", email: "priya.nair@test-mail.example" },
+    yours: [],
+    others: [{ name: "TEST Rideau Movers Inc.", kind: "company", street: "2250 TEST Walkley Road, Unit 6", city: "Ottawa", province: "Ontario", postalCode: "K1G 3T4", email: "bookings@rideaumovers-test.example", phone: "613-555-0177", notInStory: ["phone"] }],
+    people: [
+      { role: "witness", name: "TEST Kevin Marsh" },
+      { role: "contact", name: "Dana" },
+      { role: "expert", name: "TEST Glebe Furniture Repair" },
+    ],
+    courtOffice: "Ottawa", amount: "$1,959.99", askedOnPageOne: ["courtOffice"],
+  },
 ];

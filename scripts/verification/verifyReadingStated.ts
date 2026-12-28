@@ -1568,5 +1568,32 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("36. control: a reading that says person keeps a person's full name", nameOffers("person").every((offer) => offer.detail === "fullName" && offer.kind === "person") && nameOffers("person").length > 0);
 }
 
+// 37. The other side's address block set off by commas right after their name is theirs, whatever the sentence then says of
+// the person (the owner's live test of 28 Dec 2026, M-1: "TEST Rideau Movers Inc., 2250 TEST Walkley Road, Unit 6, Ottawa,
+// Ontario K1G 3T4, email bookings@..., gave me a written estimate ... to move me from 77 TEST Bank Street" lost the street,
+// city, province, postal code and email as "the person's own address", so page 1 asked for them). Synthetic sentences.
+{
+  const OWNER = "My name is TEST Ann Lee. I live at 5 TEST Oak Street, Ottawa.";
+  const BLOCK = "On May 2, 2026, TEST Swift Movers Inc., 900 TEST Bank Road, Unit 4, Ottawa, Ontario K1G 3T4, email jobs@swift-test.example, gave me a written quote to move me from 12 TEST Elm Street to my new home.";
+  const story = `${OWNER} ${BLOCK}`;
+  const entries = [
+    { fact: "yourName", value: "TEST Ann Lee", quote: "My name is TEST Ann Lee." },
+    { fact: "otherParty", value: "TEST Swift Movers Inc.", quote: BLOCK },
+    { fact: "otherPartyStreet", value: "900 TEST Bank Road, Unit 4", quote: BLOCK },
+    { fact: "otherPartyCity", value: "Ottawa", quote: BLOCK },
+    { fact: "otherPartyProvince", value: "Ontario", quote: BLOCK },
+    { fact: "otherPartyPostalCode", value: "K1G 3T4", quote: BLOCK },
+    { fact: "otherPartyEmail", value: "jobs@swift-test.example", quote: BLOCK },
+  ];
+  const { kept, rejected } = checkedStated(entries, story);
+  const holds = (fact: string) => kept.some((entry) => entry.fact === fact);
+  check("37. \"<company>, <address>, email <email>, gave me ...\": every detail in the block is the company's", ["otherPartyStreet", "otherPartyCity", "otherPartyProvince", "otherPartyPostalCode", "otherPartyEmail"].every(holds), JSON.stringify(rejected));
+  // Negative controls: the person who lives with the other side shares the address; an address after the name that the
+  // person says is theirs ("..., which I rent") is not in a block; a street after "me" is never the company's.
+  const WITH = "I live with TEST Bob Smith, 12 TEST King Street, Ottawa.";
+  check("37. control: \"I live with <name>, <address>\" stays the person's own", checkedStated([{ fact: "otherParty", value: "TEST Bob Smith", quote: WITH }, { fact: "otherPartyStreet", value: "12 TEST King Street", quote: WITH }], `${OWNER} ${WITH}`).rejected.some((item) => item.fact === "otherPartyStreet" && item.why === "the person's own address"));
+  check("37. control: the street the company moved the person from is never the company's", checkedStated([{ fact: "otherParty", value: "TEST Swift Movers Inc.", quote: BLOCK }, { fact: "otherPartyStreet", value: "12 TEST Elm Street", quote: BLOCK }], story).rejected.some((item) => item.fact === "otherPartyStreet"));
+}
+
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\nThe facts the AI read are checked: every check passed.");
