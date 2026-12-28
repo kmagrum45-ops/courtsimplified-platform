@@ -481,9 +481,25 @@ async function answerParties(page: Page, run: Run, parties: NonNullable<NonNulla
     const text = (await step.innerText().catch(() => "")).replace(/\s+/g, " ");
     run.add(id, "Page 1: parties", "(L-1 item 2) after \"I don't know\", no full legal name is asked", /full legal name/i.test(text) ? ["the Parties step still asks for a full legal name"] : []);
   }
+  // Lane B's L-1 run of 28 Dec 2026 left Defendant 1's province and phone empty: the province is a picker (ProvincePicker, a
+  // select, so an input locator never found it) and the phone sits behind "Add a phone number or email" (PartiesStep.tsx
+  // OPTIONAL_GROUPS.contact), which this loop never pressed.
   for (const [detail, value] of Object.entries(parties.defendant1 ?? {})) {
-    const box = others().nth(0).locator(`input[data-testid="parties-input-${detail}"]`).first();
+    const entry = others().nth(0);
+    const box = entry.locator(`[data-testid="parties-input-${detail}"]`).first();
+    if (!(await box.isVisible().catch(() => false))) {
+      const open = entry.locator('[data-testid="parties-optional-open"][data-group="contact"]').first();
+      if (await open.isVisible().catch(() => false)) { await press(run, open); await page.waitForTimeout(600); }
+    }
     if (!(await box.isVisible().catch(() => false)) || (await box.inputValue().catch(() => "x"))) continue;
+    if ((await box.evaluate((element) => element.tagName).catch(() => "")) === "SELECT") {
+      // Chosen, not typed: the case page shows the province's name, not the code given here, so it is not kept in run.given
+      // (the "(i) kept" rows would look for "ON").
+      await box.selectOption(value);
+      await box.press("Tab");
+      await page.waitForTimeout(600);
+      continue;
+    }
     await box.fill(value);
     await box.press("Tab");
     await page.waitForTimeout(600);
