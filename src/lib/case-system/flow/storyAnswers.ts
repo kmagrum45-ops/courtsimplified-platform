@@ -28,6 +28,9 @@ import { QUESTION_BANK } from "../intake/questionBank";
 import { slotStatus } from "../caseFile/factStatus";
 import { extraAnswerId, smallClaimsKinds, STATED_EXTRAS, type StatedFact } from "./storyStated";
 import { dateWorkedOut, otherReadingOf } from "../caseFile/readingStated";
+import { interestSuggestionOf } from "./interestSuggestion";
+import { dayOfSlot } from "../caseFile/factStatus";
+import { isRealIsoDate } from "../dates";
 
 /**
  * The date questions page 1 asks from the step (intakeReview.ts remainingEssentialQuestions), for the stated facts they ask
@@ -83,7 +86,25 @@ export function storyAnswers(record: CaseFile | null | undefined, held: Readonly
     const answer = found ? heldAnswerOf(as, found.value, record, read) : null;
     if (answer) out[question] = answer;
   }
+  // The interest the person asks for, with no agreed rate named: the Courts of Justice Act, from the day the two years count
+  // from (site owner, 27 Dec 2026, late night, decision 1; flow/interestSuggestion.ts, the one owner).
+  const interest = interestSuggestionOf(record, countedDayOf(record, { ...held, ...out }));
+  if (interest && held[INTEREST_UNDER] === undefined && out[INTEREST_UNDER] === undefined) {
+    out[INTEREST_UNDER] = interest.under;
+    if (interest.from && held[INTEREST_FROM] === undefined && out[INTEREST_FROM] === undefined) out[INTEREST_FROM] = interest.from;
+  }
   return out;
+}
+
+const INTEREST_UNDER = extraAnswerId("interestUnder");
+const INTEREST_FROM = extraAnswerId("interestFrom");
+const WHEN_HAPPENED = storyAnswerKey("whenHappened");
+
+/** The full day the two years count from as page 1 holds it: the "when it happened" answer, else its slot's day. */
+function countedDayOf(record: CaseFile, answers: Readonly<Record<string, unknown>>): string | null {
+  const answer = answers[WHEN_HAPPENED];
+  if (typeof answer === "string" && isRealIsoDate(answer.trim())) return answer.trim();
+  return record.whenHappened ? dayOfSlot(record.whenHappened) : null;
 }
 
 /** The questions page 1 is asking now (its list, and the step's date questions) that a reading fact answers (the map). */
@@ -110,8 +131,12 @@ function heldAnswerOf(as: HeldAs, value: string | string[], record: CaseFile, re
   return words;
 }
 
-/** The mark on one answer held from the story (builder.storyHeld): the value as held, its quote, a worked-out date. */
-export type StoryHeldMark = { value: string; quote: string; workedOut?: true; otherReading?: string };
+/**
+ * The mark on one answer held from the story (builder.storyHeld): the value as held, its quote, a worked-out date.
+ * `suggested`: the code's suggestion, not a value the story states (the interest, flow/interestSuggestion.ts): page 2 shows
+ * its source under it.
+ */
+export type StoryHeldMark = { value: string; quote: string; workedOut?: true; otherReading?: string; suggested?: true };
 
 /**
  * The marks for the answers storyAnswers adds: each one's quote (the reading's, the kind's, or the yes/no or office
@@ -128,7 +153,13 @@ export function storyHeldOf(record: CaseFile | null | undefined, added: Readonly
   for (const [question, answer] of Object.entries(PAGE_ONE_READING)) if (answer.by === "reading" && !quotes.has(question)) quotes.set(question, read[answer.fact]?.quote ?? "");
   quotes.set(KIND_QUESTION, record.claimKindQuote ?? "");
   const out: Record<string, StoryHeldMark> = {};
+  // The interest suggestion's two answers (storyAnswers): what it is claimed under, quoting the person's sentence asking for
+  // interest; the day, worked out from the day the two years count from, quoting that day's sentence.
+  const interest = added[INTEREST_UNDER] !== undefined ? interestSuggestionOf(record, typeof added[INTEREST_FROM] === "string" ? added[INTEREST_FROM] : null) : null;
+  if (interest && added[INTEREST_UNDER] === interest.under) out[INTEREST_UNDER] = { value: interest.under, quote: interest.quote, suggested: true };
+  if (interest?.from && added[INTEREST_FROM] === interest.from) out[INTEREST_FROM] = { value: interest.from, quote: (quotes.get(WHEN_HAPPENED) ?? "").trim(), workedOut: true, suggested: true };
   for (const [key, value] of Object.entries(added)) {
+    if (out[key]) continue;
     const quote = (quotes.get(key) ?? "").trim();
     const otherReading = otherReadingOf(value, quote);
     out[key] = { value, quote, ...(dateWorkedOut(value, quote) ? { workedOut: true as const } : {}), ...(otherReading ? { otherReading } : {}) };

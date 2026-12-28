@@ -56,7 +56,7 @@ import {
   BACK_TO_PAGE_ONE, LABELS_TOGETHER, NOT_KNOWN_YET, REVIEW_CHANGE, REVIEW_CHANGE_SAVE,
   CASE_PEOPLE, OWN_DETAIL_LABELS, PARTY_DETAIL_LABELS, START_CONFLICT_ASK, TOGETHER_GROUPS, type TogetherGroup,
   STORY_CONFIRM_ASK, STORY_CONFIRM_YES, STORY_CONFIRMED, STORY_EVENTS_COPY, TOGETHER_HEADINGS, TOGETHER_INTRO, TOGETHER_NOT_CONFIRMED, TWO_READINGS_CHOOSE,
-  MONEY_ASKED_FOR,
+  MONEY_ASKED_FOR, INTEREST_SUGGESTED,
 } from "../../../src/lib/case-system/copy/flowCopy";
 import { storyNotesForPage } from "../../../src/lib/case-system/flow/storyNotes";
 
@@ -66,6 +66,8 @@ const fromStartAnswers = (slot: { source?: { kind: string; question?: string } }
 const objectOf = (value: unknown): Record<string, string> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, string>) : {});
 
 const newId = () => `p-${Math.random().toString(36).slice(2, 10)}`;
+/** The source shown under a suggestion of the code's (the interest; flowCopy.ts INTEREST_SUGGESTED), by the line's fact. */
+const suggestedSourceOf = (fact: string) => (fact === "interestUnder" ? INTEREST_SUGGESTED.under : fact === "interestFrom" ? INTEREST_SUGGESTED.from : null);
 
 /** The page 1 question id whose held answer a review line shows: the slot's source (`review:<id>`), or the answer's own id. */
 function heldAnswerIdOf(record: CaseFile | null | undefined, line: ReviewLine | undefined): string | null {
@@ -217,7 +219,14 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
           </>
         );
         // A confirmed fact says nothing about the story (D1, round of 15 Dec 2026: "After confirmation no line says 'story says'").
-        return mark ? <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(mark, line.kind === "slot" && line.notAnswered ? "" : line.words)}</span> : null;
+        // A suggestion of the code's, not a value the story states (the interest, flow/interestSuggestion.ts): its source under it.
+        const source = mark?.suggested ? suggestedSourceOf(group.find((each) => each.pending)?.fact ?? "") : null;
+        return mark ? (
+          <>
+            <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(mark, line.kind === "slot" && line.notAnswered ? "" : line.words)}</span>
+            {source ? <span data-testid="flow-review-suggested-source" data-fact={group.find((each) => each.pending)?.fact} className="block text-sm text-[#4d675f]">{source.lead} “{source.quote}” (<a href={source.href} target="_blank" rel="noreferrer" className="underline">{source.source}</a>)</span> : null}
+          </>
+        ) : null;
       })()}</dd>
       {/* A fact the start answers gave (the day the papers were served: "situation:received") is changed with the start
           questions on page 1, as the case page changes it there (CaseFilePanel situationHref), never in a second box here. */}

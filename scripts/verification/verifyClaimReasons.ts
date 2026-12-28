@@ -17,7 +17,12 @@
  *   4. those party-detail sentences are out (T4's "I live at ...", "My phone is ...", "He is over 18."), and a sentence that
  *      tells something happening at a party's address stays (T4's "On April 6, 2026, I signed a written quote ... at 27 TEST
  *      Cedar Lane for $8,400"): the negative control for the leaving out;
- *   5. the interest is claimed once: the person's own interest sentence or change e's, never both;
+ *   5. the interest is claimed in Form 7A's box, never by change e's sentence; a sentence that only asks for the amount and
+ *      interest is left out once the confirmed box carries the interest, and kept while it does not (5b: other relief stays);
+ *   5c. interest is SUGGESTED exactly where the person bringing the claim asks for it and the story names no Act and no rate:
+ *      the Courts of Justice Act, from the day the two years count from, each marked a suggestion (flow/interestSuggestion.ts;
+ *      the owner, 27 Dec 2026, late night, decision 1; L-1: October 1, 2026); 5d. it fills Form 7A only once confirmed;
+ *      5e. negative controls: the person being sued, an interest-free loan, a conflict of interest, a rate already given;
  *   6. the person being sued (T2, S3): Form 9A's reasons are numbered paragraphs from the confirmed record, as Form 7A's are
  *      (the owner's live tests of 27 Dec 2026, item 3, replacing "their own words, unnumbered"), never "I claim", with no
  *      phone, email, postal code, "over 18", lawyer status or court step;
@@ -74,6 +79,10 @@ import { respondsToTheCase } from "../../src/lib/case-system/caseFile/caseFile";
 import { checkedReasonsDraft, flowWithReasonsDraft, heldReasonsDraft, isCourtStep, flowWithOfferedDraft, readReasonsDraft, reasonsKeyOf, type ConfirmedEvent, type DraftInput, type ReasonsDraft } from "../../src/lib/case-system/forms/reasonsDraft";
 import { documentsParagraphOf } from "../../src/lib/case-system/forms/reasonsDocuments";
 import { confirmedEventsOf, createReasonsDraftPost } from "../../app/api/case/reasons-draft/route";
+import { interestAskedIn, interestSuggestionOf } from "../../src/lib/case-system/flow/interestSuggestion";
+import { storyReadOf } from "../../src/lib/case-system/flow/storyStated";
+import { fillForm, pdfValues } from "../../src/lib/case-system/forms/formMap";
+import { FORM_7A } from "../../src/lib/case-system/forms/maps/form7A";
 
 let failed = 0;
 const check = (name: string, run: () => void) => {
@@ -192,9 +201,79 @@ check("5. the interest is in Form 7A's box, not the reasons: no change e sentenc
   assert.ok(!/\binterest\b/i.test(last), `T4's box holds the interest, yet its reasons still ask for it: ${last}`);
   // T4's sentence giving the amount's parts ("$6,900 to rebuild the fence and $250 for the removal") says more, and stays.
   assert.ok(last.includes("$6,900 to rebuild the fence"), `T4's parts were dropped: ${last}`);
+  // L-1's "plus interest" names no Act, rate or day: the Courts of Justice Act from October 1, 2026 was suggested (5c) and,
+  // confirmed, fills the box, so the reasons end with the claim (the owner, 27 Dec 2026, late night, decision 1).
   const l1 = byId.get("L-1");
   assert.ok(l1, "L-1 is not in the set");
-  assert.equal(claimParagraphsOf(l1.ctx).at(-1), "I claim $4,500.00. I want my $4,500 deposit back, plus interest.", "L-1's box carries no interest, so its interest sentence must stay");
+  assert.equal(claimParagraphsOf(l1.ctx).at(-1), "I claim $4,500.00.", "L-1's confirmed box carries the interest, so its reasons must end with the claim");
+  // While the box carries no interest, the sentence asking for it stays, so the claim to interest is never lost.
+  const blank = { ...l1.ctx, file: { ...l1.ctx.file, answers: Object.fromEntries(Object.entries(l1.ctx.file.answers ?? {}).filter(([id]) => !/^interest/.test(id))) } };
+  assert.equal(claimParagraphsOf(blank).at(-1), "I claim $4,500.00. I want my $4,500 deposit back, plus interest.", "with no interest in the box, L-1's interest sentence must stay");
+});
+
+// The owner, 27 Dec 2026, late night, decision 1: "When the person asks for interest and names no agreed rate, suggest ticking
+// 'the Courts of Justice Act' ... with the start date = the date the cause of action arose (CJA s. 128(1)), the same day the
+// limitation counts from; both 'from your story, not yet confirmed', editable, with the source shown. After confirmation, drop
+// the person's repeated sentence". The one owner: flow/interestSuggestion.ts, held by page 1 (flow/storyAnswers.ts).
+const unconfirmed = new Map(stories.flatMap((story) => {
+  const reading = story.readings[0];
+  if (!reading) return [];
+  const built = buildSavedCase(story, reading, { confirm: false });
+  const builder = ((built.checkpoint as { sections?: Record<string, unknown> }).sections?.builder ?? {}) as { initialAnswers?: Record<string, string>; storyHeld?: Record<string, { value?: string; suggested?: boolean; workedOut?: boolean }> };
+  return [[story.id, { built, answers: builder.initialAnswers ?? {}, marks: builder.storyHeld ?? {} }] as const];
+}));
+
+check("5c. interest is suggested exactly where the person asks for it and the story names no Act and no rate: the Courts of Justice Act, from the day the two years count from, marked as a suggestion, for the person bringing the claim only", () => {
+  const suggested: string[] = [];
+  for (const [id, { built, answers, marks }] of unconfirmed) {
+    const file = formContextOf(built.checkpoint, built.master).file;
+    const read = storyReadOf(built.shown) as Partial<Record<string, unknown>>;
+    const story = (built.shown.storyText || built.shown.savedStory || "").trim();
+    const expected = knownSideOf(file) === "bringing" && Boolean(interestAskedIn(story)) && !read.interestUnder && !read.interestRate;
+    const isSuggested = marks.interestUnder?.suggested === true;
+    assert.equal(isSuggested, expected, `${id}: suggested ${isSuggested}, expected ${expected} (asks: ${interestAskedIn(story)}; read under: ${JSON.stringify(read.interestUnder ?? null)}; rate: ${JSON.stringify(read.interestRate ?? null)})`);
+    if (!isSuggested) {
+      assert.ok(!Object.values(marks).some((mark) => mark?.suggested), `${id}: a suggestion mark on a story that gets none`);
+      continue;
+    }
+    suggested.push(id);
+    assert.equal(answers.interestUnder, "Courts of Justice Act", `${id}: suggested under ${answers.interestUnder}`);
+    // The day the two years count from: the held "when it happened".
+    const day = answers["sc-orient-when-happened"];
+    assert.ok(day && answers.interestFrom === day, `${id}: interest from ${answers.interestFrom}, two years counted from ${day}`);
+    assert.ok(marks.interestFrom?.suggested && marks.interestFrom.workedOut, `${id}: the day is not marked a worked-out suggestion`);
+  }
+  // The set: L-1's "plus interest" names no Act, rate or day; F-1 (5% by agreement), S1, S2, S4, T4 and T5 (the Act) do.
+  assert.ok(suggested.includes("L-1"), `L-1 got no suggestion (suggested: ${suggested.join(", ")})`);
+  const l1 = unconfirmed.get("L-1")!;
+  assert.equal(l1.answers.interestFrom, "2026-10-01", "L-1's interest must run from October 1, 2026 (the owner's expected result)");
+});
+
+check("5d. the suggestion fills Form 7A only once confirmed: unconfirmed, its boxes wait and the person's sentence stays; confirmed, the Act is ticked from October 1, 2026 (L-1)", () => {
+  const before = formContextOf(unconfirmed.get("L-1")!.built.checkpoint, unconfirmed.get("L-1")!.built.master);
+  const boxesBefore = pdfValues(fillForm(FORM_7A, before));
+  assert.ok(!boxesBefore["the Courts of Justice Act"] && !boxesBefore["Start date for accruing prejudgement interest"], `unconfirmed, a box was filled: ${JSON.stringify({ cja: boxesBefore["the Courts of Justice Act"], from: boxesBefore["Start date for accruing prejudgement interest"] })}`);
+  const l1 = byId.get("L-1")!;
+  const boxes = pdfValues(fillForm(FORM_7A, l1.ctx));
+  assert.equal(boxes["the Courts of Justice Act"], true, "confirmed, the Courts of Justice Act box is not ticked");
+  assert.equal(boxes["Start date for accruing prejudgement interest"], "October 1, 2026", "confirmed, the start date is not October 1, 2026");
+  assert.ok(!boxes["an agreement at the rate of"] && !boxes.Percentage, "the agreement box or a rate is filled");
+});
+
+check("5e. NEGATIVE CONTROLS: no suggestion for the person being sued, an interest-free loan, a conflict of interest, or a story that names a rate", () => {
+  assert.equal(interestAskedIn("He lent me $2,000 as an interest-free loan. I want it back."), null);
+  assert.equal(interestAskedIn("There was a conflict of interest. I want my $500 back."), null);
+  assert.ok(interestAskedIn("I want my $4,500 deposit back, plus interest."));
+  assert.ok(interestAskedIn("We are claiming $900 and interest."));
+  // L-1 as page 1 first reads it: no interest answer held yet (the held suggestion taken off), so the owner decides afresh.
+  const shown = unconfirmed.get("L-1")!.built.shown;
+  const l1 = { ...shown, answers: Object.fromEntries(Object.entries(shown.answers ?? {}).filter(([id]) => !/^interest/.test(id))) } as typeof shown;
+  assert.equal(interestSuggestionOf(l1, "2026-10-01")?.from, "2026-10-01", "the positive control: L-1 as first read is suggested interest from October 1, 2026");
+  const sued = { ...l1, side: { state: "answered", value: "responding", confirmed: true } } as typeof l1;
+  assert.equal(interestSuggestionOf(sued, "2026-10-01"), null, "a person being sued was suggested interest");
+  const agreed = { ...l1, answers: { ...(l1.answers ?? {}), interestRate: "5%" } } as typeof l1;
+  assert.equal(interestSuggestionOf(agreed, "2026-10-01"), null, "a rate already given, yet the Act was suggested");
+  assert.equal(interestSuggestionOf(l1, "October 2026")?.from ?? null, null, "a day that is not a full day was suggested");
 });
 
 check("5b. a sentence asking for other relief stays after the claim (negative control: the return of property)", () => {
@@ -328,7 +407,10 @@ check("13. A1b: T3 with the draft chosen prints the parties, the draft, the code
   const paragraphs = claimParagraphsOf(ctx);
   assert.equal(paragraphs[0], "The defendant is Brightline Renovations.");
   assert.deepEqual(paragraphs.slice(1, 7), draft.paragraphs);
-  assert.equal(paragraphs[7], "I claim $9,700.00, worked out as follows: Cost to finish and fix everything (Ridgeback Contracting estimate, July 22, 2026): $19,700.00. Less the amount I didn't pay: $10,000.00. Amount claimed: $9,700.00. I want back what it costs me beyond the $10,000 I didn't pay, which is $9,700, plus interest and my court costs.");
+  // T3's own sentence ("... beyond the $10,000 I didn't pay, which is $9,700, plus interest and my court costs.") only repeats
+  // the calculation's figures and asks for the interest, which its confirmed box now carries (the Courts of Justice Act from
+  // May 29, 2026, suggested: 5c), so it is left out (the owner, 27 Dec 2026, late night, decision 1).
+  assert.equal(paragraphs[7], "I claim $9,700.00, worked out as follows: Cost to finish and fix everything (Ridgeback Contracting estimate, July 22, 2026): $19,700.00. Less the amount I didn't pay: $10,000.00. Amount claimed: $9,700.00.");
   assert.equal(paragraphs[8], draft.documents);
   assert.ok(claimReasonsOf(ctx).startsWith("1. The defendant is Brightline Renovations.\n2. On March 3, 2026,"), claimReasonsOf(ctx).slice(0, 120));
   // Nothing added: every sentence of what is printed after paragraph 1, the calculation and the documents aside, passes the checker.
