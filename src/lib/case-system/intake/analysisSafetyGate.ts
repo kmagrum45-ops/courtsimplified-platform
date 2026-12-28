@@ -34,6 +34,7 @@ import { createClient } from "@supabase/supabase-js";
 import { runSafetyPass, type SafetyClassification, type SafetyPassResult } from "./safetyPass";
 import { updateMasterResult } from "../updateCaseRecord";
 import { SAFETY_HALT_KEY } from "./dangerWords";
+import { logAiFailure } from "../../logging/aiFailureLog";
 
 export type AnalysisSafetyStatus = "clear" | "concern" | "failed";
 export type AnalysisSafetyFailure = "error" | "rate-limit" | "timeout" | "unavailable";
@@ -189,6 +190,8 @@ export async function checkStoryBeforeAnalysis(
           result = await withinTime(deps.runSafety(context.storyText, apiKey), deps.timeoutMs);
         } catch (error) {
           failure = failureKind(error);
+          // Which kind of failure, each try, never the story (site owner, 28 Dec 2026, item 2).
+          logAiFailure("safety check (before reading)", error);
         }
       }
       const checkedAt = deps.now().toISOString();

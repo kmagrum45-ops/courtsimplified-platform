@@ -236,9 +236,10 @@ function HomeLocationGateContent() {
   // service could not answer (credit, key, an outage); "unfinished": an error, or page 1's wait (240 s) ended first.
   // Read and written through the one writer (caseWrite.ts writeAnswer), as continuedWith is (test:one-writer).
   const storedStop = recovery?.read("home", "readingStopped");
-  const readingStopped: "" | "unfinished" | "service" = storedStop === "unfinished" || storedStop === "service" ? storedStop : "";
+  // "safety": the safety check could not run twice, so the story was not read (site owner, 28 Dec 2026, item 2).
+  const readingStopped: "" | "unfinished" | "service" | "safety" = storedStop === "unfinished" || storedStop === "service" || storedStop === "safety" ? storedStop : "";
   // A failure to keep the line never stops the page (2 Dec 2026: an unmapped field threw here and left page 1 on "Reading your story...").
-  const setReadingStopped = (why: "" | "unfinished" | "service") => { try { if (recovery) writeAnswer(recovery, "home", "readingStopped", why); } catch { /* the message still shows */ } };
+  const setReadingStopped = (why: "" | "unfinished" | "service" | "safety") => { try { if (recovery) writeAnswer(recovery, "home", "readingStopped", why); } catch { /* the message still shows */ } };
   const [storedSuggestion, setSuggestion] = useIntakeState<CourtPathSuggestion | null>("home", "suggestion", null);
   const [storedUnderstood, setUnderstood] = useIntakeState<UnderstandResponse | null>("home", "understood", null);
   /*
@@ -405,20 +406,21 @@ function HomeLocationGateContent() {
    * intake runs (clientSafetyCheck.ts ensureSafetyChecked: tried twice), on the saved case, so the server keeps the halt
    * marker with it. Its words are fixed constants, never the model's. Present danger: the halt, kept (true). Distress: the
    * acknowledgement, and the page goes on. A check that could not run twice: the 911 line and the support lines shown
-   * prominently, and the page goes on, because the next step's server checks again (/api/case/understand,
-   * analysisSafetyGate.ts) -- never silently without a check.
+   * prominently, and "failed": page 1's reading stops there and says so, with "Try again" (site owner, 28 Dec 2026, item 2:
+   * "if the safety check fails, the page must say so plainly and offer 'Try again', not hang"; the phone runs of 28 Dec waited
+   * four minutes on "Reading your story..." after the check failed). Before that, the page went on to the reading.
    */
-  async function checkSafetyFirst(accessToken: string | null | undefined): Promise<boolean> {
+  async function checkSafetyFirst(accessToken: string | null | undefined): Promise<"halt" | "failed" | "go"> {
     const safety = await ensureSafetyChecked(facts.trim(), accessToken, undefined, recovery?.getCaseId() ?? null);
     if (safety.classification === "immediate-danger") {
       setSafetyHalt(safety.userMessage || IMMEDIATE_DANGER_MESSAGE);
       setSafetyNotice("");
-      return true;
+      return "halt";
     }
     setSafetyHalt("");
     setSafetyFailed(safety.status === "failed");
     setSafetyNotice(safety.classification === "distress" ? safety.userMessage || "" : "");
-    return false;
+    return safety.status === "failed" ? "failed" : "go";
   }
 
   async function understandStory(answers: { question: string; answer: string }[]): Promise<boolean> {
@@ -434,9 +436,11 @@ function HomeLocationGateContent() {
         await beforeIntakeAI(signal);
       const { data: { session } } = await supabase.auth.getSession();
       // THE SAFETY PASS FIRST (checkSafetyFirst below; 2 Dec 2026: page 1 sent the story to the reading with no safety pass).
-      const halted = await checkSafetyFirst(session?.access_token);
+      const safety = await checkSafetyFirst(session?.access_token);
       signal.throwIfAborted();
-      if (halted) return true;
+      if (safety === "halt") return true;
+      // The check could not run twice: the story is not read; the page says so, with "Try again" (item 2, 28 Dec 2026).
+      if (safety === "failed" && twoPages) { setReadingStopped("safety"); return true; }
       // The reading reads the SAVED case on the server (rule R5, 7 Dec 2026): the page sends only which case, saved just above
       // (beforeIntakeAI saves first). With no saved case there is nothing for it to read: the questions open from the story.
       const caseId = recovery?.getCaseId() ?? null;
@@ -557,7 +561,7 @@ function HomeLocationGateContent() {
       try {
         await beforeIntakeAI();
         const { data: { session } } = await supabase.auth.getSession();
-        if (await checkSafetyFirst(session?.access_token)) { setChecking(false); return; }
+        if ((await checkSafetyFirst(session?.access_token)) === "halt") { setChecking(false); return; }
       } catch {
         setSafetyFailed(true);
       }

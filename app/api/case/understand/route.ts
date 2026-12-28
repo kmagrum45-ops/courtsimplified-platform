@@ -8,7 +8,8 @@ import { aiLimitResponse } from "@/src/lib/security/aiRouteGuard";
 import { checkedAnswerView } from "@/src/lib/case-system/retrieval/checkedAnswer";
 import { fileSourceRequests } from "@/src/lib/case-system/retrieval/sourceRequests";
 import { hasConfiguredServerAi } from "@/src/lib/case-system/intelligence/serverAiConfiguration";
-import { understandCase, understandInputOfSavedCase, INTAKE_READING_TIME_MS } from "@/src/lib/case-system/understanding/understandCase";
+import { reasonWithModel, understandCase, understandInputOfSavedCase, INTAKE_READING_TIME_MS } from "@/src/lib/case-system/understanding/understandCase";
+import { logAiFailure } from "@/src/lib/logging/aiFailureLog";
 import { caseUnderstandingEnabled } from "@/src/lib/content-library/phaseScope";
 import { understandingInputError, isUnderstandingBody } from "@/src/lib/case-system/understanding/understandInput";
 import { caseHalted } from "@/src/lib/case-system/intake/dangerWords";
@@ -76,8 +77,14 @@ async function postUnlabelled(request: Request) {
 
   // Page 1 waits up to 240 s (usualWait.ts READING_LAST_WAIT_MS); the one call may run to INTAKE_READING_TIME_MS (site owner, 20 Dec
   // 2026). No request.signal: the reading goes on if the page's request drops, and is kept for the page (21 Dec 2026).
-  const result = await understandCase(input, { intakeOnly: true, understandMs: INTAKE_READING_TIME_MS });
+  // The same reasoner understandCase uses by default for page 1 (reasonWithModel, no signal, INTAKE_READING_TIME_MS, intake
+  // only), passed in only to keep its error for the log line (site owner, 28 Dec 2026, item 2): understandCase.ts keeps none.
+  let readingFailure: unknown = undefined;
+  const reason = (story: string, chosenCourt?: Parameters<typeof reasonWithModel>[1]) =>
+    reasonWithModel(story, chosenCourt, undefined, INTAKE_READING_TIME_MS, true).catch((error: unknown) => { readingFailure = error; throw error; });
+  const result = await understandCase(input, { intakeOnly: true, understandMs: INTAKE_READING_TIME_MS, reason });
   if (result.status !== "understood") {
+    logAiFailure("reading", readingFailure);
     const stopped = result.cause === "service" ? "service" : "unfinished";
     await keepReading(request, user.id, body, { stopped });
     return NextResponse.json({ ok: true, skipped: "unavailable", ...(stopped === "service" ? { cause: "service" } : {}) });
