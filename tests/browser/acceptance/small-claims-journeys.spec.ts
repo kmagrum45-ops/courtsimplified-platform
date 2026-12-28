@@ -661,7 +661,11 @@ const addsLogEntry = (id: string) => id === "T1";
  */
 async function addLogEntry(run: Run, page: Page, caseId: string): Promise<string[]> {
   await page.goto(`/cases/${caseId}/timeline`);
-  if (!(await press(run, page.getByRole("button", { name: "Add something that happened", exact: true }).first()))) return ["the Timeline's \"Add something that happened\" could not be pressed"];
+  // The button shows once the Timeline has loaded its records: wait for it (live T1 on production, 27 Dec 2026, desktop and
+  // phone: pressed the moment the page opened, it was not shown yet, and the row failed though TT1-19 shows the button).
+  const addButton = page.getByRole("button", { name: "Add something that happened", exact: true }).first();
+  await run.waited(addButton.waitFor({ state: "visible", timeout: 60_000 }), "the Timeline never showed \"Add something that happened\"");
+  if (!(await press(run, addButton))) return ["the Timeline's \"Add something that happened\" could not be pressed"];
   await page.getByTestId("event-contact").check().catch(() => {});
   await page.getByTestId("event-contact-received").check().catch(() => {});
   await page.getByTestId("event-contact-method-phone").check().catch(() => {});
