@@ -649,7 +649,9 @@ async function confirmStoryEvents(run: Run, page: Page, day: string): Promise<st
  * Page 2's "What happened, in order" shows each of those three days with the contact tick on, in the log's own words.
  */
 const STORY_CONTACT_DAYS = ["2026-10-02", "2026-10-08", "2026-10-15"];
-async function storyContactTicks(page: Page): Promise<string[]> {
+/** L-1's "He replied once, on October 8, ...": the other side's reply (site owner, 28 Dec 2026, decision (b)). */
+const REPLY_DAY = "2026-10-08";
+async function storyContactTicks(page: Page, reply = false): Promise<string[]> {
   const section = page.getByTestId("story-events").first();
   if (!(await section.waitFor({ timeout: 30_000 }).then(() => true).catch(() => false))) return ['page 2 shows no "What happened, in order"'];
   const rows = await section.getByTestId("story-event").evaluateAll((nodes) => nodes.map((node) => ({
@@ -657,6 +659,8 @@ async function storyContactTicks(page: Page): Promise<string[]> {
     contact: (node.querySelector('[data-testid="story-event-contact"]')?.textContent ?? "").replace(/\s+/g, " ").trim(),
     ticked: (node.querySelector('[data-testid="story-event-contact-tick"]') as HTMLInputElement | null)?.checked ?? null,
   })));
+  // (site owner, 28 Dec 2026, decision (b)) The other side's reply, "He replied once, on October 8": received, by text message.
+  if (reply) return rows.some((row) => row.date === REPLY_DAY && row.ticked === true && /Received by text message/.test(row.contact)) ? [] : [`${formatForPerson(REPLY_DAY)}: no event with the contact tick on and "Received by text message" (${rows.filter((row) => row.date === REPLY_DAY).map((row) => row.contact || "no tick").join(" | ") || "no event that day"})`];
   return STORY_CONTACT_DAYS.flatMap((day) => {
     const ticked = rows.filter((row) => row.date === day && row.ticked === true && /Sent by text message/.test(row.contact));
     return ticked.length ? [] : [`${formatForPerson(day)}: no event with the contact tick on and "Sent by text message" (${rows.filter((row) => row.date === day).map((row) => row.contact || "no tick").join(" | ") || "no event that day"})`];
@@ -1709,6 +1713,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     run.add(together.step, PAGE_TWO, "(main) the one filled button is \"Yes, this is right\"", onlyFilledButton(run, together.step, STORY_CONFIRM_YES));
     await pageTwoBeforeYes(page, run, together.step, route);
     if (v2 && id === "L-1") run.add(together.step, PAGE_TWO, "(story contacts) the story's three texts are ticked as contacts on page 2", await storyContactTicks(page));
+    if (v2 && id === "L-1") run.add(together.step, PAGE_TWO, "(28 Dec, b) the other side's October 8 reply is ticked as a contact, \"Received by text message\"", await storyContactTicks(page, true));
     if (storyEventDayOf(id)) run.add(together.step, PAGE_TWO, "(C4) the story's dated events, confirmed by Yes, this is right", await confirmStoryEvents(run, page, storyEventDayOf(id)));
     await pageTwoYes(page, run, together.step, route);
     const termsTwo = await termExplainedProblems(page);
@@ -2259,6 +2264,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   if (v2 && id === "L-1") {
     const fileRows = await page.getByTestId("case-file-communication").allInnerTexts().catch(() => [] as string[]);
     const missing = STORY_CONTACT_DAYS.filter((day) => !fileRows.some((row) => row.includes(formatForPerson(day)) && /text message/i.test(row)));
+    run.add(caseFile.step, "Case file page", "(28 Dec, b) the other side's October 8 reply is in the Case file's Communication log, received by text message", fileRows.some((row) => row.includes(formatForPerson(REPLY_DAY)) && /Received by text message/i.test(row)) ? [] : [`no "Received by text message" logged on ${formatForPerson(REPLY_DAY)} (${fileRows.map((row) => row.replace(/\s+/g, " ").slice(0, 80)).join(" | ") || "the log is empty"})`]);
     run.add(caseFile.step, "Case file page", "(story contacts) the story's three texts are in the Case file's Communication log", missing.map((day) => `no text message logged on ${formatForPerson(day)} (${fileRows.map((row) => row.replace(/\s+/g, " ").slice(0, 80)).join(" | ") || "the log is empty"})`));
   }
   // (E7) The court office the person chose is on the Case file with its address from the courts' own list (round of 18 Dec
@@ -2300,7 +2306,13 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   await run.screen("Timeline deadlines", [], true);
   deadlinePages.push(await deadlineMarksOf(page, "Timeline deadlines"));
   await page.goto("/dashboard");
-  await run.waited(page.locator(`[data-testid="dashboard-case"][href*="${caseId}"]`).first().waitFor({ timeout: 30_000 }), "the dashboard never showed this case's card");
+  // Only the case updated last leads the page; the rest are folded under "Your other cases" (L28). Another run's case, or
+  // the person's own, updated after this one puts this card in the fold, so open it as a person would: Lane B's round on
+  // 688b7fa8b (28 Dec 2026, S3 and L-1 at once) timed out here on a card that was there, folded (read on production).
+  const dashboardCard = page.locator(`[data-testid="dashboard-case"][href*="${caseId}"]`).first();
+  await run.waited(dashboardCard.waitFor({ state: "attached", timeout: 30_000 }), "the dashboard never listed this case's card, folded or not");
+  if (await dashboardCard.evaluate((card) => Boolean(card.closest("details:not([open])"))).catch(() => false)) await page.getByTestId("dashboard-other-cases").locator("summary").first().click().catch(() => {});
+  await run.waited(dashboardCard.waitFor({ timeout: 30_000 }), "the dashboard never showed this case's card");
   deadlinePages.push(await deadlineMarksOf(page, "Dashboard", `[data-testid="dashboard-case"][href*="${caseId}"]`));
   run.add(caseFile.step, "Case file page", "(D) one deadline on every page", deadlineProblems(deadlinePages));
   // (E3, owner's round of 18 Dec 2026) The business name typed on the Parties step is on page 2, the case page and the Case file
