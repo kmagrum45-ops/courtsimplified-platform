@@ -28,6 +28,8 @@ const onlyForAndFresh = (ids: string[], why: string) => ({ to: `every story but 
 /** The build spec's story set (BUILD-SPEC.md s. 13 and Appendix A), every one a whole case. */
 const SPEC_SET = ["T1", "T2", "T3", "T4", "T5", "F-1", "S1", "S2", "S3", "S4"];
 const STOP_ROUTE = (story: StoryOf) => story.route === "stop-and-review";
+/** The Parties step's own answers are pressed only for a story that brings them (its journey's answers.parties: L-1). */
+const PARTIES_ANSWERS = { to: "every story without Parties step answers (answers.parties)", why: "the answers are the owner's L-1 test of 27 Dec 2026; a story without them presses nothing there", when: (story: StoryOf) => story.facts?.parties !== true };
 export const JOURNEY_ROWS: readonly PlannedRow[] = [
   // The rules every screen is read by (rules.ts screenRows), each run on at least one screen of every story.
   { screen: "any screen", anyScreen: true, rule: "(c) never shown" },
@@ -61,6 +63,12 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: "Page 1: questions", rule: "(A5) the person being sued is asked what they want, once", doesNotApply: onlyFor(["T2"], "T2 is the story of the person being sued whose story does not say what they want") },
   { screen: "Case file page", rule: "(A5) one line says what the person being sued wants", doesNotApply: onlyFor(["T2"], "T2 is the story of the person being sued whose story is read as wanting something while page 1 asks it") },
   { screen: "Page 1: questions", rule: "(E3) the business name typed on the Parties step", doesNotApply: onlyFor(["T2"], "the owner typed a business name in T2's Chrome test only") },
+  // The Parties step's own answers (owner's live test of L-1, 27 Dec 2026, items 1-3): only a story that brings them (answers.parties).
+  { screen: "Page 1: parties", rule: "(L-1 item 2) \"Who are you making the claim against?\" asked once", doesNotApply: PARTIES_ANSWERS },
+  { screen: "Page 1: parties", rule: "(L-1 item 2) a business with no company word is asked", doesNotApply: PARTIES_ANSWERS },
+  { screen: "Page 1: parties", rule: "(L-1 item 2) after \"I don't know\", no full legal name is asked", doesNotApply: PARTIES_ANSWERS },
+  { screen: "Page 1: parties", rule: "(L-1 item 3) \"Same address as Defendant 1\" is offered", doesNotApply: PARTIES_ANSWERS },
+  { screen: "Page 1: parties", rule: "(L-1 item 1) one entry per party on the other side", doesNotApply: PARTIES_ANSWERS },
   { screen: "Page 1: questions", rule: "(E1) your name boxes come before the account-email question", doesNotApply: onlyFor(["T1", "T2"], "the owner's E1 finding is on T1, read before the script answers \"a person or a company?\"; T2 is read the same way") },
   { screen: "Page 1: questions", rule: "(E1) the defendant's kind shows as \"A person (from your story)\" with Change", doesNotApply: onlyFor(["T1"], "the owner's finding is T1's Defendant 1, Jordan Pell, a person named in the story") },
   { screen: "Page 1: questions", rule: "(E1) Change on your province opens its box with the cursor in it", doesNotApply: onlyFor(["T1", "T2"], "the owner's E1 finding is on T1 and T2, whose province is held from the home page") },
@@ -87,7 +95,7 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: "Page 1: questions", rule: "(v) not asked again", doesNotApply: { to: "the stop-and-review route", why: "it answers nothing but what Show me my case waits for", when: (story) => story.facts?.flow !== "v2" || STOP_ROUTE(story) } },
   { screen: "Page 1: questions", rule: "(H2) the office list folds", doesNotApply: { to: "stories where the person has started or been served (only someone starting a claim is asked where to file), stories that name their court office, and the stop-and-review route", why: "page 1 asks the office to file at only before anything is filed; an office the story names is read by code (BUILD-SPEC.md s. 3, item 1) and held on page 2 as \"Court office you will file at\", never asked (paid run 51358604576: T4, T5, F-1, S1, S2, S4 and F-2 were not asked, as the spec says)", when: (story) => story.facts?.flow !== "v2" || story.facts?.start !== "nothing-filed" || Boolean(story.facts?.office) || STOP_ROUTE(story) } },
   { screen: "Page 1: questions", rule: "(C3) the person sued chooses the court office from the official list", doesNotApply: { to: "every story but T2", why: "T2 is the story served with a claim whose page 1 asks where it was filed; other stories either choose where to file (H2) or hold the office from the story", when: (story) => story.id !== "T2" } },
-  { screen: "Page 1: questions", rule: "(E1) a chosen court office shows no \"I'm not sure\" or \"Saved\"", doesNotApply: onlyFor(["T1", "T2", "T3"], "T1 and T3 choose where to file from a suggestion (H2) and T2 chooses where its claim was filed (C3); a story that names its office (T4, T5, F-1, S1 to S4) has it read and is never asked (build spec s. 3)") },
+  { screen: "Page 1: questions", rule: "(E1) a chosen court office shows no \"I'm not sure\" or \"Saved\"", doesNotApply: onlyForAndFresh(["T1", "T2", "T3"], "T1 and T3 choose where to file from a suggestion (H2), as a fresh story whose words name no office does (L-1's live run on production, 27 Dec 2026) and T2 chooses where its claim was filed (C3); a story that names its office (T4, T5, F-1, S1 to S4) has it read and is never asked (build spec s. 3)") },
   { screen: "Page 1: questions answered", rule: "(3.6) the parent's name is asked", doesNotApply: onlyFor(["B1"], "only B1's other party is a child") },
   { screen: "Page 1: questions answered", rule: "(3.6) no parent's name for an adult", doesNotApply: onlyFor(["D1"], "D1 is the adult neighbour the rule is checked against") },
   { screen: "Page 1: questions answered", rule: "(t) next step reachable", doesNotApply: TWO_PAGES },

@@ -4,7 +4,7 @@ import path from "node:path";
 
 import type { Page } from "@playwright/test";
 
-import { grantSiteAccess } from "./siteAccess";
+import { autoAnswerSituation } from "./situation";
 
 /**
  * THE PRODUCTION TEST ACCOUNT (site owner, 27 Dec 2026, retest B item 0): "After every merge and production confirmation, run
@@ -47,10 +47,21 @@ export async function signInProdTestAccount(page: Page): Promise<void> {
   const base = (process.env.PLAYWRIGHT_BASE_URL || "").replace(/\/$/, "");
   if (base !== PROD_SITE) throw new Error(`LIVE_PROD runs only against ${PROD_SITE} (PLAYWRIGHT_BASE_URL is ${base || "unset"}).`);
   const { email, password } = readProdTestAccount();
-  await grantSiteAccess(page);
-  await page.goto("/login", { waitUntil: "domcontentloaded" });
+  // Production keeps its own value in the gate cookie, not the password itself (27 Dec 2026: the cookie grantSiteAccess sets
+  // was sent back to /site-access, and the first live S3 run stopped there). So the gate is passed as a person passes it: its
+  // own form, with production's password (prodRun.sh sets SITE_ACCESS_PASSWORD from PROD_SITE_ACCESS_PASSWORD).
+  const gate = process.env.SITE_ACCESS_PASSWORD || "";
+  if (!gate) throw new Error("SITE_ACCESS_PASSWORD is not set: run through scripts/browser/prodRun.sh.");
+  await page.goto("/site-access?next=/login", { waitUntil: "domcontentloaded" });
+  await page.getByPlaceholder("Site access password").fill(gate);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/site-access"), { timeout: 30_000 });
+  await autoAnswerSituation(page, undefined, true);
+  if (!new URL(page.url()).pathname.startsWith("/login")) await page.goto("/login", { waitUntil: "domcontentloaded" });
   await page.locator('input[type="email"]').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.locator('input[type="password"]').press("Enter");
+  // The page has two "Login" buttons (the tab and the form's own); Enter in the password box did not submit on production
+  // (27 Dec 2026, second live S3 run), so the form's button is pressed, as a person does.
+  await page.getByRole("button", { name: "Login", exact: true }).last().click();
   await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 60_000 });
 }
