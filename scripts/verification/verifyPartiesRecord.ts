@@ -36,7 +36,7 @@
  */
 import assert from "node:assert/strict";
 import { answeredInIntake, caseFileOf, followAnswer, heldOtherName, CASE_FILE_SECTION, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
-import { againstQuestionOf, withAgainstChosen, asksIncorporated, businessNameOnly, type AgainstQuestion, type AgainstChoice, readParties, detailStatus, detailsToAsk, partyName, peopleOf, personAbout, personAddress, personName, personTitleLine, storyPartyOffers, storyWithoutPartyDetails, startConflicts, withoutStartHeld, nameBoxesOfOffer, offersOfParty, withAllConfirmed, withHeldOtherName, withHeldYourName, withNameParts, withSameAddressAs, withStartLocation, type CasePerson, type PartiesRecord, type PartyOffer } from "../../src/lib/case-system/parties/parties";
+import { withoutContactBlocks, againstQuestionOf, withAgainstChosen, asksIncorporated, businessNameOnly, type AgainstQuestion, type AgainstChoice, readParties, detailStatus, detailsToAsk, partyName, peopleOf, personAbout, personAddress, personName, personTitleLine, storyPartyOffers, storyWithoutPartyDetails, startConflicts, withoutStartHeld, nameBoxesOfOffer, offersOfParty, withAllConfirmed, withHeldOtherName, withHeldYourName, withNameParts, withSameAddressAs, withStartLocation, type CasePerson, type PartiesRecord, type PartyOffer } from "../../src/lib/case-system/parties/parties";
 import { partiesToConfirmOf, storyPartyOffersOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
 import { pageTwoConfirmOffers } from "../../src/lib/case-system/flow/pageTwoParties";
 import { writeParties, type CaseWriteRecovery } from "../../app/_components/caseWrite";
@@ -397,6 +397,20 @@ check("9d. no case title is made from the first other party alone: every caseTit
   }
   // The negative control: the first name alone is caught.
   assert.ok(/names\[0\]/.test("caseTitleFromIntake(owner.names[0] ?? \"\", court)"));
+});
+
+// The owner's Chrome test of 28 Dec 2026, item E: M-1's company address block, written inside the sentence that tells the
+// estimate, printed its postal code and email in Form 7A's reasons. The block goes; the story's own facts stay.
+check("9e. a party's address block inside a sentence is taken out of the reasons; a street told as part of what happened stays", () => {
+  assert.equal(withoutContactBlocks("On August 20, 2026, TEST Rideau Movers Inc., 2250 TEST Walkley Road, Unit 6, Ottawa, Ontario K1G 3T4, email bookings@rideaumovers-test.example, gave me a written estimate, number E-4471, of $1,850.00 including HST to move me from 77 TEST Bank Street, Unit 3, to my new home."),
+    "On August 20, 2026, TEST Rideau Movers Inc. gave me a written estimate, number E-4471, of $1,850.00 including HST to move me from 77 TEST Bank Street, Unit 3, to my new home.");
+  // A short company name reads like a place: the block never starts at the name.
+  assert.equal(withoutContactBlocks("On May 3, 2026, Acme Inc., 12 TEST Main Street, Toronto, Ontario M5V 1A1, sold me a sofa for $900."), "On May 3, 2026, Acme Inc. sold me a sofa for $900.");
+  assert.equal(withoutContactBlocks("I paid TEST Bob Smith, phone 613-555-0100, $200 on June 1, 2026."), "I paid TEST Bob Smith $200 on June 1, 2026.");
+  // Negative control: no postal code, phone or email, so nothing is taken out.
+  const moved = "On June 1, 2026, I moved from 12 TEST Elm Street, Ottawa, to Kingston.";
+  assert.equal(withoutContactBlocks(moved), moved);
+  assert.ok(!/K1G 3T4|bookings@/.test(storyWithoutPartyDetails("On August 20, 2026, TEST Rideau Movers Inc., 2250 TEST Walkley Road, Ottawa, Ontario K1G 3T4, email bookings@rideaumovers-test.example, gave me a quote for $1,850.")), "the reasons' one reader keeps the block");
 });
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

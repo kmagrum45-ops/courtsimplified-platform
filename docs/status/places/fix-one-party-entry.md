@@ -11,6 +11,14 @@ named later in the sentence, after the company's own address block.
 
 ## Every place
 
+Item E (the same story, the same address block): once kept, the company's postal code and email were printed in Form 7A's
+reasons, because the sentence also tells the estimate's day and amount, so the reasons' party-detail rule (claimReasons.ts
+onlyPartyDetails) kept it whole. The reasons' one reader takes party details out: src/lib/case-system/parties/parties.ts:1021
+(storyWithoutPartyDetails), now with src/lib/case-system/parties/parties.ts:1035 (withoutContactBlocks); its one caller
+src/lib/case-system/forms/formContext.ts:38 (reasonsOf), which gives ctx.reasons to the code's reasons
+(src/lib/case-system/forms/claimReasons.ts) and to the draft and its match check (src/lib/case-system/forms/reasonsDraftCase.ts:45,
+app/api/case/reasons-draft/route.ts:111). Proven by test:claim-reasons 4b (every story) and test:parties-record 9e.
+
 Stored:
 - the reading's stated facts, kept by the one checker: src/lib/case-system/caseFile/readingStated.ts:1029 (checkedStated),
   called once from src/lib/case-system/flow/storyStated.ts:257 (withStoryStated).
