@@ -39,6 +39,7 @@ import { claimNumberIn } from "../case-system/caseFile/claimNumber";
 import { timeBesideDay, type ParsedDate } from "../case-system/dates";
 import { dollarFiguresIn } from "../case-system/format/dollarFigures";
 import type { DocumentTypeId } from "./documentTypes";
+import { OCR_FAILED_NOTICE } from "./readStatus";
 
 /** How much of a document's text the suggestions read: a title, a date and an amount sit near the start. */
 export const SUGGESTION_SCAN_CHARS = 20_000;
@@ -212,7 +213,7 @@ export function suggestFromText(text: string | null | undefined, known: { names:
   // Two or more messages, never one printed email (a demand letter sent by email stays a letter).
   const courtPaper = named && COURT_PAPERS.has(named.id);
   const severalMessages = (body.match(/\bfrom:\s/gi)?.length ?? 0) >= 2 || (body.match(TEXT_TIMES)?.length ?? 0) >= 3;
-  const type = threadWords && severalMessages && !courtPaper && named?.id !== "email-or-text-message" ?{ id: "email-or-text-message" as const, words: threadWords.trim() } : named ?? (threadWords ? { id: "email-or-text-message" as const, words: threadWords.trim() } : null);
+  const type = threadWords && severalMessages && !courtPaper && named?.id !== "email-or-text-message" ? { id: "email-or-text-message" as const, words: threadWords.trim() } : named ?? (threadWords ? { id: "email-or-text-message" as const, words: threadWords.trim() } : null);
   const amounts = amountsIn(body);
   const date = dateOf(known.dates ?? [], type?.id === "email-or-text-message" || thread);
   return {
@@ -226,6 +227,20 @@ export function suggestFromText(text: string | null | undefined, known: { names:
     time: date && !date.end ? timeBesideDay(body, date.start) : null,
     proofOfService: PROOF_OF_SERVICE.exec(body)?.[0] ?? null,
   };
+}
+
+/**
+ * A picture the reader found no writing in: an image the in-browser reader ran over and found no text (OCR_FAILED_NOTICE).
+ * Its type is suggested as a photo (the owner's Chrome test of M-1, 28 Dec 2026, item G: "photos are 'Photo'"); with no
+ * text there is nothing else to suggest, and nothing is quoted. A suggestion the person confirms or changes (CLAUDE.md s. 4).
+ */
+export function pictureWithNoWriting(row: { mime: string | null; extraction_status: string; extraction_notice: string | null }): boolean {
+  return /^image\//i.test(row.mime ?? "") && row.extraction_status === "skipped" && row.extraction_notice === OCR_FAILED_NOTICE;
+}
+
+/** The suggestion for a picture with no writing in it (pictureWithNoWriting): a photo, nothing else. */
+export function suggestFromPicture(): DocumentSuggestion {
+  return { type: { id: "photo-or-video", words: "" }, date: null, people: [], amount: null, amountsSeen: [], description: null, time: null, proofOfService: null };
 }
 
 /**

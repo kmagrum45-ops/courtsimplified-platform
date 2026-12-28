@@ -86,9 +86,14 @@ paper naming itself comes before a thread.
   Documents panel's suggestion box (app/cases/_components/CaseWorkspace.tsx) with the labels of
   src/lib/case-workspace/documentTypes.ts (DOCUMENT_TYPES).
 
-Not done here, and why: photos with no text get no suggestion at all (suggestionsWanted: a document not read offers
-nothing), and a thread's several dated emails marking each event as uploaded (D1 multi-date items). The owner's M-1 files are
-only in production case cec60a50 (Lane B has none), so which rule M-1's photos met is not known: asked of the owner.
+- a picture with no writing in it: documentSuggestions.ts:237 (pictureWithNoWriting, suggestFromPicture: an image the
+  in-browser reader found no text in, readStatus.ts OCR_FAILED_NOTICE), offered by the route (wantsSuggestions,
+  suggestionFor) as a photo, quoting nothing; the panel's "it says" shows only words the document wrote
+  (CaseWorkspace.tsx said).
+
+Not done here, and why: a thread's several dated emails marking each event as uploaded (D1 multi-date items): a document
+holds one day today, and marking several events from one file is its own change. The owner's M-1 files are only in
+production case cec60a50 (Lane B has none), so the exact files are not re-read here: asked of the owner.
 
 ## How searched
 
