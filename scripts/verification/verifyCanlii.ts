@@ -370,6 +370,8 @@ async function main() {
       // No network at all: `fetch(` appears only in a string it looks for in page 1's source (HomeLocationGate.tsx).
       ["scripts/verification/verifyAiFailureLog.ts", "nothing (a source string it searches)"],
       ["scripts/verification/verifyWorkspaceRls.ts", "Supabase"],
+      // db:apply: only the Supabase Management API (its API constant, https://api.supabase.com/v1).
+      ["scripts/db/applyOne.ts", "the Supabase Management API"],
     ]);
     const SCRIPT_NETWORK = /\bfetch\(|\bcurl\b|\bwget\b|requests\.get|urlopen|page\.goto|https?\.get\(/;
     const scriptFiles = [...filesUnder("scripts", /\.(ts|mjs|js|sh|py)$/), ...filesUnder(".github/workflows", /\.ya?ml$/)].filter(
