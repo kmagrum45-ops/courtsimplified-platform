@@ -22,25 +22,25 @@ Courts: Small Claims only (Form 1A is a Small Claims form). Sides: both.
 
 ## Every place
 
-Stored (1, not changed): the parties by side (`FormContext.plaintiffs` / `defendants`, formContext.ts, from the case
+Stored (1, not changed): the parties by side (`FormContext.plaintiffs` / `defendants`, `src/lib/case-system/forms/formContext.ts:95`, from the case
 file's one owner of parties).
 
 Worked out (1):
-- `src/lib/case-system/forms/maps/form1A.ts` (CHANGED, THE ONE OWNER): `form1AFor(map, ctx)`, the copies a form comes
+- `src/lib/case-system/forms/maps/form1A.ts:40` (CHANGED, THE ONE OWNER): `form1AFor(map, ctx)`, the copies a form comes
   with: `form1ACopies(additionalParties(...))` when the map ticks "Additional plaintiff(s) listed on attached Form 1A" or
   "Additional defendant(s) listed on attached Form 1A", else none.
 
 Shown (2):
-- `app/_components/FilledForm.tsx` (CHANGED): every filled form draws its Form 1A downloads from `form1AFor` (the
+- `app/_components/FilledForm.tsx:82` (CHANGED, form1ADownloads, read at :112): every filled form draws its Form 1A downloads from `form1AFor` (the
   "Download filled Form 1A: {names}" buttons, wording unchanged).
-- `app/_components/FilledForm7A.tsx` (CHANGED): no longer builds its own; it is the shared FilledForm with Form 7A.
+- `app/_components/FilledForm7A.tsx:16` (CHANGED): no longer builds its own; it is the shared FilledForm with Form 7A.
 
-Served (1, not changed): `app/api/cases/forms/filled/route.ts` fills each copy from the same `form1ACopies`.
+Served (1, not changed): `app/api/cases/forms/filled/route.ts:57` fills each copy from the same `form1ACopies`.
 
 Checked:
-- `scripts/verification/verifyFormMaps.ts` (CHANGED): every map that ticks either box offers the copies, every other
+- `scripts/verification/verifyFormMaps.ts:167` (CHANGED, check 9): every map that ticks either box offers the copies, every other
   map offers none, and one party each side offers none.
-- `tests/browser/acceptance/small-claims-journeys.spec.ts` + `journeyRows.ts` (CHANGED): the live L-1 run downloads
+- `tests/browser/acceptance/small-claims-journeys.spec.ts:2096` + `tests/browser/acceptance/journeyRows.ts:165` (CHANGED): the live L-1 run downloads
   the Form 1A copy with Form 7A and reads its boxes (Defendant No. 2, the name, the address).
 
 ## How searched
