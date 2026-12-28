@@ -296,14 +296,58 @@ const writesName = (sentence: string, name: string): boolean => new RegExp(`(?:^
  * Doyle replied', never 'the defendants replied' for one person's act)"). With several on the other side, the one of them the
  * person's own sentence that a drafted sentence tells (reasonsDraft.ts toldSentenceOf) is about: the one it names, or, naming
  * none, the one person among them when it says he, him, his, she or her (L-1: "He replied once, on October 8, ..." is TEST
- * Mike Doyle's, TEST Brightline Renovations being a business). Null when it names more than one, or none and no one person.
+ * Mike Doyle's, TEST Brightline Renovations being a business). Naming a person "of" a company they also name, it is the
+ * person's ("I hired TEST Mike Doyle of TEST Brightline Renovations": TEST Mike Doyle's; the owner, 28 Dec 2026, decision (a)).
+ * Null when it names more than one otherwise, or none and no one person.
  */
 function actorOf(own: string | null, others: readonly Party[]): Party | null {
   if (!own) return null;
-  const named = others.filter((party) => namesOf(party).some((name) => writesName(own, name)));
-  if (named.length) return named.length === 1 ? named[0] : null;
+  const named = namedIn(own, others);
+  if (named.length > 1) {
+    const ofCompany = named.filter((person) => person.kind === "person" && named.some((company) => company !== person && company.kind === "company" && namesOf(person).some((name) => namesOf(company).some((business) => writesName(own, `${name} of ${business}`)))));
+    return ofCompany.length === 1 ? ofCompany[0] : null;
+  }
+  if (named.length) return named[0];
   const people = others.filter((party) => party.kind === "person" && partyName(party));
   return people.length === 1 && ONE_PERSON.test(own) ? people[0] : null;
+}
+
+/** Words never read as a first name: the months and the days, which a sentence writes with a capital. */
+const NOT_A_FIRST_NAME = /^(?:January|February|March|April|May|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/;
+
+/**
+ * A person's first name as a sentence may write it alone ("Gary replied on June 3", S1; "Brandon texted me", F-1): each word of
+ * their first name of three letters or more, with a capital and lower case letters (never an all-capitals marker such as the
+ * test stories' "TEST", a month or a day). Matched with its capital only, and only when no one else on that side shares it.
+ */
+function firstNamesOf(party: Party, others: readonly Party[]): string[] {
+  if (party.kind !== "person") return [];
+  const words = (one: Party) => (one.kind === "person" ? (one.details.firstName ?? "").split(/\s+/).filter((word) => /^\p{Lu}\p{Ll}{2,}$/u.test(word) && !NOT_A_FIRST_NAME.test(word)) : []);
+  return words(party).filter((word) => !others.some((one) => one !== party && words(one).includes(word)));
+}
+
+const writesFirstName = (sentence: string, name: string): boolean => new RegExp(`(?:^|[^\\p{L}])${name}(?![\\p{L}])`, "u").test(sentence);
+
+/** The parties a sentence names, by any of their names (a person's first name alone too: firstNamesOf). */
+const namedIn = (own: string, others: readonly Party[]): Party[] => others.filter((party) => namesOf(party).some((name) => writesName(own, name)) || firstNamesOf(party, others).some((name) => writesFirstName(own, name)));
+
+/** A sentence about more than one of them ("They never replied", F-1). */
+const SEVERAL = /\b(?:they|them|their|theirs|themselves|both)\b/i;
+
+/**
+ * The actor of a told sentence that names none of them and says no he or she ("We signed a written quote."): the actor of the
+ * person's sentence just before it, that one sentence only ("I hired TEST Mike Doyle of TEST Brightline Renovations ...";
+ * the owner, 28 Dec 2026, decision (a)). "We" is never read as one of them: S1's "we signed a contract" is the Porters'.
+ */
+function actorOfTold(told: string, others: readonly Party[], reasons: string): Party | null {
+  // A sentence saying "they", "them" or "both" tells several of them, even when it names one ("Brandon texted me: '...' On
+  // ..., I sent them a demand letter", F-1, one sentence to storySentences): never one person's act.
+  if (SEVERAL.test(told)) return null;
+  const actor = actorOf(told, others);
+  if (actor || namedIn(told, others).length || ONE_PERSON.test(told)) return actor;
+  const own = storySentences(reasons).map((each) => each.trim()).filter(Boolean);
+  const at = own.indexOf(told);
+  return at > 0 ? actorOf(own[at - 1], others) : null;
 }
 
 /**
@@ -317,7 +361,7 @@ function forSeveralByActor(paragraph: string, party: "defendant" | "plaintiff", 
   let before: Party | null = null;
   return storySentences(paragraph).map((sentence) => {
     const told = toldSentenceOf(sentence, reasons);
-    const one = told ? actorOf(told, others) : before;
+    const one = told ? actorOfTold(told, others, reasons) : before;
     before = one;
     if (!new RegExp(`\\b[Tt]he ${party}\\b`).test(sentence)) return sentence;
     return one ? sentence.replace(single, (_whole: string, _t: string, owns?: string) => `${partyName(one)}${owns ? "'s" : ""}`) : forSeveral(sentence, party);

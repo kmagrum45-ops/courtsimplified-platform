@@ -44,6 +44,9 @@
  *       the one the person's own sentence is about (L-1: "TEST Mike Doyle replied", "I paid TEST Mike Doyle"), "the
  *       defendants" where it names both or is not one person's, and the live L-1 draft's October 8 reply sorts between the
  *       October 8 and October 15 texts, by code; negative controls: one defendant, two people, a frame-only sentence;
+ *       13e. every saved story with several on the other side (L-1, S1, F-1; the owner, 28 Dec 2026, decision (a)): the
+ *       agreement is TEST Mike Doyle's ("of" his company; "We signed" takes the sentence before it), S1's "Gary replied" by
+ *       first name, and "we" (S1), "them" and "They" (F-1) stay "the defendants";
  *   14. a chosen draft is read only for the reasons, amount and form it was drafted for; "go back" restores the code's;
  *   15. Form 9A (T2): the court steps of the person being sued are dropped, the parties printed, and no "I accept" is read
  *       from an answer that accepts nothing in an amount; 15d. live S3's draft in date order, the plaintiff's claim placed by
@@ -488,8 +491,9 @@ check("13b. A1b: L-1's chosen draft, with two defendants: \"the defendants\" whe
   const draft: ReasonsDraft = { form: "7A", reasonsKey: reasonsKeyOf(l1.ctx.reasons), amount: l1.ctx.amount, paragraphs, calculation: [], documents: "", draftedAt: "2026-12-27T00:00:00Z" };
   const printed = claimParagraphsOf(withChosen(l1, draft));
   assert.ok(printed[0].includes("The defendants are"), printed[0]);
-  // "On September 3, 2026, I hired TEST Mike Doyle of TEST Brightline Renovations ...": both named, so both.
-  assert.equal(printed[1], "On September 3, 2026, the defendants and I signed a written quote for the defendants to redo my bathroom for $11,000.");
+  // "On September 3, 2026, I hired TEST Mike Doyle of TEST Brightline Renovations ... We signed a written quote.": the person
+  // "of" his company, so his (the owner, 28 Dec 2026, decision (a): "TEST Mike Doyle and I signed a written quote.").
+  assert.equal(printed[1], "On September 3, 2026, TEST Mike Doyle and I signed a written quote for TEST Mike Doyle to redo my bathroom for $11,000.");
   // "On September 5, 2026, I paid him ...", "He promised to start ...": one person's act, by name.
   assert.equal(printed[2], "On September 5, 2026, I paid TEST Mike Doyle a $4,500 deposit by e-transfer.");
   assert.equal(printed[3], "TEST Mike Doyle promised to start on October 1, 2026. TEST Mike Doyle never showed up. TEST Mike Doyle's crew never came.");
@@ -515,6 +519,8 @@ check("13c. A1b, the live L-1 draft (production, 28 Dec 2026; the owner's item 1
     const at = (words: string) => { const found = text.indexOf(words); assert.ok(found >= 0, `no "${words}" in:\n${text}`); return found; };
     assert.ok(at("October 2, 2026, I texted") < at("October 8, 2026, I texted") && at("October 8, 2026, I texted") < at("replied \"next week for sure,\"") && at("replied \"next week for sure,\"") < at("October 15, 2026, I texted"), `the reply is not between the October 8 and October 15 texts (${replyDay}):\n${text}`);
     assert.match(text, /TEST Mike Doyle replied "next week for sure,"/, text);
+    // The agreement too (the owner, 28 Dec 2026, decision (a); live TL-1-21 printed "the defendants and I").
+    assert.match(text, /On September 3, 2026, TEST Mike Doyle and I agreed to redo my bathroom/, text);
     assert.match(text, /TEST Mike Doyle did not reply\./, text);
     assert.match(text, /I texted TEST Mike Doyle\./, text);
     assert.doesNotMatch(text, /the defendants (?:replied|did not reply|never|promised)|I (?:texted|paid) the defendants/i, `one person's act printed as both defendants':\n${text}`);
@@ -537,6 +543,38 @@ check("13d. who did it, NEGATIVE CONTROLS: one defendant stays \"the defendant\"
   const one = chosenT3();
   assert.ok(one, "T3's draft was refused");
   assert.ok(claimParagraphsOf(withChosen(t3, one)).slice(1, -1).join(" ").includes("the defendant"), "one defendant lost \"the defendant\"");
+});
+
+// The owner, 28 Dec 2026, decision (a): "the agreement sentence names the one person ... Check every fixture with more than
+// one defendant." The saved stories with several on the other side are L-1, S1 and F-1; each drafted sentence below tells
+// one of the story's own sentences.
+check("13e. every saved story with several on the other side: one person's act by name (a person \"of\" a company, a first name alone, a sentence naming none taking the one before it); \"we\", \"they\" or both named stay \"the defendants\"", () => {
+  const several = bringing.filter((each) => each.ctx.defendants.length > 1).map((each) => each.id).sort();
+  assert.deepEqual(several, ["F-1", "L-1", "S1"], "the stories with several defendants changed: give each its rows below");
+  const printedFor = (id: string, paragraphs: string[]) => {
+    const each = byId.get(id);
+    assert.ok(each, `${id} is not in the set`);
+    const draft: ReasonsDraft = { form: "7A", reasonsKey: reasonsKeyOf(each.ctx.reasons), amount: each.ctx.amount, paragraphs, calculation: [], documents: "", draftedAt: "" };
+    return claimParagraphsOf(withChosen(each, draft)).slice(1, 1 + paragraphs.length);
+  };
+  // L-1: "I hired TEST Mike Doyle of TEST Brightline Renovations ... We signed a written quote."
+  assert.deepEqual(printedFor("L-1", ["On September 3, 2026, the defendant and I signed a written quote to redo my bathroom for $11,000."]), ["On September 3, 2026, TEST Mike Doyle and I signed a written quote to redo my bathroom for $11,000."]);
+  // S1: "we signed a contract" is the Porters' with the company, never Gary's; "Gary replied ..." is Gary's, by his first name.
+  assert.deepEqual(printedFor("S1", [
+    "On March 9, 2026, we signed a contract with the defendant to install an inground pool for $42,000.",
+    "On June 3, 2026, the defendant replied that the deposit was non-refundable.",
+  ]), [
+    "On March 9, 2026, we signed a contract with the defendants to install an inground pool for $42,000.",
+    "On June 3, 2026, TEST Gary Northwood replied that the deposit was non-refundable.",
+  ]);
+  // F-1: "Brandon texted me: '...' On ..., I sent them a demand letter" is one sentence saying "them"; "They never replied": both.
+  assert.deepEqual(printedFor("F-1", [
+    "On September 8, 2026, I sent the defendant a demand letter by registered mail.",
+    "The defendant never replied.",
+  ]), [
+    "On September 8, 2026, I sent the defendants a demand letter by registered mail.",
+    "The defendants never replied.",
+  ]);
 });
 
 check("14. A1b: a chosen draft is read only for the reasons, the amount and the form it was drafted for; otherwise the code's reasons print", () => {
