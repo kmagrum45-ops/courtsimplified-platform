@@ -79,7 +79,7 @@ import { respondsToTheCase } from "../../src/lib/case-system/caseFile/caseFile";
 import { checkedReasonsDraft, flowWithReasonsDraft, heldReasonsDraft, isCourtStep, flowWithOfferedDraft, readReasonsDraft, reasonsKeyOf, type ConfirmedEvent, type DraftInput, type ReasonsDraft } from "../../src/lib/case-system/forms/reasonsDraft";
 import { documentsParagraphOf } from "../../src/lib/case-system/forms/reasonsDocuments";
 import { confirmedEventsOf, createReasonsDraftPost } from "../../app/api/case/reasons-draft/route";
-import { interestAskedIn, interestSuggestionOf } from "../../src/lib/case-system/flow/interestSuggestion";
+import { interestSuggestionOf } from "../../src/lib/case-system/flow/interestSuggestion";
 import { storyReadOf } from "../../src/lib/case-system/flow/storyStated";
 import { fillForm, pdfValues } from "../../src/lib/case-system/forms/formMap";
 import { FORM_7A } from "../../src/lib/case-system/forms/maps/form7A";
@@ -229,9 +229,9 @@ check("5c. interest is suggested exactly where the person asks for it and the st
     const file = formContextOf(built.checkpoint, built.master).file;
     const read = storyReadOf(built.shown) as Partial<Record<string, unknown>>;
     const story = (built.shown.storyText || built.shown.savedStory || "").trim();
-    const expected = knownSideOf(file) === "bringing" && Boolean(interestAskedIn(story)) && !read.interestUnder && !read.interestRate;
+    const expected = knownSideOf(file) === "bringing" && /\binterest\b/i.test(story) && !read.interestUnder && !read.interestRate;
     const isSuggested = marks.interestUnder?.suggested === true;
-    assert.equal(isSuggested, expected, `${id}: suggested ${isSuggested}, expected ${expected} (asks: ${interestAskedIn(story)}; read under: ${JSON.stringify(read.interestUnder ?? null)}; rate: ${JSON.stringify(read.interestRate ?? null)})`);
+    assert.equal(isSuggested, expected, `${id}: suggested ${isSuggested}, expected ${expected} (says interest: ${/\binterest\b/i.test(story)}; read under: ${JSON.stringify(read.interestUnder ?? null)}; rate: ${JSON.stringify(read.interestRate ?? null)})`);
     if (!isSuggested) {
       assert.ok(!Object.values(marks).some((mark) => mark?.suggested), `${id}: a suggestion mark on a story that gets none`);
       continue;
@@ -261,13 +261,15 @@ check("5d. the suggestion fills Form 7A only once confirmed: unconfirmed, its bo
 });
 
 check("5e. NEGATIVE CONTROLS: no suggestion for the person being sued, an interest-free loan, a conflict of interest, or a story that names a rate", () => {
-  assert.equal(interestAskedIn("He lent me $2,000 as an interest-free loan. I want it back."), null);
-  assert.equal(interestAskedIn("There was a conflict of interest. I want my $500 back."), null);
-  assert.ok(interestAskedIn("I want my $4,500 deposit back, plus interest."));
-  assert.ok(interestAskedIn("We are claiming $900 and interest."));
   // L-1 as page 1 first reads it: no interest answer held yet (the held suggestion taken off), so the owner decides afresh.
   const shown = unconfirmed.get("L-1")!.built.shown;
   const l1 = { ...shown, answers: Object.fromEntries(Object.entries(shown.answers ?? {}).filter(([id]) => !/^interest/.test(id))) } as typeof shown;
+  // The story's sentence, read only through the owner (its reader is private: test:one-decider).
+  const asks = (story: string) => interestSuggestionOf({ ...l1, storyText: story, savedStory: story } as typeof l1, "2026-10-01")?.quote ?? null;
+  assert.equal(asks("He lent me $2,000 as an interest-free loan. I want it back."), null);
+  assert.equal(asks("There was a conflict of interest. I want my $500 back."), null);
+  assert.equal(asks("I want my $4,500 deposit back, plus interest."), "I want my $4,500 deposit back, plus interest.");
+  assert.ok(asks("We are claiming $900 and interest."));
   assert.equal(interestSuggestionOf(l1, "2026-10-01")?.from, "2026-10-01", "the positive control: L-1 as first read is suggested interest from October 1, 2026");
   const sued = { ...l1, side: { state: "answered", value: "responding", confirmed: true } } as typeof l1;
   assert.equal(interestSuggestionOf(sued, "2026-10-01"), null, "a person being sued was suggested interest");

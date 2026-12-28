@@ -33,8 +33,11 @@ const ASKS = /\b(?:i|we)(?:\s+(?:just|only|really|also))?\s+(?:want|would like|'
 /** "interest" that asks for none: an interest-free loan, no interest, a conflict of interest, an interest in something. */
 const NOT_AN_ASK = /\binterest[- ]free\b|\b(?:no|without|zero)\s+interest\b|\bconflict of interest\b|\binterest(?:ed)? in\b/i;
 
-/** The story's sentence that asks for interest, or null. */
-export function interestAskedIn(story: string): string | null {
+/**
+ * The story's sentence that asks for interest, or null. Private to this owner (test:one-decider, rule 0: no second exported
+ * reader of the story); read through interestSuggestionOf, after the checked reading.
+ */
+function interestAskedIn(story: string): string | null {
   return sentences(story).map((sentence) => sentence.trim()).find((sentence) => /\binterest\b/i.test(sentence) && !NOT_AN_ASK.test(sentence) && (ASKS_FOR_INTEREST.test(sentence) || ASKS.test(sentence))) ?? null;
 }
 
