@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-421 documented, 27 without a header.
+422 documented, 27 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -340,6 +340,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:side-ai-suggestion` | **THE AI'S READING OF THE PERSON'S SIDE IS A SUGGESTION, MAPPED ONCE, NEVER THE PERSON'S SIDE (site owner, round 11 (g), 6 Dec 2026;**<br>places list docs/status/places/fix-side-ai.md; rows 15, 16, 62, 63, 79, 127 to 131 of docs/status/places/fix-side-finish.md). |
 | `npm run test:side-change` | **WHEN THE SIDE CHANGES, THE OLD SIDE'S FACTS ARE SET ASIDE (sideChange.ts, #477 re-test case 19).**<br>Checks, as properties: - changing the side in the situation answers empties every answer about one side (the amount, filed, defence filed, what they want, the kind of claim) in every place an answer is kept, in all three areas, so the case file no longer holds |
 | `npm run test:side-forms` | **THE FORMS AND THE PARTIES STEP READ THE PERSON'S SIDE FROM THE CASE FILE, AND NEVER ASSUME THE PLAINTIFF (site owner, 6 Dec**<br>2026, round 11; places list docs/status/places/fix-side-forms.md, rows 69, 86, 88, 89, 90, 104, 109, 111, 114). |
+| `npm run test:side-once` | **"YOUR SIDE OF WHAT HAPPENED" ON PAGE 2 SHOWS EACH FACT ONCE (site owner, 27 Dec 2026, late night, decision 3, B4b option B:**<br>trim "Your side" of anything already listed as an event or as evidence; the owner's retest of test B, item 4: "the arborist and windstorm appeared several times"). |
 | `npm run test:side-one-owner` | **THE PERSON'S SIDE HAS ONE OWNER, AND NO NEW COPY OF IT (site owner, 5 Dec 2026; places list docs/status/places/fix-side-one-owner.md).**<br>What it checks: 1. The owner (caseFile/side.ts): every word a form, the chat or the AI uses for a side becomes "bringing" or "responding", or nothing; both sides in one word is nothing; the order is the start answer, a confirmed "responding", the chat's role,  |
 | `npm run test:side-wording` | **A PERSON BEING SUED IS NEVER SHOWN WORDING WRITTEN FOR THE PERSON SUING (role audit, 11 Nov 2026; Chrome's #547 report:**<br>the dispute list started "Unpaid money owed to you" for a defendant, and the served date was offered as when it happened). |
 | `npm run test:signin-gate` | **THE ONE SIGN-IN GATE (site owner, Round 16, rule R1, Job 1, 6 Dec 2026).**<br>What it checks, from the file system, so a new page or route is covered without editing this file: 1. every app page is either on the public list (src/lib/auth/publicRoutes.ts) or is behind the page gate: the root layout wraps its children in SignInGate, and S |

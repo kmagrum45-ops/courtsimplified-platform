@@ -579,6 +579,12 @@ export type TogetherGroup = (typeof TOGETHER_GROUPS)[number]["id"];
 /** The story and the start disagree on where the person is: the site owner's words (live test of 20 Dec 2026, T4, item 3). */
 export const START_CONFLICT_ASK = (story: string, start: string) => `Your story says ${story}. You entered ${start} at the start. Which is right?`;
 /**
+ * "Your side of what happened" on page 2 when every sentence of it is already listed as an event or as evidence
+ * (flow/sideOnce.ts; B4b option B, site owner, 27 Dec 2026). Ours, no law. The person's whole answer stays in its Change box.
+ */
+export const SIDE_ALL_LISTED = "Each part of it is listed below.";
+
+/**
  * Page 2's "What happened, in order" (round of 15 Dec 2026, C4): the story's dated events the checked reading kept
  * (caseFile/storyEvents.ts), each with Change and Remove, saved to the case's events list by "Yes, this is right" with
  * everything else. Every word is the site owner's (15 and 16 Dec 2026); "Saving…" is the site's usual note.
