@@ -21,9 +21,12 @@
  *      allowed that are not printed are the owner's plain positions (16 Dec 2026): "(line 1 of 3)" where the form prints
  *      nothing that tells boxes apart, and "(tick box)", only on a check box. Any other way of writing a position fails.
  *      A negative control shows a word not printed there fails.
+ *   9. Form 1A comes with every form that ticks "listed on attached Form 1A" for the case, and with no other (form1A.ts
+ *      form1AFor; the owner's batch of 28 Dec 2026, item 7: only Form 7A offered it, though 9A, 11B, 11.2A and 15A tick the
+ *      box): the same copies the route fills, none with one party on each side, none with Form 10A (its tick is by hand).
  *
  * WHAT FAILURE THIS CATCHES: a box added to an official form and not mapped, a box filled from anything but the record,
- * a merged party, or a box that hides what is missing.
+ * a merged party, a box that hides what is missing, or a form that ticks "listed on attached Form 1A" and offers no Form 1A.
  *
  * Run: npm run test:form-maps
  */
@@ -32,7 +35,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
 import { FORM_7A } from "../../src/lib/case-system/forms/maps/form7A";
-import { FORM_1A, additionalParties, form1ACopies } from "../../src/lib/case-system/forms/maps/form1A";
+import { FORM_1A, FORM_1A_TICKS, additionalParties, form1ACopies, form1AFor } from "../../src/lib/case-system/forms/maps/form1A";
 import { fillForm, pdfValues, type FormContext } from "../../src/lib/case-system/forms/formMap";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { fillOfficialPdf, officialPdfBytes, pdfBoxes } from "../../src/lib/case-system/forms/officialPdf";
@@ -160,6 +163,25 @@ async function main() {
       const filled = await fillOfficialPdf(officialPdfBytes(FORM_1A.pdf.file), pdfValues(fillForm(FORM_1A, copyCtx)));
       compare(`Form 1A copy ${index + 1}`, await readBack(filled), EXPECTED_1A[index]);
     }
+  });
+  await check("9. Form 1A comes with every form that ticks \"listed on attached Form 1A\", and with no other; none with one party on each side", () => {
+    const ticks = (map: (typeof FORM_MAPS)[number], at: FormContext) => fillForm(map, at).some((result) => FORM_1A_TICKS.includes(result.box) && result.state === "filled" && result.value === true);
+    const expected = form1ACopies(additionalParties(ctx.plaintiffs, ctx.defendants));
+    const wrong: string[] = [];
+    const offering: string[] = [];
+    for (const map of FORM_MAPS) {
+      const offered = form1AFor(map, ctx);
+      if (offered.length) offering.push(map.number);
+      if (ticks(map, ctx) && JSON.stringify(offered) !== JSON.stringify(expected)) wrong.push(`${map.id} ticks the box and offers ${offered.length} copies, not the route's ${expected.length}`);
+      if (!ticks(map, ctx) && offered.length) wrong.push(`${map.id} offers Form 1A without ticking the box`);
+    }
+    assert.deepEqual(wrong, [], wrong.join("\n"));
+    // The forms the owner named (11 Dec 2026, item 3) and Form 7A: each has the tick and fills the first party on each side.
+    for (const number of ["7A", "9A", "11B", "11.2A", "15A"]) assert.ok(offering.includes(number), `Form ${number} offers no Form 1A (offering: ${offering.join(", ")})`);
+    assert.ok(!offering.includes("1A") && !offering.includes("10A"), `offering: ${offering.join(", ")}`);
+    const oneEach: FormContext = { ...ctx, plaintiffs: ctx.plaintiffs.slice(0, 1), defendants: ctx.defendants.slice(0, 1) };
+    const withOneEach = FORM_MAPS.filter((map) => form1AFor(map, oneEach).length).map((map) => map.id);
+    assert.deepEqual(withOneEach, [], `one party on each side, Form 1A offered with: ${withOneEach.join(", ")}`);
   });
   await check("3. no party is part of another party's name on any form", () => {
     const names = ctx.defendants.map((party) => party.details.companyName ?? party.details.lastName ?? "");

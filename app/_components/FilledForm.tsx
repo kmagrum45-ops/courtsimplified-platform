@@ -28,6 +28,8 @@ import { FormNeedsReview } from "./FormNeedsReview";
 import { boxLabel } from "../../src/lib/case-system/forms/boxLabel";
 import { ALL_BOXES_FILLED, OPTIONAL_BOXES_EMPTY, OPTIONAL_BOXES_INTRO } from "../../src/lib/case-system/copy/flowCopy";
 import { FILE_DOWNLOAD_FAILED, saveFile } from "../../src/lib/case-workspace/fileFetch";
+import { FORM_1A, form1AFor } from "../../src/lib/case-system/forms/maps/form1A";
+import { partyName } from "../../src/lib/case-system/parties/parties";
 
 const ADD_WORDS: Record<AddPlace, string> = { parties: "Add it in The parties", amount: "Add the amount", story: "Add it to your story" };
 /** A box that reads an answer's own question says "Add it" (it opens that question), never another fact's words: the reasons
@@ -73,7 +75,22 @@ export function useFilledFormDownload(caseId: string | null) {
 
 type Extra = { form: string; copy: number; label: string; fileName: string; testId: string };
 
-export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, extra = [], testId, reviewNote = true, beforeDownload }: {
+/**
+ * The Form 1A copies that come with this form (form1A.ts form1AFor: exactly when the form ticks "listed on attached
+ * Form 1A"), one download each (the owner's batch of 28 Dec 2026, item 7: offered with Form 7A only before).
+ */
+function form1ADownloads(map: FormMapDefinition, ctx: FormContext): Extra[] {
+  const copies = form1AFor(map, ctx);
+  return copies.map((copy, index) => ({
+    form: FORM_1A.id,
+    copy: index + 1,
+    fileName: filledFileName({ number: FORM_1A.number, title: FORM_1A.title }, index + 1),
+    testId: "filled-form-1a-download",
+    label: `Download filled Form 1A${copies.length > 1 ? ` (${index + 1} of ${copies.length})` : ""}: ${copy.map((entry) => partyName(entry.party) || `${entry.side} ${entry.number}`).join(", ")}`,
+  }));
+}
+
+export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, testId, reviewNote = true, beforeDownload }: {
   map: FormMapDefinition;
   ctx: FormContext;
   caseId: string | null;
@@ -81,8 +98,6 @@ export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, e
   flowId?: string | null;
   /** Where an "Add" link goes: the place, and the fact the box reads (its own question, on the two pages). */
   addHref: (place: AddPlace, fact: string) => string;
-  /** More downloads that belong with this form (Form 1A copies with Form 7A). */
-  extra?: readonly Extra[];
   testId?: string;
   /** The "Needs review" note at the top (FormNeedsReview); off only where the control above it already shows it. */
   reviewNote?: boolean;
@@ -94,6 +109,7 @@ export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, e
   // is asked the start question first.
   if (!ctx.sideKnown) return <SideNeeded href={startQuestionHref(caseId, ctx.file.area)} />;
   const results = fillForm(map, ctx);
+  const extra = form1ADownloads(map, ctx);
   const missing = results.filter((result) => result.state === "missing");
   const optional = results.filter((result) => result.state === "not-given");
 

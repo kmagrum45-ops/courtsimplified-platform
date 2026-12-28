@@ -963,9 +963,9 @@ async function countedFromOnceRow(page: Page, run: Run, step: string) {
 /** The stories whose run presses "Check my case file" and builds the case strategy (each a model call; the owner named these). */
 const CHECK_AND_STRATEGY: ReadonlySet<string> = new Set(["S3", "L-1"]);
 
-async function filledPdf(run: Run, opened: Locator, form: string): Promise<{ step: string; filled: string; named: Record<string, string>; problem?: string }> {
+async function filledPdf(run: Run, opened: Locator, form: string, testId = "filled-form-download"): Promise<{ step: string; filled: string; named: Record<string, string>; problem?: string }> {
   const fallback = `T${run.journey.id}-pdf-${form}`;
-  const button = opened.locator('[data-testid="filled-form-download"]').first();
+  const button = opened.locator(`[data-testid="${testId}"]`).first();
   if (!(await button.isVisible().catch(() => false))) return { step: fallback, filled: "", named: {}, problem: `Form ${form} shows no button to download the filled PDF` };
   const downloading = run.page.waitForEvent("download", { timeout: 120_000 });
   await press(run, button);
@@ -2092,12 +2092,25 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
             run.add(pdf7A.step, "Form 7A PDF", "(night 1) with more than one defendant, the downloaded Form 7A's reasons say \"the defendants\", never \"the defendant\"", single.map((sentence) => `"${sentence.trim().slice(0, 160)}"`));
           }
         }
+        // (batch 28 Dec, 7) Form 1A, as the form requires: Form 7A has one box for each side's first party, so L-1's second
+        // defendant goes on Form 1A, downloaded beside Form 7A ("filled-form-1a-download"), drawn and read box by box.
+        if (journey.id === "L-1") {
+          const pdf1A = await filledPdf(run, opened, "1A", "filled-form-1a-download");
+          if (pdf1A.problem) run.cannot(pdf1A.step, "Form 1A PDF", "(batch 28 Dec, 7) Form 7A comes with Form 1A, and the downloaded Form 1A lists Defendant No. 2, TEST Brightline Renovations, with its address", pdf1A.problem);
+          else {
+            const named = pdf1A.named;
+            const want: [string, string][] = [["Defendant 1", "ticked"], ["Defendant number 1", "2"], ["Last name or name of company 1", "TEST Brightline Renovations"], ["Address (street number, apartment, unit) 1", "310 TEST Industrial Avenue, Unit 4"], ["City/Town 1", "Ottawa"], ["Postal code 1", "K1G 0Z4"], ["Plaintiff 1", ""], ["Last name or name of company 2", ""]];
+            run.add(pdf1A.step, "Form 1A PDF", "(batch 28 Dec, 7) Form 7A comes with Form 1A, and the downloaded Form 1A lists Defendant No. 2, TEST Brightline Renovations, with its address", want.filter(([box, value]) => (named[box] ?? "(no box)") !== value).map(([box, value]) => `"${box}" reads "${named[box] ?? "(no box)"}", wanted "${value}"`));
+          }
+        }
       } else {
+        if (journey.id === "L-1") run.cannot(`T${id}-pdf-1A`, "Form 1A PDF", "(batch 28 Dec, 7) Form 7A comes with Form 1A, and the downloaded Form 1A lists Defendant No. 2, TEST Brightline Renovations, with its address", "Form 7A did not open");
         run.cannot(`T${id}-reasons-7A`, "Form 7A drafted reasons", "(A1b) Form 7A's reasons drafted as numbered paragraphs, chosen, and printed on the form", "Form 7A did not open");
         if (journey.id === "L-1") run.cannot(`T${id}-pdf-7A`, "Form 7A PDF", "(late night 1) the downloaded Form 7A ticks \"the Courts of Justice Act\" from October 1, 2026, and its reasons end \"I claim $4,500.00.\"", "Form 7A did not open");
       }
     } else {
       if (journey.id === "L-1") run.cannot(`T${id}-pdf-7A`, "Form 7A PDF", "(late night 1) the downloaded Form 7A ticks \"the Courts of Justice Act\" from October 1, 2026, and its reasons end \"I claim $4,500.00.\"", "the Forms tab showed no Form 7A line with Open");
+      if (journey.id === "L-1") run.cannot(`T${id}-pdf-1A`, "Form 1A PDF", "(batch 28 Dec, 7) Form 7A comes with Form 1A, and the downloaded Form 1A lists Defendant No. 2, TEST Brightline Renovations, with its address", "the Forms tab showed no Form 7A line with Open");
       run.cannot(`T${id}-forms`, "Form 7A from my case", "(4.2) the opened form's court office, names and amount", "the Forms tab showed no Form 7A line with Open for a person starting a claim");
       run.cannot(`T${id}-reasons-7A`, "Form 7A drafted reasons", "(A1b) Form 7A's reasons drafted as numbered paragraphs, chosen, and printed on the form", "the Forms tab showed no Form 7A line with Open");
       if (journey.id === "T4") run.cannot(`T${id}-forms`, "Form 7A from my case", "(T4-4) Form 7A carries the parties, court office, amount and interest T4's story gave", "the Forms tab showed no Form 7A line with Open");
