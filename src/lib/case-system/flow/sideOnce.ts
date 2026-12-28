@@ -19,20 +19,17 @@
  * Pure: no React, no network, no AI. States no law.
  */
 
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+import { MONTH_WORDS_EN } from "../dates";
+import { sentences } from "../sentences";
+
 const OPENERS = /^(?:a|an|the|my|our|his|her|their|its)$/i;
 
 type DatedEvent = { date: string };
 
-/** The side's sentences (cut after a full stop followed by a capital). */
-function sentencesOf(words: string): string[] {
-  return words.split(/(?<=[.!?])\s+(?=[A-Z])/).map((each) => each.trim()).filter(Boolean);
-}
-
 /** "June 2" for 2026-06-02; null for a month-only date. */
 function dayWords(date: string): string | null {
   const [, month, day] = date.match(/^\d{4}-(\d{2})-(\d{2})$/) ?? [];
-  return month && day ? `${MONTHS[Number(month) - 1]} ${Number(day)}` : null;
+  return month && day ? `${MONTH_WORDS_EN[Number(month) - 1]} ${Number(day)}` : null;
 }
 
 /** The first word that says what a sentence or an evidence item is about, lower case, without a possessive. */
@@ -51,7 +48,7 @@ export function sideNotListed(words: string, events: readonly DatedEvent[], evid
   const heads = new Set(evidence.map(headWord).filter((head) => head.length > 2));
   const kept: string[] = [];
   const listed: string[] = [];
-  for (const sentence of sentencesOf(words)) {
+  for (const sentence of sentences(words)) {
     const byDay = days.some((day) => new RegExp(`\\b${day}(?!\\d)`).test(sentence));
     const byEvidence = heads.has(headWord(sentence));
     (byDay || byEvidence ? listed : kept).push(sentence);
