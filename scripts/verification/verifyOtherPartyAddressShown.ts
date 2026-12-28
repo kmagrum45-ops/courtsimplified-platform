@@ -97,7 +97,9 @@ check("5. a guest's case (no reading): nothing is suggested", suggested(nameHeld
   // Page 2 reads its waiting offers through the one hook of the one confirmation (usePartiesToConfirm; T4 items 2 and 3, 20 Dec 2026).
   check("6. page 2 draws the address on its own line, through the one hook", /usePartiesToConfirm\(record\)/.test(together) && /<OtherPartyAddressLine key="address" file=\{record\} address=\{otherAddress\}/.test(together) && !/<OtherPartySuggestion address=/.test(together) && !/data-party-detail/.test(together));
   check("6. the case page draws the same line, through the same hook, and never repeats the name for it", /useOtherPartyAddressSuggestion\(file\)/.test(casePage) && /<OtherPartyAddressLine file=\{file\} address=\{addressSuggested\}/.test(casePage) && !/<OtherPartySuggestion address=/.test(casePage) && !/address-suggested/.test(casePage));
-  check("6. the line shows a held address with the one address line, and the story's as the suggestion, under its own label", /export function OtherPartyAddressLine[\s\S]*addressLine\(other\.list\[0\]\)[\s\S]*<OtherPartySuggestion address=\{address\}[\s\S]*OTHER_PARTY_ADDRESS_LABEL/.test(control));
+  // The held address comes from the one reader (storyLines.ts heldOtherAddresses, which writes it with the one address line;
+  // the owner's batch of 28 Dec 2026, item 5): its values for one and for several parties are checked in test:case-file-details 7.
+  check("6. the line shows a held address with the one address line, and the story's as the suggestion, under its own label", /export function OtherPartyAddressLine[\s\S]*heldOtherAddresses\(file\)[\s\S]*<OtherPartySuggestion address=\{address\}[\s\S]*OTHER_PARTY_ADDRESS_LABEL/.test(control) && /export function heldOtherAddresses[\s\S]*?addressLine\(other\.list\[0\]\)/.test(code("src/lib/case-system/caseFile/storyLines.ts")));
   check("6. the address puts its question after the value; the name keeps it above", /askAfter=\{Boolean\(address\?\.length\)\}/.test(control));
   check("6. the hook reads the one owner", /otherPartyAddressSuggestionOf\(/.test(control));
 }

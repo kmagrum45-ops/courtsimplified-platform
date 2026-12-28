@@ -377,7 +377,10 @@ check("9c. every page names every other party as a sentence says them (item 4 of
   ] };
   assert.equal(partiesTitle(parties, "small-claims"), "Your case with TEST Mike Doyle and TEST Brightline Renovations");
   const page = readFileSync(path.join(process.cwd(), "app/_components/OtherPartySuggestion.tsx"), "utf8");
-  assert.ok(/other\.list\.length > 1 \? other\.list\.flatMap/.test(page), "\"Their address\" no longer lists every other party's address");
+  // "Their address" reads the one reader, which lists every other party's address by name (storyLines.ts heldOtherAddresses;
+  // the owner's batch of 28 Dec 2026, item 5; its values for L-1 are checked in test:case-file-details 7).
+  const lines = readFileSync(path.join(process.cwd(), "src/lib/case-system/caseFile/storyLines.ts"), "utf8");
+  assert.ok(/heldOtherAddresses\(file\)/.test(page) && /export function heldOtherAddresses[\s\S]*?other\.list\.flatMap\(\(party\) => \(addressLine\(party\) \? \[\{ name: partyName\(party\)/.test(lines), "\"Their address\" no longer lists every other party's address");
 });
 
 // The owner, 27 Dec 2026, night, item 3: live L-1's case page said "Your case with TEST Mike Doyle" (CaseHomeContext.tsx caseTitle
