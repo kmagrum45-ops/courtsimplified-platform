@@ -963,3 +963,17 @@ Lane B changes none of these. Each is the step map's or the next-step table's to
 - Phone (S3 then L-1): the reading never came back on either ("unfinished" after 261 s); nothing after page 1 reached.
   Cause NOT PROVEN.
 - All sent to Lane A. Lane B fixed none (standing job).
+
+### 28 Dec 2026: Part 2 independent runs on production 3dcbdbaaf (#977, #981, #982, #983, #985; spec #986)
+
+- Desktop S3 and L-1, every page reached. Seen working: #983 labels ("Start date written in the agreement", "Your letter
+  said you were cancelling"); #985 "Suggested as the day you said it happened." with CJA s. 128 (1); L-1 Form 7A PDF
+  matches the box map box by box (Defendant 1 province ON and phone, Form 1A box ticked, reasons end "7. I claim
+  $4,500.00.", CJA from October 1, 2026); S3 Form 9A PDF matches the box map. Form 1A download not pressed (not checked).
+- Desktop FAILs: L-1 page 2 has no defendant phone; L-1 case page shows each address twice; S3 strategy quote starts
+  mid-word ("...o the parties' respective degrees ...").
+- Phone: S3 every page reached (9A draft refused; strategy built no answer). L-1 stopped at page 1: safety check failed
+  again ("safety" after 261 s, about 08:36-08:40Z). Cause NOT PROVEN; #981's log line should name it.
+- Owner observations: S3's drafted 9A reasons put Aug 14 before June 2; page 3's "Why I/we disagree" repeats them.
+- Lane B follow-up: the box map has no S3 row for 9A page 3 "Reasons for disagreeing with all or part of the claim".
+- All sent to Lane A. Lane B fixed none.
