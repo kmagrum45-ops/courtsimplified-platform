@@ -1127,6 +1127,14 @@ function onlyFilledButton(run: Run, step: string, words: string): string[] {
 }
 
 async function pageTwoBeforeYes(page: Page, run: Run, step: string, route: Route) {
+  // (B4b, option B, site owner, 27 Dec 2026) S3's "Your side of what happened" names no day page 2 lists as an event (the
+  // arborist's June 2 inspection is its own event and its own evidence) and still gives the person's own account.
+  if (run.journey.id === "S3" && route !== "stop-and-review") {
+    const side = (await page.locator('[data-testid="flow-review-line"][data-fact~="responseFacts"] dd > span').first().innerText({ timeout: 10_000 }).catch(() => "")).replace(/\s+/g, " ").trim();
+    const days = (await page.locator('[data-testid="story-event"]').evaluateAll((rows) => rows.map((row) => row.getAttribute("data-date") ?? "")).catch(() => [] as string[])).filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date));
+    const repeated = days.map((date) => formatForPerson(date).replace(/^\w+, /, "").replace(/, \d{4}$/, "")).filter((day) => new RegExp(`\\b${day}(?!\\d)`).test(side));
+    run.add(step, PAGE_TWO, "(B4b) \"Your side of what happened\" repeats no event page 2 lists", !side ? ['page 2 shows no "Your side of what happened"'] : repeated.length ? [`"${side.slice(0, 200)}" repeats ${repeated.join(", ")}, listed under "What happened, in order"`] : []);
+  }
   const pattern = run.journey.stated.otherParty;
   if (pattern && route !== "stop-and-review") {
     const named = new RegExp(pattern, "i");

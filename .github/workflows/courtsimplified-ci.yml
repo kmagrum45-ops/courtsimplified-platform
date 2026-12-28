@@ -1189,6 +1189,8 @@ jobs:
         run: npm run test:ai-failure-log
       - name: A story event that is a contact with the other side is pre-ticked on page 2 and saved as a log entry (owner, 27 Dec, option A)
         run: npm run test:story-contacts
+      - name: Page 2's "Your side of what happened" repeats no event or evidence page 2 lists; the answer stays whole (owner, 27 Dec, B4b option B)
+        run: npm run test:side-once
       - name: The Case file lists every party's details, the court office's address and the Communication log section (E7)
         run: npm run test:case-file-details
       - name: Every page-1 question has a label, never an internal name (test:page-one-labels)

@@ -49,6 +49,7 @@ import { suggestedMemberOf } from "../../../src/lib/case-system/flow/interestSug
 import { dateSlotOf } from "../../../src/lib/case-system/caseFile/dateSlots";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
 import { reviewGroupOf, reviewLines, type ReviewLine } from "../../../src/lib/case-system/flow/reviewLines";
+import { sideNotListed } from "../../../src/lib/case-system/flow/sideOnce";
 import { moneyRank } from "../../../src/lib/case-system/caseFile/moneyOnce";
 import { togetherBySentence } from "../../../src/lib/case-system/flow/oncePerScreen";
 import { extraAnswerId, type STATED_EXTRAS } from "../../../src/lib/case-system/flow/storyStated";
@@ -58,6 +59,7 @@ import {
   CASE_PEOPLE, OWN_DETAIL_LABELS, PARTY_DETAIL_LABELS, START_CONFLICT_ASK, TOGETHER_GROUPS, type TogetherGroup,
   STORY_CONFIRM_ASK, STORY_CONFIRM_YES, STORY_CONFIRMED, STORY_EVENTS_COPY, TOGETHER_HEADINGS, TOGETHER_INTRO, TOGETHER_NOT_CONFIRMED, TWO_READINGS_CHOOSE,
   MONEY_ASKED_FOR, INTEREST_SUGGESTED,
+  SIDE_ALL_LISTED,
 } from "../../../src/lib/case-system/copy/flowCopy";
 import { storyNotesForPage } from "../../../src/lib/case-system/flow/storyNotes";
 
@@ -201,10 +203,18 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
   // This page's story notes: each sentence of the story quoted once, in the order the lines are shown (flow/storyNotes.ts).
   const notes = storyNotesForPage();
   // One review line (or lines that share a sentence), with its Change in place.
+  // "Your side of what happened" without what the page already lists as an event or as evidence (flow/sideOnce.ts; B4b
+  // option B, site owner, 27 Dec 2026). Display only: its Change box below keeps the person's whole answer.
+  const shownWordsOf = (line: ReviewLine): string => {
+    if (line.kind !== "extra" || line.fact !== "responseFacts" || ("notKnown" in line && line.notKnown)) return line.words;
+    const evidence = lines.filter((each) => reviewGroupOf(each) === "evidence" && !("notKnown" in each && each.notKnown)).flatMap((each) => each.words.split(/;\s*/));
+    const { shown } = sideNotListed(line.words, storyEvents?.events ?? [], evidence);
+    return shown || SIDE_ALL_LISTED;
+  };
   const reviewLineView = (group: ReviewLine[]) => { const line = group[0]; return (
     <div key={line.fact} data-testid="flow-review-line" data-fact={group.map((each) => each.fact).join(" ")} data-claim={group.some((each) => each.fact === "amount") ? "own" : undefined} className="rounded-xl border border-[#e3ede8] p-3">
       <dt className="text-xs font-semibold uppercase tracking-wide text-[#4d675f]">{[...group, ...lines.filter((each) => each.shownWith && group.some((shown) => shown.fact === each.shownWith))].map((each) => (each.kind === "slot" ? factLabel(each.fact, record) : each.label)).join(LABELS_TOGETHER)}</dt>
-      <dd className="text-[#16302b]"><span {...(line.kind === "slot" && line.fact === "side" ? { "data-fact": "side" } : line.kind === "slot" && dateSlotOf(line.fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(line.fact) } : {})}>{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : line.words}</span>{line.parts?.length ? (
+      <dd className="text-[#16302b]"><span {...(line.kind === "slot" && line.fact === "side" ? { "data-fact": "side" } : line.kind === "slot" && dateSlotOf(line.fact) ? { "data-fact": "dates", "data-slot": dateSlotOf(line.fact) } : {})}>{line.kind === "slot" && line.notAnswered ? NOT_KNOWN_YET : shownWordsOf(line)}</span>{line.parts?.length ? (
         // The claim's parts, each its own line (caseFile/amounts.ts amountBreakdownOf; item 4 of 24 Dec 2026).
         <span data-testid="flow-review-amount-parts" className="block">{line.parts.map((part) => <span key={part.figure + part.words} data-testid="flow-review-amount-part" className="block text-sm">{part.figure} {part.words}</span>)}</span>
       ) : null}{line.asked?.length ? (

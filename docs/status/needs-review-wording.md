@@ -746,3 +746,11 @@ The owner chose option A: code pre-ticks an event whose own words plainly state 
 | # | Where | Words | Source | Quote or ours | Status |
 |---|---|---|---|---|---|
 | 269 | Page 2, "What happened, in order", under an event the story states as a contact (a tick, on until unticked) | "A contact with the other side: {headline}. It goes in your Communication log too." (headline the log's own, e.g. "Sent by text message", "Received by email", "Phoned. No answer.") | none (not law) | ours | needs review |
+
+## 49. "Your side of what happened" on page 2 without what page 2 already lists (owner, 27 Dec 2026, late night, decision 3, B4b option B; branch fix/your-side-each-fact-once)
+
+Page 2 leaves out a sentence of the side that names the day of an event it lists, or that is about an item of evidence it lists. The person's whole answer stays in its Change box and in Form 9A. S3: "An arborist inspected the tree on June 2, 2026 and wrote that it was healthy." is left out; "There was a severe windstorm and an Environment Canada wind warning on the night the branch fell." stays.
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 270 | Page 2, "Your side of what happened", when every sentence of it is already listed as an event or as evidence | "Each part of it is listed below." | none (not law) | ours | needs review |
