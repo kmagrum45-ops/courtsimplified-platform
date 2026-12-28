@@ -403,8 +403,8 @@ check("11b. A1b: the approved frames' own words are accepted (frame 1's \"the de
   const fixed = frames.map((frame) => { let out = frame; while (/\{[^{}]*\}/.test(out)) out = out.replace(/\{[^{}]*\}/g, " "); return out.replace(/\s+/g, " ").trim(); });
   for (const words of fixed) {
     const sentence = `${words.replace(/[.:,]+$/, "")}.`;
-    const dropped = checkedReasonsDraft({ paragraphs: [{ text: sentence }] }, inputOf(l1, "7A")).dropped.filter((drop) => drop.why.startsWith("word"));
-    assert.deepEqual(dropped, [], `a frame's own word is refused in "${sentence}": ${JSON.stringify(dropped)}`);
+    const refused: { sentence: string; why: string }[] = checkedReasonsDraft({ paragraphs: [{ text: sentence }] }, inputOf(l1, "7A")).dropped.filter((drop) => drop.why.startsWith("word"));
+    assert.deepEqual(refused, [], `a frame's own word is refused in "${sentence}": ${JSON.stringify(refused)}`);
   }
   // NEGATIVE CONTROL: the frame's other choice adds a fact, so it is the person's words only (L-1 wrote "signed a written quote").
   const signed = checkedReasonsDraft({ paragraphs: [{ text: "On September 3, 2026, the defendant and I signed a contract to redo my bathroom for $11,000." }] }, inputOf(l1, "7A"));
