@@ -6,6 +6,7 @@ import { runSafetyPass } from "@/src/lib/case-system/intake/safetyPass";
 import { recordSafetyHalt } from "@/src/lib/case-system/intake/analysisSafetyGate";
 import { hasConfiguredServerAi } from "@/src/lib/case-system/intelligence/serverAiConfiguration";
 import { getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
+import { logAiFailure } from "@/src/lib/logging/aiFailureLog";
 
 /** The existing safety pass remains independent of intake confirmation.
  * Paid classification requires server authentication; fixed resources are
@@ -113,7 +114,9 @@ export function createSafetyCheckPost(overrides: Partial<SafetyCheckRouteDepende
         requestsLegalAdvice: result.requestsLegalAdvice,
         userMessage: result.userMessage ?? null,
       });
-    } catch {
+    } catch (error) {
+      // Which kind of failure, never the story (site owner, 28 Dec 2026, item 2).
+      logAiFailure("safety check (page)", error);
       console.error("Safety-check route failed.");
       return errorResponse("CourtSimplified could not complete the safety check right now.", 500);
     }

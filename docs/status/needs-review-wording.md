@@ -720,3 +720,11 @@ The owner approved the rule: suggest ticking "the Courts of Justice Act", from t
 | 266 | Page 2, under "Interest claimed from: {day}" (a suggestion only) | "Suggested as the day you said it happened. The Courts of Justice Act, s. 128 (1), says interest is" (first draft "Suggested as the day your two years are counted from." changed: the independent check found it states a Limitations Act point the quote does not support) | none (not law) | ours | approved by the site owner, 27 Dec 2026 |
 | 267 | Page 2, same line | "calculated from the date the cause of action arose to the date of the order" (linked: "Courts of Justice Act, s. 128 (1)") | Courts of Justice Act, R.S.O. 1990, c. C.43, s. 128 (1); docs/sources/corpus/cja-courts-of-justice-act.txt lines 6108-6111 | quote | rule approved 27 Dec 2026; words need review |
 | 268 | Form 7A reasons, last paragraph | The person's sentence that only asks for the amount and interest is left out only after the interest is confirmed (before, a story value still waiting for "Yes, this is right" also counted). L-1, confirmed: "I claim $4,500.00." T3 with its drafted calculation, confirmed: "I claim $9,700.00, worked out as follows: ... Amount claimed: $9,700.00." (its sentence repeated the figures and asked for interest) | none (not law) | ours (rule of decision 1) | rule approved 27 Dec 2026 |
+
+## 50. Page 1 when the safety check could not run (owner, 28 Dec 2026, item 2; branch fix/reading-stops-on-failed-safety)
+
+The owner: "if the safety check fails, the page must say so plainly and offer 'Try again', not hang." Shown in page 1's stopped-reading box, with "Try again", under the existing "Our safety check could not run just now" notice. Ours, no law.
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 271 | Page 1, when the safety check could not run twice (the story is not read) | "Our safety check could not run, so we have not read your story yet. Your story is saved." | none (not law) | ours | needs review |

@@ -14,6 +14,9 @@
  *   slow     the request is never answered: at 150 s "This is taking longer than usual. We're still working on it."
  *            (READING_STILL_WORKING), and at 240 s the "couldn't finish" message (app/_components/usualWait.ts);
  *   service  the route answers that the AI service is unavailable: the "isn't available right now" message.
+ *   safety   the page's safety check (/api/intake/safety-check) is answered 500, both tries (site owner, 28 Dec 2026, item 2:
+ *            "if the safety check fails, the page must say so plainly and offer 'Try again', not hang"): the safety-stop
+ *            message (READING_STOPPED.safety) at once, well before page 1's wait, and the reading is never sent.
  * Each: the message and "Try again" (READING_TRY_AGAIN), no question (no form without the reading), no error (role=alert),
  * and after a reload the same story and the same message. <output>/reading-fails-<mode>.md has one row per page.
  *
@@ -72,7 +75,7 @@ async function readThroughCard(page: Page, failed: string[]): Promise<boolean> {
   return page.getByTestId("flow-question").first().waitFor({ state: "visible", timeout: 60_000 }).then(() => true, () => false);
 }
 
-for (const mode of ["error", "slow", "service"] as const) {
+for (const mode of ["error", "slow", "service", "safety"] as const) {
   test(`the reading does not come back, live: ${mode}`, async ({ page }, info) => {
     test.setTimeout(900_000);
     const outDir = info.outputPath("");
@@ -80,13 +83,19 @@ for (const mode of ["error", "slow", "service"] as const) {
     const rows: string[] = [];
     const failed: string[] = [];
     const userId = await authenticateRealTestUser(page, { realCases: true });
-    const expected = READING_STOPPED[mode === "service" ? "service" : "unfinished"];
+    const expected = READING_STOPPED[mode === "service" ? "service" : mode === "safety" ? "safety" : "unfinished"];
     // Page 1's POST to the reading forced: answered 500 at once, never answered, or "the AI service is unavailable".
     const forced = (route: Route) => route.request().method() !== "POST" ? route.continue()
       : mode === "error" ? route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ ok: false, error: "forced failure (test)" }) })
       : mode === "service" ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, skipped: "unavailable", cause: "service" }) })
       : new Promise<void>(() => {});
-    await page.route(readingPost, forced);
+    // Safety: the page's safety check fails both tries; the reading is left alone and only counted (it must never be sent).
+    let readingsSent = 0;
+    const safetyFails = (route: Route) => route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ ok: false, error: "forced failure (test)" }) });
+    if (mode === "safety") {
+      await page.route("**/api/intake/safety-check", safetyFails);
+      page.on("request", (request) => { if (request.method() === "POST" && new URL(request.url()).pathname === "/api/case/understand") readingsSent += 1; });
+    } else await page.route(readingPost, forced);
     try {
       await page.goto("/?path=small-claims");
       await expect(page.getByTestId("court-path-location-gate-ready")).toBeVisible({ timeout: 60_000 });
@@ -115,6 +124,9 @@ for (const mode of ["error", "slow", "service"] as const) {
         ...(stopped && !said.includes(expected) ? [`the message says "${said.slice(0, 160)}", not "${expected}"`] : []),
         ...(stopped && tryAgain !== READING_TRY_AGAIN ? ["the message has no \"Try again\" button"] : []),
         ...(mode === "slow" && stopped && seconds * 1000 < READING_LAST_WAIT_MS - 5_000 ? [`the message came after ${seconds} s, before page 1's wait ended`] : []),
+        ...(mode === "safety" && stopped && seconds > 60 ? [`the message came after ${seconds} s: page 1 waited after the safety check failed`] : []),
+        ...(mode === "safety" && readingsSent ? [`the reading was sent ${readingsSent} time(s) after the safety check failed`] : []),
+        ...(mode === "safety" && !(await page.getByTestId("safety-check-unavailable").isVisible().catch(() => false)) ? ["\"Our safety check could not run just now\" is not shown"] : []),
         ...(questions > 0 ? [`${questions} question(s) shown without the reading (the form without the reading)`] : []),
         ...alerts.map((text) => `an error was shown: "${text.slice(0, 120)}"`),
       ];
