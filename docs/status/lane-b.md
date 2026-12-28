@@ -947,3 +947,19 @@ Lane B changes none of these. Each is the step map's or the next-step table's to
   reads the held-party lines; L-1's typed values checked from page 2 on; Form 7A's defendant "Also known as" (the by-hand
   note on the defendant's name box) now checked (L-1, T5 pass).
 - Part 2 waits on Lane A's prodRun.sh / sign-in helper PR and the owner filling the test-account file.
+
+### 27 Dec 2026: Part 2 live runs of #972 on https://courtsimplified.com (production test account)
+
+- Production: 082063085 (#972) for S3 desktop; 89527bfca (#974, ledger only) for L-1 desktop and the phone run.
+- S3 desktop: one FAIL, TS3-10, the case strategy cut-word rule (Lane A: a false positive). Seen by eye: page 1 claim
+  number "(from your story, not yet confirmed)", court office Hamilton, no amount; page 2 and the case page right;
+  Count my deadline "Counted from Monday, November 2, 2026 ... your last day is Monday, November 23, 2026"; Forms tab
+  Form 9A 27 filled, 5 by hand. No PDF downloaded.
+- L-1 desktop: FAILs TL-1-12 (strategy cut-word) and TL-1-19 (A1b: "A draft could not be made just now."). Seen: title
+  with both defendants; both defendants and their address; court office asked and Ottawa chosen; Forms tab header
+  "You're suing TEST Mike Doyle and TEST Brightline Renovations for $4,500 · Ottawa court office"; Form 7A 18 filled,
+  17 by hand. Found: raw ids "letterCancelled" and "startDateWritten" shown as labels on page 2 and the case page
+  (FLOW_ANSWER_LABELS has no entry). Script gap: the defendants' province and phone never entered (Lane A's spec).
+- Phone (S3 then L-1): the reading never came back on either ("unfinished" after 261 s); nothing after page 1 reached.
+  Cause NOT PROVEN.
+- All sent to Lane A. Lane B fixed none (standing job).
