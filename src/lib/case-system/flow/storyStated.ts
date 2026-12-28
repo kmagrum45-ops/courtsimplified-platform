@@ -36,6 +36,7 @@ import { endsWithCompanyAbbreviation, sentences } from "../sentences";
 import { PARTY_READ_FACTS } from "../caseFile/partyReadFacts";
 import { EVIDENCE_JOIN, PARTY_IS_MINOR_OFFER, checkedPeople, checkedStated, heldValueOf, namedAsBusiness, readFactIds, statesAnOutcome, type StatedEntry } from "../caseFile/readingStated";
 import { isAdviceId } from "../results/lawAdvice";
+import { onlyAPerson } from "../results/evidenceCovers";
 import { contextOfFile, factApplies, wantsFactOf } from "../caseFile/factRegistry";
 import { stepAsksDateQuestion } from "../caseFile/stepAsks";
 import { checkedEvents, withStoryDates } from "../caseFile/storyEvents";
@@ -272,11 +273,22 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   const yours = ownPartiesRead(checked);
   if (yours.length) next.readYours = yours;
   else delete next.readYours;
+  // The witnesses, experts and contact people the story names (T4 round, item 1b), each checked (checkedPeople).
+  const partyNames = [kept.yourName?.value, kept.yourOtherName?.value, kept.otherParty?.value, kept.otherPartyBusinessName?.value, ...others.map((party) => party.name), ...yours.map((party) => party.name)].filter((name): name is string => typeof name === "string" && Boolean(name.trim()));
+  const named = checkedPeople(reading?.people, story, partyNames);
+  // People are never documents (the owner's Chrome test of M-1, 28 Dec 2026, item F): a piece of evidence that only names a
+  // person the reading kept, with no paper, picture or recording (results/evidenceCovers.ts onlyAPerson; M-1's "Crew lead
+  // TEST Kevin Marsh."), is that person, not a document. The reading gave them as evidence of what happened, so a contact
+  // or someone involved is held as a witness; a witness or an expert keeps their role.
+  const personPieces = pieces.filter((entry) => onlyAPerson(heldValueOf(entry, story), named.map((person) => person.details)));
+  const people = named.map((person) => (personPieces.some((entry) => onlyAPerson(heldValueOf(entry, story), [person.details])) && (person.role === "contact" || person.role === "involved") ? { ...person, role: "witness" as const } : person));
+  if (people.length) next.readPeople = people;
+  const documents = pieces.filter((entry) => !personPieces.includes(entry));
   // A piece's own full stop is not kept before the next piece: the pages showed "... a fine transmission.; Bill of sale ..."
   // (paid run 51358604576, T1, T3 and others). A company's abbreviation keeps its period ("Capital Towing Inc."), by the
   // sentence splitter's own list.
-  const evidence = pieces.map((entry) => heldValueOf(entry, story));
-  if (pieces.length) kept.evidence = { value: evidence.map((value, index) => (index < evidence.length - 1 && !endsWithCompanyAbbreviation(value) ? value.replace(/\s*\.+\s*$/, "") : value)).join(EVIDENCE_JOIN), quote: pieces[0].quote };
+  const evidence = documents.map((entry) => heldValueOf(entry, story));
+  if (documents.length) kept.evidence = { value: evidence.map((value, index) => (index < evidence.length - 1 && !endsWithCompanyAbbreviation(value) ? value.replace(/\s*\.+\s*$/, "") : value)).join(EVIDENCE_JOIN), quote: documents[0].quote };
   // The story's dated events the reading gave, kept only when checkedEvents finds each quote in the story, its date in or
   // worked out from the quote, and its label in the quote's words (C4; caseFile/storyEvents.ts). Page 2 offers them once.
   // Then every other full day the story writes, read by code (storyEvents.ts withStoryDates; build spec s. 3, F-1's July 31
@@ -285,10 +297,6 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   // 2026): F-1's "promising to repay ... by Friday, July 31, 2026" is "Payment due", the day the limitation counts from.
   const events = withStoryDates(withObligationDates(checkedEvents(reading?.events, story), story), story);
   if (events.length) next.readEvents = events;
-  // The witnesses, experts and contact people the story names (T4 round, item 1b), each checked (checkedPeople).
-  const partyNames = [kept.yourName?.value, kept.yourOtherName?.value, kept.otherParty?.value, kept.otherPartyBusinessName?.value, ...others.map((party) => party.name), ...yours.map((party) => party.name)].filter((name): name is string => typeof name === "string" && Boolean(name.trim()));
-  const people = checkedPeople(reading?.people, story, partyNames);
-  if (people.length) next.readPeople = people;
   // "When it happened" never later than the act or omission the claim is based on (site owner, 16 Dec 2026; T1 on main run
   // 49915045826 read the breakdown, September 5, not the sale, August 15): when an earlier event the reading marked as the
   // claim's basis is in the events, its day and its story words are held with the kept facts, so every reader (storyReadOf,

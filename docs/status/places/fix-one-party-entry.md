@@ -50,6 +50,15 @@ the span ESTIMATE_SPAN beside quoteShowsAnswer. Read by page 1's asker (caseFile
 story gives (readingStated.ts readingAnswersOf, storyAnswers), shown on page 2 to confirm. M-1's saved reading: refused
 before ("the quote does not show the answer"), kept after. The kind half (which kinds carry the point) is its own PR.
 
+Item F (the same Chrome test): people are never documents. An evidence piece that is nothing but a person the reading kept
+(every word one of their name, title or organisation: M-1's "Crew lead TEST Kevin Marsh.") is not held as evidence, and a
+contact or someone involved named that way is held as a witness. Worked out at src/lib/case-system/flow/storyStated.ts:283
+(withStoryStated, where the reading's evidence and people are joined; people are now checked before the evidence) and
+src/lib/case-system/results/evidenceCovers.ts:90 (onlyAPerson, the one test); the upload list
+(evidenceCovers.ts:77 uploadableEvidenceOf) leaves out such a piece for a person of any role. Read by "Evidence you
+have" (page 2, Overview, Case file), the witness lists (Form 13A Name of Witness, the Parties step) and the documents bar.
+M-1 box map: 13A Name of Witness 1 "TEST Kevin Marsh" FAIL before, PASS after; Dana's reply stays evidence.
+
 ## How searched
 
 - grep `otherPartyStreet`, `whyNotOtherSide`, `checkedStated(` in src and app (callers above; one caller of checkedStated).
