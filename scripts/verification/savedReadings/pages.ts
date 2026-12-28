@@ -29,13 +29,13 @@ import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
 import { partiesToConfirmOf } from "../../../src/lib/case-system/parties/otherPartySuggestion";
 import { pageTwoParties } from "../../../src/lib/case-system/flow/pageTwoParties";
 import { reviewLines } from "../../../src/lib/case-system/flow/reviewLines";
-import { heldExtraLines } from "../../../src/lib/case-system/caseFile/storyLines";
+import { heldExtraLines, heldOtherAddresses } from "../../../src/lib/case-system/caseFile/storyLines";
 import { claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
 import { eventsAsLeft } from "../../../src/lib/case-system/caseFile/storyEvents";
 import { caseDeadlinesShown } from "../../../src/lib/case-system/caseFile/stepDeadlines";
 import { STEP_PRACTICAL } from "../../../src/lib/content-library/nextStepPractical";
 import { findStage } from "../../../src/lib/case-system/stage-map/stageMap";
-import { addressLine, formContextOf } from "../../../src/lib/case-system/forms/formContext";
+import { formContextOf } from "../../../src/lib/case-system/forms/formContext";
 import { FORM_MAPS } from "../../../src/lib/case-system/forms/maps";
 import { fillForm } from "../../../src/lib/case-system/forms/formMap";
 import { additionalParties, form1ACopies } from "../../../src/lib/case-system/forms/maps/form1A";
@@ -133,10 +133,11 @@ export function pageViews(story: SavedStory, reading: SavedReading | null): { bu
   const overview = linesOf(
     `step: ${step ? findStage(step)?.title ?? step : "(none)"}`,
     // The parties as the panel draws them (CaseFilePanel.tsx), never the raw record (S1 passed on Linda's details the page did
-    // not show): the other party's names on their line, the one other party's address under it (OtherPartyAddressLine), then
-    // heldExtraLines below (the person's own lines, one other party's phone and email, every further party and person).
+    // not show): the other party's names on their line, "Their address" under it as the page draws it (OtherPartyAddressLine,
+    // through storyLines.ts heldOtherAddresses: each one's under their name when more than one), then heldExtraLines below
+    // (the person's own lines, the other side's other names, phones and emails, every further party and person).
     others.held ? `otherParty: ${others.words}` : "",
-    others.held && others.list.length === 1 && addressLine(others.list[0]) ? `Their address: ${addressLine(others.list[0])}` : "",
+    heldOtherAddresses(built.shown).map((one) => `Their address: ${one.name ? `${one.name}: ` : ""}${one.line}`),
     reviewWords(built.shown),
     // A line joined to a listed words slot is drawn on that slot's line (CaseFilePanel.tsx), as is a folded money line.
     heldExtraLines(built.shown).filter((line) => !line.shownWith && !(line.joinedTo && reviewLines(built.shown).some((each) => each.kind === "slot" && each.fact === line.joinedTo))).map((line) => `${line.label}: ${line.value}`),

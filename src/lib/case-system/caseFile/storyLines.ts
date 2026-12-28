@@ -164,12 +164,27 @@ function officeAddressLines(file: CaseFile): HeldExtraLine[] {
 }
 
 /**
- * The other party's business or other name, phone and email, each on its own line (their address is its own line already),
- * when the case holds one other party. `waiting`: the story's offers for the first other party not yet confirmed (page 2,
- * T4 round of 20 Dec 2026, item 3), each shown on the line of its detail while the case holds none, the name too unconfirmed.
+ * The other party's business or other name, phone and email, each on its own line (their address is its own line already,
+ * "Their address"). `waiting`: the story's offers for the first other party not yet confirmed (page 2, T4 round of 20 Dec
+ * 2026, item 3), each shown on the line of its detail while the case holds none, the name too unconfirmed.
+ *
+ * Two or more other parties (the owner, 28 Dec 2026, items 4 to 6; live L-1, TEST Mike Doyle and TEST Brightline
+ * Renovations): each one's, by name ("Business name or other name of TEST Mike Doyle", "Phone number of ..."), on page 2 and
+ * the case page alike; their addresses are on "Their address", under each name, and nowhere else.
  */
 export function otherPartyContactLines(file: CaseFile, waiting: readonly PartyOffer[] = []): HeldExtraLine[] {
   const other = otherPartyOf(file);
+  if (other.held && other.list.length >= 2) {
+    return other.list.flatMap((party): HeldExtraLine[] => {
+      const name = partyName(party);
+      const value = (detail: "alsoKnownAs" | "phone" | "email") => party.details[detail]?.trim() ?? "";
+      return [
+        ...(name && value("alsoKnownAs") ? [{ fact: `party:${party.id}:alsoKnownAs`, label: CASE_FILE_DETAIL_LABELS.partyOtherName(name), value: value("alsoKnownAs") }] : []),
+        ...(name && value("phone") ? [{ fact: `party:${party.id}:phone`, label: CASE_FILE_DETAIL_LABELS.partyPhone(name), value: value("phone") }] : []),
+        ...(name && value("email") ? [{ fact: `party:${party.id}:email`, label: CASE_FILE_DETAIL_LABELS.partyEmail(name), value: value("email") }] : []),
+      ];
+    });
+  }
   const held = other.held && other.list.length === 1 ? other.list[0].details : other.held ? null : {};
   if (!held) return [];
   const theirs = waiting.filter((offer) => offer.party === "other:1");
@@ -186,6 +201,22 @@ export function otherPartyContactLines(file: CaseFile, waiting: readonly PartyOf
   ];
 }
 
+/**
+ * "Their address" as held (OtherPartySuggestion.tsx OtherPartyAddressLine, the one place an other party's address is shown;
+ * page 2 and the case page): the one other party's address alone (name null), or, with more than one, each one's under their
+ * name (the owner's live test of L-1, 27 Dec 2026, item 4: "every page shows every defendant with their address"). The
+ * check's model of the page (scripts/verification/savedReadings/pages.ts) reads this same function.
+ */
+export function heldOtherAddresses(file: Pick<CaseFile, "parties" | "otherParty"> & Partial<Pick<CaseFile, "otherPartyDescribed">>): { name: string | null; line: string }[] {
+  const other = otherPartyOf(file);
+  if (!other.held) return [];
+  if (other.list.length === 1) {
+    const line = addressLine(other.list[0]);
+    return line ? [{ name: null, line }] : [];
+  }
+  return other.list.flatMap((party) => (addressLine(party) ? [{ name: partyName(party), line: addressLine(party) }] : []));
+}
+
 /** A person's line: their name, organisation and title, address, phone and email, as held or read (page 2 and the case page). */
 export const personWords = (details: Partial<Record<string, string>>) => [details.fullName, details.organisation, details.title, addressLine({ details }), details.phone, details.email].map((part) => (part ?? "").trim()).filter(Boolean).join(", ");
 
@@ -195,8 +226,8 @@ export const personWords = (details: Partial<Record<string, string>>) => [detail
  * witnesses, nowhere; build spec: the Overview is "the one full list of case details", the Case file "the whole case"):
  * - a further party on the person's own side: its name, under the court's word for the side (partyLabelsOf, as page 2), then
  *   its address, phone and email;
- * - with two or more other parties (whose names the other party's line lists, and whose address, phone and email the one-party
- *   lines leave out): each one's address, phone and email, by name;
+ * - (the other parties are not here: their addresses are on "Their address" and their other names, phones and emails on
+ *   otherPartyContactLines, by name; the owner, 28 Dec 2026, item 5: L-1's addresses were shown twice);
  * - each witness, expert, contact person and other person held, under page 2's word for their role, in page 2's words.
  */
 export function morePartyLines(file: CaseFile): HeldExtraLine[] {
@@ -215,13 +246,11 @@ export function morePartyLines(file: CaseFile): HeldExtraLine[] {
     { fact: `party:${party.id}:name`, label: yoursLabel, value: partyName(party) },
     ...detailLines(party, partyName(party)),
   ]);
-  const others = otherPartyOf(file).list;
-  const theirs = others.length >= 2 ? others.flatMap((party) => detailLines(party, partyName(party))) : [];
   const people = (file.parties.people ?? []).flatMap((person): HeldExtraLine[] => {
     const value = personWords(person.details);
     return value ? [{ fact: `person:${person.id}`, label: CASE_PEOPLE.role[person.role], value }] : [];
   });
-  return [...yours, ...theirs, ...people];
+  return [...yours, ...people];
 }
 
 /** The someone else the person's own claim is against: their address, phone and email as saved, each on its own line (Stoneline, T2). */
