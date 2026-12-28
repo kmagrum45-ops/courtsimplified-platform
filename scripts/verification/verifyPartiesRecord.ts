@@ -241,7 +241,10 @@ check("the person's own address sentence gives their phone and email, one of eac
   const l1Story = savedStories().find((story) => story.id === "L-1");
   const asked: (AgainstQuestion | null)[] = [];
   const runOrder = (order: readonly ("address" | "add" | "yes" | "same" | AgainstChoice | "unknown")[]) => {
-    const built = buildSavedCase(l1Story!, l1Story!.readings[0], { confirm: false });
+    // Page 1's starting record: the saved reading without the owner's own Parties step answers (its "parties" given entries,
+    // which savedCase.ts applies), since each order below types those answers itself.
+    const reading = l1Story!.readings[0];
+    const built = buildSavedCase(l1Story!, { ...reading, given: reading.given.filter((given) => given.where !== "parties") }, { confirm: false });
     const master = built.master as Record<string, any>;
     const cp = master.intakeCheckpoint;
     const sections = cp.sections as Record<string, any>;

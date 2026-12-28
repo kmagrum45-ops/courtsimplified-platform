@@ -25,7 +25,8 @@ export const EXPECTED: Record<string, Expect[]> = {
   T1: [
     { what: "the other party Jordan Pell", pattern: "Jordan Pell", places: [...P, "form:7A"], reading: true },
     { what: "their address 88 Barton Street East", pattern: "88 Barton Street East", places: [...P, "form:7A"] },
-    { what: "the $4,500 claimed", pattern: "\\$?4,?500", places: ["page1", "page2", "overview", "form:7A"] },
+    { what: "the $4,500 claimed", pattern: "\\$?4,?500", places: ["page2", "overview", "form:7A"] },
+    { what: "the $4,500 claimed: never on page 1 (site owner, 27 Dec 2026: \"the money is shown and confirmed on page 2, so it isn't shown twice\")", pattern: "\\$?4,?500", places: ["page1"], absent: true },
     { what: "the sale on August 15, 2026", pattern: "2026-08-15", places: ["events"] },
     { what: "the transmission failure on September 5", pattern: "2026-09-05", places: ["events"] },
     { what: "the demand letter on September 20", pattern: "2026-09-20", places: ["events"] },
@@ -50,7 +51,8 @@ export const EXPECTED: Record<string, Expect[]> = {
   ],
   T3: [
     { what: "the other party Brightline Renovations", pattern: "Brightline Renovations", places: [...P, "form:7A"], reading: true },
-    { what: "the $9,700 claimed", pattern: "9,?700", places: ["page1", "page2", "overview", "form:7A"] },
+    { what: "the $9,700 claimed", pattern: "9,?700", places: ["page2", "overview", "form:7A"] },
+    { what: "the $9,700 claimed: never on page 1 (site owner, 27 Dec 2026: \"the money is shown and confirmed on page 2, so it isn't shown twice\")", pattern: "9,?700", places: ["page1"], absent: true },
     { what: "the expert Ridgeback Contracting", pattern: "Ridgeback", places: ["page2", "overview"], reading: true },
     { what: "the contract on March 3, 2026", pattern: "2026-03-03", places: ["events"] },
     { what: "the payment on April 14", pattern: "2026-04-14", places: ["events"] },
@@ -81,7 +83,8 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "his email dan@kovacfencing-test.example", pattern: "dan@kovacfencing-test\\.example", places: ALL_FORM("7A") },
     { what: "the witness TEST Ravi Mehta with his phone", pattern: "Ravi Mehta.*705-555-0162", places: ["page2", "overview"], reading: true },
     { what: "the expert TEST Laura Chen of TEST Simcoe Fence & Deck Ltd.", pattern: "Laura Chen", places: ["page2", "overview"], reading: true },
-    { what: "the $7,150 claimed", pattern: "7,?150", places: ["page1", "page2", "overview", "form:7A"] },
+    { what: "the $7,150 claimed", pattern: "7,?150", places: ["page2", "overview", "form:7A"] },
+    { what: "the $7,150 claimed: never on page 1 (site owner, 27 Dec 2026: \"the money is shown and confirmed on page 2, so it isn't shown twice\")", pattern: "7,?150", places: ["page1"], absent: true },
     { what: "interest under the Courts of Justice Act from August 3, 2026", pattern: "^Interest claimed from: (?:[A-Z][a-z]+day, )?August 3, 2026$", places: ["page2", "overview"] },
     { what: "interest under the Courts of Justice Act from August 3, 2026", pattern: "^August 3, 2026$", places: ["form:7A:Start date for accruing prejudgement interest"] },
     { what: "interest under the Courts of Justice Act from August 3, 2026: under the Courts of Justice Act", pattern: "^Interest claimed under: Courts of Justice Act$", places: ["page2", "overview"] },
@@ -109,7 +112,8 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "the contact TEST Kevin O'Brien", pattern: "Kevin O'Brien", places: ["page2", "overview"], reading: true },
     { what: "the witness TEST Natalie Gagnon with her address and phone", pattern: "Natalie Gagnon.*212 TEST Bank Street.*613-555-0171", places: ["page2", "overview"], reading: true },
     { what: "the expert TEST Priya Shah", pattern: "Priya Shah", places: ["page2", "overview"], reading: true },
-    { what: "the $8,895 claimed", pattern: "8,?895", places: ["page1", "page2", "overview", "form:7A"] },
+    { what: "the $8,895 claimed", pattern: "8,?895", places: ["page2", "overview", "form:7A"] },
+    { what: "the $8,895 claimed: never on page 1 (site owner, 27 Dec 2026: \"the money is shown and confirmed on page 2, so it isn't shown twice\")", pattern: "8,?895", places: ["page1"], absent: true },
     { what: "interest under the Courts of Justice Act from September 30, 2026", pattern: "^Interest claimed from: (?:[A-Z][a-z]+day, )?September 30, 2026$", places: ["page2", "overview"] },
     { what: "interest under the Courts of Justice Act from September 30, 2026", pattern: "^September 30, 2026$", places: ["form:7A:Start date for accruing prejudgement interest"] },
     { what: "interest under the Courts of Justice Act from September 30, 2026: under the Courts of Justice Act", pattern: "^Interest claimed under: Courts of Justice Act$", places: ["page2", "overview"] },
@@ -189,7 +193,8 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "their address 310 TEST Bath Road", pattern: "310 TEST Bath Road", places: [...P, "form:7A", "form:1A"] },
     { what: "Form 7A says further defendants are on Form 1A", pattern: "^true$", places: ["form:7A:Additional defendant\\(s\\) listed on attached Form 1A"] },
     { what: "the witness TEST Leah Haddad with her address and phone", pattern: "Leah Haddad.*15 TEST Union Street.*613-555-0182", places: ["page2", "overview"], reading: true },
-    { what: "the $5,500 claimed", pattern: "5,?500", places: ["page1", "page2", "overview", "form:7A"] },
+    { what: "the $5,500 claimed", pattern: "5,?500", places: ["page2", "overview", "form:7A"] },
+    { what: "the $5,500 claimed: never on page 1 (site owner, 27 Dec 2026: \"the money is shown and confirmed on page 2, so it isn't shown twice\")", pattern: "5,?500", places: ["page1"], absent: true },
     ...["2026-03-02", "2026-03-20", "2026-05-15", "2026-07-31", "2026-08-04", "2026-09-08", "2026-09-11"].map((day) => ({ what: `the event on ${day}`, pattern: day, places: ["events"] })),
     // 2026-09-25 was a worked-out "Demand deadline passed; nothing more paid", quoting "They never replied and have paid nothing
     // more.", which writes no day: never an event (the owner's live test of T5, 24 Dec 2026, item 5).
@@ -224,7 +229,8 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "the second defendant TEST Gary Northwood", pattern: "Gary Northwood", places: P, reading: true },
     { what: "Gary's address 18 TEST Lakeview Road", pattern: "18 TEST Lakeview Road", places: P },
     { what: "Gary's phone 905-555-0191", pattern: "905-555-0191", places: P },
-    { what: "the $9,000 claimed", pattern: "9,?000", places: P },
+    { what: "the $9,000 claimed", pattern: "9,?000", places: ["page2", "overview"] },
+    { what: "the $9,000 claimed: never on page 1 (site owner, 27 Dec 2026: \"the money is shown and confirmed on page 2, so it isn't shown twice\")", pattern: "9,?000", places: ["page1"], absent: true },
     ...["2026-03-09", "2026-05-15", "2026-06-01", "2026-06-03", "2026-07-06", "2026-07-08"].map((day) => ({ what: `the event on ${day}`, pattern: day, places: ["events"] })),
     { what: "the court office is never asked (the story says Oshawa)", pattern: "court office", places: ["notAsked"] },
     { what: "the court office Oshawa", pattern: "^Court office (?:you will file at|where the claim is filed): Oshawa$", places: ["page2", "overview"] },
@@ -250,7 +256,8 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "its phone 416-555-0195", pattern: "416-555-0195", places: P },
     { what: "its email", pattern: "accounts@carterpm-test\\.example", places: P },
     { what: "the contact TEST Alex Carter", pattern: "Alex Carter", places: ["page2", "overview"], reading: true },
-    { what: "the $4,250 claimed", pattern: "4,?250", places: P },
+    { what: "the $4,250 claimed", pattern: "4,?250", places: ["page2", "overview"] },
+    { what: "the $4,250 claimed: never on page 1 (site owner, 27 Dec 2026: \"the money is shown and confirmed on page 2, so it isn't shown twice\")", pattern: "4,?250", places: ["page1"], absent: true },
     ...["2026-01-05", "2026-04-30", "2026-05-31", "2026-06-10", "2026-07-02", "2026-07-06"].map((day) => ({ what: `the event on ${day}`, pattern: day, places: ["events"] })),
     { what: "the court office is never asked (the story says Toronto)", pattern: "court office", places: ["notAsked"] },
     { what: "the court office Toronto", pattern: "^Court office (?:you will file at|where the claim is filed): Toronto$", places: ["page2", "overview"] },
@@ -282,7 +289,7 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "the expert TEST Sam Patel of TEST Hamilton Tree Care", pattern: "Sam Patel", places: ["page2", "overview"], reading: true },
     // What the person being sued wants "comes only from their answer" (site owner, 20 Dec 2026, A5): page 1's outcome
     // question, its answer filled from their own words (storyStated.ts storyReadOf: their "I want ..." is their outcome).
-    { what: "what you want: the claim dismissed", pattern: "^outcome: .*claim dismissed", places: ["page1", "page2", "overview"] },
+    { what: "what you want: the claim dismissed", pattern: "^outcome: .*claim dismissed", places: ["page2", "overview"] },
     // Item 8 of the owner's live tests of 27 Dec 2026 (approved the same day): a person being sued over a neighbour's tree
     // sees the view written for them (sc-defence-sued-over-a-fallen-tree), not the generic served view; the arborist's report
     // and the wind warning each show the part they answer, never pressed "I have this" for the person (L-1 round, item 7).
@@ -306,7 +313,8 @@ export const EXPECTED: Record<string, Expect[]> = {
     { what: "its phone 519-555-0196", pattern: "519-555-0196", places: P },
     { what: "its email", pattern: "bookings@lakeshorehall-test\\.example", places: P },
     { what: "the contact TEST Rachel Moore", pattern: "Rachel Moore", places: ["page2", "overview"], reading: true },
-    { what: "the $6,200 claimed", pattern: "6,?200", places: P },
+    { what: "the $6,200 claimed", pattern: "6,?200", places: ["page2", "overview"] },
+    { what: "the $6,200 claimed: never on page 1 (site owner, 27 Dec 2026: \"the money is shown and confirmed on page 2, so it isn't shown twice\")", pattern: "6,?200", places: ["page1"], absent: true },
     ...["2026-02-10", "2026-08-01", "2026-08-20", "2026-08-24", "2026-09-12"].map((day) => ({ what: `the event on ${day}`, pattern: day, places: ["events"] })),
     { what: "the court office is never asked (the story says London)", pattern: "court office", places: ["notAsked"] },
     { what: "the court office London", pattern: "^Court office (?:you will file at|where the claim is filed): London$", places: ["page2", "overview"] },

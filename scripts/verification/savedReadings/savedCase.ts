@@ -7,7 +7,10 @@
  *      and the reading kept as home.understood with home.readFrom = the story;
  *   2. page 1 (CaseQuestions.tsx): the record read through flowCaseFileOf (useFlowRecord), the story's answers and their marks
  *      written through the one writer (caseWrite.ts writeAnswer: builder.storyHeld, then builder.initialAnswers), the element map
- *      (flow.elementStates), then each question the run answered by hand, by its words, and "I do not know yet" as an unknown;
+ *      (flow.elementStates), then each question the run answered by hand, by its words, and "I do not know yet" as an unknown,
+ *      then the run's answers on the Parties step ("parties" given entries: whom the claim is against, "Is it incorporated?", a
+ *      detail typed, "Same address as Defendant 1"), each through the change PartiesStep.tsx saves. `pageOne` is page 1 as
+ *      first drawn, before those answers;
  *   3. "Show me my case": the review and the confirmation (intakeReview.ts transitionReview "review" then "confirm");
  *   4. page 2's one "Yes, this is right" (CaseTogether.tsx confirmStory): the marks cleared except a day with two readings, the
  *      parties through pageTwoConfirmOffers + withAllConfirmed + writeParties, and the story's events as left
@@ -31,8 +34,8 @@ import { kindShownName } from "../../../src/lib/case-system/caseFile/kindShown";
 import { transitionReview, inputRevision } from "../../../src/lib/case-system/intakeReview";
 import type { Checkpoint } from "../../../src/lib/case-system/intakeCheckpoint";
 import { QUESTION_BANK } from "../../../src/lib/case-system/intake/questionBank";
-import { partiesToConfirmOf } from "../../../src/lib/case-system/parties/otherPartySuggestion";
-import { withAllConfirmed, withStartChoice } from "../../../src/lib/case-system/parties/parties";
+import { partiesRecordOf, partiesToConfirmOf, storyPartyOffersOf } from "../../../src/lib/case-system/parties/otherPartySuggestion";
+import { againstQuestionOf, asksIncorporated, withAgainstChosen, withAllConfirmed, withSameAddressAs, withStartChoice, type AgainstChoice, type Incorporated, type Party, type PartiesRecord, type PartyDetail } from "../../../src/lib/case-system/parties/parties";
 import { pageTwoConfirmOffers } from "../../../src/lib/case-system/flow/pageTwoParties";
 import { JUST_SERVED, situationSection, type Situation } from "../../../src/lib/case-system/situation/situation";
 
@@ -171,6 +174,36 @@ export function buildSavedCase(story: SavedStory, reading: SavedReading | null, 
       writeAnswer(recovery, "builder", "initialUnknowns", [...unsure, hit.field]);
     } else {
       writeAnswer(recovery, "builder", "initialAnswers", { ...objectOf(recovery.read("builder", "initialAnswers")), [hit.field]: given.value });
+    }
+  }
+  // The run's own answers on page 1's Parties step, in the order given, each through the change PartiesStep.tsx saves
+  // (writeParties): facts ["against"] is "Who are you making the claim against?" (withAgainstChosen, the offers from
+  // storyPartyOffersOf as the step reads them); ["incorporated"] the business's "Is it incorporated?"; ["detail", <who>,
+  // <detail>] a detail typed in an entry; ["same-address"] "Same address as Defendant 1" on the next defendant
+  // (withSameAddressAs). <who> is "you" or "Defendant <n>" (the other side's entries in order). The owner's live test of
+  // L-1, 27 Dec 2026, items 2 and 3.
+  for (const given of reading?.given ?? []) {
+    if (given.where !== "parties") continue;
+    const file = record();
+    const parties = partiesRecordOf(file, checkpoint.sections as Record<string, unknown>);
+    const others = parties.list.filter((party) => party.side === "other" && !party.you);
+    const who = (name: string): Party | undefined => (name === "you" ? parties.list.find((party) => party.you) : others[Number(/^Defendant (\d+)$/.exec(name)?.[1] ?? 0) - 1]);
+    const save = (change: PartiesRecord | null) => { if (change) writeParties(recovery, change); else refused.push(`page 1 parties answer not applied: ${JSON.stringify(given.facts)}`); };
+    const [kind, name, detail] = given.facts ?? [];
+    let n = 0;
+    if (kind === "against") {
+      const question = againstQuestionOf(parties, storyPartyOffersOf(file, checkpoint.sections as Record<string, unknown>, signedIn, "small-claims", parties));
+      save(question ? withAgainstChosen(parties, question, given.value as AgainstChoice, () => `saved-party-${++n}`) : null);
+    } else if (kind === "incorporated") {
+      const business = others.find(asksIncorporated);
+      save(business ? { ...parties, list: parties.list.map((party) => (party.id === business.id ? { ...party, incorporated: given.value as Incorporated } : party)) } : null);
+    } else if (kind === "detail") {
+      const party = name ? who(name) : undefined;
+      save(party && detail ? { ...parties, list: parties.list.map((each) => (each.id === party.id ? { ...each, details: { ...each.details, [detail as PartyDetail]: given.value.trim() }, unsure: each.unsure.filter((item) => item !== detail) } : each)) } : null);
+    } else if (kind === "same-address") {
+      const from = who(given.value);
+      const to = others.find((party) => from && party.id !== from.id && !party.details.street?.trim());
+      save(from && to ? withSameAddressAs(parties, to.id, from.id) : null);
     }
   }
 

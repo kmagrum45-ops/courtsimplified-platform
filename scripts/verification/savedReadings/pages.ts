@@ -2,7 +2,7 @@
  * EACH PAGE'S FACTS, FROM THE SAME SHARED FUNCTIONS THE PAGE RENDERS FROM (build spec s. 4 and s. 12). Used by
  * scripts/verification/verifySavedReadings.ts. A page here is the text of the values it shows, never its layout:
  *   page1     page 1: what it asks (missingFacts "questions") and each value read from the story, as the Parties step and the
- *             people list offer them (partiesToConfirmOf) and the story's held answers (builder.initialAnswers with its marks);
+ *             people list offer them (partiesToConfirmOf) and the story's claim number and court office as page 1 draws them (pageOneStoryLines);
  *   page2     "Your case, together" before Yes: the parties' lines (flow/pageTwoParties.ts, CaseTogether's own), the people, every
  *             review line (flow/reviewLines.ts) and the story's events (eventsAsLeft);
  *   overview  the case after Yes: the parties held (otherPartyOf, the parties record), people, the case facts (reviewLines,
@@ -53,6 +53,7 @@ import { draftAsPlainText } from "../../../src/lib/case-system/drafts/caseDrafts
 import { scResults } from "../../../src/lib/case-system/results/scResults";
 import { confirmedEvidenceItems } from "../../../src/lib/case-system/results/evidenceCovers";
 import { MONEY_ASKED_FOR } from "../../../src/lib/case-system/copy/flowCopy";
+import { pageOneStoryLines } from "../../../src/lib/case-system/caseFile/flowAnswers";
 
 export const PAGES = ["page1", "page2", "overview", "forms", "events", "deadline", "caseFile", "drafts", "documents"] as const;
 export type PageName = (typeof PAGES)[number];
@@ -104,7 +105,9 @@ export function pageViews(story: SavedStory, reading: SavedReading | null): { bu
     built.pageOneAsked.map((item) => `asks: ${item.words}`),
     one.offers.map((offer) => `${offer.party} ${offer.detail}: ${offer.value}`),
     peopleWords(one.people),
-    reviewWords(built.pageOne),
+    // Page 1 draws only which case it is, from the story (CaseQuestions.tsx, caseFile/flowAnswers.ts pageOneStoryLines; site
+    // owner, 27 Dec 2026): never page 2's lines, which page 1 does not show.
+    pageOneStoryLines(built.pageOne).map((line) => `${line.label}: ${line.words}`),
   );
 
   // Page 2, before Yes.
