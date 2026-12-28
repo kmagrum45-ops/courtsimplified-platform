@@ -21,6 +21,8 @@ import { evidenceItemKey, type EvidenceItemLinks } from "../evidence/evidenceIte
 
 /** Words that say an agreement was cancelled ("The cancellation notice", "the agreement was cancelled"). */
 const CANCELLED_ITEM = /\bcancel(?:l?ed|l?ing|s|lation)?\b/i;
+/** A checklist item that applies only if something happened, by its own name ("If the mover held belongings back ..."). */
+const CONDITIONAL_ITEM = /^\s*If\s/;
 
 /** The evidence the person confirmed, one entry per item, in their words; none while it is only read from the story. */
 export function confirmedEvidenceItems(file: Pick<CaseFile, "evidence"> | null | undefined): string[] {
@@ -158,6 +160,10 @@ export function evidenceLinksOf(items: readonly string[], targets: readonly Evid
     let best: { at: number; score: number } = { at: -1, score: 0 };
     targets.forEach((target, at) => {
       if (at === cancelAt && !CANCELLED_ITEM.test(item)) return;
+      // An item that applies only if something happened ("If the mover held belongings back to get more money") takes only the
+      // person's own move: code cannot tell that it happened (the owner's Chrome test of 28 Dec 2026, item B: M-1's own demand
+      // letter was listed under it through "The demand for more money").
+      if (CONDITIONAL_ITEM.test(target.name)) return;
       const telling = [...words].filter((word) => bags[at].has(word) && !PAPER_WORDS.has(word));
       let score = telling.reduce((sum, word) => sum + 1 / (usedBy.get(word) ?? 1), 0);
       if (telling.length && evidenceCovering([item], target.categories.flatMap((category) => category.examples ?? []))) score += 0.5;

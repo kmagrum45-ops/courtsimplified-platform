@@ -4,12 +4,14 @@
  * record does not hold yet comes back as `ask`, for the one asker to ask once. Used by the new results step (step 3).
  *
  * An item about one step's own business is hidden once the person's step is past it, asking nothing (round of 10 Dec
- * 2026, Part 3.2; stagePast.ts). With no step known it shows as before.
+ * 2026, Part 3.2; stagePast.ts). With no step known it shows as before. An item the person's own answer rules out is hidden
+ * too (cpaQuestions.ts ruledOutByAnswers; the owner's Chrome test of 28 Dec 2026, item B).
  */
 import type { CaseFile } from "../caseFile/caseFile";
 import { defaultCondition, itemKey, verdictOf, type ApplicabilityAnswers, type ItemCondition, type Verdict } from "./catalogueConditions";
 import { GENERATED_CONDITIONS } from "./catalogueConditions.generated";
 import { itemStepPast } from "./stagePast";
+import { ruledOutByAnswers } from "../caseFile/cpaQuestions";
 
 export function conditionFor(claimTypeId: string, list: "element" | "consideration" | "note", idOrIndex: string | number): ItemCondition {
   return GENERATED_CONDITIONS[itemKey(claimTypeId, list, idOrIndex)] ?? defaultCondition(claimTypeId);
@@ -17,5 +19,7 @@ export function conditionFor(claimTypeId: string, list: "element" | "considerati
 
 export function itemApplies(record: CaseFile | null, claimTypeId: string, list: "element" | "consideration" | "note", idOrIndex: string | number, answers: ApplicabilityAnswers = {}, stepId: string | null = null): Verdict {
   if (itemStepPast(itemKey(claimTypeId, list, idOrIndex), stepId)) return { shows: false, ask: [] };
+  // An item the person's own answer rules out is hidden, asking nothing (item B of 28 Dec 2026; cpaQuestions.ts).
+  if (ruledOutByAnswers(record, claimTypeId, list, idOrIndex)) return { shows: false, ask: [] };
   return verdictOf(conditionFor(claimTypeId, list, idOrIndex), record, answers);
 }

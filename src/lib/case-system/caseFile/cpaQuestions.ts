@@ -104,6 +104,22 @@ export function answerOf(file: Pick<CaseFile, "answers">, question: string): boo
   return /^yes$/i.test(said) ? true : /^no$/i.test(said) ? false : null;
 }
 
+/**
+ * WHAT THE PERSON'S OWN ANSWER RULES OUT (the owner's Chrome test of 28 Dec 2026, item B: "Checklist items follow confirmed
+ * facts and answers. Never show or pre-mark an item the facts contradict ... L-1: the cancelled and refund-after-cancellation
+ * items show although the person answered No ... An item hidden by an answer stays hidden everywhere"). "No" to "Did your
+ * {day} letter say you were cancelling the agreement?", asked only of a story that never says cancel (asksLetterCancelled),
+ * means the case holds no cancellation: every item of the kind whose own name says cancel is ruled out. "I'm not sure" and
+ * no answer rule nothing out. Read once, by applicability/itemApplies.ts, which every checklist reader goes through. Pure.
+ */
+export function ruledOutByAnswers(file: Pick<CaseFile, "answers" | "storyText"> | null | undefined, kind: string, list: "element" | "consideration" | "note", idOrIndex: string | number): boolean {
+  if (!file || list === "note" || answerOf(file, LETTER_CANCELLED_QUESTION) !== false || CANCELLED.test(file.storyText ?? "")) return false;
+  const type = CLAIM_TYPES.find((each) => each.id === kind);
+  const items: readonly { id: string; name: string }[] = list === "element" ? type?.plaintiffElements ?? [] : type?.defendantConsiderations ?? [];
+  const item = items.find((each) => each.id === idOrIndex);
+  return Boolean(item && CANCELLED.test(item.name));
+}
+
 /** The letter the person said cancelled the agreement (item 6, Yes): the evidence item that proves the cancellation; else null. */
 export function cancellingLetterOf(file: Pick<CaseFile, "evidence" | "answers">): string | null {
   return answerOf(file, LETTER_CANCELLED_QUESTION) === true ? letterOf(file)?.item ?? null : null;
