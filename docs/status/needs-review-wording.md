@@ -739,14 +739,6 @@ Live L-1 (Lane B, TL-1-09 and TL-1-10) showed "letterCancelled" and "startDateWr
 | 273 | Same places: label for the letter-cancelled answer (FLOW_ANSWER_LABELS.letterCancelled) | "Your letter said you were cancelling" | none | ours, no law | approved by the site owner, 28 Dec 2026 |
 | 274 | Page 2, the case page, the Case file, page 1's still-to-answer note: label for the estimate-exceeded answer (flowCopy.ts FLOW_ANSWER_LABELS.estimateExceeded) | "Charged more than the estimate" | none | ours, no law | approved by the site owner, 28 Dec 2026 |
 
-## 53. The other side's details by name when there are two or more (site owner, 28 Dec 2026, items 4 to 6; branch fix/batch-28dec-party-lines)
-
-Live L-1: page 2 showed neither defendant's phone, the case page showed each address twice, and Mike's business name was on no page. Each one's phone and email now use the existing labels ("Phone number of {name}", "Email address of {name}"); each address stays on "Their address" under the name, once. One new label:
-
-| # | Where | Words | Source | Quote or ours | Status |
-|---|---|---|---|---|---|
-| 276 | Page 2, the case page and the Case file, with two or more on the other side: a party's business or other name (storyLines.ts otherPartyContactLines) | "Business name or other name of {name}" | none (not law; the one-party label is "Business name or other name they use") | ours | needs review |
-
 ## 52. Form 9A, "Why I/we disagree", when the reasons already say it (site owner, 28 Dec 2026, item 2; branch fix/batch-28dec-reasons-order)
 
 Live S3 repeated paragraphs 3 and 4 in the box. The box now prints only the sentences of the person's confirmed answer that the numbered reasons do not already tell, in their words; when the reasons tell all of it, it points to them. Who did it in a drafted 7A or 9A (item 1) prints a party's confirmed name in place of "the defendant": no new words.
@@ -754,6 +746,14 @@ Live S3 repeated paragraphs 3 and 4 in the box. The box now prints only the sent
 | # | Where | Words | Source | Quote or ours | Status |
 |---|---|---|---|---|---|
 | 275 | Form 9A, "Why I/we disagree with all or part of the claim", when every sentence of the answer is told in the reasons (claimReasons.ts whyDisagreeOf) | "See paragraph {N} above." / "See paragraphs {N} and {M} above." | none (not law; a cross-reference to the form's own numbered paragraphs) | ours | needs review |
+
+## 53. The other side's details by name when there are two or more (site owner, 28 Dec 2026, items 4 to 6; branch fix/batch-28dec-party-lines)
+
+Live L-1: page 2 showed neither defendant's phone, the case page showed each address twice, and Mike's business name was on no page. Each one's phone and email now use the existing labels ("Phone number of {name}", "Email address of {name}"); each address stays on "Their address" under the name, once. One new label:
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 276 | Page 2, the case page and the Case file, with two or more on the other side: a party's business or other name (storyLines.ts otherPartyContactLines) | "Business name or other name of {name}" | none (not law; the one-party label is "Business name or other name they use") | ours | needs review |
 
 ## 48. A story event that is a contact with the other side, pre-ticked on page 2 (owner, 27 Dec 2026, late night, decision 2, option A; branch fix/story-contacts-a)
 
