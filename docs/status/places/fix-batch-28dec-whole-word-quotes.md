@@ -19,24 +19,24 @@ Courts: all (the checked answers serve Small Claims, Civil and Family). Sides: b
 ## Every place
 
 Worked out (1 owner, NEW):
-- `src/lib/case-system/intelligence/quoteMatch.ts` wholeWordsQuote: the source's own words covering the quote, widened to
+- `src/lib/case-system/intelligence/quoteMatch.ts:32` wholeWordsQuote: the source's own words covering the quote, widened to
   the start of its first word and the end of its last; null when the quote is not in the source.
 
 Made, each now through the owner (2, CHANGED):
-- `src/lib/case-system/retrieval/checkedAnswer.ts` sourceOf: the quote kept for a statement's source (case strategy,
+- `src/lib/case-system/retrieval/checkedAnswer.ts:441` sourceOf: the quote kept for a statement's source (case strategy,
   the stage answers, the research step and every other checked answer), and the subsection read from it (citationForQuote).
-- `src/lib/case-workspace/courtDecision.ts` verifiedPassages: a passage the AI quotes from a decision a person uploaded.
+- `src/lib/case-workspace/courtDecision.ts:74` verifiedPassages: a passage the AI quotes from a decision a person uploaded.
 
 Checked, not shown (1, not changed):
-- `src/lib/case-system/intelligence/groundedCognition.ts` checkCitation: a library item's quote decides only which source
+- `src/lib/case-system/intelligence/groundedCognition.ts:387` checkCitation: a library item's quote decides only which source
   is attached; the AI's quote is not shown.
 
 Shown (2, not changed: they print what the owners above return):
-- `app/_components/CheckedAnswerPanel.tsx` (the quote under each source, "“{source.quote}”").
+- `app/_components/CheckedAnswerPanel.tsx:125` (the quote under each source, "“{source.quote}”").
 - The uploaded-decision help panel (its passages, from courtDecision.ts).
 
 The live check (1, CHANGED):
-- `tests/browser/acceptance/small-claims-journeys.spec.ts` cutMidWord: a section or rule reference ("s. 98", "r. 9.02")
+- `tests/browser/acceptance/small-claims-journeys.spec.ts:1023` cutMidWord: a section or rule reference ("s. 98", "r. 9.02")
   at the end of a statement is not a word cut short; the row prints the whole statement it flags, not "…" and its end.
 
 ## How searched
