@@ -380,5 +380,21 @@ check("9c. every page names every other party as a sentence says them (item 4 of
   assert.ok(/other\.list\.length > 1 \? other\.list\.flatMap/.test(page), "\"Their address\" no longer lists every other party's address");
 });
 
+// The owner, 27 Dec 2026, night, item 3: live L-1's case page said "Your case with TEST Mike Doyle" (CaseHomeContext.tsx caseTitle
+// read the first name, otherPartyOfMaster), and the dashboard's saved title (factRecord.ts) took names[0]. Every title made from
+// who the case is with goes through the one rule (caseTitle.ts titleNamesOf), on every page that shows it.
+check("9d. no case title is made from the first other party alone: every caseTitleFromIntake of a party goes through titleNamesOf", () => {
+  const files = ["app/cases/_components/CaseHomeContext.tsx", "src/lib/case-system/caseFile/factRecord.ts", "app/builder/page.tsx", "src/lib/case-system/caseTitle.ts"];
+  for (const file of files) {
+    const source = readFileSync(path.join(process.cwd(), file), "utf8");
+    assert.ok(!/otherPartyOfMaster\(/.test(source) || !/caseTitleFromIntake\(/.test(source), `${file} makes a title and reads only the first other party (otherPartyOfMaster)`);
+    for (const line of source.split("\n").filter((each) => /caseTitleFromIntake\(/.test(each) && !/^\s*(?:\/\/|\*|import)/.test(each))) {
+      assert.ok(!/names\[0\]/.test(line), `${file} titles a case from the first name alone: ${line.trim().slice(0, 160)}`);
+    }
+  }
+  // The negative control: the first name alone is caught.
+  assert.ok(/names\[0\]/.test("caseTitleFromIntake(owner.names[0] ?? \"\", court)"));
+});
+
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\nAll checks passed");

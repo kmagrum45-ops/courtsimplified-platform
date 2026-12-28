@@ -104,16 +104,17 @@ export function stepCountedFrom(stepId: string | null | undefined, file: CaseFil
 
 /**
  * THE COUNT'S WORKING UNDER "COUNT MY DEADLINE" (owner's live test B, 27 Dec 2026, item 6: "'Count my deadline' shows its
- * working open (closed in test B)"). A deadline counted from the day it happened keeps its story event (stepCountedFrom).
- * Any other counted deadline (the defence, counted from the day the person was served) shows the day it was counted from,
+ * working open (closed in test B)"). A deadline counted from the day it happened is left out: the next-step card shows its
+ * Counted from line (stepCountedFrom), and it shows once (the owner, 27 Dec 2026, night, item 2). Any other counted deadline (the defence, counted from the day the person was served) shows the day it was counted from,
  * named in the stage map's own words for it (`countFrom`), with its last day, in the approved "Counted from" shape
  * (flowCopy.ts COUNTED_FROM). The same count as every page (countedStepDeadlines); null when nothing is counted.
  */
 export function stepCountWorking(stepId: string | null | undefined, file: CaseFile | null | undefined, dateAnswers: Record<string, string> | null | undefined, notices?: NoticeWords | null): CountedFrom | null {
-  const presumed = stepCountedFrom(stepId, file, dateAnswers, notices);
-  if (presumed) return presumed;
+  // A deadline counted from the day it happened (the two-year limit) has its Counted from line on the next-step card, once
+  // (the owner, 27 Dec 2026, night, item 2: live L-1 showed it under the card's Limitations Act lines and again under "Count
+  // my deadline"); the working here is for any other counted deadline only.
   const answers = fileDateAnswers(file, dateAnswers);
-  const entry = countedStepDeadlines(stepId, answers, todayInOntario(), notices)[0];
+  const entry = countedStepDeadlines(stepId, answers, todayInOntario(), notices).find((each) => !each.fromDay);
   const limit = entry ? stepLimits(stepId, notices).find((deadline) => deadline.id === entry.id) : undefined;
   const from = limit ? countFromDate(limit, caseDatesFrom(answers)).from : undefined;
   if (!entry || !limit || !from || !limit.countFrom) return null;

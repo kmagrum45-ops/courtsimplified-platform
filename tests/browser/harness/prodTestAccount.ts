@@ -47,9 +47,11 @@ export async function signInProdTestAccount(page: Page): Promise<void> {
   const base = (process.env.PLAYWRIGHT_BASE_URL || "").replace(/\/$/, "");
   if (base !== PROD_SITE) throw new Error(`LIVE_PROD runs only against ${PROD_SITE} (PLAYWRIGHT_BASE_URL is ${base || "unset"}).`);
   const { email, password } = readProdTestAccount();
-  // Production keeps its own value in the gate cookie, not the password itself (27 Dec 2026: the cookie grantSiteAccess sets
-  // was sent back to /site-access, and the first live S3 run stopped there). So the gate is passed as a person passes it: its
-  // own form, with production's password (prodRun.sh sets SITE_ACCESS_PASSWORD from PROD_SITE_ACCESS_PASSWORD).
+  // Production sends courtsimplified.com on to www.courtsimplified.com, so a gate cookie set for the bare host never reaches
+  // the site (27 Dec 2026: the cookie grantSiteAccess set was not sent after the redirect, and the first live S3 run stopped at
+  // /site-access; an earlier note here blamed a different cookie value, which was wrong). So the gate is passed as a person
+  // passes it: its own form, on whatever host the site answers from, with production's password (prodRun.sh sets
+  // SITE_ACCESS_PASSWORD from PROD_SITE_ACCESS_PASSWORD).
   const gate = process.env.SITE_ACCESS_PASSWORD || "";
   if (!gate) throw new Error("SITE_ACCESS_PASSWORD is not set: run through scripts/browser/prodRun.sh.");
   await page.goto("/site-access?next=/login", { waitUntil: "domcontentloaded" });

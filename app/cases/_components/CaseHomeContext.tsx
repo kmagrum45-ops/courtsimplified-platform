@@ -5,8 +5,8 @@ import { createContext, useContext } from "react";
 
 import type { CasePosition } from "@/src/lib/case-system/casePosition";
 import type { CaseCheck, CaseCheckFix } from "@/src/lib/case-system/caseReview/caseCheck";
-import { caseTitleFromIntake, isGeneratedTitle } from "@/src/lib/case-system/caseTitle";
-import { caseFileOfMaster, otherPartyOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
+import { caseTitleFromIntake, isGeneratedTitle, titleNamesOf } from "@/src/lib/case-system/caseTitle";
+import { caseFileOfMaster, otherPartyHeldOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { storyLines } from "@/src/lib/case-system/caseFile/storyLines";
 import { respondingFromRecord } from "@/src/lib/case-system/caseFile/caseFile";
 
@@ -84,7 +84,9 @@ export function caseTitle(record: CaseRecord): string {
   if (!loaded && typeof master.caseTitle === "string" && master.caseTitle.trim()) return master.caseTitle.trim();
   // Who the case is with, from the case file (the "The other party" line), else the saved copy of the answers: after a
   // restart the copy had no name while the case file did, and the heading went back to "Small Claims case" (F15).
-  const held = otherPartyOfMaster(record.master_result, record.court_path);
+  // Every other party (the owner, 27 Dec 2026, night, item 3: "Your case with TEST Mike Doyle and TEST Brightline Renovations",
+  // everywhere the title appears), by the one rule (caseTitle.ts titleNamesOf).
+  const held = titleNamesOf(otherPartyHeldOfMaster(record.master_result, record.court_path));
   if (held) return caseTitleFromIntake(held, record.court_path);
   // None held: the other party the story names, the same line "What we have so far" shows (storyLines.ts; Chrome
   // milestone test of #550, S6: "Small Claims case" when the story said who was suing). Never a witness.
