@@ -17,7 +17,17 @@ import { useFeatureOn } from "./useFeatureOn";
  * the person's click, never on its own. Every statement is a checked answer;
  * the fixed lines here are written in code and grade nothing.
  */
-type Section = { seat: string; title: string; answer: CheckedAnswerView };
+type Section = { seat: string; title: string; answer: CheckedAnswerView; toStepCard?: number };
+
+/**
+ * A part with nothing to show still has its heading and says why, in plain words (the owner's Chrome test of 28 Dec 2026,
+ * item H: "every section is present, or a plain message says why not"). Each part runs for up to 150 seconds, side by side
+ * (checkedAnswer.ts ANSWER_TIME_MS), so the wait says up to three minutes (item H: "show the true time").
+ */
+export const STRATEGY_WORKING = "Working through each side and checking every statement against the official law. This can take up to three minutes.";
+export const STRATEGY_PART_EMPTY = "Nothing for this part could be confirmed against the official law this time.";
+export const STRATEGY_PART_ON_STEP_CARD = "What this part found about your next step, its form and its deadline is on your step card.";
+const partIsEmpty = (section: Section) => section.answer.statements.length === 0 && section.answer.notConfirmed.length === 0;
 
 /** The strategy section's heading (the words its card used). */
 export const STRATEGY_HEADING = "Case strategy (beta)";
@@ -66,13 +76,15 @@ export default function StrategyPanel({ story, courtPath, side, caseId = null }:
           Build my case strategy
         </button>
       ) : null}
-      {state === "loading" ? <p className="text-xs text-[#4d675f]">Working through each side and checking every statement against the official law. This can take up to two minutes.</p> : null}
+      {state === "loading" ? <p className="text-xs text-[#4d675f]">{STRATEGY_WORKING}</p> : null}
       {state === "error" ? <p className="text-xs text-[#7a5418]">The strategy could not be built just now. Please try again.</p> : null}
       {state === "done" && sections.length === 0 ? <p className="text-xs text-[#7a5418]">Nothing could be confirmed against the official law this time.</p> : null}
       {sections.map((section, index) => (
         <section key={section.seat} className="mt-5">
           <h3 className="mb-2 text-base font-bold text-[#10231f]">{section.title}</h3>
-          <CheckedAnswerPanel answer={section.answer} numbering={{ numbersFor: numbering.numbersFor[index] }} />
+          {partIsEmpty(section)
+            ? <p data-testid="strategy-part-empty" className="text-xs text-[#7a5418]">{section.toStepCard ? STRATEGY_PART_ON_STEP_CARD : STRATEGY_PART_EMPTY}</p>
+            : <CheckedAnswerPanel answer={section.answer} numbering={{ numbersFor: numbering.numbersFor[index] }} />}
         </section>
       ))}
       <ReferencesList list={numbering.list} />

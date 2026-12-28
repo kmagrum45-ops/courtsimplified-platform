@@ -101,7 +101,8 @@ export function createStrategyPost(overrides: Partial<Dependencies> = {}) {
     if (story.trim().length < 20 || !side) return NextResponse.json({ ok: false, error: "A story, a court and a side are required." }, { status: 400 });
     const result = await deps.build({ story, courtPath: body.courtPath, side, ...(saved?.facts ? { facts: saved.facts } : {}) });
     if (result.missingLaw.length) await deps.fileRequests(result.missingLaw, { courtPath: body.courtPath });
-    return NextResponse.json({ ok: true, sections: result.sections.filter((section) => section.answer.status !== "unavailable") });
+    // Every part, answered or not: the page draws each one or says plainly why it holds nothing (item H, 28 Dec 2026).
+    return NextResponse.json({ ok: true, sections: result.sections });
   };
 }
 
