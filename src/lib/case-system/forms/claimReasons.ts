@@ -50,6 +50,7 @@
  * Pure. States no law and judges nothing (CLAUDE.md s. 3).
  */
 import { formatAmountForForm } from "../format/recordedAmount";
+import { monthNumber, WEEKDAY_NAMES_PATTERN } from "../dates";
 import { dollarFiguresIn } from "../format/dollarFigures";
 import { amountBreakdownOf, differenceOf } from "../caseFile/amounts";
 import { formStoryReadOf } from "./mapHelpers";
@@ -312,8 +313,9 @@ function actorOf(own: string | null, others: readonly Party[]): Party | null {
   return people.length === 1 && ONE_PERSON.test(own) ? people[0] : null;
 }
 
-/** Words never read as a first name: the months and the days, which a sentence writes with a capital. */
-const NOT_A_FIRST_NAME = /^(?:January|February|March|April|May|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/;
+/** Words never read as a first name: the months and the days, which a sentence writes with a capital (the one date reader's names). */
+const WEEKDAY = new RegExp(`^(?:${WEEKDAY_NAMES_PATTERN})$`, "i");
+const notAFirstName = (word: string): boolean => monthNumber(word) !== null || WEEKDAY.test(word);
 
 /**
  * A person's first name as a sentence may write it alone ("Gary replied on June 3", S1; "Brandon texted me", F-1): each word of
@@ -322,7 +324,7 @@ const NOT_A_FIRST_NAME = /^(?:January|February|March|April|May|June|July|August|
  */
 function firstNamesOf(party: Party, others: readonly Party[]): string[] {
   if (party.kind !== "person") return [];
-  const words = (one: Party) => (one.kind === "person" ? (one.details.firstName ?? "").split(/\s+/).filter((word) => /^\p{Lu}\p{Ll}{2,}$/u.test(word) && !NOT_A_FIRST_NAME.test(word)) : []);
+  const words = (one: Party) => (one.kind === "person" ? (one.details.firstName ?? "").split(/\s+/).filter((word) => /^\p{Lu}\p{Ll}{2,}$/u.test(word) && !notAFirstName(word)) : []);
   return words(party).filter((word) => !others.some((one) => one !== party && words(one).includes(word)));
 }
 
