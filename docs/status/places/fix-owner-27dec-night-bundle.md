@@ -19,6 +19,8 @@ title names every defendant, everywhere it appears; (4) the live check opens and
 | # | Fact | Place (file:line) | Stored, worked out or shown | Change |
 |---|---|---|---|---|
 | 1 | 1 | src/lib/case-system/forms/claimReasons.ts claimParagraphsOf (one owner of Form 7A's reasons) | worked out | the head is always the claim; `codeCalculationOf` gives calculation lines with no draft; `forSeveral` for a draft with several defendants |
+| 1b | 1 | src/lib/case-system/forms/claimReasons.ts amountParagraph (decision 1, later the same night) | worked out | change e retired; the person's asking and interest sentences left out when they only repeat the amount, interest or costs and the interest box carries the interest |
+| 1c | 1 | src/lib/case-system/forms/mapHelpers.ts interestBoxes (Form 7A's interest boxes, from answers.interestFrom / interestUnder / interestRate) | shown | none: read only; L-1's boxes stay blank (its story names no Act, rate or day), so its interest sentence stays |
 | 2 | 1 | src/lib/case-system/forms/claimReasons.ts defenceParagraphsOf | worked out | a drafted 9A's "the plaintiff" reads "the plaintiffs" with several (the same `forSeveral`) |
 | 3 | 1 | Form 7A reasons boxes, attached pages, Drafts page, Forms tab, the PDF (all print claimReasonsOf: forms/maps/form7A.ts, attachedPages.ts, drafts/recordDrafts.ts) | shown | none: they read the one owner |
 | 4 | 1 | src/lib/case-system/caseFile/amounts.ts amountBreakdownOf | worked out | none: read, as the calculation's parts |
@@ -33,7 +35,7 @@ title names every defendant, everywhere it appears; (4) the live check opens and
 | 13 | 3 | app/cases/[id]/layout.tsx:334, app/cases/[id]/case-file/page.tsx:165, app/dashboard/page.tsx:126 | shown | none: each calls caseTitle |
 | 14 | 4 | tests/browser/acceptance/small-claims-journeys.spec.ts, tests/browser/acceptance/journeyRows.ts, tests/browser/harness/pdfPages.ts | live check | the PDFs downloaded, drawn and read; "Check my case file" and "Build my case strategy" pressed for S3 and L-1; the Counted from line counted once |
 
-Count: 14 places; 5 changed (1, 2, 5, 10, 11), plus the live check (14).
+Count: 16 places; 6 changed (1, 1b, 2, 5, 10, 11), plus the live check (14).
 
 ## How searched
 

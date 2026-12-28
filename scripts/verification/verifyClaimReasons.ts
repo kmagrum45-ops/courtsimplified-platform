@@ -153,7 +153,12 @@ for (const { id, story, ctx } of bringing) {
     // want $8,895: $1,460 for ..."): the calculation says it, once (24 Dec 2026, item 1).
     const last = paragraphs.at(-1) ?? "";
     const calculated = (sentence: string) => /worked out as follows/.test(last) && /\b(?:I|we) want\b/i.test(sentence) && dollarFiguresIn(sentence).every((figure) => last.includes(figure.text) || last.includes(formatAmountForForm(String(figure.value))));
-    assert.deepEqual(missing.filter((sentence) => tellsSomething(sentence) && !onlyTheAmount(sentence) && !calculated(sentence)), [], "sentences about what happened are missing");
+    // The owner, 27 Dec 2026, night, decision 1: the person's sentence asking for the amount, the interest or the costs is left
+    // out once the claim writes every amount in it and Form 7A's interest box carries the interest (its printed words claim the
+    // costs); one asking for other relief ("the return of ...") is never left out.
+    const interestBoxed = ["interestUnder", "interestFrom"].some((id) => Boolean((ctx.file.answers as Record<string, string | undefined> | undefined)?.[id]?.trim()) || Boolean(ctx.pendingAnswers?.includes(id)));
+    const onlyRepeats = (sentence: string) => /\b(?:I|we)\b[^.]*\b(?:want|claim)/i.test(sentence) && !/\b(?:return|give (?:me |us )?back|possession)\b/i.test(sentence) && dollarFiguresIn(sentence).every((figure) => last.includes(figure.text) || last.includes(formatAmountForForm(String(figure.value)))) && (interestBoxed || !/\binterest\b/i.test(sentence));
+    assert.deepEqual(missing.filter((sentence) => tellsSomething(sentence) && !onlyTheAmount(sentence) && !calculated(sentence) && !onlyRepeats(sentence)), [], "sentences about what happened are missing");
   });
 }
 
@@ -174,11 +179,30 @@ check("4b. no story's reasons print a phone number, an email or a postal code (t
   assert.deepEqual(leaks, [], "contact details printed as reasons");
 });
 
-check("5. the interest is claimed once in each story's reasons (the person's own sentence or change e's, never both)", () => {
-  const twice = bringing.filter(({ ctx }) => (claimReasonsOf(ctx).match(/Courts of Justice Act/g) ?? []).length > 1).map(({ id }) => id);
-  assert.deepEqual(twice, []);
+// The owner, 27 Dec 2026, night, decision 1: "drop it from the reasons. The reasons end 'I claim $4,500.00.' and Form 7A's own
+// pre-judgment interest box is ticked ... Keep the person's sentence only when it asks for other relief". Change e's sentence is
+// gone; a sentence that only asks for the amount, the interest or the costs is left out while the box carries the interest, and
+// kept while it does not (L-1, whose "plus interest" names no Act, rate or day), so the claim to interest is never lost.
+check("5. the interest is in Form 7A's box, not the reasons: no change e sentence, and an interest-only sentence left out while the box carries it", () => {
+  const changeE = bringing.filter(({ ctx }) => /also claim interest under the Courts of Justice Act/.test(claimReasonsOf(ctx))).map(({ id }) => id);
+  assert.deepEqual(changeE, [], "change e's sentence is still printed");
   const t4 = byId.get("T4");
-  assert.ok(t4 && /Courts of Justice Act/.test(claimParagraphsOf(t4.ctx).at(-1) ?? ""), "T4's interest is not in the amount paragraph");
+  assert.ok(t4, "T4 is not in the set");
+  const last = claimParagraphsOf(t4.ctx).at(-1) ?? "";
+  assert.ok(!/\binterest\b/i.test(last), `T4's box holds the interest, yet its reasons still ask for it: ${last}`);
+  // T4's sentence giving the amount's parts ("$6,900 to rebuild the fence and $250 for the removal") says more, and stays.
+  assert.ok(last.includes("$6,900 to rebuild the fence"), `T4's parts were dropped: ${last}`);
+  const l1 = byId.get("L-1");
+  assert.ok(l1, "L-1 is not in the set");
+  assert.equal(claimParagraphsOf(l1.ctx).at(-1), "I claim $4,500.00. I want my $4,500 deposit back, plus interest.", "L-1's box carries no interest, so its interest sentence must stay");
+});
+
+check("5b. a sentence asking for other relief stays after the claim (negative control: the return of property)", () => {
+  const t4 = byId.get("T4");
+  assert.ok(t4, "T4 is not in the set");
+  const reasons = `${t4.ctx.reasons} I want my $7,150 back, plus interest, and the return of my gate latch.`;
+  const last = claimParagraphsOf({ ...t4.ctx, reasons }).at(-1) ?? "";
+  assert.ok(last.includes("the return of my gate latch"), `the other relief was dropped: ${last}`);
 });
 
 check(`6. the person being sued: numbered paragraphs from the record, never "I claim", no contact details, "over 18", lawyer status or court step (${defending.map((each) => each.id).join(", ")})`, () => {
