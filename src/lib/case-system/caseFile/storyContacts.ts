@@ -99,7 +99,8 @@ function replyContactOf(event: EventLike, sentence: string, reply: RegExpMatchAr
     .filter((each) => each !== event && each.date <= event.date)
     .map((each) => ({ each, contact: storyContactOf(each) }))
     .filter((found) => found.contact?.direction === "sent")
-    .sort((a, b) => b.each.date.localeCompare(a.each.date))[0]?.contact;
+    // The latest one: kept in the case's order (oldest first, test:oldest-first), the last one on or before its day.
+    .reduce<{ date: string; contact: ContactFields | null } | null>((latest, found) => (!latest || found.each.date >= latest.date ? { date: found.each.date, contact: found.contact } : latest), null)?.contact;
   const methods = stated.length ? stated : answered?.methods ?? [];
   return methods.length ? { direction: "received", person: null, methods, details: null, trackingNumber: null, answered: null } : null;
 }
