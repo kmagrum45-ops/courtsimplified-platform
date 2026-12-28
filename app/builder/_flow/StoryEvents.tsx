@@ -22,7 +22,7 @@ import { holdOpenEdit } from "../../_components/openEdits";
 import { authHeaders } from "../../cases/_components/CaseHomeContext";
 import { eventAlreadySaved, eventDateShown, eventsAsLeft, isEventDay, savedEventRequest, type EventAsLeft } from "../../../src/lib/case-system/caseFile/storyEvents";
 import { REVIEW_CHANGE_SAVE, STORY_EVENTS_COPY } from "../../../src/lib/case-system/copy/flowCopy";
-import { contactRequestOf, storyContactOf } from "../../../src/lib/case-system/caseFile/storyContacts";
+import { contactSaveOf, storyContactOf } from "../../../src/lib/case-system/caseFile/storyContacts";
 import { COMMUNICATION_LOG_NAME, contactHeadline, type ContactFields } from "../../../src/lib/case-workspace/communicationLog";
 
 /** Where the person's removals, changes and unticked contacts are kept on the case (fieldFacts.ts). */
@@ -98,7 +98,7 @@ export function useStoryEvents(courtPath: string | undefined): StoryEventsState 
   // A ticked contact goes with the event as saved, so the Communication log lists it (a filter of the events).
   const contactPartOf = (event: EventAsLeft) => {
     const contact = contactTicked(event) ? contactAsRead(event) : null;
-    return contact ? { contact: contactRequestOf(contact) } : {};
+    return contact ? contactSaveOf(event, contact) : {};
   };
   const save = async (): Promise<boolean> => {
     setSaving(true);

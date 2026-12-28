@@ -56,3 +56,32 @@ owner.
 ## Owner
 
 src/lib/case-system/intake/cpaEstimatePoint.ts: the point's one copy and which kinds carry it.
+
+# Item I (the same Chrome test): contacts keep what was said
+
+## The fact
+
+A contact the story gives (a ticked event on page 2, saved by "Yes, this is right") keeps what it was about: its saved
+description is the event's own summary (its label, as the person left it on page 2), so the Communication log, the
+Timeline and the Case file show it under the headline, not only "Sent by email".
+
+## Every place
+
+- the save request: src/lib/case-system/caseFile/storyContacts.ts contactSaveOf (the contact and its description, one
+  owner), called by app/builder/_flow/StoryEvents.tsx contactPartOf (it built the contact part itself before);
+- stored: case_events.description, read as the log row's summary at src/lib/case-workspace/communicationLog.ts contactRowOf
+  (summary: event.description);
+- shown: the Communication log and Timeline rows (communicationLog.ts communicationTimeline, detail: entry.summary), the
+  Case file's log (app/cases/[id]/case-file/page.tsx, through buildCommunicationLog from
+  app/api/workspace/organisation/route.ts), the affidavit outline's first-person line (app/cases/[id]/drafts/page.tsx,
+  communicationLog.ts firstPersonLine).
+
+## How searched
+
+- grep `contactRequestOf(`, `contactRowOf`, `communicationTimeline`, `buildCommunicationLog`, `firstPersonLine`,
+  `summary: event.description` in app and src;
+- grep the words "Sent by" and "Received from" (communicationLog.ts toEntry, the headline).
+
+## Owner
+
+src/lib/case-system/caseFile/storyContacts.ts: what a story contact saves.
