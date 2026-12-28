@@ -93,7 +93,15 @@ for (const type of SMALL_CLAIMS) {
     // A plaintiff element waits on a fact ONLY if it is on the hand-written list (site owner's review, 27 Nov 2026):
     // matching words in an element's text gated four elements on the wrong fact. Notes and considerations still match.
     if (item.list === "element") { const allowed = ELEMENT_FACTS[key]; if (allowed) parts.push({ kind: "fact", fact: allowed.fact, is: true }); }
-    else for (const { fact, names, implied } of FACTS) if (names.test(item.text) && !implied.test(typeWords)) parts.push({ kind: "fact", fact, is: true });
+    else {
+      const facts = FACTS.filter(({ names, implied }) => names.test(item.text) && !implied.test(typeWords)).map(({ fact }) => fact);
+      // The s. 10 point waits on the person's own Yes only (the owner's Chrome test of M-1, 28 Dec 2026, item A): that its kind
+      // applies the Act is settled where it joins the kind (intake/cpaEstimatePoint.ts kindAppliesTheAct), and nothing on the
+      // site records "consumerAgreement" (readingAnswersOf), so waiting on it too hid the point for good (M-1's mover; the
+      // website build's own s. 10 item since 20 Dec).
+      const s10 = facts.includes("estimateExceeded");
+      for (const fact of facts) if (!(s10 && fact === "consumerAgreement")) parts.push({ kind: "fact", fact, is: true });
+    }
     if (item.list === "note" && OVER_LIMIT.test(item.text)) parts.push({ kind: "amount-over", dollars: 50_000 });
     // Set-off shows only when the claim is for money owed (site owner, 27 Nov 2026): implied by a money-owed claim type,
     // otherwise asked once.

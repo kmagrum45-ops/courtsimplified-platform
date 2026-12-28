@@ -1,0 +1,893 @@
+{
+  "records": [
+    {
+      "key": "sc-claim-breach-of-contract-goods|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-consumer-protection-act-issue|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-consumer-cancellation-refund|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-vehicle-repair-dispute|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-online-purchase-not-delivered|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-repairer-or-storer-holding-property|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-unpaid-lesson-or-childcare-fees|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-club-or-association-dues|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-contractor-took-deposit-and-left|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-defective-product|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-new-vehicle-defects|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-moving-company-damage-or-loss|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-storage-company-dispute|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-wedding-or-event-vendor-failure|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-gym-or-personal-development-contract|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-subscription-cancellation|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-warranty-refused|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-driving-school|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-water-heater-or-hvac-rental|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-solar-or-energy-efficiency-contract|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-door-to-door-sale|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-furniture-or-appliance-delivery|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-salon-spa-or-tattoo-result|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-pet-grooming-or-boarding|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-daycare-or-camp-fees|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-gift-card-refused|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-timeshare-or-vacation-club|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-bank-error-or-unauthorized-transaction|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-food-poisoning|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-injury-from-a-defective-product|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-sick-or-misrepresented-pet|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-cryptocurrency-or-exchange-loss|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-sports-league-or-camp-fees|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-real-estate-agent-conduct|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-travel-agent-or-tour-operator|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-funeral-or-cemetery-dispute|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    },
+    {
+      "key": "sc-claim-electricity-or-gas-billing|defendantConsideration|estimate-exceeded-cpa",
+      "verifiedAt": "2026-10-07",
+      "outcome": "authored",
+      "fingerprint": "7dc5495ecb75028fb07849eeabd14a638ae22b55d1adfc727ae058643d3d198d",
+      "sources": [
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(1)",
+          "quote": "If a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(2)",
+          "quote": "If a supplier charges an amount that exceeds the estimate by more than 10 per cent, the consumer may require that the supplier provide the goods or services at the estimated price."
+        },
+        {
+          "sourceUrl": "https://www.ontario.ca/laws/docs/02c30_e.doc",
+          "pinpoint": "s. 10(3)",
+          "quote": "Nothing in this section prevents a consumer and a supplier from agreeing to amend the estimate or price in a consumer agreement, if the consumer requires additional or different goods or services."
+        }
+      ],
+      "howRead": "Vendored corpus file docs/sources/corpus/consumer-protection-act-2002.txt. The shared s. 10 item (src/lib/case-system/intake/cpaEstimatePoint.ts), the same words as sc-claim-item-damaged-by-a-service|defendantConsideration|estimate-exceeded-dmg, read then; joined to this kind on 2026-12-28 because its own text applies the Act (owner's Chrome test of M-1, item A)."
+    }
+  ],
+  "unverifiable": []
+}
