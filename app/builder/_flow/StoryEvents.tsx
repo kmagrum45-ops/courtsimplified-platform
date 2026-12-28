@@ -34,10 +34,13 @@ const NOT_CONTACT = "storyEventsNotContact";
  * The contact an event's own words state (caseFile/storyContacts.ts, the one owner), read from the event AS READ (its key's
  * date and label), so a day the person changed still finds its sentence. Story contacts, option A (site owner, 27 Dec 2026).
  */
-const contactAsRead = (event: EventAsLeft): ContactFields | null => {
+const asRead = (event: EventAsLeft) => {
   const [date, ...label] = event.key.split("|");
-  return storyContactOf({ date, label: label.join("|"), quote: event.quote });
+  return { date, label: label.join("|"), quote: event.quote };
 };
+/** `all`: every event as left, read for the message a reply answers (storyContacts.ts replyContactOf; site owner, 28 Dec 2026, (b)). */
+const contactInStory = (event: EventAsLeft, all: readonly EventAsLeft[]): ContactFields | null =>
+  storyContactOf(asRead(event), all.filter((each) => each.key !== event.key).map(asRead));
 
 type SavedRow = { title?: unknown; narrative_basis?: unknown };
 
@@ -90,6 +93,7 @@ export function useStoryEvents(courtPath: string | undefined): StoryEventsState 
   const events = asLeftNow();
   const isSaved = (event: EventAsLeft) => Boolean(saved && eventAlreadySaved(event, saved));
   const unticked = () => ((recovery.read("builder", NOT_CONTACT) as string[] | undefined) ?? []);
+  const contactAsRead = (event: EventAsLeft) => contactInStory(event, asLeftNow());
   const contactTicked = (event: EventAsLeft) => Boolean(contactAsRead(event)) && !unticked().includes(event.key);
   // A ticked contact goes with the event as saved, so the Communication log lists it (a filter of the events).
   const contactPartOf = (event: EventAsLeft) => {

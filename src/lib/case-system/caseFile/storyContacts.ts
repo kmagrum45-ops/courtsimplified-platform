@@ -14,8 +14,11 @@
  *
  * Never a contact: court papers (a claim handed over, a defence filed, a notice of a conference: service is not a log entry);
  * a letter delivered (the sending is the contact); a day something was asked to be paid by ("by September 18"); money sent
- * ("I sent them $4,000 by e-transfer", F-1: a payment); someone else's report ("the arborist ... wrote that"); a reply that
- * does not say how it came ("He replied once, on October 8", L-1): without a method it is not ticked, since the log needs one.
+ * ("I sent them $4,000 by e-transfer", F-1: a payment); someone else's report ("the arborist ... wrote that").
+ *
+ * The other side's reply is a contact, received (site owner, 28 Dec 2026, decision (b)): by the method its sentence states,
+ * else by the method of the message it answers ("He replied once, on October 8", L-1: received by text message); with
+ * neither it is not ticked, since the log needs a method (replyContactOf).
  *
  * Pure: no React, no network, no AI. States no law.
  */
@@ -73,8 +76,39 @@ function methodsIn(sentence: string): CommunicationMethod[] {
   return out;
 }
 
-/** The contact an event's own wording plainly states, or null. */
-export function storyContactOf(event: EventLike): ContactFields | null {
+/** The other side's reply. "answering" and "reply" (the noun) are not: "stopped answering", "no reply". */
+const REPLY_VERB = /\b(replied|answered|responded|wrote back|got back to (?:me|us))\b/gi;
+/** A reply said not to have come ("never replied", "did not answer", "hasn't responded"). */
+const NOT_BEFORE = /\b(?:never|not|no|n't)\s+(?:\w+\s+)?$/i;
+
+const nearest = <T extends RegExpMatchArray>(found: T[], at: number): T | null => (found.length ? found.reduce((best, each) => (Math.abs(each.index! - at) < Math.abs(best.index! - at) ? each : best)) : null);
+
+/**
+ * THE OTHER SIDE'S REPLY IS A CONTACT (site owner, 28 Dec 2026, decision (b): "a reply from the other side is a contact,
+ * direction 'received', with the same method as the message it answers unless the story says otherwise (L-1: Oct 8,
+ * received by text message)"). How it came: what its own sentence says, else the method of the latest message the person
+ * sent on or before its day, read from the other events ("I texted him on October 2, October 8 and October 15. He replied
+ * once, on October 8, ..."; S1's "we emailed ...; Gary replied on June 3"), else it is not a contact (the log needs a method).
+ */
+function replyContactOf(event: EventLike, sentence: string, reply: RegExpMatchArray, events: readonly EventLike[]): ContactFields | null {
+  const before = sentence.slice(0, reply.index!);
+  // The person's own reply is not this rule's (the owner named the other side's); a reply said not to have come is none.
+  if (/\b(?:I|we)\s+(?:\w+\s+)?$/i.test(before) || NOT_BEFORE.test(before)) return null;
+  const stated = methodsIn(sentence.replace(REPLY_VERB, " "));
+  const answered = stated.length ? null : events
+    .filter((each) => each !== event && each.date <= event.date)
+    .map((each) => ({ each, contact: storyContactOf(each) }))
+    .filter((found) => found.contact?.direction === "sent")
+    .sort((a, b) => b.each.date.localeCompare(a.each.date))[0]?.contact;
+  const methods = stated.length ? stated : answered?.methods ?? [];
+  return methods.length ? { direction: "received", person: null, methods, details: null, trackingNumber: null, answered: null } : null;
+}
+
+/**
+ * The contact an event's own wording plainly states, or null. `events`: the story's other events, read only to find the
+ * message a reply answers (replyContactOf).
+ */
+export function storyContactOf(event: EventLike, events: readonly EventLike[] = []): ContactFields | null {
   if (NOT_A_CONTACT_LABEL.test(event.label) || COURT_PAPERS.test(event.label)) return null;
   const quote = event.quote ?? "";
   const day = dayAt(quote, event.date);
@@ -83,10 +117,11 @@ export function storyContactOf(event: EventLike): ContactFields | null {
   const { text: sentence, start } = sentenceAround(quote, day);
   if (COURT_PAPERS.test(sentence)) return null;
   const at = day - start;
-  // The contact verb nearest the day, in its sentence.
-  const verbs = [...sentence.matchAll(CONTACT_VERB)].filter((found) => isContactVerb(found[1], sentence.slice(found.index! + found[0].length)));
-  if (!verbs.length) return null;
-  const verb = verbs.reduce((best, each) => (Math.abs(each.index! - at) < Math.abs(best.index! - at) ? each : best));
+  // The contact verb nearest the day, in its sentence; the other side's reply when it is nearer still.
+  const verb = nearest([...sentence.matchAll(CONTACT_VERB)].filter((found) => isContactVerb(found[1], sentence.slice(found.index! + found[0].length))), at);
+  const reply = nearest([...sentence.matchAll(REPLY_VERB)], at);
+  if (reply && (!verb || Math.abs(reply.index! - at) < Math.abs(verb.index! - at))) return replyContactOf(event, sentence, reply, events);
+  if (!verb) return null;
   // A delivery between the verb and the day ("sent ... on July 2 and it was delivered on July 6"): the day is the delivery's.
   const between = verb.index! < at ? sentence.slice(verb.index!, at) : sentence.slice(at, verb.index!);
   if (/\bdeliver(?:ed|y)\b|\breceived\b/i.test(between)) return null;
