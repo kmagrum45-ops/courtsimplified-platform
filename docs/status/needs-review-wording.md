@@ -728,3 +728,13 @@ The owner: "if the safety check fails, the page must say so plainly and offer 'T
 | # | Where | Words | Source | Quote or ours | Status |
 |---|---|---|---|---|---|
 | 271 | Page 1, when the safety check could not run twice (the story is not read) | "Our safety check could not run, so we have not read your story yet. Your story is saved." | none (not law) | ours | needs review |
+
+## 51. Page-1 answer labels, never an internal name (site owner, 28 Dec 2026, item 1; branch fix/page-one-labels)
+
+Live L-1 (Lane B, TL-1-09 and TL-1-10) showed "letterCancelled" and "startDateWritten" as labels on page 2. The two labels below are the owner's own words. A page-1 question with no approved label now shows its question's own words (question bank, rows 259 and 260 for these two) instead of an id; today that is only "sc-estimate-exceeded" ("Did the other side give you an estimate of the price before doing the work, and then charge you more than that estimate?"), which has no short label yet.
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 272 | Page 2, the case page, the Case file, page 1's still-to-answer note: label for the start-date-in-writing answer (flowCopy.ts FLOW_ANSWER_LABELS.startDateWritten) | "Start date written in the agreement" | none | ours, no law | approved by the site owner, 28 Dec 2026 |
+| 273 | Same places: label for the letter-cancelled answer (FLOW_ANSWER_LABELS.letterCancelled) | "Your letter said you were cancelling" | none | ours, no law | approved by the site owner, 28 Dec 2026 |
+| 274 | Same places: label for the estimate-exceeded answer, until a short label is approved | the question's own words (question bank "sc-estimate-exceeded") | none | ours, no law | needs a short label (owner) |

@@ -1186,6 +1186,8 @@ jobs:
         run: npm run test:ai-failure-log
       - name: The Case file lists every party's details, the court office's address and the Communication log section (E7)
         run: npm run test:case-file-details
+      - name: Every page-1 question has a label, never an internal name (test:page-one-labels)
+        run: npm run test:page-one-labels
       - name: A document is linked to checklist items from its own details, and only the person's own documents in that case (G4)
         run: npm run test:document-links
       - name: Every API route that takes an id acts only on the signed-in person's own case (owner, 17 Dec)

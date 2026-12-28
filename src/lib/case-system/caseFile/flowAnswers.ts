@@ -19,6 +19,7 @@ import { amountNumber, dollarFiguresIn } from "../format/dollarFigures";
 import { isRealIsoDate, formatForPerson } from "../dates";
 import { formatRecordedAmount } from "../format/recordedAmount";
 import { asLine } from "./asLine";
+import { QUESTION_BANK } from "../intake/questionBank";
 import { COURT_OFFICE_QUESTION, courtOfficeOf } from "./courtCity";
 import { otherPartyOf } from "./otherParty";
 import { choosesOfficeToFile, contextOfFile } from "./factRegistry";
@@ -205,13 +206,22 @@ const CLAIM_NUMBER_IDS = new Set<string>([CLAIM_NUMBER_QUESTION, CLAIM_NUMBER_IS
 /** Which case it is, the only story answers page 1 shows (the owner's decision above). */
 export const PAGE_ONE_STORY_IDS: ReadonlySet<string> = new Set<string>([...CLAIM_NUMBER_IDS, COURT_OFFICE_QUESTION]);
 
+/**
+ * A page-1 answer's label: the approved one (FLOW_ANSWER_LABELS, by its fact, then by its question), else the question's own
+ * words (as page 1 asked them, when given, else the question bank's), never an internal name (site owner, 28 Dec 2026, item 1: live L-1 showed "letterCancelled" and "startDateWritten").
+ * test:page-one-labels checks every page-1 question has one or the other.
+ */
+export function flowAnswerLabel(fact: string | undefined, question: string, askedWords?: string): string {
+  return (fact ? FLOW_ANSWER_LABELS[fact] : undefined) ?? FLOW_ANSWER_LABELS[question] ?? (askedWords?.trim() || undefined) ?? QUESTION_BANK.find((each) => each.id === question)?.text ?? "";
+}
+
 /** The Questions page's no-slot answers the record holds, in the page's order. */
 export function flowAnswerLines(record: CaseFile | null | undefined): FlowAnswerLine[] {
   if (!record) return [];
   const extras = new Set<string>(STATED_EXTRAS.map((fact) => extraAnswerId(fact)));
   return FLOW_QUESTIONS.flatMap(({ fact, question }): FlowAnswerLine[] => {
     if ((SLOT_FACTS as readonly string[]).includes(fact) || extras.has(question)) return [];
-    const label = FLOW_ANSWER_LABELS[fact] ?? FLOW_ANSWER_LABELS[question] ?? fact;
+    const label = flowAnswerLabel(fact, question);
     // The court office in the owner's words (courtCity.ts courtOfficeOf), the same words the next-step card names.
     if (question === COURT_OFFICE_QUESTION) {
       const office = courtOfficeOf(record);

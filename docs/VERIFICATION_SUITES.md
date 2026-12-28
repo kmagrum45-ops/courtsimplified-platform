@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-418 documented, 27 without a header.
+419 documented, 27 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -279,6 +279,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:overview-relevance` | **The overview shows what fits the claim the user confirmed, and nothing is**<br>silently dropped or reworded. |
 | `npm run test:own-answers` | **THE PERSON'S OWN ANSWER WINS, AND NO QUESTION IS DROPPED (Charter re-test, 27 Oct, root cause 2).**<br>Checks, as properties, in all three areas: - an answer given to the story reading's questions on the home page fills the fact its question asks for (caseFile.ts, factsOfQuestion.ts factOfAskedText), declaration and all: "What you want" is the person's own answ |
 | `npm run test:owner-round-25dec` | **test:owner-round-25dec — the screen rules of the owner's round of 25 Dec 2026 (live Chrome test of T5 on d44bf9b7) that the**<br>saved-readings rows cannot see, each asserted as a property on T5's saved readings or in the source: 2.  after "Continue with Small Claims", page 1 is scrolled to its top (CaseQuestions.tsx scrolls its own section into view when the heading takes the focus; te |
+| `npm run test:page-one-labels` | **EVERY PAGE-1 QUESTION HAS A LABEL, AND NO LABEL IS EVER AN INTERNAL NAME (site owner, 28 Dec 2026, item 1: "Labels**<br>approved: 'Start date written in the agreement' and 'Your letter said you were cancelling'. Remove the raw-id fallback (if a label is ever missing, show the question's own words, never an internal name) and add the check that every page-1 question has a label. |
 | `npm run test:page-two-facts-only` | **PAGE 2 IS THE FACTS TO CONFIRM AND ONE BUTTON; THE REST LIVES ON THE OVERVIEW (site owner, fix list of 22 Dec 2026, items 2**<br>and 3: "Page 2 too long: move the next-step card to the Overview now ... Page 2 = facts to confirm + one button"; "page 2 confirms, then ONLY the Overview holds them"; the owner's answers of 22 Dec 2026). |
 | `npm run test:parties-never-to-ai` | **NAMES, ADDRESSES, PHONE NUMBERS AND EMAILS ARE NEVER SENT TO OPENAI (site owner, 14 Nov 2026, rule 3). They are put**<br>into a form only at render time, on the server, from the case record (POST /api/cases/forms/filled). |
 | `npm run test:parties-record` | **THE PARTIES ARE ONE RECORD, READ ONE WAY (site owner, 14 Nov 2026, rules 1 and 2; Chrome forms test on #550: Form 7A**<br>said "Plaintiff name not entered" and "Defendant name not entered", the site never asked the person's name, address, phone or email or the defendant's address, details typed in the story became numbered facts, and a second defendant was merged into the first:  |
