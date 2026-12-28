@@ -36,7 +36,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 import { savedStories } from "./savedReadings/savedCase";
 import { type PageViews } from "./savedReadings/pages";
-import { boxMapViews } from "./boxMap/pageOne";
+import { boxMapViews, AGAINST_LABEL, LISTED_LABEL } from "./boxMap/views";
 import { STORY_FACTS, type StoryFacts, type StoryParty } from "./boxMap/storyFacts";
 import { fieldOfFact, pageBoxOf, PAGE_BOXES, type MapPage } from "./boxMap/fields";
 import { FORM_MAPS } from "../../src/lib/case-system/forms/maps";
@@ -73,8 +73,10 @@ const PARTY_DETAILS: readonly [keyof StoryParty, Detail, string][] = [
 ];
 
 /**
- * A party with only the values its story writes: a value the person types on page 1 (StoryParty.notInStory) is not in the
- * saved reading, so the free check cannot see it; it is listed under "Checked live only" and checked by the live tester.
+ * A party as page 1 first draws it: a value the person types on page 1 (StoryParty.notInStory) is not one of page 1's story
+ * entries, so page 1 makes no row for it (listed under "Checked live only", for the live tester). The saved case holds the
+ * typed answer (the saved reading's `given`, applied by savedCase.ts), so page 2, the Overview, the Case file and the forms
+ * check it.
  */
 export function visibleOf(party: StoryParty): StoryParty {
   const out: StoryParty = { ...party };
@@ -90,10 +92,10 @@ function typedOnPageOne(facts: StoryFacts): string[] {
   return [...typed, ...asked];
 }
 
-function itemsOf(facts: StoryFacts): Item[] {
+function itemsOf(facts: StoryFacts, page: MapPage): Item[] {
   const items: Item[] = [];
   const party = (who: Who, all: StoryParty) => {
-    const story = visibleOf(all); for (const [key, detail, field] of PARTY_DETAILS) if (story[key]) items.push({ detail, field, who, party: story, value: String(story[key]) }); };
+    const story = page === "page1" ? visibleOf(all) : all; for (const [key, detail, field] of PARTY_DETAILS) if (story[key]) items.push({ detail, field, who, party: story, value: String(story[key]) }); };
   party({ kind: "you" }, facts.you);
   facts.yours.forEach((story, index) => party({ kind: "further", index }, story));
   facts.others.forEach((story, index) => party({ kind: "other", index }, story));
@@ -126,6 +128,9 @@ const linesOf = (text: string): Line[] => text.split("\n").map((line) => { const
 const ADDRESS_DETAILS: ReadonlySet<Detail> = new Set(["street", "city", "province", "postalCode"]);
 const PAGES: readonly MapPage[] = ["page1", "page2", "overview", "caseFile"];
 
+/** A page 2 party line's own name: the first of its details (boxMap/views.ts "Other party listed"). */
+const firstName = (line: Line) => norm(line.value.split(", ")[0] ?? "");
+
 /** The lines of a page that are this item's box; null when the page has no such box (the box map gives it none). */
 function boxLines(page: MapPage, lines: readonly Line[], item: Item): Line[] | null {
   const fits = (label: string) => {
@@ -155,9 +160,18 @@ function boxLines(page: MapPage, lines: readonly Line[], item: Item): Line[] | n
   if (page === "page1") {
     // Each party's own numbered lines: "other:<n> street" (n from 1), "yours:<n> street" (n from 2: the person is 1).
     const prefix = who.kind === "other" ? `other:${who.index + 1} ` : `yours:${who.index + 2} `;
-    return lines.filter((line) => line.label.startsWith(prefix) && fits(line.label));
+    const own = lines.filter((line) => line.label.startsWith(prefix) && fits(line.label));
+    // A business page 1 first names only in the "X of Y" question (L-1's TEST Brightline Renovations): that line is its name.
+    if (!own.length && who.kind === "other" && item.detail === "name") {
+      const asked = lines.filter((line) => line.label === AGAINST_LABEL && norm(line.value.split(" | ")[1] ?? "") === norm(name));
+      if (asked.length) return asked;
+    }
+    return own;
   }
   if (page === "page2") {
+    // Parties the record already holds (answered on page 1, as L-1's "sue both"): each one's own line, its name first.
+    const listed = lines.filter((line) => line.label === LISTED_LABEL);
+    if (who.kind === "other" && listed.length) return listed.filter((line) => firstName(line) === norm(name));
     if (who.kind === "other" && who.index === 0) return lines.filter((line) => fits(line.label) && pageBoxOf(page, line.label)?.who === "other");
     if (item.detail === "alsoKnownAs") return null;
     return lines.filter((line) => /^Also (named|on your side)$/.test(line.label) && named(line));
@@ -274,12 +288,25 @@ function formChecks(facts: StoryFacts, ctx: FormContext, stepForms: ReadonlySet<
         if (fact.detail === "name") push("name", person.name);
         if (fact.detail === "address" && person.street) push("street", person.street);
         if (fact.detail === "phone" && person.phone) push("phone", person.phone);
+      } else if (fact.field === "party.alsoKnownAs" && entry.fact.includes(" | ")) {
+        // Form 7A's one shared "Also known as" box (plaintiffs[0] | defendants[0]): each side's other name is written by hand,
+        // the plaintiff's on this box's line and the defendant's as the note on the defendant's name box (form7A.ts; the
+        // owner's item 7 of 24 Dec 2026). Each side's other name the story gives must be written in one of them.
+        const notes = results.map((each) => each.note ?? "").filter(Boolean).join(" ");
+        for (const alternative of entry.fact.split(" | ")) {
+          const alt = fieldOfFact(alternative.trim());
+          const side = alt.party.kind;
+          const party = side === "plaintiff" || side === "defendant" ? partyFor(facts, side, alt.party.index) : undefined;
+          if (!party?.alsoKnownAs) continue;
+          const written = result.state === "blank" && holds("alsoKnownAs", `${result.why} ${notes}`, party.alsoKnownAs);
+          checks.push({ form: formLabel, box: `${result.box} (${side})`, shown: written ? `${shown} ${notes}`.trim() : shown, blank: blank && !written, step, detail: "alsoKnownAs", expected: party.alsoKnownAs });
+        }
       } else if (fact.field.startsWith("party.")) {
         const kind = fact.party.kind;
         const found = kind === "plaintiff" || kind === "defendant" ? partyFor(facts, kind, fact.party.index)
           : kind === "additional" ? additional[partyOffset + fact.party.index]
           : kind === "you" ? facts.you : undefined;
-        const story = found && visibleOf(found);
+        const story = found;
         if (kind === "plaintiffs" || kind === "defendants") {
           const side = facts.side === "bringing" === (kind === "plaintiffs") ? [facts.you, ...facts.yours] : facts.others;
           for (const each of side) push("name", each.name);
@@ -357,10 +384,20 @@ function addRow(rows: Map<string, Row>, story: string, place: string, box: strin
  */
 const NOT_ON_PAGE_ONE: ReadonlySet<Detail> = new Set<Detail>(["amount"]);
 
-function pageRows(rows: Map<string, Row>, facts: StoryFacts, views: PageViews, reading: string) {
+/**
+ * The question for the owner when a party's other name is also a party in its own right (L-1: TEST Mike Doyle uses the
+ * business name TEST Brightline Renovations, which the owner also sued as Defendant 2), and a page after Yes does not draw the
+ * other name under the person: neither PASS nor FAIL.
+ */
+const OTHER_NAME_ALSO_A_PARTY_QUESTION =
+  "The owner's L-1 order: Defendant 1 is \"TEST Mike Doyle, a person, using the business name TEST Brightline Renovations (r. 5.06(1))\"; TEST Brightline Renovations is also Defendant 2. This page lists both defendants, each with an address and phone, but does not show \"Business name or other name they use: TEST Brightline Renovations\" under TEST Mike Doyle. Should it?";
+
+type OwnerRows = { rows: Map<string, Row>; questions: Map<string, string> };
+
+function pageRows(rows: Map<string, Row>, facts: StoryFacts, views: PageViews, reading: string, owner?: OwnerRows) {
   for (const page of PAGES) {
-    const lines = linesOf(String(views[page as keyof PageViews] ?? "")); // page 1 already cut to what it draws (boxMap/pageOne.ts)
-    for (const item of itemsOf(facts)) {
+    const lines = linesOf(String(views[page as keyof PageViews] ?? ""));
+    for (const item of itemsOf(facts, page)) {
       // A case fact page 1 asked (StoryFacts.askedOnPageOne) is drawn there as a question, not a "from your story" line.
       if (page === "page1" && item.who.kind === "case" && (facts.askedOnPageOne ?? []).some((key) => key === item.detail)) continue;
       const found = boxLines(page, lines, item);
@@ -373,7 +410,14 @@ function pageRows(rows: Map<string, Row>, facts: StoryFacts, views: PageViews, r
       }
       const pass = found.some((line) => holds(item.detail, line.value, item.value));
       const shown = found.length ? [...new Set(found.map((line) => `${line.label}: ${line.value}`))].join(" | ") : "(no line)";
-      addRow(rows, facts.id, page, `${whoWords(item, facts)}: ${DETAIL_WORDS[item.detail]}`, item.value, reading, shown, pass);
+      const box = `${whoWords(item, facts)}: ${DETAIL_WORDS[item.detail]}`;
+      const otherNameIsAParty = item.detail === "alsoKnownAs" && item.who.kind === "other" && facts.others.some((party) => norm(party.name) === norm(item.value));
+      if (!pass && owner && otherNameIsAParty && (page === "overview" || page === "caseFile")) {
+        addRow(owner.rows, facts.id, page, box, item.value, reading, shown, false);
+        owner.questions.set(`${facts.id}|${page}|${box}|${item.value}`, OTHER_NAME_ALSO_A_PARTY_QUESTION);
+        continue;
+      }
+      addRow(rows, facts.id, page, box, item.value, reading, shown, pass);
     }
   }
 }
@@ -381,9 +425,12 @@ function pageRows(rows: Map<string, Row>, facts: StoryFacts, views: PageViews, r
 /**
  * The other side's parties on each page, as a whole (owner, 27 Dec 2026, L-1: "exactly two defendants on every page and
  * form"; each defendant's kind):
- *   - how many: page 1's numbered "other:<n>" lines; "Your case, together"'s "The other party" line and its "Also named"
- *     lines; the Overview's and the Case file's "otherParty" line ("A; B"); each draft's "Defendant" lines (the person's
- *     side or the other, as the story's side makes the defendants);
+ *   - how many: page 1's numbered "other:<n>" lines, as page 1 first draws them, plus one when page 1 asks the Parties step's
+ *     "X of Y" question (parties.ts againstQuestionOf: the story's person with a business name, which "both" makes two
+ *     parties) and the business it names is one of the story's parties; "Your case, together"'s "The other party" line, its
+ *     "Also named" lines and the parties the record already holds ("Other party listed"), each name once; the Overview's and
+ *     the Case file's "otherParty" line ("A; B"); each draft's "Defendant" lines (the person's side or the other, as the
+ *     story's side makes the defendants);
  *   - person or business: page 1's name line for that party (companyName, or a person's name);
  *   - for a business whose incorporation the story does not know: no line on page 1 or "Your case, together" asks for a
  *     legal name.
@@ -394,8 +441,21 @@ function partyRows(rows: Map<string, Row>, facts: StoryFacts, views: PageViews, 
   const pageTwo = linesOf(views.page2);
   const count = (place: string, shown: string[]) =>
     addRow(rows, facts.id, place, `the other side: ${DETAIL_WORDS.count}`, String(others), reading, `${shown.length}: ${shown.join("; ")}`, shown.length === others);
-  count("page1", [...new Set(pageOne.map((line) => /^other:(\d+) /.exec(line.label)?.[1]).filter((each): each is string => !!each))].map((n) => `other:${n}`));
-  count("page2", pageTwo.filter((line) => line.label === "The other party" || line.label === "Also named").map((line) => line.value.split(",")[0]));
+  const entries = [...new Set(pageOne.map((line) => /^other:(\d+) /.exec(line.label)?.[1]).filter((each): each is string => !!each))].map((n) => `other:${n}`);
+  const against = pageOne.find((line) => line.label === AGAINST_LABEL);
+  const business = against?.value.split(" | ")[1] ?? "";
+  if (against && facts.others.some((party) => norm(party.name) === norm(business))) {
+    const shown = [...entries, `the "X of Y" question (${against.value})`];
+    addRow(rows, facts.id, "page1", `the other side: ${DETAIL_WORDS.count} (as first drawn: entries, and the "X of Y" question)`, String(others), reading, `${shown.length}: ${shown.join("; ")}`, shown.length === others);
+  } else count("page1", entries);
+  const pageTwoNames = new Map<string, string>();
+  for (const line of pageTwo) {
+    if (line.label === "The other party" || line.label === "Also named" || line.label === LISTED_LABEL) {
+      const shownName = line.value.split(",")[0].trim();
+      if (!pageTwoNames.has(norm(shownName))) pageTwoNames.set(norm(shownName), shownName);
+    }
+  }
+  count("page2", [...pageTwoNames.values()]);
   for (const page of ["overview", "caseFile"] as const) {
     const line = linesOf(views[page]).find((each) => each.label === "otherParty");
     count(page, line ? line.value.split("; ").map((each) => each.trim()).filter(Boolean) : []);
@@ -484,6 +544,21 @@ async function main() {
     assert.ok(amountRow && amountRow.pass.every((pass) => !pass), "self-test: S1's amount shown on page 1 must be a FAIL");
     console.log("PASS  self-test: S1's amount shown on page 1 is reported FAIL");
 
+    // L-1's second defendant missing from page 2 (the owner's L-1 failure) is a FAIL on the count and on its name.
+    const l1 = stories.find((story) => story.id === "L-1");
+    const l1Facts = STORY_FACTS.find((each) => each.id === "L-1")!;
+    if (l1) {
+      const l1Views = boxMapViews(l1, l1.readings[0] ?? null).views;
+      const dropped = { ...l1Views, page2: l1Views.page2.split("\n").filter((line) => !line.startsWith(`${LISTED_LABEL}: TEST Brightline Renovations`)).join("\n") };
+      const l1Rows = new Map<string, Row>();
+      partyRows(l1Rows, l1Facts, dropped, "self-test");
+      pageRows(l1Rows, l1Facts, dropped, "self-test");
+      const l1Count = [...l1Rows.values()].find((each) => each.place === "page2" && each.box.endsWith(DETAIL_WORDS.count));
+      const l1Name = [...l1Rows.values()].find((each) => each.place === "page2" && each.expected === "TEST Brightline Renovations" && each.box.endsWith(": name"));
+      assert.ok(l1Count && l1Count.pass.every((pass) => !pass) && l1Name && l1Name.pass.every((pass) => !pass), "self-test: L-1's page 2 without its second defendant must be a FAIL");
+      console.log("PASS  self-test: L-1's page 2 without TEST Brightline Renovations is reported FAIL (count and name)");
+    }
+
     // Reasons out of number, out of date order, or holding a phone, email or postal code are each reported.
     assert.deepEqual(reasonsProblems("1. On March 2, 2026, we met.\n2. On April 1, 2026, I paid.").length, 0);
     assert.ok(reasonsProblems("1. On April 1, 2026, I paid.\n3. On May 1, 2026, nothing.").some((each) => each.startsWith("not numbered")));
@@ -502,7 +577,7 @@ async function main() {
     story.readings.forEach((reading, index) => {
       const label = `r${index + 1}${reading.platform ? ` ${reading.platform}` : ""}`;
       const { built, views } = boxMapViews(story, reading);
-      pageRows(rows, facts, views, label);
+      pageRows(rows, facts, views, label, { rows: toDecide, questions });
       partyRows(rows, facts, views, label);
       for (const line of shownTwice(views)) { const set = twice.get(facts.id) ?? new Set(); set.add(line); twice.set(facts.id, set); }
       const stepForms = new Set(Object.keys(views.forms).map((key) => key.split(":")[0].replace(/-\d+$/, "")));

@@ -36,13 +36,13 @@ script: Lane B may not edit `package.json` in this job, so Lane A can wire it as
 
 ## How the check works
 
-- **What each story says:** `scripts/verification/boxMap/storyFacts.ts` copies each value word for word from the saved story: names, addresses, phones, emails, other names, the people, the claim number, the court office and the amount. Stories: F-1, S1, S2, S3 (Daniel), S4, T5 and L-1, with every saved real reading of each (17 readings). Each other-side party also carries whether it is a person or a business, and L-1's business carries "incorporation not known". A value the person types on page 1 that the story does not write (L-1's postal codes and the defendants' address and phone) is marked `notInStory`: the saved reading does not hold it, so it is listed in `results.md` under "Checked live only" for the live tester, never counted PASS or FAIL.
+- **What each story says:** `scripts/verification/boxMap/storyFacts.ts` copies each value word for word from the saved story: names, addresses, phones, emails, other names, the people, the claim number, the court office and the amount. Stories: F-1, S1, S2, S3 (Daniel), S4, T5 and L-1, with every saved real reading of each (17 readings). Each other-side party also carries whether it is a person or a business, and L-1's business carries "incorporation not known". A value the person types on page 1 that the story does not write (L-1's postal codes and the defendants' address and phone) is marked `notInStory`. Page 1 as first drawn does not show a typed value as a story entry, so page 1 makes no row for it (listed in `results.md` under "Checked live only" for the live tester). The saved case holds the typed answer (L-1.json `given`, applied by `savedCase.ts` since #969), so page 2, the Overview, the Case file and the forms check it.
 - **Where each value must appear:** from the box map (`scripts/verification/boxMap/fields.ts`):
   - **Pages:** every page line that is that field's box: page 1, "Your case, together", the Overview and the Case file.
   - **Step forms:** a form of the case's step must hold the value, and a blank box there is a FAIL.
   - **Other forms:** on every other Small Claims form, a value the form fills must be the story's.
 - **How values are compared:** spaces, commas, capitals and "Ontario"/"ON" are evened out; phones by their digits; amounts by their figure. A first-name box and a last-name box are read together as one name.
-- **Page 1 as it really draws** (`scripts/verification/boxMap/pageOne.ts`): the parties' entries, the people and the questions, plus which case it is, the claim number and the court office, as the story gives them (`caseFile/flowAnswers.ts pageOneStoryLines`, the function page 1 draws them with, since #967). The amount is page 2 only, and its page 1 row passes when page 1 does NOT show it (site owner, 27 Dec 2026: "Page 1 shows who and which case (parties, claim number, court office); the money is shown and confirmed on page 2, so it isn't shown twice"). A case fact page 1 asked because the story does not state it (L-1's court office) has no page 1 row; it is listed under "Checked live only", and every later page still checks it.
+- **The pages as the box map reads them** (`scripts/verification/boxMap/views.ts`): the shared page views of `savedReadings/pages.ts` (test:saved-readings), which since #969 give page 1 as it draws itself: the parties' entries, the people and the questions, plus which case it is, the claim number and the court office, as the story gives them (`caseFile/flowAnswers.ts pageOneStoryLines`). Two kinds of line get a label so they can be matched: page 1's "X of Y" question (`parties.ts againstQuestionOf`, "against: TEST Mike Doyle | TEST Brightline Renovations"), and page 2's line for each party the record already holds ("Other party listed"). The amount is page 2 only, and its page 1 row passes when page 1 does NOT show it (site owner, 27 Dec 2026: "Page 1 shows who and which case (parties, claim number, court office); the money is shown and confirmed on page 2, so it isn't shown twice"). A case fact page 1 asked because the story does not state it (L-1's court office) has no page 1 row; it is listed under "Checked live only", and every later page still checks it.
 - **The parties as a whole** (owner, 27 Dec, for L-1; held to every story):
   - **How many:** exactly as many other-side parties as the story names on page 1 (its numbered "other:<n>" entries), "Your case, together" ("The other party" and "Also named"), the Overview and the Case file ("otherParty"), each draft's "Defendant" lines, and the plaintiffs and defendants every form is filled from (Form 7A, then Form 1A's copies). A third defendant after confirming is a FAIL.
   - **Person or business:** page 1's name entry for each party (a company's name, or a person's), and every form's name boxes (a company's whole name in the last-name box with no first name; a person's first name in its own box).
@@ -115,14 +115,34 @@ Every other story's party count, each party's person-or-business, and the reason
   "both", ...)`, incorporated "unknown", `withSameAddressAs`). That belongs in the saved-case builder
   (`scripts/verification/savedReadings/savedCase.ts`), which Lane A owns.
 
+## After #969 (L-1's page 1 answers in its saved case; page 1's view in pages.ts) (27 Dec 2026)
+
+2,365 rows: **2,365 PASS, 0 FAIL**, 2 for the owner to decide.
+
+- **L-1 has exactly two defendants everywhere the free check can see.** Page 1 as first drawn shows TEST Mike Doyle's entry
+  and the "X of Y" question naming TEST Brightline Renovations. Page 2, the Overview, the Case file, the three drafts and
+  every form's party boxes show both. Both have 310 TEST Industrial Avenue, Unit 4, Ottawa, Ontario K1G 0Z4 and
+  613-555-0193 on page 2, the Overview, the Case file and the forms. Laura's postal code K2K 1R3 is checked the same way.
+- **Form 7A's "Also known as", both sides:** the official form gives the plaintiff's and the defendant's boxes one name, so
+  each side's other name is written by hand: the plaintiff's on the box's own line, the defendant's as the note on the
+  defendant's name box (`form7A.ts`, the owner's item 7 of 24 Dec 2026). The check now reads both, so the defendant's
+  other name is checked too: L-1 ("Write 'TEST Brightline Renovations' by hand in the defendant's 'Also known as' box.")
+  and T5 (Rideau Auto Care) pass. Before, only the plaintiff's side was read.
+- **New self-test:** L-1's page 2 without TEST Brightline Renovations is reported FAIL, on the count and on its name.
+- **Owner to decide (2 rows, the Overview and the Case file):** the owner's L-1 order says Defendant 1 is "TEST Mike Doyle,
+  a person, using the business name TEST Brightline Renovations (r. 5.06(1))", and TEST Brightline Renovations is also
+  Defendant 2. These two pages list both defendants, each with its address and phone, but do not show "Business name or
+  other name they use: TEST Brightline Renovations" under TEST Mike Doyle. Should they? Page 1 and page 2 show it, and
+  Form 7A writes it (the note above).
+
 ## For Lane A (Lane B fixes none of these)
 
 1. **Done in #967:** page 1 draws the claim number and the court office as story lines; the amount stays on page 2 (the owner's decision).
-2. **The free page builder credits page 1 with review lines that page 1 does not draw.** The builder is `scripts/verification/savedReadings/pages.ts`, and the lines come from `reviewWords(built.pageOne)`. So `test:saved-readings` passes page 1 rows the screen does not show. Lane A changes it in its own PR; the box map reads page 1 through `boxMap/pageOne.ts` until then.
+2. **Done in #969:** the free page builder's page 1 is what page 1 draws; the box map reads that one view.
 3. **The Overview and the Case file may show lines twice.** The list is above and in `flags.md` section 6.
 4. **Boxes reading more than one place** (`flags.md` section 3): confirm each alternative is the one record's own input. Examples are the claim number's question ids and Form 10A's own-claim party.
 5. **Fields no page shows before a form uses them** (`flags.md` section 2): the representative, under 18, the person's side, the further-party ticks, the reasons and the own claim.
-6. **L-1's second defendant:** TEST Brightline Renovations shows on no page, draft or form (31 rows above). It comes only from the owner's page 1 answer "sue both" (Lane A, 27 Dec), which L-1's saved case does not yet hold. The saved-case builder needs that answer, applied through bundle 2's own functions; then the check reruns.
+6. **Done in #969:** L-1's saved case holds the owner's page 1 answers ("sue both", "I don't know" if incorporated, the addresses, "Same address as Defendant 1"), and TEST Brightline Renovations is on every page, draft and form.
 
 ## Part 2 (the live tester)
 
