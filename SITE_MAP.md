@@ -563,7 +563,7 @@ to look up.
    - Code fetches those sections (`namedProvisions.ts`) plus search hits (`storyRetrieval.ts`).
    - A separate model call must quote the words that support each statement.
    - Code keeps a statement only if all of these hold: the quote really is in the passage
-     (`intelligence/quoteMatch.ts`); every number is in the passage or in the person's own words;
+     (`intelligence/quoteMatch.ts`), and the quote shown is the passage's own words on whole words; every number is in the passage or in the person's own words;
      and the statement neither predicts nor grades the case.
    - Every other statement is listed as "could not confirm".
 6. **Missing law becomes a source request.** When research says the library lacks a law,
@@ -652,7 +652,8 @@ to look up.
 
 **`intelligence/quoteMatch.ts`**
 - OWNS: the single word-for-word quote test. It lower-cases, ignores quote marks and spacing, and
-  requires a minimum length.
+  requires a minimum length. It also owns the quote as shown, on whole words (`wholeWordsQuote`, owner 28 Dec 2026):
+  a quote the AI cut mid-word is shown from the start of its first word to the end of its last, in the source's own text.
 - READ BY: `groundedCognition.ts`, `checkedAnswer.ts`, `src/lib/case-workspace/courtDecision.ts`
   (decisions a person uploads), `verifyCanlii.ts`.
 

@@ -38,7 +38,7 @@ import { sentences as sharedSentences } from "../sentences";
 import type { CheckedAnswerView } from "../intelligence/intelligenceTypes";
 import { historicalStatementOk, isHistoricalId } from "./historicalLaw";
 import { hasLegalContent } from "../intelligence/groundedCognition";
-import { MIN_QUOTE_CHARS, normalizeQuoteText, quoteAppearsIn } from "../intelligence/quoteMatch";
+import { MIN_QUOTE_CHARS, normalizeQuoteText, quoteAppearsIn, wholeWordsQuote } from "../intelligence/quoteMatch";
 import { loadCorpusIndex, readPassage, searchIndex, type LoadedIndex, type Passage } from "./corpusIndex";
 import { numbersStated, numbersUsed, outcomeTermNotInProvision } from "./explainProvision";
 import { namedProvisions } from "./namedProvisions";
@@ -438,8 +438,11 @@ function byDeadline<T>(promise: Promise<T>, deadline: number, fallback: T): Prom
   return Promise.race([promise.catch(() => fallback), new Promise<T>((resolve) => setTimeout(() => resolve(fallback), left).unref?.())]);
 }
 
-function sourceOf(passage: Passage, quote: string): AnswerSource {
+function sourceOf(passage: Passage, quoted: string): AnswerSource {
   const item = passageItem(passage);
+  // The passage's own words, on whole words (quoteMatch.ts wholeWordsQuote; the owner, 28 Dec 2026, item 3), never the
+  // model's cut ("rt may grant relief").
+  const quote = wholeWordsQuote(quoted, passage.text) ?? quoted;
   return {
     passageId: passage.id,
     // Only the subsections the quoted words are in (citationCheck.ts: "s. 49 (1)-(2)" was cited for

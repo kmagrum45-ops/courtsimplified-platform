@@ -577,6 +577,9 @@ async function main() {
       JSON.stringify(good?.passages.map((passage) => passage.quote)),
     );
     check("verifiedPassages applies the same check library quotes pass", verifiedPassages([{ quote: "within the time the Act requires", why: "" }], decision).length === 1);
+    // The owner, 28 Dec 2026, item 3: a quote is shown on whole words of the decision, never cut mid-word.
+    const widened = verifiedPassages([{ quote: "thin the time the Act requir", why: "" }], decision)[0]?.quote ?? "";
+    check("a decision quote cut mid-word is shown on whole words of the uploaded text", /^within the time the Act requires/.test(widened) && quoteAppearsIn(widened, decision), widened);
     const grounded = read("src/lib/case-system/intelligence/groundedCognition.ts");
     check("library quotes and decision quotes use the one shared check (quoteMatch.ts)", /quoteAppearsIn\(quote, source\.text\)/.test(grounded) && /from "\.\/quoteMatch"/.test(grounded));
 

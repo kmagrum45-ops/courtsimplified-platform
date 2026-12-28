@@ -40,7 +40,7 @@ import {
   mergeDrafts,
   type CheckedAnswerDeps,
 } from "../../src/lib/case-system/retrieval/checkedAnswer";
-import { quoteAppearsIn } from "../../src/lib/case-system/intelligence/quoteMatch";
+import { quoteAppearsIn, wholeWordsQuote } from "../../src/lib/case-system/intelligence/quoteMatch";
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -120,6 +120,32 @@ async function main() {
       answer.statements.every((statement) => statement.sources.length > 0 && statement.sources.every((source) => quoteAppearsIn(source.quote, seenPassages.find((p) => p.id === source.passageId)?.text ?? ""))),
   );
   check("a statement whose quote is not in the passage is not shown", !answer.statements.some((statement) => /30 days/.test(statement.text)));
+
+  // ---- 1b. A quote the checker cut mid-word is shown on whole words of its passage (the owner, 28 Dec 2026, item 3:
+  // "quotes start at a word or sentence start, never mid-word ... Fix the cutting rule for all quotes").
+  const cutPassages: Passage[] = [];
+  const cut = await checkedAnswer(
+    { question: "Can I cancel the window contract the salesperson signed with me at my kitchen table?", courtPath: "small-claims" },
+    {
+      index,
+      draft: draftCpa,
+      embed: noSearch,
+      check: scriptedCheck((_statements, passages) => {
+        cutPassages.push(...passages);
+        const cpaCut = passageFor(passages, "consumer-protection-act-2002");
+        return { results: [{ n: 1, verdict: "supported", passage: cpaCut?.id, quote: "ay, without any reason, cancel a direct agreement at any time from the date of entering into the agreement until 10 days after the consumer has received the written copy of the agreem", topic: "cancelling a direct agreement" }] };
+      }, cpaTexts),
+    },
+  );
+  const cutQuote = cut.statements[0]?.sources[0]?.quote ?? "";
+  check("a quote cut mid-word at both ends is shown from the start of its first word to the end of its last", cutQuote.startsWith("may, without any reason") && cutQuote.endsWith("written copy of the agreement"), cutQuote);
+  check("the widened quote is still the passage's own words", quoteAppearsIn(cutQuote, cutPassages.find((p) => p.id === cut.statements[0]?.sources[0]?.passageId)?.text ?? ""), cutQuote);
+  const passageText = "The court may grant relief against penalties and forfeitures, on such terms as to compensation or otherwise as are considered just.";
+  check("wholeWordsQuote: \"rt may grant relief against penalties\" reads \"court may grant relief against penalties\"", wholeWordsQuote("rt may grant relief against penalties", passageText) === "court may grant relief against penalties", String(wholeWordsQuote("rt may grant relief against penalties", passageText)));
+  check("wholeWordsQuote: a quote already on whole words is unchanged, in the source's own case and spacing", wholeWordsQuote("THE COURT  may grant", passageText) === "The court may grant");
+  check("wholeWordsQuote: punctuation is not widened over (\"forfeitures, on such\")", wholeWordsQuote("forfeitures, on such", passageText) === "forfeitures, on such");
+  check("wholeWordsQuote: quote marks in the source are set aside as quoteAppearsIn does", wholeWordsQuote("ays the deposit", "He wrote: “he says the “deposit” is gone”.") === "says the “deposit");
+  check("wholeWordsQuote: NEGATIVE CONTROL, a quote not in the source gives null", wholeWordsQuote("may refuse relief", passageText) === null);
   check("a statement that predicts the outcome is not shown", !answer.statements.some((statement) => /likely win/.test(statement.text)));
   check("a law the library does not hold is reported missing, not stated", answer.missingLaw.some((law) => /Imaginary Statute/.test(law)) && !answer.statements.some((s) => /Imaginary/.test(s.text)));
   check("what could not be confirmed is listed by topic", answer.notConfirmed.includes("time to give notice") && answer.notConfirmed.some((topic) => /90-day notice/.test(topic)), JSON.stringify(answer.notConfirmed));
