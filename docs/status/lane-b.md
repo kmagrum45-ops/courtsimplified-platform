@@ -938,3 +938,12 @@ Lane B changes none of these. Each is the step map's or the next-step table's to
 - Next: Lane A's fix/saved-readings-page-one-view (savedCase.ts applies L-1's page 1 "both" answer; pages.ts page1 view).
   Then Lane B: page 2 party lines matcher, page 1 count = the "X of Y" question offered, L-1's typed values checked after
   page 1, owner question on Mike's other name once Brightline is its own defendant; delete boxMap/pageOne.ts.
+
+### 27 Dec 2026: #970 merged (box map: L-1's two defendants), 7a931cfaa
+
+- On main after Lane A's #969: 2,365 rows, 2,365 PASS, 0 FAIL, 2 for the owner to decide (TEST Mike Doyle's other name not
+  drawn under him on the Overview and the Case file now that TEST Brightline Renovations is Defendant 2).
+- boxMap/views.ts reads pages.ts' shared views (boxMap/pageOne.ts removed); page 1 counts the "X of Y" question; page 2
+  reads the held-party lines; L-1's typed values checked from page 2 on; Form 7A's defendant "Also known as" (the by-hand
+  note on the defendant's name box) now checked (L-1, T5 pass).
+- Part 2 waits on Lane A's prodRun.sh / sign-in helper PR and the owner filling the test-account file.
