@@ -1021,7 +1021,9 @@ function wordsOfTheCorpus(): Set<string> {
  * dictionary: "element" begins "elements", yet is a whole word.
  */
 function cutMidWord(blocks: readonly string[]): string[] {
-  const wordsOf = (text: string) => text.toLowerCase().match(/[a-z][a-z'’]*/g) ?? [];
+  // A section or rule reference ("s. 98", "ss. 3(1)–(2)", "r. 9.02 (1)", "O. Reg. 258/98") is not a word: live L-1 and S3
+  // of 28 Dec 2026 flagged "... (Courts of Justice Act, s. 98)." and "... (Negligence Act, s. 3)." for their one-letter "s".
+  const wordsOf = (text: string) => text.toLowerCase().replace(/\b(?:ss?|rr?|o\. reg)\.\s*[\d(][\d()./a-z–-]*/g, " ").match(/[a-z][a-z'’]*/g) ?? [];
   const inside = new Set(blocks.flatMap((block) => wordsOf(block).slice(0, -1)));
   const every = new Set(blocks.flatMap(wordsOf));
   return blocks.filter((block) => {
@@ -1063,7 +1065,7 @@ async function strategyRows(page: Page, run: Run) {
     copy.querySelectorAll("sup").forEach((sup) => sup.remove());
     return (copy.textContent ?? "").replace(/\s+/g, " ").trim();
   })).catch(() => [] as string[])).filter(Boolean);
-  run.add(shown.step, "Case strategy", "(night 4) case strategy: no sentence or heading cut mid-word", cutMidWord(blocks).map((block) => `"…${block.slice(-80)}"`));
+  run.add(shown.step, "Case strategy", "(night 4) case strategy: no sentence or heading cut mid-word", cutMidWord(blocks).map((block) => `"${block}"`));
   const numbers = (await panel.locator("[data-testid=checked-answer-references] li > span:first-child").allInnerTexts().catch(() => [] as string[])).map((text) => Number.parseInt(text, 10));
   run.add(shown.step, "Case strategy", "(night 4) case strategy: its references numbered in order, none repeated", numbers.every((n, index) => n === index + 1) ? [] : [`the references are numbered ${numbers.join(", ")}`]);
 }

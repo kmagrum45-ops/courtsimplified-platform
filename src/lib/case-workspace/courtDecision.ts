@@ -27,7 +27,7 @@
 
 import { sentences as sharedSentences } from "../case-system/sentences";
 import { validateCaseStrengthLanguage } from "../case-system/intelligence/caseStrengthLanguageValidator";
-import { quoteAppearsIn } from "../case-system/intelligence/quoteMatch";
+import { quoteAppearsIn, wholeWordsQuote } from "../case-system/intelligence/quoteMatch";
 import { isMapOwnedInstruction } from "../case-system/procedureOwnership";
 
 export const COURT_DECISION_TYPE = "court-decision";
@@ -72,7 +72,10 @@ export type DecisionHelp = { explanation: string; passages: DecisionPassage[] };
  * (quoteMatch.ts, used by groundedCognition.checkCitation).
  */
 export function verifiedPassages(passages: readonly DecisionPassage[], decisionText: string): DecisionPassage[] {
-  return passages.filter((passage) => typeof passage.quote === "string" && quoteAppearsIn(passage.quote, decisionText));
+  // Each kept quote as the decision writes it, on whole words (quoteMatch.ts wholeWordsQuote; the owner, 28 Dec 2026, item 3).
+  return passages
+    .filter((passage) => typeof passage.quote === "string" && quoteAppearsIn(passage.quote, decisionText))
+    .map((passage) => ({ ...passage, quote: wholeWordsQuote(passage.quote, decisionText) ?? passage.quote }));
 }
 
 /** Words that would predict an outcome or grade the person's case (CLAUDE.md s. 3), on top of the shared validator. */
