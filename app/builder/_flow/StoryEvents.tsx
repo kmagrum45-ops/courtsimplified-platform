@@ -22,10 +22,22 @@ import { holdOpenEdit } from "../../_components/openEdits";
 import { authHeaders } from "../../cases/_components/CaseHomeContext";
 import { eventAlreadySaved, eventDateShown, eventsAsLeft, isEventDay, savedEventRequest, type EventAsLeft } from "../../../src/lib/case-system/caseFile/storyEvents";
 import { REVIEW_CHANGE_SAVE, STORY_EVENTS_COPY } from "../../../src/lib/case-system/copy/flowCopy";
+import { contactRequestOf, storyContactOf } from "../../../src/lib/case-system/caseFile/storyContacts";
+import { COMMUNICATION_LOG_NAME, contactHeadline, type ContactFields } from "../../../src/lib/case-workspace/communicationLog";
 
-/** Where the person's removals and changes are kept on the case (fieldFacts.ts). */
+/** Where the person's removals, changes and unticked contacts are kept on the case (fieldFacts.ts). */
 const REMOVED = "storyEventsSetAside";
 const CHANGED = "storyEventsChanged";
+const NOT_CONTACT = "storyEventsNotContact";
+
+/**
+ * The contact an event's own words state (caseFile/storyContacts.ts, the one owner), read from the event AS READ (its key's
+ * date and label), so a day the person changed still finds its sentence. Story contacts, option A (site owner, 27 Dec 2026).
+ */
+const contactAsRead = (event: EventAsLeft): ContactFields | null => {
+  const [date, ...label] = event.key.split("|");
+  return storyContactOf({ date, label: label.join("|"), quote: event.quote });
+};
 
 type SavedRow = { title?: unknown; narrative_basis?: unknown };
 
@@ -44,6 +56,11 @@ export type StoryEventsState = {
   error: string;
   change: (event: EventAsLeft, date: string, label: string) => void;
   remove: (event: EventAsLeft) => void;
+  /** The contact the event's words state, or null (no tick shown). */
+  contactOf: (event: EventAsLeft) => ContactFields | null;
+  /** Whether the event's contact tick is on: pre-ticked by code, off once the person unticks it. */
+  contactTicked: (event: EventAsLeft) => boolean;
+  setContactTicked: (event: EventAsLeft, on: boolean) => void;
 };
 
 /** Page 2's story events and their one save. Null when the case has none to show (another court, or no case yet). */
@@ -72,6 +89,13 @@ export function useStoryEvents(courtPath: string | undefined): StoryEventsState 
   const asLeftNow = () => eventsAsLeft(record?.readEvents, recovery.read("builder", CHANGED), recovery.read("builder", REMOVED));
   const events = asLeftNow();
   const isSaved = (event: EventAsLeft) => Boolean(saved && eventAlreadySaved(event, saved));
+  const unticked = () => ((recovery.read("builder", NOT_CONTACT) as string[] | undefined) ?? []);
+  const contactTicked = (event: EventAsLeft) => Boolean(contactAsRead(event)) && !unticked().includes(event.key);
+  // The event as saved: a ticked contact goes with it, so the Communication log lists it (a filter of the events).
+  const requestOf = (event: EventAsLeft) => {
+    const contact = contactTicked(event) ? contactAsRead(event) : null;
+    return { ...savedEventRequest(caseId, event), ...(contact ? { contact: contactRequestOf(contact) } : {}) };
+  };
   const save = async (): Promise<boolean> => {
     setSaving(true);
     setError("");
@@ -79,7 +103,7 @@ export function useStoryEvents(courtPath: string | undefined): StoryEventsState 
     const rows = (await fetchSaved()) ?? saved ?? [];
     let failed = !headers;
     for (const event of asLeftNow().filter((each) => !eventAlreadySaved(each, rows))) {
-      const response = headers ? await fetch("/api/cases/events", { method: "POST", headers, body: JSON.stringify(savedEventRequest(caseId, event)) }).catch(() => null) : null;
+      const response = headers ? await fetch("/api/cases/events", { method: "POST", headers, body: JSON.stringify(requestOf(event)) }).catch(() => null) : null;
       if (!response?.ok) failed = true;
     }
     const after = await fetchSaved();
@@ -107,6 +131,12 @@ export function useStoryEvents(courtPath: string | undefined): StoryEventsState 
     remove: (event) => {
       const removed = (recovery.read("builder", REMOVED) as string[] | undefined) ?? [];
       writeAnswer(recovery, "builder", REMOVED, [...removed, event.key]);
+    },
+    contactOf: contactAsRead,
+    contactTicked,
+    setContactTicked: (event, on) => {
+      const off = unticked().filter((key) => key !== event.key);
+      writeAnswer(recovery, "builder", NOT_CONTACT, on ? off : [...off, event.key]);
     },
   };
 }
@@ -162,6 +192,16 @@ export default function StoryEvents({ state, notes }: { state: StoryEventsState;
                 {/* A confirmed event says nothing about the story (D1); one not yet confirmed says so. */}
                 {!confirmed && notes[index] ? <span data-testid="story-event-pending" className="text-[#8a4b12]"> {notes[index]}</span> : null}
               </p>
+              {(() => {
+                // A contact with the other side, pre-ticked from the story's own words; the person may untick it (option A).
+                const contact = confirmed ? null : state.contactOf(event);
+                return contact ? (
+                  <label data-testid="story-event-contact" className="mt-1 flex items-start gap-2 text-sm text-[#16302b]">
+                    <input type="checkbox" data-testid="story-event-contact-tick" checked={state.contactTicked(event)} onChange={(change) => state.setContactTicked(event, change.target.checked)} className="mt-1" />
+                    <span>{STORY_EVENTS_COPY.contact(contactHeadline(contact), COMMUNICATION_LOG_NAME)}</span>
+                  </label>
+                ) : null;
+              })()}
               {confirmed ? null : <p className="mt-1 flex flex-wrap gap-3 text-sm"><EventChange event={event} state={state} /></p>}
             </li>
           );

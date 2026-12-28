@@ -1187,6 +1187,8 @@ jobs:
         run: npm run test:communications-recorded
       - name: Page 1 says plainly when the safety check fails; every failed AI call there logs its kind, never the story (owner, 28 Dec, item 2)
         run: npm run test:ai-failure-log
+      - name: A story event that is a contact with the other side is pre-ticked on page 2 and saved as a log entry (owner, 27 Dec, option A)
+        run: npm run test:story-contacts
       - name: The Case file lists every party's details, the court office's address and the Communication log section (E7)
         run: npm run test:case-file-details
       - name: Every page-1 question has a label, never an internal name (test:page-one-labels)

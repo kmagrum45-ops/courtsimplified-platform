@@ -1,0 +1,109 @@
+/**
+ * A STORY EVENT THAT IS A CONTACT WITH THE OTHER SIDE: THE ONE OWNER (site owner, 27 Dec 2026, late night, story contacts,
+ * option A: "code pre-tick on plain wording, visible and untickable; ticked events saved as log entries on 'Yes, this is
+ * right'; no AI change").
+ *
+ * Read by code from the event's own sentence (the checked reading's quote, storyEvents.ts), never by the AI: the contact verb
+ * nearest the event's day in that sentence, who did it (I or we: sent; the other side, or "... me": received), and how (text,
+ * email, phone, letter, registered mail, in person). An event is a contact only when the wording says both plainly:
+ *
+ *   - "I texted him on October 2, October 8 and October 15." (L-1): each of the three days, sent by text message;
+ *   - "On August 10, 2026, Daniel emailed me saying ..." (T4): received by email;
+ *   - "I sent Rideau Auto Care a demand letter by email and by registered mail" (T5): sent by email and registered mail;
+ *   - "I phoned him on September 21, 2026 with no answer." (T4): phoned, no answer.
+ *
+ * Never a contact: court papers (a claim handed over, a defence filed, a notice of a conference: service is not a log entry);
+ * a letter delivered (the sending is the contact); a day something was asked to be paid by ("by September 18"); money sent
+ * ("I sent them $4,000 by e-transfer", F-1: a payment); someone else's report ("the arborist ... wrote that"); a reply that
+ * does not say how it came ("He replied once, on October 8", L-1): without a method it is not ticked, since the log needs one.
+ *
+ * Pure: no React, no network, no AI. States no law.
+ */
+import type { ContactFields, CommunicationMethod } from "../../case-workspace/communicationLog";
+
+type EventLike = { date: string; label: string; quote: string };
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** Court papers and their steps: never a contact with the other side. */
+const COURT_PAPERS = /\bplaintiff'?s claim\b|\bdefen[cs]e\b|\bnotice of\b|\bconference\b|\bclaim number\b|\bserved\b|\bcourt\b/i;
+/** Labels of what is not a contact: a delivery, a day asked for or due. */
+const NOT_A_CONTACT_LABEL = /\bdeliver(?:ed|y)\b|\bdeadline\b|\bdue\b|\brequested\b|\bpassed\b/i;
+/** A day written as a limit ("by September 18", "until May 29"): not when anything was sent. */
+const DAY_AS_LIMIT = /\b(?:by|until|before|due(?:\s+on)?)\s+$/i;
+/** The contact verbs. "sent", "called" and "wrote" count only with what makes them a contact (checked in verbAt). */
+const CONTACT_VERB = /\b(texted|text-messaged|emailed|e-mailed|phoned|called|messaged|sent|wrote)\b/gi;
+
+/** Where the event's day is written in its sentence ("October 8", not "October 18"), or -1. */
+function dayAt(quote: string, date: string): number {
+  const [, month, day] = date.match(/^\d{4}-(\d{2})-(\d{2})$/) ?? [];
+  if (!month || !day) return -1;
+  const found = new RegExp(`\\b${MONTHS[Number(month) - 1]}\\s+${Number(day)}(?!\\d)`).exec(quote);
+  return found ? found.index : -1;
+}
+
+/** The sentence of `quote` that holds position `at` (cut at a full stop followed by a capital, or a semicolon). */
+function sentenceAround(quote: string, at: number): { text: string; start: number } {
+  const cuts = [...quote.matchAll(/(?:[.!?]["'’”]?\s+(?=[A-Z])|;\s*)/g)].map((cut) => cut.index! + cut[0].length);
+  const start = Math.max(0, ...cuts.filter((cut) => cut <= at));
+  const end = Math.min(quote.length, ...cuts.filter((cut) => cut > at));
+  return { text: quote.slice(start, end), start };
+}
+
+/** Whether the verb at `at` in `sentence` is a contact: "sent" a letter or message (never money), "called" someone, "wrote" to someone. */
+function isContactVerb(verb: string, after: string): boolean {
+  const lower = verb.toLowerCase();
+  if (lower === "sent") return /^[^.$]{0,60}?\b(?:letter|e-?mail|text|message|note)\b/i.test(after) && !/^\s+(?:\w+\s+){0,3}\$/.test(after);
+  if (lower === "called") return /^\s+(?:him|her|them|me|us|the\s+\w+|[A-Z]\w+)/.test(after);
+  if (lower === "wrote") return /^\s+(?:to\s|me\b|us\b|him\b|her\b|them\b)/i.test(after);
+  return true;
+}
+
+/** How it happened, from the sentence: each method once, in the log's order. */
+function methodsIn(sentence: string): CommunicationMethod[] {
+  const out: CommunicationMethod[] = [];
+  if (/\be-?mail(?:ed|s)?\b/i.test(sentence)) out.push("email");
+  if (/\btext(?:ed|s|-messaged)?\b|\btext message\b/i.test(sentence)) out.push("text-message");
+  if (/\bphon(?:ed|e call)\b|\bcalled\b/i.test(sentence)) out.push("phone");
+  if (/\bregistered mail\b/i.test(sentence)) out.push("registered-mail");
+  else if (/\bletter\b/i.test(sentence) && !out.length) out.push("letter");
+  if (/\bin person\b/i.test(sentence)) out.push("in-person");
+  return out;
+}
+
+/** The contact an event's own wording plainly states, or null. */
+export function storyContactOf(event: EventLike): ContactFields | null {
+  if (NOT_A_CONTACT_LABEL.test(event.label) || COURT_PAPERS.test(event.label)) return null;
+  const quote = event.quote ?? "";
+  const day = dayAt(quote, event.date);
+  if (day < 0) return null;
+  if (DAY_AS_LIMIT.test(quote.slice(Math.max(0, day - 12), day))) return null;
+  const { text: sentence, start } = sentenceAround(quote, day);
+  if (COURT_PAPERS.test(sentence)) return null;
+  const at = day - start;
+  // The contact verb nearest the day, in its sentence.
+  const verbs = [...sentence.matchAll(CONTACT_VERB)].filter((found) => isContactVerb(found[1], sentence.slice(found.index! + found[0].length)));
+  if (!verbs.length) return null;
+  const verb = verbs.reduce((best, each) => (Math.abs(each.index! - at) < Math.abs(best.index! - at) ? each : best));
+  // A delivery between the verb and the day ("sent ... on July 2 and it was delivered on July 6"): the day is the delivery's.
+  const between = verb.index! < at ? sentence.slice(verb.index!, at) : sentence.slice(at, verb.index!);
+  if (/\bdeliver(?:ed|y)\b|\breceived\b/i.test(between)) return null;
+  const before = sentence.slice(0, verb.index!);
+  const after = sentence.slice(verb.index! + verb[0].length);
+  const byMe = /\b(?:I|we)\s+(?:\w+\s+)?$/i.test(before);
+  const toMe = /^\s+(?:me|us)\b/i.test(after);
+  const direction = byMe && !toMe ? "sent" : !byMe && (toMe || /[A-Za-z]/.test(before.trim().slice(-1))) ? "received" : null;
+  if (!direction) return null;
+  const methods = methodsIn(sentence);
+  if (!methods.length) return null;
+  const noAnswer = /\bno answer\b|\bdid(?:n't| not) answer\b/i.test(sentence) && methods.includes("phone");
+  return { direction, person: null, methods, details: null, trackingNumber: null, answered: noAnswer ? false : null };
+}
+
+/**
+ * The contact as the events route takes it (caseEventRequest.ts parseEventRequest, communicationLog.ts parseContact, the
+ * same shape the Timeline's own form sends): "no answer" travels as `noAnswer`, never as `answered`, or it is lost.
+ */
+export function contactRequestOf(contact: ContactFields): Record<string, unknown> {
+  return { direction: contact.direction, methods: contact.methods, ...(contact.answered === false ? { noAnswer: true } : {}) };
+}
