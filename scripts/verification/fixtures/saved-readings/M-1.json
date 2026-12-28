@@ -1,0 +1,324 @@
+{
+ "id": "M-1",
+ "name": "Ottawa move overcharged and furniture damaged (TEST Priya Nair v. TEST Rideau Movers Inc.)",
+ "city": "Ottawa",
+ "start": "nothing-filed",
+ "story": "My name is TEST Priya Nair. I live at 18 TEST Fifth Avenue, Ottawa, Ontario K1S 2M6, phone 613-555-0151, email priya.nair@test-mail.example. I am over 18 and have no lawyer. On August 20, 2026, TEST Rideau Movers Inc., 2250 TEST Walkley Road, Unit 6, Ottawa, Ontario K1G 3T4, email bookings@rideaumovers-test.example, gave me a written estimate, number E-4471, of $1,850.00 including HST to move me from 77 TEST Bank Street, Unit 3, to my new home. We both signed it. It says the crew wraps and protects furniture and electronics. The move was on September 12, 2026. That day they charged me $2,490.00 on invoice 9182, which is $640.00 more than the estimate. I paid by credit card and wrote on the invoice that I paid under protest. The crew lead was TEST Kevin Marsh. On September 13, 2026, I unpacked and found my 55-inch TV screen cracked and my dresser with a broken leg and a long scratch across the top. I took photos. On September 14, 2026, I emailed the company about the damage and the overcharge. On September 21, 2026, Dana from their office replied that the extra hours were because of the stairs and offered $150 to settle everything. On September 22, 2026, I emailed back to say no. On September 25, 2026, TEST Glebe Furniture Repair quoted $420.00 to repair the dresser and wrote that the damage is consistent with it being dropped or dragged. On October 2, 2026, I bought the same model TV for $899.99. On November 2, 2026, I sent a demand letter by registered mail asking for $1,959.99 within 15 days. It was delivered on November 4, 2026. They have not paid. I want $1,959.99: $640.00 for the overcharge, $420.00 for the dresser and $899.99 for the TV.",
+ "note": "The owner's live Chrome test of 28 Dec 2026 on production ddac31d9c (story M-1; owner: \"save it as a fixture from case cec60a50-853d-4a5e-aa25-93877fa6e760's story\"). r1 is that case's own page-1 reading, as production saved it (home.understood, the same reading as intakeReading 7c3ef312, read at 2026-12-28T18:01:14Z), copied read-only through the site as the test account: stated, missing, events, people and kinds word for word; no new AI call. given: page 1 asked only the court office (flow.pageOneAnswered [\"sc-court-office\"]: Ottawa). The company's phone 613-555-0177, which the story does not give, was typed on the Parties step; it is left out of `given` until a typed detail has the story's party to go on (the owner's top priority of 28 Dec 2026, the next PR: today page 1 holds no entry for TEST Rideau Movers Inc., so test:saved-readings check 9 cannot apply it). The box map (boxMap/storyFacts.ts) keeps expecting it, so its rows fail until then.",
+ "readings": [
+  {
+   "reading": "r1",
+   "run": "production case cec60a50, 28 Dec 2026 (owner Chrome test)",
+   "platform": "Chrome (owner's tester), desktop",
+   "commit": "ddac31d9c83be8b52c26cd946a3e7a75e032745f",
+   "readSeconds": null,
+   "given": [
+    {
+     "what": "Which Small Claims court office will you file your claim at?",
+     "value": "Ottawa",
+     "where": "choice",
+     "facts": []
+    }
+   ],
+   "stated": [
+    {
+     "fact": "yourName",
+     "value": "TEST Priya Nair",
+     "quote": "My name is TEST Priya Nair."
+    },
+    {
+     "fact": "yourStreet",
+     "value": "18 TEST Fifth Avenue",
+     "quote": "I live at 18 TEST Fifth Avenue, Ottawa, Ontario K1S 2M6, phone 613-555-0151, email priya.nair@test-mail.example."
+    },
+    {
+     "fact": "yourCity",
+     "value": "Ottawa",
+     "quote": "I live at 18 TEST Fifth Avenue, Ottawa, Ontario K1S 2M6, phone 613-555-0151, email priya.nair@test-mail.example."
+    },
+    {
+     "fact": "yourProvince",
+     "value": "Ontario",
+     "quote": "I live at 18 TEST Fifth Avenue, Ottawa, Ontario K1S 2M6, phone 613-555-0151, email priya.nair@test-mail.example."
+    },
+    {
+     "fact": "yourPostalCode",
+     "value": "K1S 2M6",
+     "quote": "I live at 18 TEST Fifth Avenue, Ottawa, Ontario K1S 2M6, phone 613-555-0151, email priya.nair@test-mail.example."
+    },
+    {
+     "fact": "yourPhone",
+     "value": "613-555-0151",
+     "quote": "I live at 18 TEST Fifth Avenue, Ottawa, Ontario K1S 2M6, phone 613-555-0151, email priya.nair@test-mail.example."
+    },
+    {
+     "fact": "yourEmail",
+     "value": "priya.nair@test-mail.example",
+     "quote": "I live at 18 TEST Fifth Avenue, Ottawa, Ontario K1S 2M6, phone 613-555-0151, email priya.nair@test-mail.example."
+    },
+    {
+     "fact": "yourOver18",
+     "value": "Yes",
+     "quote": "I am over 18 and have no lawyer."
+    },
+    {
+     "fact": "partyIsMinor",
+     "value": "No",
+     "quote": "I am over 18 and have no lawyer."
+    },
+    {
+     "fact": "yourRepresentative",
+     "value": "none",
+     "quote": "I am over 18 and have no lawyer."
+    },
+    {
+     "fact": "otherParty",
+     "value": "TEST Rideau Movers Inc.",
+     "quote": "On August 20, 2026, TEST Rideau Movers Inc., 2250 TEST Walkley Road, Unit 6, Ottawa, Ontario K1G 3T4, email bookings@rideaumovers-test.example, gave me a written estimate, number E-4471, of $1,850.00 including HST to move me from 77 TEST Bank Street, Unit 3, to my new home."
+    },
+    {
+     "fact": "otherPartyKind",
+     "value": "company",
+     "quote": "On September 14, 2026, I emailed the company about the damage and the overcharge."
+    },
+    {
+     "fact": "otherPartyStreet",
+     "value": "2250 TEST Walkley Road, Unit 6",
+     "quote": "On August 20, 2026, TEST Rideau Movers Inc., 2250 TEST Walkley Road, Unit 6, Ottawa, Ontario K1G 3T4, email bookings@rideaumovers-test.example, gave me a written estimate, number E-4471, of $1,850.00 including HST to move me from 77 TEST Bank Street, Unit 3, to my new home."
+    },
+    {
+     "fact": "otherPartyCity",
+     "value": "Ottawa",
+     "quote": "On August 20, 2026, TEST Rideau Movers Inc., 2250 TEST Walkley Road, Unit 6, Ottawa, Ontario K1G 3T4, email bookings@rideaumovers-test.example, gave me a written estimate, number E-4471, of $1,850.00 including HST to move me from 77 TEST Bank Street, Unit 3, to my new home."
+    },
+    {
+     "fact": "otherPartyProvince",
+     "value": "Ontario",
+     "quote": "On August 20, 2026, TEST Rideau Movers Inc., 2250 TEST Walkley Road, Unit 6, Ottawa, Ontario K1G 3T4, email bookings@rideaumovers-test.example, gave me a written estimate, number E-4471, of $1,850.00 including HST to move me from 77 TEST Bank Street, Unit 3, to my new home."
+    },
+    {
+     "fact": "otherPartyPostalCode",
+     "value": "K1G 3T4",
+     "quote": "On August 20, 2026, TEST Rideau Movers Inc., 2250 TEST Walkley Road, Unit 6, Ottawa, Ontario K1G 3T4, email bookings@rideaumovers-test.example, gave me a written estimate, number E-4471, of $1,850.00 including HST to move me from 77 TEST Bank Street, Unit 3, to my new home."
+    },
+    {
+     "fact": "otherPartyEmail",
+     "value": "bookings@rideaumovers-test.example",
+     "quote": "On August 20, 2026, TEST Rideau Movers Inc., 2250 TEST Walkley Road, Unit 6, Ottawa, Ontario K1G 3T4, email bookings@rideaumovers-test.example, gave me a written estimate, number E-4471, of $1,850.00 including HST to move me from 77 TEST Bank Street, Unit 3, to my new home."
+    },
+    {
+     "fact": "amount",
+     "value": "1959.99",
+     "quote": "I want $1,959.99: $640.00 for the overcharge, $420.00 for the dresser and $899.99 for the TV."
+    },
+    {
+     "fact": "whenHappened",
+     "value": "2026-09-12",
+     "quote": "The move was on September 12, 2026. That day they charged me $2,490.00 on invoice 9182, which is $640.00 more than the estimate."
+    },
+    {
+     "fact": "wants",
+     "value": "Recover $1,959.99: $640 for the overcharge, $420 for the dresser and $899.99 for the TV.",
+     "quote": "I want $1,959.99: $640.00 for the overcharge, $420.00 for the dresser and $899.99 for the TV."
+    },
+    {
+     "fact": "agreementTerms",
+     "value": "Both parties signed a written estimate of $1,850 including HST for the move; the crew was to wrap and protect furniture and electronics.",
+     "quote": "On August 20, 2026, TEST Rideau Movers Inc., 2250 TEST Walkley Road, Unit 6, Ottawa, Ontario K1G 3T4, email bookings@rideaumovers-test.example, gave me a written estimate, number E-4471, of $1,850.00 including HST to move me from 77 TEST Bank Street, Unit 3, to my new home. We both signed it. It says the crew wraps and protects furniture and electronics."
+    },
+    {
+     "fact": "evidence",
+     "value": "Written estimate E-4471 for $1,850 including HST, signed by both parties.",
+     "quote": "On August 20, 2026, TEST Rideau Movers Inc., 2250 TEST Walkley Road, Unit 6, Ottawa, Ontario K1G 3T4, email bookings@rideaumovers-test.example, gave me a written estimate, number E-4471, of $1,850.00 including HST to move me from 77 TEST Bank Street, Unit 3, to my new home. We both signed it. It says the crew wraps and protects furniture and electronics."
+    },
+    {
+     "fact": "evidence",
+     "value": "Invoice 9182 for $2,490, marked paid under protest.",
+     "quote": "That day they charged me $2,490.00 on invoice 9182, which is $640.00 more than the estimate. I paid by credit card and wrote on the invoice that I paid under protest."
+    },
+    {
+     "fact": "evidence",
+     "value": "Crew lead TEST Kevin Marsh.",
+     "quote": "The crew lead was TEST Kevin Marsh."
+    },
+    {
+     "fact": "evidence",
+     "value": "Photos of the damaged TV and dresser.",
+     "quote": "On September 13, 2026, I unpacked and found my 55-inch TV screen cracked and my dresser with a broken leg and a long scratch across the top. I took photos."
+    },
+    {
+     "fact": "evidence",
+     "value": "September 14 email to the company about the damage and overcharge.",
+     "quote": "On September 14, 2026, I emailed the company about the damage and the overcharge."
+    },
+    {
+     "fact": "evidence",
+     "value": "September 21 reply from Dana explaining the extra hours and offering $150 to settle.",
+     "quote": "On September 21, 2026, Dana from their office replied that the extra hours were because of the stairs and offered $150 to settle everything."
+    },
+    {
+     "fact": "evidence",
+     "value": "September 22 email rejecting the settlement offer.",
+     "quote": "On September 22, 2026, I emailed back to say no."
+    },
+    {
+     "fact": "evidence",
+     "value": "September 25 dresser repair quote for $420 and written opinion that the damage is consistent with dropping or dragging.",
+     "quote": "On September 25, 2026, TEST Glebe Furniture Repair quoted $420.00 to repair the dresser and wrote that the damage is consistent with it being dropped or dragged."
+    },
+    {
+     "fact": "evidence",
+     "value": "Receipt for the same-model replacement TV costing $899.99.",
+     "quote": "On October 2, 2026, I bought the same model TV for $899.99."
+    },
+    {
+     "fact": "evidence",
+     "value": "November 2 demand letter sent by registered mail requesting $1,959.99 within 15 days.",
+     "quote": "On November 2, 2026, I sent a demand letter by registered mail asking for $1,959.99 within 15 days."
+    },
+    {
+     "fact": "paymentHistory",
+     "value": "Paid the $2,490 moving invoice by credit card under protest; the company has not paid the requested compensation.",
+     "quote": "That day they charged me $2,490.00 on invoice 9182, which is $640.00 more than the estimate."
+    },
+    {
+     "fact": "amountPaid",
+     "value": "2490",
+     "quote": "That day they charged me $2,490.00 on invoice 9182, which is $640.00 more than the estimate. I paid by credit card and wrote on the invoice that I paid under protest."
+    },
+    {
+     "fact": "settlementEfforts",
+     "value": "Emailed about the damage and overcharge on September 14; rejected the company's $150 settlement offer on September 22; sent a registered demand letter on November 2 seeking $1,959.99 within 15 days, delivered November 4; no payment received.",
+     "quote": "On September 14, 2026, I emailed the company about the damage and the overcharge."
+    },
+    {
+     "fact": "noticeToContractor",
+     "value": "Yes",
+     "quote": "On September 14, 2026, I emailed the company about the damage and the overcharge."
+    },
+    {
+     "fact": "estimateFromOtherSide",
+     "value": "Yes",
+     "quote": "On August 20, 2026, TEST Rideau Movers Inc., 2250 TEST Walkley Road, Unit 6, Ottawa, Ontario K1G 3T4, email bookings@rideaumovers-test.example, gave me a written estimate, number E-4471, of $1,850.00 including HST to move me from 77 TEST Bank Street, Unit 3, to my new home."
+    },
+    {
+     "fact": "estimateExceeded",
+     "value": "Yes",
+     "quote": "On August 20, 2026, TEST Rideau Movers Inc., 2250 TEST Walkley Road, Unit 6, Ottawa, Ontario K1G 3T4, email bookings@rideaumovers-test.example, gave me a written estimate, number E-4471, of $1,850.00 including HST to move me from 77 TEST Bank Street, Unit 3, to my new home."
+    }
+   ],
+   "missing": [
+    "yourKind",
+    "otherPartyPhone",
+    "whereHappened"
+   ],
+   "events": [
+    {
+     "date": "2026-08-20",
+     "label": "Written estimate of $1,850.00 given",
+     "quote": "On August 20, 2026, TEST Rideau Movers Inc., 2250 TEST Walkley Road, Unit 6, Ottawa, Ontario K1G 3T4, email bookings@rideaumovers-test.example, gave me a written estimate, number E-4471, of $1,850.00 including HST to move me from 77 TEST Bank Street, Unit 3, to my new home."
+    },
+    {
+     "date": "2026-08-20",
+     "label": "Both signed the estimate",
+     "quote": "On August 20, 2026, TEST Rideau Movers Inc., 2250 TEST Walkley Road, Unit 6, Ottawa, Ontario K1G 3T4, email bookings@rideaumovers-test.example, gave me a written estimate, number E-4471, of $1,850.00 including HST to move me from 77 TEST Bank Street, Unit 3, to my new home. We both signed it."
+    },
+    {
+     "act": "work-done",
+     "date": "2026-09-12",
+     "label": "Move completed",
+     "quote": "The move was on September 12, 2026."
+    },
+    {
+     "date": "2026-09-12",
+     "label": "Charged $2,490.00 on invoice 9182",
+     "quote": "The move was on September 12, 2026. That day they charged me $2,490.00 on invoice 9182, which is $640.00 more than the estimate."
+    },
+    {
+     "date": "2026-09-12",
+     "label": "Paid by credit card under protest",
+     "quote": "The move was on September 12, 2026. That day they charged me $2,490.00 on invoice 9182, which is $640.00 more than the estimate. I paid by credit card and wrote on the invoice that I paid under protest."
+    },
+    {
+     "act": "found-out",
+     "date": "2026-09-13",
+     "label": "Found TV cracked and dresser damaged",
+     "quote": "On September 13, 2026, I unpacked and found my 55-inch TV screen cracked and my dresser with a broken leg and a long scratch across the top."
+    },
+    {
+     "date": "2026-09-13",
+     "label": "Took photos",
+     "quote": "On September 13, 2026, I unpacked and found my 55-inch TV screen cracked and my dresser with a broken leg and a long scratch across the top. I took photos."
+    },
+    {
+     "date": "2026-09-14",
+     "label": "Emailed company about damage and overcharge",
+     "quote": "On September 14, 2026, I emailed the company about the damage and the overcharge."
+    },
+    {
+     "date": "2026-09-21",
+     "label": "Office replied and offered $150",
+     "quote": "On September 21, 2026, Dana from their office replied that the extra hours were because of the stairs and offered $150 to settle everything."
+    },
+    {
+     "date": "2026-09-22",
+     "label": "Emailed back to say no",
+     "quote": "On September 22, 2026, I emailed back to say no."
+    },
+    {
+     "date": "2026-09-25",
+     "label": "Dresser repair quoted at $420.00",
+     "quote": "On September 25, 2026, TEST Glebe Furniture Repair quoted $420.00 to repair the dresser and wrote that the damage is consistent with it being dropped or dragged."
+    },
+    {
+     "date": "2026-10-02",
+     "label": "Bought same model TV for $899.99",
+     "quote": "On October 2, 2026, I bought the same model TV for $899.99."
+    },
+    {
+     "date": "2026-11-02",
+     "label": "Sent demand letter by registered mail",
+     "quote": "On November 2, 2026, I sent a demand letter by registered mail asking for $1,959.99 within 15 days."
+    },
+    {
+     "date": "2026-11-04",
+     "label": "Demand letter delivered",
+     "quote": "On November 2, 2026, I sent a demand letter by registered mail asking for $1,959.99 within 15 days. It was delivered on November 4, 2026."
+    },
+    {
+     "act": "payment-due",
+     "date": "2026-11-17",
+     "label": "Requested payment period passed without payment",
+     "quote": "On November 2, 2026, I sent a demand letter by registered mail asking for $1,959.99 within 15 days. It was delivered on November 4, 2026. They have not paid."
+    }
+   ],
+   "people": [
+    {
+     "did": "Led the moving crew",
+     "name": "TEST Kevin Marsh",
+     "role": "contact",
+     "quote": "The crew lead was TEST Kevin Marsh.",
+     "title": "Crew lead"
+    },
+    {
+     "did": "Explained the extra hours and offered $150 to settle",
+     "name": "Dana",
+     "role": "contact",
+     "quote": "On September 21, 2026, Dana from their office replied that the extra hours were because of the stairs and offered $150 to settle everything."
+    },
+    {
+     "did": "Quoted dresser repairs and described damage as consistent with dropping or dragging",
+     "name": "TEST Glebe Furniture Repair",
+     "role": "expert",
+     "quote": "On September 25, 2026, TEST Glebe Furniture Repair quoted $420.00 to repair the dresser and wrote that the damage is consistent with it being dropped or dragged."
+    }
+   ],
+   "kinds": [
+    "sc-claim-moving-company-damage-or-loss",
+    "sc-claim-consumer-protection-act-issue",
+    "sc-claim-breach-of-contract-services",
+    "sc-claim-overpayment-not-refunded"
+   ]
+  }
+ ]
+}

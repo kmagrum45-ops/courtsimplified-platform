@@ -82,6 +82,7 @@ import { storyReadOf } from "../../src/lib/case-system/caseFile/missingFacts";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { parentAsk, parentIsAsked, scResults } from "../../src/lib/case-system/results/scResults";
+import { uploadableEvidenceOf } from "../../src/lib/case-system/results/evidenceCovers";
 import { readPartyDetails } from "../../src/lib/case-system/parties/otherPartySuggestion";
 import { partyOfOffer, storyPartyOffers, type PartiesRecord } from "../../src/lib/case-system/parties/parties";
 import { reviewLines } from "../../src/lib/case-system/flow/reviewLines";
@@ -368,6 +369,20 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     const result = why(item.quote, { fact: item.fact, value: item.value, quote: item.quote });
     const expected = item.kept ? "kept" : "the quote does not show the answer";
     check(`10. ${item.fact} "${item.value}" ${item.kept ? "kept" : "rejected"}: "${item.quote}"`, result === expected, `got: ${result}`);
+  }
+  // The s. 10 answer told over several sentences (the owner's Chrome test of M-1, 28 Dec 2026, item A): the estimate's own
+  // sentence quoted, the charge over it a few sentences on. The story's passage from one through the other is kept as the
+  // quote; never another business's later figure, never a charge too far from the estimate to be about it.
+  {
+    const estimate = "On August 20, 2026, the mover gave me a written estimate of $1,850.00 to move me.";
+    const over = (between: string, charge: string) => `${estimate} ${between} ${charge}`;
+    const kept = (story: string) => checkedStated([{ fact: "estimateExceeded", value: "Yes", quote: estimate }], story).kept[0]?.quote ?? null;
+    const m1 = over("We both signed it. It says the crew wraps and protects furniture. The move was on September 12, 2026.", "That day they charged me $2,490.00, which is $640.00 more than the estimate.");
+    check("10. s. 10 answer: the estimate's sentence through the charge's, three sentences on, kept as the quote", kept(m1) === m1, String(kept(m1)));
+    check("10. s. 10 answer: a later estimate and charge from another business is not the other side's", kept(over("The dresser broke.", "Another company gave me an estimate of $400 and charged me $520.")) === null);
+    const far = over("One. Two words here. Three words here. Four words here. Five words here.", "That day they charged me $2,490.00, which is $640.00 more than the estimate.");
+    check("10. s. 10 answer: a charge more than four sentences after the estimate is not read as over it", kept(far) === null, String(kept(far)));
+    check("10. s. 10 answer: the estimate's sentence with no charge after it is still rejected", kept(`${estimate} We both signed it.`) === null);
   }
   const yesNo = Object.entries(READ_FACTS).filter(([, { type }]) => type === "yes-no").map(([fact]) => fact);
   const covered = yesNo.filter((fact) => ["Yes", "No"].every((value) => CASES.some((item) => item.fact === fact && item.value === value && item.kept && quoteShowsAnswer(fact, value, item.quote))));
@@ -1566,6 +1581,62 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("36. a reading that says company: the one other party is offered by its company name, as a company", company.length > 0 && company.every((offer) => offer.detail === "companyName" && offer.kind === "company"));
   check("36. control: with no kind read, the name's look decides, as before (a person's full name)", nameOffers().some((offer) => offer.detail === "fullName" && offer.kind === "person"));
   check("36. control: a reading that says person keeps a person's full name", nameOffers("person").every((offer) => offer.detail === "fullName" && offer.kind === "person") && nameOffers("person").length > 0);
+}
+
+// 37. The other side's address block set off by commas right after their name is theirs, whatever the sentence then says of
+// the person (the owner's live test of 28 Dec 2026, M-1: "TEST Rideau Movers Inc., 2250 TEST Walkley Road, Unit 6, Ottawa,
+// Ontario K1G 3T4, email bookings@..., gave me a written estimate ... to move me from 77 TEST Bank Street" lost the street,
+// city, province, postal code and email as "the person's own address", so page 1 asked for them). Synthetic sentences.
+{
+  const OWNER = "My name is TEST Ann Lee. I live at 5 TEST Oak Street, Ottawa.";
+  const BLOCK = "On May 2, 2026, TEST Swift Movers Inc., 900 TEST Bank Road, Unit 4, Ottawa, Ontario K1G 3T4, email jobs@swift-test.example, gave me a written quote to move me from 12 TEST Elm Street to my new home.";
+  const story = `${OWNER} ${BLOCK}`;
+  const entries = [
+    { fact: "yourName", value: "TEST Ann Lee", quote: "My name is TEST Ann Lee." },
+    { fact: "otherParty", value: "TEST Swift Movers Inc.", quote: BLOCK },
+    { fact: "otherPartyStreet", value: "900 TEST Bank Road, Unit 4", quote: BLOCK },
+    { fact: "otherPartyCity", value: "Ottawa", quote: BLOCK },
+    { fact: "otherPartyProvince", value: "Ontario", quote: BLOCK },
+    { fact: "otherPartyPostalCode", value: "K1G 3T4", quote: BLOCK },
+    { fact: "otherPartyEmail", value: "jobs@swift-test.example", quote: BLOCK },
+  ];
+  const { kept, rejected } = checkedStated(entries, story);
+  const holds = (fact: string) => kept.some((entry) => entry.fact === fact);
+  check("37. \"<company>, <address>, email <email>, gave me ...\": every detail in the block is the company's", ["otherPartyStreet", "otherPartyCity", "otherPartyProvince", "otherPartyPostalCode", "otherPartyEmail"].every(holds), JSON.stringify(rejected));
+  // Negative controls: the person who lives with the other side shares the address; an address after the name that the
+  // person says is theirs ("..., which I rent") is not in a block; a street after "me" is never the company's.
+  const WITH = "I live with TEST Bob Smith, 12 TEST King Street, Ottawa.";
+  check("37. control: \"I live with <name>, <address>\" stays the person's own", checkedStated([{ fact: "otherParty", value: "TEST Bob Smith", quote: WITH }, { fact: "otherPartyStreet", value: "12 TEST King Street", quote: WITH }], `${OWNER} ${WITH}`).rejected.some((item) => item.fact === "otherPartyStreet" && item.why === "the person's own address"));
+  check("37. control: the street the company moved the person from is never the company's", checkedStated([{ fact: "otherParty", value: "TEST Swift Movers Inc.", quote: BLOCK }, { fact: "otherPartyStreet", value: "12 TEST Elm Street", quote: BLOCK }], story).rejected.some((item) => item.fact === "otherPartyStreet"));
+}
+
+// 38. People are never documents (the owner's Chrome test of M-1, 28 Dec 2026, item F): M-1's reading gave "Crew lead TEST
+// Kevin Marsh." as a piece of evidence and the crew lead as a contact. The piece is the person: never "Evidence you have", and
+// the person is a witness. A piece that tells more than a person ("September 21 reply from Dana ...") stays evidence, and Dana
+// stays a contact.
+{
+  const MOVE = "The crew lead was TEST Kevin Marsh. I took photos of the cracked TV. On September 21, 2026, Dana from their office replied by email explaining the extra hours.";
+  const sections = {
+    story: { text: MOVE },
+    home: { readFrom: MOVE, understood: { understanding: { kinds: [],
+      stated: [
+        { fact: "evidence", value: "Crew lead TEST Kevin Marsh.", quote: "The crew lead was TEST Kevin Marsh." },
+        { fact: "evidence", value: "Photos of the cracked TV.", quote: "I took photos of the cracked TV." },
+        { fact: "evidence", value: "September 21 reply from Dana explaining the extra hours.", quote: "On September 21, 2026, Dana from their office replied by email explaining the extra hours." },
+      ],
+      people: [
+        { role: "contact", name: "TEST Kevin Marsh", title: "Crew lead", did: "Led the moving crew", quote: "The crew lead was TEST Kevin Marsh." },
+        { role: "contact", name: "Dana", did: "replied by email explaining the extra hours", quote: "On September 21, 2026, Dana from their office replied by email explaining the extra hours." },
+      ] } } },
+  };
+  const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000638", courtPath: "small-claims", revision: "r", sections } as unknown as Checkpoint);
+  const record = withStoryStated(base, { story: MOVE, reading: readingOfSections(sections, MOVE), signedIn: true });
+  const evidence = String(record.readStated?.evidence?.value ?? "");
+  const roleOf = (name: string) => record.readPeople?.find((person) => person.details.fullName === name)?.role;
+  check("38. a piece that is only a person (\"Crew lead TEST Kevin Marsh.\") is never held as evidence", !/Kevin/.test(evidence) && /photos/i.test(evidence), evidence);
+  check("38. that person is held as a witness (the reading gave them as evidence of what happened)", roleOf("TEST Kevin Marsh") === "witness", String(roleOf("TEST Kevin Marsh")));
+  check("38. a piece that tells more than a person stays evidence, and its person keeps their role", /reply from Dana/.test(evidence) && roleOf("Dana") === "contact", `${evidence} | ${roleOf("Dana")}`);
+  check("38. the upload list never asks to upload a person the case holds, whatever their role", uploadableEvidenceOf(["Crew lead TEST Kevin Marsh.", "Photos of the cracked TV."], { parties: { people: [{ id: "k", role: "contact", details: { fullName: "TEST Kevin Marsh", title: "Crew lead" } }] } } as never).join("|") === "Photos of the cracked TV.");
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

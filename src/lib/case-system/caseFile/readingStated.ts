@@ -418,6 +418,9 @@ const YES_NO_SHOWN: Record<string, { yes: (quote: string, named: readonly string
   },
 };
 
+/** How many sentences after the estimate's own the charge over it may come (checkedStated, the s. 10 answer). */
+const ESTIMATE_SPAN = 4;
+
 /** Whether a yes/no value is shown by its quote's own words (exported for the suite and the live run's table). */
 export function quoteShowsAnswer(fact: string, value: string, quote: string, named: readonly string[] = []): boolean {
   const check = YES_NO_SHOWN[fact];
@@ -816,6 +819,10 @@ function pastRelativeClause(before: readonly string[]): string[] {
   }
   return [...before];
 }
+/** A company's suffix that a comma ends, the last word of its name before its address block: "Inc.,", "Ltd.,". */
+const COMPANY_SUFFIX_ENDED = /^(?:Inc|Ltd|Limited|Corp|Corporation|Co|LLC|LLP)\.?,$/i;
+/** A word of an address block (numbers, capitalised words, postal codes, an email, "Unit", "Suite", "email", "phone"). */
+const inAddressBlock = (token: string): boolean => /^[\p{Lu}\d]/u.test(token) || token.includes("@") || /^(?:unit|suite|apt|apartment|email|e-mail|phone|tel|telephone|cell|fax)[,:]?$/i.test(token);
 /** The words after a value up to the end of its clause: "and", "but", a semicolon (never a comma: "12 King St, Hamilton"). */
 function restOfClause(after: readonly string[]): string[] {
   const end = after.findIndex((token, at) => at > 0 && (/^(?:and|but|while|whereas)$/i.test(bareWord(token)) || /;$/.test(after[at - 1])));
@@ -868,6 +875,13 @@ function whyNotOtherSide(value: string, quote: string, otherNames: ReadonlySet<s
     const sued = clauseAll.findIndex((token) => SUE_WORD.test(bareWord(token)));
     const clause = sued < 0 ? clauseAll : clauseAll.slice(0, sued);
     if (clause.some((token, at2) => isPersonWord(token) && !(at2 === 0 && isPossessive(token)))) continue;
+    // The other side's own address block, set off by commas right after their name: "TEST Rideau Movers Inc., 2250 TEST Walkley
+    // Road, Unit 6, Ottawa, Ontario K1G 3T4, email bookings@..., gave me a written estimate ... to move me from 77 TEST Bank
+    // Street" (the owner's live test of 28 Dec 2026, M-1): every detail in it is theirs, whatever the sentence goes on to say
+    // of the person. Only right after one of their name's own words that a comma ends (or its "Inc.," or "Ltd.,"), with nothing
+    // but the block's own words between it and the value (numbers, capitalised words, "Unit", "email", "phone").
+    const between = before.slice(0, index).reverse();
+    if (otherNames.has(bareWord(nearest)) && (/,$/.test(nearest) || COMPANY_SUFFIX_ENDED.test(between[0] ?? "")) && between.every(inAddressBlock)) return null;
     // The person named after the value, in its own clause ("the house at 12 King St that I rent"); a later clause about
     // another party ("..., and its owner TEST Gary Northwood, who signed our contract ...") says nothing of this address.
     const after = restOfClause(flat.slice(at + wanted.length, span.end).split(" ").filter(Boolean));
@@ -1155,6 +1169,19 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     if ((why === "value not in the quote" || why === "quote not in the story") && writtenValue) {
       const own = sentences(story).map((sentence) => sentence.trim()).filter((sentence) => sentence.split(/\s+/).length >= 3 && refusal(sentence) === null);
       if (own.length === 1) { quoted = own[0]; why = null; }
+    }
+    // The s. 10 answer told over two sentences in a row (the owner's Chrome test of M-1, 28 Dec 2026, item A: "gave me a
+    // written estimate ... of $1,850.00 ...", three sentences later "That day they charged me $2,490.00 ..., which is $640.00
+    // more than the estimate."): the reading quoted the first, which shows the estimate and not the charge. The story from the
+    // sentence it quoted through each of the next ESTIMATE_SPAN sentences in turn is checked, by the same checks, and the
+    // first passage that shows it is kept as the quote (the story's own words, in one piece).
+    if (why === "the quote does not show the answer" && id === "estimateExceeded") {
+      const told = sentences(story).map((sentence) => sentence.trim());
+      const at = told.findIndex((sentence) => normal(sentence).includes(normal(said)));
+      for (let end = at + 1; at >= 0 && end < told.length && end <= at + ESTIMATE_SPAN; end++) {
+        const passage = told.slice(at, end + 1).join(" ");
+        if (refusal(passage) === null) { quoted = passage; why = null; break; }
+      }
     }
     if (why) { rejected.push({ fact: id, why }); continue; }
     // Evidence comes one entry for each piece (fix list of 22 Dec 2026, item 6c): each is checked on its own above, the

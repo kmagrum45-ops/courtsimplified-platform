@@ -1011,9 +1011,51 @@ export function withAllConfirmed(record: PartiesRecord, offers: readonly PartyOf
   return { ...accepted, people: [...(accepted.people ?? []), ...people.map((person): CasePerson => ({ id: newId(), role: person.role, details: { ...person.details } }))] };
 }
 
-/** The story without its sentences that only give the parties' details (they are offered, never numbered as facts). */
+/**
+ * The story without its sentences that only give the parties' details (they are offered, never numbered as facts), and
+ * without a party's address block written inside a sentence that tells more (the owner's Chrome test of 28 Dec 2026, item E:
+ * M-1's "On August 20, 2026, TEST Rideau Movers Inc., 2250 TEST Walkley Road, Unit 6, Ottawa, Ontario K1G 3T4, email
+ * bookings@..., gave me a written estimate ..." printed the company's postal code and email in Form 7A's reasons, and the
+ * draft's match check read them too). Contact details go in the party boxes, never in the reasons.
+ */
 export function storyWithoutPartyDetails(story: string): string {
-  return storySentences(story).filter((sentence) => !isYouSentence(sentence) && !isSuingSentence(sentence)).join(" ");
+  return storySentences(story).filter((sentence) => !isYouSentence(sentence) && !isSuingSentence(sentence)).map(withoutContactBlocks).join(" ");
+}
+
+// One comma-separated piece of an address block: a unit, a city or province, a label with its value, or a piece holding a
+// street, a postal code, a phone number or an email.
+const BLOCK_LABEL = /^(?:unit|suite|apt\.?|apartment|email|e-mail|phone|tel\.?|telephone|cell|fax)\b/i;
+const PLACE_WORDS = /^[\p{Lu}][\p{L}'.-]*(?:\s+[\p{Lu}][\p{L}'.-]*){0,2}$/u;
+/**
+ * A sentence with each address block written between commas after a name taken out (", 2250 TEST Walkley Road, Unit 6,
+ * Ottawa, Ontario K1G 3T4, email bookings@..., gave me" -> " gave me"): only a run of pieces that holds an email, a phone
+ * number or a postal code (the one contact reader, contactValuesIn), with a piece before it and after it. A street told as
+ * part of what happened ("to move me from 77 TEST Bank Street, Unit 3, to my new home") holds none of them and stays. Pure.
+ */
+export function withoutContactBlocks(sentence: string): string {
+  const pieces = sentence.split(/,\s+/);
+  if (pieces.length < 3) return sentence;
+  const contact = (piece: string) => contactValuesIn(piece).some((each) => each.kind !== "street address");
+  // A block starts at a street, a contact value or a label, never at a name ("Acme Inc." reads like a place); a city or a
+  // province only continues one.
+  const starts = (piece: string) => contactValuesIn(piece).length > 0 || BLOCK_LABEL.test(piece.trim());
+  const inBlock = (piece: string) => starts(piece) || PLACE_WORDS.test(piece.trim());
+  const kept: string[] = [];
+  let at = 0;
+  while (at < pieces.length) {
+    let end = at;
+    if (at > 0 && starts(pieces[at])) while (end < pieces.length - 1 && inBlock(pieces[end])) end += 1;
+    const run = pieces.slice(at, end);
+    if (end > at && run.some(contact)) {
+      // The name before the block and the words after it join with a space, as if the block had never been written.
+      kept[kept.length - 1] = `${kept[kept.length - 1]} ${pieces[end]}`;
+      at = end + 1;
+      continue;
+    }
+    kept.push(pieces[at]);
+    at += 1;
+  }
+  return kept.join(", ");
 }
 
 /** The plaintiffs and defendants, in order, by the person's role: each party its own entry. */

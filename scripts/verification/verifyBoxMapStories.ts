@@ -20,6 +20,16 @@
  * the story does not know. The reasons on a form are numbered 1 to n, their paragraphs in date order, with no phone, email or
  * postal code. A value the person types on page 1 that the story does not write is listed as "checked live only".
  *
+ * Before and after "Yes, this is right" (the owner's rule of 28 Dec 2026, corrected the same day: "every party detail the
+ * story gives or the test types fills EVERY place the box map says requires it ... with the same value, before and after
+ * 'Yes, this is right', and is never asked for again once given. Nothing is added to pages the box map doesn't list"): page 1
+ * and page 2 are the case before Yes, the Overview and the Case file after it, and each box of a step form that holds a
+ * party detail is checked on both: after Yes it holds the value; before Yes it holds the value or the box map's own waiting
+ * words for a value the story gives and the person has not confirmed (FORM_BOX_WHY.storyNotConfirmed, the section 4 rule),
+ * never "Missing" or "not given". Stories: F-1, S1 to S4, T5, L-1 and M-1 (the owner's Chrome test of 28 Dec 2026, a
+ * company whose address and email the story writes in one block after its name). On main before the fix, M-1 had 31 FAIL
+ * rows (the reading's checker refused the whole block as "the person's own address").
+ *
  * Output: one row per story, place and box: expected, shown (per reading where they differ), PASS or FAIL; then the facts a
  * page shows twice (the same line twice on one page). A story with no saved reading yet is one FAIL row. Exit 1 on any FAIL.
  *
@@ -34,7 +44,8 @@
  */
 import fs from "node:fs";
 import assert from "node:assert/strict";
-import { savedStories } from "./savedReadings/savedCase";
+import { buildSavedCase, savedStories } from "./savedReadings/savedCase";
+import { FORM_BOX_WHY } from "../../src/lib/case-system/copy/formBoxCopy";
 import { type PageViews } from "./savedReadings/pages";
 import { boxMapViews, AGAINST_LABEL, LISTED_LABEL } from "./boxMap/views";
 import { STORY_FACTS, type StoryFacts, type StoryParty } from "./boxMap/storyFacts";
@@ -126,6 +137,8 @@ type Line = { label: string; value: string };
 const linesOf = (text: string): Line[] => text.split("\n").map((line) => { const at = line.indexOf(": "); return at > 0 ? { label: line.slice(0, at), value: line.slice(at + 2) } : { label: "", value: line }; }).filter((line) => line.label);
 
 const ADDRESS_DETAILS: ReadonlySet<Detail> = new Set(["street", "city", "province", "postalCode"]);
+/** A party's own details (the owner's rule of 28 Dec 2026 is about these), as the form checks name them. */
+const PARTY_DETAIL_WORDS: ReadonlySet<Detail> = new Set(["name", "street", "city", "province", "postalCode", "phone", "email", "alsoKnownAs"]);
 const PAGES: readonly MapPage[] = ["page1", "page2", "overview", "caseFile"];
 
 /** A page 2 party line's own name: the first of its details (boxMap/views.ts "Other party listed"). */
@@ -179,6 +192,12 @@ function boxLines(page: MapPage, lines: readonly Line[], item: Item): Line[] | n
   // The Overview and the Case file: the other parties' names on one line; each party's details under its own name when there
   // are several ("Address of <name>"), else the one other party's "Their ..." lines.
   if (item.detail === "name") return lines.filter((line) => (line.label === "otherParty" || line.label === "Plaintiff" || ofName(line)) && named(line));
+  // With several other parties, each one's address is "Their address: <name>: <address>" (storyLines.ts heldOtherAddresses,
+  // since #992): that party's own line, its name taken off. Before, these read as "(no line)" for F-1, S1 and L-1.
+  if (who.kind === "other" && ADDRESS_DETAILS.has(item.detail)) {
+    const theirs = lines.filter((line) => line.label === "Their address" && line.value.startsWith(`${name}: `));
+    if (theirs.length) return theirs.map((line) => ({ label: line.label, value: line.value.slice(name.length + 2) }));
+  }
   const own = lines.filter((line) => ofName(line) && fits(line.label));
   if (own.length || lines.some(ofName)) return own;
   if (who.kind === "other" && who.index === 0) return lines.filter((line) => fits(line.label) && pageBoxOf(page, line.label)?.who === "other");
@@ -265,7 +284,7 @@ function formChecks(facts: StoryFacts, ctx: FormContext, stepForms: ReadonlySet<
   })();
   const fill = (formLabel: string, number: string, results: BoxResult[], boxes: Record<string, { kind: string; fact?: string }>, partyOffset: number) => {
     const step = stepForms.has(number);
-    const names = new Map<string, { parts: { order: number; text: string; blank: boolean; box: string }[]; party: StoryParty }>();
+    const names = new Map<string, { parts: { order: number; text: string; blank: boolean; box: string; raw: string }[]; party: StoryParty }>();
     for (const result of results) {
       const entry = boxes[result.box];
       if (!entry || entry.kind !== "fill" || !entry.fact) continue;
@@ -316,7 +335,7 @@ function formChecks(facts: StoryFacts, ctx: FormContext, stepForms: ReadonlySet<
         if (fact.field === "party.name" && ["firstName", "secondName", "lastName"].includes(fact.detail ?? "")) {
           const key = `${formLabel}|${fact.party.kind}|${"index" in fact.party ? fact.party.index : ""}`;
           const held = names.get(key) ?? { parts: [], party: story };
-          held.parts.push({ order: ["firstName", "secondName", "lastName"].indexOf(fact.detail ?? ""), text: blank ? "" : shown, blank, box: result.box });
+          held.parts.push({ order: ["firstName", "secondName", "lastName"].indexOf(fact.detail ?? ""), text: blank ? "" : shown, blank, box: result.box, raw: shown });
           names.set(key, held);
           continue;
         }
@@ -333,7 +352,7 @@ function formChecks(facts: StoryFacts, ctx: FormContext, stepForms: ReadonlySet<
       const parts = held.parts.sort((a, b) => a.order - b.order);
       const joined = parts.map((part) => part.text).filter(Boolean).join(" ");
       const allBlank = parts.every((part) => part.blank);
-      checks.push({ form: formLabel, box: parts.map((part) => part.box).join(" + "), shown: joined || parts[0].text || "(blank)", blank: allBlank, step, detail: "name", expected: held.party.name });
+      checks.push({ form: formLabel, box: parts.map((part) => part.box).join(" + "), shown: joined || parts[0].raw || "(blank)", blank: allBlank, step, detail: "name", expected: held.party.name });
       // A person or a business, by how the name sits in its boxes: a company's whole name in the last-name box and no first
       // name; a person's first name in its own box.
       if (held.party.kind && !allBlank) {
@@ -588,6 +607,17 @@ async function main() {
         const place = `form ${check.form}${check.step ? " (step form)" : ""}`;
         if (check.decide) { addRow(toDecide, facts.id, place, check.box, check.expected, label, check.shown, false); questions.set(`${facts.id}|${place}|${check.box}|${check.expected}`, check.decide); continue; }
         addRow(rows, facts.id, place, check.box, check.expected, label, check.shown, pass);
+      }
+      // BEFORE "Yes, this is right" (the owner's rule of 28 Dec 2026: "with the same value, before and after"): each box of a
+      // step form that holds a party detail holds its value, or the box map's own waiting words for a value the story gives
+      // and the person has not confirmed yet (boxMap/fields.ts PARTY_EMPTY; formMap.ts, FORM_BOX_WHY.storyNotConfirmed: the
+      // section 4 rule). Never "Missing" or "not given": a detail the story gives or the person typed is never asked again.
+      const before = buildSavedCase(story, reading, { confirm: false });
+      const ctxBefore = formContextOf(readCheckpoint(before.master.intakeCheckpoint, "small-claims"), before.master);
+      for (const check of formChecks(facts, ctxBefore, stepForms)) {
+        if (!check.step || !PARTY_DETAIL_WORDS.has(check.detail) || check.pass !== undefined || check.decide) continue;
+        const waits = check.shown === `(blank: ${FORM_BOX_WHY.storyNotConfirmed})`;
+        addRow(rows, facts.id, `form ${check.form} (step form, before Yes)`, check.box, check.expected, label, check.shown, waits || (!check.blank && holds(check.detail, check.shown, check.expected)));
       }
     });
   }
