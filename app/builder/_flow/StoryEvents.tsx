@@ -91,10 +91,10 @@ export function useStoryEvents(courtPath: string | undefined): StoryEventsState 
   const isSaved = (event: EventAsLeft) => Boolean(saved && eventAlreadySaved(event, saved));
   const unticked = () => ((recovery.read("builder", NOT_CONTACT) as string[] | undefined) ?? []);
   const contactTicked = (event: EventAsLeft) => Boolean(contactAsRead(event)) && !unticked().includes(event.key);
-  // The event as saved: a ticked contact goes with it, so the Communication log lists it (a filter of the events).
-  const requestOf = (event: EventAsLeft) => {
+  // A ticked contact goes with the event as saved, so the Communication log lists it (a filter of the events).
+  const contactPartOf = (event: EventAsLeft) => {
     const contact = contactTicked(event) ? contactAsRead(event) : null;
-    return { ...savedEventRequest(caseId, event), ...(contact ? { contact: contactRequestOf(contact) } : {}) };
+    return contact ? { contact: contactRequestOf(contact) } : {};
   };
   const save = async (): Promise<boolean> => {
     setSaving(true);
@@ -103,7 +103,7 @@ export function useStoryEvents(courtPath: string | undefined): StoryEventsState 
     const rows = (await fetchSaved()) ?? saved ?? [];
     let failed = !headers;
     for (const event of asLeftNow().filter((each) => !eventAlreadySaved(each, rows))) {
-      const response = headers ? await fetch("/api/cases/events", { method: "POST", headers, body: JSON.stringify(requestOf(event)) }).catch(() => null) : null;
+      const response = headers ? await fetch("/api/cases/events", { method: "POST", headers, body: JSON.stringify({ ...savedEventRequest(caseId, event), ...contactPartOf(event) }) }).catch(() => null) : null;
       if (!response?.ok) failed = true;
     }
     const after = await fetchSaved();

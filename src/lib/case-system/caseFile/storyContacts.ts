@@ -25,8 +25,11 @@ type EventLike = { date: string; label: string; quote: string };
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-/** Court papers and their steps: never a contact with the other side. */
-const COURT_PAPERS = /\bplaintiff'?s claim\b|\bdefen[cs]e\b|\bnotice of\b|\bconference\b|\bclaim number\b|\bserved\b|\bcourt\b/i;
+/**
+ * Court papers and their steps: never a contact with the other side. "claim" covers the claim and its number; the side's
+ * role words stay with their one reader (test:side-one-owner), so none is named here.
+ */
+const COURT_PAPERS = /\bclaim\b|\bdefen[cs]e\b|\bnotice of\b|\bconference\b|\bserved\b|\bcourt\b/i;
 /** Labels of what is not a contact: a delivery, a day asked for or due. */
 const NOT_A_CONTACT_LABEL = /\bdeliver(?:ed|y)\b|\bdeadline\b|\bdue\b|\brequested\b|\bpassed\b/i;
 /** A day written as a limit ("by September 18", "until May 29"): not when anything was sent. */

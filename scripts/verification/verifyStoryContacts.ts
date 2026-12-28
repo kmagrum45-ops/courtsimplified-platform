@@ -120,7 +120,7 @@ check("5. page 2 reads contacts only from storyContactOf", page.includes('from "
 check("5. the tick shows only on an event not yet saved", /const contact = confirmed \? null : state\.contactOf\(event\)/.test(page));
 check("5. pre-ticked unless the person unticked it, kept in builder.storyEventsNotContact", page.includes('const NOT_CONTACT = "storyEventsNotContact"') && /contactTicked = \(event: EventAsLeft\) => Boolean\(contactAsRead\(event\)\) && !unticked\(\)\.includes\(event\.key\)/.test(page) && page.includes("checked={state.contactTicked(event)}"));
 check("5. builder.storyEventsNotContact is registered", facts.includes('none("builder", "storyEventsNotContact"'));
-check("5. the event is saved with contactRequestOf when ticked", /contactTicked\(event\) \? contactAsRead\(event\) : null/.test(page) && page.includes("contact: contactRequestOf(contact)") && page.includes("JSON.stringify(requestOf(event))"));
+check("5. the event is saved with contactRequestOf when ticked", /contactTicked\(event\) \? contactAsRead\(event\) : null/.test(page) && page.includes("contact: contactRequestOf(contact)") && page.includes("JSON.stringify({ ...savedEventRequest(caseId, event), ...contactPartOf(event) })"));
 check("5. the tick's words use the log's one name and headline", page.includes("STORY_EVENTS_COPY.contact(contactHeadline(contact), COMMUNICATION_LOG_NAME)") && /contact: \(headline: string, logName: string\) =>/.test(copy));
 check("5. the reader calls no model and fetches nothing", !/openai|fetch\(|aiModels|from "react"/i.test(reader));
 
