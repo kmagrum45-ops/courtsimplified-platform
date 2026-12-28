@@ -771,7 +771,7 @@ Page 2 leaves out a sentence of the side that names the day of an event it lists
 |---|---|---|---|---|---|
 | 270 | Page 2, "Your side of what happened", when every sentence of it is already listed as an event or as evidence | "Each part of it is listed below." | none (not law) | ours | approved by the site owner, 28 Dec 2026 |
 
-## 50. Case strategy: every part shown, and the true wait (owner's Chrome test of 28 Dec 2026, item H; branch fix/checklist-follows-facts)
+## 52. Case strategy: every part shown, and the true wait (owner's Chrome test of 28 Dec 2026, item H; branch fix/checklist-follows-facts)
 
 Each of the four parts runs side by side for up to 150 seconds (checkedAnswer.ts ANSWER_TIME_MS), so "up to two minutes" was
 short; a part with nothing confirmed was left off the page (S3's "Steps, tools and timing"). Now each part keeps its heading
@@ -782,7 +782,8 @@ and says why it is empty.
 | 277 | Case strategy, while it is being built (replaces "... This can take up to two minutes.") | "Working through each side and checking every statement against the official law. This can take up to three minutes." | none (not law) | ours | needs review |
 | 278 | Case strategy, under a part's heading when nothing in it could be confirmed | "Nothing for this part could be confirmed against the official law this time." | none (not law) | ours | needs review |
 | 279 | Case strategy, under a part's heading when everything it found was about the person's own step, form or deadline (shown on the step card, CLAUDE.md s. 2a) | "What this part found about your next step, its form and its deadline is on your step card." | none (not law) | ours | needs review |
-## 51. The Consumer Protection Act s. 10 point on every consumer kind (owner's Chrome test of M-1, 28 Dec 2026, item A; branch fix/estimate-point-any-consumer-kind)
+
+## 53. The Consumer Protection Act s. 10 point on every consumer kind (owner's Chrome test of M-1, 28 Dec 2026, item A; branch fix/estimate-point-any-consumer-kind)
 
 No new words: the s. 10 item already verified on 7 Oct 2026 (sc-goods-and-services-3.ts estimate-exceeded-dmg, against the
 vendored Act, s. 10 (1), (2), (3)) is now one shared copy, placed on the 37 Small Claims kinds whose own text applies the Act
