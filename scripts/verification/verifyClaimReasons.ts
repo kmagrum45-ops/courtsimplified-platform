@@ -81,7 +81,7 @@ const check = (name: string, run: () => void) => {
 };
 const tokens = (text: string): string[] => text.toLowerCase().replace(/[“”"«»()]/g, " ").split(/\s+/).map((word) => word.replace(/^[^\p{L}\p{N}$]+|[^\p{L}\p{N}]+$/gu, "")).filter(Boolean);
 /** The approved frames' own words (claimReasons.ts): the claim and interest sentences, and "the defendant". */
-const FRAME_WORDS = new Set(tokens("I We claim also interest under the Courts of Justice Act and my our costs the defendant"));
+const FRAME_WORDS = new Set(tokens("I We claim also interest under the Courts of Justice Act and my our costs the defendant worked out as follows less amount claimed"));
 
 /** The words of the paragraphs after the first that are not the person's, the frame's, a year or an amount. */
 function addedWords(story: string, paragraphs: readonly string[]): string[] {
@@ -116,11 +116,18 @@ for (const { id, story, ctx } of bringing) {
     assert.equal(lines.length, paragraphs.length);
     for (const party of ctx.defendants) if (partyName(party)) assert.ok(paragraphs[0].includes(partyName(party)), `paragraph 1 does not name ${partyName(party)}: ${paragraphs[0]}`);
     assert.ok(ctx.amount !== null, "the record holds no amount");
-    // The amount once, in the last paragraph (the owner's live test of T5, 24 Dec 2026, item 1): "I claim $X." when the person's
-    // own sentence does not state it, else their sentence alone (T5: "I want $8,895: ..." was printed after "I claim $8,895.").
+    // The last paragraph opens with the claim (the owner, 27 Dec 2026, night, item 1: live L-1's ended "I want my $4,500 deposit
+    // back, plus interest." with no "I claim"): "I claim $X." or "I claim $X, worked out as follows: ... Amount claimed: $X.".
+    // The amount is written again only in the person's own sentence, moved there because it asks for more than the amount
+    // (claimReasons.ts amountParagraph), never as their sentence restating the calculation's parts (T5, 24 Dec 2026, item 1).
     const last = paragraphs.at(-1) ?? "";
-    const times = dollarFiguresIn(last).filter((figure) => Math.round(figure.value * 100) === Math.round((ctx.amount as number) * 100)).length;
-    assert.equal(times, 1, `the last paragraph states ${formatAmountForForm(String(ctx.amount))} ${times} times: ${last}`);
+    const amount = formatAmountForForm(String(ctx.amount));
+    const head = new RegExp(`^(?:I|We) claim ${amount.replace(/[$.]/g, "\\$&")}(?:\\.|, worked out as follows: .*? Amount claimed: ${amount.replace(/[$.]/g, "\\$&")}\\.)`);
+    assert.match(last, head, `the last paragraph does not open with the claim: ${last}`);
+    const after = last.replace(head, "");
+    const again = dollarFiguresIn(after).filter((figure) => Math.round(figure.value * 100) === Math.round((ctx.amount as number) * 100)).length;
+    assert.ok(again <= 1, `the amount is written ${again} more times after the claim: ${last}`);
+    if (again) assert.ok(storySentences(ctx.reasons).some((sentence) => after.includes(sentence.trim().replace(/[.!?]+$/, ""))), `the amount after the claim is not in the person's own sentence: ${after}`);
   });
 
   check(`2. ${id}: nothing added: every word after paragraph 1 is the person's, the frame's, or a court date's`, () => {
@@ -142,7 +149,11 @@ for (const { id, story, ctx } of bringing) {
     const onlyTheAmount = (sentence: string) => tokens(sentence).length <= 5 && (sentence.match(/\$\s?\d[\d,]*/g) ?? []).length === 1 && ctx.amount !== null && sentence.replace(/[^\d.]/g, "").replace(/\.$/, "").startsWith(String(ctx.amount));
     // Any other sentence left out names no day and no amount (claimReasons.ts onlyPartyDetails): it tells nothing that happened.
     const tellsSomething = (sentence: string) => /\$\s?\d/.test(sentence) || findDates(sentence).some((date) => date.precision === "day") || findDayMonthWithoutYear(sentence).length > 0;
-    assert.deepEqual(missing.filter((sentence) => tellsSomething(sentence) && !onlyTheAmount(sentence)), [], "sentences about what happened are missing");
+    // The person's sentence asking for the amount and its parts, whose every figure the code's calculation lines carry (T5's "I
+    // want $8,895: $1,460 for ..."): the calculation says it, once (24 Dec 2026, item 1).
+    const last = paragraphs.at(-1) ?? "";
+    const calculated = (sentence: string) => /worked out as follows/.test(last) && /\b(?:I|we) want\b/i.test(sentence) && dollarFiguresIn(sentence).every((figure) => last.includes(figure.text) || last.includes(formatAmountForForm(String(figure.value))));
+    assert.deepEqual(missing.filter((sentence) => tellsSomething(sentence) && !onlyTheAmount(sentence) && !calculated(sentence)), [], "sentences about what happened are missing");
   });
 }
 
@@ -299,6 +310,26 @@ check("13. A1b: T3 with the draft chosen prints the parties, the draft, the code
   // Nothing added: every sentence of what is printed after paragraph 1, the calculation and the documents aside, passes the checker.
   const again = checkedReasonsDraft({ paragraphs: paragraphs.slice(1, 7).map((text) => ({ text })) }, inputOf(t3, "7A"));
   assert.deepEqual(again.dropped, []);
+});
+
+// The owner, 27 Dec 2026, night, item 1: live L-1 (two defendants) printed the drafted paragraphs' "the defendant" and ended with
+// "I want my $4,500 deposit back, plus interest." with no "I claim". The draft below is the one production drafted for L-1.
+check("13b. A1b: L-1's chosen draft, with two defendants, prints \"the defendants\" and ends with \"I claim $4,500.00.\"", () => {
+  const l1 = byId.get("L-1");
+  assert.ok(l1, "L-1 is not in the set");
+  assert.ok(l1.ctx.defendants.length > 1, `L-1 holds ${l1.ctx.defendants.length} defendant(s)`);
+  const paragraphs = [
+    "On September 3, 2026, the defendant and I signed a written quote for the defendant to redo my bathroom for $11,000.",
+    "On September 5, 2026, I paid the defendant a $4,500 deposit by e-transfer.",
+    "The defendant promised to start on October 1, 2026. The defendant never showed up. The defendant's crew never came.",
+  ];
+  const draft: ReasonsDraft = { form: "7A", reasonsKey: reasonsKeyOf(l1.ctx.reasons), amount: l1.ctx.amount, paragraphs, calculation: [], documents: "", draftedAt: "2026-12-27T00:00:00Z" };
+  const printed = claimParagraphsOf(withChosen(l1, draft));
+  assert.ok(printed[0].includes("The defendants are"), printed[0]);
+  assert.equal(printed[1], "On September 3, 2026, the defendants and I signed a written quote for the defendants to redo my bathroom for $11,000.");
+  assert.equal(printed[3], "The defendants promised to start on October 1, 2026. The defendants never showed up. The defendants' crew never came.");
+  assert.ok(!/\bthe defendant\b(?!s)/i.test(printed.slice(1).join(" ")), "a drafted \"the defendant\" is left for two defendants");
+  assert.match(printed.at(-1) ?? "", /^I claim \$4,500\.00\./);
 });
 
 check("14. A1b: a chosen draft is read only for the reasons, the amount and the form it was drafted for; otherwise the code's reasons print", () => {

@@ -28,6 +28,7 @@ import { expect, test, type Locator, type Page, type Request, type TestInfo } fr
 import { STORY_LABEL } from "../../../src/lib/case-system/copy/storyGuidance";
 import { STORY_CONFIRM_YES, CASE_FILE_DETAIL_LABELS, COURT_OFFICE_TO_FILE, FLOW_ANSWER_LABELS, FORMS_STEPS, PARTY_KIND_WORDS, READING_PROGRESS, READING_STEPS, START_CONFLICT_ASK, TERM_GLOSSARY_LINK, TOGETHER_GROUPS, UNDERSTOOD_EXTRA_LABELS } from "../../../src/lib/case-system/copy/flowCopy";
 import { GO_TO_NEXT_STEP } from "../../../src/lib/case-system/copy/caseWords";
+import { pagesHtml, readPdf } from "../harness/pdfPages";
 import { smallClaimsOfficeOf } from "../../../src/lib/case-system/caseFile/courtCity";
 import { ACK_EVEN_IF_REFUSED, SEXUAL_MISCONDUCT_AND_ASSAULT_SENTENCES } from "../../../src/lib/case-system/stage-map/limitationSentences";
 import termExplanations from "../../../src/lib/content-library/glossary/termExplanations.generated.json";
@@ -318,6 +319,23 @@ class Run {
     this.add(`T${this.journey.id}-plan`, "The plan", "(plan) every row is on JOURNEY_ROWS", unplanned);
     for (const row of rowsNeverRun(JOURNEY_ROWS, this.rows, story, last)) this.add(`T${this.journey.id}-plan`, row.screen, row.rule, [row.problem]);
     this.notApplying = doesNotApplyTo(JOURNEY_ROWS, story);
+  }
+  /**
+   * A screen that is not the site's page (the owner, 27 Dec 2026, night, item 4: a downloaded PDF, drawn page by page): shown in
+   * a tab of its own, screenshotted with the run's next step number and kept for the record only, its words as `text`.
+   */
+  async capture(screen: string, html: string, text: string): Promise<string> {
+    const viewer = await this.page.context().newPage();
+    try {
+      await viewer.setContent(html, { waitUntil: "load" });
+      this.n += 1;
+      const step = `T${this.journey.id}-${String(this.n).padStart(2, "0")}`;
+      await viewer.screenshot({ path: this.info.outputPath(`${step}.jpg`), fullPage: true, type: "jpeg", quality: 60 }).catch(() => {});
+      this.screens.push({ step, screen, cards: [], ownClaimForms: [], text, bodyWithoutFooter: text, questions: [], emptyFields: [], console: [], fieldValues: [], flow: FLOW, lines: [], facts: [], otherPartyGiven: false, emptyBandPx: 0, filledButtons: [], agreementOnly: true, capturedOn: todayInOntario() } as SavedScreen);
+      return step;
+    } finally {
+      await viewer.close().catch(() => {});
+    }
   }
   /** One screen: settle, screenshot, save its visible text, and apply the per-screen rules (rules.ts screenRows). */
   async screen(screen: string, questions: string[] = [], captureOnly = false) {
@@ -882,6 +900,114 @@ const LIMITATION_MOMENT: Record<string, { day: string; later?: string }> = {
   S2: { day: "2026-04-30" },
   S4: { day: "2026-08-01" },
 };
+/**
+ * THE COUNTED FROM LINE ONCE (the owner, 27 Dec 2026, night, item 2: "The limitation sentence shows once on the case page (the
+ * next-step card), not also in 'Work out your dates'"; live L-1 showed it under the card and again under "Count my deadline").
+ * Read after the run pressed "Count my deadline": no day is counted from in two visible Counted from lines.
+ */
+async function countedFromOnceRow(page: Page, run: Run, step: string) {
+  const lines = page.getByTestId("counted-from");
+  const days: string[] = [];
+  for (let index = 0; index < (await lines.count()); index += 1) {
+    const line = lines.nth(index);
+    if (await line.isVisible().catch(() => false)) days.push((await line.getAttribute("data-day").catch(() => null)) ?? "no day");
+  }
+  const twice = [...new Set(days.filter((day, index) => days.indexOf(day) !== index))];
+  run.add(step, "Case page", "(night 2) a Counted from line shows once on the case page", twice.map((day) => `counted from ${day} is shown ${days.filter((each) => each === day).length} times`));
+}
+
+/**
+ * THE FILLED FORM'S OWN PDF (the owner, 27 Dec 2026, night, item 4: "open and screenshot Form 9A (S3) and Form 7A (L-1) PDFs"):
+ * downloaded from the opened form as a person downloads it ("filled-form-download"), kept with the run, drawn page by page and
+ * screenshotted as a screen of its own (Run.capture), and read: `filled` is what the site wrote in it (pdfPages.ts).
+ */
+/** The stories whose run presses "Check my case file" and builds the case strategy (each a model call; the owner named these). */
+const CHECK_AND_STRATEGY: ReadonlySet<string> = new Set(["S3", "L-1"]);
+
+async function filledPdf(run: Run, opened: Locator, form: string): Promise<{ step: string; filled: string; problem?: string }> {
+  const fallback = `T${run.journey.id}-pdf-${form}`;
+  const button = opened.locator('[data-testid="filled-form-download"]').first();
+  if (!(await button.isVisible().catch(() => false))) return { step: fallback, filled: "", problem: `Form ${form} shows no button to download the filled PDF` };
+  const downloading = run.page.waitForEvent("download", { timeout: 120_000 });
+  await press(run, button);
+  const download = await downloading.catch((error: Error) => error);
+  if (download instanceof Error) return { step: fallback, filled: "", problem: `the filled Form ${form} PDF did not download within 2 minutes (${download.message.split("\n")[0].slice(0, 120)})` };
+  const file = run.info.outputPath(`form-${form}.pdf`);
+  await download.saveAs(file);
+  const read = await readPdf(new Uint8Array(fs.readFileSync(file))).catch(() => null);
+  if (!read) return { step: fallback, filled: "", problem: `the downloaded Form ${form} could not be read as a PDF` };
+  const step = await run.capture(`Form ${form} PDF`, pagesHtml(read.pages, `Form ${form}, the filled PDF as downloaded`), read.text);
+  return { step, filled: read.filled };
+}
+
+/**
+ * "CHECK MY CASE FILE" SHOWS WHAT IT FOUND (the owner's retest of test B, 27 Dec 2026, item 5: "shows nothing after running
+ * (empty under 'Check again')"; seen live by the night bundle's item 4). Pressed as a person presses it, on the case page; after
+ * it ran, the panel shows its list, "nothing more", or "nothing found", never nothing.
+ */
+async function caseCheckRow(page: Page, run: Run) {
+  const panel = page.getByTestId("case-review").first();
+  const button = panel.getByRole("button", { name: /Check my case file|Check again/ }).first();
+  if (!(await press(run, button))) {
+    run.cannot(`T${run.journey.id}-case-check`, "Check my case file", "(night 4) \"Check my case file\" shows what it found after running", "the case page shows no \"Check my case file\" button");
+    return;
+  }
+  await run.waited(panel.getByRole("button", { name: "Check again" }).waitFor({ state: "visible", timeout: 120_000 }), "\"Check my case file\" was still checking after 2 minutes");
+  await panel.scrollIntoViewIfNeeded().catch(() => {});
+  const shown = await run.screen("Check my case file", [], true);
+  const said = await panel.locator('li, [data-testid="case-review-nothing-more"], [data-testid="case-review-nothing-found"], [data-testid="case-review-covered"]').filter({ hasText: /\S/ }).count().catch(() => 0);
+  const failedWords = (await panel.innerText().catch(() => "")).includes("could not run") ? ["the panel says the review could not run"] : [];
+  run.add(shown.step, "Check my case file", "(night 4) \"Check my case file\" shows what it found after running", [...failedWords, ...(said ? [] : ["nothing shows under \"Check again\" after the check ran"])]);
+}
+
+/** A block's text that ends in the middle of a word: its last word only begins another word on the panel ("tha", "elem."). */
+function cutMidWord(blocks: readonly string[]): string[] {
+  const wordsOf = (text: string) => text.toLowerCase().match(/[a-z][a-z'’]*/g) ?? [];
+  const inside = new Set(blocks.flatMap((block) => wordsOf(block).slice(0, -1)));
+  const every = new Set(blocks.flatMap(wordsOf));
+  return blocks.filter((block) => {
+    const last = wordsOf(block).at(-1);
+    if (!last || inside.has(last)) return false;
+    return [...every].some((word) => word !== last && word.startsWith(last));
+  });
+}
+
+/**
+ * CASE STRATEGY, BUILT AS A PERSON BUILDS IT (the owner's retest of test B, 27 Dec 2026, item 6: "no sentence or heading cut
+ * mid-word ('you intend to rely on tha', 'award her up to t', 'each required elem.'); numbering in order with no repeats"; seen
+ * live by the night bundle's item 4). "Build my case strategy" pressed on the case page; the built panel screenshotted.
+ */
+async function strategyRows(page: Page, run: Run) {
+  const section = page.getByTestId("case-strategy").first();
+  const build = section.getByRole("button", { name: "Build my case strategy" }).first();
+  const neither = (step: string, why: string) => {
+    run.cannot(step, "Case strategy", "(night 4) case strategy: no sentence or heading cut mid-word", why);
+    run.cannot(step, "Case strategy", "(night 4) case strategy: its references numbered in order, none repeated", why);
+  };
+  if (!(await press(run, build))) {
+    neither(`T${run.journey.id}-strategy`, "the case page shows no \"Build my case strategy\" button");
+    return;
+  }
+  const panel = section.getByTestId("strategy-panel").first();
+  await run.waited(panel.getByText(/Working through each side/).waitFor({ state: "hidden", timeout: 180_000 }), "the case strategy was still being built after 3 minutes");
+  await section.scrollIntoViewIfNeeded().catch(() => {});
+  const shown = await run.screen("Case strategy", [], true);
+  if (!(await panel.getByTestId("checked-answer").count().catch(() => 0))) {
+    const said = (await panel.innerText().catch(() => "")).replace(/\s+/g, " ").slice(-200);
+    neither(shown.step, `the strategy built no answer: "${said}"`);
+    return;
+  }
+  // Each statement without its reference numbers, and each heading.
+  const blocks = (await panel.locator("h3, [data-testid=checked-answer] li > p").evaluateAll((nodes) => nodes.map((node) => {
+    const copy = node.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll("sup").forEach((sup) => sup.remove());
+    return (copy.textContent ?? "").replace(/\s+/g, " ").trim();
+  })).catch(() => [] as string[])).filter(Boolean);
+  run.add(shown.step, "Case strategy", "(night 4) case strategy: no sentence or heading cut mid-word", cutMidWord(blocks).map((block) => `"…${block.slice(-80)}"`));
+  const numbers = (await panel.locator("[data-testid=checked-answer-references] li > span:first-child").allInnerTexts().catch(() => [] as string[])).map((text) => Number.parseInt(text, 10));
+  run.add(shown.step, "Case strategy", "(night 4) case strategy: its references numbered in order, none repeated", numbers.every((n, index) => n === index + 1) ? [] : [`the references are numbered ${numbers.join(", ")}`]);
+}
+
 async function limitationMomentRows(page: Page, run: Run, step: string) {
   const want = LIMITATION_MOMENT[run.journey.id];
   if (!want) return;
@@ -1665,6 +1791,7 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
   run.add(casePage.step, "Case page", "(one fact per line) the other party's address on its own line", await addressOwnLineProblems(page));
   run.add(casePage.step, "Case page", "(main) the one filled button is \"Go to your next step\"", onlyFilledButton(run, casePage.step, GO_TO_NEXT_STEP));
   await limitationMomentRows(page, run, casePage.step);
+  if (v2) await countedFromOnceRow(page, run, casePage.step);
   deadlinePages.push(await deadlineMarksOf(page, "Case page"));
   // "I don't know yet" is looked for by its line (shown as not known), not as the words typed.
   const words = run.given.filter((g) => g.where !== "unsure");
@@ -1729,6 +1856,12 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     run.add(casePage.step, "Case page: the full answer for the step", `(F7) a legal term opens the glossary's own words beside it (${termsFull.count} in the answer)`, termsFull.problems);
     await fullAnswer.locator("summary").click().catch(() => {});
   } else run.cannot(casePage.step, "Case page: the full answer for the step", "(F7) a legal term opens the glossary's own words beside it", "the case page shows no full answer for the step (stage-answer-full)");
+  // (night 4) "Check my case file" and the case strategy, pressed as a person presses them, for the owner's retest stories (the owner,
+  // 27 Dec 2026, night, item 4: retest B items 5 and 6 seen live; L-1 too). Last on the case page: both change what it shows.
+  if (v2 && CHECK_AND_STRATEGY.has(id)) {
+    await caseCheckRow(page, run);
+    await strategyRows(page, run);
+  }
   // The forms page, then Back, then a refresh (the owner's Chrome script, 6 Dec 2026): the agreement check reads each (agreement.ts).
   await page.goto(`/cases/${caseId}/forms`);
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
@@ -1849,6 +1982,21 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
         const reasons7A = await draftedReasons(run, page, opened, "7A", journey.stated.otherParty);
         if (reasons7A.cannot) run.cannot(reasons7A.step, "Form 7A drafted reasons", "(A1b) Form 7A's reasons drafted as numbered paragraphs, chosen, and printed on the form", reasons7A.cannot);
         else run.add(reasons7A.step, "Form 7A drafted reasons", "(A1b) Form 7A's reasons drafted as numbered paragraphs, chosen, and printed on the form", reasons7A.problems);
+        // (night 1, 4) The filled PDF itself, after the reasons were chosen: its reasons end with the claim ("I claim $X." or
+        // "I claim $X, worked out as follows: ..."), and with more than one defendant they say "the defendants", never "the
+        // defendant" (the owner, 27 Dec 2026, night, items 1 and 4; live L-1 printed neither).
+        const pdf7A = await filledPdf(run, opened, "7A");
+        const several = journey.answers?.parties?.against === "both";
+        if (pdf7A.problem) {
+          run.cannot(pdf7A.step, "Form 7A PDF", "(night 1) the downloaded Form 7A's reasons open their last paragraph with the claim (\"I claim $X\")", pdf7A.problem);
+          if (several) run.cannot(pdf7A.step, "Form 7A PDF", "(night 1) with more than one defendant, the downloaded Form 7A's reasons say \"the defendants\", never \"the defendant\"", pdf7A.problem);
+        } else {
+          run.add(pdf7A.step, "Form 7A PDF", "(night 1) the downloaded Form 7A's reasons open their last paragraph with the claim (\"I claim $X\")", /\b(?:I|We) claim \$[\d,]+\.\d{2}(?:\.|, worked out as follows:)/.test(pdf7A.filled) ? [] : [`no "I claim $X" in the PDF's reasons: "${pdf7A.filled.replace(/\s+/g, " ").slice(-240)}"`]);
+          if (several) {
+            const single = pdf7A.filled.replace(/\s+/g, " ").match(/[^.]*\bthe defendant\b(?!s)[^.]*\./gi) ?? [];
+            run.add(pdf7A.step, "Form 7A PDF", "(night 1) with more than one defendant, the downloaded Form 7A's reasons say \"the defendants\", never \"the defendant\"", single.map((sentence) => `"${sentence.trim().slice(0, 160)}"`));
+          }
+        }
       } else run.cannot(`T${id}-reasons-7A`, "Form 7A drafted reasons", "(A1b) Form 7A's reasons drafted as numbered paragraphs, chosen, and printed on the form", "Form 7A did not open");
     } else {
       run.cannot(`T${id}-forms`, "Form 7A from my case", "(4.2) the opened form's court office, names and amount", "the Forms tab showed no Form 7A line with Open for a person starting a claim");
@@ -1877,7 +2025,13 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
     // reason: live runs 49687746847 / 49687750844, which pinned "London" and failed. London, as the owner typed it in her
     // Chrome test, is checked by the evidence run, whose T2 holds that answer.)
     // (A1b) The person being sued: Form 9A, opened from its one line, its reasons drafted, chosen and printed.
-    if (journey.id === "T2") {
+    // S3 too (the owner, 27 Dec 2026, night, item 4: "screenshot Form 9A (S3)", so retest B item 2 is seen live).
+    if (journey.id === "T2" || journey.id === "S3") {
+      const pdfCannot = (step: string, why: string) => {
+        if (journey.id !== "S3") return;
+        run.cannot(step, "Form 9A PDF", "(night 4) the downloaded Form 9A prints the plaintiff's claim as the plaintiff's (\"The plaintiff claims $X\")", why);
+        run.cannot(step, "Form 9A PDF", "(night 4) the downloaded Form 9A says the person owes nothing once", why);
+      };
       const button9A = page.locator('[data-testid="form-line"][data-form="9A"] [data-testid="form-line-open"]:visible').first();
       if (await press(run, button9A)) {
         const opened9A = page.locator('[data-testid="forms-tab-filled"][data-form="small-claims/9A"]:visible').first();
@@ -1885,8 +2039,26 @@ async function follow(page: Page, run: Run, route: Route = "chat") {
           const reasons9A = await draftedReasons(run, page, opened9A, "9A", undefined);
           if (reasons9A.cannot) run.cannot(reasons9A.step, "Form 9A drafted reasons", "(A1b) Form 9A's reasons drafted as numbered paragraphs, chosen, and printed on the form", reasons9A.cannot);
           else run.add(reasons9A.step, "Form 9A drafted reasons", "(A1b) Form 9A's reasons drafted as numbered paragraphs, chosen, and printed on the form", reasons9A.problems);
-        } else run.cannot(`T${id}-reasons-9A`, "Form 9A drafted reasons", "(A1b) Form 9A's reasons drafted as numbered paragraphs, chosen, and printed on the form", "Form 9A did not open");
-      } else run.cannot(`T${id}-reasons-9A`, "Form 9A drafted reasons", "(A1b) Form 9A's reasons drafted as numbered paragraphs, chosen, and printed on the form", "the Forms tab showed no Form 9A line with Open");
+          // (night 4) The filled PDF itself, after the reasons were chosen (retest B item 2: "what the plaintiff claims stays the
+          // plaintiff's claim ... Don't say 'I owe nothing' twice"). S3's story says what is claimed from Daniel; T2's does not.
+          if (journey.id === "S3") {
+            const pdf9A = await filledPdf(run, opened9A, "9A");
+            if (pdf9A.problem) pdfCannot(pdf9A.step, pdf9A.problem);
+            else {
+              const said = pdf9A.filled.replace(/\s+/g, " ");
+              run.add(pdf9A.step, "Form 9A PDF", "(night 4) the downloaded Form 9A prints the plaintiff's claim as the plaintiff's (\"The plaintiff claims $X\")", /\bThe plaintiffs? claims? \$[\d,]+/.test(said) ? [] : [`no "The plaintiff claims $X" in the PDF's reasons: "${said.slice(0, 240)}"`]);
+              const owesNothing = said.match(/[^.]*\b(?:do not|don't|dont|never)\b[^.]*\bowe\b[^.]*\.|[^.]*\bowe (?:her |him |them |the plaintiffs? )?nothing\b[^.]*\./gi) ?? [];
+              run.add(pdf9A.step, "Form 9A PDF", "(night 4) the downloaded Form 9A says the person owes nothing once", owesNothing.length > 1 ? owesNothing.map((sentence) => `"${sentence.trim().slice(0, 160)}"`) : []);
+            }
+          }
+        } else {
+          run.cannot(`T${id}-reasons-9A`, "Form 9A drafted reasons", "(A1b) Form 9A's reasons drafted as numbered paragraphs, chosen, and printed on the form", "Form 9A did not open");
+          pdfCannot(`T${id}-reasons-9A`, "Form 9A did not open");
+        }
+      } else {
+        run.cannot(`T${id}-reasons-9A`, "Form 9A drafted reasons", "(A1b) Form 9A's reasons drafted as numbered paragraphs, chosen, and printed on the form", "the Forms tab showed no Form 9A line with Open");
+        pdfCannot(`T${id}-reasons-9A`, "the Forms tab showed no Form 9A line with Open");
+      }
     }
     if (journey.id === "T2") {
       const offices: string[] = [];

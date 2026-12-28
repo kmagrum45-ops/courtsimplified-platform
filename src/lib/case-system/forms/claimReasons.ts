@@ -22,9 +22,12 @@
  *           none adding a fact: a full day written in words is written as a court writes it ("August 15, 2026"); "a
  *           company called X" or "a guy named X" for the one defendant reads "the defendant" (paragraph 1 names them);
  *           each sentence starts with a capital and ends with a full stop;
- *   last.   the amount: "I claim {amount}." (frame 7), then the person's own sentence asking for it ("I want ...", moved here
- *           from where they wrote it) when it says more than the amount, then change e's sentence when the confirmed
- *           record claims interest under the Courts of Justice Act.
+ *   last.   the amount, always opened by the claim (the owner, 27 Dec 2026, night, item 1): "I claim {amount}." (frame 7),
+ *           or "I claim {amount}, worked out as follows: ..." with the code's calculation lines when the person's own
+ *           sentence gives the amount's parts (codeCalculationOf); then the person's own sentence asking for it ("I want
+ *           ...", moved here from where they wrote it) when it says more than the amount (after calculation lines, only
+ *           when it asks for interest or costs), then change e's sentence when the confirmed record claims interest under
+ *           the Courts of Justice Act. Several defendants: a drafted "the defendant" reads "the defendants" (forSeveral).
  *
  * A filing line ("I want to file in Ottawa", "I have not filed anything yet") that names no day and no amount is left out
  * too (owner, 23 Dec 2026: "No filing lines"; reasonsDraft.ts isCourtStep).
@@ -230,7 +233,7 @@ const documentsOf = (draft: ReasonsDraft | null): string[] => (draft?.documents.
  * from confirmed amounts"): "I claim $9,700.00, worked out as follows: Cost to finish and repair (...): $19,700.00. Less the
  * unpaid contract balance: $10,000.00. Amount claimed: $9,700.00."
  */
-function calculatedAmount(ctx: FormContext, draft: ReasonsDraft): string {
+function calculatedAmount(ctx: FormContext, calculation: ReasonsDraft["calculation"]): string {
   const money = (value: number) => formatAmountForForm(String(value));
   const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
   // A line whose amount is a part the person's brackets explain as a difference says it (amounts.ts differenceOf; the owner's
@@ -241,9 +244,35 @@ function calculatedAmount(ctx: FormContext, draft: ReasonsDraft): string {
     const difference = part ? differenceOf(part) : null;
     return difference ? `${line.label} (${difference})` : line.label;
   };
-  const lines = draft.calculation.map((line) => (line.less ? `Less ${explained(line).charAt(0).toLowerCase()}${explained(line).slice(1)}: ${money(line.amount)}.` : `${capital(explained(line))}: ${money(line.amount)}.`));
+  const lines = calculation.map((line) => (line.less ? `Less ${explained(line).charAt(0).toLowerCase()}${explained(line).slice(1)}: ${money(line.amount)}.` : `${capital(explained(line))}: ${money(line.amount)}.`));
   const we = ctx.plaintiffs.length > 1;
   return `${we ? "We" : "I"} claim ${money(ctx.amount as number)}, worked out as follows: ${lines.join(" ")} Amount claimed: ${money(ctx.amount as number)}.`;
+}
+
+/**
+ * The code's own calculation lines, with no draft chosen (the owner, 27 Dec 2026, night, item 1: "an 'I claim $X, worked out
+ * as follows:' paragraph with the code's calculation lines"): the parts of the confirmed amount the person's own sentence gives
+ * (amounts.ts amountBreakdownOf: two or more "$N for <what>" that add up to it, to the cent), each in their words without the
+ * "for" and a leading "the", "a", "an" or "my" ("$165 for the tow" is "Tow: $165.00."). None when the record gives no parts.
+ */
+function codeCalculationOf(ctx: FormContext): ReasonsDraft["calculation"] {
+  if (ctx.amount === null) return [];
+  const parts = amountBreakdownOf(ctx.file);
+  const cents = (value: number) => Math.round(value * 100);
+  if (parts.length < 2 || parts.reduce((sum, part) => sum + cents(part.amount), 0) !== cents(ctx.amount)) return [];
+  return parts.map((part) => ({ label: part.words.replace(/^for\s+/i, "").replace(/^(?:the|a|an|my)\s+/i, "").trim(), amount: part.amount, less: false })).filter((line) => line.label);
+}
+
+/**
+ * Several defendants (or, on Form 9A, several plaintiffs): a drafted paragraph's "the defendant" reads "the defendants" (change
+ * f of 20 Dec 2026; the owner, 27 Dec 2026, night, item 1: live L-1 printed "the defendant" for TEST Mike Doyle and TEST
+ * Brightline Renovations), with its "was", "is" and "has" made to agree and "the defendant's" as "the defendants'".
+ */
+function forSeveral(paragraph: string, party: "defendant" | "plaintiff"): string {
+  // Any "the <word>", its "'s" and a following "was", "is" or "has"; changed only when the word is this party's (a word naming
+  // the party in the plural, "the defendants", is another word and stays). Not a reading of the side: the side is known.
+  const agree: Record<string, string> = { was: "were", is: "are", has: "have" };
+  return paragraph.replace(/\b([Tt])he ([a-z]+)(['’]s\b)?(?: (was|is|has)\b)?/g, (whole: string, t: string, word: string, owns?: string, verb?: string) => (word !== party ? whole : `${t}he ${party}s${owns ? "'" : ""}${verb ? ` ${agree[verb]}` : ""}`));
 }
 
 /** Change e's sentence, when the confirmed record claims the Act's interest and the words before do not already say so. */
@@ -267,7 +296,8 @@ export function defenceParagraphsOf(ctx: FormContext): string[] {
   // drafted sentence restating the plaintiff's words as the person's own goes, and the claim prints as the plaintiff's.
   const claimed = claimedAgainstOf(ctx);
   const reported = !claimed || draft.paragraphs.some((paragraph) => storySentences(paragraph).some((sentence) => ATTRIBUTED.test(sentence) && figuresIn(sentence).some((figure) => sameMoney(figure, claimed.amount))));
-  const paragraphs = reported ? draft.paragraphs : draft.paragraphs.map((paragraph) => withoutRestated(paragraph, claimed.said)).filter(Boolean);
+  const own = ctx.plaintiffs.length > 1 ? draft.paragraphs.map((paragraph) => forSeveral(paragraph, "plaintiff")) : draft.paragraphs;
+  const paragraphs = reported ? own : own.map((paragraph) => withoutRestated(paragraph, claimed.said)).filter(Boolean);
   return [defencePartiesSentence(ctx), acceptedSentence(ctx), reported ? "" : claimed.paragraph, ...paragraphs, raisedSentence(ctx, paragraphs.join(" ")), askedSentence(ctx), ...documentsOf(draft)].filter(Boolean);
 }
 
@@ -418,19 +448,24 @@ export function claimParagraphsOf(ctx: FormContext): string[] {
   // for ..."); with no calculation lines, their sentence stating the amount is the head, never "I claim $8,895." before it.
   // Their sentence stays after the calculation only when it asks for something more (interest or costs) no other sentence of
   // theirs asks for (T3: "... which is $9,700, plus interest and my court costs."): the claim is never cut.
+  // The head is always the claim (the owner, 27 Dec 2026, night, item 1, replacing 24 Dec's "their sentence stating the amount
+  // is the head": live L-1 printed "I want my $4,500 deposit back, plus interest." with no "I claim"): "I claim $X." or, with
+  // calculation lines, "I claim $X, worked out as follows: ...". Their own sentence asking for it follows only when it says
+  // more than the amount; after calculation lines, only when it asks for interest or costs nothing else of theirs asks for.
   const asksMore = (words: string) => /\b(?:interest|costs?)\b/i.test(words);
   const amountParagraph = (head: string, calculated: boolean) => {
     const theirs = calculated && !(asksMore(asked) && !asksMore(interestWords)) ? "" : asked;
-    const statesTheAmount = !calculated && ctx.amount !== null && figuresIn(theirs).includes(ctx.amount);
-    return [statesTheAmount ? "" : head, theirs, interestWords, interestSentence(ctx, `${theirs} ${interestWords}`)].filter(Boolean).join(" ");
+    return [head, theirs, interestWords, interestSentence(ctx, `${theirs} ${interestWords}`)].filter(Boolean).join(" ");
   };
   const claimed = () => `${ctx.plaintiffs.length > 1 ? "We" : "I"} claim ${formatAmountForForm(String(ctx.amount))}.`;
+  /** The last paragraph from these calculation lines (the draft's, else the code's), or the claim alone. */
+  const lastParagraph = (calculation: ReasonsDraft["calculation"]) => (ctx.amount === null ? "" : calculation.length ? amountParagraph(calculatedAmount(ctx, calculation), true) : amountParagraph(claimed(), false));
 
   const draft = chosenDraftOf(ctx, "7A");
   if (draft) {
-    const parties = partiesParagraph(ctx, draft.paragraphs.join(" "));
-    const last = ctx.amount === null ? "" : draft.calculation.length ? amountParagraph(calculatedAmount(ctx, draft), true) : amountParagraph(claimed(), false);
-    return [parties, ...draft.paragraphs, last, ...documentsOf(draft)].filter(Boolean);
+    const drafted = ctx.defendants.length > 1 ? draft.paragraphs.map((paragraph) => forSeveral(paragraph, "defendant")) : draft.paragraphs;
+    const parties = partiesParagraph(ctx, drafted.join(" "));
+    return [parties, ...drafted, lastParagraph(draft.calculation.length ? draft.calculation : codeCalculationOf(ctx)), ...documentsOf(draft)].filter(Boolean);
   }
   const paragraphs = ownParagraphsOf(ctx, sentences, facts, contact, (index) => (index === askedAt || index === interestAt) && ctx.amount !== null);
   // Nothing told of what happened: no reasons, so the box says what is missing (form7A.ts), never parties and an amount alone.
@@ -438,7 +473,8 @@ export function claimParagraphsOf(ctx: FormContext): string[] {
   const parties = partiesParagraph(ctx, paragraphs.join(" "));
   if (parties) paragraphs.unshift(parties);
 
-  if (ctx.amount !== null) paragraphs.push(amountParagraph(claimed(), false));
+  const last = lastParagraph(codeCalculationOf(ctx));
+  if (last) paragraphs.push(last);
   return paragraphs;
 }
 
