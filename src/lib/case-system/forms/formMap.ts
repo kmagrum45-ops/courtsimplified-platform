@@ -16,7 +16,7 @@
  */
 import { SLOT_FACTS, type CaseFile, type SlotFact } from "../caseFile/caseFile";
 import { slotStatus } from "../caseFile/factStatus";
-import type { Party, PartyDetail } from "../parties/parties";
+import { storyMarked, type Party, type PartyDetail } from "../parties/parties";
 import { fitValue } from "./textFit";
 import { FORM_BOX_WHY } from "../copy/formBoxCopy";
 
@@ -170,6 +170,9 @@ function boxResult(map: FormMapDefinition, ctx: FormContext, box: string, entry:
     if (entry.kind === "blank") return { box, state: "blank", why: entry.why, needsWording: Boolean(entry.needsWording) };
     const notUsed = entry.blankWhen?.(ctx);
     if (notUsed) return { box, state: "blank", why: notUsed, needsWording: false };
+    // A party's detail the story put on its entry and the person has not confirmed (the owner, 28 Dec 2026: one entry per
+    // party): the entry holds the value, and the box waits with the same words until "Yes, this is right" (section 4).
+    if (storyMarkedFact(entry.fact, ctx)) return { box, state: "blank", why: FORM_BOX_WHY.storyNotConfirmed, needsWording: false };
     const value = entry.read(ctx);
     if (present(value) && typeof value === "string") {
       // Only what fits the official box at a readable size goes in it (textFit.ts): a value that would be cut off or
@@ -228,6 +231,22 @@ export function storyGivesUnconfirmed(fact: string, ctx: FormContext): boolean {
     const starting = found.list === "plaintiffs" || found.list === "applicants";
     const details = GIVEN_BY[found.rest] ?? FAMILY_GIVEN_BY.find(([pattern]) => pattern.test(found.rest))?.[1] ?? [];
     return partyDetailWaits(ctx, starting ? ctx.plaintiffs : ctx.defendants, found.index, details);
+  });
+}
+
+/**
+ * Whether a box reads a party detail its party's entry holds from the story, not yet confirmed (parties.ts `fromStory`): the
+ * entry itself, on the context's own side lists (one entry per party, owner 28 Dec 2026). A box for every party on a side
+ * ("plaintiffs[*]") waits when any of them holds one. Form 1A's further parties are read by their own map.
+ */
+export function storyMarkedFact(fact: string, ctx: FormContext): boolean {
+  return fact.split("|").some((part) => {
+    const found = partyFactOf(part);
+    if (!found || found.list === "additional") return false;
+    const list = found.list === "plaintiffs" || found.list === "applicants" ? ctx.plaintiffs : ctx.defendants;
+    const details = GIVEN_BY[found.rest] ?? FAMILY_GIVEN_BY.find(([pattern]) => pattern.test(found.rest))?.[1] ?? [];
+    const parties = found.index === null ? list : list[found.index] ? [list[found.index]] : [];
+    return parties.some((party) => details.some((detail) => storyMarked(party, detail)));
   });
 }
 

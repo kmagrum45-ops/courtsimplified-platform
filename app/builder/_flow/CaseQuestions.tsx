@@ -31,7 +31,9 @@ import { COURT_OFFICE_QUESTION, smallClaimsOfficeOf } from "../../../src/lib/cas
 import { ownClaimPartyFromStory } from "../../../src/lib/case-system/parties/ownClaimParty";
 import { OWN_CLAIM_AGAINST_OTHER, choosesOfficeToFile, contextOfFile } from "../../../src/lib/case-system/caseFile/factRegistry";
 import { confirmedNow, failureWords, useIntakeReviewView } from "../../_components/IntakeRecovery";
-import { writeAnswer } from "../../_components/caseWrite";
+import { writeAnswer, writeParties } from "../../_components/caseWrite";
+import { partiesRecordOf, storyPartyOffersOf } from "../../../src/lib/case-system/parties/otherPartySuggestion";
+import { withStoryPartiesHeld, type PartiesRecord } from "../../../src/lib/case-system/parties/parties";
 import { WorkingButton } from "../../_components/Working";
 import { afterPointer } from "../../_components/afterPointer";
 import { saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
@@ -170,6 +172,23 @@ export function CaseQuestions() {
     writeAnswer(recovery, "builder", "storyHeld", { ...(objectOf(recovery.read("builder", "storyHeld")) as Record<string, unknown>), ...marks }, { touched: false });
     writeAnswer(recovery, "builder", "initialAnswers", { ...objectOf(recovery.read("builder", "initialAnswers")), ...answers });
   }, [recovery, fromStoryKey]);
+
+  // The story's parties, each on its ONE entry from the first reading (the owner's top priority of 28 Dec 2026): the name and
+  // every detail the story gives go on the entry, marked the story's until page 2's "Yes, this is right" (parties.ts
+  // withStoryPartiesHeld, Party.fromStory), so a detail typed on page 1 goes on the same entry and every page shows it at once.
+  // The same offers the Parties step, page 2 and the form boxes read (storyPartyOffersOf). Only what is new is written.
+  const storyParties = useMemo(() => {
+    if (!recovery || !record || !view) return "";
+    const sections = view.checkpoint.sections as Record<string, unknown> | undefined;
+    const parties = partiesRecordOf(record, sections);
+    const held = withStoryPartiesHeld(parties, storyPartyOffersOf(record, sections, Boolean(recovery.ownerId), view.checkpoint.courtPath ?? record.area, parties), () => `p-${Math.random().toString(36).slice(2, 10)}`);
+    return JSON.stringify(held) === JSON.stringify(parties) ? "" : JSON.stringify(held);
+  }, [recovery, record, view]);
+  useEffect(() => {
+    if (!recovery || !storyParties) return;
+    // A value that does not fit its box is left for the person to give (writeParties refuses the whole record): never a crash.
+    try { writeParties(recovery, JSON.parse(storyParties) as PartiesRecord); } catch { /* the Parties step asks it */ }
+  }, [recovery, storyParties]);
 
   // The element map, built once the kind is known, and saved with the case (site owner, 27 Nov 2026, decision 1).
   const toSave = elementMapForKind(record);

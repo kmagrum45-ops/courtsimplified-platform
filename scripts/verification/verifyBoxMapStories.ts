@@ -352,7 +352,10 @@ function formChecks(facts: StoryFacts, ctx: FormContext, stepForms: ReadonlySet<
       const parts = held.parts.sort((a, b) => a.order - b.order);
       const joined = parts.map((part) => part.text).filter(Boolean).join(" ");
       const allBlank = parts.every((part) => part.blank);
-      checks.push({ form: formLabel, box: parts.map((part) => part.box).join(" + "), shown: joined || parts[0].raw || "(blank)", blank: allBlank, step, detail: "name", expected: held.party.name });
+      // All blank: the reason of the box the name goes in, never a box the form does not use for this party (a company's
+      // first-name box, "Not used for a company.").
+      const reason = (parts.find((part) => !/^\(blank: Not used\b/.test(part.raw)) ?? parts[0]).raw;
+      checks.push({ form: formLabel, box: parts.map((part) => part.box).join(" + "), shown: joined || reason || "(blank)", blank: allBlank, step, detail: "name", expected: held.party.name });
       // A person or a business, by how the name sits in its boxes: a company's whole name in the last-name box and no first
       // name; a person's first name in its own box.
       if (held.party.kind && !allBlank) {

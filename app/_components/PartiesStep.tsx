@@ -46,7 +46,7 @@ import { locationOf } from "../../src/lib/case-system/intakeStory";
 import {
   accountEmailToOffer, ACCOUNT_OFFER_KEY, detailStatus, detailsToAsk, partyName, partyOfOffer, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation,
   nameBoxesOfOffer, offersOfParty, withOfferAccepted, withOfferDeclined, withOfferUnsure, withSameAddressAs, SAME_ADDRESS_DETAILS,
-  type CasePerson, type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer,
+  storyMarked, type CasePerson, type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer,
   isCompanyName, againstQuestionOf, withAgainstChosen, asksIncorporated, businessNameOnly, type AgainstChoice, type Incorporated,
 } from "../../src/lib/case-system/parties/parties";
 import { R_5_06_BUSINESS_NAME, officialUrl, sourceName } from "../../src/lib/case-system/stage-map/citations";
@@ -303,6 +303,8 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
 
   // The person's own city and province held from the start that the story gives too (T5: "Ottawa, Ontario") carry the same
   // "from your story" tag as the story's other lines on page 1 (the owner's round of 25 Dec 2026, item 10).
+  // A detail the story put on the entry and the person has not confirmed (Party.fromStory; owner, 28 Dec 2026) carries the
+  // same tag, until page 2's Yes or the person's own typing over it.
   const storyGivesStart = (party: Party, detail: PartyDetail): boolean =>
     Boolean(confirmOnPageTwo && party.you && (party.heldElsewhere ?? []).includes(detail)) && storyGivesOwnDetail(storyFile, detail, party.details[detail]);
   const box = (party: Party, detail: PartyDetail, optional = false) => {
@@ -319,7 +321,7 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
       return (
         <p key={key} data-testid="parties-detail-held" data-detail={detail} className="text-sm">
           <span className="font-semibold">{labelFor(party, detail)}:</span> {party.details[detail]}{" "}
-          {storyGivesStart(party, detail) ? <><span data-testid="parties-detail-story-tag" className="text-[#4f685f]">{storyNoteWithoutQuote({ quote: "" })}</span>{" "}</> : null}
+          {storyGivesStart(party, detail) || storyMarked(party, detail) ? <><span data-testid="parties-detail-story-tag" className="text-[#4f685f]">{storyNoteWithoutQuote({ quote: "" })}</span>{" "}</> : null}
           <button type="button" data-testid="parties-detail-change" className="text-[#2f7d67] underline" onClick={() => {
             // Change opens the same box, pre-filled and typeable (boxView, "answered"): the answer stays held until the
             // person types another or empties the box and leaves it. It used to be taken away at once for a detail typed
