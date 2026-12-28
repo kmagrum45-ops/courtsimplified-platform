@@ -360,12 +360,28 @@
     "appliedBy": "kmagr"
   },
   {
+    "migration": "20261212180000_document_types_and_date_range.sql",
+    "sha256": "3a4c215154d0ab74c08ccfe1a6f470d52e456e6caf4ed979746122d3a803d06e",
+    "environment": "staging",
+    "ref": "icpvzwxyjsdgyqfkwycw",
+    "appliedAt": "2026-12-27",
+    "appliedBy": "site owner, by hand in the Supabase SQL Editor, not through db:migrate; the day it was applied was not recorded (appliedAt is the day the site owner confirmed it); recorded in supabase_migrations.schema_migrations by the site owner on 2026-12-27 (insert only, nothing re-run; the read-only check showed change_present = true and recorded = true on both)"
+  },
+  {
+    "migration": "20261212180000_document_types_and_date_range.sql",
+    "sha256": "3a4c215154d0ab74c08ccfe1a6f470d52e456e6caf4ed979746122d3a803d06e",
+    "environment": "production",
+    "ref": "fddlpnibovkkkgboabqb",
+    "appliedAt": "2026-12-27",
+    "appliedBy": "site owner, by hand in the Supabase SQL Editor, not through db:migrate; the day it was applied was not recorded (appliedAt is the day the site owner confirmed it); recorded in supabase_migrations.schema_migrations by the site owner on 2026-12-27 (insert only, nothing re-run; the read-only check showed change_present = true and recorded = true on both)"
+  },
+  {
     "migration": "20261219220000_document_dated_items.sql",
     "sha256": "289a5509899e8dcccf05659cf3359516cb1e936904caef4a45917521bedf25d5",
     "environment": "staging",
     "ref": "icpvzwxyjsdgyqfkwycw",
     "appliedAt": "2026-12-27",
-    "appliedBy": "site owner, by hand in the Supabase SQL Editor (staging, then production), not through db:migrate; its check query passed on both; not in supabase_migrations.schema_migrations"
+    "appliedBy": "site owner, by hand in the Supabase SQL Editor (staging, then production), not through db:migrate; its check query passed on both; recorded in supabase_migrations.schema_migrations by the site owner on 2026-12-27 (insert only, nothing re-run; the read-only check showed change_present = true and recorded = true on both)"
   },
   {
     "migration": "20261219220000_document_dated_items.sql",
@@ -373,7 +389,7 @@
     "environment": "production",
     "ref": "fddlpnibovkkkgboabqb",
     "appliedAt": "2026-12-27",
-    "appliedBy": "site owner, by hand in the Supabase SQL Editor (staging, then production), not through db:migrate; its check query passed on both; not in supabase_migrations.schema_migrations"
+    "appliedBy": "site owner, by hand in the Supabase SQL Editor (staging, then production), not through db:migrate; its check query passed on both; recorded in supabase_migrations.schema_migrations by the site owner on 2026-12-27 (insert only, nothing re-run; the read-only check showed change_present = true and recorded = true on both)"
   },
   {
     "migration": "20261221090000_one_events_record.sql",
@@ -381,7 +397,7 @@
     "environment": "staging",
     "ref": "icpvzwxyjsdgyqfkwycw",
     "appliedAt": "2026-12-27",
-    "appliedBy": "site owner, by hand in the Supabase SQL Editor (staging, then production), not through db:migrate; its check query passed on both; not in supabase_migrations.schema_migrations"
+    "appliedBy": "site owner, by hand in the Supabase SQL Editor (staging, then production), not through db:migrate; its check query passed on both; recorded in supabase_migrations.schema_migrations by the site owner on 2026-12-27 (insert only, nothing re-run; the read-only check showed change_present = true and recorded = true on both)"
   },
   {
     "migration": "20261221090000_one_events_record.sql",
@@ -389,6 +405,6 @@
     "environment": "production",
     "ref": "fddlpnibovkkkgboabqb",
     "appliedAt": "2026-12-27",
-    "appliedBy": "site owner, by hand in the Supabase SQL Editor (staging, then production), not through db:migrate; its check query passed on both; not in supabase_migrations.schema_migrations"
+    "appliedBy": "site owner, by hand in the Supabase SQL Editor (staging, then production), not through db:migrate; its check query passed on both; recorded in supabase_migrations.schema_migrations by the site owner on 2026-12-27 (insert only, nothing re-run; the read-only check showed change_present = true and recorded = true on both)"
   }
 ]
