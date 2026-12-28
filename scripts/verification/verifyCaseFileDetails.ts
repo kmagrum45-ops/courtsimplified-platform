@@ -16,13 +16,20 @@
  *      log's own name (COMMUNICATION_LOG_NAME).
  *   6. While its records load, the page says "Preparing your case file…" (caseWords.ts CASE_FILE_PREPARING) in each
  *      section, never "Nothing recorded yet." or "No documents saved yet." (round "BIG TEST 1" of 19 Dec 2026, 8b).
+ *   7. Two or more on the other side (the owner, 28 Dec 2026, items 4 to 6; live L-1): page 2 and the case page show each
+ *      one's phone, and the person's business name, by name (otherPartyContactLines), and each address once, on "Their
+ *      address" under each name (heldOtherAddresses), never again as "Address of ..."; one other party keeps "Their phone
+ *      number" (negative control: T1).
  * What failure it exists to catch: a detail the person typed (T2's Stoneline phone and email, Grace's phone) shown on no
  * page, or the court office named with no address, as in the owner's Chrome test of 18 Dec 2026.
  */
 import fs from "node:fs";
 import { emptyCaseFile, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { flowAnswerLines } from "../../src/lib/case-system/caseFile/flowAnswers";
-import { heldExtraLines } from "../../src/lib/case-system/caseFile/storyLines";
+import { heldExtraLines, heldOtherAddresses } from "../../src/lib/case-system/caseFile/storyLines";
+import { savedStories, buildSavedCase } from "./savedReadings/savedCase";
+import { pageTwoParties } from "../../src/lib/case-system/flow/pageTwoParties";
+import { partiesToConfirmOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
 import { COURT_OFFICE_QUESTION, SMALL_CLAIMS_OFFICES, heldSmallClaimsOffice } from "../../src/lib/case-system/caseFile/courtCity";
 import { CASE_FILE_DETAIL_LABELS } from "../../src/lib/case-system/copy/flowCopy";
 import { CASE_FILE_PREPARING } from "../../src/lib/case-system/copy/caseWords";
@@ -101,6 +108,25 @@ const emptyLines = [...page.matchAll(/"(Nothing recorded yet\.|No documents save
 const gated = [...page.matchAll(/\{loaded \? "(Nothing recorded yet\.|No documents saved yet\.)" : CASE_FILE_PREPARING\}/g)];
 check("6. every empty-section line waits for the records to load, showing CASE_FILE_PREPARING before", emptyLines.length > 0 && emptyLines.length === gated.length, `${emptyLines.length} empty lines, ${gated.length} gated`);
 check("6. the loading words are the owner's, held once", CASE_FILE_PREPARING === "Preparing your case file…" && /import \{ CASE_FILE_PREPARING \}/.test(page));
+
+// 7. Two or more on the other side (items 4 to 6 of 28 Dec 2026), on L-1's saved case as the browser saves it.
+const builtOf = (id: string) => {
+  const story = savedStories().find((each) => each.id === id);
+  if (!story) throw new Error(`${id} is not saved`);
+  return buildSavedCase(story, story.readings[0] ?? null);
+};
+const l1 = builtOf("L-1");
+const two = pageTwoParties(l1.pageTwo, partiesToConfirmOf(l1.pageTwo, l1.checkpoint.sections as Record<string, unknown>, true, "small-claims"));
+const pageTwoText = two.contactLines.map((line) => `${line.label}: ${line.value}`);
+check("7. page 2 shows each defendant's phone, by name (item 4)", pageTwoText.includes("Phone number of TEST Mike Doyle: 613-555-0193") && pageTwoText.includes("Phone number of TEST Brightline Renovations: 613-555-0193"), JSON.stringify(pageTwoText));
+check("7. page 2 shows Mike's business name under his name (item 6)", pageTwoText.includes("Business name or other name of TEST Mike Doyle: TEST Brightline Renovations"), JSON.stringify(pageTwoText));
+const caseLines = heldExtraLines(l1.shown).map((line) => `${line.label}: ${line.value}`);
+const addresses = heldOtherAddresses(l1.shown);
+check("7. the case page shows Mike's business name and each phone, by name (items 4 and 6)", caseLines.includes("Business name or other name of TEST Mike Doyle: TEST Brightline Renovations") && caseLines.includes("Phone number of TEST Brightline Renovations: 613-555-0193"), JSON.stringify(caseLines.filter((line) => /Mike|Brightline/.test(line))));
+check("7. each defendant's address once, on \"Their address\" under their name, never again as \"Address of ...\" (item 5)", addresses.length === 2 && addresses.every((one) => one.name && one.line.startsWith("310 TEST Industrial Avenue")) && !caseLines.some((line) => line.includes("310 TEST Industrial Avenue")), JSON.stringify({ addresses, lines: caseLines.filter((line) => line.includes("310 TEST")) }));
+const t1 = builtOf("T1");
+const t1Lines = heldExtraLines(t1.shown);
+check("7. NEGATIVE CONTROL: one other party keeps \"Their address\" alone and \"Their phone number\" (T1)", heldOtherAddresses(t1.shown).every((one) => one.name === null) && !t1Lines.some((line) => /^party:/.test(line.fact) && t1.shown.parties.list.find((party) => line.fact.includes(party.id))?.side === "other"), JSON.stringify(t1Lines.map((line) => line.label)));
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log("\nThe case file lists every party's details and the court office's address, and prints the Communication log on its own.");

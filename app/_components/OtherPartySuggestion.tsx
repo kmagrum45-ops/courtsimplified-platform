@@ -21,13 +21,13 @@ import { authHeaders, CaseHomeContext } from "../cases/_components/CaseHomeConte
 import { caseFileOf, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { readCheckpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { otherPartyAddressSuggestionOf, otherPartySuggestionOf, partiesRecordOf, partiesToConfirmOf, type PartiesToConfirm } from "../../src/lib/case-system/parties/otherPartySuggestion";
-import { partyName, withOfferAccepted, withOfferDeclined, withOfferUnsure, type PartiesRecord, type PartyOffer } from "../../src/lib/case-system/parties/parties";
+import { withOfferAccepted, withOfferDeclined, withOfferUnsure, type PartiesRecord, type PartyOffer } from "../../src/lib/case-system/parties/parties";
 import { FROM_YOUR_STORY } from "../../src/lib/case-system/caseFile/storyOffers";
 import { OTHER_PARTY_SUGGESTED_ASK } from "../../src/lib/case-system/copy/askCopy";
 import { REVIEW_CHANGE, REVIEW_CHANGE_SAVE, SAVE_FAILED, STORY_EVENTS_COPY } from "../../src/lib/case-system/copy/flowCopy";
 import { WorkingButton } from "./Working";
-import { OTHER_PARTY_ADDRESS_LABEL, otherPartyOf } from "../../src/lib/case-system/caseFile/otherParty";
-import { addressLine } from "../../src/lib/case-system/forms/formContext";
+import { OTHER_PARTY_ADDRESS_LABEL } from "../../src/lib/case-system/caseFile/otherParty";
+import { heldOtherAddresses } from "../../src/lib/case-system/caseFile/storyLines";
 
 const newId = () => `p-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -151,11 +151,11 @@ export function usePartiesSave(): { save: (change: (record: PartiesRecord) => Pa
  * story's, not yet confirmed, with this note and its own Change, never with a Yes of its own.
  */
 export function OtherPartyAddressLine({ file, address, quote, layout, change, waits }: { file: CaseFile; address: PartyOffer[]; quote: string; layout: "review" | "case"; change: { href: string; testId: string } | null; waits?: ReactNode }) {
-  const other = otherPartyOf(file);
-  // Every other party's address under their name when there are more than one (the owner's live test of L-1, 27 Dec 2026,
-  // item 4: "every page shows every defendant with their address"); the one party's address alone otherwise.
-  const each = other.held && other.list.length > 1 ? other.list.flatMap((party) => (addressLine(party) ? [{ name: partyName(party), line: addressLine(party) }] : [])) : [];
-  const held = other.held && other.list.length === 1 ? addressLine(other.list[0]) : each.map((one) => `${one.name}: ${one.line}`).join("; ");
+  // Every other party's address under their name when there are more than one, the one party's address alone otherwise
+  // (storyLines.ts heldOtherAddresses, the one reader; the owner's live test of L-1, 27 Dec 2026, item 4).
+  const addresses = heldOtherAddresses(file);
+  const each = addresses.flatMap((one) => (one.name ? [{ name: one.name, line: one.line }] : []));
+  const held = addresses.map((one) => (one.name ? `${one.name}: ${one.line}` : one.line)).join("; ");
   if (!held && !address.length) return null;
   const value = (
     <>

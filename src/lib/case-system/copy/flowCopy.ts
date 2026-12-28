@@ -97,6 +97,8 @@ export const FLOW_ANSWER_LABELS: Readonly<Record<string, string>> = {
   // Approved by the site owner, 28 Dec 2026 (item 1; live L-1 showed "startDateWritten" and "letterCancelled" as labels).
   startDateWritten: "Start date written in the agreement",
   letterCancelled: "Your letter said you were cancelling",
+  // Approved by the site owner, 28 Dec 2026 (row 274; until then the question's own words showed).
+  estimateExceeded: "Charged more than the estimate",
   // The court office the claim is filed at (finding 5; #623's live run showed the line under its raw id). By its question
   // id: the fact is read only through the case file (test:case-file-guard).
   "sc-court-office": "Court office where the claim is filed",
@@ -230,6 +232,8 @@ export const OWN_NAME_LABEL = "Your name";
 const addressOfNamed = (name: string) => `Address of ${name}`;
 const phoneOfNamed = (name: string) => `Phone number of ${name}`;
 const emailOfNamed = (name: string) => `Email address of ${name}`;
+/** A party's business or other name, by their name (two or more on the other side; the owner, 28 Dec 2026, item 6). */
+const otherNameOfNamed = (name: string) => `Business name or other name of ${name}`;
 export const CASE_FILE_DETAIL_LABELS = {
   officeAddress: "Court office address",
   otherPartyPhone: "Their phone number",
@@ -240,6 +244,7 @@ export const CASE_FILE_DETAIL_LABELS = {
   partyAddress: addressOfNamed,
   partyPhone: phoneOfNamed,
   partyEmail: emailOfNamed,
+  partyOtherName: otherNameOfNamed,
 } as const;
 
 export const OWN_DETAIL_LABELS = { street: "Your street address", city: "Your city or town", province: "Your province", postalCode: "Your postal code", phone: "Your phone number", email: "Your email address" } as const;
