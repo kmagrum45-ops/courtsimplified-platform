@@ -30,7 +30,7 @@ import { otherPartyOf } from "./otherParty";
 import { heldOwnClaimPartyDetails, heldOwnClaimPartyName, ownClaimAgainstOf } from "../parties/ownClaimParty";
 import { addressLine } from "../forms/formContext";
 import { moneyFoldsOf } from "./moneyOnce";
-import { partyName, type PartyDetail, type PartyOffer } from "../parties/parties";
+import { partyName, storyMarked, type Party, type PartyDetail, type PartyOffer } from "../parties/parties";
 
 export type StoryLine = { fact: "otherParty" | "marriedWhere" | "amountAgainst" | "amount" | "safety" | "injury" | "property" | "complaint" | "witness" | "lostPay" | "costs" | "evidence" | "lastPayment" | "acknowledged" | "otherSideSays"; label: string; value: string; quote: string };
 
@@ -174,10 +174,14 @@ function officeAddressLines(file: CaseFile): HeldExtraLine[] {
  */
 export function otherPartyContactLines(file: CaseFile, waiting: readonly PartyOffer[] = []): HeldExtraLine[] {
   const other = otherPartyOf(file);
-  if (other.held && other.list.length >= 2) {
+  // Each other party's one entry, its name confirmed or still the story's (the owner, 28 Dec 2026: one entry per party, so a
+  // detail typed on it shows from the start); a value the story put there and the person has not confirmed is shown as the
+  // story's offer, never as held.
+  const typed = (party: Party, detail: "alsoKnownAs" | "phone" | "email") => (storyMarked(party, detail) ? "" : party.details[detail]?.trim() ?? "");
+  if (other.list.length >= 2) {
     return other.list.flatMap((party): HeldExtraLine[] => {
       const name = partyName(party);
-      const value = (detail: "alsoKnownAs" | "phone" | "email") => party.details[detail]?.trim() ?? "";
+      const value = (detail: "alsoKnownAs" | "phone" | "email") => typed(party, detail);
       return [
         ...(name && value("alsoKnownAs") ? [{ fact: `party:${party.id}:alsoKnownAs`, label: CASE_FILE_DETAIL_LABELS.partyOtherName(name), value: value("alsoKnownAs") }] : []),
         ...(name && value("phone") ? [{ fact: `party:${party.id}:phone`, label: CASE_FILE_DETAIL_LABELS.partyPhone(name), value: value("phone") }] : []),
@@ -185,11 +189,11 @@ export function otherPartyContactLines(file: CaseFile, waiting: readonly PartyOf
       ];
     });
   }
-  const held = other.held && other.list.length === 1 ? other.list[0].details : other.held ? null : {};
-  if (!held) return [];
+  const one = other.list.length === 1 ? other.list[0] : null;
+  if (!one && other.held) return [];
   const theirs = waiting.filter((offer) => offer.party === "other:1");
   const line = (detail: "alsoKnownAs" | "phone" | "email", fact: string, label: string): HeldExtraLine[] => {
-    const value = held[detail]?.trim();
+    const value = one ? typed(one, detail) : "";
     if (value) return [{ fact, label, value }];
     const offer = theirs.find((item) => item.detail === detail);
     return offer ? [{ fact, label, value: offer.value, waits: offer }] : [];
@@ -209,12 +213,14 @@ export function otherPartyContactLines(file: CaseFile, waiting: readonly PartyOf
  */
 export function heldOtherAddresses(file: Pick<CaseFile, "parties" | "otherParty"> & Partial<Pick<CaseFile, "otherPartyDescribed">>): { name: string | null; line: string }[] {
   const other = otherPartyOf(file);
-  if (!other.held) return [];
+  // Each other party's one entry (owner, 28 Dec 2026), with only the address details the person gave or confirmed: a value the
+  // story put there and the person has not confirmed is page 2's suggestion (OtherPartySuggestion.tsx), never shown twice.
+  const own = (party: Party): Party => ({ ...party, details: Object.fromEntries(Object.entries(party.details).filter(([detail]) => !storyMarked(party, detail as PartyDetail))) });
   if (other.list.length === 1) {
-    const line = addressLine(other.list[0]);
+    const line = addressLine(own(other.list[0]));
     return line ? [{ name: null, line }] : [];
   }
-  return other.list.flatMap((party) => (addressLine(party) ? [{ name: partyName(party), line: addressLine(party) }] : []));
+  return other.list.flatMap((party) => (addressLine(own(party)) ? [{ name: partyName(party), line: addressLine(own(party)) }] : []));
 }
 
 /** A person's line: their name, organisation and title, address, phone and email, as held or read (page 2 and the case page). */
@@ -282,14 +288,17 @@ function ownClaimPartyLines(file: CaseFile): HeldExtraLine[] {
 export function ownPartyLines(file: CaseFile, { nameAlways = false, waiting = [] }: { nameAlways?: boolean; waiting?: readonly PartyOffer[] } = {}): HeldExtraLine[] {
   const you = file.parties.list.find((party) => party.you);
   const mine = waiting.filter((offer) => offer.party === "you");
-  const ownName = you ? partyName(you) : "";
+  // A name or detail the story put on the person's own entry and they have not confirmed is the story's, waiting for Yes
+  // (Party.fromStory; owner, 28 Dec 2026): shown with its value, as the offer it is.
+  const NAME = ["fullName", "companyName", "firstName", "lastName"] as const;
+  const ownName = you && !NAME.some((detail) => storyMarked(you, detail)) ? partyName(you) : "";
   const nameOffer = ownName ? undefined : mine.find((offer) => offer.detail === "fullName" || offer.detail === "companyName" || offer.detail === "firstName");
   const named: HeldExtraLine[] = ownName || nameOffer || nameAlways ? [{ fact: "you:name", label: OWN_NAME_LABEL, value: ownName || nameOffer?.value || "", ...(nameOffer ? { waits: nameOffer } : {}) }] : [];
   // A detail held, else the story's offer for it, waiting for page 2's one Yes.
   const heldOrWaiting = (detail: PartyDetail, fact: string, label: string): HeldExtraLine[] => {
     const value = you?.details[detail]?.trim();
-    if (value) return [{ fact, label, value }];
     const offer = mine.find((item) => item.detail === detail);
+    if (value && !(you && storyMarked(you, detail) && offer)) return [{ fact, label, value }];
     return offer ? [{ fact, label, value: offer.value, waits: offer }] : [];
   };
   // The business name or other name they use, right under their name (owner's round of 18 Dec 2026, E3: T2's "Ruiz

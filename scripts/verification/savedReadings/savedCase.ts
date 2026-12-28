@@ -35,7 +35,7 @@ import { transitionReview, inputRevision } from "../../../src/lib/case-system/in
 import type { Checkpoint } from "../../../src/lib/case-system/intakeCheckpoint";
 import { QUESTION_BANK } from "../../../src/lib/case-system/intake/questionBank";
 import { partiesRecordOf, partiesToConfirmOf, storyPartyOffersOf } from "../../../src/lib/case-system/parties/otherPartySuggestion";
-import { againstQuestionOf, asksIncorporated, withAgainstChosen, withAllConfirmed, withSameAddressAs, withStartChoice, type AgainstChoice, type Incorporated, type Party, type PartiesRecord, type PartyDetail } from "../../../src/lib/case-system/parties/parties";
+import { againstQuestionOf, asksIncorporated, withAgainstChosen, withAllConfirmed, withSameAddressAs, withStartChoice, withStoryPartiesHeld, type AgainstChoice, type Incorporated, type Party, type PartiesRecord, type PartyDetail } from "../../../src/lib/case-system/parties/parties";
 import { pageTwoConfirmOffers } from "../../../src/lib/case-system/flow/pageTwoParties";
 import { JUST_SERVED, situationSection, type Situation } from "../../../src/lib/case-system/situation/situation";
 
@@ -148,6 +148,7 @@ export function buildSavedCase(story: SavedStory, reading: SavedReading | null, 
   // Page 1.
   // The page's two effects (the story's answers and marks; the element map) run again each time the record changes, until
   // nothing new is written, as React re-runs them on every new record.
+  let storyIds = 0;
   for (let pass = 0; pass < 5; pass += 1) {
     const before = JSON.stringify(checkpoint.sections);
     const now = record();
@@ -156,6 +157,12 @@ export function buildSavedCase(story: SavedStory, reading: SavedReading | null, 
       writeAnswer(recovery, "builder", "storyHeld", { ...objectOf(recovery.read("builder", "storyHeld")), ...storyHeldOf(now, answers) }, { touched: false });
       writeAnswer(recovery, "builder", "initialAnswers", { ...objectOf(recovery.read("builder", "initialAnswers")), ...answers });
     }
+    // The story's parties, each on its one entry from the first reading, marked the story's until page 2's Yes (CaseQuestions.tsx,
+    // parties.ts withStoryPartiesHeld; owner, 28 Dec 2026).
+    const file = record();
+    const parties = partiesRecordOf(file, checkpoint.sections as Record<string, unknown>);
+    const held = withStoryPartiesHeld(parties, storyPartyOffersOf(file, checkpoint.sections as Record<string, unknown>, signedIn, "small-claims", parties), () => `story-party-${++storyIds}`);
+    if (JSON.stringify(held) !== JSON.stringify(parties)) writeParties(recovery, held);
     const elements = elementMapForKind(record());
     if (elements && JSON.stringify(elements) !== JSON.stringify(recovery.read("flow", "elementStates") ?? null)) writeAnswer(recovery, "flow", "elementStates", JSON.parse(JSON.stringify(elements)));
     if (JSON.stringify(checkpoint.sections) === before) break;

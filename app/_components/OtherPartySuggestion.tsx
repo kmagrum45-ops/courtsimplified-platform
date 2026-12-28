@@ -21,7 +21,7 @@ import { authHeaders, CaseHomeContext } from "../cases/_components/CaseHomeConte
 import { caseFileOf, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { readCheckpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { otherPartyAddressSuggestionOf, otherPartySuggestionOf, partiesRecordOf, partiesToConfirmOf, type PartiesToConfirm } from "../../src/lib/case-system/parties/otherPartySuggestion";
-import { withOfferAccepted, withOfferDeclined, withOfferUnsure, type PartiesRecord, type PartyOffer } from "../../src/lib/case-system/parties/parties";
+import { withOfferAccepted, withOfferDeclined, withOfferUnsure, withTypedUnmarked, type PartiesRecord, type PartyOffer } from "../../src/lib/case-system/parties/parties";
 import { FROM_YOUR_STORY } from "../../src/lib/case-system/caseFile/storyOffers";
 import { OTHER_PARTY_SUGGESTED_ASK } from "../../src/lib/case-system/copy/askCopy";
 import { REVIEW_CHANGE, REVIEW_CHANGE_SAVE, SAVE_FAILED, STORY_EVENTS_COPY } from "../../src/lib/case-system/copy/flowCopy";
@@ -127,7 +127,7 @@ export function usePartiesSave(): { save: (change: (record: PartiesRecord) => Pa
       const sections = checkpoint?.sections as Record<string, unknown> | undefined;
       const headers = await authHeaders();
       if (!headers) { setError(SAVE_FAILED); return false; }
-      const response = await fetch("/api/cases/facts", { method: "POST", headers, body: JSON.stringify({ caseId: home.caseRecord.id, facts: [], parties: change(partiesRecordOf(caseFileOf(checkpoint, master), sections)) }) });
+      const response = await fetch("/api/cases/facts", { method: "POST", headers, body: JSON.stringify({ caseId: home.caseRecord.id, facts: [], parties: ((now) => withTypedUnmarked(now, change(now)))(partiesRecordOf(caseFileOf(checkpoint, master), sections)) }) });
       if (!response.ok) { setError(SAVE_FAILED); return false; }
       await home.reload();
       return true;

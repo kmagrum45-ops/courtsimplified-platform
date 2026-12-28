@@ -4,7 +4,7 @@
  "city": "Ottawa",
  "start": "nothing-filed",
  "story": "My name is TEST Priya Nair. I live at 18 TEST Fifth Avenue, Ottawa, Ontario K1S 2M6, phone 613-555-0151, email priya.nair@test-mail.example. I am over 18 and have no lawyer. On August 20, 2026, TEST Rideau Movers Inc., 2250 TEST Walkley Road, Unit 6, Ottawa, Ontario K1G 3T4, email bookings@rideaumovers-test.example, gave me a written estimate, number E-4471, of $1,850.00 including HST to move me from 77 TEST Bank Street, Unit 3, to my new home. We both signed it. It says the crew wraps and protects furniture and electronics. The move was on September 12, 2026. That day they charged me $2,490.00 on invoice 9182, which is $640.00 more than the estimate. I paid by credit card and wrote on the invoice that I paid under protest. The crew lead was TEST Kevin Marsh. On September 13, 2026, I unpacked and found my 55-inch TV screen cracked and my dresser with a broken leg and a long scratch across the top. I took photos. On September 14, 2026, I emailed the company about the damage and the overcharge. On September 21, 2026, Dana from their office replied that the extra hours were because of the stairs and offered $150 to settle everything. On September 22, 2026, I emailed back to say no. On September 25, 2026, TEST Glebe Furniture Repair quoted $420.00 to repair the dresser and wrote that the damage is consistent with it being dropped or dragged. On October 2, 2026, I bought the same model TV for $899.99. On November 2, 2026, I sent a demand letter by registered mail asking for $1,959.99 within 15 days. It was delivered on November 4, 2026. They have not paid. I want $1,959.99: $640.00 for the overcharge, $420.00 for the dresser and $899.99 for the TV.",
- "note": "The owner's live Chrome test of 28 Dec 2026 on production ddac31d9c (story M-1; owner: \"save it as a fixture from case cec60a50-853d-4a5e-aa25-93877fa6e760's story\"). r1 is that case's own page-1 reading, as production saved it (home.understood, the same reading as intakeReading 7c3ef312, read at 2026-12-28T18:01:14Z), copied read-only through the site as the test account: stated, missing, events, people and kinds word for word; no new AI call. given: page 1 asked only the court office (flow.pageOneAnswered [\"sc-court-office\"]: Ottawa). The company's phone 613-555-0177, which the story does not give, was typed on the Parties step; it is left out of `given` until a typed detail has the story's party to go on (the owner's top priority of 28 Dec 2026, the next PR: today page 1 holds no entry for TEST Rideau Movers Inc., so test:saved-readings check 9 cannot apply it). The box map (boxMap/storyFacts.ts) keeps expecting it, so its rows fail until then.",
+ "note": "The owner's live Chrome test of 28 Dec 2026 on production ddac31d9c (story M-1; owner: \"save it as a fixture from case cec60a50-853d-4a5e-aa25-93877fa6e760's story\"). r1 is that case's own page-1 reading, as production saved it (home.understood, the same reading as intakeReading 7c3ef312, read at 2026-12-28T18:01:14Z), copied read-only through the site as the test account: stated, missing, events, people and kinds word for word; no new AI call. given: page 1 asked only the court office (flow.pageOneAnswered [\"sc-court-office\"]: Ottawa). The company's phone 613-555-0177, which the story does not give, was typed on the Parties step, on the company's one entry (the story's name is on it from the first reading; the owner's top priority of 28 Dec 2026).",
  "readings": [
   {
    "reading": "r1",
@@ -18,6 +18,16 @@
      "value": "Ottawa",
      "where": "choice",
      "facts": []
+    },
+    {
+     "what": "Defendant 1: phone",
+     "where": "parties",
+     "value": "613-555-0177",
+     "facts": [
+      "detail",
+      "Defendant 1",
+      "phone"
+     ]
     }
    ],
    "stated": [

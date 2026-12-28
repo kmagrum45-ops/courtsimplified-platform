@@ -31,7 +31,9 @@ import { COURT_OFFICE_QUESTION, smallClaimsOfficeOf } from "../../../src/lib/cas
 import { ownClaimPartyFromStory } from "../../../src/lib/case-system/parties/ownClaimParty";
 import { OWN_CLAIM_AGAINST_OTHER, choosesOfficeToFile, contextOfFile } from "../../../src/lib/case-system/caseFile/factRegistry";
 import { confirmedNow, failureWords, useIntakeReviewView } from "../../_components/IntakeRecovery";
-import { writeAnswer } from "../../_components/caseWrite";
+import { writeAnswer, writeParties } from "../../_components/caseWrite";
+import { partiesRecordOf, storyPartyOffersOf } from "../../../src/lib/case-system/parties/otherPartySuggestion";
+import { withStoryPartiesHeld, type PartiesRecord } from "../../../src/lib/case-system/parties/parties";
 import { WorkingButton } from "../../_components/Working";
 import { afterPointer } from "../../_components/afterPointer";
 import { saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
@@ -48,7 +50,7 @@ import { nextSituationQuestion, situationFromRaw, SITUATION_FIELD, SITUATION_SEC
 import { situationWithHeld } from "../../../src/lib/case-system/caseFile/situationHeld";
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
 import { acknowledgementOfSections } from "../../../src/lib/case-system/understanding/acknowledgement";
-import { knownSideOf } from "../../../src/lib/case-system/caseFile/caseFile";
+import { caseFileOf, knownSideOf } from "../../../src/lib/case-system/caseFile/caseFile";
 import { OFFER_CHOICES } from "../../../src/lib/case-system/copy/suggestionCopy";
 import {
   ANSWER_SAVED, REVIEW_CHANGE, ANSWER_UNSURE_SAVED, ANSWER_UNSURE_SAVED_CHOICE, CASE_QUESTIONS_HEADING, CASE_QUESTIONS_INTRO, DATE_BOX_EXAMPLE, FLOW_YES_NO, KINDS_SHOW_ALL,
@@ -170,6 +172,31 @@ export function CaseQuestions() {
     writeAnswer(recovery, "builder", "storyHeld", { ...(objectOf(recovery.read("builder", "storyHeld")) as Record<string, unknown>), ...marks }, { touched: false });
     writeAnswer(recovery, "builder", "initialAnswers", { ...objectOf(recovery.read("builder", "initialAnswers")), ...answers });
   }, [recovery, fromStoryKey]);
+
+  // The story's parties, each on its ONE entry from the first reading (the owner's top priority of 28 Dec 2026): the name and
+  // every detail the story gives go on the entry, marked the story's until page 2's "Yes, this is right" (parties.ts
+  // withStoryPartiesHeld, Party.fromStory), so a detail typed on page 1 goes on the same entry and every page shows it at once.
+  // The same offers the Parties step, page 2 and the form boxes read (storyPartyOffersOf). Only what is new is written.
+  const storyParties = useMemo(() => {
+    if (!recovery || !record || !view) return "";
+    const sections = view.checkpoint.sections as Record<string, unknown> | undefined;
+    const parties = partiesRecordOf(record, sections);
+    const held = withStoryPartiesHeld(parties, storyPartyOffersOf(record, sections, Boolean(recovery.ownerId), view.checkpoint.courtPath ?? record.area, parties), () => `p-${Math.random().toString(36).slice(2, 10)}`);
+    return JSON.stringify(held) === JSON.stringify(parties) ? "" : JSON.stringify(held);
+  }, [recovery, record, view]);
+  useEffect(() => {
+    if (!recovery || !storyParties) return;
+    // Written to the record as it is NOW (as the Parties step and the case page write it: test:ui-faults), never the copy this
+    // page was drawn with, so a detail typed meanwhile is never undone.
+    const checkpoint = recovery.getReview()?.checkpoint;
+    if (!checkpoint) return;
+    const sections = checkpoint.sections as Record<string, unknown> | undefined;
+    const now = caseFileOf(checkpoint, recovery.getSavedMaster() ?? undefined);
+    const latest = () => partiesRecordOf(now, sections);
+    const change = (current: PartiesRecord) => withStoryPartiesHeld(current, storyPartyOffersOf(now, sections, Boolean(recovery.ownerId), checkpoint.courtPath ?? now.area, current), () => `p-${Math.random().toString(36).slice(2, 10)}`);
+    // A value that does not fit its box is left for the person to give (writeParties refuses the whole record): never a crash.
+    try { writeParties(recovery, change(latest())); } catch { /* the Parties step asks it */ }
+  }, [recovery, storyParties]);
 
   // The element map, built once the kind is known, and saved with the case (site owner, 27 Nov 2026, decision 1).
   const toSave = elementMapForKind(record);

@@ -54,7 +54,26 @@ export type Party = {
    * writeParties drops them): one fact, held once (C9).
    */
   heldElsewhere?: PartyDetail[];
+  /**
+   * The details on this entry the story gave that the person has not confirmed yet (the owner, 28 Dec 2026, top priority:
+   * "one entry per party in parties.list from the moment the story is read: the name read from the story goes ON that entry
+   * (marked 'from your story, not yet confirmed'), with every detail the story gives. Typed details go on the same entry").
+   * Put there by withStoryPartiesHeld when page 1 first reads the story; each is still offered (Yes / No / I'm not sure) and
+   * waits in every form box (formMap.ts) until page 2's one "Yes, this is right" (withAllConfirmed) clears the marks.
+   */
+  fromStory?: PartyDetail[];
 };
+
+/** Whether a detail on this entry is the story's, not yet confirmed. */
+export const storyMarked = (party: Pick<Party, "fromStory">, detail: PartyDetail): boolean => Boolean(party.fromStory?.includes(detail));
+
+/** The entry with a detail's story mark taken off (the person answered it: Yes, typed over it, No or not sure). */
+export function withoutStoryMark(party: Party, detail: PartyDetail): Party {
+  if (!storyMarked(party, detail)) return party;
+  const marks = (party.fromStory ?? []).filter((each) => each !== detail);
+  const { fromStory: _gone, ...rest } = party;
+  return marks.length ? { ...rest, fromStory: marks } : rest;
+}
 
 /**
  * PEOPLE WHO ARE NOT PARTIES (BIG TEST 1, item 6, 19 Dec 2026): a witness (saw or heard what happened), an expert (inspected,
@@ -149,7 +168,11 @@ export function readParties(raw: unknown): PartiesRecord | null {
     const unsure = party.unsure === undefined ? [] : party.unsure;
     if (!Array.isArray(unsure) || !unsure.every(isDetail)) return null;
     if (party.incorporated !== undefined && !(INCORPORATED as readonly unknown[]).includes(party.incorporated)) return null;
-    list.push({ id: party.id, ...(party.you === true ? { you: true as const } : {}), side: party.side, ...(party.kind ? { kind: party.kind as PartyKind } : {}), ...(party.kind && party.kindFrom === "story" ? { kindFrom: "story" as const } : {}), details, unsure: [...new Set(unsure as PartyDetail[])] , ...(party.kind === "company" && party.incorporated ? { incorporated: party.incorporated as Incorporated } : {}) });
+    // The details the story put on this entry and the person has not yet confirmed (Party.fromStory): only details it holds.
+    const fromStory = party.fromStory === undefined ? [] : party.fromStory;
+    if (!Array.isArray(fromStory) || !fromStory.every(isDetail)) return null;
+    const marked = [...new Set(fromStory as PartyDetail[])].filter((detail) => details[detail] !== undefined);
+    list.push({ id: party.id, ...(party.you === true ? { you: true as const } : {}), side: party.side, ...(party.kind ? { kind: party.kind as PartyKind } : {}), ...(party.kind && party.kindFrom === "story" ? { kindFrom: "story" as const } : {}), details, unsure: [...new Set(unsure as PartyDetail[])] , ...(party.kind === "company" && party.incorporated ? { incorporated: party.incorporated as Incorporated } : {}), ...(marked.length ? { fromStory: marked } : {}) });
   }
   if (list.filter((party) => party.you).length > 1) return null;
   const people = readPeople(record.people);
@@ -903,6 +926,9 @@ export function storyPartyOffers(story: string, record: PartiesRecord, named?: {
     const fromCity = provinceOfCity.get(offer);
     const heldCity = (party.details.city ?? "").trim();
     if (fromCity !== undefined && heldCity && !sameCity(heldCity, fromCity)) return false;
+    // A detail the entry holds from the story, not yet confirmed, is still offered with the value it holds (one entry per
+    // party, owner 28 Dec 2026): the same "From your story" line, Yes / No / I'm not sure, until it is answered.
+    if (storyMarked(party, offer.detail)) return clean(party.details[offer.detail]) === clean(offer.value);
     return detailStatus(party, offer.detail) === "ask" && !nameHeld(party, offer.detail);
   });
 }
@@ -918,7 +944,7 @@ export function withOfferAccepted(record: PartiesRecord, offer: PartyOffer, newI
   const held = partyOfOffer(record, offer);
   // A kind the offer brings is from the story only when the offer is the story's (not the start's city or an answer).
   const fromStory = !offer.from || offer.from === "story";
-  if (held) return { ...record, list: record.list.map((party) => (party.id === held.id ? { ...party, ...(offer.kind && !party.kind ? { kind: offer.kind, ...(fromStory ? { kindFrom: "story" as const } : {}) } : {}), details: { ...party.details, [offer.detail]: offer.value } } : party)) };
+  if (held) return { ...record, list: record.list.map((party) => (party.id === held.id ? withoutStoryMark({ ...party, ...(offer.kind && !party.kind ? { kind: offer.kind, ...(fromStory ? { kindFrom: "story" as const } : {}) } : {}), details: { ...party.details, [offer.detail]: offer.value } }, offer.detail) : party)) };
   // A further party on the person's own side not held yet: a new party on their side (S1's second plaintiff).
   if (offer.party.startsWith("yours:")) {
     const yoursAdded: Party = { id: newId(), side: "yours", ...(offer.kind ? { kind: offer.kind, ...(fromStory ? { kindFrom: "story" as const } : {}) } : {}), details: { [offer.detail]: offer.value }, unsure: [] };
@@ -932,9 +958,58 @@ export function withOfferAccepted(record: PartiesRecord, offer: PartyOffer, newI
   if (offer.detail !== "fullName" && offer.detail !== "companyName" && offer.detail !== "firstName" && offer.partyName) added.details[offer.kind === "company" ? "companyName" : "fullName"] = offer.partyName;
   return { ...record, list: blankOther ? record.list.map((party) => (party.id === blankOther.id ? added : party)) : [...record.list, added] };
 }
+/**
+ * THE STORY'S PARTIES ON THE RECORD FROM THE MOMENT THE STORY IS READ (the owner, 28 Dec 2026, top priority, item 1: "one
+ * entry per party in parties.list from the moment the story is read ... Typed details go on the same entry"). Each offer the
+ * story gives (never the start's city or a typed answer: those are the person's own) goes on its party's entry as the Parties
+ * step's own Yes would put it (withOfferAccepted: the name, a new entry for a party not held yet, the kind), and every value it
+ * adds is marked as the story's (`fromStory`), so it is still offered, waits in every form box, and is confirmed by page 2's one
+ * "Yes, this is right" (withAllConfirmed). A value the entry already holds is never changed; nothing new: the same record.
+ * Written once, by page 1 (CaseQuestions.tsx), through caseWrite.ts writeParties. Pure.
+ */
+export function withStoryPartiesHeld(record: PartiesRecord, offers: readonly PartyOffer[], newId: () => string): PartiesRecord {
+  let current = record;
+  // A party whose shape is the person's to choose first ("Who are you making the claim against?": againstQuestionOf) waits
+  // for that answer: the answer makes its rows, and its other details go on them then.
+  const asked = againstQuestionOf(record, offers)?.name.party;
+  for (const offer of offers) {
+    if (offer.from && offer.from !== "story") continue;
+    if (asked && offer.party === asked) continue;
+    const target = partyOfOffer(current, offer);
+    if (target && (storyMarked(target, offer.detail) || clean(target.details[offer.detail]))) continue;
+    const before = new Map(current.list.map((party) => [party.id, party]));
+    const after = withOfferAccepted(current, offer, newId);
+    current = { ...after, list: after.list.map((party) => {
+      const was = before.get(party.id);
+      const added = (Object.keys(party.details) as PartyDetail[]).filter((detail) => clean(party.details[detail]) && clean(was?.details[detail]) !== clean(party.details[detail]));
+      return added.length ? { ...party, fromStory: [...new Set([...(party.fromStory ?? []), ...added])] } : party;
+    }) };
+  }
+  return current;
+}
+
+/**
+ * A detail the story put on an entry stays the story's only while it holds the value the story put there: typed over, it is
+ * the person's own (Party.fromStory; owner, 28 Dec 2026). Emptied, readParties drops the mark with the value. Pure; every
+ * save of a changed parties record runs it (caseWrite.ts writeParties, OtherPartySuggestion.tsx usePartiesSave).
+ */
+export function withTypedUnmarked(before: PartiesRecord | null | undefined, after: PartiesRecord): PartiesRecord {
+  return { ...after, list: after.list.map((party) => {
+    const was = before?.list.find((item) => item.id === party.id);
+    if (!was || !party.fromStory?.length) return party;
+    return party.fromStory.reduce((current, detail) => (storyMarked(was, detail) && clean(was.details[detail]) !== clean(current.details[detail]) ? withoutStoryMark(current, detail) : current), party);
+  }) };
+}
+
 /** No, that's not right: never offered again (its key kept in `declined`). */
 export function withOfferDeclined(record: PartiesRecord, offer: PartyOffer): PartiesRecord {
-  return { ...record, declined: [...new Set([...record.declined, offer.key])] };
+  return { ...withoutStoryValue(record, offer), declined: [...new Set([...record.declined, offer.key])] };
+}
+/** The record with the story's value of this offer taken off the entry that holds it, when it is still the story's (marked). */
+function withoutStoryValue(record: PartiesRecord, offer: PartyOffer): PartiesRecord {
+  const held = partyOfOffer(record, offer);
+  if (!held || !storyMarked(held, offer.detail)) return record;
+  return { ...record, list: record.list.map((party) => { if (party.id !== held.id) return party; const details = { ...party.details }; delete details[offer.detail]; return withoutStoryMark({ ...party, details }, offer.detail); }) };
 }
 /**
  * The boxes a declined name offer opens filled with, for the person to correct (round of 18 Dec 2026, E1: "'No, that's not
@@ -965,7 +1040,8 @@ export function nameBoxesOfOffer(offer: PartyOffer, kind?: PartyKind): Partial<R
 export function withOfferUnsure(record: PartiesRecord, offer: PartyOffer): PartiesRecord {
   const held = partyOfOffer(record, offer);
   if (!held) return withOfferDeclined(record, offer);
-  return { ...record, list: record.list.map((party) => (party.id === held.id ? { ...party, unsure: [...new Set([...party.unsure, offer.detail])] } : party)) };
+  const cleared = withoutStoryValue(record, offer);
+  return { ...cleared, list: cleared.list.map((party) => (party.id === held.id ? { ...party, unsure: [...new Set([...party.unsure, offer.detail])] } : party)) };
 }
 
 /**
@@ -1006,7 +1082,9 @@ export function withStartChoice(record: PartiesRecord, conflict: StartConflict, 
  * Pure.
  */
 export function withAllConfirmed(record: PartiesRecord, offers: readonly PartyOffer[], people: readonly ReadPerson[], newId: () => string): PartiesRecord {
-  const accepted = offers.reduce((current, offer) => withOfferAccepted(current, offer, newId), record);
+  const offered = offers.reduce((current, offer) => withOfferAccepted(current, offer, newId), record);
+  // Every value the story put on an entry is the person's now (the owner, 28 Dec 2026: the one Yes confirms them all).
+  const accepted = { ...offered, list: offered.list.map((party) => (party.fromStory?.length ? (party.fromStory.reduce(withoutStoryMark, party)) : party)) };
   if (!people.length) return accepted;
   return { ...accepted, people: [...(accepted.people ?? []), ...people.map((person): CasePerson => ({ id: newId(), role: person.role, details: { ...person.details } }))] };
 }

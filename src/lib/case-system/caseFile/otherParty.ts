@@ -12,7 +12,7 @@
  * Names reach the AI only through privacy/nameLabels.ts (withNameLabelsFor): the builder module aiContext/otherParty.ts
  * gives the AI `aiLabel`, never the name text.
  */
-import { partyName, partyNames, type Party, type PartyKind } from "../parties/parties";
+import { partyName, partyNames, storyMarked, type Party, type PartyDetail, type PartyKind } from "../parties/parties";
 import type { CaseFile } from "./caseFile";
 import { isOntario } from "../parties/province";
 
@@ -94,6 +94,8 @@ export function otherPartyOf(file: (Pick<CaseFile, "parties" | "otherParty"> & P
   const words = file.otherPartyDescribed.value;
   return { ...held, described: `${words.charAt(0).toUpperCase()}${words.slice(1)} (${OTHER_PARTY_NO_NAME})` };
 }
+/** The details that make a party's name. */
+const NAME_DETAILS: readonly PartyDetail[] = ["fullName", "companyName", "firstName", "lastName", "secondName"];
 function heldOtherPartyOf(file: Pick<CaseFile, "parties" | "otherParty"> | null | undefined, olderCopy: string): HeldOtherParty {
   // No case file loaded: only the older copy can say.
   if (!file) return olderCopy.trim() ? build([{ name: olderCopy.trim(), kind: null }], "older-copy") : NOBODY;
@@ -101,15 +103,21 @@ function heldOtherPartyOf(file: Pick<CaseFile, "parties" | "otherParty"> | null 
   // Removed (or, with nothing recorded, "not sure"): the case says so, so no older copy comes back (caseFileOfMaster.ts heldWordsOf).
   if (slot.removed) return { ...NOBODY, settled: true };
   // The record's other-side parties whether the record is the person's own or read from an older case (oldParties.ts): the forms always read them.
-  const others: Party[] = file.parties.list.filter((party) => party.side === "other" && partyName(party));
-  const fromRecord = partyNames(others).others;
+  const named: Party[] = file.parties.list.filter((party) => party.side === "other" && partyName(party));
+  // A name the story put on the entry and the person has not confirmed is not held yet (it is still offered: page 2, the case
+  // page and the Forms page suggest it, and its boxes wait), but its entry is the party's one entry: every detail typed on it
+  // is shown and fills its box from the start (the owner, 28 Dec 2026, top priority: one entry per party).
+  const confirmed = named.filter((party) => !NAME_DETAILS.some((detail) => storyMarked(party, detail)));
+  const others: Party[] = confirmed.length ? named : [];
+  const fromRecord = partyNames(confirmed).others;
   if (fromRecord.length) {
-    return build(others.filter((party) => partyName(party)).map((party) => ({ name: partyName(party), kind: party.kind ?? null })), "record", others.filter((party) => partyName(party)));
+    return build(confirmed.map((party) => ({ name: partyName(party), kind: party.kind ?? null })), "record", others);
   }
-  if (slot.state === "unsure") return { ...NOBODY, settled: true };
-  if (slot.state === "answered" && typeof slot.value === "string" && slot.value.trim()) return build([{ name: slot.value.trim(), kind: null }], "slot");
-  if (olderCopy.trim()) return build([{ name: olderCopy.trim(), kind: null }], "older-copy");
-  return NOBODY;
+  const waiting = named.length ? { list: named } : {};
+  if (slot.state === "unsure") return { ...NOBODY, settled: true, ...waiting };
+  if (slot.state === "answered" && typeof slot.value === "string" && slot.value.trim()) return { ...build([{ name: slot.value.trim(), kind: null }], "slot"), ...waiting };
+  if (olderCopy.trim()) return { ...build([{ name: olderCopy.trim(), kind: null }], "older-copy"), ...waiting };
+  return { ...NOBODY, ...waiting };
 }
 
 function build(parties: { name: string; kind: PartyKind | null }[], source: HeldOtherParty["source"], list: Party[] = []): HeldOtherParty {

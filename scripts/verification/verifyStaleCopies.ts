@@ -114,7 +114,9 @@ check("(c) \"What we have so far\" reads the other party owner", read("app/cases
 {
   const both = caseFileOf(checkpoint("small-claims", { situation: { record: { where: "starting", filed: "nothing", court: "small-claims" } }, caseFile: { parties: { version: 1, declined: [], list } } }), null);
   check("(c) C.4: the other side in words is every defendant (otherPartyOf)", otherPartyOf(both).words === "Circle K Convenience Stores Ltd.; Test Manager", otherPartyOf(both).words);
-  check("(c) C.4: otherPartyOf reads partyNames", read("src/lib/case-system/caseFile/otherParty.ts").includes("partyNames(others)"));
+  // The property is the one name reader, whatever the list it is given is called (since 28 Dec 2026 the confirmed entries:
+  // a name still marked "from your story" waits, parties.ts storyMarked).
+  check("(c) C.4: otherPartyOf reads partyNames", /partyNames\(\w+\)\.others/.test(read("src/lib/case-system/caseFile/otherParty.ts")));
   check("(c) C.4: the review's held line names the other side through the owner", panel.includes("otherPartyOf(file).held"));
 }
 check("(c) the case record's name for the person is the Parties record's (exhibit book, child support)", (read("src/lib/case-system/caseRecord.ts").match(/partyNames\(/g) ?? []).length === 2);

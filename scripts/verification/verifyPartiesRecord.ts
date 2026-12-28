@@ -35,8 +35,9 @@
  * Run: npm run test:parties-record
  */
 import assert from "node:assert/strict";
+import { otherPartyOf } from "../../src/lib/case-system/caseFile/otherParty";
 import { answeredInIntake, caseFileOf, followAnswer, heldOtherName, CASE_FILE_SECTION, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
-import { withoutContactBlocks, againstQuestionOf, withAgainstChosen, asksIncorporated, businessNameOnly, type AgainstQuestion, type AgainstChoice, readParties, detailStatus, detailsToAsk, partyName, peopleOf, personAbout, personAddress, personName, personTitleLine, storyPartyOffers, storyWithoutPartyDetails, startConflicts, withoutStartHeld, nameBoxesOfOffer, offersOfParty, withAllConfirmed, withHeldOtherName, withHeldYourName, withNameParts, withSameAddressAs, withStartLocation, type CasePerson, type PartiesRecord, type PartyOffer } from "../../src/lib/case-system/parties/parties";
+import { withoutContactBlocks, againstQuestionOf, withAgainstChosen, asksIncorporated, businessNameOnly, type AgainstQuestion, type AgainstChoice, readParties, detailStatus, detailsToAsk, partyName, peopleOf, personAbout, personAddress, personName, personTitleLine, storyPartyOffers, storyWithoutPartyDetails, startConflicts, withoutStartHeld, nameBoxesOfOffer, offersOfParty, withAllConfirmed, withHeldOtherName, withHeldYourName, withNameParts, withSameAddressAs, withStartLocation, type CasePerson, type PartiesRecord, type PartyOffer, withOfferDeclined, withStoryPartiesHeld, withTypedUnmarked } from "../../src/lib/case-system/parties/parties";
 import { partiesToConfirmOf, storyPartyOffersOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
 import { pageTwoConfirmOffers } from "../../src/lib/case-system/flow/pageTwoParties";
 import { writeParties, type CaseWriteRecovery } from "../../app/_components/caseWrite";
@@ -380,7 +381,44 @@ check("9c. every page names every other party as a sentence says them (item 4 of
   // "Their address" reads the one reader, which lists every other party's address by name (storyLines.ts heldOtherAddresses;
   // the owner's batch of 28 Dec 2026, item 5; its values for L-1 are checked in test:case-file-details 7).
   const lines = readFileSync(path.join(process.cwd(), "src/lib/case-system/caseFile/storyLines.ts"), "utf8");
-  assert.ok(/heldOtherAddresses\(file\)/.test(page) && /export function heldOtherAddresses[\s\S]*?other\.list\.flatMap\(\(party\) => \(addressLine\(party\) \? \[\{ name: partyName\(party\)/.test(lines), "\"Their address\" no longer lists every other party's address");
+  assert.ok(/heldOtherAddresses\(file\)/.test(page) && /export function heldOtherAddresses[\s\S]*?other\.list\.flatMap\(\(party\) => \(addressLine\((?:own\()?party\)?\) \? \[\{ name: partyName\(party\)/.test(lines), "\"Their address\" no longer lists every other party's address");
+});
+
+// The owner's top priority of 28 Dec 2026: one entry per party from the moment the story is read, the story's name and details
+// on it marked "from your story, not yet confirmed" (Party.fromStory) until page 2's Yes; a detail typed goes on the same entry.
+check("9f. the story's party is held on its one entry from the first reading, marked the story's until Yes or the person's own typing", () => {
+  let n = 0;
+  const ids = () => `t-${++n}`;
+  const quote = "TEST Acme Inc., email desk@acme-test.example, sold me";
+  const offers: PartyOffer[] = [
+    { key: "other:1:companyName", party: "other:1", kind: "company", detail: "companyName", value: "TEST Acme Inc.", quote },
+    { key: "other:1:email", party: "other:1", partyName: "TEST Acme Inc.", detail: "email", value: "desk@acme-test.example", quote },
+  ];
+  const start: PartiesRecord = { version: 1, declined: [], list: [{ id: "you", you: true, side: "yours", details: {}, unsure: [] }] };
+  const held = withStoryPartiesHeld(start, offers, ids);
+  const theirs = held.list.filter((party) => party.side === "other");
+  assert.equal(theirs.length, 1, "one entry for the one party");
+  assert.equal(theirs[0].details.companyName, "TEST Acme Inc.");
+  assert.equal(theirs[0].details.email, "desk@acme-test.example");
+  assert.deepEqual([...(theirs[0].fromStory ?? [])].sort(), ["companyName", "email"], "both marked the story's");
+  assert.deepEqual(withStoryPartiesHeld(held, offers, ids), held, "held once: a second reading adds nothing");
+  assert.deepEqual(readParties(JSON.parse(JSON.stringify(held)))?.list.find((party) => party.side === "other")?.fromStory?.sort(), ["companyName", "email"], "the saved record keeps the marks");
+  // A detail typed on page 1 goes on the same entry, the person's own.
+  const typedPhone = { ...held, list: held.list.map((party) => (party.side === "other" ? { ...party, details: { ...party.details, phone: "613-555-0100" } } : party)) };
+  assert.ok(!withTypedUnmarked(held, typedPhone).list.find((party) => party.side === "other")?.fromStory?.includes("phone"), "a typed detail is never the story's");
+  // Typed over, the story's email is the person's; the name stays the story's.
+  const typedEmail = { ...held, list: held.list.map((party) => (party.side === "other" ? { ...party, details: { ...party.details, email: "office@acme-test.example" } } : party)) };
+  assert.deepEqual(withTypedUnmarked(held, typedEmail).list.find((party) => party.side === "other")?.fromStory, ["companyName"]);
+  // Yes clears every mark and keeps every value; No takes the story's value off the entry.
+  const confirmed = withAllConfirmed(held, offers, [], ids);
+  assert.ok(confirmed.list.every((party) => !party.fromStory), "Yes leaves a mark");
+  assert.equal(confirmed.list.find((party) => party.side === "other")?.details.email, "desk@acme-test.example");
+  assert.equal(withOfferDeclined(held, offers[1]).list.find((party) => party.side === "other")?.details.email, undefined, "No leaves the story's email on the entry");
+  // While the entry's name is the story's, the case holds no confirmed other party: the entry is listed, waiting.
+  const file = { parties: { list: held.list }, otherParty: { state: "ask" } } as unknown as Parameters<typeof otherPartyOf>[0];
+  const other = otherPartyOf(file);
+  assert.equal(other.held, false, "a name the story gave is not the person's yet");
+  assert.equal(other.list.length, 1, "the waiting entry is listed, so its typed details show");
 });
 
 // The owner, 27 Dec 2026, night, item 3: live L-1's case page said "Your case with TEST Mike Doyle" (CaseHomeContext.tsx caseTitle
