@@ -28,6 +28,8 @@ const onlyForAndFresh = (ids: string[], why: string) => ({ to: `every story but 
 /** The build spec's story set (BUILD-SPEC.md s. 13 and Appendix A), every one a whole case. */
 const SPEC_SET = ["T1", "T2", "T3", "T4", "T5", "F-1", "S1", "S2", "S3", "S4"];
 const STOP_ROUTE = (story: StoryOf) => story.route === "stop-and-review";
+/** The Parties step's own answers are pressed only for a story that brings them (its journey's answers.parties: L-1). */
+const PARTIES_ANSWERS = { to: "every story without Parties step answers (answers.parties)", why: "the answers are the owner's L-1 test of 27 Dec 2026; a story without them presses nothing there", when: (story: StoryOf) => story.facts?.parties !== true };
 export const JOURNEY_ROWS: readonly PlannedRow[] = [
   // The rules every screen is read by (rules.ts screenRows), each run on at least one screen of every story.
   { screen: "any screen", anyScreen: true, rule: "(c) never shown" },
@@ -61,6 +63,12 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: "Page 1: questions", rule: "(A5) the person being sued is asked what they want, once", doesNotApply: onlyFor(["T2"], "T2 is the story of the person being sued whose story does not say what they want") },
   { screen: "Case file page", rule: "(A5) one line says what the person being sued wants", doesNotApply: onlyFor(["T2"], "T2 is the story of the person being sued whose story is read as wanting something while page 1 asks it") },
   { screen: "Page 1: questions", rule: "(E3) the business name typed on the Parties step", doesNotApply: onlyFor(["T2"], "the owner typed a business name in T2's Chrome test only") },
+  // The Parties step's own answers (owner's live test of L-1, 27 Dec 2026, items 1-3): only a story that brings them (answers.parties).
+  { screen: "Page 1: parties", rule: "(L-1 item 2) \"Who are you making the claim against?\" asked once", doesNotApply: PARTIES_ANSWERS },
+  { screen: "Page 1: parties", rule: "(L-1 item 2) a business with no company word is asked", doesNotApply: PARTIES_ANSWERS },
+  { screen: "Page 1: parties", rule: "(L-1 item 2) after \"I don't know\", no full legal name is asked", doesNotApply: PARTIES_ANSWERS },
+  { screen: "Page 1: parties", rule: "(L-1 item 3) \"Same address as Defendant 1\" is offered", doesNotApply: PARTIES_ANSWERS },
+  { screen: "Page 1: parties", rule: "(L-1 item 1) one entry per party on the other side", doesNotApply: PARTIES_ANSWERS },
   { screen: "Page 1: questions", rule: "(E1) your name boxes come before the account-email question", doesNotApply: onlyFor(["T1", "T2"], "the owner's E1 finding is on T1, read before the script answers \"a person or a company?\"; T2 is read the same way") },
   { screen: "Page 1: questions", rule: "(E1) the defendant's kind shows as \"A person (from your story)\" with Change", doesNotApply: onlyFor(["T1"], "the owner's finding is T1's Defendant 1, Jordan Pell, a person named in the story") },
   { screen: "Page 1: questions", rule: "(E1) Change on your province opens its box with the cursor in it", doesNotApply: onlyFor(["T1", "T2"], "the owner's E1 finding is on T1 and T2, whose province is held from the home page") },

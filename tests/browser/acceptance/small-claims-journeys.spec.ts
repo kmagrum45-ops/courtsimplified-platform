@@ -413,6 +413,7 @@ function storyOfRun(journey: Journey, route: Route, secondInGroup: boolean): Sto
       office: journey.office ?? "",
       otherParty: journey.stated.otherParty ?? "",
       ownDetails: Boolean(journey.answers?.ownDetails),
+      parties: Boolean(journey.answers?.parties),
       eventDay: storyEventDayOf(journey.id),
       addsLog: addsLogEntry(journey.id),
       partShows: (key?.show ?? []).filter((each) => each.source === PART_WORDING_SOURCE).length,
@@ -423,6 +424,75 @@ function storyOfRun(journey: Journey, route: Route, secondInGroup: boolean): Sto
       secondInGroup,
     },
   };
+}
+
+/**
+ * The Parties step's own answers for a story that gives them (the owner's live test of L-1, 27 Dec 2026, items 1-3): whom the
+ * claim is against (the "X of Y" question, its r. 5.06 (1) quote), "Is it incorporated?", Defendant 1's details typed, then
+ * "Same address as Defendant 1" on the next defendant. Each is pressed as a person presses it and recorded as given; the rows
+ * say whether the question showed once with its rule, whether each party is one entry, and whether the address was copied.
+ */
+async function answerParties(page: Page, run: Run, parties: NonNullable<NonNullable<Journey["answers"]>["parties"]>) {
+  const step = page.getByTestId("parties-step").first();
+  const id = `T${run.journey.id}-p1`;
+  const others = () => step.locator("[data-testid=parties-party][data-party=other]");
+  if (parties.against) {
+    const question = step.getByTestId("parties-against");
+    const count = await question.count().catch(() => 0);
+    const rule = (await step.getByTestId("parties-against-rule").first().innerText().catch(() => "")).replace(/\s+/g, " ");
+    run.add(id, "Page 1: parties", "(L-1 item 2) \"Who are you making the claim against?\" asked once, with the r. 5.06 (1) words", [
+      ...(count !== 1 ? [`the question shows ${count} time(s)`] : []),
+      ...(count && !/carries on business in a business name other than his or her own name/i.test(rule) ? [`its rule reads "${rule.slice(0, 160)}"`] : []),
+    ]);
+    if (count) {
+      await run.screen("Page 1: who the claim is against");
+      await press(run, step.getByTestId(`parties-against-${parties.against}`).first());
+      await page.waitForTimeout(1_000);
+    }
+  }
+  if (parties.incorporated) {
+    // The choice is pressed, not typed: it is not a value a later page shows in these words, so it is not kept in run.given
+    // (the "(i) kept" rows read the case page for each given value; the first L-1 live run called "unknown" missing there).
+    const ask = step.getByTestId(`parties-incorporated-${parties.incorporated}`).first();
+    const asked = await ask.isVisible().catch(() => false);
+    run.add(id, "Page 1: parties", "(L-1 item 2) a business with no company word is asked \"Is it incorporated?\"", asked ? [] : ["the question did not show"]);
+    if (asked) {
+      await press(run, ask);
+      await page.waitForTimeout(800);
+    }
+    const text = (await step.innerText().catch(() => "")).replace(/\s+/g, " ");
+    run.add(id, "Page 1: parties", "(L-1 item 2) after \"I don't know\", no full legal name is asked", /full legal name/i.test(text) ? ["the Parties step still asks for a full legal name"] : []);
+  }
+  for (const [detail, value] of Object.entries(parties.defendant1 ?? {})) {
+    const box = others().nth(0).locator(`input[data-testid="parties-input-${detail}"]`).first();
+    if (!(await box.isVisible().catch(() => false)) || (await box.inputValue().catch(() => "x"))) continue;
+    await box.fill(value);
+    await box.press("Tab");
+    await page.waitForTimeout(600);
+    run.given.push({ what: `Defendant 1 ${detail}`, value, where: "typed" });
+  }
+  if (parties.sameAddress) {
+    const same = others().nth(1).getByTestId("parties-same-address").first();
+    const offered = await same.isVisible().catch(() => false);
+    if (offered) { await press(run, same); await page.waitForTimeout(800); }
+    const street = parties.defendant1?.street ?? "";
+    const copied = (await others().nth(1).innerText().catch(() => "")) + " " + (await others().nth(1).locator('input[data-testid="parties-input-street"]').inputValue().catch(() => ""));
+    run.add(id, "Page 1: parties", "(L-1 item 3) \"Same address as Defendant 1\" is offered and copies the address", !offered ? ["the button did not show on Defendant 2"] : street && !copied.includes(street) ? ["Defendant 2 does not hold Defendant 1's street after the press"] : []);
+  }
+  for (const [detail, value] of Object.entries(parties.you ?? {})) {
+    const box = step.locator(`[data-testid=parties-party][data-party=you] input[data-testid="parties-input-${detail}"]`).first();
+    if (!(await box.isVisible().catch(() => false)) || (await box.inputValue().catch(() => "x"))) continue;
+    await box.fill(value);
+    await box.press("Tab");
+    await page.waitForTimeout(600);
+    run.given.push({ what: `Your ${detail}`, value, where: "typed" });
+  }
+  const names = await others().evaluateAll((entries) => entries.map((entry) => (entry as HTMLElement).innerText.replace(/\s+/g, " ").slice(0, 120)));
+  run.add(id, "Page 1: parties", "(L-1 item 1) one entry per party on the other side, none blank", [
+    ...(parties.otherCount !== undefined && names.length !== parties.otherCount ? [`${names.length} entries on the other side, expected ${parties.otherCount}`] : []),
+  ]);
+  await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+  await run.screen("Page 1: parties answered");
 }
 
 /** The person's business or other name, typed in their own Parties box (E3). Recorded as given, so the (E3) row reads it. */
@@ -1061,6 +1131,7 @@ async function pageOne(page: Page, run: Run, route: Route): Promise<number> {
   if (journey.id === "T2") await typeOwnBusinessName(page, run, "TEST Ruiz Landscaping");
   if (journey.id === "T1" || journey.id === "T2") await provinceChangeOpens(page, run);
   await pageOneOffersNothing(page, run);
+  if (journey.answers?.parties) await answerParties(page, run, journey.answers.parties);
   if (journey.id === "T1") await storyKindShown(page, run);
   // A question is open while it has no "Saved" line; one answered stays shown with its answer (it never jumps away).
   const open = () => page.getByTestId("flow-question").evaluateAll((rows) => rows.filter((row) => !row.querySelector("[data-testid^=answer-saved-], [data-testid^=answer-unsure-]")).map((row) => ({ field: row.getAttribute("data-question-id") ?? "", text: (row as HTMLElement).innerText, facts: (row.getAttribute("data-facts") ?? "").split(",").filter(Boolean), control: row.querySelector("[data-testid=court-office-choice]") ? "court-office" : row.querySelector("select") ? "select" : row.querySelector("[data-testid^=own-claim-]") ? "own-claim" : row.querySelector("input[type=text]") ? "date" : "text" }))).catch(() => [] as { field: string; text: string; facts: string[]; control: string }[]);
@@ -2048,7 +2119,12 @@ async function draftsOpen(page: Page, run: Run, caseId: string) {
     for (const part of parts) {
       const all = `${part.heading}\n${part.text}`;
       if (/\.(pdf|jpe?g|png|heic|docx?)\b/i.test(all)) fromRecord.push(`${title}: a file name ("${all.match(/[^\s]+\.(pdf|jpe?g|png|heic|docx?)\b/i)?.[0]}")`);
-      const empty = part.text.split("\n").find((line) => /^[A-Z][^:]{2,40}:\s*$/.test(line.trim()));
+      // A label is empty when nothing follows it: the last line, or followed by a blank line or another label. A heading with its
+      // items on the lines under it is not ("The evidence you said you have:" then one item a line, the owner's item 7 of 27 Dec
+      // 2026, #954; the first live S3 run on production called it empty).
+      const label = (line: string | undefined) => /^[A-Z][^:]{2,40}:\s*$/.test((line ?? "").trim());
+      const lines = part.text.split("\n");
+      const empty = lines.find((line, index) => label(line) && (!(lines[index + 1] ?? "").trim() || label(lines[index + 1])));
       if (empty) fromRecord.push(`${title}: a line with nothing after its label ("${empty.trim()}")`);
     }
     for (const [form, heading] of [["Form 7A", "Court office"], ["Form 10A", "Claim number"]] as const) {
@@ -2227,7 +2303,11 @@ for (let repeat = 1; repeat <= REPEAT; repeat += 1) for (const [groupIndex, { jo
           await follow(page, run, route);
           run.add(`T${journey.id}-stop`, "The run", "finished", []);
         } catch (error) {
-          const why = String((error as Error).message ?? error).split("\n")[0].slice(0, 200);
+          // The first line and the locator Playwright was waiting for (27 Dec 2026: "locator.click: Timeout 45000ms exceeded" alone
+          // did not say which button, and the run had stopped before its first screen).
+          const message = String((error as Error).message ?? error).replace(/\x1b\[[0-9;]*m/g, "");
+          const waitingFor = /waiting for (.+)/.exec(message)?.[1]?.trim() ?? "";
+          const why = `${message.split("\n")[0]}${waitingFor ? ` (waiting for ${waitingFor})` : ""}`.slice(0, 300);
           run.stoppedBecause = `the run stopped: ${why}`;
           run.add(`T${journey.id}-stop`, "The run", "finished", [`stopped: ${why}`]);
         }
