@@ -13,8 +13,8 @@ import { knownSideOf } from "../caseFile/caseFile";
 import type { EvidenceDocumentIn } from "../evidence/evidenceRecord";
 import { formContextOf } from "./formContext";
 import { documentsParagraphOf } from "./reasonsDocuments";
-import type { ReasonsForm } from "./reasonsDraft";
-import { draftAmountOf } from "./claimReasons";
+import type { DraftInput, ReasonsForm } from "./reasonsDraft";
+import { claimedAgainstOf, draftAmountOf } from "./claimReasons";
 
 export type ReasonsDraftCase = {
   side: ReturnType<typeof knownSideOf>;
@@ -24,6 +24,8 @@ export type ReasonsDraftCase = {
   documentsParagraph: (documents: readonly EvidenceDocumentIn[]) => string;
   /** The draft saved with the case as last offered (caseFile.ts reasonsDraftOffered), for reasonsDraft.ts offeredDraftFor. */
   offered: unknown;
+  /** Form 9A: the code's sentence of what is claimed against the person, put in date order with the draft (reasonsDraft.ts DraftInput). */
+  claimed: DraftInput["claimed"];
 };
 
 /**
@@ -39,5 +41,6 @@ export function reasonsDraftCaseOf(master: unknown, caseId: string, form: Reason
   const we = (form === "7A" ? ctx.plaintiffs : ctx.defendants).length > 1;
   // Form 9A is drafted and checked against the amount claimed against the person (claimReasons.ts draftAmountOf): live S3
   // (27 Dec 2026) had none, so the check demanded "$3,200" back and refused both drafts.
-  return { side: knownSideOf(ctx.file), reasons: ctx.reasons, amount: draftAmountOf(ctx, form), documentsParagraph: (documents) => documentsParagraphOf(ctx.file, documents, we), offered: ctx.file.reasonsDraftOffered };
+  const claimed = form === "9A" ? claimedAgainstOf(ctx) : null;
+  return { side: knownSideOf(ctx.file), reasons: ctx.reasons, amount: draftAmountOf(ctx, form), documentsParagraph: (documents) => documentsParagraphOf(ctx.file, documents, we), offered: ctx.file.reasonsDraftOffered, claimed: claimed ? { sentence: claimed.paragraph, amount: claimed.amount, said: claimed.said } : null };
 }

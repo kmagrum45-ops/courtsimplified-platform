@@ -739,6 +739,14 @@ Live L-1 (Lane B, TL-1-09 and TL-1-10) showed "letterCancelled" and "startDateWr
 | 273 | Same places: label for the letter-cancelled answer (FLOW_ANSWER_LABELS.letterCancelled) | "Your letter said you were cancelling" | none | ours, no law | approved by the site owner, 28 Dec 2026 |
 | 274 | Same places: label for the estimate-exceeded answer, until a short label is approved | the question's own words (question bank "sc-estimate-exceeded") | none | ours, no law | needs a short label (owner) |
 
+## 52. Form 9A, "Why I/we disagree", when the reasons already say it (site owner, 28 Dec 2026, item 2; branch fix/batch-28dec-reasons-order)
+
+Live S3 repeated paragraphs 3 and 4 in the box. The box now prints only the sentences of the person's confirmed answer that the numbered reasons do not already tell, in their words; when the reasons tell all of it, it points to them. Who did it in a drafted 7A or 9A (item 1) prints a party's confirmed name in place of "the defendant": no new words.
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 275 | Form 9A, "Why I/we disagree with all or part of the claim", when every sentence of the answer is told in the reasons (claimReasons.ts whyDisagreeOf) | "See paragraph {N} above." / "See paragraphs {N} and {M} above." | none (not law; a cross-reference to the form's own numbered paragraphs) | ours | needs review |
+
 ## 48. A story event that is a contact with the other side, pre-ticked on page 2 (owner, 27 Dec 2026, late night, decision 2, option A; branch fix/story-contacts-a)
 
 The owner chose option A: code pre-ticks an event whose own words plainly state a contact (who sent it, and how), the tick is visible and can be unticked, and a ticked event is saved as a Communication log entry by "Yes, this is right". No AI change. The headline is the log's own (communicationLog.ts contactHeadline); the sentence around it is ours.
