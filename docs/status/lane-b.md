@@ -980,3 +980,21 @@ Lane B changes none of these. Each is the step map's or the next-step table's to
 - Cause of the L-1 phone stop, proven by Lane A from #981's Vercel log: "AI call failed: safety check (page) (Error,
   status 429, code credit_balance_exhausted)" at 08:35:49Z. Production's OpenAI balance is empty: no live runs until the
   owner tops up.
+
+## 2026-12-28: desktop live round on the 28 Dec batch (production 688b7fa8b)
+
+Spec and production both on 688b7fa8b (GitHub Production deployment checked). Desktop only, stories S3 and L-1.
+All 26 pages were reached in both stories (L-1: 26 screens, 343 rows PASS; S3: 22 screens, 300 rows PASS).
+One FAIL in each: after the last page the dashboard never showed the new case's card within 30 s (TL-1-wait,
+TS3-wait). The spec takes no dashboard screenshot, so the cause is NOT PROVEN; the round on 3dcbdbaaf passed this step.
+
+Seen live:
+- Item 1: L-1 7A reasons in date order, actor named ("TEST Mike Doyle replied"), 9 paragraphs, ends "9. I claim $4,500.00." (TL-1-19, TL-1-21; PDF read). S3 9A: June 2 (para 3) before August 14 (para 4) (TS3-16, TS3-17, TS3-18; PDF read).
+- Item 2: S3 9A page 3 "Reasons for disagreeing": "See paragraphs 3 and 4 above." (TS3-17, PDF).
+- Item 3: no strategy quote cut mid-word on either story (TS3-10, TL-1-12); the earlier s. 3 quote did not reappear in this run's text.
+- Items 4-6: L-1 page 2 and case page show "Business name or other name of TEST Mike Doyle: TEST Brightline Renovations", "Phone number of TEST Mike Doyle 613-555-0193", "Phone number of TEST Brightline Renovations 613-555-0193", each address once under "Their address" (TL-1-09, TL-1-10, TL-1-15).
+- Item 7: Form 1A downloaded with 7A: Defendant No. 2 ticked, TEST Brightline Renovations, 310 TEST Industrial Avenue, Unit 4, Ottawa ON K1G 0Z4, 613-555-0193; 7A ticks "listed on attached Form 1A" (TL-1-21, TL-1-22). Matches box-map rows results.md 2462-2470.
+- Owed: L-1 three texts + Nov 10 email ticked as contacts on page 2 (TL-1-09) and in the Case file's Communication log (TL-1-23). S3 "Your side: Responding to the case (defendant)" and "Your side of what happened" (TS3-07, TS3-08).
+- 7A and 9A PDFs: every box-map row matches.
+
+For the owner (not FAILs against any row): L-1 7A para 2 says "the defendants and I signed a written quote" where the story says "We signed a written quote"; the Oct 8 reply from Mike is an event but not marked a contact, so the Communication log has 4 entries, all outgoing.
