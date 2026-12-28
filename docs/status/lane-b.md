@@ -977,3 +977,6 @@ Lane B changes none of these. Each is the step map's or the next-step table's to
 - Owner observations: S3's drafted 9A reasons put Aug 14 before June 2; page 3's "Why I/we disagree" repeats them.
 - Lane B follow-up: the box map has no S3 row for 9A page 3 "Reasons for disagreeing with all or part of the claim".
 - All sent to Lane A. Lane B fixed none.
+- Cause of the L-1 phone stop, proven by Lane A from #981's Vercel log: "AI call failed: safety check (page) (Error,
+  status 429, code credit_balance_exhausted)" at 08:35:49Z. Production's OpenAI balance is empty: no live runs until the
+  owner tops up.
