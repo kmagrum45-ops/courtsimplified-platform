@@ -19,6 +19,7 @@
  * useKeepConfirmed, was deleted with round 0.3's leftovers, 10 Dec 2026). A save that fails says what failed. Layout only:
  * what to show comes from the record.
  */
+import { KEEP_IN_VIEW_MS, keepInView, personMoves } from "../../_components/scrollFocus";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useFlowRecord } from "./useFlowRecord";
 import StoryEvents, { useStoryEvents } from "./StoryEvents";
@@ -263,11 +264,16 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
   // they were left off screen (the owner's live test of T5, 24 Dec 2026, item 9).
   // The owner's retest of test B, 27 Dec 2026, item 10: the page was left at its footer. The scroll is instant, to the block's top,
   // after the fold has laid out (a smooth centred scroll ran while the list collapsed, and the page ended at its bottom).
+  // The owner's Chrome test of 28 Dec 2026, item J: they must be in view. What is drawn after the fold (the saved case
+  // reloading, the story fit) still moved them, so they are kept in view while the page settles, as page 1's box is
+  // (scrollFocus.ts keepInView), until the person moves the page themselves.
   const confirmedRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!storyConfirmedNow) return;
+    const person = personMoves();
     const frame = requestAnimationFrame(() => confirmedRef.current?.scrollIntoView({ behavior: "auto", block: "start" }));
-    return () => cancelAnimationFrame(frame);
+    const stop = keepInView(() => confirmedRef.current, KEEP_IN_VIEW_MS, person.theirs);
+    return () => { cancelAnimationFrame(frame); stop(); person.stop(); };
   }, [storyConfirmedNow, folded]);
   // "Confirmed" and the next button, one block, folded or not (item 10: before the fold, "Confirmed" showed with no button).
   const confirmedNext = (

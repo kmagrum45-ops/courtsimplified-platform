@@ -36,6 +36,7 @@ import { partiesRecordOf, storyPartyOffersOf } from "../../../src/lib/case-syste
 import { withStoryPartiesHeld, type PartiesRecord } from "../../../src/lib/case-system/parties/parties";
 import { WorkingButton } from "../../_components/Working";
 import { afterPointer } from "../../_components/afterPointer";
+import { KEEP_IN_VIEW_MS, keepInView, personMoves } from "../../_components/scrollFocus";
 import { saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
 import { NOTHING_ASKED_HEADING } from "../../../src/lib/case-system/copy/askCopy";
 import { FLOW_QUESTIONS, missingFacts } from "../../../src/lib/case-system/caseFile/missingFacts";
@@ -83,12 +84,9 @@ function choiceQuestion(field: string): boolean {
 
 /** How long page 1 waits for the box an address names to be drawn before it goes to the questions' heading instead. */
 const LAND_WAIT_MS = 5_000;
-/**
- * How long the box stays in view after it is reached, while what is drawn above it settles. Branch runs 50448531629 and
- * 50448533552: the box was reached, then the page grew above it and it ended 1,600 px below the screen. The person's own
- * scroll, touch, click or key ends it at once.
- */
-const SETTLE_MS = 8_000;
+// The box stays in view after it is reached, while what is drawn above it settles (scrollFocus.ts keepInView,
+// KEEP_IN_VIEW_MS). Branch runs 50448531629 and 50448533552: the box was reached, then the page grew above it and it ended
+// 1,600 px below the screen. The person's own scroll, touch, click or key ends it at once.
 
 export function CaseQuestions() {
   const { record, recovery } = useFlowRecord();
@@ -113,31 +111,24 @@ export function CaseQuestions() {
     const anchor = window.location.hash.slice(1);
     const startedAt = Date.now();
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let stopKeeping: (() => void) | null = null;
     // The person moving the page themselves ends the keeping in view.
-    let theirs = false;
-    const intents = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
-    const mine = () => { theirs = true; };
-    intents.forEach((name) => window.addEventListener(name, mine, { passive: true, once: true }));
+    const person = personMoves();
     // Kept in view while the page fills in (the owner's live tests of 27 Dec 2026, item 6: both opened partway down, because
     // what is drawn after the first scroll, such as the story's reading and the boxes it fills, moved page 1 down). Looked up
     // again each time: the box can be drawn anew as the page fills in. Page 1's own top when no box is named.
     const target = () => (anchor ? document.getElementById(anchor) : pageRef.current);
-    const keep = (until: number) => {
-      if (theirs) return;
-      const box = target();
-      if (box && Math.abs(box.getBoundingClientRect().top) > 48) box.scrollIntoView({ block: "start" });
-      if (Date.now() < until) timer = setTimeout(() => keep(until), 150);
-    };
+    const keep = () => { stopKeeping = keepInView(target, KEEP_IN_VIEW_MS, person.theirs); };
     const toHeading = () => {
       pageRef.current?.scrollIntoView({ block: "start", behavior: "auto" });
       headingRef.current?.focus({ preventScroll: true });
-      timer = setTimeout(() => keep(Date.now() + SETTLE_MS), 150);
+      keep();
     };
     if (!anchor) {
       toHeading();
       return () => {
-        if (timer) clearTimeout(timer);
-        intents.forEach((name) => window.removeEventListener(name, mine));
+        stopKeeping?.();
+        person.stop();
       };
     }
     const land = () => {
@@ -145,7 +136,7 @@ export function CaseQuestions() {
       if (box) {
         box.scrollIntoView({ block: "start" });
         box.querySelector<HTMLElement>("input, textarea, select")?.focus({ preventScroll: true });
-        timer = setTimeout(() => keep(Date.now() + SETTLE_MS), 150);
+        keep();
         return;
       }
       if (Date.now() - startedAt < LAND_WAIT_MS) timer = setTimeout(land, 100);
@@ -154,7 +145,8 @@ export function CaseQuestions() {
     land();
     return () => {
       if (timer) clearTimeout(timer);
-      intents.forEach((name) => window.removeEventListener(name, mine));
+      stopKeeping?.();
+      person.stop();
     };
   }, []);
 
