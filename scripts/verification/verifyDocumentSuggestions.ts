@@ -154,6 +154,18 @@ const demand = suggestFromText("Demand letter (sent by email and registered mail
 check(demand?.type?.id === "letter-demand-letter", "a demand letter is a letter (A5), though it names the Small Claims Court", JSON.stringify(demand?.type));
 const inSentence = suggestFromText("I sent him a letter about it and he never answered.");
 check(inSentence?.type === null, "\"letter\" inside a sentence does not make the text a letter", JSON.stringify(inSentence?.type));
+
+// The owner's Chrome test of 28 Dec 2026, item G: an email thread is messages, a repair quote is a quote.
+const emailThread = suggestFromText("From: Priya\nTo: Rideau\nSubject: Damage and overcharge, invoice 9182\nSent: September 14, 2026\n\nFrom: Dana\nTo: Priya\nSubject: Re: Damage\nSent: September 21, 2026\nWe can offer $150.");
+check(emailThread?.type?.id === "email-or-text-message", "a thread of emails is messages, though a message names an invoice", JSON.stringify(emailThread?.type));
+const oneEmail = suggestFromText("From: Laura\nTo: Mike\nSubject: Demand letter\n\nDear Mike, I demand the return of my deposit.");
+check(oneEmail?.type?.id === "letter-demand-letter", "one printed email that is a demand letter stays a letter", JSON.stringify(oneEmail?.type));
+const quote = suggestFromText("TEST Glebe Furniture Repair\nRepair Quote\nSeptember 25, 2026\nDresser leg and top: $420.00");
+check(quote?.type?.id === "estimate-quote", "a repair quote naming itself is an estimate or quote", JSON.stringify(quote?.type));
+const contractSaysQuote = suggestFromText("SERVICE AGREEMENT\nThe price is as set out in the quote we discussed.");
+check(contractSaysQuote?.type?.id === "contract-agreement", "\"the quote\" inside a contract's sentence does not make it a quote", JSON.stringify(contractSaysQuote?.type));
+const courtInThread = suggestFromText("From: Court\nTo: Priya\nSubject: Notice of Settlement Conference\n\nFrom: Priya\nTo: Court\nSubject: Re");
+check(courtInThread?.type?.id === "court-notice", "a court notice is a court notice even inside messages", JSON.stringify(courtInThread?.type));
 const served = suggestFromText("Plaintiff's claim served on Dana Ruiz\nLondon Small Claims Court. Claim No. SC-26-0822. Issued November 6, 2026.\nAmount claimed: $12,000 plus interest and costs.");
 check(served?.type?.id === "court-form" && served.type.words === "Claim No. SC-26-0822", "a court paper giving a claim number is a court form, read from its claim number, never a side's word (C1)", JSON.stringify(served?.type));
 const defence = suggestFromText("Defence filed by Dana Ruiz\nLondon Small Claims Court. Claim No. SC-26-0822. Filed December 2, 2026, with proof of service.");

@@ -102,6 +102,9 @@ const SELF_NAMES: readonly { id: DocumentTypeId; pattern: RegExp }[] = [
   { id: "letter-demand-letter", pattern: /\bdemand letter\b|^[^\S\n]*(?:letter\b|dear\s)/im },
   { id: "invoice-receipt", pattern: /\b(?:invoice|receipt)\b/i },
   { id: "estimate-quote", pattern: /\b(?:estimate|quotation)\b/i },
+  // A quote naming itself in a title ("Repair Quote", "QUOTE #1182": the owner's Chrome test of 28 Dec 2026, item G), with its
+  // capital: "the quote" inside a sentence of a contract or a letter is a word, not the document's name.
+  { id: "estimate-quote", pattern: /\b(?:Quote|QUOTE)\b/ },
   { id: "advertisement", pattern: /\b(?:advertisement|classified ad|online ad|for sale|asking price|listing|listed on)\b/i },
   { id: "bank-or-transfer-record", pattern: /\b(?:e-transfer|interac|bank statement|account statement)\b/i },
   { id: "insurance-document", pattern: /\b(?:insurance policy|policy number|claim number)\b/i },
@@ -110,6 +113,9 @@ const SELF_NAMES: readonly { id: DocumentTypeId; pattern: RegExp }[] = [
   // letter that mentions "photos of" the damage is still an invoice or a letter.
   { id: "photo-or-video", pattern: /\b(?:photo(?:graph)?s?|pictures?|videos?)\s+(?:taken|of|showing|from)\b|\bphoto\s+1\s*:/i },
 ];
+
+/** The papers of the court case itself: named, they are that paper even when sent in a message. */
+const COURT_PAPERS: ReadonlySet<DocumentTypeId> = new Set<DocumentTypeId>(["court-notice", "proof-of-service", "court-form", "court-order-endorsement"]);
 
 /** A message thread: several messages each with its own time or sender, the shape of a text or email export. */
 const THREAD = /\b(?:from|to|sent|subject):\s/gi;
@@ -201,7 +207,12 @@ export function suggestFromText(text: string | null | undefined, known: { names:
   // A thread that does not name itself is a message thread, shown with the first time or header it was read from.
   const threadWords = thread ? (body.match(TEXT_TIMES) ?? body.match(THREAD) ?? [null])[0] : null;
   const named = typeOf(body);
-  const type = named ?? (threadWords ? { id: "email-or-text-message" as const, words: threadWords.trim() } : null);
+  // A thread is messages whatever its messages mention ("Subject: Damage and overcharge, invoice 9182", "your quote"): the
+  // owner's Chrome test of 28 Dec 2026, item G. Only a court paper that names itself comes first.
+  // Two or more messages, never one printed email (a demand letter sent by email stays a letter).
+  const courtPaper = named && COURT_PAPERS.has(named.id);
+  const severalMessages = (body.match(/\bfrom:\s/gi)?.length ?? 0) >= 2 || (body.match(TEXT_TIMES)?.length ?? 0) >= 3;
+  const type = threadWords && severalMessages && !courtPaper && named?.id !== "email-or-text-message" ?{ id: "email-or-text-message" as const, words: threadWords.trim() } : named ?? (threadWords ? { id: "email-or-text-message" as const, words: threadWords.trim() } : null);
   const amounts = amountsIn(body);
   const date = dateOf(known.dates ?? [], type?.id === "email-or-text-message" || thread);
   return {
