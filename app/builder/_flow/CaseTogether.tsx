@@ -45,6 +45,7 @@ import { twoReadingsOf } from "../../../src/lib/case-system/caseFile/readingStat
 import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
 import { personWords, type HeldExtraLine } from "../../../src/lib/case-system/caseFile/storyLines";
 import { pageTwoParties } from "../../../src/lib/case-system/flow/pageTwoParties";
+import { suggestedMemberOf } from "../../../src/lib/case-system/flow/interestSuggestion";
 import { dateSlotOf } from "../../../src/lib/case-system/caseFile/dateSlots";
 import { AMOUNT_AGAINST_LABEL, claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
 import { reviewGroupOf, reviewLines, type ReviewLine } from "../../../src/lib/case-system/flow/reviewLines";
@@ -220,11 +221,14 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
         );
         // A confirmed fact says nothing about the story (D1, round of 15 Dec 2026: "After confirmation no line says 'story says'").
         // A suggestion of the code's, not a value the story states (the interest, flow/interestSuggestion.ts): its source under it.
-        const source = mark?.suggested ? suggestedSourceOf(group.find((each) => each.pending)?.fact ?? "") : null;
+        // Read from the line's suggested member, wherever it sits in the line (suggestedMemberOf: L-1's interest day shares
+        // "When it happened"'s line, and the first pending member is the story's day).
+        const suggested = suggestedMemberOf(group);
+        const source = suggested ? suggestedSourceOf(suggested.fact) : null;
         return mark ? (
           <>
             <span data-testid="flow-review-pending" className="text-[#8a4b12]"> {notes.pending(mark, line.kind === "slot" && line.notAnswered ? "" : line.words)}</span>
-            {source ? <span data-testid="flow-review-suggested-source" data-fact={group.find((each) => each.pending)?.fact} className="block text-sm text-[#4d675f]">{source.lead} “{source.quote}” (<a href={source.href} target="_blank" rel="noreferrer" className="underline">{source.source}</a>)</span> : null}
+            {source ? <span data-testid="flow-review-suggested-source" data-fact={suggested?.fact} className="block text-sm text-[#4d675f]">{source.lead} “{source.quote}” (<a href={source.href} target="_blank" rel="noreferrer" className="underline">{source.source}</a>)</span> : null}
           </>
         ) : null;
       })()}</dd>

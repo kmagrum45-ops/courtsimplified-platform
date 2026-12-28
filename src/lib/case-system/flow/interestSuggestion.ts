@@ -18,13 +18,23 @@
  * Pure: no React, no network, no AI. States no law itself: the words shown with it are the two quotes (flowCopy.ts
  * INTEREST_SUGGESTED).
  */
-import { knownSideOf, type CaseFile } from "../caseFile/caseFile";
+import { knownSideOf, type CaseFile, type StoryPending } from "../caseFile/caseFile";
 import { storyReadOf } from "./storyStated";
 import { sentences } from "../sentences";
 import { isRealIsoDate } from "../dates";
 
 /** What the suggestion holds as the answer "Interest claimed under" (forms/mapHelpers.ts interestBoxes ticks the Act on it). */
 export const CJA_INTEREST = "Courts of Justice Act";
+
+/**
+ * The member of one page-2 line that is this owner's suggestion (marked `suggested` by storyAnswers.ts), or null. A line can
+ * hold several facts that share a value or a sentence: L-1's suggested interest day is the held "when it happened", so page 2
+ * draws "WHEN IT HAPPENED · INTEREST CLAIMED FROM" as one line, and taking its FIRST pending member (the story's day, no
+ * suggestion) drew no source under it (live L-1 on production, 28 Dec 2026, TL-1-09). test:claim-reasons 5f.
+ */
+export function suggestedMemberOf<T extends { fact: string; pending?: StoryPending | null }>(group: readonly T[]): T | null {
+  return group.find((each) => each.pending?.suggested === true) ?? null;
+}
 
 /** "plus interest", "with interest", "and pre-judgment and post-judgment interest", "and any interest". */
 const ASKS_FOR_INTEREST = /\b(?:plus|with|and|including|also)\s+(?:(?:pre|post)[- ]?judge?ment\s+(?:and\s+(?:pre|post)[- ]?judge?ment\s+)?|any\s+|the\s+|all\s+)?interest\b/i;
