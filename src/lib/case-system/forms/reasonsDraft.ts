@@ -91,12 +91,17 @@ const JOINING_WORDS = new Set(
  * The approved frames' own words (A1 frames, approved by the site owner with changes a-g on 20 Dec 2026): the words the
  * frames supply that are not the person's ("I sent the defendant a demand letter ... asking ...", "The work was not
  * finished: ...", "Some of the work done has problems: ...", "estimated ... to ...", "a total of", "The defendant did not
- * reply", "On ..., the defendant replied that ..."). Words that would add a fact ("written", "signed", "registered",
- * "delivered", "contract", "including") are not here: they must be the person's.
+ * reply", "On ..., the defendant replied that ..."), and frame 1's general choice for an agreement, "the defendant and I
+ * agreed ..." (its other choice, "signed a contract", is the person's words only). "agreed" was missing until 28 Dec 2026:
+ * every L-1 draft wrote the frame's "the defendant and I agreed to redo my bathroom for $11,000", the sentence was dropped,
+ * its day and price then counted as missing, and the whole draft was refused (seven refusals on production; the owner's
+ * item 3 of 28 Dec 2026). Frame 3's "the defendant charged me {amount}" was missing its "charged" the same way (found by
+ * test:claim-reasons 11b, which tries every frame's own words). Words that would add a fact ("written", "signed", "registered", "delivered", "contract",
+ * "including") are not here: they must be the person's.
  */
 const FRAME_WORDS = new Set(
   ("defendant defendants plaintiff plaintiffs paid total sent asking asked demand letter reply replied work finished problems " +
-    "estimated claim claimed amount less around").split(/\s+/),
+    "estimated claim claimed amount less around agreed charged").split(/\s+/),
 );
 
 /**

@@ -76,6 +76,7 @@ import { claimDraftOfRecord } from "../../src/lib/case-system/drafts/recordDraft
 import { REASONS_DRAFT } from "../../src/lib/case-system/copy/flowCopy";
 import { ADMISSION_QUESTION, amountClaimedAgainst, deniesOwing } from "../../src/lib/case-system/forms/admission";
 import { respondsToTheCase } from "../../src/lib/case-system/caseFile/caseFile";
+import { REASONS_DRAFT_SYSTEM_PROMPT_7A } from "../../src/lib/case-system/intelligence/reasonsDraftModel";
 import { checkedReasonsDraft, flowWithReasonsDraft, heldReasonsDraft, isCourtStep, flowWithOfferedDraft, readReasonsDraft, reasonsKeyOf, type ConfirmedEvent, type DraftInput, type ReasonsDraft } from "../../src/lib/case-system/forms/reasonsDraft";
 import { documentsParagraphOf } from "../../src/lib/case-system/forms/reasonsDocuments";
 import { confirmedEventsOf, createReasonsDraftPost } from "../../app/api/case/reasons-draft/route";
@@ -379,6 +380,35 @@ check("11. A1b: a draft that loses a day or an amount the person wrote is refuse
   const checked = checkedReasonsDraft(lost, inputOf(t3, "7A"));
   assert.equal(checked.draft, null);
   assert.deepEqual(checked.missing.sort(), ["07-02", "07-06"]);
+});
+
+check("11b. A1b: the approved frames' own words are accepted (frame 1's \"the defendant and I agreed\"): L-1's agreement sentence, as the model wrote it on every live run, is kept and its draft is not refused; \"signed a contract\" still needs the person's words", () => {
+  const l1 = byId.get("L-1");
+  assert.ok(l1, "L-1 is not in the set");
+  // The sentence the model wrote on L-1, twice, from the 7A frame 1 (28 Dec 2026; seven refusals on production for it).
+  const agreement = "On September 3, 2026, the defendant and I agreed to redo my bathroom for $11,000.";
+  const rest = [
+    "I paid the defendant a $4,500 deposit by e-transfer on September 5, 2026.",
+    "The defendant promised to start on October 1, 2026. The defendant never showed up.",
+    "I texted the defendant on October 2, 2026, October 8, 2026 and October 15, 2026. On October 8, 2026, the defendant replied \"next week for sure\".",
+    "On November 10, 2026, I emailed the defendant a letter asking for my $4,500 back within 14 days. The defendant did not reply.",
+  ];
+  const checked = checkedReasonsDraft({ paragraphs: [agreement, ...rest].map((text) => ({ text })) }, inputOf(l1, "7A"));
+  assert.ok(!checked.dropped.some((drop) => /agreed/.test(drop.sentence)), `the frame's agreement sentence was dropped: ${JSON.stringify(checked.dropped)}`);
+  assert.deepEqual(checked.missing, [], `missing: ${JSON.stringify(checked.missing)}`);
+  assert.ok(checked.draft, "L-1's draft in the frames' words was refused");
+  // Every word the approved 7A frames themselves supply (outside their {placeholders}) is one the checker accepts.
+  const frames = (REASONS_DRAFT_SYSTEM_PROMPT_7A.match(/"(?:On|I paid|The work|I sent|On \{date\}, I sent|The defendant|On \{date\}, the defendant|Some of)[^"]*"/g) ?? []).map((frame) => frame.slice(1, -1));
+  assert.ok(frames.length >= 5, `the 7A frames were not found in the prompt (${frames.length})`);
+  const fixed = frames.map((frame) => { let out = frame; while (/\{[^{}]*\}/.test(out)) out = out.replace(/\{[^{}]*\}/g, " "); return out.replace(/\s+/g, " ").trim(); });
+  for (const words of fixed) {
+    const sentence = `${words.replace(/[.:,]+$/, "")}.`;
+    const dropped = checkedReasonsDraft({ paragraphs: [{ text: sentence }] }, inputOf(l1, "7A")).dropped.filter((drop) => drop.why.startsWith("word"));
+    assert.deepEqual(dropped, [], `a frame's own word is refused in "${sentence}": ${JSON.stringify(dropped)}`);
+  }
+  // NEGATIVE CONTROL: the frame's other choice adds a fact, so it is the person's words only (L-1 wrote "signed a written quote").
+  const signed = checkedReasonsDraft({ paragraphs: [{ text: "On September 3, 2026, the defendant and I signed a contract to redo my bathroom for $11,000." }] }, inputOf(l1, "7A"));
+  assert.ok(signed.dropped.some((drop) => drop.why === "word: contract"), `"signed a contract" was kept for a person who never wrote "contract": ${JSON.stringify(signed.dropped)}`);
 });
 
 check("12. A1b: calculation lines that do not add up to the amount claimed, or whose amount is not in the quoted words, are not used", () => {
