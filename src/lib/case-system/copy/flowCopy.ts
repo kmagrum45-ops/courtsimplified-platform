@@ -592,6 +592,9 @@ export const STORY_EVENTS_COPY = {
   failed: "This could not be saved. Try again.",
   /** "Yes" pressed, and an event still does not read as saved (the owner's retest of test B, 27 Dec 2026, item 1: "every line
    * must confirm with the one press, or the page must say plainly why not"). Ours, no law. */
+  /** The tick on an event the story's own words show is a contact with the other side (caseFile/storyContacts.ts; story
+   *  contacts, option A, site owner, 27 Dec 2026), with the log's own line for it ("Sent by text message"). Ours, no law. */
+  contact: (headline: string, logName: string) => `A contact with the other side: ${headline.replace(/\.$/, "")}. It goes in your ${logName} too.`,
   notKept: (labels: readonly string[]) => `These could not be added to your Timeline: ${labels.map((label) => `“${label}”`).join(", ")}. You can remove them here and add them on your Timeline.`,
 } as const;
 /**

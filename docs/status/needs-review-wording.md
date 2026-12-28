@@ -738,3 +738,11 @@ Live L-1 (Lane B, TL-1-09 and TL-1-10) showed "letterCancelled" and "startDateWr
 | 272 | Page 2, the case page, the Case file, page 1's still-to-answer note: label for the start-date-in-writing answer (flowCopy.ts FLOW_ANSWER_LABELS.startDateWritten) | "Start date written in the agreement" | none | ours, no law | approved by the site owner, 28 Dec 2026 |
 | 273 | Same places: label for the letter-cancelled answer (FLOW_ANSWER_LABELS.letterCancelled) | "Your letter said you were cancelling" | none | ours, no law | approved by the site owner, 28 Dec 2026 |
 | 274 | Same places: label for the estimate-exceeded answer, until a short label is approved | the question's own words (question bank "sc-estimate-exceeded") | none | ours, no law | needs a short label (owner) |
+
+## 48. A story event that is a contact with the other side, pre-ticked on page 2 (owner, 27 Dec 2026, late night, decision 2, option A; branch fix/story-contacts-a)
+
+The owner chose option A: code pre-ticks an event whose own words plainly state a contact (who sent it, and how), the tick is visible and can be unticked, and a ticked event is saved as a Communication log entry by "Yes, this is right". No AI change. The headline is the log's own (communicationLog.ts contactHeadline); the sentence around it is ours.
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 269 | Page 2, "What happened, in order", under an event the story states as a contact (a tick, on until unticked) | "A contact with the other side: {headline}. It goes in your Communication log too." (headline the log's own, e.g. "Sent by text message", "Received by email", "Phoned. No answer.") | none (not law) | ours | needs review |

@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-420 documented, 27 without a header.
+421 documented, 27 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -369,6 +369,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:story-answer-proposals` | **Verifies story answer proposals: the model may PROPOSE answers the opening**<br>story already gives, and nothing is applied until the user confirms. |
 | `npm run test:story-answers` | **What the person's story already answers is offered, not asked again**<br>(storyAnswers.ts, guidedFields.ts; walkthrough R2 and V2, 2026-10-13). |
 | `npm run test:story-basis` | **One record of which story version each story-derived answer was based on.**<br>What it checks (storyBasis.ts): an answer is tagged with the story version it was stored under; when the story changes, every older answer is stale in all three areas (Small Claims, civil, family): emptied in the view screens read, never shown as current, and  |
+| `npm run test:story-contacts` | **A STORY EVENT THAT IS A CONTACT WITH THE OTHER SIDE IS PRE-TICKED ON PAGE 2 AND SAVED AS A COMMUNICATION LOG ENTRY**<br>(site owner, 27 Dec 2026, late night, story contacts, option A: "code pre-tick on plain wording, visible and untickable; ticked events saved as log entries on 'Yes, this is right'; no AI change"). |
 | `npm run test:story-data-registry` | **Every place that stores data is listed, with where it stands when the story changes.**<br>What it checks (storyDataRegistry.ts, intakeStorageKeys.ts, storyDataScan.ts): - every intake section the code uses, every master_result key it writes and every table it writes is in the registry with one class, and every listed one is still used (an unused li |
 | `npm run test:story-date-never-replaces` | **A DATE THE STEP PAGE KEPT FROM THE STORY NEVER REPLACES THE PERSON'S ANSWER, THEIR ROUGH TIME OR THEIR "NOT SURE"**<br>(Chrome check of production c38e69fd, B2; site owner's decision, 9 Nov 2026). |
 | `npm run test:story-events` | **WHAT HAPPENED, IN ORDER: THE STORY'S DATED EVENTS (round of 15 Dec 2026, C4; caseFile/storyEvents.ts).**<br>What it asserts, with no browser, model, database or network: 1. checkedEvents keeps an event only when its quote is the story's own words, its date is written in or worked out from the quote (a year-less "September 20" or "in July" with the year the story wri |

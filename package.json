@@ -494,6 +494,7 @@
     "test:phone-viewport": "node --import tsx scripts/verification/verifyPhoneViewport.ts",
     "test:communications-recorded": "node --import tsx scripts/verification/verifyCommunicationsRecorded.ts",
     "test:ai-failure-log": "node --import tsx scripts/verification/verifyAiFailureLog.ts",
+    "test:story-contacts": "node --import tsx scripts/verification/verifyStoryContacts.ts",
     "test:if-right-deadline": "node --import tsx scripts/verification/verifyIfRightDeadline.ts",
     "test:story-acknowledgement": "node --import tsx scripts/verification/verifyStoryAcknowledgement.ts",
     "test:law-advice": "node --import tsx scripts/verification/verifyLawAdvice.ts",
