@@ -20,6 +20,9 @@
  *       never makes a draft out of date; an older draft reads unchanged.
  *   (f) the case's facts list is drawn on screen on the Overview only (the Case file tab prints it, D2); the Forms tab and
  *       any other tab link to it, "Your case details" (site owner, 19 Dec 2026, BIG TEST 1 item 9).
+ *   (g) the case page's fact lines have one owner (caseFile/caseFilePanelLines.ts): the panel draws its rows and works none
+ *       out itself, and the free check's Overview and Case file read the same rows, never a copy from reviewLines and
+ *       heldExtraLines (review of 28 Dec 2026: that copy counted every answer twice).
  *   Lost pay also reads Chrome pass 2's S1 word for word (the $450 in the sentence after the time off).
  *
  * What failure it catches: a screen that shows a copy of a fact the record has since changed, or only part of it.
@@ -178,6 +181,19 @@ check("(d) S6: the case title falls back to the story's other party (CaseHomeCon
   check("(f) the link's words are \"Your case details\", in the one copy file", /export const CASE_DETAILS_LINK = "Your case details";/.test(words));
   check("(f) the Overview's facts list carries the link's anchor", /<div id=\{CASE_DETAILS_ANCHOR\}[^>]*>\s*<CaseFactsPanel \/>/.test(read("app/cases/[id]/page.tsx")));
   check("(f) the Forms tab links to the Overview's facts list", /href=\{`\/cases\/\$\{encodeURIComponent\(caseRecord\.id\)\}#\$\{CASE_DETAILS_ANCHOR\}`\}[^>]*>\{CASE_DETAILS_LINK\}<\/Link>/.test(read("app/cases/[id]/forms/page.tsx")));
+}
+
+// (g) The case page's fact lines have one owner (review of 28 Dec 2026): the panel draws the rows of
+// caseFile/caseFilePanelLines.ts and works none out itself, and the free check's Overview and Case file read the same rows,
+// never a second copy built from reviewLines and heldExtraLines (that copy counted every answer twice).
+{
+  const panel = read("app/cases/_components/CaseFilePanel.tsx");
+  check("(g) the case page draws the rows of the one function (caseFilePanelLines)", /caseFilePanelLines\(file, court, stageLine\)/.test(panel));
+  check("(g) and works out no line itself (no listedSlotFacts, heldExtraLines or togetherBySentence of its own)", !/\b(listedSlotFacts|heldExtraLines|togetherBySentence)\(/.test(panel));
+  const pages = read("scripts/verification/savedReadings/pages.ts");
+  const overviewPart = pages.slice(pages.indexOf("const panelPart"), pages.indexOf("// Forms of the step"));
+  check("(g) the free check's Overview and Case file read the same rows (caseFilePanelText)", /caseFilePanelText\(built\.shown/.test(overviewPart) && /const caseFile = linesOf\(\s*panelPart,/.test(pages));
+  check("(g) and build no second copy from reviewLines or heldExtraLines", !/\b(reviewWords|reviewLines|heldExtraLines)\(/.test(overviewPart));
 }
 
 console.log(failed ? `\n${failed} check(s) FAILED.` : "\nAll stale-copy checks passed.");

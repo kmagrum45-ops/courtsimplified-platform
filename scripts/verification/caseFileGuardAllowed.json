@@ -1594,13 +1594,6 @@
     "reason": "Inventory row 132: many :: master_result.courtSimplifiedIntelligence, masterCaseFile, masterCase, familyFormRouting, civil summary/requiredNextForms (builder/page.tsx:922-930; CivilIntake.tsx:350-354,432)"
   },
   {
-    "row": 100,
-    "fact": "side",
-    "pattern": "sd.caseFilePanelMaps",
-    "file": "app/cases/_components/CaseFilePanel.tsx",
-    "reason": "Inventory row 100: side :: app/cases/_components/CaseFilePanel.tsx:66 (file.side.value === \"responding\") and own SIDE/BROAD/COURT maps :43-45"
-  },
-  {
     "row": 16,
     "fact": "stage",
     "pattern": "st.current_stage",

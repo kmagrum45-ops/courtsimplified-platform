@@ -59,7 +59,8 @@ const DECLARED: Record<string, { count: number; why: string }> = {
   "src/lib/case-system/flow/elementMapForKind.ts": { count: 1, why: "row 10: confirmedKindId, its own confirmed test" },
   "src/lib/case-system/caseFile/storyLines.ts": { count: 1, why: "row 12: caseFileKindWords, its own confirmed test (its name is the owner's, kindShown.ts)" },
   "src/lib/case-system/caseFile/factRegistry.ts": { count: 1, why: "row 15: contextOfFile's own confirmed test" },
-  "app/cases/_components/CaseFilePanel.tsx": { count: 1, why: "row 26: the case page's line picks caseFileKindWords or claimKindOf by the confirmed flag (file held by PRs #679 and #683)" },
+  // Moved with the case page's line out of the panel into its one lines function (review of 28 Dec 2026), unchanged.
+  "src/lib/case-system/caseFile/caseFilePanelLines.ts": { count: 1, why: "row 26: the case page's line picks caseFileKindWords or claimKindOf by the confirmed flag (file held by PRs #679 and #683)" },
   "src/lib/case-system/intake/roleView.ts": { count: 1, why: "row 37: kindNameForSide, a second name-by-side lookup; only the dormant guided chat calls it (clean-up job)" },
   "src/lib/case-system/caseFile/aiContext/kindOfClaim.ts": { count: 1, why: "row 18: the builder names the older chat's pending suggestion, which carries only its id (a suggestion, never the person's kind)" },
 };

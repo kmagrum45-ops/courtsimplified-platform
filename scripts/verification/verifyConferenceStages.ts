@@ -162,7 +162,8 @@ check("a stage confirmed later wins over the step picked at the start", caseStag
 // A respondent's picked step is the stage the answers record (the stage card and the panel agree).
 const recorded = stageRecordedFromAnswers("family", null, "not-sure", case16);
 check("case 16 (respondent): the stage the answers record is the conference, not just \"responding\"", recorded?.stage === "conference", JSON.stringify(recorded));
-const panel = fs.readFileSync(path.join(ROOT, "app/cases/_components/CaseFilePanel.tsx"), "utf8");
+// The case page: the panel and its one lines function (caseFile/caseFilePanelLines.ts, review of 28 Dec 2026), read as one.
+const panel = fs.readFileSync(path.join(ROOT, "app/cases/_components/CaseFilePanel.tsx"), "utf8") + fs.readFileSync(path.join(ROOT, "src/lib/case-system/caseFile/caseFilePanelLines.ts"), "utf8");
 check("\"What we have so far\" names the conference a date is for", /=== "conferenceDate" \? conferenceKind\(/.test(panel));
 
 // 5. The site owner's decisions (2026-10-25: show less rather than invent).

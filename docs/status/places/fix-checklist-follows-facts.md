@@ -221,3 +221,48 @@ Timeline and the Case file show it under the headline, not only "Sent by email".
 ## Owner
 
 src/lib/case-system/caseFile/storyContacts.ts: what a story contact saves.
+
+# Item K (review of 28 Dec 2026, the box map's count): the case page's fact lines, worked out by one function the page and its check both read
+
+## The fact
+
+Which fact lines the case page ("What we have so far", the Overview, and the printed Case file tab) draws, each line's labels and
+words, which held extra lines are drawn on their own and which join another line, and the group each goes under. Until now the
+panel worked this out inline in its component, and the box map's free check built its own copy of the page from two other lists
+(flow/reviewLines.ts reviewLines and storyLines.ts heldExtraLines). Both lists hold the person's answers, so every answer with no
+slot of its own was counted twice ("Court office you will file at", "What was paid", "Charged more than the estimate"): the
+check's count of "lines shown twice on one page" was not the page's.
+
+## Every place
+
+Worked out (the one owner, new): src/lib/case-system/caseFile/caseFilePanelLines.ts:101 (caseFilePanelLines), :38 (shownValue)
+and :174 (caseFilePanelText, the same rows as text), moved out of the panel (its shownValue, which facts are listed, the folded
+money line, the joined labels, the story lines, and the extra lines' filter).
+
+Shown (each reads the one owner):
+- app/cases/_components/CaseFilePanel.tsx:50 (the panel reads the rows; drawn from :33), drawn by app/cases/[id]/layout.tsx:305 (the Overview) and
+  app/cases/_components/CaseFactsPanel.tsx:21 (the printed Case file tab).
+- the free check's copy of the Overview and the Case file: scripts/verification/savedReadings/pages.ts:137 (the panel's part), :143 (overview)
+  and :184 (caseFile, the panel printed and the page's own sections, never the Overview's step, forms and deadline lines), read by scripts/verification/verifyBoxMapStories.ts and scripts/verification/verifySavedReadings.ts.
+
+Not this fact (they draw their own page, and stay): page 2 ("Your case, together", app/builder/_flow/CaseTogether.tsx:397, reads
+reviewLines, and the check's page-2 view keeps reviewWords at scripts/verification/savedReadings/pages.ts:124).
+
+Count: 1 owner (new), 2 page places, 2 check places.
+
+Guards: test:stale-copies (g) (the panel works out no line itself; the check's views read the same rows) and test:saved-readings
+check 10 (the Overview and the Case file draw each line once, for every story and reading; 10a a planted duplicate is named).
+
+## How searched
+
+- grep "CaseFilePanel" in app, src, scripts: the two pages above, plus verifyChangePath.ts, verifyClaimKindOneValue.ts and
+  verifyWantsFollowAmount.ts, which draw the panel itself.
+- grep "listedSlotFacts", "heldExtraLines(", "togetherBySentence(" in app, src, scripts: the panel is the only page that lists
+  slot facts with the extra lines; pages.ts:143 was the check's second copy.
+- grep "CaseFilePanel.tsx" in scripts and tests: 23 files read its source text; each one whose pattern moved with the code
+  reads the new file.
+- the words: "What we have so far" is drawn only by CaseFilePanel.tsx.
+
+## Owner
+
+src/lib/case-system/caseFile/caseFilePanelLines.ts caseFilePanelLines.

@@ -189,6 +189,9 @@ export function wrapperProblems(caller: string, files: Record<string, string>): 
 // ---- Rule e: screens of an asker -----------------------------------------------------------------------------------
 export const SCREENS_OF_ASKERS: Record<string, { asker: string; uses: string }> = {
   "app/builder/_components/FamilyStatusTriage.tsx": { asker: "src/lib/case-system/family/statusTriage.ts", uses: "selectNextTriageQuestion" },
+  // The case page draws the rows of its one lines function, which decides through factStatus what is listed and what says
+  // "Not answered yet" (review of 28 Dec 2026: the panel's deciding code moved there, so the box map counts what it draws).
+  "app/cases/_components/CaseFilePanel.tsx": { asker: "src/lib/case-system/caseFile/caseFilePanelLines.ts", uses: "caseFilePanelLines" },
 };
 /** Words of the screen's own that end in "?" (a string, or JSX text), comments aside. */
 export function ownQuestionText(text: string): string[] {

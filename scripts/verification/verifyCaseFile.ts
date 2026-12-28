@@ -226,7 +226,8 @@ const checkpoint = (courtPath: Checkpoint["courtPath"], sections: Record<string,
   check("case page: and for the person suing", caseFileKindWords(suing) === picked.name);
   const none = caseFileOf(checkpoint("small-claims", served));
   check("case page: with no confirmed kind, the words are what they were", caseFileKindWords(none) === (claimKindOf(none).words ?? ""));
-  check("case page: the panel reads the kind through caseFileKindWords", /caseFileKindWords\(file\)/.test(readFileSync(path.join(process.cwd(), "app/cases/_components/CaseFilePanel.tsx"), "utf8")));
+  // The panel's lines come from its one lines function (caseFile/caseFilePanelLines.ts, review of 28 Dec 2026), which it draws.
+  check("case page: the panel reads the kind through caseFileKindWords", /caseFilePanelLines\(file, court, stageLine\)/.test(readFileSync(path.join(process.cwd(), "app/cases/_components/CaseFilePanel.tsx"), "utf8")) && /caseFileKindWords\(file\)/.test(readFileSync(path.join(process.cwd(), "src/lib/case-system/caseFile/caseFilePanelLines.ts"), "utf8")));
 }
 
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }

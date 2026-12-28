@@ -5,14 +5,15 @@
  *             people list offer them (partiesToConfirmOf) and the story's claim number and court office as page 1 draws them (pageOneStoryLines);
  *   page2     "Your case, together" before Yes: the parties' lines (flow/pageTwoParties.ts, CaseTogether's own), the people, every
  *             review line (flow/reviewLines.ts) and the story's events (eventsAsLeft);
- *   overview  the case after Yes: the parties held (otherPartyOf, the parties record), people, the case facts (reviewLines,
- *             heldExtraLines, claimsOf), the step (caseStep.ts stepOfCase), its forms and fees (nextStepPractical.ts) and the
- *             deadlines shown (stepDeadlines.ts caseDeadlinesShown);
+ *   overview  the case after Yes: the case page's own lines, from the function the page draws them from
+ *             (caseFile/caseFilePanelLines.ts caseFilePanelText, CaseFilePanel.tsx's rows: an answer the page draws once is
+ *             counted once), the address line under the other party (heldOtherAddresses), claimsOf, the step (caseStep.ts
+ *             stepOfCase), its forms and fees (nextStepPractical.ts) and the deadlines shown (stepDeadlines.ts caseDeadlinesShown);
  *   forms     each form of the step, filled for the saved case as the filled-form route fills it (formContextOf, fillForm; Form 1A
  *             copies for further parties);
  *   events    the case's events list after Yes;
  *   deadline  the deadlines shown, with their counted-from day;
- *   caseFile  the Case file page (app/cases/[id]/case-file/page.tsx): the case page's own fact lines (the overview's), the
+ *   caseFile  the Case file page (app/cases/[id]/case-file/page.tsx): the case page's own fact lines (the panel printed), the
  *             step's fees (casePractical.ts casePracticalOf), the key dates (keyDateLines), the deadlines with the day each
  *             is counted from, the story (storyWordsOfFile) and the steps recorded (caseEventAdapter.ts eventsOldestFirst, as the events route gives them);
  *   drafts    the Drafts page (app/cases/[id]/drafts/page.tsx): each draft the page offers, made from the case
@@ -29,10 +30,11 @@ import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
 import { partiesToConfirmOf } from "../../../src/lib/case-system/parties/otherPartySuggestion";
 import { pageTwoParties } from "../../../src/lib/case-system/flow/pageTwoParties";
 import { reviewLines } from "../../../src/lib/case-system/flow/reviewLines";
-import { heldExtraLines, heldOtherAddresses } from "../../../src/lib/case-system/caseFile/storyLines";
+import { heldOtherAddresses } from "../../../src/lib/case-system/caseFile/storyLines";
 import { claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
 import { eventsAsLeft } from "../../../src/lib/case-system/caseFile/storyEvents";
-import { caseDeadlinesShown } from "../../../src/lib/case-system/caseFile/stepDeadlines";
+import { caseDeadlinesShown, caseStageLine } from "../../../src/lib/case-system/caseFile/stepDeadlines";
+import { caseFilePanelLines, caseFilePanelText } from "../../../src/lib/case-system/caseFile/caseFilePanelLines";
 import { STEP_PRACTICAL } from "../../../src/lib/content-library/nextStepPractical";
 import { findStage } from "../../../src/lib/case-system/stage-map/stageMap";
 import { formContextOf } from "../../../src/lib/case-system/forms/formContext";
@@ -130,18 +132,21 @@ export function pageViews(story: SavedStory, reading: SavedReading | null): { bu
   const deadlines = step ? caseDeadlinesShown(built.master, "small-claims", step, CHECK_TODAY) : [];
   const practical = step ? STEP_PRACTICAL[step] : undefined;
   const others = otherPartyOf(built.shown);
+  const stageLine = (id: string) => caseStageLine(built.master, "small-claims", id);
+  const panel = caseFilePanelLines(built.shown, "small-claims", stageLine);
+  const panelPart = [
+    others.held && !panel.rows.some((row) => row.kind === "fact" && row.facts.includes("otherParty")) ? `otherParty: ${others.words}` : "",
+    ...caseFilePanelText(built.shown, "small-claims", { byKey: true, stageLine, step }),
+    ...heldOtherAddresses(built.shown).map((one) => `Their address: ${one.name ? `${one.name}: ` : ""}${one.line}`),
+    ...Object.entries(claimsOf(built.shown)).map(([key, value]) => `${key}: ${valuesOf(value).join(" ")}`),
+  ];
   const overview = linesOf(
     `step: ${step ? findStage(step)?.title ?? step : "(none)"}`,
-    // The parties as the panel draws them (CaseFilePanel.tsx), never the raw record (S1 passed on Linda's details the page did
-    // not show): the other party's names on their line, "Their address" under it as the page draws it (OtherPartyAddressLine,
-    // through storyLines.ts heldOtherAddresses: each one's under their name when more than one), then heldExtraLines below
-    // (the person's own lines, the other side's other names, phones and emails, every further party and person).
-    others.held ? `otherParty: ${others.words}` : "",
-    heldOtherAddresses(built.shown).map((one) => `Their address: ${one.name ? `${one.name}: ` : ""}${one.line}`),
-    reviewWords(built.shown),
-    // A line joined to a listed words slot is drawn on that slot's line (CaseFilePanel.tsx), as is a folded money line.
-    heldExtraLines(built.shown).filter((line) => !line.shownWith && !(line.joinedTo && reviewLines(built.shown).some((each) => each.kind === "slot" && each.fact === line.joinedTo))).map((line) => `${line.label}: ${line.value}`),
-    Object.entries(claimsOf(built.shown)).map(([key, value]) => `${key}: ${valuesOf(value).join(" ")}`),
+    // The case page's lines, from the rows the panel draws (caseFile/caseFilePanelLines.ts; CaseFilePanel.tsx): each slot by its
+    // id, joined labels with " · ", a held extra line once (review of 28 Dec 2026: the copy built from reviewLines and
+    // heldExtraLines counted every answer twice). The other party's held name when no row lists it (the panel's own line at
+    // the top), and "Their address" as the page draws it (OtherPartyAddressLine, storyLines.ts heldOtherAddresses).
+    panelPart,
     practical ? [`forms: ${practical.forms.join(", ")}`, `fees: ${practical.fees.join(", ")}`] : "",
     deadlines.map((item) => `deadline: ${item.what} ${item.date}`),
   );
@@ -173,8 +178,11 @@ export function pageViews(story: SavedStory, reading: SavedReading | null): { bu
   const fees = casePracticalOf({ master: built.master, courtPath: "small-claims", stepId: step, city: record.city, responding }).practical?.fees ?? [];
   // Saved in this order: created_at keeps it, as the route's column does (two on one day stay in the order saved).
   const rows = eventsOldestFirst(built.events.map(eventRowOf).map((row, index) => ({ ...row, occurred_at_normalized: typeof row.occurred_at_normalized === "string" ? row.occurred_at_normalized : null, created_at: String(index).padStart(6, "0") })));
+  // The panel printed (CaseFactsPanel printed: the same rows, no deadlines of its own), then the page's own sections; never the
+  // Overview's step, forms and deadline lines, which this page does not draw (S3's deadline was counted twice: the Overview's
+  // line and the page's own, which match when no counted-from day is known).
   const caseFile = linesOf(
-    overview,
+    panelPart,
     fees.map((fee) => `fee: ${fee.label}: ${fee.amount}`),
     keyDateLines(record).map((line) => `key date: ${line.shown}: ${line.label}`),
     deadlines.map((item) => `deadline: ${item.what} ${item.date}${item.countedFrom ? ` counted from ${valuesOf(item.countedFrom).join(" ")}` : ""}`),

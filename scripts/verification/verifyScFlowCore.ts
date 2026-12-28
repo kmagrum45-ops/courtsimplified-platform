@@ -502,7 +502,8 @@ for (const story of ACCEPTANCE) {
   const all = [...lines.filter((line) => !line.joinedTo).map((line) => line.value), String(file.agreementTerms?.value ?? "")].map(sameSentence).filter((words) => words.split(" ").length >= 4);
   check(`14 ${story.id}: no sentence twice`, all.length === new Set(all).size, all.join(" | "));
 }
-check("14 the case page draws them", /heldExtraLines\(file\)/.test(readFileSync(path.join(ROOT, "app/cases/_components/CaseFilePanel.tsx"), "utf8")));
+// The panel draws the rows of its one lines function, which reads heldExtraLines (review of 28 Dec 2026).
+check("14 the case page draws them", /caseFilePanelLines\(file, court, stageLine\)/.test(readFileSync(path.join(ROOT, "app/cases/_components/CaseFilePanel.tsx"), "utf8")) && /heldExtraLines\(file\)/.test(readFileSync(path.join(ROOT, "src/lib/case-system/caseFile/caseFilePanelLines.ts"), "utf8")));
 
 // 15. A new case never takes anything from another case (site owner, 10 Dec 2026, round 0.2; replaces rule (k) of 30 Nov,
 // under which the Parties step filled the person's empty details from their five newest other cases and the owner's T2 case
