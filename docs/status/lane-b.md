@@ -1053,6 +1053,8 @@ Real readings (no recordings exist for T4, S3 or M-1). Desktop tmp.IhfAXOw4I1, p
 
 ## 29 Dec: the owner's regression gate, runner merged (#1016, 2a7a55d0a); not run yet
 
+- 29 Dec, later: Lane A relays the owner: OpenAI credit out again. No live or billed run until he says it is topped up. Merged since: #1017 scroll, #1018 derived dates, #1019 quote not Expert, #1020 tracking number in the Communication log; still coming: item 9 and the CPA s. 10 heading by side. The regression run waits for the top-up, his texts, lines R86+ and his go.
+
 - Branch forms/regression-script (a6f3779e5, local): scripts/verification/regression/ (lines.ts, regression.spec.ts,
   ownerRun.ts, playwright.config.ts, run.sh) and scripts/verification/verifyRegressionScript.ts (free check).
 - Reads the owner's lines from docs/status/owner-regression-list.md (Lane A's PR, not merged yet) by R id; story texts from
