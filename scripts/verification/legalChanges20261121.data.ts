@@ -25,6 +25,12 @@ export type ProseChange = {
   target?: string;
   text: string;
   quotes: Quote[];
+  /**
+   * The approved text typed a fee, which the one fee owner now shows on the step's card (site owner, 28 Dec 2026, Job 1:
+   * courtFees.ts). The answer keeps `kept` (the approved text without the fee; null when it was only the fee), the typed
+   * text is gone, and the step's card lists `ids`.
+   */
+  fee?: { kept: string | null; ids: string[] };
 };
 
 const SCC = "oreg-258-98-small-claims-rules";
@@ -205,6 +211,7 @@ export const PROSE_CHANGES: ProseChange[] = [
   { n: 8, stages: ["plaintiff:trial-date-set"], section: "whatToDoNext", kind: "replace",
     target: "The court can issue a Summons to Witness (Form 18A) for a fee, and you serve it personally at least 10 days before trial, with attendance money.",
     text: "The court can issue a Summons to Witness (Form 18A); the fee is $33. You serve it personally at least 10 days before trial, with attendance money.",
+    fee: { kept: "The court can issue a Summons to Witness (Form 18A). You serve it personally at least 10 days before trial, with attendance money.", ids: ["sc-summons"] },
     quotes: [...q(FEES, "On the issue of a summons to a witness, $33."), ...q(SCC, "A summons to witness (Form 18A) shall be served personally by the party who requires the presence of the witness, or by the party's representative, at least 10 days before the trial date;")] },
   { n: 9, stages: ["plaintiff:trial-date-set"], section: "whatHappensAfter", kind: "after",
     target: "If you do not attend, the judge may go ahead, dismiss the action and let the defendant prove their own claim, if any, or make another just order.",
@@ -212,7 +219,8 @@ export const PROSE_CHANGES: ProseChange[] = [
   { n: 10, stages: ["before-filing:notice-deadline-missed"], section: "whatToDoNext", kind: "replace",
     target: "The fee is $108, or $228 if you already filed 10 or more claims at that office this calendar year.",
     text: "The fee is $108, or $228 if you have already filed 10 or more claims at that court office this calendar year.",
-    quotes: q(FEES, "has already filed 10 or more claims in the same office in that calendar year") },
+    quotes: q(FEES, "has already filed 10 or more claims in the same office in that calendar year"),
+    fee: { kept: null, ids: ["sc-claim", "sc-claim-frequent"] } },
   { n: 11, stages: ["before-filing:limitation-period-may-have-passed"], section: "whatHappensAfter", kind: "replace",
     target: "The two years stop while you have no litigation guardian and are a minor, or can't sue due to a physical, mental or psychological condition.",
     text: "The two years do not run while you are a minor and have no litigation guardian for the claim. They also do not run while a physical, mental or psychological condition makes you unable to start a case, and you have no litigation guardian for the claim.",

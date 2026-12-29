@@ -63,6 +63,10 @@ export type CorpusSourceId =
   | "oreg-332-16-small-claims-fees"
   | "oreg-293-92-superior-court-fees"
   | "oreg-417-95-family-court-fees"
+  // The fees of January 1, 2027 (site owner, 28 Dec 2026, Job 1): the amending regulations (courtFees.ts).
+  | "oreg-409-26-small-claims-fees-2027"
+  | "oreg-407-26-superior-court-fees-2027"
+  | "oreg-408-26-family-court-fees-2027"
   | "ontario-file-small-claims-online"
   | "ontario-file-civil-claim-online"
   | "ontario-fees-family"
@@ -111,6 +115,9 @@ export const OFFICIAL_URLS: Record<CorpusSourceId, string> = {
   "oreg-332-16-small-claims-fees": "https://www.ontario.ca/laws/regulation/160332",
   "oreg-293-92-superior-court-fees": "https://www.ontario.ca/laws/regulation/920293",
   "oreg-417-95-family-court-fees": "https://www.ontario.ca/laws/regulation/950417",
+  "oreg-409-26-small-claims-fees-2027": "https://www.ontario.ca/laws/regulation/r26409",
+  "oreg-407-26-superior-court-fees-2027": "https://www.ontario.ca/laws/regulation/r26407",
+  "oreg-408-26-family-court-fees-2027": "https://www.ontario.ca/laws/regulation/r26408",
   "ontario-file-small-claims-online": "https://www.ontario.ca/page/file-small-claims-court-documents-online",
   "ontario-file-civil-claim-online": "https://www.ontario.ca/page/file-civil-claim-online",
   "ontario-fees-family": "https://www.ontario.ca/page/family-court-fees",
@@ -153,6 +160,9 @@ export const SOURCE_NAMES: Record<CorpusSourceId, string> = {
   "oreg-332-16-small-claims-fees": "O. Reg. 332/16 (Small Claims Court fees)",
   "oreg-293-92-superior-court-fees": "O. Reg. 293/92 (Superior Court of Justice and Court of Appeal fees)",
   "oreg-417-95-family-court-fees": "O. Reg. 417/95 (Superior Court of Justice, Family Court fees)",
+  "oreg-409-26-small-claims-fees-2027": "O. Reg. 409/26 (Small Claims Court fees from January 1, 2027)",
+  "oreg-407-26-superior-court-fees-2027": "O. Reg. 407/26 (Superior Court of Justice and Court of Appeal fees from January 1, 2027)",
+  "oreg-408-26-family-court-fees-2027": "O. Reg. 408/26 (Superior Court of Justice, Family Court fees from January 1, 2027)",
   "ontario-file-small-claims-online": "ontario.ca, File Small Claims Court documents online",
   "ontario-file-civil-claim-online": "ontario.ca, File a civil claim online",
   "ontario-fees-family": "ontario.ca, Family court fees",

@@ -32,7 +32,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { findStage } from "../../src/lib/case-system/stage-map/stageMap";
-import { FEES, practicalFor, STEP_PRACTICAL, type PracticalCourt } from "../../src/lib/content-library/nextStepPractical";
+import { practicalFor, STEP_PRACTICAL, type PracticalCourt } from "../../src/lib/content-library/nextStepPractical";
+import { feeOn } from "../../src/lib/content-library/courtFees";
 import { officialFormFor } from "../../src/lib/content-library/forms/officialFormLink";
 import stagePublished from "../../src/lib/content-library/published/stageAnswers.published.json";
 import { withoutOtherSidesStep } from "../../src/lib/content-library/sideOwnSentences";
@@ -158,8 +159,8 @@ check("every own-step keep still lists its form (delete one that does not)", sta
 // Self-test: the title rule catches each side's forms in all three courts.
 check("self-test: the Defence-side titles are found in all three courts", DEFENCE_SIDE.test(titleOf("small-claims", "9A")) && DEFENCE_SIDE.test(titleOf("civil", "18A")) && DEFENCE_SIDE.test(titleOf("family", "10")));
 check("self-test: the claim-side titles are found in all three courts", CLAIM_SIDE.test(titleOf("small-claims", "7A")) && CLAIM_SIDE.test(titleOf("civil", "14A")) && CLAIM_SIDE.test(titleOf("family", "8")));
-check("self-test: the fee source's defence and claim items are found in all three courts", ["sc-defence", "civ-defence", "fam-answer"].every((id) => DEFENCE_FEE.test(FEES[id]?.cite.quote ?? "")) && ["sc-claim", "civ-claim", "fam-application"].every((id) => CLAIM_FEE.test(FEES[id]?.cite.quote ?? "")));
-check("self-test: a defendant's claim fee is not the defence fee", !DEFENCE_FEE.test(FEES["sc-defendants-claim"].cite.quote) && !CLAIM_FEE.test(FEES["sc-defendants-claim"].cite.quote));
+check("self-test: the fee source's defence and claim items are found in all three courts", ["sc-defence", "civ-defence", "fam-answer"].every((id) => DEFENCE_FEE.test(feeOn(id)?.cite.quote ?? "")) && ["sc-claim", "civ-claim", "fam-application"].every((id) => CLAIM_FEE.test(feeOn(id)?.cite.quote ?? "")));
+check("self-test: a defendant's claim fee is not the defence fee", !DEFENCE_FEE.test(feeOn("sc-defendants-claim")!.cite.quote) && !CLAIM_FEE.test(feeOn("sc-defendants-claim")!.cite.quote));
 check("self-test: a Defence to Counterclaim or a Defendant's Claim is not the main Defence or claim", !DEFENCE_SIDE.test(titleOf("civil", "27C")) && !CLAIM_SIDE.test(titleOf("small-claims", "10A")));
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }

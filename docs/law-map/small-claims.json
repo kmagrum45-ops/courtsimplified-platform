@@ -1206,15 +1206,16 @@
       "id": "sc.fees.indexation",
       "kind": "statute",
       "title": "Fees rise with inflation",
-      "says": "Starting January 1, 2027 and every third January 1 after, the fees are adjusted by the change in Ontario's Consumer Price Index, unless the Minister publishes a notice that a fee would exceed full cost recovery.",
+      "says": "The fees are adjusted by the change in Ontario's Consumer Price Index beginning January 1, 2030 and every third January 1 after (O. Reg. 409/26 s. 4 replaces the regulation's 2027 with 2030 from January 1, 2027), unless the Minister publishes a notice that a fee would exceed full cost recovery.",
       "source": {
         "corpusId": "oreg-332-16-small-claims-fees",
         "pinpoint": "s. 4(1)",
         "expect": "Beginning on January 1, 2027"
       },
       "review": {
-        "verdict": "ok",
-        "date": "2026-10-13"
+        "verdict": "needs review",
+        "date": "2026-12-29",
+        "note": "says changed for O. Reg. 409/26 s. 4 (the first adjustment moves from 2027 to 2030); not shown (lawAdvice shows reviewed entries only) until checked again"
       }
     },
     {

@@ -5,7 +5,7 @@
  * with the one fee list, and report any difference as a change.").
  *
  * The page (ontario.ca "Small claims court fees", corpus id ontario-fees-small-claims) is a table: a label, a tab, an
- * amount. Each Small Claims fee in the fee list (nextStepPractical.ts FEES) is matched to the page row whose label's words
+ * amount. Each Small Claims fee of the one fee owner (courtFees.ts), as of a day, is matched to the page row whose label's words
  * are all in the fee's own regulation quote ("On the filing of a claim by an infrequent claimant, $108." matches the row
  * "Filing of a claim by an infrequent claimant  $108"); the two amounts are compared.
  *
@@ -21,7 +21,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { FEES, type Fee } from "../../src/lib/content-library/nextStepPractical";
+import { FEE_ITEMS, feesOn, type Fee } from "../../src/lib/content-library/courtFees";
 import { extract } from "./extractText";
 import { refuseCanliiContent } from "../../src/lib/canlii/canliiCore";
 
@@ -43,14 +43,32 @@ export function pageRows(text: string): PageRow[] {
   });
 }
 
+/** The fees as of a day (YYYY-MM-DD; default today in Ontario): the page is compared with the fees of the day it was read. */
+export function feesAsOfDay(day?: string): Fee[] {
+  return feesOn(FEE_ITEMS.map((item) => item.id), day);
+}
+
+/**
+ * The page rows whose words are not all in the regulation's quote: the page adds "whether or not successful" (s. 2 (2)) to
+ * each bailiff attempt and "unless the item below applies" to the witness's day. Named here, the whole row, so the match
+ * stays exact.
+ */
+const PAGE_ROW_FOR: Readonly<Record<string, string>> = {
+  "sc-bailiff-delivery": "For each attempt, whether or not successful, to enforce a writ of delivery",
+  "sc-bailiff-seizure-no-sale": "For each attempt, whether or not successful, to enforce a writ of seizure and sale of personal property, where no sale is necessary",
+  "sc-bailiff-seizure-sale": "For each attempt, whether or not successful, to enforce a writ of seizure and sale of personal property, where a sale is necessary",
+  "sc-witness": "For attendance in court, unless the item below applies",
+};
+
 /** Each Small Claims fee of the list against the page's row for it. */
-export function compareFees(text: string, fees: readonly Fee[] = Object.values(FEES)): { compared: FeeComparison[]; pageOnly: PageRow[] } {
+export function compareFees(text: string, fees: readonly Fee[] = feesAsOfDay()): { compared: FeeComparison[]; pageOnly: PageRow[] } {
   const rows = pageRows(text);
   const used = new Set<PageRow>();
-  const compared = fees.filter((fee) => fee.court === "small-claims" && fee.cite.sourceId === "oreg-332-16-small-claims-fees").map((fee): FeeComparison => {
+  const compared = fees.filter((fee) => fee.court === "small-claims" && /^oreg-(332-16|409-26)-/.test(fee.cite.sourceId)).map((fee): FeeComparison => {
     const quote = new Set(words(fee.cite.quote));
     // The row whose every word is in the quote, the longest such row (the most specific label).
-    const row = rows.filter((each) => words(each.label).length > 0 && words(each.label).every((word) => quote.has(word))).sort((a, b) => words(b.label).length - words(a.label).length)[0];
+    const named = PAGE_ROW_FOR[fee.id];
+    const row = named ? rows.find((each) => each.label === named) : rows.filter((each) => words(each.label).length > 0 && words(each.label).every((word) => quote.has(word))).sort((a, b) => words(b.label).length - words(a.label).length)[0];
     if (!row) return { fee: fee.id, listAmount: fee.amount, pageAmount: null, pageLabel: null, status: "not found" };
     used.add(row);
     return { fee: fee.id, listAmount: fee.amount, pageAmount: row.amount, pageLabel: row.label, status: row.amount === fee.amount ? "same" : "changed" };

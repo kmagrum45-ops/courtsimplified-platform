@@ -22,6 +22,7 @@ import { ALL_STAGES } from "../../src/lib/case-system/stage-map/stageMap";
 import { findQuote } from "../content/verifiedContentPipeline";
 import { assessReadability, TERMS_OF_ART } from "../../src/lib/content-library/readabilityExceptions";
 import { answerText } from "../../src/lib/content-library/stageAnswers";
+import { practicalFor } from "../../src/lib/content-library/nextStepPractical";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -33,12 +34,18 @@ type Block = { stageId: string; whatsHappening: string; whatToDoNext: string; wh
 const blocks = (lib as unknown as { blocks: Block[] }).blocks;
 const TEN = ["claim-issued-not-served", "service-attempted-failed", "six-month-service-window-expired", "served-awaiting-defence", "defence-period-expired-no-defence", "defendant-noted-in-default", "assessment-of-damages-needed", "defence-filed", "awaiting-settlement-conference", "settlement-conference-held"].map((s) => `plaintiff:${s}`);
 
-type Change = { n: number; section: keyof Block; stages: string[]; old: string; now: string; quotes?: { sentence: string; quote: string }[] };
+/**
+ * `fee`: the approved sentence typed a fee, which the one fee owner now shows on the step's card (site owner, 28 Dec 2026,
+ * Job 1: courtFees.ts, the January 1, 2027 fees). The answer keeps `kept` (the approved words without the fee; null when
+ * the sentence was only the fee), the typed sentence is gone, and the step's card lists `ids`.
+ */
+type Change = { n: number; section: keyof Block; stages: string[]; old: string; now: string; quotes?: { sentence: string; quote: string }[]; fee?: { kept: string | null; ids: string[] } };
 const CHANGES: Change[] = [
   { n: 1, section: "whatToDoNext", stages: ["plaintiff:claim-drafted-not-filed"],
     old: "The fee is $108, or $228 if you filed 10 or more claims at that office this calendar year.",
     now: "The fee is $108, or $228 if you have already filed 10 or more claims at that court office this calendar year.",
-    quotes: [{ sentence: "The fee is $108, or $228 if you have already filed 10 or more claims at that court office this calendar year.", quote: "has already filed 10 or more claims in the same office in that calendar year" }] },
+    quotes: [{ sentence: "The fee is $108, or $228 if you have already filed 10 or more claims at that court office this calendar year.", quote: "has already filed 10 or more claims in the same office in that calendar year" }],
+    fee: { kept: null, ids: ["sc-claim", "sc-claim-frequent"] } },
   { n: 2, section: "whatHappensAfter", stages: ["plaintiff:claim-drafted-not-filed"],
     old: "You cannot file online to meet a deadline that is 3 business days away or less. Court",
     now: "You cannot file online to meet a deadline that is 3 business days away or less. Instead, you can file in person at the courthouse, by mail or by email.",
@@ -57,7 +64,8 @@ const CHANGES: Change[] = [
   { n: 6, section: "whatToDoNext", stages: ["plaintiff:assessment-of-damages-needed"],
     old: "One way is a motion in writing, by filing a Notice of Motion and Supporting Affidavit (Form 15A), for a fee.",
     now: "One way is a motion in writing, by filing a Notice of Motion and Supporting Affidavit (Form 15A); the fee is $127.",
-    quotes: [{ sentence: "One way is a motion in writing, by filing a Notice of Motion and Supporting Affidavit (Form 15A); the fee is $127.", quote: "a notice of motion for a consent order (except a notice of motion under the Wages Act), $127." }] },
+    quotes: [{ sentence: "One way is a motion in writing, by filing a Notice of Motion and Supporting Affidavit (Form 15A); the fee is $127.", quote: "a notice of motion for a consent order (except a notice of motion under the Wages Act), $127." }],
+    fee: { kept: "One way is a motion in writing, by filing a Notice of Motion and Supporting Affidavit (Form 15A).", ids: ["sc-motion"] } },
   { n: 7, section: "yourDeadline", stages: ["plaintiff:assessment-of-damages-needed"],
     old: "Nor does it apply if an offer to settle was accepted and filed, or if you are under disability.",
     now: "Nor does it apply if an offer to settle was accepted and filed, if the defence admits liability for your claim and proposes terms of payment, or if you are under disability." },
@@ -67,6 +75,14 @@ for (const change of CHANGES) {
   for (const stageId of change.stages) {
     const block = blocks.find((b) => b.stageId === stageId);
     const text = String(block?.[change.section] ?? "");
+    if (change.fee) {
+      const card = practicalFor(stageId, "small-claims", "", false);
+      const listed = [...(card?.fees ?? []), ...(card?.otherFees ?? [])].map((fee) => fee.id);
+      if (change.fee.kept) check(`${change.n}. ${stageId} ${String(change.section)}: the approved words, without the typed fee, are there`, text.includes(change.fee.kept));
+      check(`${change.n}. ${stageId} ${String(change.section)}: the typed fee is gone (courtFees.ts owns it)`, !text.includes(change.now) && !text.includes(change.old));
+      check(`${change.n}. ${stageId}: the step's card lists the fee from the owner`, change.fee.ids.every((id) => listed.includes(id)), listed.join(", "));
+      continue;
+    }
     check(`${change.n}. ${stageId} ${String(change.section)}: the new wording is there`, text.includes(change.now));
     check(`${change.n}. ${stageId} ${String(change.section)}: the old wording is gone`, !text.includes(change.old));
     for (const { sentence, quote } of change.quotes ?? []) {

@@ -1293,7 +1293,7 @@
     "oreg-293-92-superior-court-fees": {
       "name": "O. Reg. 293/92 (Superior Court of Justice and Court of Appeal fees)",
       "url": "https://www.ontario.ca/laws/regulation/920293",
-      "checkedOn": "2026-09-30"
+      "checkedOn": "2026-12-29"
     },
     "oreg-302-18-construction-act-procedures": {
       "name": "O. Reg. 302/18 (Construction Act, procedures for lien actions)",
@@ -1303,17 +1303,32 @@
     "oreg-332-16-small-claims-fees": {
       "name": "O. Reg. 332/16 (Small Claims Court fees)",
       "url": "https://www.ontario.ca/laws/regulation/160332",
-      "checkedOn": "2026-09-30"
+      "checkedOn": "2026-12-29"
     },
     "oreg-333-08-motor-vehicle-dealers-general": {
       "name": "Motor Vehicle Dealers Act, 2002 - General, O. Reg. 333/08",
       "url": "https://www.ontario.ca/laws/regulation/080333",
       "checkedOn": "2026-09-30"
     },
+    "oreg-407-26-superior-court-fees-2027": {
+      "name": "O. Reg. 407/26 (Superior Court of Justice and Court of Appeal fees from January 1, 2027)",
+      "url": "https://www.ontario.ca/laws/regulation/r26407",
+      "checkedOn": "2026-12-29"
+    },
+    "oreg-408-26-family-court-fees-2027": {
+      "name": "O. Reg. 408/26 (Superior Court of Justice, Family Court fees from January 1, 2027)",
+      "url": "https://www.ontario.ca/laws/regulation/r26408",
+      "checkedOn": "2026-12-29"
+    },
+    "oreg-409-26-small-claims-fees-2027": {
+      "name": "O. Reg. 409/26 (Small Claims Court fees from January 1, 2027)",
+      "url": "https://www.ontario.ca/laws/regulation/r26409",
+      "checkedOn": "2026-12-29"
+    },
     "oreg-417-95-family-court-fees": {
       "name": "O. Reg. 417/95 (Superior Court of Justice, Family Court fees)",
       "url": "https://www.ontario.ca/laws/regulation/950417",
-      "checkedOn": "2026-10-14"
+      "checkedOn": "2026-12-29"
     },
     "oreg-456-96-prescribed-crimes": {
       "name": "Prescribed Crimes (Victims' Bill of Rights, 1995), O. Reg. 456/96",

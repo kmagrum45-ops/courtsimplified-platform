@@ -1,11 +1,11 @@
 {
   "release": {
-    "runId": "run-28",
-    "model": "run-27 blocks; civil:both:pretrial-scheduled deadline section re-rendered from the stage map after the owner-approved pre-trial brief sentence (conference audit 2026-10-26), no model; answer:before-filing:deciding-whether-to-sue \"Where things stand\" last sentence split in three (owner's review change, 2026-10-29: the s. 16 (1) exceptions, sexual assault named; s. 16 (1) (h.1) and (h.2) named in plain words), no model -- needs review; owner's review change 2026-10-29: s. 16 (1) (h.1) (iii) and (h.2) (ii) dependence in the Act's words in that block, and the same s. 16 exceptions added after the 15-year sentence in answer:before-filing:limitation-period-may-have-passed and answer:civil:before-filing:notice-required-before-suing; owner's second review change 2026-10-29: s. 16 (1) (h.1) (iii) and (h.2) (ii) dependence as \"depended on the other person in some way\" in all six 15-year answers, and the s. 16 (1) (h.1) and (h.2) exceptions added to answer:civil:plaintiff:claim-drafted-not-issued, answer:civil:before-filing:deciding-whether-to-sue and answer:civil:before-filing:limitation-period-may-have-passed, no model -- needs review; owner-approved wording changes 2026-11-09 (Review and Decisions Log): plaintiff:claim-drafted-not-filed fee sentence (O. Reg. 332/16, s. 1) and the in-person, mail or email filing sentence (ontario.ca, file Small Claims documents online); the \"order includes a judgment\" sentence in ten plaintiff deadline sections (r. 1.02, r. 11.02 (1)); plaintiff:service-attempted-failed when service takes effect (r. 8.03 (4), (7), (8)); plaintiff:served-awaiting-defence holiday sentence (r. 1.02); plaintiff:assessment-of-damages-needed Form 15A fee $127 (O. Reg. 332/16, s. 1 (2) para. 4) and the r. 11.1.01 (2) (b) exception in its deadline section; deadline sections re-rendered from the stage map, no model -- needs review; owner-approved legal wording changes 2026-11-21 (legal review, 125 changes; this release: changes 8 to 125 as they fall in the published answers), each new sentence with its quote from the saved official text; deadline sections re-rendered from the stage map, no model -- needs review; owner's follow-up of 2026-11-22 to the 2026-11-21 wording rule: three deadline sentences take the rule's own word (immediately, r. 8 (5) FLR; stay (pause), r. 38 (34) FLR; stays (pauses), r. 63.01 (1) RCP), re-rendered from the stage map, each with its quote, no model -- needs review; owner's follow-up of 2026-11-22, leftovers 3 and 5 and the motion filing wording: Change 30's words for the plaintiff's dismissal deadline (r. 48.14 (1) RCP), \"as soon as possible\" (r. 14 (11) (b) FLR), Change 43's failure-to-confer sentences in the settlement and trial management conference deadlines and the settlement conference's next steps (r. 17 (3.3) FLR), re-rendered from the stage map, each with its quote, no model -- needs review; site owner's decision of 2026-12-03 (#645, story 6): answer:both:filed-in-wrong-place drops the sentence naming a motion (Form 15A) for moving a claim, whose source does not tie a motion to moving a claim, and the sentence that began \"The court may also move a trial to another place\", now on the step card in r. 6.01 (2) and (3)'s own words; no new wording, no model -- needs review; site owner's item B0-H (2026-12-08): answer:plaintiff:claim-drafted-not-filed leads with the court's own order of filing methods (\"online, by mail or in person\", Superior Court of Justice, Filing for Small Claims Court, saved 2026-12-08); the in-person-or-mail sentence moved after the online one and reworded; no model -- needs review; F4 (site owner, 17 Dec 2026): \"An admission of a fixed sum counts even if they refuse, or do not promise, to pay.\" (Limitations Act, 2002, s. 13 (8)) added after each fixed-sum part-payment sentence, \"Your deadline\" re-rendered from the stage map, no model",
-    "promotedAt": "2026-10-27T05:41:57.906Z",
+    "runId": "run-29",
+    "model": "run-28 blocks; 22 typed Small Claims fee sentences removed or cut in 19 blocks, and one verdict quoting a fee line of the ontario.ca filing page dropped (r. 11.03 (2) (a) supports the same sentence): the step's card shows each fee from the one owner, courtFees.ts, picked by the day in Ontario (site owner, 28 Dec 2026, Job 1: the fees of January 1, 2027), no model -- needs review",
+    "promotedAt": "2026-12-29T03:07:37.353Z",
     "corpusGeneratedAt": "2026-09-27T00:45:24.224Z",
     "blockCount": 126,
-    "contentHash": "7d74621d"
+    "contentHash": "01793925"
   },
   "blocks": [
     {
@@ -776,7 +776,7 @@
       "stageId": "before-filing:notice-deadline-missed",
       "userQuestion": "Nobody told me I had to send a notice and the time has passed — is it over?",
       "whatsHappening": "Missing or incomplete notice does not stop a case under the Municipal Act, 2001 if a judge finds a reasonable excuse. The judge must also find that this did not harm the municipality's defence. The City of Toronto Act, 2006 has the same rule for claims against the City of Toronto. The Occupiers' Liability Act has the same rule for injuries caused by snow or ice.",
-      "whatToDoNext": "You can start a claim by filing a Plaintiff's Claim (Form 7A) with the court clerk, with a copy for each defendant. The fee is $108, or $228 if you have already filed 10 or more claims at that court office this calendar year. If you cannot afford the fees, you can ask the court to waive them, and it decides if you qualify. You cannot get a fee waiver if you are acting for a business or organization. Unless the Limitations Act, 2002 says otherwise, a claim can't be started more than two years after it was discovered. The Limitations Act, 2002 sets which day that is. It is the earlier of two days. One is the day you first knew certain facts. The other is the first day a reasonable person with your abilities and in your circumstances ought to have known them. You are presumed to have known them on the day of the act or omission, unless it is proved otherwise.",
+      "whatToDoNext": "You can start a claim by filing a Plaintiff's Claim (Form 7A) with the court clerk, with a copy for each defendant. If you cannot afford the fees, you can ask the court to waive them, and it decides if you qualify. You cannot get a fee waiver if you are acting for a business or organization. Unless the Limitations Act, 2002 says otherwise, a claim can't be started more than two years after it was discovered. The Limitations Act, 2002 sets which day that is. It is the earlier of two days. One is the day you first knew certain facts. The other is the first day a reasonable person with your abilities and in your circumstances ought to have known them. You are presumed to have known them on the day of the act or omission, unless it is proved otherwise.",
       "yourDeadline": null,
       "whatHappensAfter": "Missing notice also does not stop a case under the Municipal Act, 2001 if the injured person died from the injury. The City of Toronto Act, 2006 says the same. So does the Occupiers' Liability Act. When a claim is filed, the clerk dates, signs and seals it and gives it a court file number.",
       "slots": [],
@@ -812,7 +812,6 @@
         "city-of-toronto-act-2006",
         "occupiers-liability-act",
         "oreg-258-98-small-claims-rules",
-        "ontario-fees-small-claims",
         "ontario-fee-waiver",
         "limitations-act-2002"
       ],
@@ -854,13 +853,6 @@
             "supported": true,
             "quote": "An action shall be commenced by filing a plaintiff's claim (Form 7A) with the clerk, together with a copy of the claim for each defendant.",
             "sourceId": "oreg-258-98-small-claims-rules",
-            "quoteFound": true
-          },
-          {
-            "sentence": "The fee is $108, or $228 if you have already filed 10 or more claims at that court office this calendar year.",
-            "supported": true,
-            "quote": "has already filed 10 or more claims in the same office in that calendar year",
-            "sourceId": "oreg-332-16-small-claims-fees",
             "quoteFound": true
           },
           {
@@ -1325,7 +1317,7 @@
       "stageId": "plaintiff:claim-drafted-not-filed",
       "userQuestion": "How do I actually file my claim, and what does it cost?",
       "whatsHappening": "You can file in the territorial division where the problem happened or a defendant lives or does business, or where the court sits nearest to where a defendant lives or does business. Under the Limitations Act, 2002, a claim is discovered on the earlier of two days. One is the day you first knew certain facts; the other is the first day a reasonable person with your abilities and in your circumstances ought to have known them. There are four facts. First, that the loss happened. Second, that an act or omission caused it or helped cause it. Third, whose act it was. Fourth, that a court case is a fitting way to try to remedy it, given the kind of loss. You are presumed to have known them on the day of the act or omission, unless shown otherwise.",
-      "whatToDoNext": "If your claim is based on a document, attach a copy to each copy of the claim; if it is unavailable, the claim must say why. You can file your Plaintiff's Claim (Form 7A) online, by mail or in person. Online, you do not need extra copies; Toronto uses the Ontario Courts Public Portal, and other regions use the Small Claims Court Submissions Online portal. By mail or in person, you file it at the court office, with copies for you and each defendant. The fee is $108, or $228 if you have already filed 10 or more claims at that court office this calendar year. If you cannot afford the fees, you may ask for a fee waiver; online, you say so when you submit.",
+      "whatToDoNext": "If your claim is based on a document, attach a copy to each copy of the claim; if it is unavailable, the claim must say why. You can file your Plaintiff's Claim (Form 7A) online, by mail or in person. Online, you do not need extra copies; Toronto uses the Ontario Courts Public Portal, and other regions use the Small Claims Court Submissions Online portal. By mail or in person, you file it at the court office, with copies for you and each defendant. If you cannot afford the fees, you may ask for a fee waiver; online, you say so when you submit.",
       "yourDeadline": "The general deadline to start a court case. You have 2 years after the day the claim was discovered. The last day is the anniversary of that day, 2 years later. If that day was February 29, the anniversary is February 28, except in a leap year. This applies unless the Limitations Act, 2002 provides otherwise. For example, a claim based on a sexual assault has no limitation period. The other side may admit in writing, and sign, that they owe a fixed sum of money. The same goes for an admission that they must return personal property. It also goes for enforcing a charge on personal property, or relief from that. Then the act or omission is treated as happening on the day of that admission. This counts only if it was made before the time ran out. It must be made to you, your agent, or an official receiver or trustee under the Bankruptcy and Insolvency Act (Canada). For a fixed sum of money, a part payment by the other side or their agent works the same way as a written, signed admission. An admission of a fixed sum counts even if they refuse, or do not promise, to pay.\n\nA deadline in an Ontario statute is counted under the Legislation Act, 2006, unless the statute shows otherwise. When a period is described as starting after a day, that day is not counted (s. 89 (5)). If the last day is a Sunday or a holiday, the deadline moves to the next day that is not a holiday (s. 89 (1)). Saturday is not a holiday under that Act, so a Saturday does not by itself move the deadline. Some deadlines are for doing something at a place, such as filing at an office. If that place is not open during its regular hours on the last day, the deadline moves to the next day it is open during its regular hours (s. 89 (2)).",
       "whatHappensAfter": "Court staff review online filings within 3 business days. You cannot file online to meet a deadline that is 3 business days away or less. Instead, you can file in person at the courthouse, by mail or by email. The clerk then issues the claim and gives it a court file number. Online, you get an email once the claim is issued. On paper, the clerk returns stamped copies for you to serve on each defendant.",
       "slots": [],
@@ -1367,7 +1359,6 @@
         "guide-making-a-claim",
         "ontario-file-small-claims-online",
         "ontario-fees-small-claims",
-        "oreg-332-16-small-claims-fees",
         "scj-filing-for-small-claims"
       ],
       "verification": {
@@ -1492,13 +1483,6 @@
             "supported": true,
             "quote": "An action shall be commenced by filing a plaintiff's claim (Form 7A) with the clerk, together with a copy of the claim for each defendant.",
             "sourceId": "oreg-258-98-small-claims-rules",
-            "quoteFound": true
-          },
-          {
-            "sentence": "The fee is $108, or $228 if you have already filed 10 or more claims at that court office this calendar year.",
-            "supported": true,
-            "quote": "has already filed 10 or more claims in the same office in that calendar year | On the filing of a claim by an infrequent claimant, $108. | On the filing of a claim by a frequent claimant, $228.",
-            "sourceId": "oreg-332-16-small-claims-fees",
             "quoteFound": true
           },
           {
@@ -1738,7 +1722,7 @@
       "id": "answer:plaintiff:service-attempted-failed",
       "stageId": "plaintiff:service-attempted-failed",
       "userQuestion": "I cannot find them or they will not take the papers — now what?",
-      "whatsHappening": "If the person will not take the papers, the server can drop them at their feet and note it in the affidavit of service. If quick service in the usual ways is not practical, the court may allow substituted service. Before asking, you are expected to try several times. You also explain what happened and why the new way will work. You ask for it with a Notice of Motion and Supporting Affidavit (Form 15A); the fee is $127.",
+      "whatsHappening": "If the person will not take the papers, the server can drop them at their feet and note it in the affidavit of service. If quick service in the usual ways is not practical, the court may allow substituted service. Before asking, you are expected to try several times. You also explain what happened and why the new way will work. You ask for it with a Notice of Motion and Supporting Affidavit (Form 15A).",
       "whatToDoNext": "If you tried to serve them personally at their home and could not, you can leave a copy in a sealed envelope addressed to them with anyone there who appears to be an adult member of their household. You must then mail or courier another copy to them there that day or the next. Registered mail or courier to their home also works, if they or someone in their household signs for it. If a company is not at the last address it has on record with the Ontario government, you can mail or courier a copy there. You also mail or courier a copy to each director at their address on record.",
       "yourDeadline": "Serve the claim on the defendant. You have 6 months after the date the claim was issued. The court may extend the time for service, before or after the six months has passed.\n\nAsk for an assessment of damages under rule 11.03 or request a trial date, or the clerk will dismiss the action for delay. An assessment can be asked for only once every defendant has been noted in default. You have 2 years after the commencement of the action. The last day is the anniversary of that day, 2 years later. If that day was February 29, the anniversary is February 28, except in a leap year. This does not apply if the action was already decided by an order. An order includes a judgment, such as a default judgment signed by the clerk. Nor does it apply if an offer to settle was accepted and filed, if the defence admits liability for your claim and proposes terms of payment, or if you are under disability. The court may order otherwise.",
       "whatHappensAfter": "The envelope method and the company mailing take effect on the fifth day after mailing, or after the courier verifies delivery. Registered mail or courier to the home takes effect on the date of the signature shown on the delivery confirmation. This motion may be made without notice, but the judge usually first decides if that is allowed. If notice is needed, you get a hearing date, serve the papers at least seven days before it, and file them with proof of service at least three days before it. A judge decides what kind of substituted service to allow, and you then serve the order, the motion papers and the claim. If the order was made without notice, you have five days after it is signed to serve it and the motion papers.",
@@ -1768,8 +1752,7 @@
       "sourceIds": [
         "guide-serving-documents",
         "oreg-258-98-small-claims-rules",
-        "guide-motions-and-clerks-orders",
-        "ontario-fees-small-claims"
+        "guide-motions-and-clerks-orders"
       ],
       "verification": {
         "status": "verified-draft",
@@ -1805,24 +1788,17 @@
             "quoteFound": true
           },
           {
-            "sentence": "You ask for it with a Notice of Motion and Supporting Affidavit (Form 15A); the fee is $127.",
+            "sentence": "You ask for it with a Notice of Motion and Supporting Affidavit (Form 15A).",
             "supported": true,
             "quote": "you may file a motion to seek an order for substituted service under Rule 8.04",
             "sourceId": "guide-serving-documents",
             "quoteFound": true
           },
           {
-            "sentence": "You ask for it with a Notice of Motion and Supporting Affidavit (Form 15A); the fee is $127.",
+            "sentence": "You ask for it with a Notice of Motion and Supporting Affidavit (Form 15A).",
             "supported": true,
             "quote": "To make a motion you must file a Notice of Motion and Supporting Affidavit [Form 15A]",
             "sourceId": "guide-motions-and-clerks-orders",
-            "quoteFound": true
-          },
-          {
-            "sentence": "You ask for it with a Notice of Motion and Supporting Affidavit (Form 15A); the fee is $127.",
-            "supported": true,
-            "quote": "Filing of a notice of motion served on another party, a notice of motion without notice or a notice of motion for a consent order (except a notice of motion under the Wages Act ) $127",
-            "sourceId": "ontario-fees-small-claims",
             "quoteFound": true
           },
           {
@@ -1924,7 +1900,7 @@
       "stageId": "plaintiff:six-month-service-window-expired",
       "userQuestion": "It has been more than six months and I never served them — is my case dead?",
       "whatsHappening": "A claim must be served within six months after it is issued. If there is more than one defendant, all of them must be served within that time. But the court may extend the time for service, before or after the six months has passed. If you ask the court for more time, you explain in an affidavit why you could not serve the claim within the six months. The time to serve can also be lengthened by filing the parties' consent.",
-      "whatToDoNext": "You can make a motion for more time with a Notice of Motion and Supporting Affidavit (Form 15A); the fee is $127. You can ask to make it without notice if notice is not needed or not reasonably possible; the judge usually decides that first. Otherwise, you get a hearing date from the clerk before you serve the motion. You serve it at least seven days before that date on every party who filed a claim and every defendant not noted in default. You file it, with proof of service, at least three days before the hearing.",
+      "whatToDoNext": "You can make a motion for more time with a Notice of Motion and Supporting Affidavit (Form 15A). You can ask to make it without notice if notice is not needed or not reasonably possible; the judge usually decides that first. Otherwise, you get a hearing date from the clerk before you serve the motion. You serve it at least seven days before that date on every party who filed a claim and every defendant not noted in default. You file it, with proof of service, at least three days before the hearing.",
       "yourDeadline": "Ask for an assessment of damages under rule 11.03 or request a trial date, or the clerk will dismiss the action for delay. An assessment can be asked for only once every defendant has been noted in default. You have 2 years after the commencement of the action. The last day is the anniversary of that day, 2 years later. If that day was February 29, the anniversary is February 28, except in a leap year. This does not apply if the action was already decided by an order. An order includes a judgment, such as a default judgment signed by the clerk. Nor does it apply if an offer to settle was accepted and filed, if the defence admits liability for your claim and proposes terms of payment, or if you are under disability. The court may order otherwise.",
       "whatHappensAfter": "A judge then decides whether to extend the time, on terms that are just. If it is shown that prompt service is impractical, the court may also allow substituted service. Once the claim is served, a defendant who wants to dispute it has 20 days to serve and file a defence.",
       "slots": [],
@@ -1944,8 +1920,7 @@
         "oreg-258-98-small-claims-rules",
         "guide-serving-documents",
         "guide-making-a-claim",
-        "guide-motions-and-clerks-orders",
-        "ontario-fees-small-claims"
+        "guide-motions-and-clerks-orders"
       ],
       "verification": {
         "status": "verified-draft",
@@ -1995,24 +1970,17 @@
             "quoteFound": true
           },
           {
-            "sentence": "You can make a motion for more time with a Notice of Motion and Supporting Affidavit (Form 15A); the fee is $127.",
+            "sentence": "You can make a motion for more time with a Notice of Motion and Supporting Affidavit (Form 15A).",
             "supported": true,
             "quote": "A plaintiff can file a motion to request an order to extend the time for service.",
             "sourceId": "guide-serving-documents",
             "quoteFound": true
           },
           {
-            "sentence": "You can make a motion for more time with a Notice of Motion and Supporting Affidavit (Form 15A); the fee is $127.",
+            "sentence": "You can make a motion for more time with a Notice of Motion and Supporting Affidavit (Form 15A).",
             "supported": true,
             "quote": "To make a motion you must file a Notice of Motion and Supporting Affidavit [Form 15A]",
             "sourceId": "guide-motions-and-clerks-orders",
-            "quoteFound": true
-          },
-          {
-            "sentence": "You can make a motion for more time with a Notice of Motion and Supporting Affidavit (Form 15A); the fee is $127.",
-            "supported": true,
-            "quote": "Filing of a notice of motion served on another party, a notice of motion without notice or a notice of motion for a consent order (except a notice of motion under the Wages Act ) $127",
-            "sourceId": "ontario-fees-small-claims",
             "quoteFound": true
           },
           {
@@ -2344,7 +2312,7 @@
       "stageId": "plaintiff:defendant-noted-in-default",
       "userQuestion": "They have been noted in default — how do I get my judgment?",
       "whatsHappening": "The defendant now needs the court's leave or your consent to file a defence or take any step. But they can ask the court to set aside the noting in default. You and they can also agree to a clerk's order setting it aside. If the claim is not for a set amount, you can ask a judge to assess the damages once all defendants are noted in default. If another defendant filed a defence, the case goes to a settlement conference instead, then a trial if needed.",
-      "whatToDoNext": "For a debt or set amount, you can file a Default Judgment (Form 11B); the fee is $94, or $128 for a frequent claimant. This does not stop you from going ahead on the rest of the claim, or against another defendant. For other claims, you can file a Notice of Motion and Supporting Affidavit (Form 15A) for a motion in writing; it costs $127. Your affidavit gives your reasons for the motion, with any relevant documents attached. Or you can ask for a hearing with a Request to Clerk (Form 9B); setting the date costs $308, or $403 for a frequent claimant.",
+      "whatToDoNext": "For a debt or set amount, you can file a Default Judgment (Form 11B). This does not stop you from going ahead on the rest of the claim, or against another defendant. For other claims, you can file a Notice of Motion and Supporting Affidavit (Form 15A) for a motion in writing. Your affidavit gives your reasons for the motion, with any relevant documents attached. Or you can ask for a hearing with a Request to Clerk (Form 9B).",
       "yourDeadline": "Ask for an assessment of damages under rule 11.03 or request a trial date, or the clerk will dismiss the action for delay. An assessment can be asked for only once every defendant has been noted in default. You have 2 years after the commencement of the action. The last day is the anniversary of that day, 2 years later. If that day was February 29, the anniversary is February 28, except in a leap year. This does not apply if the action was already decided by an order. An order includes a judgment, such as a default judgment signed by the clerk. Nor does it apply if an offer to settle was accepted and filed, if the defence admits liability for your claim and proposes terms of payment, or if you are under disability. The court may order otherwise.",
       "whatHappensAfter": "If satisfied, the clerk signs the default judgment and serves it on all parties. If you choose the motion, the judge may give judgment, ask for another affidavit, or order a hearing. The clerk sends you the order by mail or email; for mail, include a stamped, self-addressed envelope with the motion. For a hearing, the clerk sets a date and sends you a notice, and the hearing runs like a trial. You only have to prove the amount of the claim, not that the defendant is liable.",
       "slots": [],
@@ -2363,8 +2331,6 @@
       "sourceIds": [
         "oreg-258-98-small-claims-rules",
         "guide-making-a-claim",
-        "ontario-fees-small-claims",
-        "ontario-file-small-claims-online",
         "guide-motions-and-clerks-orders"
       ],
       "verification": {
@@ -2422,17 +2388,10 @@
             "quoteFound": true
           },
           {
-            "sentence": "For a debt or set amount, you can file a Default Judgment (Form 11B); the fee is $94, or $128 for a frequent claimant.",
+            "sentence": "For a debt or set amount, you can file a Default Judgment (Form 11B).",
             "supported": true,
             "quote": "If the defendant has been noted in default and your claim is a \"liquidated\" claim, then you can fill out a Default Judgment [Form 11B] and file it with the clerk.",
             "sourceId": "guide-making-a-claim",
-            "quoteFound": true
-          },
-          {
-            "sentence": "For a debt or set amount, you can file a Default Judgment (Form 11B); the fee is $94, or $128 for a frequent claimant.",
-            "supported": true,
-            "quote": "Filing of a request for default judgment by an infrequent claimant $94 | Filing of a request for default judgment by a frequent claimant $128",
-            "sourceId": "ontario-fees-small-claims",
             "quoteFound": true
           },
           {
@@ -2443,17 +2402,10 @@
             "quoteFound": true
           },
           {
-            "sentence": "For other claims, you can file a Notice of Motion and Supporting Affidavit (Form 15A) for a motion in writing; it costs $127.",
+            "sentence": "For other claims, you can file a Notice of Motion and Supporting Affidavit (Form 15A) for a motion in writing.",
             "supported": true,
             "quote": "To obtain judgment, the plaintiff may, (a) file a notice of motion and supporting affidavit (Form 15A) requesting a motion in writing for an assessment of damages",
             "sourceId": "oreg-258-98-small-claims-rules",
-            "quoteFound": true
-          },
-          {
-            "sentence": "For other claims, you can file a Notice of Motion and Supporting Affidavit (Form 15A) for a motion in writing; it costs $127.",
-            "supported": true,
-            "quote": "$127 for filing a Notice of Motion for an Assessment in Writing",
-            "sourceId": "ontario-file-small-claims-online",
             "quoteFound": true
           },
           {
@@ -2464,17 +2416,10 @@
             "quoteFound": true
           },
           {
-            "sentence": "Or you can ask for a hearing with a Request to Clerk (Form 9B); setting the date costs $308, or $403 for a frequent claimant.",
+            "sentence": "Or you can ask for a hearing with a Request to Clerk (Form 9B).",
             "supported": true,
             "quote": "you can request an assessment hearing before a judge by filing a Request to Clerk [Form 9B]",
             "sourceId": "guide-making-a-claim",
-            "quoteFound": true
-          },
-          {
-            "sentence": "Or you can ask for a hearing with a Request to Clerk (Form 9B); setting the date costs $308, or $403 for a frequent claimant.",
-            "supported": true,
-            "quote": "Fixing of a date for a trial or an assessment hearing by an infrequent claimant $308 | Fixing of a date for a trial or an assessment hearing by a frequent claimant $403",
-            "sourceId": "ontario-fees-small-claims",
             "quoteFound": true
           },
           {
@@ -2520,7 +2465,7 @@
       "stageId": "plaintiff:assessment-of-damages-needed",
       "userQuestion": "The clerk says my claim is not for a fixed amount — how do I prove what I am owed?",
       "whatsHappening": "If all defendants are noted in default, you can ask a judge to assess the damages. If one or more defendants filed a defence, you go to a settlement conference and, if needed, a trial instead. The clerk can sign a default judgment only for a \"liquidated\" claim, which is a claim for a set amount owing. You do not have to prove liability against a defendant noted in default, but you must prove the amount of the claim. You can also ask for pre-judgment interest up to the judgment date, in your motion papers or at the hearing.",
-      "whatToDoNext": "One way is a motion in writing, by filing a Notice of Motion and Supporting Affidavit (Form 15A); the fee is $127. Fill out Part B of the form, set out your reasons in the affidavit, and attach the documents it refers to. Swear or affirm the affidavit before a commissioner for taking affidavits. The other way is to file a Request to Clerk (Form 9B) for an assessment hearing. The fee to set a date for an assessment hearing is $308, or $403 for a frequent claimant.",
+      "whatToDoNext": "One way is a motion in writing, by filing a Notice of Motion and Supporting Affidavit (Form 15A). Fill out Part B of the form, set out your reasons in the affidavit, and attach the documents it refers to. Swear or affirm the affidavit before a commissioner for taking affidavits. The other way is to file a Request to Clerk (Form 9B) for an assessment hearing.",
       "yourDeadline": "Ask for an assessment of damages under rule 11.03 or request a trial date, or the clerk will dismiss the action for delay. You have 2 years after the commencement of the action. The last day is the anniversary of that day, 2 years later. If that day was February 29, the anniversary is February 28, except in a leap year. This does not apply if the action was already decided by an order. An order includes a judgment, such as a default judgment signed by the clerk. Nor does it apply if an offer to settle was accepted and filed, if the defence admits liability for your claim and proposes terms of payment, or if you are under disability. The court may order otherwise.",
       "whatHappensAfter": "On a motion in writing, the judge may grant judgment, ask for another affidavit, or order an assessment hearing. The clerk serves the order on you by mail or email, and for mail you must include a stamped, self-addressed envelope with your motion. If you ask for a hearing, the clerk fixes a date and sends you a notice. If the judge orders a hearing, contact the court office to schedule it. The hearing proceeds as a trial.",
       "slots": [],
@@ -2539,9 +2484,7 @@
       "sourceIds": [
         "guide-making-a-claim",
         "oreg-258-98-small-claims-rules",
-        "guide-motions-and-clerks-orders",
-        "ontario-fees-small-claims",
-        "oreg-332-16-small-claims-fees"
+        "guide-motions-and-clerks-orders"
       ],
       "verification": {
         "status": "verified-draft",
@@ -2584,13 +2527,6 @@
             "quoteFound": true
           },
           {
-            "sentence": "One way is a motion in writing, by filing a Notice of Motion and Supporting Affidavit (Form 15A); the fee is $127.",
-            "supported": true,
-            "quote": "file a notice of motion and supporting affidavit (Form 15A) requesting a motion in writing for an assessment of damages | On the filing of a notice of motion served on another party, a notice of motion without notice or a notice of motion for a consent order (except a notice of motion under the Wages Act), $127.",
-            "sourceId": "oreg-332-16-small-claims-fees",
-            "quoteFound": true
-          },
-          {
             "sentence": "Fill out Part B of the form, set out your reasons in the affidavit, and attach the documents it refers to.",
             "supported": true,
             "quote": "Fill out Part B of the Notice of Motion and Supporting Affidavit [Form 15A] and attach documents referred to in the affidavit. | In the affidavit, you must set out the reasons why the motion should be granted",
@@ -2609,13 +2545,6 @@
             "supported": true,
             "quote": "If you prefer to file your request in person or by mail, you can request an assessment hearing before a judge by filing a Request to Clerk [Form 9B] .",
             "sourceId": "guide-making-a-claim",
-            "quoteFound": true
-          },
-          {
-            "sentence": "The fee to set a date for an assessment hearing is $308, or $403 for a frequent claimant.",
-            "supported": true,
-            "quote": "Fixing of a date for a trial or an assessment hearing by an infrequent claimant $308 | Fixing of a date for a trial or an assessment hearing by a frequent claimant $403",
-            "sourceId": "ontario-fees-small-claims",
             "quoteFound": true
           },
           {
@@ -2661,7 +2590,7 @@
       "stageId": "plaintiff:default-judgment-signed",
       "userQuestion": "I have a default judgment — how do I actually get paid?",
       "whatsHappening": "A default judgment does not guarantee that you will be paid. It is up to you to start the steps to collect. You can start immediately. You can use garnishment, or a writ of seizure and sale of personal property (Form 20C) or of land (Form 20D). If the debtor lives or does business in another court's area, you need a Certificate of Judgment (Form 20A) first. You need it to get a notice of garnishment or examination from that court.",
-      "whatToDoNext": "To have the debtor questioned, you file a Notice of Examination (Form 20H) and an Affidavit for Enforcement Request (Form 20P). Serve the notice personally, or by an alternative to personal service, at least 30 days before the hearing. Add a blank Financial Information Form (Form 20I) if the debtor is an individual. File proof of service at least three days before the hearing. To take pay or bank money owed to the debtor, you file a Notice of Garnishment (Form 20E) and Form 20P. Serve it on the garnishee with a blank Garnishee's Statement (Form 20F), then on the debtor with Form 20P within five days. The fees are $68 for a notice of examination or a writ of seizure and sale, and $144 for a notice of garnishment.",
+      "whatToDoNext": "To have the debtor questioned, you file a Notice of Examination (Form 20H) and an Affidavit for Enforcement Request (Form 20P). Serve the notice personally, or by an alternative to personal service, at least 30 days before the hearing. Add a blank Financial Information Form (Form 20I) if the debtor is an individual. File proof of service at least three days before the hearing. To take pay or bank money owed to the debtor, you file a Notice of Garnishment (Form 20E) and Form 20P. Serve it on the garnishee with a blank Garnishee's Statement (Form 20F), then on the debtor with Form 20P within five days.",
       "yourDeadline": "Six years after the order: after that, a notice of garnishment or a writ of seizure and sale can be issued only with the court's permission (leave). That point is 6 years after the day the order was made: the anniversary of that day. If that day was February 29, the anniversary is February 28, except in a leap year. A notice of garnishment needs leave sooner if enforcing the order is subject to a condition. In these rules, an order includes a judgment.",
       "whatHappensAfter": "The defendant can ask the court to set aside the judgment and any step taken to collect it, on terms that are just. The court must find a meritorious defence. It must also find a reasonable explanation for the default. And the motion must be made as soon as is reasonably possible.",
       "slots": [],
@@ -2679,8 +2608,7 @@
       ],
       "sourceIds": [
         "guide-after-judgment",
-        "oreg-258-98-small-claims-rules",
-        "ontario-fees-small-claims"
+        "oreg-258-98-small-claims-rules"
       ],
       "verification": {
         "status": "verified-draft",
@@ -2769,13 +2697,6 @@
             "supported": true,
             "quote": "A notice of garnishment (Form 20E) shall be served by the creditor, (a) together with a sworn affidavit for enforcement request (Form 20P), on the debtor | (b) together with a garnishee's statement (Form 20F), on the garnishee | The creditor shall serve the notice of garnishment on the debtor within five days of serving it on the garnishee.",
             "sourceId": "oreg-258-98-small-claims-rules",
-            "quoteFound": true
-          },
-          {
-            "sentence": "The fees are $68 for a notice of examination or a writ of seizure and sale, and $144 for a notice of garnishment.",
-            "supported": true,
-            "quote": "Issuing a writ of delivery, a writ of seizure and sale or a notice of examination $68 | Issuing or renewing a notice of garnishment $144",
-            "sourceId": "ontario-fees-small-claims",
             "quoteFound": true
           },
           {
@@ -2942,7 +2863,7 @@
       "stageId": "plaintiff:served-with-defendants-claim",
       "userQuestion": "They are suing me back — do I have to respond to that too?",
       "whatsHappening": "A defendant may make a claim against you, as the plaintiff, called a Defendant's Claim (Form 10A). With needed changes, the rules apply to it as if it were a plaintiff's claim. It is tried at the trial of the main action, unless the court orders otherwise.",
-      "whatToDoNext": "To dispute it, or to admit some or all of it and propose terms of payment, you can use a Defence (Form 9A). The fee for filing a defence is $77.",
+      "whatToDoNext": "To dispute it, or to admit some or all of it and propose terms of payment, you can use a Defence (Form 9A).",
       "yourDeadline": "If you want to dispute the defendant's claim, serve a defence (Form 9A) on every other party and file it, with proof of service, with the clerk. You have 20 days after the day the defendant's claim was served.",
       "whatHappensAfter": "After the 20 days, the court office will still accept a defence if there has been no noting in default. A party noted in default cannot file a defence or take other steps without the court's leave or the other party's consent. The one exception is a motion to set aside the noting. If you are noted in default on it, judgment can be obtained against you only at trial or on motion. If the defendant's claim may unduly complicate or delay the trial, or cause undue prejudice, the court may order separate trials or a separate action.",
       "slots": [],
@@ -2960,7 +2881,6 @@
       ],
       "sourceIds": [
         "oreg-258-98-small-claims-rules",
-        "oreg-332-16-small-claims-fees",
         "guide-making-a-claim"
       ],
       "verification": {
@@ -2994,13 +2914,6 @@
             "supported": true,
             "quote": "A party who wishes to dispute the defendant's claim or a third party who wishes to dispute the plaintiff's claim shall, within 20 days after service of the defendant's claim, (a) serve on every other party a defence (Form 9A) | A defendant who admits liability for all or part of the plaintiff's claim but wishes to arrange terms of payment may in the defence admit liability and propose terms of payment. | to a defence to a defendant's claim as if it were a defence to a plaintiff's claim.",
             "sourceId": "oreg-258-98-small-claims-rules",
-            "quoteFound": true
-          },
-          {
-            "sentence": "The fee for filing a defence is $77.",
-            "supported": true,
-            "quote": "On the filing of a defence, $77.",
-            "sourceId": "oreg-332-16-small-claims-fees",
             "quoteFound": true
           },
           {
@@ -3184,7 +3097,7 @@
       "stageId": "plaintiff:settlement-conference-held",
       "userQuestion": "The settlement conference did not settle it — how do I get a trial date?",
       "whatsHappening": "At or after the settlement conference, the clerk gives the parties a notice. It says one of the parties must request a trial date and pay the fee if the action is not disposed of within 30 days. The judge who held the settlement conference will not preside at the trial.",
-      "whatToDoNext": "To get a trial date, you can file a Request to Clerk (Form 9B) asking the clerk to fix a date for trial. The fee to fix a date for trial is $308, or $403 for a frequent claimant. If the parties agree to settle, you can sign Terms of Settlement (Form 14D). File them, signed by all parties, to tell the court the action has settled.",
+      "whatToDoNext": "To get a trial date, you can file a Request to Clerk (Form 9B) asking the clerk to fix a date for trial. If the parties agree to settle, you can sign Terms of Settlement (Form 14D). File them, signed by all parties, to tell the court the action has settled.",
       "yourDeadline": "Request a trial date, or the clerk will dismiss the action for delay. You have 2 years after the commencement of the action. The last day is the anniversary of that day, 2 years later. If that day was February 29, the anniversary is February 28, except in a leap year. This does not apply if the action was already decided by an order. An order includes a judgment, such as a default judgment signed by the clerk. Nor does it apply if an offer to settle was accepted and filed, if the defence admits liability for your claim and proposes terms of payment, or if you are under disability. The court may order otherwise.",
       "whatHappensAfter": "Once the request is filed and the fee paid, the clerk fixes a date for trial. The clerk serves a notice of trial by mail or email on each party who has filed a claim or defence. After the request, the court may, on its own, direct a trial management conference before a judge.",
       "slots": [],
@@ -3202,7 +3115,6 @@
       ],
       "sourceIds": [
         "oreg-258-98-small-claims-rules",
-        "ontario-fees-small-claims",
         "guide-getting-ready-for-court"
       ],
       "verification": {
@@ -3236,13 +3148,6 @@
             "supported": true,
             "quote": "a party has filed a request to the clerk (Form 9B) to fix a date for trial and has paid the required fee.",
             "sourceId": "oreg-258-98-small-claims-rules",
-            "quoteFound": true
-          },
-          {
-            "sentence": "The fee to fix a date for trial is $308, or $403 for a frequent claimant.",
-            "supported": true,
-            "quote": "Fixing of a date for a trial or an assessment hearing by an infrequent claimant $308 | Fixing of a date for a trial or an assessment hearing by a frequent claimant $403",
-            "sourceId": "ontario-fees-small-claims",
             "quoteFound": true
           },
           {
@@ -3288,7 +3193,7 @@
       "stageId": "plaintiff:trial-date-set",
       "userQuestion": "I have a trial date — what do I need to do to get ready?",
       "whatsHappening": "The clerk has fixed a date for trial and served a notice of trial. At a trial, each party tells their own side of the case to a judge who makes a decision. A trial can be put off only by court order. If you have a very good reason for not attending, you can ask the court to put it off, and the court office can help.",
-      "whatToDoNext": "You can serve documents and written statements on all parties who got the notice of trial, at least 30 days before trial. They are then received in evidence, unless the trial judge orders otherwise. Each must give the name, phone number and address for service of the witness or author, and for an expert, a summary of qualifications. The court can issue a Summons to Witness (Form 18A); the fee is $33. You serve it personally at least 10 days before trial, with attendance money. If you summon the author of a served statement, serve a copy of the summons on every other party at the same time. If a witness you summon needs an interpreter, you must arrange for a qualified one to attend. This does not apply if the Ministry provides an English-French interpreter. If you miss either step, the other parties may ask to put off the trial, with costs.",
+      "whatToDoNext": "You can serve documents and written statements on all parties who got the notice of trial, at least 30 days before trial. They are then received in evidence, unless the trial judge orders otherwise. Each must give the name, phone number and address for service of the witness or author, and for an expert, a summary of qualifications. The court can issue a Summons to Witness (Form 18A). You serve it personally at least 10 days before trial, with attendance money. If you summon the author of a served statement, serve a copy of the summons on every other party at the same time. If a witness you summon needs an interpreter, you must arrange for a qualified one to attend. This does not apply if the Ministry provides an English-French interpreter. If you miss either step, the other parties may ask to put off the trial, with costs.",
       "yourDeadline": "Serve any documents, written statements, or audio or visual records you want received in evidence, on every party who got the notice of trial. Do this at least 30 days before the trial date. This is optional. A document served this way is received in evidence unless the trial judge orders otherwise. Earlier is fine.\n\nIf you need a witness to come, hand them a summons to witness (Form 18A) with their attendance money. Do this at least 10 days before the trial date. The summons must be served on the witness personally. Earlier is fine.",
       "whatHappensAfter": "If the trial is not put off before the date, you or someone for you must attend court that day to ask for this. If the defendant does not attend, the judge may go ahead without them, or strike out the defence and let you prove your claim. You would then prove only the amount of the claim, not liability. If you do not attend, the judge may go ahead, dismiss the action and let the defendant prove their own claim, if any, or make another just order. If a judgment is made against you because you did not attend, you can ask the court to set it aside or vary it. You must make the motion within 30 days after you become aware of the judgment, unless the court extends that time because of special circumstances. Usually the judge gives judgment right after both sides finish, but sometimes the decision comes later.",
       "slots": [],
@@ -3375,13 +3280,6 @@
             "supported": true,
             "quote": "shall append to or include in the statement or document, (a) the name, telephone number and address for service of the witness or author; and (b) if the witness or author is to give expert evidence, a summary of his or her qualifications.",
             "sourceId": "oreg-258-98-small-claims-rules",
-            "quoteFound": true
-          },
-          {
-            "sentence": "The court can issue a Summons to Witness (Form 18A); the fee is $33.",
-            "supported": true,
-            "quote": "On the issue of a summons to a witness, $33. | A summons to witness (Form 18A) shall be served personally by the party who requires the presence of the witness, or by the party's representative, at least 10 days before the trial date;",
-            "sourceId": "oreg-332-16-small-claims-fees",
             "quoteFound": true
           },
           {
@@ -3603,7 +3501,7 @@
       "stageId": "plaintiff:action-dismissed-for-delay",
       "userQuestion": "The court dismissed my case for delay — can I do anything about it?",
       "whatsHappening": "The clerk has made an order dismissing the action for delay. Unless the court orders otherwise, the clerk does this if no order ends the action within two years of its start. It also applies only if you took no step under rule 11.03 to get judgment and asked for no trial date. It does not apply if an accepted offer to settle was filed, the defence admitted the claim and proposed payment, or you were under disability then.",
-      "whatToDoNext": "You can make a motion before a judge to set aside the order. A motion is made with a Notice of Motion and Supporting Affidavit [Form 15A]. The fee to file a notice of motion is $127. If all parties agree, you can instead file a Request for Clerk's Order on Consent [Form 11.2A] to put the case back on the list.",
+      "whatToDoNext": "You can make a motion before a judge to set aside the order. A motion is made with a Notice of Motion and Supporting Affidavit [Form 15A]. If all parties agree, you can instead file a Request for Clerk's Order on Consent [Form 11.2A] to put the case back on the list.",
       "yourDeadline": null,
       "whatHappensAfter": "For a motion, you first get a hearing date from the clerk. At least 7 days before the hearing, you serve it on each party who filed a claim and each defendant not noted in default. You file it with proof of service at least 3 days before the hearing. On a consent request, the clerk makes the order if all parties signed and it says each got a copy and no affected party is under disability.",
       "slots": [],
@@ -3616,8 +3514,7 @@
       ],
       "sourceIds": [
         "oreg-258-98-small-claims-rules",
-        "guide-making-a-claim",
-        "ontario-fees-small-claims"
+        "guide-making-a-claim"
       ],
       "verification": {
         "status": "verified-draft",
@@ -3667,13 +3564,6 @@
             "quoteFound": true
           },
           {
-            "sentence": "The fee to file a notice of motion is $127.",
-            "supported": true,
-            "quote": "Filing of a notice of motion served on another party, a notice of motion without notice or a notice of motion for a consent order (except a notice of motion under the Wages Act ) $127",
-            "sourceId": "ontario-fees-small-claims",
-            "quoteFound": true
-          },
-          {
             "sentence": "If all parties agree, you can instead file a Request for Clerk's Order on Consent [Form 11.2A] to put the case back on the list.",
             "supported": true,
             "quote": "The clerk shall, on the filing of a request for clerk's order on consent (Form 11.2A), make an order granting the relief sought, including costs, if the following conditions are satisfied: | iv. restoring a matter that was dismissed under rule 11.1 to the list,",
@@ -3716,7 +3606,7 @@
       "stageId": "defendant:served-defence-period-running",
       "userQuestion": "I have been sued — what do I have to do, and by when?",
       "whatsHappening": "You have been served with a claim, and the 20 days to deliver a defence have not run out. A defence is your answer to the claim. If it relies on a document, a copy goes with each copy of the defence, or the defence says why it is not attached. The first day is not counted, and if the last day is a holiday, the time ends on the next day that is not one. Under the Small Claims Court rules, every Saturday and Sunday counts as a holiday. If you ignore a claim, the plaintiff can get judgment with no further notice, as if there had been a trial. The clerk then serves a copy of a default judgment on you by mail or email.",
-      "whatToDoNext": "To dispute the claim, you can serve a Defence [Form 9A] on every other party. You then file it, with an affidavit of service for each party served, at the court office named on the claim. The fee to file a defence is $77. If you agree you owe all or part of the claim, you can admit it in the defence and propose terms of payment. You can also file a Defendant's Claim [Form 10A] against the plaintiff, or against someone else about the same events or related to the claim.",
+      "whatToDoNext": "To dispute the claim, you can serve a Defence [Form 9A] on every other party. You then file it, with an affidavit of service for each party served, at the court office named on the claim. If you agree you owe all or part of the claim, you can admit it in the defence and propose terms of payment. You can also file a Defendant's Claim [Form 10A] against the plaintiff, or against someone else about the same events or related to the claim.",
       "yourDeadline": "Serve a defence on every other party and file it with the clerk, with proof of service. You have 20 days after the day of being served with the claim. If the claim was left at your home with an adult and a copy mailed or couriered, service takes effect on the fifth day after the mailing or the courier's confirmed delivery. The same is true when a company cannot be found at its last address on record and is served by mail or courier to that address and to its directors. If the claim was sent by registered mail or courier and signed for, service takes effect on the date of the signature. The parties can lengthen the time by filing their consent, and the court can lengthen it.",
       "whatHappensAfter": "If you dispute all or part of the claim, you attend a settlement conference. The plaintiff has 20 days after your defence is served to dispute a payment proposal by asking for a hearing. If you admit the whole claim and the plaintiff does not dispute your payment plan, no more steps are needed while you pay on time. If no defence is filed in time, the clerk may note you in default when the plaintiff files a request. If you choose to make a defendant's claim, it may be issued within 20 days after your defence is filed, or later with leave, before trial or default judgment.",
       "slots": [],
@@ -3744,8 +3634,7 @@
       ],
       "sourceIds": [
         "oreg-258-98-small-claims-rules",
-        "guide-replying-to-a-claim",
-        "ontario-fees-small-claims"
+        "guide-replying-to-a-claim"
       ],
       "verification": {
         "status": "verified-draft",
@@ -3816,13 +3705,6 @@
             "quoteFound": true
           },
           {
-            "sentence": "The fee to file a defence is $77.",
-            "supported": true,
-            "quote": "(except a notice of motion under the Wages Act ) $127 Filing of a defence $77",
-            "sourceId": "ontario-fees-small-claims",
-            "quoteFound": true
-          },
-          {
             "sentence": "If you agree you owe all or part of the claim, you can admit it in the defence and propose terms of payment.",
             "supported": true,
             "quote": "A defendant who admits liability for all or part of the plaintiff's claim but wishes to arrange terms of payment may in the defence admit liability and propose terms of payment.",
@@ -3879,7 +3761,7 @@
       "stageId": "defendant:defence-period-expired-not-yet-noted",
       "userQuestion": "I missed the 20 days — is it too late to defend myself?",
       "whatsHappening": "More than 20 days have passed since you were served, and no defence has been filed. After 20 days, the plaintiff can have you noted in default. The court may lengthen any time set by the rules, on just terms, if you ask by a Notice of Motion and Supporting Affidavit [Form 15A]. A time for serving or filing a document can also be lengthened by filing the consent of the parties.",
-      "whatToDoNext": "After the 20 days, you can still try to file a Defence [Form 9A]. It is accepted for filing as long as the plaintiff has not filed a request to note you in default. You serve the defence on every other party and file it with the clerk, with proof of service. The fee to file a defence is $77.",
+      "whatToDoNext": "After the 20 days, you can still try to file a Defence [Form 9A]. It is accepted for filing as long as the plaintiff has not filed a request to note you in default. You serve the defence on every other party and file it with the clerk, with proof of service.",
       "yourDeadline": null,
       "whatHappensAfter": "If your defence disputes all or part of the claim, you attend a settlement conference. If the plaintiff files a request to note you in default, with the required proof of service, the clerk may note you in default. Once noted in default, you cannot take any step except a motion to set aside, without the court's permission or the plaintiff's consent. The plaintiff can then get default judgment without further notice to you. The clerk then serves a copy of a default judgment on you by mail or email.",
       "slots": [],
@@ -3902,8 +3784,7 @@
       ],
       "sourceIds": [
         "oreg-258-98-small-claims-rules",
-        "guide-replying-to-a-claim",
-        "ontario-fees-small-claims"
+        "guide-replying-to-a-claim"
       ],
       "verification": {
         "status": "verified-draft",
@@ -3960,13 +3841,6 @@
             "quoteFound": true
           },
           {
-            "sentence": "The fee to file a defence is $77.",
-            "supported": true,
-            "quote": "(except a notice of motion under the Wages Act ) $127 Filing of a defence $77",
-            "sourceId": "ontario-fees-small-claims",
-            "quoteFound": true
-          },
-          {
             "sentence": "If your defence disputes all or part of the claim, you attend a settlement conference.",
             "supported": true,
             "quote": "If you disputed all or part of the claim you will have to attend a settlement conference.",
@@ -4009,7 +3883,7 @@
       "stageId": "defendant:noted-in-default",
       "userQuestion": "I have been noted in default — can I still fight this?",
       "whatsHappening": "The clerk has noted you in default, and no judgment has been signed yet. While noted in default, the only step you can take is a motion to set it aside, unless the court permits or the plaintiff consents. The plaintiff can get default judgment without further notice to you. A default judgment, if one is signed, must still be served on you.",
-      "whatToDoNext": "You can make a motion to set aside the noting with a Notice of Motion and Supporting Affidavit [Form 15A]. In your materials, you explain what your defence is and why you did not file it in time. Even if you were deemed served, the motion can show the claim never reached you, or reached you later. The fee to file a notice of motion is $127. If all parties agree, you can instead file a Request for Clerk's Order on Consent [Form 11.2A].",
+      "whatToDoNext": "You can make a motion to set aside the noting with a Notice of Motion and Supporting Affidavit [Form 15A]. In your materials, you explain what your defence is and why you did not file it in time. Even if you were deemed served, the motion can show the claim never reached you, or reached you later. If all parties agree, you can instead file a Request for Clerk's Order on Consent [Form 11.2A].",
       "yourDeadline": null,
       "whatHappensAfter": "For a motion, you get a hearing date from the clerk, serve the motion at least 7 days before it, and file it with proof of service at least 3 days before. The court may set aside the noting on just terms if satisfied you have a meritorious defence and a reasonable explanation for the default. It must also find you moved as soon as is reasonably possible. If it is set aside, you will need to file a Defence [Form 9A].",
       "slots": [],
@@ -4027,8 +3901,7 @@
       ],
       "sourceIds": [
         "oreg-258-98-small-claims-rules",
-        "guide-replying-to-a-claim",
-        "ontario-fees-small-claims"
+        "guide-replying-to-a-claim"
       ],
       "verification": {
         "status": "verified-draft",
@@ -4085,13 +3958,6 @@
             "quoteFound": true
           },
           {
-            "sentence": "The fee to file a notice of motion is $127.",
-            "supported": true,
-            "quote": "Filing of a notice of motion served on another party, a notice of motion without notice or a notice of motion for a consent order (except a notice of motion under the Wages Act ) $127",
-            "sourceId": "ontario-fees-small-claims",
-            "quoteFound": true
-          },
-          {
             "sentence": "If all parties agree, you can instead file a Request for Clerk's Order on Consent [Form 11.2A].",
             "supported": true,
             "quote": "You may also file a Request for Clerk's Order on Consent [Form 11.2A] in which all parties consent to set aside the noting in default and default judgment.",
@@ -4134,7 +4000,7 @@
       "stageId": "defendant:default-judgment-against-me",
       "userQuestion": "There is a judgment against me and I never knew about the case — what can I do?",
       "whatsHappening": "A default judgment has been signed against you after no defence was filed. The clerk must serve it on you by mail or email. A plaintiff can start steps to enforce a judgment as soon as it is given. The court can set aside a default judgment and any steps taken to enforce it. The court may also stay enforcement of the judgment, for a time and on terms that are just.",
-      "whatToDoNext": "You can ask by motion to set aside the judgment, using a Notice of Motion and Supporting Affidavit [Form 15A]. In it, you explain what your defence is and why you did not file it in time. Even if you were deemed served, the motion can show the claim never reached you, or reached you later. The fee to file a notice of motion is $127. If all parties agree, you can file a Request for Clerk's Order on Consent [Form 11.2A] instead.",
+      "whatToDoNext": "You can ask by motion to set aside the judgment, using a Notice of Motion and Supporting Affidavit [Form 15A]. In it, you explain what your defence is and why you did not file it in time. Even if you were deemed served, the motion can show the claim never reached you, or reached you later. If all parties agree, you can file a Request for Clerk's Order on Consent [Form 11.2A] instead.",
       "yourDeadline": "Bring a motion to set aside. The rule sets no fixed number of days: the motion must be made as soon as is reasonably possible in all the circumstances.",
       "whatHappensAfter": "You get a hearing date from the clerk, serve all parties at least 7 days before it, and file the motion with proof of service at least 3 days before. The court may set the judgment aside on just terms if it finds a meritorious defence, a reasonable explanation for the default, and a motion made as soon as reasonably possible. A clerk's order can set aside only listed enforcement steps not yet done, and a copy is filed at each court where they were requested. If the judgment is set aside, you will need to file a Defence [Form 9A].",
       "slots": [],
@@ -4153,8 +4019,7 @@
       "sourceIds": [
         "guide-replying-to-a-claim",
         "oreg-258-98-small-claims-rules",
-        "guide-after-judgment",
-        "ontario-fees-small-claims"
+        "guide-after-judgment"
       ],
       "verification": {
         "status": "verified-draft",
@@ -4215,13 +4080,6 @@
             "supported": true,
             "quote": "A person who has been served or who is deemed to have been served with a document in accordance with these rules is nevertheless entitled to show, on a motion to set aside the consequences of default, | (a) did not come to the person's notice; or (b) came to the person's notice only at some time later than when it was served or is deemed to have been served.",
             "sourceId": "oreg-258-98-small-claims-rules",
-            "quoteFound": true
-          },
-          {
-            "sentence": "The fee to file a notice of motion is $127.",
-            "supported": true,
-            "quote": "Filing of a notice of motion served on another party, a notice of motion without notice or a notice of motion for a consent order (except a notice of motion under the Wages Act ) $127",
-            "sourceId": "ontario-fees-small-claims",
             "quoteFound": true
           },
           {
@@ -4408,7 +4266,7 @@
       "stageId": "defendant:considering-defendants-claim",
       "userQuestion": "They owe me money too — can I sue them back in the same case?",
       "whatsHappening": "You may make a claim against the plaintiff, called a defendant's claim, or against someone else if it arises from the same events or relates to the plaintiff's claim. A defendant's claim is tried at the same trial as the main case, unless the court orders otherwise. The court may order a separate trial or a separate action if your claim may unduly complicate or delay the trial, or cause undue prejudice to a party. If the case is about a debt, a defendant may also claim in the defence to set off a debt the plaintiff owes them. To dispute the plaintiff's claim, you must still serve and file a Defence (Form 9A) within 20 days of being served with it.",
-      "whatToDoNext": "You can make your claim on a Defendant's Claim (Form 10A) and give a copy to the court. Among other things, it must give the parties' full names, the nature and amount of the claim, and the court file number of the plaintiff's claim. It must also give the address where you believe each person you claim against may be served. If it is based on a document, a copy must be attached, or the claim must say why it is not. The fee for filing a defendant's claim is $108.",
+      "whatToDoNext": "You can make your claim on a Defendant's Claim (Form 10A) and give a copy to the court. Among other things, it must give the parties' full names, the nature and amount of the claim, and the court file number of the plaintiff's claim. It must also give the address where you believe each person you claim against may be served. If it is based on a document, a copy must be attached, or the claim must say why it is not.",
       "yourDeadline": "A defendant's claim (Form 10A) can be issued without the court's leave. You have 20 days after the day the defence is filed. After that, it may be issued only with leave of the court, and only before trial or default judgment.",
       "whatHappensAfter": "The clerk issues the defendant's claim and gives it the same court file number as the plaintiff's claim. You must serve it on each person you claim against, personally or by another way the rules allow, within six months after it is issued. The court may extend that time, even after the six months end. To dispute it, a person has 20 days after service to serve a Defence (Form 9A) on every other party and file it with the clerk, with proof of service.",
       "slots": [],
@@ -4426,8 +4284,7 @@
       ],
       "sourceIds": [
         "oreg-258-98-small-claims-rules",
-        "cja-courts-of-justice-act",
-        "oreg-332-16-small-claims-fees"
+        "cja-courts-of-justice-act"
       ],
       "verification": {
         "status": "verified-draft",
@@ -4495,13 +4352,6 @@
             "supported": true,
             "quote": "If the defendant's claim is based in whole or in part on a document, a copy of the document shall be attached to each copy of the claim, unless it is unavailable, in which case the claim shall state the reason why the document is not attached.",
             "sourceId": "oreg-258-98-small-claims-rules",
-            "quoteFound": true
-          },
-          {
-            "sentence": "The fee for filing a defendant's claim is $108.",
-            "supported": true,
-            "quote": "On the filing of a defendant’s claim, $108.",
-            "sourceId": "oreg-332-16-small-claims-fees",
             "quoteFound": true
           },
           {
@@ -4656,7 +4506,7 @@
       "whatsHappening": "A settlement conference was held, a party asked for a trial date, and the clerk set the date. Before the trial, the court may also call a trial management conference with a judge. If so, you and your representative, if any, must take part, unless the court directs otherwise. If you get notice of it and do not attend, the court may order costs or other sanctions. A trial can be put off to a later date only by order of the court.",
       "whatToDoNext": "At least 30 days before trial, you can serve documents, statements, and audio or visual records on all parties who got the notice of trial. They are then received in evidence, unless the trial judge orders otherwise, but a statement only counts for what its writer could say in court. With each one, give the writer's name, phone number and address for service, and a summary of an expert's qualifications. You can summon a witness in Ontario, such as the writer of a statement served on you, with a Summons to Witness (Form 18A). If you summon such a writer, you must serve a copy of the summons on every other party at the same time.",
       "yourDeadline": "Serve any documents, written statements, or audio or visual records you want received in evidence, on every party who got the notice of trial. Do this at least 30 days before the trial date. This is optional. A document served this way is received in evidence unless the trial judge orders otherwise. Earlier is fine.\n\nIf you need a witness to come, hand them a summons to witness (Form 18A) with their attendance money. Do this at least 10 days before the trial date. The summons must be served on the witness personally. Earlier is fine.",
-      "whatHappensAfter": "The clerk issues a summons for a fee of $33. You must serve it personally, with attendance money, at least 10 days before trial. If the plaintiff attends and you do not, the judge may go ahead without you, or make another order that is just. The judge may instead strike out your defence, dismiss your defendant's claim, if any, and let the plaintiff prove their claim. In that case, the plaintiff must prove the amount but not that you are liable, and the judge must decide any place of trial issue in your defence. If a judgment is made against you because you did not attend, you can ask the court to set it aside or vary it. You must make the motion within 30 days after you become aware of the judgment, unless the court extends that time because of special circumstances.",
+      "whatHappensAfter": "The clerk issues a summons. You must serve it personally, with attendance money, at least 10 days before trial. If the plaintiff attends and you do not, the judge may go ahead without you, or make another order that is just. The judge may instead strike out your defence, dismiss your defendant's claim, if any, and let the plaintiff prove their claim. In that case, the plaintiff must prove the amount but not that you are liable, and the judge must decide any place of trial issue in your defence. If a judgment is made against you because you did not attend, you can ask the court to set it aside or vary it. You must make the motion within 30 days after you become aware of the judgment, unless the court extends that time because of special circumstances.",
       "slots": [],
       "citations": [
         {
@@ -4686,8 +4536,7 @@
         }
       ],
       "sourceIds": [
-        "oreg-258-98-small-claims-rules",
-        "oreg-332-16-small-claims-fees"
+        "oreg-258-98-small-claims-rules"
       ],
       "verification": {
         "status": "verified-draft",
@@ -4762,13 +4611,6 @@
             "supported": true,
             "quote": "A party who serves a summons to witness on a witness or author referred to in subrule (3) shall, at the time the summons is served, serve a copy of the summons on every other party.",
             "sourceId": "oreg-258-98-small-claims-rules",
-            "quoteFound": true
-          },
-          {
-            "sentence": "The clerk issues a summons for a fee of $33.",
-            "supported": true,
-            "quote": "The following fees are payable to clerks of the Small Claims Court in respect of proceedings in that Court: | On the issue of a summons to a witness, $33.",
-            "sourceId": "oreg-332-16-small-claims-fees",
             "quoteFound": true
           },
           {
@@ -5102,7 +4944,7 @@
       "stageId": "both:missed-trial",
       "userQuestion": "I missed my trial date — is my case over?",
       "whatsHappening": "If all the parties are absent, the trial judge may strike the action off the trial list. If one party is absent, the judge may go ahead without them, or make another order that is just. The judge may strike out an absent defendant's defence and any claim of theirs, and must rule on any place of trial issue it raises. The judge may dismiss an absent plaintiff's action and let the defendant prove any claim of their own. In those two cases, the party with the claim must prove its amount, but not that the absent party is liable.",
-      "whatToDoNext": "A party who missed the trial can ask the court, by motion, to set aside or change a judgment made against them. The motion uses a Notice of Motion and Supporting Affidavit (Form 15A), and the clerk gives a hearing date. It must be served on all parties at least seven days before the hearing, and filed, with proof of service, at least three days before. The fee to file a notice of motion served on another party is $127.",
+      "whatToDoNext": "A party who missed the trial can ask the court, by motion, to set aside or change a judgment made against them. The motion uses a Notice of Motion and Supporting Affidavit (Form 15A), and the clerk gives a hearing date. It must be served on all parties at least seven days before the hearing, and filed, with proof of service, at least three days before.",
       "yourDeadline": "Ask the court, by making a motion, to set aside or change a judgment made when you did not attend. You have 30 days after the day you became aware of the judgment. A party may instead make a motion to extend the 30 days, and the court may extend them if satisfied that special circumstances justify it.",
       "whatHappensAfter": "Another party can reply with an Affidavit (Form 15B), served on each party who filed a claim or defence. It must be filed, with an affidavit of service for each party served, at least 2 days before the hearing. At the hearing, the court may set aside or vary the judgment, on terms that are just.",
       "slots": [],
@@ -5125,7 +4967,6 @@
       ],
       "sourceIds": [
         "oreg-258-98-small-claims-rules",
-        "oreg-332-16-small-claims-fees",
         "guide-motions-and-clerks-orders"
       ],
       "verification": {
@@ -5190,13 +5031,6 @@
             "quoteFound": true
           },
           {
-            "sentence": "The fee to file a notice of motion served on another party is $127.",
-            "supported": true,
-            "quote": "On the filing of a notice of motion served on another party, a notice of motion without notice or a notice of motion for a consent order (except a notice of motion under the Wages Act), $127.",
-            "sourceId": "oreg-332-16-small-claims-fees",
-            "quoteFound": true
-          },
-          {
             "sentence": "Another party can reply with an Affidavit (Form 15B), served on each party who filed a claim or defence.",
             "supported": true,
             "quote": "you can respond to it by filing an Affidavit [Form 15B] . | Your responding affidavit must be served on every party who has filed a claim or defence.",
@@ -5225,7 +5059,7 @@
       "stageId": "both:filed-in-wrong-place",
       "userQuestion": "I think the case is in the wrong court or the wrong city — does that matter?",
       "whatsHappening": "A case must be started where the problem arose or where a defendant lives or does business, or at the court nearest that home or business. The court hears only claims for money, not counting interest and costs, or to get back personal property, up to a set amount. The limit is $50,000, and a larger claim goes to the Superior Court of Justice, unless the claimant gives up the amount over $50,000. A claim may not be split into two or more actions to bring it within the court's limit. A claim within that limit cannot be started in the Superior Court of Justice without that court's leave.",
-      "whatToDoNext": "A defendant who disputes the claim must still serve and file a Defence (Form 9A) within 20 days of being served. The defence can raise the place of trial. The fee to file a notice of motion served on another party is $127.",
+      "whatToDoNext": "A defendant who disputes the claim must still serve and file a Defence (Form 9A) within 20 days of being served. The defence can raise the place of trial.",
       "yourDeadline": null,
       "whatHappensAfter": "At a settlement conference, trial management conference or trial, a judge may find the case was started in the wrong place. If so, the court may order it tried in any other place where it could have been started. A judge at a settlement conference may also make an order changing the place of trial. Under the Courts of Justice Act, a case brought before the wrong court may be moved to the proper court and go on there.",
       "slots": [],
@@ -5260,8 +5094,7 @@
         "oreg-258-98-small-claims-rules",
         "cja-courts-of-justice-act",
         "ontario-suing-someone-small-claims",
-        "guide-motions-and-clerks-orders",
-        "oreg-332-16-small-claims-fees"
+        "guide-motions-and-clerks-orders"
       ],
       "verification": {
         "status": "verified-draft",
@@ -5315,13 +5148,6 @@
             "supported": true,
             "quote": "if an issue as to the proper place of trial under subrule 6.01 (1) is raised in the defence, the trial judge shall consider it and make a finding.",
             "sourceId": "oreg-258-98-small-claims-rules",
-            "quoteFound": true
-          },
-          {
-            "sentence": "The fee to file a notice of motion served on another party is $127.",
-            "supported": true,
-            "quote": "On the filing of a notice of motion served on another party, a notice of motion without notice or a notice of motion for a consent order (except a notice of motion under the Wages Act), $127.",
-            "sourceId": "oreg-332-16-small-claims-fees",
             "quoteFound": true
           },
           {

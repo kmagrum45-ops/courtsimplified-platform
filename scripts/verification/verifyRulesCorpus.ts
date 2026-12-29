@@ -93,8 +93,14 @@ if (!manifest) {
     // And the e-Laws documents must state a consolidation at all. A document
     // with no header is one whose currency nobody can check.
     const elaws = CORPUS_SOURCES.filter((s) => s.format === "elaws-doc").map((s) => s.id);
+    // An amending regulation as made has no consolidation; it is dated by its "FILED:" line, which must be there.
+    const asMade = new Set(CORPUS_SOURCES.filter((s) => s.asMade).map((s) => s.id));
+    const filedLine = (id: string) => {
+      const file = path.join(CORPUS_DIR, `${id}.txt`);
+      return existsSync(file) && /^\s*FILED:\s+[A-Z]+ \d{1,2}, \d{4}\s*$/m.test(readFileSync(file, "utf8"));
+    };
     const silent = manifest.entries.filter(
-      (entry) => elaws.includes(entry.id) && entry.consolidation === "(none stated)",
+      (entry) => elaws.includes(entry.id) && entry.consolidation === "(none stated)" && !(asMade.has(entry.id) && filedLine(entry.id)),
     );
 
     if (silent.length === 0) {

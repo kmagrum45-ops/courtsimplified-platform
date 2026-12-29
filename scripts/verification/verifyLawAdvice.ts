@@ -31,7 +31,7 @@ import lawMap from "../../docs/law-map/small-claims.json";
 import { adviceCatalogue, checkedAdvice, showsNoLawEntry, MAX_ADVICE } from "../../src/lib/case-system/results/lawAdvice";
 import { findStage } from "../../src/lib/case-system/stage-map/stageMap";
 import { OFFICIAL_URLS } from "../../src/lib/case-system/stage-map/citations";
-import { FEES, practicalFor } from "../../src/lib/content-library/nextStepPractical";
+import { practicalFor } from "../../src/lib/content-library/nextStepPractical";
 import { validAdvice } from "../../src/lib/case-system/understanding/understandCase";
 import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
@@ -61,11 +61,10 @@ check("3. a deadline entry whose rule IS behind the step's deadline is kept", Bo
 const otherForm = ITEMS.find((item) => item.form === "15B")!;
 check(`4. an entry naming a form the step does not list (${otherForm.id}, Form 15B) is rejected`, ["form", "procedure"].includes(why(otherForm.id)), why(otherForm.id));
 const feeRejected = ITEMS.filter((item) => why(item.id) === "fee");
-check("5. a fee entry with an amount not on the fee list is rejected (at least one in the map)", feeRejected.length > 0, String(feeRejected.length));
+check("5. a fee entry with an amount is rejected: the card's fees come from the one owner, courtFees.ts (at least one in the map)", feeRejected.length > 0, String(feeRejected.length));
 
 // 6: properties over every id, several steps, both sides.
 const STEPS = [SERVED, { stepId: "plaintiff:served-with-defendants-claim", responding: false }, { stepId: "defendant:considering-defendants-claim", responding: true }, { stepId: "defendant:noted-in-default", responding: true }];
-const FEE_AMOUNTS = new Set(Object.values(FEES).filter((fee) => fee.court === "small-claims").map((fee) => fee.amount));
 const problems: string[] = [];
 for (const step of STEPS) {
   const result = checkedAdvice(ITEMS.map((item) => item.id), step);
@@ -83,7 +82,7 @@ for (const step of STEPS) {
       if (["step", "start", "motion", "enforcement"].includes(item.kind)) problems.push(`${line.id}: procedure kept`);
       if (item.kind === "deadline" && !rules.some((rule) => rule.sourceId === item.source?.corpusId)) problems.push(`${step.stepId} ${line.id}: a deadline not behind the step's`);
       if (item.form && !forms.has(item.form)) problems.push(`${step.stepId} ${line.id}: Form ${item.form} is not the step's`);
-      if (/\bfees?\b/i.test(item.says)) for (const amount of [...item.says.matchAll(/\$\s?(\d[\d,]*)/g)].map((found) => Number(found[1].replace(/,/g, "")))) if (!FEE_AMOUNTS.has(amount)) problems.push(`${line.id}: $${amount} is not on the fee list`);
+      if (/\bfees?\b/i.test(item.says) && /\$\s?\d/.test(item.says)) problems.push(`${line.id}: a fee amount kept (a fee's amount is courtFees.ts's)`);
     }
   }
 }

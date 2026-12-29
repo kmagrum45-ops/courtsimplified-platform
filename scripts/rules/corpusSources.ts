@@ -101,6 +101,11 @@ export type CorpusSource = {
    */
   snapshot?: HumanSnapshot;
   /**
+   * An amending regulation as made (e-Laws "R<yy><nnn>_e.doc"), not a consolidation: it states no CONSOLIDATION PERIOD,
+   * and is dated by its own "FILED:" line instead (test:rules-corpus checks the line is there).
+   */
+  asMade?: true;
+  /**
    * A string the extracted text MUST contain, proving the fetch landed on the
    * right document and the current consolidation.
    *
@@ -214,6 +219,39 @@ const LEGISLATION_SOURCES: CorpusSource[] = [
     format: "elaws-doc",
     mustContain: ["CONSOLIDATION PERIOD"],
     why: "The fees in the Superior Court's Family Court branches (Ottawa, Hamilton, Kingston, London and others), which O. Reg. 293/92 does not set; the family next-step card says to ask the office until this is saved (walkthrough ledger F3).",
+  },
+  // The court fees of January 1, 2027 (site owner, 28 Dec 2026, Job 1). The source (amending) regulations, not the
+  // ontario.ca fee pages. e-Laws serves a source regulation's .doc only with a CAPITAL R ("R26409_e.doc"; the lowercase
+  // "r26409_e.doc" is a 403): docs/SOURCING_NOTES.md.
+  {
+    id: "oreg-409-26-small-claims-fees-2027",
+    title: "Amending O. Reg. 332/16 (Small Claims Court - Fees and Allowances)",
+    citation: "O. Reg. 409/26",
+    url: "https://www.ontario.ca/laws/docs/R26409_e.doc",
+    format: "elaws-doc",
+    asMade: true,
+    mustContain: ["ONTARIO REGULATION 409/26", "Amending O. Reg. 332/16", "Commencement", "January 1, 2027"],
+    why: "Sets the Small Claims Court fees from January 1, 2027 (s. 1 to 3) and moves the next price-index adjustment to 2030 (s. 4).",
+  },
+  {
+    id: "oreg-407-26-superior-court-fees-2027",
+    title: "Amending O. Reg. 293/92 (Superior Court of Justice and Court of Appeal - Fees)",
+    citation: "O. Reg. 407/26",
+    url: "https://www.ontario.ca/laws/docs/R26407_e.doc",
+    format: "elaws-doc",
+    asMade: true,
+    mustContain: ["ONTARIO REGULATION 407/26", "Amending O. Reg. 293/92", "Commencement", "January 1, 2027"],
+    why: "Sets the Superior Court and Court of Appeal fees, the family fees of s. 1.2 included, from January 1, 2027.",
+  },
+  {
+    id: "oreg-408-26-family-court-fees-2027",
+    title: "Amending O. Reg. 417/95 (Superior Court of Justice - Family Court - Fees)",
+    citation: "O. Reg. 408/26",
+    url: "https://www.ontario.ca/laws/docs/R26408_e.doc",
+    format: "elaws-doc",
+    asMade: true,
+    mustContain: ["ONTARIO REGULATION 408/26", "Amending O. Reg. 417/95", "Commencement", "January 1, 2027"],
+    why: "Sets the fees in the Superior Court's Family Court branches from January 1, 2027.",
   },
   {
     id: "oreg-333-08-motor-vehicle-dealers-general",
