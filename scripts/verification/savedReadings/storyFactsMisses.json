@@ -3,8 +3,6 @@
   "misses": [
     "T1 | r1 | contact:sent:2026-09-20 | letter",
     "T1 | r2 | contact:sent:2026-09-20 | letter",
-    "T2 | r1 | amount.against | $12,000",
-    "T2 | r2 | amount.against | $12,000",
     "T3 | r1 | contact:received:2026-06-18 | email",
     "T3 | r1 | contact:sent:2026-07-02 | registered mail",
     "T3 | r1 | person:witness | neighbour",
@@ -51,9 +49,6 @@
     "S2 | r2 | amount.part | $1,850",
     "S2 | r2 | contact:received:2026-06-10 | email",
     "S2 | r2 | contact:sent:2026-07-02 | registered mail",
-    "S3 | r1 | amount.against | $3,200",
-    "S3 | r2 | amount.against | $3,200",
-    "S3 | live-B | amount.against | $3,200",
     "S4 | r1 | amount.part | $5,000",
     "S4 | r1 | amount.part | $1,200",
     "S4 | r1 | contact:received:2026-08-01 | email",
