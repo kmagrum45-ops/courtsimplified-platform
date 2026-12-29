@@ -41,6 +41,9 @@ Shown:
 - app/_components/OwnClaimCard.tsx (the own claim card, through ownClaimStep).
 - app/cases/[id]/page.tsx and app/cases/[id]/forms/page.tsx (the step card and the own claim card).
 - app/guides/[id]/page.tsx (the court fees guide), app/legal-principles/page.tsx (proceduralStages "Filing Fees").
+  The guide page is drawn on every visit (`dynamic = "force-dynamic"`, no `revalidate`, no `generateStaticParams`): a
+  copy kept by the hour is served stale to the first visitor after the hour, so a quiet night could show December 31's
+  fees on January 1. The legal-principles card states no amount, so its build-time copy cannot go out of date.
 - the published answers on page 2 and the case page (stageAnswers).
 - the AI: src/lib/case-system/caseFile/aiContext/fee.ts (the step's fees in the case facts given to the model; reads
   practicalFor, so the amount of the day in Ontario; unchanged).

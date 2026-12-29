@@ -164,7 +164,9 @@ console.log("\n4. The court fees guide names its fees by id");
   const guideOnly = FEE_ITEMS.filter((item) => item.guide && !ids.includes(item.id)).map((item) => item.id);
   check("every guide-only fee of the owner is named by the guide", guideOnly.length === 0, guideOnly.join(", "));
   const page = fs.readFileSync(path.join(ROOT, "app", "guides", "[id]", "page.tsx"), "utf8");
-  check("the guide page shows each fee from the owner as of the day, with its source, and is rebuilt at least hourly", /feeOn\(id\)/.test(page) && /feeLine\(fee\)/.test(page) && /<FeeSource cite=\{fee\.cite\}/.test(page) && /<FeeSource cite=\{fee\.changes\.cite\}/.test(page) && /export const revalidate = 3600/.test(page));
+  // The page must be drawn on the day it is seen: any kept copy (revalidate, force-static) is served stale to the first
+  // visitor after it expires, so a quiet night would show December 31's fees on January 1.
+  check("the guide page shows each fee from the owner as of the day, with its source, and is drawn on every visit (never a kept copy)", /feeOn\(id\)/.test(page) && /feeLine\(fee\)/.test(page) && /<FeeSource cite=\{fee\.cite\}/.test(page) && /<FeeSource cite=\{fee\.changes\.cite\}/.test(page) && /export const dynamic = "force-dynamic"/.test(page) && !/export const revalidate\s*=/.test(page) && !/force-static/.test(page));
 }
 
 // ---- 5. The guard.

@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 
 import {
   GUIDE_COURT_LABELS,
-  TOPIC_GUIDES,
   topicGuide,
 } from "../../../src/lib/content-library/guides/topicGuides";
 import { assertApprovedUserContent } from "../../../src/lib/content-library/outputGuard";
@@ -12,7 +11,10 @@ import TermsExplained from "@/app/_components/TermsExplained";
 import { feeLine, feeOn } from "../../../src/lib/content-library/courtFees";
 import { officialUrl, sourceName, type RuleCitation } from "../../../src/lib/case-system/stage-map/citations";
 
-/** The court fees guide shows each fee as of today in Ontario (courtFees.ts): rebuilt at least hourly, so a fee changes on its day. */
+/** The court fees guide shows each fee as of today in Ontario (courtFees.ts). The page is drawn on every visit, never kept
+ *  from an earlier day: a copy kept by the hour was still served to the first visitor after the hour, so on a quiet night
+ *  the guide could show December 31's fees on January 1. */
+export const dynamic = "force-dynamic";
 
 /** A fee's source: the regulation and pinpoint, linked (the guide's own SourceLink; the step card's module is not loaded here). */
 function FeeSource({ cite }: { cite: RuleCitation }) {
@@ -26,16 +28,11 @@ function FeeSource({ cite }: { cite: RuleCitation }) {
     </span>
   );
 }
-export const revalidate = 3600;
 
 /** A section's court explains that court's own terms; "all" and the intro, only the shared ones (F7, phase 3). */
 const termCourt = (court: string) => (court === "all" ? null : court);
 
 /** One in-depth guide. All text is library content, passed through the output guard. */
-
-export function generateStaticParams() {
-  return TOPIC_GUIDES.map((guide) => ({ id: guide.id }));
-}
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const guide = topicGuide((await params).id);
