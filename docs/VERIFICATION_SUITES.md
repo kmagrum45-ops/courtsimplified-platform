@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-418 documented, 27 without a header.
+419 documented, 27 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -386,6 +386,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:strategy` | **Case strategy follows its one switch, is sourced, and never grades a case.**<br>WHAT IT CATCHES (retrieval/strategy.ts, /api/case/strategy, 2026-10-08): - the strategy switch (policy/switches.ts; one switch since 11 Dec 2026 for the route, the panel and "What the other side may raise") not turning strategy off, or strategy staying on with |
 | `npm run test:suggestions-offered` | **A SUGGESTION IS OFFERED, NEVER PRE-TICKED, WITH THE ONE CONTROL (owner's Chrome check, 31 Oct).**<br>The owner's rule: a suggestion read from the person's story, or made by the site, is OFFERED, never pre-ticked, pre-selected or pre-filled, in all three courts. Everywhere it is offered with the same control, three choices since 14 Nov 2026 (Chrome check of #5 |
 | `npm run test:switch-owner-routes` | **A switch set to "owner" is on for an owner account and off for everyone else, at the routes (review, 11 Dec 2026:**<br>"owner" = an owner account list read on the server). |
+| `npm run test:system-map` | **THE SYSTEM MAP, GENERATED (site owner, 29 Dec 2026, step A of the memory work: "a GENERATED map (script, rebuilt in CI**<br>on every PR; never hand-written) ... for every case-record fact: files that WRITE it, READ it ... where it is stored"; the three goals: "forms get filled in right and questions are not repeated and the site understands the stories"). |
 | `npm run test:tab-copy` | **THE TAB KEEPS ONLY WHAT IT HAS NOT SAVED, ONE COPY PER CASE (site owner, 3 Dec 2026: Phase 1 (b) of**<br>docs/status/one-record-audit.md on status/lane-a; Round 3, A1). |
 | `npm run test:terms-explained` | **Legal terms explained beside the term, from the glossary's one place (F7; site owner 17 Dec 2026, approved).**<br>COSTS NOTHING. No model call; reads the glossary, the stage map's quotes and the published answers. |
 | `npm run test:testing-notice` | **THE YELLOW TESTING NOTICE'S WORDS (site owner, 2026-10-29). The notice**<br>(ScopePreviewNotice.tsx) no longer says the site is waiting for the Law Society of Ontario's Access to Innovation approval; it says what the owner set: the site was built by self-represented litigants, it uses AI governed by rules, and what it shows has not be |

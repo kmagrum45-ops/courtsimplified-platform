@@ -217,3 +217,7 @@ docs/generated/
 
 # The in-browser text reader's files, copied from node_modules at build time (scripts/build/copyOcrAssets.mjs)
 public/ocr/
+
+# The system map (scripts/docs/generateSystemMap.ts): rebuilt by CI on every PR, never committed
+docs/system-map.md
+docs/system-map.json

@@ -744,11 +744,16 @@ jobs:
         run: npm run test:site-map
       - name: Write who-reads-what from the imports (not committed)
         run: npm run docs:site-map
+      - name: The system map (every case fact, its stores, form boxes, questions and story misses; in this job's summary) and every Small Claims box read from a fact a field owns
+        run: npm run test:system-map
       - name: Keep who-reads-what as an artifact
         uses: actions/upload-artifact@v4
         with:
           name: who-reads-what
-          path: docs/generated/who-reads-what.md
+          path: |
+            docs/generated/who-reads-what.md
+            docs/system-map.md
+            docs/system-map.json
           retention-days: 7
       - name: The Charter claim against police, re-tested (every fix in its shared piece)
         run: npm run test:charter-retest
