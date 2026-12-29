@@ -54,9 +54,9 @@ import {
   formText,
   ruleText,
 } from "../../src/lib/content-library/nextStepCardInventory";
+import { FEE_ITEMS, feeDays, feeOn, type Fee } from "../../src/lib/content-library/courtFees";
 import {
   CARD_TEXT,
-  FEES,
   FEES_IF_CLAIMED_LABEL,
   STEP_PRACTICAL,
   practicalFor,
@@ -259,10 +259,12 @@ const texts = new Set(inventory.map((entry) => entry.text));
   const pairs = new Set(card.map((entry) => pair(entry.text, entry.quote ?? "")));
   const lines = [...exportedCardLines().keys()];
   const unindexedLines = lines.filter((line) => !pairs.has(pair(line.say, line.cite.quote)));
-  const unindexedFees = Object.values(FEES).filter((fee) => !cardTexts.has(feeText(fee)));
+  // Every card fee (not the guide's own) on each day its amount can differ (courtFees.ts).
+  const cardFees = FEE_ITEMS.filter((item) => !item.guide).flatMap((item) => feeDays().map((day) => feeOn(item.id, day))).filter((fee): fee is Fee => fee !== null);
+  const unindexedFees = cardFees.filter((fee) => !cardTexts.has(feeText(fee)));
   const sentences = [...Object.values(CARD_TEXT), FEES_IF_CLAIMED_LABEL].filter((text) => !cardTexts.has(text));
   if (lines.length > 0 && unindexedLines.length + unindexedFees.length + sentences.length === 0) {
-    pass(`all ${lines.length} exported card lines, ${Object.keys(FEES).length} fees and ${Object.values(CARD_TEXT).length + 1} fixed sentences are indexed, each line with its quote`);
+    pass(`all ${lines.length} exported card lines, ${cardFees.length} fees (each fee on each day) and ${Object.values(CARD_TEXT).length + 1} fixed sentences are indexed, each line with its quote`);
   } else {
     fail(
       "a next-step card line, fee or fixed sentence is not in the inventory",

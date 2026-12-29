@@ -16,6 +16,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { feeChangeWords } from "@/src/lib/content-library/courtFees";
 import { DecisionAttribution, DecisionCaution } from "@/app/cases/_components/CourtDecisionPanel";
 import { DeadlineStandingNote } from "@/app/cases/_components/CaseWorkspace";
 import type { TimelineStanding } from "@/src/lib/case-workspace/timeline";
@@ -179,7 +180,7 @@ export default function CaseFileSection() {
         {fees.length ? (
           <FileSection title={CARD_TEXT.costs}>
             <ul className="space-y-1" data-testid="case-file-fees">
-              {fees.map((fee) => <li key={fee.id} data-fact="fee" data-fee={fee.id}>{fee.label}: <strong>${fee.amount}</strong></li>)}
+              {fees.map((fee) => <li key={fee.id} data-fact="fee" data-fee={fee.id}>{fee.label}: <strong>${fee.amount}</strong>{feeChangeWords(fee) ? ` ${feeChangeWords(fee)}` : null}</li>)}
             </ul>
           </FileSection>
         ) : null}

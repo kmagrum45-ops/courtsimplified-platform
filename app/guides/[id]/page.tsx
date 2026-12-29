@@ -9,6 +9,24 @@ import {
 } from "../../../src/lib/content-library/guides/topicGuides";
 import { assertApprovedUserContent } from "../../../src/lib/content-library/outputGuard";
 import TermsExplained from "@/app/_components/TermsExplained";
+import { feeLine, feeOn } from "../../../src/lib/content-library/courtFees";
+import { officialUrl, sourceName, type RuleCitation } from "../../../src/lib/case-system/stage-map/citations";
+
+/** The court fees guide shows each fee as of today in Ontario (courtFees.ts): rebuilt at least hourly, so a fee changes on its day. */
+
+/** A fee's source: the regulation and pinpoint, linked (the guide's own SourceLink; the step card's module is not loaded here). */
+function FeeSource({ cite }: { cite: RuleCitation }) {
+  return (
+    <span className="ml-1 text-xs text-[#4d675f]">
+      (
+      <SourceLink url={officialUrl(cite)} className="underline">
+        {sourceName(cite)}, {cite.pinpoint}
+      </SourceLink>
+      )
+    </span>
+  );
+}
+export const revalidate = 3600;
 
 /** A section's court explains that court's own terms; "all" and the intro, only the shared ones (F7, phase 3). */
 const termCourt = (court: string) => (court === "all" ? null : court);
@@ -67,6 +85,21 @@ export default async function GuidePage({ params }: { params: Promise<{ id: stri
               </p>
             ))}
           </div>
+          {section.fees?.length ? (
+            <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-7 text-[#24463d]">
+              {section.fees.map((id) => {
+                const fee = feeOn(id);
+                if (!fee) return null;
+                return (
+                  <li key={id} data-testid="guide-fee" data-fee-id={id}>
+                    {approved(feeLine(fee), `fee:${id}`)}
+                    <FeeSource cite={fee.cite} />
+                    {fee.changes ? <FeeSource cite={fee.changes.cite} /> : null}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
         </section>
       ))}
 

@@ -10,6 +10,7 @@
  * and nextStepPractical.ts); this file is layout only.
  */
 import NextStepPractical, { Source } from "./NextStepPractical";
+import { feeChangeWords } from "../../src/lib/content-library/courtFees";
 import { courtCityOf } from "../../src/lib/case-system/caseFile/courtCity";
 import type { CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { ownClaimStep } from "../../src/lib/case-system/results/ownClaimStep";
@@ -43,6 +44,7 @@ export default function OwnClaimCard({ record, shownStepId = null, city = "", al
         // What the party the claim is against pays to answer it: another step's fee, not the case's (fix/own-claim-card-tags).
         <div data-testid="own-claim-answer-fee" data-other-step="fee" data-fee="sc-defence" className="mt-2 text-sm text-[#16302b]">
           {OWN_CLAIM_ANSWER_FEE.replace("{party}", against?.name || OWN_CLAIM_PARTY_UNNAMED).replace("{form}", ownClaim.answerFee.form)}: ${ownClaim.answerFee.fee.amount}
+          {feeChangeWords(ownClaim.answerFee.fee) ? `. ${feeChangeWords(ownClaim.answerFee.fee)}` : null}
           <Source cite={ownClaim.answerFee.rule} />
           <Source cite={ownClaim.answerFee.fee.cite} />
         </div>

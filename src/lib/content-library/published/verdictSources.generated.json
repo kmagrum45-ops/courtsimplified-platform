@@ -149,10 +149,6 @@
       "pinpoint": "r. 7.01 (1)"
     },
     {
-      "sourceId": "oreg-332-16-small-claims-fees",
-      "pinpoint": "s. 1 (1)-(2)"
-    },
-    {
       "sourceId": "ontario-fee-waiver",
       "pinpoint": "Have your court fees waived"
     },
@@ -295,10 +291,6 @@
       "pinpoint": "What happens next with the plaintiff's claim"
     },
     {
-      "sourceId": "oreg-332-16-small-claims-fees",
-      "pinpoint": "s. 1 (1)-(2)"
-    },
-    {
       "sourceId": "ontario-fees-small-claims",
       "pinpoint": "If you cannot afford to pay the fees"
     },
@@ -351,10 +343,6 @@
       "pinpoint": "How to make a motion"
     },
     {
-      "sourceId": "ontario-fees-small-claims",
-      "pinpoint": "Fees payable to the clerk"
-    },
-    {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 8.03 (2)"
     },
@@ -395,10 +383,6 @@
     {
       "sourceId": "guide-motions-and-clerks-orders",
       "pinpoint": "How to make a motion"
-    },
-    {
-      "sourceId": "ontario-fees-small-claims",
-      "pinpoint": "Fees payable to the clerk"
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
@@ -491,16 +475,8 @@
       "pinpoint": "r. 11.03 (7)"
     },
     {
-      "sourceId": "ontario-fees-small-claims",
-      "pinpoint": "Filing of a defence\t $77"
-    },
-    {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 11.02 (2)"
-    },
-    {
-      "sourceId": "ontario-file-small-claims-online",
-      "pinpoint": "$108 for filing a claim"
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
@@ -529,16 +505,8 @@
       "pinpoint": "r. 11.03 (5)"
     },
     {
-      "sourceId": "oreg-332-16-small-claims-fees",
-      "pinpoint": "s. 1 (1)-(2)"
-    },
-    {
       "sourceId": "guide-motions-and-clerks-orders",
       "pinpoint": "Checklist: Motion in writing for assessment of damages"
-    },
-    {
-      "sourceId": "ontario-fees-small-claims",
-      "pinpoint": "Filing of a defence\t $77"
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
@@ -585,10 +553,6 @@
     {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 20.08 (6.1)"
-    },
-    {
-      "sourceId": "ontario-fees-small-claims",
-      "pinpoint": "Issuing a writ of delivery, a writ of seizure and sale or a notice of examination\t $68"
     }
   ],
   "plaintiff:defence-filed": [
@@ -641,10 +605,6 @@
     {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 9.03 (1)"
-    },
-    {
-      "sourceId": "oreg-332-16-small-claims-fees",
-      "pinpoint": "s. 1 (1)-(2)"
     },
     {
       "sourceId": "guide-making-a-claim",
@@ -709,10 +669,6 @@
     {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 13.08"
-    },
-    {
-      "sourceId": "ontario-fees-small-claims",
-      "pinpoint": "Filing of a defence\t $77"
     },
     {
       "sourceId": "guide-getting-ready-for-court",
@@ -821,10 +777,6 @@
       "pinpoint": "r. 15.01 (1)"
     },
     {
-      "sourceId": "ontario-fees-small-claims",
-      "pinpoint": "Fees payable to the clerk"
-    },
-    {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 11.2.01 (1)"
     },
@@ -919,10 +871,6 @@
       "pinpoint": "r. 8.10"
     },
     {
-      "sourceId": "ontario-fees-small-claims",
-      "pinpoint": "Fees payable to the clerk"
-    },
-    {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 15.01 (2)"
     },
@@ -955,10 +903,6 @@
     {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 8.10"
-    },
-    {
-      "sourceId": "ontario-fees-small-claims",
-      "pinpoint": "Fees payable to the clerk"
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
@@ -1053,10 +997,6 @@
       "pinpoint": "r. 10.01 (4)"
     },
     {
-      "sourceId": "oreg-332-16-small-claims-fees",
-      "pinpoint": "s. 1 (1)-(2)"
-    },
-    {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 10.01 (6)"
     },
@@ -1135,10 +1075,6 @@
     {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 18.02 (5)"
-    },
-    {
-      "sourceId": "oreg-332-16-small-claims-fees",
-      "pinpoint": "s. 1 (1)-(2)"
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",
@@ -1255,10 +1191,6 @@
       "pinpoint": "r. 15.01 (3)"
     },
     {
-      "sourceId": "oreg-332-16-small-claims-fees",
-      "pinpoint": "s. 1 (1)-(2)"
-    },
-    {
       "sourceId": "guide-motions-and-clerks-orders",
       "pinpoint": "Responding to a motion"
     }
@@ -1283,10 +1215,6 @@
     {
       "sourceId": "oreg-258-98-small-claims-rules",
       "pinpoint": "r. 17.01 (3)"
-    },
-    {
-      "sourceId": "oreg-332-16-small-claims-fees",
-      "pinpoint": "s. 1 (1)-(2)"
     },
     {
       "sourceId": "oreg-258-98-small-claims-rules",

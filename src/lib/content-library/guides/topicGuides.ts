@@ -61,7 +61,11 @@ export type TopicGuide = {
   title: string;
   courts: GuideCourt[];
   intro: string;
-  sections: { heading: string; court: GuideCourt; paragraphs: string[] }[];
+  /**
+   * `fees`: ids of the one fee owner (courtFees.ts), shown after the paragraphs as of the day in Ontario, each with its
+   * source. A guide never types a fee amount of O. Reg. 332/16, 293/92 or 417/95 itself (test:court-fees).
+   */
+  sections: { heading: string; court: GuideCourt; paragraphs: string[]; fees?: string[] }[];
   sources: TopicGuideSource[];
 };
 

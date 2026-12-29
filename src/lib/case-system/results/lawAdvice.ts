@@ -17,14 +17,14 @@
  *   deadline                a deadline entry whose rule is not behind a deadline the stage map gives this step (the
  *                           deadline engine counts that one, on the card);
  *   form                    an entry naming a form the stage map's step does not list;
- *   fee                     a dollar amount that is not a fee on the fee list (nextStepPractical.ts FEES).
+ *   fee                     a fee entry that states an amount (the amount is courtFees.ts's, on the card).
  * Pure. States no law of its own.
  */
 import { dollarFiguresIn } from "../format/dollarFigures";
 import lawMap from "../../../../docs/law-map/small-claims.json";
 import { OFFICIAL_URLS, SOURCE_NAMES, type CorpusSourceId } from "../stage-map/citations";
 import { findStage } from "../stage-map/stageMap";
-import { FEES, practicalFor } from "../../content-library/nextStepPractical";
+import { practicalFor } from "../../content-library/nextStepPractical";
 
 type MapItem = {
   id: string;
@@ -54,7 +54,6 @@ const reviewed = (item: MapItem) => Boolean(item.review && (item.review.verdict 
 /** "r. 9.01 (1)" and "r. 9.01(1)" alike, so one provision cited two ways is the same. */
 const pinKey = (pinpoint: string) => pinpoint.replace(/\s+/g, "").toLowerCase();
 const samePin = (a: string, b: string) => { const x = pinKey(a), y = pinKey(b); return x === y || x.startsWith(`${y}(`) || y.startsWith(`${x}(`); };
-const FEE_AMOUNTS = new Set(Object.values(FEES).filter((fee) => fee.court === "small-claims").map((fee) => fee.amount));
 const dollars = (text: string) => dollarFiguresIn(text).map((figure) => figure.value);
 
 /** The entries the reading may choose from: every entry that could pass the first checks, as "id: title". */
@@ -85,9 +84,11 @@ export function checkedAdvice(ids: readonly string[], step: { stepId: string; re
     if (!official(corpusId)) { rejected.push({ id, why: "no official link" }); continue; }
     if (item.kind === "deadline" && !stepRules.some((rule) => rule.sourceId === corpusId && samePin(rule.pinpoint, item.source!.pinpoint!))) { rejected.push({ id, why: "deadline" }); continue; }
     if (item.form && !stepForms.has(item.form)) { rejected.push({ id, why: "form" }); continue; }
-    // A fee entry (the fee regulation, or words about a fee): every dollar amount it states is on the fee list.
+    // A fee entry that states an amount is never kept: a fee's amount has one owner, courtFees.ts, picked by the day in
+    // Ontario and shown on the step's card (site owner, 28 Dec 2026, Job 1). A law-map entry's own amount would be a copy,
+    // and would not say when the fee changes (the January 1, 2027 fees).
     const aboutFees = corpusId === "oreg-332-16-small-claims-fees" || /\bfees?\b/i.test(item.says);
-    if (aboutFees && dollars(item.says).some((amount) => !FEE_AMOUNTS.has(amount))) { rejected.push({ id, why: "fee" }); continue; }
+    if (aboutFees && dollars(item.says).length > 0) { rejected.push({ id, why: "fee" }); continue; }
     kept.push({ id, title: item.title, says: item.says, pinpoint: item.source.pinpoint, sourceName: SOURCE_NAMES[corpusId], url: OFFICIAL_URLS[corpusId], reviewedOn: item.review?.fixed ?? item.review?.date ?? "" });
   }
   return { kept, rejected };

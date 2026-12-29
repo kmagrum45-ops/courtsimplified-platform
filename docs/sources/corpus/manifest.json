@@ -3068,18 +3068,6 @@
       "file": "oreg-290-98-landlord-tenant-selection.txt"
     },
     {
-      "id": "oreg-293-92-superior-court-fees",
-      "title": "Superior Court of Justice and Court of Appeal - Fees",
-      "citation": "O. Reg. 293/92",
-      "url": "https://www.ontario.ca/laws/docs/920293_e.doc",
-      "retrievedAt": "2026-09-30T20:03:07.984Z",
-      "sha256": "3dcbdb151f4be5d76c1fde3738c54292735913715aeede9824fe43589ec5d731",
-      "consolidation": "CONSOLIDATION PERIOD: FROM DECEMBER 19, 2025 TO THE E-LAWS CURRENCY DATE.",
-      "characters": 15810,
-      "lines": 271,
-      "file": "oreg-293-92-superior-court-fees.txt"
-    },
-    {
       "id": "oreg-302-18-construction-act-procedures",
       "title": "Procedures for Actions under Part VIII of the Act (Construction Act)",
       "citation": "O. Reg. 302/18",
@@ -3092,18 +3080,6 @@
       "file": "oreg-302-18-construction-act-procedures.txt"
     },
     {
-      "id": "oreg-332-16-small-claims-fees",
-      "title": "Small Claims Court - Fees and Allowances",
-      "citation": "O. Reg. 332/16",
-      "url": "https://www.ontario.ca/laws/docs/160332_e.doc",
-      "retrievedAt": "2026-09-30T20:03:07.794Z",
-      "sha256": "8c94525077febd3c66b160168d791dbc4a0f3913390dc1eb3608e3c6d300ee4d",
-      "consolidation": "CONSOLIDATION PERIOD: FROM DECEMBER 19, 2025 TO THE E-LAWS CURRENCY DATE.",
-      "characters": 8397,
-      "lines": 157,
-      "file": "oreg-332-16-small-claims-fees.txt"
-    },
-    {
       "id": "oreg-333-08-motor-vehicle-dealers-general",
       "title": "Motor Vehicle Dealers Act, 2002 - General",
       "citation": "O. Reg. 333/08",
@@ -3114,18 +3090,6 @@
       "characters": 204612,
       "lines": 3419,
       "file": "oreg-333-08-motor-vehicle-dealers-general.txt"
-    },
-    {
-      "id": "oreg-417-95-family-court-fees",
-      "title": "Superior Court of Justice - Family Court - Fees",
-      "citation": "O. Reg. 417/95",
-      "url": "https://www.ontario.ca/laws/docs/950417_e.doc",
-      "retrievedAt": "2026-10-14T04:13:52.384Z",
-      "sha256": "36e9f8b7de6cb51572a84e0c27fe0cae69c9a96195bcd9cfb0b51656974b3abb",
-      "consolidation": "CONSOLIDATION PERIOD: FROM DECEMBER 19, 2025 TO THE E-LAWS CURRENCY DATE.",
-      "characters": 4495,
-      "lines": 85,
-      "file": "oreg-417-95-family-court-fees.txt"
     },
     {
       "id": "oreg-456-96-prescribed-crimes",
@@ -3779,6 +3743,78 @@
       "characters": 4321,
       "lines": 264,
       "file": "scj-filing-for-small-claims.txt"
+    },
+    {
+      "id": "oreg-332-16-small-claims-fees",
+      "title": "Small Claims Court - Fees and Allowances",
+      "citation": "O. Reg. 332/16",
+      "url": "https://www.ontario.ca/laws/docs/160332_e.doc",
+      "retrievedAt": "2026-12-29T02:11:50.436Z",
+      "sha256": "6a281349b46bfd8b05c720db112b9426f6e58309f9395085305ad824c8a8461f",
+      "consolidation": "CONSOLIDATION PERIOD: FROM DECEMBER 11, 2026 TO THE E-LAWS CURRENCY DATE.",
+      "characters": 17645,
+      "lines": 306,
+      "file": "oreg-332-16-small-claims-fees.txt"
+    },
+    {
+      "id": "oreg-293-92-superior-court-fees",
+      "title": "Superior Court of Justice and Court of Appeal - Fees",
+      "citation": "O. Reg. 293/92",
+      "url": "https://www.ontario.ca/laws/docs/920293_e.doc",
+      "retrievedAt": "2026-12-29T02:11:50.670Z",
+      "sha256": "4fbd197c0511e0d75be7b68ffc777af581ee6dd859502764a0b1a1d1108d8182",
+      "consolidation": "CONSOLIDATION PERIOD: FROM DECEMBER 11, 2026 TO THE E-LAWS CURRENCY DATE.",
+      "characters": 31110,
+      "lines": 513,
+      "file": "oreg-293-92-superior-court-fees.txt"
+    },
+    {
+      "id": "oreg-417-95-family-court-fees",
+      "title": "Superior Court of Justice - Family Court - Fees",
+      "citation": "O. Reg. 417/95",
+      "url": "https://www.ontario.ca/laws/docs/950417_e.doc",
+      "retrievedAt": "2026-12-29T02:11:50.782Z",
+      "sha256": "09f1af5b98290f8e4b84de5a372e6046f404b2852fae2cbef00ac34ff5438cb1",
+      "consolidation": "CONSOLIDATION PERIOD: FROM DECEMBER 11, 2026 TO THE E-LAWS CURRENCY DATE.",
+      "characters": 7197,
+      "lines": 125,
+      "file": "oreg-417-95-family-court-fees.txt"
+    },
+    {
+      "id": "oreg-409-26-small-claims-fees-2027",
+      "title": "Amending O. Reg. 332/16 (Small Claims Court - Fees and Allowances)",
+      "citation": "O. Reg. 409/26",
+      "url": "https://www.ontario.ca/laws/docs/R26409_e.doc",
+      "retrievedAt": "2026-12-29T02:11:50.872Z",
+      "sha256": "f8fa6e0131f3acee1bc33ce6f30100163b795e4495efd75116be2629fd5a3e54",
+      "consolidation": "(none stated)",
+      "characters": 4912,
+      "lines": 97,
+      "file": "oreg-409-26-small-claims-fees-2027.txt"
+    },
+    {
+      "id": "oreg-407-26-superior-court-fees-2027",
+      "title": "Amending O. Reg. 293/92 (Superior Court of Justice and Court of Appeal - Fees)",
+      "citation": "O. Reg. 407/26",
+      "url": "https://www.ontario.ca/laws/docs/R26407_e.doc",
+      "retrievedAt": "2026-12-29T02:11:50.960Z",
+      "sha256": "f0f13f06e0f94a37251375d18951f11e9e00b240aeefea5f130cb761fa16d876",
+      "consolidation": "(none stated)",
+      "characters": 10216,
+      "lines": 187,
+      "file": "oreg-407-26-superior-court-fees-2027.txt"
+    },
+    {
+      "id": "oreg-408-26-family-court-fees-2027",
+      "title": "Amending O. Reg. 417/95 (Superior Court of Justice - Family Court - Fees)",
+      "citation": "O. Reg. 408/26",
+      "url": "https://www.ontario.ca/laws/docs/R26408_e.doc",
+      "retrievedAt": "2026-12-29T02:11:51.106Z",
+      "sha256": "63f171571667f578fa16752cdbfd3eb2957ff43106b5b57bf6b595836f4de4cd",
+      "consolidation": "(none stated)",
+      "characters": 2046,
+      "lines": 49,
+      "file": "oreg-408-26-family-court-fees-2027.txt"
     }
   ],
   "failures": []

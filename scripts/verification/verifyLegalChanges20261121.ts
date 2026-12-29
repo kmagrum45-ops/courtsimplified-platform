@@ -28,6 +28,7 @@ import { stageRulesText } from "../../src/lib/content-library/stageRules";
 import { SOURCE_NAMES } from "../../src/lib/case-system/stage-map/citations";
 import { forThisPerson } from "../../app/builder/_components/StageAnswerPanel";
 import { CHANGE_125, PROSE_CHANGES } from "./legalChanges20261121.data";
+import { practicalFor } from "../../src/lib/content-library/nextStepPractical";
 import RULES from "./legalChanges20261121.rules.json";
 import { wrongReaderProblems } from "../content/blockGates";
 import { predictsOutcome, RULE_PHRASES_NOT_PREDICTIONS } from "../content/verifiedContentPipeline";
@@ -71,6 +72,15 @@ for (const change of [...PROSE_CHANGES, ...CHANGE_125]) {
     const label = `${change.n}. ${stageId} ${change.section}`;
     if (!b) { check(`${label}: has a published answer`, false); continue; }
     const text = b[change.section];
+    if ("fee" in change && change.fee) {
+      const card = practicalFor(stageId, "small-claims", "", false);
+      const listed = [...(card?.fees ?? []), ...(card?.otherFees ?? [])].map((fee) => fee.id);
+      if (change.fee.kept) check(`${label}: the approved text, without the typed fee, is there`, text.includes(change.fee.kept), change.fee.kept);
+      check(`${label}: the typed fee is gone (courtFees.ts owns it)`, !text.includes(change.text) && !text.includes(change.target ?? change.text), change.text);
+      check(`${label}: the step's card lists the fee from the owner`, change.fee.ids.every((id) => listed.includes(id)), listed.join(", "));
+      for (const { sourceId, quote } of change.quotes) check(`${label}: quote found word for word in ${sourceId}`, inSource(sourceId, quote), quote);
+      continue;
+    }
     check(`${label}: the approved text is there, word for word`, text.includes(change.text), change.text);
     if (change.kind === "replace" && !change.text.includes(change.target!)) {
       check(`${label}: the old wording is gone`, !text.includes(change.target!), change.target);

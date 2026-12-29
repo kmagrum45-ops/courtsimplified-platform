@@ -33,9 +33,9 @@
  */
 
 import * as NEXT_STEP_PRACTICAL from "./nextStepPractical";
+import { FEE_ITEMS, feeChangeWords, feeDays, feeOn } from "./courtFees";
 import {
   CARD_TEXT,
-  FEES,
   FEES_IF_CLAIMED_LABEL,
   STEP_PRACTICAL,
   practicalFor,
@@ -206,7 +206,11 @@ const KIND_LABEL: Record<NextStepCardKind, string> = {
 /** Every line the next-step card can show, one item per line per step. */
 export function collectNextStepCardItems(): ContentItem[] {
   const names = exportedCardLines();
-  const feeByCite = new Map<RuleCitation, Fee>(Object.values(FEES).map((fee) => [fee.cite, fee]));
+  // Every period of every fee (courtFees.ts): a line quoting any of them is that fee's line.
+  const feeByCite = new Map<RuleCitation, { id: string }>(FEE_ITEMS.flatMap((item) => item.periods.map((period) => [period.cite, { id: item.id }] as const)));
+  // The fees change on a day (January 1, 2027): the card is listed as of a day inside every period, so each amount, each
+  // "From <day>: $N." and each line built from a fee is in the inventory, whatever the day.
+  const days = feeDays();
   const items = new Map<string, ContentItem>();
   const shownLines = new Set<PlainLine>();
   const shownFees = new Set<string>();
@@ -240,8 +244,8 @@ export function collectNextStepCardItems(): ContentItem[] {
 
   for (const stepId of Object.keys(STEP_PRACTICAL)) {
     const court = courtOf(stepId);
-    for (const responding of [false, true]) {
-      const view = practicalFor(stepId, court, "", responding);
+    for (const [responding, today] of [false, true].flatMap((side) => days.map((day) => [side, day] as const))) {
+      const view = practicalFor(stepId, court, "", responding, "", "", { today });
       if (!view) continue;
       const lines = (kind: NextStepCardKind, list: readonly PlainLine[]) => {
         for (const line of list) {
@@ -253,6 +257,8 @@ export function collectNextStepCardItems(): ContentItem[] {
         for (const fee of list) {
           shownFees.add(fee.id);
           add({ stepId, pathway: court, kind, key: fee.id, text: feeText(fee), cite: fee.cite });
+          const change = feeChangeWords(fee);
+          if (change && fee.changes) add({ stepId, pathway: court, kind, key: `${fee.id}.change`, text: change, cite: fee.changes.cite });
         }
       };
       for (const form of view.forms) {
@@ -289,9 +295,16 @@ export function collectNextStepCardItems(): ContentItem[] {
     if (shownLines.has(line)) continue;
     add({ stepId: "conditional", pathway: pathwayOfName(name), kind: "line", key: name, text: line.say, cite: line.cite, where: conditionalWhere });
   }
-  for (const fee of Object.values(FEES)) {
-    if (shownFees.has(fee.id)) continue;
-    add({ stepId: "conditional", pathway: fee.court, kind: "fee", key: fee.id, text: feeText(fee), cite: fee.cite, where: conditionalWhere });
+  for (const item of FEE_ITEMS) {
+    // A guide-only fee is the guide's (contentInventory.ts lists it there), not a card line.
+    if (shownFees.has(item.id) || item.guide) continue;
+    for (const day of days) {
+      const fee = feeOn(item.id, day);
+      if (!fee) continue;
+      add({ stepId: "conditional", pathway: fee.court, kind: "fee", key: fee.id, text: feeText(fee), cite: fee.cite, where: conditionalWhere });
+      const change = feeChangeWords(fee);
+      if (change && fee.changes) add({ stepId: "conditional", pathway: fee.court, kind: "fee", key: `${fee.id}.change`, text: change, cite: fee.changes.cite, where: conditionalWhere });
+    }
   }
 
   for (const [key, text] of Object.entries(CARD_SENTENCES)) {

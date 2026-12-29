@@ -83,12 +83,13 @@ import { sentences as paragraphSentences } from "../../src/lib/case-system/sente
 import { ALL_STAGES, isSpecialStage, pathwayOf } from "../../src/lib/case-system/stage-map/stageMap";
 import type { RuleCitation } from "../../src/lib/case-system/stage-map/citations";
 import { formGuideEntry } from "../../src/lib/content-library/forms/formGuide";
+import { FEE_ITEMS, feeDays, feeOn, type Fee } from "../../src/lib/content-library/courtFees";
 import {
   CARD_TEXT,
   FAMILY_APPEAL_FEE_NOTE,
+  FAMILY_COURT_BRANCH_FEE,
   FAMILY_FEE_NOTES,
   FEE_WAIVER,
-  FEES,
   FEES_IF_CLAIMED_LABEL,
   withoutFoldedFeeSentences,
   FILING,
@@ -162,6 +163,7 @@ const lines: PlainLine[] = [
   ...SC_NO_STEP_FEE,
   ...limitNotesFor("civil", "a supplier sued my company"),
   FAMILY_APPEAL_FEE_NOTE,
+  FAMILY_COURT_BRANCH_FEE,
   FEE_WAIVER,
   ...COURTS.flatMap((court) => [...(FILING[court].lead ?? []), FILING[court].toronto, FILING[court].elsewhere, ...FILING[court].more]),
   ...COURTS.flatMap((court) => [
@@ -175,7 +177,8 @@ const lines: PlainLine[] = [
 ];
 const citations: RuleCitation[] = [
   ...lines.map((line) => line.cite),
-  ...Object.values(FEES).map((fee) => fee.cite),
+  // Every period of every fee (courtFees.ts): the amounts before and from January 1, 2027.
+  ...FEE_ITEMS.flatMap((item) => item.periods.map((period) => period.cite)),
   ...Object.values(STEP_PRACTICAL).flatMap((step) => step.also ?? []),
   // The lines a step shows in place of how to serve (L1, L2).
   ...Object.values(STEP_PRACTICAL).flatMap((step) => (step.notServed?.lines ?? []).map((line) => line.cite)),
@@ -196,8 +199,8 @@ for (const citation of citations) {
 check(`${citations.length} quotes found word for word`, missing.length === 0, missing.join("\n      "));
 
 console.log("\n2. Fees say their own amount; verified dates are the saved dates");
-const wrongAmount = Object.values(FEES).filter((fee) => !fee.cite.quote.includes(`$${fee.amount}`));
-check("each fee's amount is the amount in its quote", wrongAmount.length === 0, wrongAmount.map((fee) => fee.id).join(", "));
+const wrongAmount = FEE_ITEMS.flatMap((item) => item.periods.filter((period) => !period.cite.quote.includes(`$${period.amount}`)).map((period) => `${item.id} from ${period.from ?? "the start"}`));
+check("each fee's amount, in every period, is the amount in its quote", wrongAmount.length === 0, wrongAmount.join(", "));
 const manifest = JSON.parse(readFileSync(path.join(CORPUS, "manifest.json"), "utf8")) as { entries: { id: string; retrievedAt: string }[] };
 const savedOn = new Map(manifest.entries.map((entry) => [entry.id, entry.retrievedAt.slice(0, 10)]));
 const used = Array.from(new Set(citations.map((citation) => citation.sourceId)));
@@ -240,8 +243,9 @@ for (const stage of steps) {
     if (!named.test(own)) unnamed.push(`${stage.id}: Form ${number}`);
   }
   for (const id of entry.fees) {
-    const fee = FEES[id];
+    const fee = FEE_ITEMS.find((item) => item.id === id);
     if (!fee) otherCourtFee.push(`${stage.id}: unknown fee ${id}`);
+    else if (fee.guide) otherCourtFee.push(`${stage.id}: ${id} is the court fees guide's, not a card's`);
     else if (fee.court !== court) otherCourtFee.push(`${stage.id}: ${id} is a ${fee.court} fee`);
   }
 }
@@ -808,9 +812,17 @@ console.log("\n8. Walkthrough fixes, 2026-10-13 (each a property, not today's li
       if (isNotice) {
         const plan = CLAIM_AFTER_NOTICE[court as "civil" | "small-claims"];
         if (!after.includes(plan.start)) wrong.push(`${stepId}: start line`);
-        // Every claim fee the court charges for that document, each quoted (review 2026-10-13: $228 was missing).
-        const feeLines = after.filter((line) => line.cite.sourceId === (court === "civil" ? "oreg-293-92-superior-court-fees" : "oreg-332-16-small-claims-fees"));
-        if (feeLines.length !== plan.fees.length || !plan.fees.every((id) => feeLines.some((line) => line.say.includes(`$${FEES[id].amount}`)))) wrong.push(`${stepId}: fees`);
+        // Every claim fee the court charges for that document, each quoted (review 2026-10-13: $228 was missing), on each
+        // day the fees can differ: the amount of the day, quoting its regulation, and before January 1, 2027 the coming
+        // amount on its own line, quoting the amending regulation (courtFees.ts).
+        for (const day of feeDays()) {
+          const onDay = claimAfterNotice(stepId, court, "", "", "", day);
+          for (const id of plan.fees) {
+            const fee = feeOn(id, day) as Fee;
+            if (!onDay.some((line) => line.cite === fee.cite && line.say === `${fee.label}: $${fee.amount}.`)) wrong.push(`${stepId}: ${id} on ${day}`);
+            if (fee.changes && !onDay.some((line) => line.cite === fee.changes!.cite && line.say.includes(`$${fee.changes!.amount}`))) wrong.push(`${stepId}: ${id}'s change on ${day}`);
+          }
+        }
         // The start of the case comes after the notice and any wait it needs.
         if (after.indexOf(plan.start) < after.findIndex((line) => line.cite.sourceId === "crown-liability-and-proceedings-act-2019")) wrong.push(`${stepId}: order`);
       }
@@ -973,7 +985,8 @@ console.log("\nWalkthrough run 38525903567, FR: the fees for a parenting-only an
     "FR: the amounts are folded, every one kept (the answer fee, the branch's fees, the divorce fee, the waiver)",
     Boolean(fr.feesIfClaimed) &&
       fr.feesIfClaimed!.fees.length === STEP_PRACTICAL[STEP].fees.length &&
-      fr.feesIfClaimed!.notes.some((line) => /\$214/.test(line.say)) &&
+      // The branch's fees (O. Reg. 417/95): its line, whose amounts are the owner's (courtFees.ts, the court fees guide).
+      fr.feesIfClaimed!.notes.includes(FAMILY_COURT_BRANCH_FEE) &&
       fr.feesIfClaimed!.waiver !== null,
   );
   check(
@@ -1352,7 +1365,7 @@ console.log("\n11. An employer named only vaguely: the garnishee and the examina
 // fees". On every step and court: never among the step's own fees, always in otherFees when the step lists it, and the
 // step's own fees stay (T1: "Filing a claim (most people): $108").
 {
-  const marked = Object.values(FEES).filter((fee) => fee.other).map((fee) => fee.id);
+  const marked = FEE_ITEMS.filter((item) => item.other).map((item) => item.id);
   check("F5: the frequent claimant's fee ($228) is marked other", marked.includes("sc-claim-frequent"), marked.join(", "));
   const views = Object.keys(STEP_PRACTICAL).flatMap((id) => (["small-claims", "civil", "family"] as const).map((court) => [id, practicalFor(id, court)] as const)).filter(([, view]) => view);
   const ownHasOther = views.filter(([, view]) => view!.fees.some((fee) => fee.other)).map(([id]) => id);
@@ -1370,8 +1383,8 @@ console.log("\n11. An employer named only vaguely: the garnishee and the examina
   // card lead and full answer said "The fee is $108, or $228 if you have already filed 10 or more claims ..." openly).
   // Asserted on every published answer whose step folds a fee, so a new one is covered without a list.
   const published = JSON.parse(readFileSync(path.join(ROOT, "src", "lib", "content-library", "published", "stageAnswers.published.json"), "utf8")) as { blocks: { stageId: string; whatToDoNext: string }[] };
-  const folding = published.blocks.filter((block) => (STEP_PRACTICAL[block.stageId]?.fees ?? []).some((id) => FEES[id]?.other));
-  const foldedAmounts = new Set(Object.values(FEES).filter((fee) => fee.other).map((fee) => `$${fee.amount}`));
+  const folding = published.blocks.filter((block) => (STEP_PRACTICAL[block.stageId]?.fees ?? []).some((id) => FEE_ITEMS.find((item) => item.id === id)?.other));
+  const foldedAmounts = new Set(FEE_ITEMS.filter((item) => item.other).flatMap((item) => item.periods.map((period) => `$${period.amount}`)));
   const stillSaid = folding.filter((block) => [...foldedAmounts].some((amount) => withoutFoldedFeeSentences(block.whatToDoNext, block.stageId).includes(amount))).map((block) => block.stageId);
   check("F5: no published answer of a step that folds a fee still states that fee once the card's fees are shown", folding.length > 0 && stillSaid.length === 0, `${folding.length} answers; still said: ${stillSaid.join(", ")}`);
   const lost = folding.filter((block) => {

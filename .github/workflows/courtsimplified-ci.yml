@@ -301,6 +301,9 @@ jobs:
       - name: No name is used before its line inside a function or component (the drafts crash, 10 Dec 2026)
         run: npm run test:no-use-before-define
 
+      - name: The court fees have one owner, picked by the day in Ontario (the January 1, 2027 fees)
+        run: npm run test:court-fees
+
       - name: Fees as of a date; the Small Claims fee list checked again after each fee change (O. Reg. 332/16 s. 4)
         run: npm run test:fees-as-of
 

@@ -403,8 +403,9 @@ export const PRINCIPLES: PrincipleCard[] = [
     title: "Filing Fees",
     summary: "Filing a claim or taking further steps has fixed government fees, which vary by how often a party files.",
     keyFacts: [
-      "An infrequent claimant pays $108 to file a claim.",
-      "A frequent claimant (one who has already filed 10 or more claims in the same Small Claims Court office in that calendar year) pays $228 to file a claim.",
+      // The amounts are the one fee owner's (courtFees.ts), shown in the court fees guide as of the day: no copy here (site
+      // owner, 28 Dec 2026, Job 1; the fees change on January 1, 2027).
+      "Filing a claim costs less for an infrequent claimant than for a frequent claimant (one who has already filed 10 or more claims in the same Small Claims Court office in that calendar year). The court fees guide lists each amount.",
       "Additional fees apply for judgments, trials, and motions.",
       "If you cannot afford the fees, you can ask the court to waive them. Applying costs nothing, and a fee waiver covers one case.",
       "You may qualify if, for example, your household's main income is Ontario Works, the Ontario Disability Support Program, or Old Age Security with the Guaranteed Income Supplement, or if your household's income and assets are under the limits Ontario sets (the income limit for one person is $33,100 a year before taxes).",

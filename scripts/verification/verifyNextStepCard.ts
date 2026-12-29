@@ -969,7 +969,14 @@ async function main() {
         .map((paragraph) => `${answer.stageId}: "${paragraph}"`));
     check("no either-side step leaves the person suing a fee sentence on its own", alone.length === 0, alone.join("\n      "));
     const wrongPlace = answers.find((answer) => answer.stageId === WRONG_PLACE)!;
-    check("the person being sued still reads the wrong-place fee, with the step it is for", text(withoutOtherSidesStep(asCard(wrongPlace), WRONG_PLACE, { responding: true, sideKnown: true })).includes("is $127."));
+    // The answer no longer types the motion fee (site owner, 28 Dec 2026, Job 1: one fee owner, courtFees.ts): the person
+    // being sued still reads the step, and the step's card lists the motion fee as of the day.
+    const wrongPlaceCard = (await import("../../src/lib/content-library/nextStepPractical")).practicalFor(WRONG_PLACE, "small-claims", "", true);
+    check(
+      "the person being sued still reads the wrong-place step, and its card lists the motion fee from the fee owner",
+      text(withoutOtherSidesStep(asCard(wrongPlace), WRONG_PLACE, { responding: true, sideKnown: true })).includes("Defence (Form 9A)") &&
+        Boolean(wrongPlaceCard?.fees.some((fee) => fee.id === "sc-motion")),
+    );
     const kept = withoutOtherSidesStep({ answer: { sections: [{ heading: "h", text: `${DEFENDANT} You can bring a motion to move it. The fee to file a notice of motion is $127.` }] } }, WRONG_PLACE, { responding: false, sideKnown: true });
     check("a fee sentence beside a sentence of its own paragraph stays", text(kept).includes("is $127."), text(kept));
   }

@@ -40,6 +40,7 @@ import { PATHWAY_DESCRIPTIONS } from "./pathwayDescriptions";
 import { FORM_DETAILS, FORM_REGULATION_URLS, FORM_SUMMARIES } from "./forms/formSummaries";
 import { GLOSSARY } from "./glossary/glossary";
 import { TOPIC_GUIDES, paragraphId } from "./guides/topicGuides";
+import { feeDays, feeLine, feeOn } from "./courtFees";
 import {
   CROSS_FORUM_NOTES,
   ISSUE_KIND_LABELS,
@@ -338,6 +339,24 @@ export function collectContentInventory(): ContentItem[] {
           }),
         );
       });
+      // A section's fees, as the page shows them on each day the fees can differ (courtFees.ts, feeDays).
+      for (const feeId of section.fees ?? []) {
+        for (const day of feeDays()) {
+          const fee = feeOn(feeId, day);
+          if (!fee) continue;
+          items.push(
+            item({
+              id: `guide:${guide.id}:${sectionIndex + 1}:fee:${feeId}:${day}`,
+              type: "procedural-stage",
+              pathway: section.court,
+              stage: "guide",
+              text: feeLine(fee),
+              sourceUrl,
+              appearsIn: `Guides, ${guide.title}, "${section.heading}", from ${day}`,
+            }),
+          );
+        }
+      }
     });
   }
 

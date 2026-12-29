@@ -239,6 +239,7 @@
     "test:law-map": "node --import tsx scripts/verification/verifyLawMap.ts",
     "test:vercel-ignore": "node --import tsx scripts/verification/verifyVercelIgnore.ts",
     "test:no-use-before-define": "node --import tsx scripts/verification/verifyNoUseBeforeDefine.ts",
+    "test:court-fees": "node --import tsx scripts/verification/verifyCourtFees.ts",
     "test:fees-as-of": "node --import tsx scripts/verification/verifyFeesAsOf.ts",
     "test:fees-page": "node --import tsx scripts/verification/verifyFeesPage.ts",
     "law-map:check": "node --import tsx scripts/law-map/checkLawMap.ts",

@@ -31,6 +31,7 @@ import type { ServedParties } from "../case-system/caseFile/otherParty";
 import { sentences as sharedSentences } from "../case-system/sentences";
 import { MONTH_NAMES_PATTERN, WEEKDAY_NAMES_PATTERN, isRealIsoDate, todayInOntario } from "../case-system/dates";
 import type { RuleCitation } from "../case-system/stage-map/citations";
+import { FEE_ITEM_BY_ID, everyAmountOf, feeChangeWords, feeOn, type Fee } from "./courtFees";
 import { R_15_01_MOTION_FORM, R_6_01_JUDGE_MAY_MOVE, R_6_01_PLACE, R_6_01_TRIED_ELSEWHERE, S_CLPA_18_1_NOTICE } from "../case-system/stage-map/citations";
 import { COURT_LOCATIONS, COURT_LOCATIONS_RETRIEVED_AT, OCJ_COURTHOUSES, OCJ_SOURCE } from "./courts/courtLocations";
 import { addDays, dayOfWeek, holidayFor } from "../case-system/deadlines/holidays";
@@ -41,16 +42,8 @@ export type PracticalCourt = "small-claims" | "civil" | "family";
 /** How a step's document is served, which decides the rule shown. */
 export type ServeKind = "originating" | "special" | "ordinary" | "summons" | "garnishment";
 
-export type Fee = {
-  id: string;
-  court: PracticalCourt;
-  amount: number;
-  /** Plain words for what the fee is for; says only what `cite` says. */
-  label: string;
-  cite: RuleCitation;
-  /** A fee only some people pay (the frequent claimant's): listed under "Other fees", folded (round of 15 Dec 2026, F5). */
-  other?: true;
-};
+/** A fee as of one day: the one owner is courtFees.ts (amount, start, end, source and pinpoint; site owner, 28 Dec 2026). */
+export type { Fee } from "./courtFees";
 
 export type StepPractical = {
   /** Form numbers for this court (or "civil:61A.3" for a form from another court's rules). */
@@ -100,14 +93,18 @@ const cite = (sourceId: RuleCitation["sourceId"], pinpoint: string, quote: strin
 
 /** The date each source below was saved from the official site (manifest.json); checked by the suite. */
 export const SOURCE_SAVED_ON: Partial<Record<RuleCitation["sourceId"], string>> = {
-  "oreg-332-16-small-claims-fees": "2026-09-30",
-  "oreg-293-92-superior-court-fees": "2026-09-30",
+  "oreg-332-16-small-claims-fees": "2026-12-29",
+  "oreg-293-92-superior-court-fees": "2026-12-29",
+  // The fees of January 1, 2027 (courtFees.ts), saved with the three regulations they amend.
+  "oreg-409-26-small-claims-fees-2027": "2026-12-29",
+  "oreg-407-26-superior-court-fees-2027": "2026-12-29",
+  "oreg-408-26-family-court-fees-2027": "2026-12-29",
   "ontario-file-small-claims-online": "2026-12-08",
   "scj-filing-for-small-claims": "2026-12-08",
   "ontario-file-civil-claim-online": "2026-09-27",
   "ontario-fees-family": "2026-09-30",
   "ontario-fee-waiver": "2026-09-27",
-  "oreg-417-95-family-court-fees": "2026-10-14",
+  "oreg-417-95-family-court-fees": "2026-12-29",
   // The construction lien steps (stageSequence.ts moves and final steps).
   "construction-act": "2026-09-27",
   "oreg-302-18-construction-act-procedures": "2026-10-14",
@@ -140,50 +137,7 @@ export const SOURCE_SAVED_ON: Partial<Record<RuleCitation["sourceId"], string>> 
 const sc = (pinpoint: string, quote: string) => cite("oreg-332-16-small-claims-fees", pinpoint, quote);
 const sup = (pinpoint: string, quote: string) => cite("oreg-293-92-superior-court-fees", pinpoint, quote);
 
-const FEE_LIST: Fee[] = [
-  { id: "sc-claim", court: "small-claims", amount: 108, label: "Filing a claim (most people)", cite: sc("s. 1 (2), para. 1", "On the filing of a claim by an infrequent claimant, $108.") },
-  { id: "sc-claim-frequent", court: "small-claims", other: true, amount: 228, label: "Filing a claim, if you have already filed 10 or more claims in that office this year", cite: sc("s. 1 (2), para. 2", "On the filing of a claim by a frequent claimant, $228.") },
-  { id: "sc-defendants-claim", court: "small-claims", amount: 108, label: "Filing a defendant's claim", cite: sc("s. 1 (2), para. 3", "On the filing of a defendant’s claim, $108.") },
-  { id: "sc-motion", court: "small-claims", amount: 127, label: "Filing a motion (paid by the person bringing it)", cite: sc("s. 1 (2), para. 4", "On the filing of a notice of motion served on another party, a notice of motion without notice or a notice of motion for a consent order (except a notice of motion under the Wages Act), $127.") },
-  { id: "sc-defence", court: "small-claims", amount: 77, label: "Filing a defence", cite: sc("s. 1 (2), para. 5", "On the filing of a defence, $77.") },
-  /*
-   * On a defence step (walkthrough run 38525903567, SD: a homeowner who wants
-   * the contractor to pay for the repairs read about a Defendant's Claim, Form
-   * 10A, but never its fee). Only if they make one: the label says so.
-   */
-  { id: "sc-defendants-claim-if", court: "small-claims", amount: 108, label: "Only if you also make a defendant's claim (Form 10A)", cite: sc("s. 1 (2), para. 3", "On the filing of a defendant’s claim, $108.") },
-  { id: "sc-trial", court: "small-claims", amount: 308, label: "Setting a trial or assessment hearing date (most people)", cite: sc("s. 1 (2), para. 6", "For the fixing of a date for a trial or an assessment hearing by an infrequent claimant, $308.") },
-  { id: "sc-default", court: "small-claims", amount: 94, label: "Asking for default judgment (most people)", cite: sc("s. 1 (2), para. 8", "For the filing of a request for default judgment by an infrequent claimant, $94.") },
-  { id: "sc-summons", court: "small-claims", amount: 33, label: "Issuing a summons to a witness", cite: sc("s. 1 (2), para. 10", "On the issue of a summons to a witness, $33.") },
-  { id: "sc-certificate", court: "small-claims", amount: 30, label: "A certificate of judgment", cite: sc("s. 1 (2), para. 12", "On the issue of a certificate of judgment, $30.") },
-  { id: "sc-writ-exam", court: "small-claims", amount: 68, label: "A writ of seizure and sale, a writ of delivery or a notice of examination", cite: sc("s. 1 (2), para. 13", "On the issue of a writ of delivery, a writ of seizure and sale or a notice of examination, $68.") },
-  { id: "sc-garnishment", court: "small-claims", amount: 144, label: "A notice of garnishment", cite: sc("s. 1 (2), para. 14", "On the issue or renewal of a notice of garnishment, $144.") },
-  { id: "sc-appeal", court: "small-claims", amount: 138, label: "Filing a notice of appeal of a final Small Claims order", cite: sup("s. 1 (1), para. 3 xi", "A notice of appeal or cross-appeal to an appellate court of a final order of the Small Claims Court, $138.") },
-
-  { id: "civ-claim", court: "civil", amount: 243, label: "Issuing a statement of claim or notice of action", cite: sup("s. 1 (1), para. 1 i", "A statement of claim, notice of action or notice of application, $243.") },
-  { id: "civ-third-party", court: "civil", amount: 243, label: "Issuing a third party claim", cite: sup("s. 1 (1), para. 1 ii", "A third or subsequent party claim, $243.") },
-  { id: "civ-summons", court: "civil", amount: 33, label: "Issuing a summons to a witness", cite: sup("s. 1 (1), para. 1 iv", "A summons to a witness, $33.") },
-  { id: "civ-writ", court: "civil", amount: 77, label: "Issuing a writ of execution", cite: sup("s. 1 (1), para. 1 vii", "A writ of execution, $77.") },
-  { id: "civ-garnishment", court: "civil", amount: 155, label: "A notice of garnishment", cite: sup("s. 1 (1), para. 1 viii", "A notice of garnishment or notice of renewal of garnishment (including the filing of the notice with the sheriff), $155.") },
-  { id: "civ-intent", court: "civil", amount: 194, label: "Filing a notice of intent to defend", cite: sup("s. 1 (1), para. 3 i", "A notice of intent to defend, $194.") },
-  { id: "civ-defence", court: "civil", amount: 194, label: "Filing a defence (no fee if you already paid for a notice of intent to defend)", cite: sup("s. 1 (1), para. 3 ii", "If no notice of intent to defend has been filed by the same party, a statement of defence, a defence to counterclaim, a defence to crossclaim or a third party defence, $194.") },
-  { id: "civ-motion", court: "civil", amount: 339, label: "Filing a motion (paid by the person bringing it)", cite: sup("s. 1 (1), para. 3 iv", "A notice of motion served on another party, a notice of motion without notice, a notice of motion for a consent order or a notice of motion for leave to appeal, other than a notice of motion in a family law appeal, $339.") },
-  { id: "civ-default", court: "civil", amount: 177, label: "Asking the registrar to sign default judgment", cite: sup("s. 1 (1), para. 3 viii", "A requisition for signing of default judgment by registrar, $177.") },
-  { id: "civ-trial-record", court: "civil", amount: 859, label: "Filing the trial record (first time only)", cite: sup("s. 1 (1), para. 3 ix", "A trial record, $859, for the first time only.") },
-  { id: "civ-appeal-interlocutory", court: "civil", amount: 243, label: "A notice of appeal from an interlocutory order", cite: sup("s. 1 (1), para. 3 x", "A notice of appeal or cross-appeal from an interlocutory order, $243.") },
-  { id: "civ-appeal-final", court: "civil", amount: 243, label: "A notice of appeal from a final order", cite: sup("s. 1 (1), para. 3 xii", "A notice of appeal or cross-appeal to an appellate court of a final order of any court or tribunal, other than the Small Claims Court or the Consent and Capacity Board, $243.") },
-  { id: "civ-perfect", court: "civil", amount: 645, label: "Perfecting an appeal", cite: sup("s. 1 (1), para. 5", "For perfecting an appeal or judicial review application, $645.") },
-
-  { id: "fam-application", court: "family", amount: 214, label: "Filing an application (Superior Court of Justice)", cite: sup("s. 1.2 (1), para. 1", "On the filing of an application, $214.") },
-  { id: "fam-answer", court: "family", amount: 171, label: "Filing an answer (Superior Court of Justice)", cite: sup("s. 1.2 (1), para. 2", "On the filing of an answer, other than an answer referred to in paragraph 3, $171.") },
-  { id: "fam-answer-divorce", court: "family", amount: 214, label: "Filing an answer that asks for a divorce (Superior Court of Justice)", cite: sup("s. 1.2 (1), para. 3", "On the filing of an answer that includes a request for a divorce by a respondent, $214.") },
-  { id: "fam-list", court: "family", amount: 445, label: "Placing an application on the list for hearing (Superior Court of Justice)", cite: sup("s. 1.2 (1), para. 4", "On the placing of an application on the list for hearing, $445.") },
-  { id: "fam-appeal-final", court: "family", amount: 243, label: "A notice of appeal from a final order", cite: sup("s. 1 (1), para. 3 xii", "A notice of appeal or cross-appeal to an appellate court of a final order of any court or tribunal, other than the Small Claims Court or the Consent and Capacity Board, $243.") },
-  { id: "fam-appeal-interlocutory", court: "family", amount: 243, label: "A notice of appeal from a temporary (interlocutory) order", cite: sup("s. 1 (1), para. 3 x", "A notice of appeal or cross-appeal from an interlocutory order, $243.") },
-  { id: "fam-summons", court: "family", amount: 33, label: "Issuing a summons to a witness (Superior Court of Justice)", cite: sup("s. 1.2 (1), para. 5", "On the issue of a summons to a witness, $33.") },
-];
-
-export const FEES: Record<string, Fee> = Object.fromEntries(FEE_LIST.map((fee) => [fee.id, fee]));
+// The fees themselves are in courtFees.ts, the one owner, by date (site owner, 28 Dec 2026, Job 1). A step names its fees by id.
 
 /**
  * The step's words without a sentence that only restates the card's fees and names one folded under "Other fees" (round of
@@ -194,10 +148,10 @@ export const FEES: Record<string, Fee> = Object.fromEntries(FEE_LIST.map((fee) =
  */
 export function withoutFoldedFeeSentences(text: string, stepId: string | null | undefined): string {
   const ids = (stepId && STEP_PRACTICAL[stepId]?.fees) || [];
-  const listed = ids.map((id) => FEES[id]).filter(Boolean);
-  const folded = new Set(listed.filter((fee) => fee.other).map((fee) => fee.amount));
+  const listed = ids.map((id) => FEE_ITEM_BY_ID[id]).filter(Boolean);
+  const folded = new Set(listed.filter((fee) => fee.other).flatMap((fee) => everyAmountOf(fee.id)));
   if (!folded.size || !text) return text;
-  const amounts = new Set(listed.map((fee) => fee.amount));
+  const amounts = new Set(listed.flatMap((fee) => everyAmountOf(fee.id)));
   const restatesFolded = (sentence: string) => {
     const said = [...sentence.matchAll(/\$(\d[\d,]*)(?:\.\d+)?/g)].map((match) => Number(match[1].replace(/,/g, "")));
     return said.some((amount) => folded.has(amount)) && said.every((amount) => amounts.has(amount));
@@ -225,15 +179,19 @@ export function feesAsOf(fees: readonly Pick<Fee, "cite">[]): string | null {
 }
 
 /**
- * The days the Small Claims fees are adjusted by the Consumer Price Index: January 1, 2027 and every third January 1 after,
- * unless the Minister publishes a notice (O. Reg. 332/16 s. 4 (1); law map sc.fees.indexation). The latest one on or before
- * a day (YYYY-MM-DD), or null before the first. test:fees-as-of fails while the fee regulation's saved date is older than it.
+ * The days the Small Claims fees are adjusted by the Consumer Price Index: "Beginning on January 1, 2027, and on every third
+ * January 1 that follows" (O. Reg. 332/16 s. 4 (1); law map sc.fees.indexation), which O. Reg. 409/26 s. 4 amends from
+ * January 1, 2027 "by striking out “2027” ... and substituting “2030”". So no adjustment falls on January 1, 2027 (the new
+ * fees of that day are set by O. Reg. 409/26 itself, in courtFees.ts): the first is January 1, 2030, then every third
+ * year. The latest one on or before a day (YYYY-MM-DD), or null before the first. test:fees-as-of fails while the fee
+ * regulation's saved date is older than it.
  */
 export const SC_FEE_INDEXATION_SOURCE = "oreg-332-16-small-claims-fees" as const;
+const FIRST_SC_FEE_INDEXATION_YEAR = 2030;
 export function latestScFeeIndexation(today: string): string | null {
   const year = Number(today.slice(0, 4));
-  if (!Number.isFinite(year) || today < "2027-01-01") return null;
-  return `${2027 + Math.floor((year - 2027) / 3) * 3}-01-01`;
+  if (!Number.isFinite(year) || today < `${FIRST_SC_FEE_INDEXATION_YEAR}-01-01`) return null;
+  return `${FIRST_SC_FEE_INDEXATION_YEAR + Math.floor((year - FIRST_SC_FEE_INDEXATION_YEAR) / 3) * 3}-01-01`;
 }
 
 /*
@@ -245,11 +203,8 @@ export function latestScFeeIndexation(today: string): string | null {
  */
 const fcb = (pinpoint: string, quote: string): RuleCitation => cite("oreg-417-95-family-court-fees", pinpoint, quote);
 export const FAMILY_COURT_BRANCH_FEE: PlainLine = {
-  say: "In the Family Court branch of the Superior Court (O. Reg. 417/95), filing an application costs $214, an answer $171 ($214 if it asks for a divorce), and listing a case for hearing $445.",
-  cite: fcb(
-    "s. 1 (1), paras. 1-4",
-    "1. On the filing of an application, $214. 2. On the filing of an answer, other than an answer referred to in paragraph 3, $171. 3. On the filing of an answer that includes a request for a divorce by a respondent, $214. 4. On the placing of an application on the list for hearing, $445.",
-  ),
+  say: "In the Family Court branch of the Superior Court (O. Reg. 417/95), filing an application or an answer and listing a case for hearing cost the same as in the Superior Court of Justice.",
+  cite: fcb("s. 1 (1)", "The following fees are payable in respect of proceedings in the Superior Court of Justice — Family Court:"),
 };
 export const FAMILY_COURT_BRANCH_EXEMPTION: PlainLine = {
   say: "In the Family Court branch too, there is no fee to file an application or answer, or to list the case, in a case only about parenting or support under the Children's Law Reform Act or the Family Law Act (other than its property and home parts).",
@@ -373,7 +328,7 @@ export const FAMILY_NO_STEP_FEE: PlainLine[] = [
     say: "In the Superior Court of Justice, the family fee list (O. Reg. 293/92) charges for filing an application or an answer and for listing a case for hearing. It lists no fee for the papers at this step.",
     cite: sup(
       "s. 1.2 (1)",
-      "1. On the filing of an application, $214. 2. On the filing of an answer, other than an answer referred to in paragraph 3, $171. 3. On the filing of an answer that includes a request for a divorce by a respondent, $214. 4. On the placing of an application on the list for hearing, $445.",
+      "The following fees are payable in respect of proceedings that are governed by Ontario Regulation 114/99 (Family Law Rules), except for proceedings under rule 38 (appeals), to which section 1 applies:",
     ),
   },
   {
@@ -381,7 +336,7 @@ export const FAMILY_NO_STEP_FEE: PlainLine[] = [
     cite: cite("ontario-fees-family", "Ontario Court of Justice fees", "There are no filing or listing fees in family proceedings in the Ontario Court of Justice."),
   },
   {
-    say: "The Family Court branch's fee list (O. Reg. 417/95) also charges only for filing an application or an answer and for listing a case for hearing, and lists no fee for the papers at this step.",
+    say: "The Family Court branch's fee list (O. Reg. 417/95) charges the same for filing an application or an answer and for listing a case for hearing, and lists no fee for the papers at this step.",
     cite: FAMILY_COURT_BRANCH_FEE.cite,
   },
 ];
@@ -1562,7 +1517,7 @@ export const CROWN_WAIT: { only: PlainLine; among: PlainLine } = {
   among: { say: "If your claim is against the Ontario Crown, the court case can be started only at least 60 days after the notice was served on the Crown.", cite: S_CLPA_18_1_NOTICE },
 };
 /** The lines for starting the case after a notice step, keyed to the notices the words fit; none for a step that is not a notice before suing. */
-export function claimAfterNotice(stepId: string, court: PracticalCourt, story = "", city = "", courtCity = ""): PlainLine[] {
+export function claimAfterNotice(stepId: string, court: PracticalCourt, story = "", city = "", courtCity = "", today?: string): PlainLine[] {
   const step = STEP_PRACTICAL[stepId];
   if (!step || court === "family" || step.forms.length > 0) return [];
   const notices = alsoFor(step.also ?? [], story, city).filter((rule) => NOTICE_SOURCES.has(rule.sourceId));
@@ -1570,7 +1525,7 @@ export function claimAfterNotice(stepId: string, court: PracticalCourt, story = 
   const crown = notices.some((rule) => rule.sourceId === "crown-liability-and-proceedings-act-2019");
   const crownLine = crown ? [notices.length === 1 ? CROWN_WAIT.only : CROWN_WAIT.among] : [];
   const after = CLAIM_AFTER_NOTICE[court];
-  const fees = after.fees.map((id) => FEES[id]).filter(Boolean);
+  const fees = after.fees.map((id) => feeOn(id, today)).filter((fee): fee is Fee => fee !== null);
   // Where and how to file it, and -- when the notice is to a municipality --
   // how to serve the claim on it (walkthrough 2026-10-14, SW: the card showed
   // the $243 fee but not where to file the claim or how to serve the City).
@@ -1582,7 +1537,12 @@ export function claimAfterNotice(stepId: string, court: PracticalCourt, story = 
   const serving = municipal
     ? SERVICE[court].originating.filter((line, index) => index === 0 || line.about === MUNICIPAL_SERVED)
     : [];
-  return [...crownLine, after.start, ...fees.map((fee) => ({ say: `${fee.label}: $${fee.amount}.`, cite: fee.cite })), ...filingLines, ...serving];
+  // Each fee as of the day, with its quote; a coming change is its own line, quoting the regulation that sets it.
+  const feeLines = fees.flatMap((fee): PlainLine[] => {
+    const change = feeChangeWords(fee);
+    return [{ say: `${fee.label}: $${fee.amount}.`, cite: fee.cite }, ...(change && fee.changes ? [{ say: change, cite: fee.changes.cite }] : [])];
+  });
+  return [...crownLine, after.start, ...feeLines, ...filingLines, ...serving];
 }
 /** The notices that are notices to a municipality (the Municipal Act's and the City of Toronto Act's). */
 const MUNICIPAL_NOTICE_SOURCES = new Set<string>(["municipal-act-2001", "city-of-toronto-act-2006"]);
@@ -1610,16 +1570,16 @@ export const STEP_PRACTICAL: Record<string, StepPractical> = {
   "plaintiff:service-attempted-failed": { forms: ["15A", "8A"], fees: ["sc-motion"], files: true, serve: "originating", also: [SC_HEARING_DATE] },
   "plaintiff:six-month-service-window-expired": { forms: ["15A"], fees: ["sc-motion"], files: true, serve: null, also: [SC_HEARING_DATE] },
   "plaintiff:served-awaiting-defence": { forms: ["8A", "9B"], fees: [], files: true, serve: null, noFee: true, notServed: SC_PROVING_SERVICE },
-  "plaintiff:defence-period-expired-no-defence": { forms: ["9B", "11B", "11A"], fees: ["sc-default"], files: true, serve: null },
-  "plaintiff:defendant-noted-in-default": { forms: ["11B", "15A", "9B"], fees: ["sc-default", "sc-motion", "sc-trial"], files: true, serve: null, notServed: SC_CLERK_SERVES },
-  "plaintiff:assessment-of-damages-needed": { forms: ["15A", "9B"], fees: ["sc-motion", "sc-trial"], files: true, serve: null },
+  "plaintiff:defence-period-expired-no-defence": { forms: ["9B", "11B", "11A"], fees: ["sc-default", "sc-default-frequent"], files: true, serve: null },
+  "plaintiff:defendant-noted-in-default": { forms: ["11B", "15A", "9B"], fees: ["sc-default", "sc-default-frequent", "sc-motion", "sc-trial", "sc-trial-frequent"], files: true, serve: null, notServed: SC_CLERK_SERVES },
+  "plaintiff:assessment-of-damages-needed": { forms: ["15A", "9B"], fees: ["sc-motion", "sc-trial", "sc-trial-frequent"], files: true, serve: null },
   "plaintiff:default-judgment-signed": { forms: ["20P", "20E", "20H", "20C", "20D", "20A", "20I", "20F"], fees: ["sc-garnishment", "sc-writ-exam"], files: true, serve: "garnishment" },
   "plaintiff:defence-filed": { forms: ["13A", "20L", "20M"], fees: [], files: true, serve: "ordinary" },
   // The plaintiff's answer to a defendant's claim is a defence (r. 10.03): the $77 defence fee, para. 5 (site owner,
   // 3 Dec 2026, superseding "on the court's fee list" and "check with the court" for this fee).
   "plaintiff:served-with-defendants-claim": { forms: ["9A"], fees: ["sc-defence"], files: true, serve: "ordinary", also: [SC_ATTACH_DEFENCE] },
   "plaintiff:awaiting-settlement-conference": { forms: ["13A", "1B"], fees: [], files: true, serve: "ordinary", noFee: true },
-  "plaintiff:settlement-conference-held": { forms: ["9B", "14D"], fees: ["sc-trial"], files: true, serve: null },
+  "plaintiff:settlement-conference-held": { forms: ["9B", "14D"], fees: ["sc-trial", "sc-trial-frequent"], files: true, serve: null },
   "plaintiff:trial-date-set": { forms: ["18A"], fees: ["sc-summons"], files: true, serve: "summons", also: [SC_COSTS_CAP] },
   "plaintiff:judgment-in-my-favour-unpaid": { forms: ["20P", "20E", "20H", "20C", "20D", "20A", "20I", "20F", "20R"], fees: ["sc-garnishment", "sc-writ-exam"], files: true, serve: "garnishment", also: [SC_GARNISHMENT_PAID, SC_PERIODIC_ENFORCEMENT, SC_PERIODIC_DEFAULT, SC_PERIODIC_ENDS] },
   "plaintiff:action-dismissed-for-delay": { forms: ["15A", "11.2A"], fees: ["sc-motion"], files: true, serve: "ordinary", also: [SC_HEARING_DATE] },
@@ -3086,7 +3046,7 @@ export function withoutLines(view: PracticalView, leaveOut: ReadonlySet<string> 
 export function feesWithheldFor(stepId: string, responding: boolean, sideKnown: boolean): number[] {
   const step = STEP_PRACTICAL[stepId];
   const ids = sideKnown ? (responding ? step?.feesOnlyFor?.bringing : step?.feesOnlyFor?.responding) ?? [] : [];
-  return ids.map((id) => FEES[id]?.amount).filter((amount): amount is number => typeof amount === "number");
+  return ids.flatMap((id) => everyAmountOf(id));
 }
 
 /** Forms and fees that can only be used while the step's own time runs (see `timing.timeRanOut` of practicalFor). */
@@ -3158,8 +3118,8 @@ export function practicalFor(
   const eitherSide = /^(?:(?:civil|family):)?both:/.test(stepId);
   const feeKeptForOtherSide = (id: string) => Boolean(timing.sideKnown && (responding ? step.feesOnlyFor?.bringing : step.feesOnlyFor?.responding)?.includes(id));
   const allFees = step.fees
-    .map((id) => FEES[id])
-    .filter(Boolean)
+    .map((id) => feeOn(id, timing.today))
+    .filter((fee): fee is Fee => fee !== null)
     .filter((fee) => !(timing.sideKnown && eitherSide && feeSideOf(fee) === (responding ? "bringing" : "responding")))
     // A fee the step keeps for the other side (feesOnlyFor; owner's key, story 6: "quote no fee for moving it").
     .filter((fee) => !feeKeptForOtherSide(fee.id))
@@ -3224,7 +3184,7 @@ export function practicalFor(
         ? familyCourtOfficesFor(stepId, city)
         : civilCourtOfficesFor(stepId, court, court === "small-claims" ? timing.courtCity ?? "" : city, respondingStep(stepId, responding)),
     noticeHow: also.flatMap((rule) => (rule.pinpoint.startsWith("s. 42 (6)") || rule.pinpoint.startsWith("s. 44 (10)") || rule.pinpoint.startsWith("s. 6.1 (1)") ? NOTICE_HOW[rule.sourceId] ?? [] : [])),
-    afterNotice: claimAfterNotice(stepId, court, story, city, timing.courtCity ?? ""),
+    afterNotice: claimAfterNotice(stepId, court, story, city, timing.courtCity ?? "", timing.today),
     leadForms: [
       ...allForms.filter((form) => !folded(form) && form.court === court).map((form) => ({ number: form.number, label: "For your step" as const })),
       ...(court !== "family" && claimAfterNotice(stepId, court, story, city, timing.courtCity ?? "").length > 0

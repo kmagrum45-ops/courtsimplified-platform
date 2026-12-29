@@ -317,6 +317,27 @@ on others). **GitHub's runners reach both, first time, HTTP 200.**
   Small Claims. None of the six Small Claims search hits was about those. The
   rules (r. 6.02) and the Negligence Act s. 1 are cited instead.
 
+### Amending (source law) regulations: capital `R` in the `.doc` id, and antiword needs `-m UTF-8.txt` (2026-12-29)
+
+Found saving the January 1, 2027 court fee regulations (Job 1 of the owner's legal content fixes, 28 Dec 2026).
+
+- **An amending regulation as made (not a consolidation) is `R<yy><number>_e.doc` with a CAPITAL R.**
+  `https://www.ontario.ca/laws/docs/R26409_e.doc` (O. Reg. 409/26) fetches; `r26409_e.doc` is an **HTTP 403**. The
+  same for `R26407_e.doc` and `R26408_e.doc`. The viewer page for a person to click is
+  `https://www.ontario.ca/laws/regulation/r26409` (lowercase there). The consolidations stay
+  `<yy><number>_e.doc` (`160332_e.doc`, `920293_e.doc`, `950417_e.doc`). All in `scripts/rules/corpusSources.ts`.
+- **antiword wrote Latin-1 with no locale set, which reads back as U+FFFD for every accent and curly quote.**
+  `scripts/rules/extractText.ts` now runs `antiword -m UTF-8.txt`; the six fee files saved 2026-12-29 have no U+FFFD.
+  **36 other corpus files saved earlier still contain U+FFFD** and need saving again with the fix (owner's Job 4,
+  with claims step 0); a match against them fails on any quote with an apostrophe or accent.
+- **A consolidation saved before an amendment's day carries the amendment as a `Note:`** ("Note: On January 1, 2027,
+  paragraph 15 of subsection 1 (2) of the Regulation is revoked and the following substituted: (See: O. Reg. 409/26,
+  s. 1 (1))", then the new paragraph). The notes wrap over lines and use doubled spaces, so match them with `\s+`.
+  The amending regulation itself is still the source to quote for the new amount (`courtFees.ts`).
+- **The 2027 amendments also move the fee indexation**: each strikes out "2027" and substitutes "2030" (409/26 s. 4,
+  407/26 s. 7, 408/26 s. 2), so no Consumer Price Index adjustment falls on January 1, 2027; the first is January 1,
+  2030 (`latestScFeeIndexation`, test:fees-as-of).
+
 ### ontario.ca e-Laws pages are JS-rendered — use the `.doc` fallback instead
 
 `ontario.ca/laws/statute/<id>` and `ontario.ca/laws/regulation/<id>` (the

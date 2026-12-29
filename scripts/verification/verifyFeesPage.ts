@@ -17,7 +17,7 @@
  * Run: npm run test:fees-page
  */
 import fs from "node:fs";
-import { compareFees, FEES_PAGE_SAVED, reportOf } from "../rules/compareFeesPage";
+import { compareFees, feesAsOfDay, FEES_PAGE_SAVED, reportOf } from "../rules/compareFeesPage";
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -26,17 +26,21 @@ const check = (name: string, ok: boolean, detail = "") => {
 };
 
 const page = fs.readFileSync(FEES_PAGE_SAVED, "utf8");
-const saved = compareFees(page);
+// The page as saved is compared with the fees of the day it was saved (manifest.json), so January 1, 2027 does not turn a
+// page read before it into a difference; the monthly watch (--fetch) compares the live page with today's fees.
+const manifest = JSON.parse(fs.readFileSync("docs/sources/corpus/manifest.json", "utf8")) as { entries: { id: string; retrievedAt: string }[] };
+const savedDay = manifest.entries.find((entry) => entry.id === "ontario-fees-small-claims")?.retrievedAt.slice(0, 10);
+const saved = compareFees(page, feesAsOfDay(savedDay));
 const notSame = saved.compared.filter((row) => row.status !== "same");
-check(`1. every Small Claims fee of the list (${saved.compared.length}) is on the saved fees page with the same amount`, saved.compared.length >= 5 && notSame.length === 0, notSame.map((row) => `${row.fee}: ${row.status} (list $${row.listAmount}, page ${row.pageAmount ?? "-"})`).join("; "));
+check(`1. every Small Claims fee of the list (${saved.compared.length}) is on the fees page saved ${savedDay} with the amount of that day`, Boolean(savedDay) && saved.compared.length >= 5 && notSame.length === 0, notSame.map((row) => `${row.fee}: ${row.status} (list $${row.listAmount}, page ${row.pageAmount ?? "-"})`).join("; "));
 
 const raised = page.replace(/(Filing of a defence\t\s*)\$77/, (_whole, label: string) => `${label}$80`);
-const afterRaise = compareFees(raised);
+const afterRaise = compareFees(raised, feesAsOfDay(savedDay));
 check("2. self-test: the defence fee changed on the page is reported as changed", raised !== page && afterRaise.compared.some((row) => row.fee === "sc-defence" && row.status === "changed" && row.pageAmount === 80), JSON.stringify(afterRaise.compared.find((row) => row.fee === "sc-defence")));
 check("2. self-test: the report says FEES CHANGED", /FEES CHANGED: 1/.test(reportOf(afterRaise, "test")));
 
 const gone = page.split(/\r?\n/).filter((line) => !/^\s*Filing of a defence\t/.test(line)).join("\n");
-check("3. self-test: a fee whose row is gone is reported as not found", compareFees(gone).compared.some((row) => row.fee === "sc-defence" && row.status === "not found"));
+check("3. self-test: a fee whose row is gone is reported as not found", compareFees(gone, feesAsOfDay(savedDay)).compared.some((row) => row.fee === "sc-defence" && row.status === "not found"));
 
 const watch = fs.readFileSync(".github/workflows/courtsimplified-change-watch.yml", "utf8");
 check("4. the monthly change watch compares the live page and counts a difference as a change", /compareFeesPage\.ts --fetch/.test(watch) && /FEES CHANGED/.test(watch) && /fees-compare\.md/.test(watch));

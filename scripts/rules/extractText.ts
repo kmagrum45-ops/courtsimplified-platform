@@ -19,12 +19,16 @@ import os from "node:os";
  * e-Laws documents are old-format OLE compound files, not .docx, so a
  * zip-based parser sees nothing. `antiword` reads them; it is available in
  * this environment at /mingw64/bin/antiword.
+ *
+ * "-m UTF-8.txt": antiword picks its character map from the locale, and with none set (Windows Git Bash) it writes
+ * Latin-1, which the utf8 read below turns into U+FFFD ("Fran\uFFFDais", "r\uFFFDclamant"). Found 28 Dec 2026 re-saving
+ * the fee regulations; docs/SOURCING_NOTES.md.
  */
 export function extractDoc(buffer: Buffer): string {
   const temporary = path.join(os.tmpdir(), `corpus-${process.pid}-${Date.now()}.doc`);
   writeFileSync(temporary, buffer);
   try {
-    return execFileSync("antiword", [temporary], {
+    return execFileSync("antiword", ["-m", "UTF-8.txt", temporary], {
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
     });
