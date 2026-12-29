@@ -1,0 +1,180 @@
+/**
+ * THE REGRESSION LINES: the shape of the run file and its check (site owner, 29 Dec 2026, the regression gate).
+ *
+ * The owner's gate: "every failure the owner has ever reported is a line, run exactly as he ran it: same story text, same
+ * clicks, NO reloads, and WITH uploads." A batch is done only when every line passes in Lane B's screenshots, judged by what
+ * is visible, never by what the DOM holds. "Not seen live" = not fixed. Each report gives the line count, PASS or FAIL per
+ * line with screenshot numbers, and the run's spend.
+ *
+ * The LINES are the owner's (Lane A's list, docs/status/owner-regression-list.md: R1, R2, ...), each with its pass condition.
+ * The STORIES are how the runner reaches them: each story starts on one page (the runner's only page load after signing in)
+ * and is a list of steps; a step is what a person does on the screen, then two numbered screenshots (the window and the whole
+ * page), and names the lines whose pass condition that screenshot shows. A line may be shown by several steps (every page a
+ * rule covers); a line no step shows must be listed in `notRun` with the reason, so the report's count is always every line.
+ *
+ * There is no "go to", "back" or "evaluate" action, on purpose. "reload" exists only for a line the owner saw after a reload
+ * (`afterReload: true`, R26), and only as the last step of its story, so it changes nothing that follows.
+ */
+
+/** How a step names something on the screen: what a person sees. */
+export type Target =
+  | { role: "button" | "link" | "tab" | "checkbox" | "radio" | "textbox" | "combobox" | "heading" | "option"; name: string; exact?: boolean; nth?: number }
+  | { text: string; exact?: boolean; nth?: number }
+  | { label: string; exact?: boolean; nth?: number }
+  | { placeholder: string; nth?: number }
+  | { testid: string; nth?: number };
+
+export type Action =
+  | { click: Target }
+  | { type: { into: Target; text: string } }
+  | { check: Target }
+  | { choose: { from: Target; option: string } }
+  /** With `button`: the visible button is pressed and its file chooser gets the files, as a person picks them. Without it:
+   *  the page's first file box is given them. `dir` names a folder by key (FILE_DIRS); `files` are names in it. */
+  | { upload: { button?: Target; dir: string; files: string[] } }
+  /** Presses the visible button or link that downloads a file; a PDF is saved and each page drawn as a numbered picture. */
+  | { download: { button: Target; name: string } }
+  /** Waits until this is visible (a reading, an upload, a draft). Never a fixed sleep. */
+  | { waitFor: Target & { timeoutSeconds?: number } }
+  /** Only for a line marked afterReload, as its story's last step. */
+  | { reload: true };
+
+export interface Step {
+  /** e.g. "T5-07". */
+  id: string;
+  actions: Action[];
+  /** The owner's lines (R ids) whose pass condition this step's screenshots show. Empty for a step that only moves on. */
+  shows: string[];
+  /** What to look at here, when a line covers several pages (e.g. "the Overview's Money group"). */
+  look?: string;
+  /** Screenshot the moment the actions end (a wait screen, a scroll after a press), without waiting for the page to settle. */
+  shotNow?: boolean;
+}
+
+export interface Story {
+  /** e.g. "T5", "M-1". */
+  name: string;
+  /** Where the story text came from (a saved fixture, the owner's message), so a report says which text was typed. */
+  textFrom: string;
+  /** The first page, e.g. "/dashboard". */
+  start: string;
+  steps: Step[];
+}
+
+export interface Line {
+  reported: string;
+  failure: string;
+  pass: string;
+  /** The owner saw this one after a reload (R26): its story may end with a reload step. */
+  afterReload?: boolean;
+}
+
+export interface RunFile {
+  /** Where the lines came from. */
+  source: string;
+  lines: Record<string, Line>;
+  /** Lines no story here can run, each with the reason (shown in every report as NOT RUN). */
+  notRun?: Record<string, string>;
+  stories: Story[];
+}
+
+/** Folder keys an upload may name. The folder itself comes from the environment, so no machine path is committed. */
+export const FILE_DIRS: Record<string, string> = {
+  priya: "REGRESSION_DIR_PRIYA",
+};
+
+const TARGET_KEYS = ["role", "text", "label", "placeholder", "testid"];
+
+function targetProblems(where: string, target: unknown): string[] {
+  if (!target || typeof target !== "object") return [`${where}: no target`];
+  const t = target as Record<string, unknown>;
+  const keys = Object.keys(t).filter((key) => TARGET_KEYS.includes(key));
+  if (keys.length !== 1) return [`${where}: a target names exactly one of ${TARGET_KEYS.join(", ")} (has ${keys.join(", ") || "none"})`];
+  if (keys[0] === "role" && typeof t.name !== "string") return [`${where}: a role target needs its visible name`];
+  if (typeof t[keys[0]] !== "string" || !(t[keys[0]] as string).trim()) return [`${where}: ${keys[0]} is empty`];
+  return [];
+}
+
+function actionProblems(where: string, action: Record<string, unknown>): string[] {
+  const kinds = Object.keys(action ?? {});
+  if (kinds.length !== 1) return [`${where}: one action per entry (has ${kinds.join(", ") || "none"})`];
+  const [kind] = kinds;
+  const body = action[kind] as Record<string, unknown>;
+  switch (kind) {
+    case "click":
+    case "check":
+    case "waitFor":
+      return targetProblems(where, body);
+    case "type":
+      return [...targetProblems(`${where} into`, body?.into), ...(typeof body?.text === "string" ? [] : [`${where}: type needs its text`])];
+    case "choose":
+      return [...targetProblems(`${where} from`, body?.from), ...(typeof body?.option === "string" ? [] : [`${where}: choose needs its option`])];
+    case "download":
+      return [...targetProblems(`${where} button`, body?.button), ...(typeof body?.name === "string" && /^[A-Za-z0-9-]+$/.test(body.name) ? [] : [`${where}: download needs a plain name (letters, digits, -)`])];
+    case "upload": {
+      const problems = body?.button ? targetProblems(`${where} button`, body.button) : [];
+      if (typeof body?.dir !== "string" || !FILE_DIRS[body.dir]) problems.push(`${where}: upload dir must be one of ${Object.keys(FILE_DIRS).join(", ")}`);
+      if (!Array.isArray(body?.files) || !body.files.length || body.files.some((f) => typeof f !== "string" || /[\\/]/.test(f))) {
+        problems.push(`${where}: upload files are file names in that folder, at least one`);
+      }
+      return problems;
+    }
+    case "reload":
+      return body === (true as unknown) ? [] : [`${where}: reload is written { "reload": true }`];
+    default:
+      return [`${where}: "${kind}" is not an action a step may take (click, type, check, choose, upload, download, waitFor, reload)`];
+  }
+}
+
+/** Every problem with a run file; empty when the runner can run it. */
+export function runFileProblems(file: unknown): string[] {
+  const problems: string[] = [];
+  const f = file as RunFile;
+  if (!f || typeof f !== "object") return ["not a run file"];
+  if (typeof f.source !== "string" || !f.source.trim()) problems.push("the file does not say where its lines came from (source)");
+  const lines = f.lines && typeof f.lines === "object" ? f.lines : {};
+  if (!Object.keys(lines).length) problems.push("the file holds no lines");
+  for (const [id, line] of Object.entries(lines)) {
+    for (const key of ["reported", "failure", "pass"] as const) if (typeof line?.[key] !== "string" || !line[key].trim()) problems.push(`line ${id}: no ${key}`);
+  }
+  const notRun = f.notRun ?? {};
+  for (const [id, why] of Object.entries(notRun)) {
+    if (!lines[id]) problems.push(`notRun ${id}: not a line in this file`);
+    if (typeof why !== "string" || !why.trim()) problems.push(`notRun ${id}: no reason`);
+  }
+  if (!Array.isArray(f.stories)) return [...problems, "stories is a list"];
+  const shown = new Set<string>();
+  const stepIds = new Set<string>();
+  for (const story of f.stories) {
+    const s = `story ${story?.name ?? "?"}`;
+    if (typeof story?.name !== "string" || !story.name.trim()) problems.push(`${s}: no name`);
+    if (typeof story?.textFrom !== "string" || !story.textFrom.trim()) problems.push(`${s}: does not say where its story text came from (textFrom)`);
+    if (typeof story?.start !== "string" || !story.start.startsWith("/")) problems.push(`${s}: start is a page on the site, beginning with /`);
+    if (!Array.isArray(story?.steps) || !story.steps.length) { problems.push(`${s}: no steps`); continue; }
+    story.steps.forEach((step, index) => {
+      const at = `${s} step ${step?.id ?? index + 1}`;
+      if (typeof step?.id !== "string" || !step.id.trim()) problems.push(`${at}: no id`);
+      else if (stepIds.has(step.id)) problems.push(`${at}: the id is used twice`);
+      else stepIds.add(step.id);
+      if (!Array.isArray(step?.shows)) problems.push(`${at}: shows is a list of line ids (it may be empty)`);
+      else for (const id of step.shows) { if (!lines[id]) problems.push(`${at}: shows ${id}, which is not a line`); else shown.add(id); }
+      if (!Array.isArray(step?.actions)) { problems.push(`${at}: actions is a list (it may be empty)`); return; }
+      step.actions.forEach((action, n) => {
+        problems.push(...actionProblems(`${at} action ${n + 1}`, action as unknown as Record<string, unknown>));
+        if ("reload" in (action ?? {})) {
+          if (index !== story.steps.length - 1) problems.push(`${at}: a reload is only ever the story's last step`);
+          if (!step.shows?.length || step.shows.some((id) => !lines[id]?.afterReload)) problems.push(`${at}: a reload step shows only lines the owner saw after a reload (afterReload)`);
+        }
+      });
+    });
+  }
+  for (const id of Object.keys(lines)) {
+    if (!shown.has(id) && !notRun[id]) problems.push(`line ${id}: no step shows it and it is not in notRun`);
+    if (shown.has(id) && notRun[id]) problems.push(`line ${id}: a step shows it, but it is also in notRun`);
+  }
+  return problems;
+}
+
+export function stepCount(file: RunFile): number {
+  return file.stories.reduce((sum, story) => sum + story.steps.length, 0);
+}

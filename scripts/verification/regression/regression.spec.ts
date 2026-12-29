@@ -1,0 +1,230 @@
+/**
+ * THE REGRESSION RUN (site owner, 29 Dec 2026, the regression gate). Lane B's independent tester: it runs the owner's
+ * reported failures as he ran them, on https://www.courtsimplified.com, with the production test account.
+ *
+ *   bash scripts/verification/regression/run.sh <out dir> <run file> [desktop|phone]
+ *
+ * What it does, and what it never does:
+ *   - signs in on the site's own gate and sign-in pages (no screenshot there; the values are never logged or printed);
+ *   - for each story, loads its start page ONCE; from then on it only clicks, types, ticks, chooses, uploads, downloads and
+ *     waits on what is visible, in the run file's order. It never goes to an address and never goes Back; it reloads only in
+ *     a step the run file check allows (a line the owner saw after a reload, as its story's last step);
+ *   - uploads real files from disk (the owner's own test documents), through the visible button's file chooser;
+ *   - after each step takes two numbered screenshots, what is on the screen (the window, the sticky header where the person
+ *     sees it) and the whole page; a downloaded PDF is drawn page by page as numbered pictures;
+ *   - writes the report: one row per owner line, with the screenshots that show it, for Lane B to judge BY EYE. It marks
+ *     nothing PASS: a line it reached says "TO JUDGE", a step whose action failed says what failed and the story's later
+ *     steps say "NOT REACHED", and a line in the run file's notRun says "NOT RUN" with the reason.
+ * It answers no notice or question by itself (no locator handler, no stand-in script): what a person clicks is in the steps.
+ * It imports the PDF drawing (tests/browser/harness/pdfPages.ts) read-only and nothing else of the site's tests.
+ */
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { test, type Locator, type Page } from "@playwright/test";
+
+import { refuseCanliiContent } from "../../../src/lib/canlii/canliiCore";
+import { readPdf } from "../../../tests/browser/harness/pdfPages";
+import { FILE_DIRS, runFileProblems, stepCount, type Action, type RunFile, type Target } from "./lines";
+
+/** The owner (29 Dec 2026): never the bare domain, which redirects and drops the site-access cookie. */
+const SITE = "https://www.courtsimplified.com";
+const ACTION_WAIT_MS = 60_000;
+
+test.use({ trace: "off", screenshot: "off", video: "off", navigationTimeout: 120_000, actionTimeout: ACTION_WAIT_MS, acceptDownloads: true });
+
+function readAccount(): { email: string; password: string } {
+  const file = process.env.PROD_TEST_ENV || path.join(os.homedir(), ".courtsimplified", ".env.test.local");
+  const values: Record<string, string> = {};
+  if (fs.existsSync(file)) {
+    for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
+      const match = /^\s*(PROD_TEST_EMAIL|PROD_TEST_PASSWORD)\s*=\s*(.*)$/.exec(line);
+      if (match) values[match[1]] = match[2].trim().replace(/^["']|["']$/g, "");
+    }
+  }
+  if (!values.PROD_TEST_EMAIL || !values.PROD_TEST_PASSWORD) throw new Error("the production test account file has no PROD_TEST_EMAIL or PROD_TEST_PASSWORD");
+  return { email: values.PROD_TEST_EMAIL, password: values.PROD_TEST_PASSWORD };
+}
+
+/** The site's own gate and sign-in form, as a person fills them. Nothing is screenshotted here. */
+async function signIn(page: Page): Promise<void> {
+  const gate = process.env.SITE_ACCESS_PASSWORD || "";
+  if (!gate) throw new Error("SITE_ACCESS_PASSWORD is not set: run through scripts/verification/regression/run.sh");
+  const { email, password } = readAccount();
+  await page.goto("/site-access?next=/login", { waitUntil: "domcontentloaded" });
+  await page.getByPlaceholder("Site access password").fill(gate);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/site-access"), { timeout: 30_000 });
+  if (!new URL(page.url()).pathname.startsWith("/login")) await page.goto("/login", { waitUntil: "domcontentloaded" });
+  await page.locator('input[type="email"]').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole("button", { name: "Login", exact: true }).last().click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 60_000 });
+}
+
+function locate(page: Page, target: Target): Locator {
+  let found: Locator;
+  if ("role" in target) found = page.getByRole(target.role, { name: target.name, exact: target.exact ?? false });
+  else if ("text" in target) found = page.getByText(target.text, { exact: target.exact ?? false });
+  else if ("label" in target) found = page.getByLabel(target.label, { exact: target.exact ?? false });
+  else if ("placeholder" in target) found = page.getByPlaceholder(target.placeholder);
+  else found = page.getByTestId(target.testid);
+  return found.filter({ visible: true }).nth(target.nth ?? 0);
+}
+
+function describe(target: Target): string {
+  if ("role" in target) return `${target.role} "${target.name}"`;
+  if ("text" in target) return `text "${target.text}"`;
+  if ("label" in target) return `box labelled "${target.label}"`;
+  if ("placeholder" in target) return `box "${target.placeholder}"`;
+  return `test id ${target.testid}`;
+}
+
+function filesFor(dir: string, files: string[]): string[] {
+  const folder = process.env[FILE_DIRS[dir]] || "";
+  return files.map((name) => path.join(folder, name));
+}
+
+function actionWords(action: Action): string {
+  if ("click" in action) return `click ${describe(action.click)}`;
+  if ("check" in action) return `tick ${describe(action.check)}`;
+  if ("type" in action) return `type ${action.type.text.length} characters into ${describe(action.type.into)}`;
+  if ("waitFor" in action) return `wait for ${describe(action.waitFor)}`;
+  if ("choose" in action) return `choose "${action.choose.option}" in ${describe(action.choose.from)}`;
+  if ("download" in action) return `download ${action.download.name} with ${describe(action.download.button)}`;
+  if ("reload" in action) return "reload";
+  return `upload ${action.upload.files.length} file(s)${action.upload.button ? ` with ${describe(action.upload.button)}` : ""}`;
+}
+
+/** Does one action; a download returns the pictures it saved. */
+async function act(page: Page, action: Action, outDir: string, base: string): Promise<string[]> {
+  if ("click" in action) { await locate(page, action.click).click(); return []; }
+  if ("check" in action) { await locate(page, action.check).check(); return []; }
+  if ("type" in action) { await locate(page, action.type.into).fill(action.type.text); return []; }
+  if ("waitFor" in action) { await locate(page, action.waitFor).waitFor({ state: "visible", timeout: (action.waitFor.timeoutSeconds ?? 60) * 1000 }); return []; }
+  if ("reload" in action) { await page.reload({ waitUntil: "domcontentloaded" }); return []; }
+  if ("choose" in action) {
+    const box = locate(page, action.choose.from);
+    if (await box.evaluate((el) => el.tagName === "SELECT").catch(() => false)) { await box.selectOption({ label: action.choose.option }); return []; }
+    await box.click();
+    await page.getByRole("option", { name: action.choose.option }).filter({ visible: true }).first().click();
+    return [];
+  }
+  if ("download" in action) {
+    const waiting = page.waitForEvent("download", { timeout: 120_000 });
+    await locate(page, action.download.button).click();
+    const download = await waiting;
+    const saved = path.join(outDir, `${base}-${action.download.name}${path.extname(download.suggestedFilename()) || ".pdf"}`);
+    await download.saveAs(saved);
+    if (!saved.toLowerCase().endsWith(".pdf")) return [path.basename(saved)];
+    const read = await readPdf(new Uint8Array(fs.readFileSync(saved)));
+    return [path.basename(saved), ...read.pages.map((jpg, n) => {
+      const file = `${base}-${action.download.name}-p${n + 1}.jpg`;
+      fs.writeFileSync(path.join(outDir, file), jpg);
+      return file;
+    })];
+  }
+  const paths = filesFor(action.upload.dir, action.upload.files);
+  if (action.upload.button) {
+    const chooser = page.waitForEvent("filechooser", { timeout: ACTION_WAIT_MS });
+    await locate(page, action.upload.button).click();
+    await (await chooser).setFiles(paths);
+    return [];
+  }
+  await page.locator('input[type="file"]').first().setInputFiles(paths);
+  return [];
+}
+
+interface StepRow { n: number; story: string; id: string; shows: string[]; look: string; shots: string[]; note: string; state: "TO JUDGE" | "FAIL (could not run)" | "NOT REACHED"; url: string; fullLoads: number; text: string }
+
+const runPath = process.env.REGRESSION_RUN || "";
+const runFile: RunFile = runPath && fs.existsSync(runPath) ? JSON.parse(fs.readFileSync(runPath, "utf8")) : { source: "", lines: {}, stories: [] };
+
+test("regression lines, as the owner ran them", async ({ page }, info) => {
+  const problems = runFileProblems(runFile);
+  if (problems.length) throw new Error(`the run file ${runPath || "(REGRESSION_RUN unset)"} cannot be run:\n${problems.join("\n")}`);
+  if ((process.env.PLAYWRIGHT_BASE_URL || "").replace(/\/$/, "") !== SITE) throw new Error(`the regression run is for ${SITE} only`);
+  const missing = runFile.stories.flatMap((story) => story.steps.flatMap((step) => step.actions.flatMap((action) =>
+    "upload" in action ? filesFor(action.upload.dir, action.upload.files).filter((file) => !fs.existsSync(file)) : [])));
+  if (missing.length) throw new Error(`files to upload are missing:\n${missing.join("\n")}`);
+  test.setTimeout(stepCount(runFile) * 300_000 + 600_000);
+
+  const outDir = process.env.REGRESSION_OUT || info.outputPath("regression");
+  fs.mkdirSync(outDir, { recursive: true });
+  await signIn(page);
+
+  const rows: StepRow[] = [];
+  let n = 0;
+  let fullLoads = 0;
+  page.on("load", () => { fullLoads += 1; });
+  for (const story of runFile.stories) {
+    let stopped = "";
+    // The story's one page load. After it, only what is on the screen. (Its address is on the site; a CanLII one is refused.)
+    refuseCanliiContent(new URL(story.start, SITE).href);
+    await page.goto(story.start, { waitUntil: "domcontentloaded" });
+    for (const step of story.steps) {
+      n += 1;
+      const base = `${String(n).padStart(3, "0")}-${step.id.replace(/[^A-Za-z0-9-]/g, "_")}`;
+      const row: StepRow = { n, story: story.name, id: step.id, shows: step.shows, look: step.look ?? "", shots: [], note: "", state: "TO JUDGE", url: "", fullLoads: 0, text: "" };
+      rows.push(row);
+      if (stopped) { row.state = "NOT REACHED"; row.note = stopped; continue; }
+      const loadsBefore = fullLoads;
+      for (const [k, action] of step.actions.entries()) {
+        try { row.shots.push(...(await act(page, action, outDir, base))); }
+        catch (error) {
+          row.state = "FAIL (could not run)";
+          row.note = `action ${k + 1}, ${actionWords(action)}: ${String((error as Error).message).split("\n")[0].slice(0, 240)}`;
+          stopped = `step ${step.id} could not run its action ${k + 1}`;
+          break;
+        }
+      }
+      if (!step.shotNow) await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+      row.fullLoads = fullLoads - loadsBefore;
+      row.url = new URL(page.url()).pathname;
+      for (const [kind, fullPage] of [["screen", false], ["page", true]] as const) {
+        const file = `${base}-${kind}.jpg`;
+        await page.screenshot({ path: path.join(outDir, file), fullPage, type: "jpeg", quality: 60 }).then(() => row.shots.unshift(file), () => {});
+      }
+      row.text = await page.evaluate(() => document.body.innerText).catch(() => "");
+    }
+  }
+
+  const cell = (value: string) => value.replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ");
+  const lineIds = Object.keys(runFile.lines);
+  const lineRows = lineIds.map((id) => {
+    const line = runFile.lines[id];
+    const notRun = runFile.notRun?.[id];
+    const steps = rows.filter((row) => row.shows.includes(id));
+    const reached = steps.filter((row) => row.state === "TO JUDGE");
+    const state = notRun ? `NOT RUN: ${notRun}` : !reached.length ? "NOT REACHED" : reached.length < steps.length ? "TO JUDGE (some steps not reached)" : "TO JUDGE";
+    const where = steps.map((row) => `#${row.n} ${row.id}${row.look ? ` (${row.look})` : ""}${row.state === "TO JUDGE" ? "" : ` ${row.state}`}`).join("; ");
+    return `| ${id} | ${cell(line.pass)} | ${cell(where) || "-"} | ${cell(state)} |`;
+  });
+  const report = [
+    `# Regression run`,
+    ``,
+    `- Site: ${SITE}, commit ${process.env.REGRESSION_COMMIT || "(not given)"}`,
+    `- Viewport: ${process.env.LIVE_VIEWPORT === "phone" ? "phone" : "desktop"}`,
+    `- Run file: ${path.basename(runPath)} (${runFile.source})`,
+    `- Lines: ${lineIds.length} (${Object.keys(runFile.notRun ?? {}).length} not run); steps: ${rows.length}`,
+    `- Stories typed: ${runFile.stories.map((story) => `${story.name} (${story.textFrom})`).join("; ")}`,
+    `- Spend: ${process.env.REGRESSION_SPEND || "not measured"}`,
+    ``,
+    `Every verdict is Lane B's, by eye, from the screenshots. "TO JUDGE" means the runner reached the line; it is not a pass.`,
+    ``,
+    `## Lines`,
+    ``,
+    `| Line | What must be visible | Steps (screenshots NNN-*) | Runner |`,
+    `|---|---|---|---|`,
+    ...lineRows,
+    ``,
+    `## Steps`,
+    ``,
+    `| # | Step | Shows | Files | Page | Runner |`,
+    `|---|---|---|---|---|---|`,
+    ...rows.map((row) => `| ${row.n} | ${row.story} ${row.id} | ${row.shows.join(", ") || "-"} | ${row.shots.join(", ")} | ${cell(`${row.url}${row.fullLoads ? `; ${row.fullLoads} full page load(s)` : ""}`)} | ${cell(`${row.state}${row.note ? `: ${row.note}` : ""}`)} |`),
+    ``,
+  ];
+  fs.writeFileSync(path.join(outDir, "report.md"), report.join("\n"));
+  fs.writeFileSync(path.join(outDir, "screens-regression.json"), JSON.stringify(rows.map((row) => ({ step: `${String(row.n).padStart(3, "0")}-${row.id}`, ...row })), null, 2));
+});
