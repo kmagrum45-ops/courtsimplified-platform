@@ -10,8 +10,15 @@
  *   - per signed-in person an hour ...... AI_USER_HOURLY_USD  (default 1.50): a burst cap inside the day
  *   - per visitor address a day ......... AI_IP_DAILY_USD     (default 6): the salted address hash aiRateLimit.ts already
  *                                          uses, across every account, so several accounts from one person share it
- *   - the whole site a day .............. AI_SITE_DAILY_USD   (default 10): guests and signed-in people together
+ *   - the whole site a day .............. AI_SITE_DAILY_USD   (default 50, site owner 29 Dec 2026; was 10): guests and
+ *                                          signed-in people together
  * A "day" is the Toronto day (todayInOntario), so "back tomorrow" means after midnight in Ontario.
+ *
+ * AI_LIMIT_EXEMPT_USER_IDS (a comma list of account ids, never typed in the code): those accounts count only against
+ * the whole site's day, not the person's day or hour or the address's day. Production too (site owner, 29 Dec 2026: the
+ * production test account, so a live test round is not stopped by the per-person limits).
+ *
+ * A refusal is logged with its kind ("AI limit reached: site-daily"), never an id, an address or any words.
  *
  * The cost of a call is its token use as OpenAI reports it on the response (`usage`: input, cached input, output),
  * priced from the price table by the model the response names (aiPrices.ts; the long-context rates when its input is
@@ -55,7 +62,7 @@ const processEnv = (): Env => (typeof process !== "undefined" ? process.env : {}
 export type SpendLimitKind = "user-daily" | "user-hourly" | "ip-daily" | "site-daily";
 export type SpendLimits = Record<SpendLimitKind, number>;
 
-const DEFAULTS: SpendLimits = { "user-daily": 4, "user-hourly": 1.5, "ip-daily": 6, "site-daily": 10 };
+const DEFAULTS: SpendLimits = { "user-daily": 4, "user-hourly": 1.5, "ip-daily": 6, "site-daily": 50 };
 const VARIABLES: Record<SpendLimitKind, string> = {
   "user-daily": "AI_USER_DAILY_USD",
   "user-hourly": "AI_USER_HOURLY_USD",
@@ -217,11 +224,20 @@ const RECORD_MAX = 2_147_483_647;
 
 type Bucket = { key: string; kind: SpendLimitKind; hourly: boolean };
 
-/** The buckets a call counts against: the day's (Toronto) and, for a person, the clock hour's. */
-export function bucketsFor(asker: AiAsker, now: number): Bucket[] {
+/** The account ids AI_LIMIT_EXEMPT_USER_IDS names (a comma list; blanks ignored). */
+export function exemptUserIds(env: Env = processEnv()): Set<string> {
+  return new Set((env.AI_LIMIT_EXEMPT_USER_IDS ?? "").split(",").map((id) => id.trim()).filter(Boolean));
+}
+
+/**
+ * The buckets a call counts against: the day's (Toronto) and, for a person, the clock hour's. An account named in
+ * AI_LIMIT_EXEMPT_USER_IDS counts only against the whole site's day.
+ */
+export function bucketsFor(asker: AiAsker, now: number, env: Env = processEnv()): Bucket[] {
   const day = todayInOntario(new Date(now));
   const hour = new Date(Math.floor(now / 3_600_000) * 3_600_000).toISOString().slice(0, 13);
   const buckets: Bucket[] = [{ key: `$s:${day}`, kind: "site-daily", hourly: false }];
+  if (asker.userId && exemptUserIds(env).has(asker.userId)) return buckets;
   if (asker.visitor) buckets.push({ key: `$v:${asker.visitor}:${day}`, kind: "ip-daily", hourly: false });
   if (asker.userId) {
     buckets.push({ key: `$u:${asker.userId}:${day}`, kind: "user-daily", hourly: false });
@@ -290,13 +306,30 @@ function storeFor(env: Env): SpendStore | null {
 
 export type SpendDecision = { allowed: true; asker: AiAsker; buckets: Bucket[] } | { allowed: false; kind: SpendLimitKind };
 
+/**
+ * The limits this server read, once per server instance (site owner, 29 Dec 2026: "confirm after the merge that production
+ * reads both values ... never printing anything secret"): the dollar limits and HOW MANY accounts are exempt, never an id.
+ */
+let settingsLogged = false;
+export function limitSettingsLine(env: Env = processEnv()): string {
+  const limits = spendLimits(env);
+  return `[aiSpendLimit] limits read: person $${limits["user-daily"]} a day and $${limits["user-hourly"]} an hour, address $${limits["ip-daily"]} a day, whole site $${limits["site-daily"]} a day; exempt accounts: ${exemptUserIds(env).size}`;
+}
+export function resetLimitSettingsLogForTests(): void {
+  settingsLogged = false;
+}
+
 /** Whether a call may be made now. Reads the memory count and the shared count; the higher of the two decides. */
 export async function checkAiSpend(deps: { env?: Env; now?: number; asker?: AiAsker } = {}): Promise<SpendDecision> {
   const env = deps.env ?? processEnv();
+  if (!settingsLogged) {
+    settingsLogged = true;
+    console.info(limitSettingsLine(env));
+  }
   const asker = deps.asker ?? (await currentAiAsker(env));
   if (spendExempt(asker, env)) return { allowed: true, asker, buckets: [] };
   const now = deps.now ?? Date.now();
-  const buckets = bucketsFor(asker, now);
+  const buckets = bucketsFor(asker, now, env);
   const limits = spendLimits(env);
   const shared = await storeFor(env)?.read(buckets.map((bucket) => bucket.key)) ?? null;
   for (const bucket of buckets) {
@@ -372,6 +405,8 @@ export async function aiSpendGate<T>(call: () => Promise<T>, deps: { env?: Env; 
   const env = deps.env ?? processEnv();
   const decision = await checkAiSpend({ env, now: deps.now });
   if (!decision.allowed) {
+    // Which limit refused, for the server log (site owner, 29 Dec 2026): the kind only, never an id, address or words.
+    console.warn(`[aiSpendLimit] AI limit reached: ${decision.kind}`);
     await markLimitForScreens(env, deps.now ?? Date.now(), decision.kind);
     throw new AiLimitReached(decision.kind, deps.now ?? Date.now());
   }

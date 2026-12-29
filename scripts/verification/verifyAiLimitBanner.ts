@@ -4,13 +4,15 @@
  * midnight, long after help was back).
  *
  * Checks (aiSpendLimit.ts, limitWords.ts, AiLimitNotice.tsx), no network:
- *   1. an hourly refusal's words say the hour's limit and the time help is back, never "tomorrow"; a daily refusal
- *      keeps the owner's words ("back tomorrow");
+ *   1. an hourly refusal's words say the hour's limit and the time help is back, never "tomorrow"; a person's or an
+ *      address's daily refusal keeps the owner's words ("back tomorrow"); the whole site's day says the site is busy
+ *      today (site owner, 29 Dec 2026);
  *   2. the mark a refusal leaves (the cs_ai_limit cookie) names the kind of limit and ends when that limit ends: the
  *      next clock hour for the hourly limit, the next Toronto midnight for a daily one; its max-age agrees;
  *   3. the banner shows the mark's own words while it lasts, and nothing once its time has passed;
  *   4. a later call that succeeds clears the mark, so the banner goes at once;
- *   5. the limit numbers are not changed here (the defaults stay 4 / 1.50 / 6 / 10).
+ *   5. the limits are in order: a person's day is below an address's day, below the site's day (the exact numbers are
+ *      test:ai-spend-limit's check 8, the one place that holds them).
  *
  * WHAT FAILURE THIS CATCHES: a banner that says "tomorrow" for an hour's limit, or stays after help is back.
  *
@@ -42,7 +44,9 @@ async function main() {
   const hourly = limitWordsFor("user-hourly", now);
   check("1. an hourly refusal names the hour's limit and the time help is back", /this hour/i.test(hourly) && /4 p\.m\./.test(hourly), hourly);
   check("1. an hourly refusal never says tomorrow", !/tomorrow/i.test(hourly), hourly);
-  for (const kind of ["user-daily", "ip-daily", "site-daily"]) check(`1. a ${kind} refusal keeps the owner's words`, limitWordsFor(kind, now) === AI_LIMIT_WORDS, limitWordsFor(kind, now));
+  for (const kind of ["user-daily", "ip-daily"]) check(`1. a ${kind} refusal keeps the owner's words`, limitWordsFor(kind, now) === AI_LIMIT_WORDS, limitWordsFor(kind, now));
+  const site = limitWordsFor("site-daily", now);
+  check("1. a site-daily refusal says the site is busy today, not the per-person words", site !== AI_LIMIT_WORDS && /busy today/.test(site) && /tomorrow/.test(site), site);
 
   const markHour = limitMark("user-hourly", now);
   check("2. the hourly mark names its kind", markHour.value.startsWith("user-hourly"), markHour.value);
@@ -79,7 +83,8 @@ async function main() {
   setJar(null);
 
   const spendLimits = limit.spendLimits as (env: Record<string, string>) => Record<string, number>;
-  check("5. the limit numbers are unchanged", JSON.stringify(spendLimits({})) === JSON.stringify({ "user-daily": 4, "user-hourly": 1.5, "ip-daily": 6, "site-daily": 10 }), JSON.stringify(spendLimits({})));
+  const numbers = spendLimits({});
+  check("5. a person's day is below an address's day, below the site's day", numbers["user-hourly"] <= numbers["user-daily"] && numbers["user-daily"] <= numbers["ip-daily"] && numbers["ip-daily"] < numbers["site-daily"], JSON.stringify(numbers));
   finish();
 }
 function finish() {

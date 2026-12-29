@@ -47,11 +47,18 @@ export function limitMessageOf(status: number, body: unknown): string | null {
 }
 
 /**
- * THE SITE'S DAILY SPENDING LIMIT FOR AI HELP (site owner, 10 Nov 2026; aiSpendLimit.ts). One person's day, one address's
- * day or the whole site's day: the same words, exactly as the owner set them.
+ * THE DAILY SPENDING LIMIT FOR AI HELP (site owner, 10 Nov 2026; aiSpendLimit.ts). One person's day or one address's day:
+ * the same words, exactly as the owner set them.
  */
 export const AI_LIMIT_WORDS =
   "You've reached today's limit for AI help. Your case is saved. The rest of the site still works, and AI help is back tomorrow.";
+
+/**
+ * The whole site's day (site owner, 29 Dec 2026: "the page says plainly that the site is busy today ... not the
+ * per-person words"). Needs review: docs/status/needs-review-wording.md.
+ */
+export const SITE_BUSY_WORDS =
+  "The site is very busy today, so AI help is paused for everyone until tomorrow. Your case is saved, and the rest of the site still works.";
 
 /**
  * The cookie the server sets when it refuses a call for a spending limit. Its value names the kind of limit and when
@@ -77,8 +84,12 @@ export function limitEndsAt(kind: SpendKind, now: number): number {
   return kind === "user-hourly" ? Math.floor(now / 3_600_000) * 3_600_000 + 3_600_000 : nextOntarioMidnight(now);
 }
 
-/** The words for a refusal by this limit: the owner's words for a day's limit; for the hour's, the time help is back. */
+/**
+ * The words for a refusal by this limit: the site's busy words for the whole site's day; the owner's words for a
+ * person's or address's day; for the hour's, the time help is back.
+ */
 export function limitWordsFor(kind: SpendKind, now: number = Date.now()): string {
+  if (kind === "site-daily") return SITE_BUSY_WORDS;
   if (kind !== "user-hourly") return AI_LIMIT_WORDS;
   return `You've reached this hour's limit for AI help. Your case is saved. The rest of the site still works, and AI help is back at ${timeOfDayInOntario(new Date(limitEndsAt(kind, now)))}.`;
 }

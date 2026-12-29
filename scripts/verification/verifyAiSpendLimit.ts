@@ -10,7 +10,13 @@
  *   4. the site-wide day: guests and signed-in people together;
  *   5. the next Toronto day starts again (and the next hour, for the burst limit);
  *   6. the harness test accounts and terminal scripts are exempt only outside production; AI_RATE_LIMITS=off likewise;
- *   7. a second server instance's spend (the shared count) refuses here too.
+ *   7. a second server instance's spend (the shared count) refuses here too;
+ *   8. the owner's limits when no variable is set ($50 the site's day since 29 Dec 2026);
+ *  10. a server logs, once, the limits it read and how many accounts are exempt (never an id), so production can be seen
+ *      to read them;
+ *   9. an account named in AI_LIMIT_EXEMPT_USER_IDS is not limited per person or per address, on production too, but
+ *      still counts against the site's day; the site's day says the site is busy, not the per-person words; a refusal
+ *      logs its kind.
  * Costs nothing: no network, no database, no AI.
  *
  * WHAT FAILURE THIS CATCHES: a signed-in person, or one person with several accounts, running up the OpenAI bill
@@ -59,7 +65,7 @@ async function ask(client: ReturnType<typeof fakeClient>["client"], asker: Asker
   return { refused, words };
 }
 
-const LIMIT_VARIABLES = ["AI_USER_DAILY_USD", "AI_USER_HOURLY_USD", "AI_IP_DAILY_USD", "AI_SITE_DAILY_USD", "AI_RATE_LIMITS", "VERCEL_ENV", "NEXT_PUBLIC_VERCEL_ENV", "AI_PRICE_INPUT_PER_M", "AI_PRICE_OUTPUT_PER_M", "AI_SPEND_CAP_USD"];
+const LIMIT_VARIABLES = ["AI_USER_DAILY_USD", "AI_USER_HOURLY_USD", "AI_IP_DAILY_USD", "AI_SITE_DAILY_USD", "AI_RATE_LIMITS", "VERCEL_ENV", "NEXT_PUBLIC_VERCEL_ENV", "AI_PRICE_INPUT_PER_M", "AI_PRICE_OUTPUT_PER_M", "AI_SPEND_CAP_USD", "AI_LIMIT_EXEMPT_USER_IDS"];
 function scenario(env: Record<string, string>) {
   for (const name of LIMIT_VARIABLES) delete process.env[name];
   Object.assign(process.env, env);
@@ -109,6 +115,10 @@ scenario({ AI_SITE_DAILY_USD: "0.03" });
   await ask(client, { userId: null, visitor: "guest-b" }, 1);
   await ask(client, { userId: "user-10", visitor: "visitor-10" }, 2);
   check("4. the site-wide day covers guests and signed-in people together (3 of 5 made)", counter.calls === 3, `calls made: ${counter.calls}`);
+  // The whole site's day says the site is busy, never the per-person words (site owner, 29 Dec 2026).
+  const busy = await ask(client, { userId: "user-16", visitor: "visitor-16" }, 1);
+  const busyWords = limit ? (await import("../../src/lib/security/limitWords")).SITE_BUSY_WORDS : "";
+  check("4. a refusal by the site's day says the site is busy today, not the per-person words", busy.refused === 1 && busy.words.has(busyWords) && !busy.words.has(WORDS) && /busy today/.test(busyWords), JSON.stringify([...busy.words]));
 }
 
 // 5. The next Toronto day starts again; so does the next hour for the burst limit.
@@ -185,14 +195,66 @@ if (limit) {
 // 8. The owner's limits (10 Nov 2026) when no variable is set, and each variable still overrides its own limit.
 if (limit) {
   const defaults = limit.spendLimits({});
-  const owner = { "user-daily": 4, "user-hourly": 1.5, "ip-daily": 6, "site-daily": 10 };
-  check("8. with no variable set: $4 a day and $1.50 an hour a person, $6 a day an address, $10 a day the site", JSON.stringify(defaults) === JSON.stringify(owner), JSON.stringify(defaults));
+  const owner = { "user-daily": 4, "user-hourly": 1.5, "ip-daily": 6, "site-daily": 50 };
+  check("8. with no variable set: $4 a day and $1.50 an hour a person, $6 a day an address, $50 a day the site (owner, 29 Dec 2026)", JSON.stringify(defaults) === JSON.stringify(owner), JSON.stringify(defaults));
   const set = limit.spendLimits({ AI_USER_DAILY_USD: "3", AI_USER_HOURLY_USD: "1", AI_IP_DAILY_USD: "5", AI_SITE_DAILY_USD: "12" });
   check("8. each variable sets its own limit", JSON.stringify(set) === JSON.stringify({ "user-daily": 3, "user-hourly": 1, "ip-daily": 5, "site-daily": 12 }), JSON.stringify(set));
   // The site's day is one row of the project's own ai_rate_limits table (each project has its own database).
   const buckets = limit.bucketsFor({ inRequest: true, userId: null, visitor: null, harness: false }, Date.UTC(2026, 10, 10, 17));
   check("8. the site's day is one bucket in the project's own count, never a per-server or per-instance one", buckets.length === 1 && buckets[0].kind === "site-daily" && /^\$s:\d{4}-\d{2}-\d{2}$/.test(buckets[0].key), JSON.stringify(buckets));
 } else check("8. the owner's limits", false, "no limiter");
+
+// 9. The exempt accounts (AI_LIMIT_EXEMPT_USER_IDS), on production: no per-person or per-address limit, the site's day still.
+scenario({ AI_USER_DAILY_USD: "0.03", AI_USER_HOURLY_USD: "0.03", AI_IP_DAILY_USD: "0.03", AI_LIMIT_EXEMPT_USER_IDS: " test-account , other ", VERCEL_ENV: "production" });
+{
+  const { counter, client } = fakeClient();
+  const warned: string[] = [];
+  const quietWarn = console.warn;
+  console.warn = (...args: unknown[]) => { warned.push(args.map(String).join(" ")); };
+  await ask(client, { userId: "test-account", visitor: "visitor-t" }, 6);
+  check("9. on production an exempt account is not stopped by the person's day, hour or address (6 of 6 made)", counter.calls === 6, `calls made: ${counter.calls}`);
+  await ask(client, { userId: "someone", visitor: "visitor-t" }, 2);
+  check("9. the exempt account spent nothing of the address's day: someone else there makes their calls (2 of 2 made)", counter.calls === 8, `calls made: ${counter.calls}`);
+  await ask(client, { userId: "someone", visitor: "visitor-t" }, 3);
+  check("9. ... and is stopped at their own limits (1 of 3 more made)", counter.calls === 9, `calls made: ${counter.calls}`);
+  console.warn = quietWarn;
+  check("9. a refusal logs its kind and nothing else", warned.some((line) => /AI limit reached: (user-daily|user-hourly|ip-daily)$/.test(line)) && !warned.some((line) => /someone|visitor-t/.test(line)), JSON.stringify(warned));
+}
+scenario({ AI_SITE_DAILY_USD: "0.03", AI_LIMIT_EXEMPT_USER_IDS: "test-account", VERCEL_ENV: "production" });
+{
+  const { counter, client } = fakeClient();
+  await ask(client, { userId: "test-account", visitor: "visitor-t2" }, 5);
+  check("9. an exempt account still counts against the site's day (3 of 5 made)", counter.calls === 3, `calls made: ${counter.calls}`);
+}
+if (limit) {
+  const ids = limit.exemptUserIds({ AI_LIMIT_EXEMPT_USER_IDS: "" });
+  check("9. no setting: nobody is exempt", ids.size === 0);
+  const source = (await import("node:fs")).readFileSync("src/lib/security/aiSpendLimit.ts", "utf8");
+  check("9. no account id is typed in the code (a UUID)", !/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.test(source));
+}
+
+// 10. Production can be seen to read the settings (site owner, 29 Dec 2026): one line per server instance, with the dollar
+// limits and how many accounts are exempt, never an account id.
+if (limit) {
+  const id = "0c2f5d1e-7a4b-4c3d-9e8f-123456789abc";
+  const line = limit.limitSettingsLine({ AI_SITE_DAILY_USD: "50", AI_LIMIT_EXEMPT_USER_IDS: `${id}, other-id` });
+  check("10. the settings line names the whole site's $50 and 2 exempt accounts", /whole site \$50 a day/.test(line) && /exempt accounts: 2$/.test(line), line);
+  check("10. the settings line never names an account id", !line.includes(id) && !line.includes("other-id"), line);
+  const infos: string[] = [];
+  const realInfo = console.info;
+  console.info = (...parts: unknown[]) => { infos.push(parts.join(" ")); };
+  try {
+    limit.resetLimitSettingsLogForTests();
+    const env = { AI_SITE_DAILY_USD: "50", AI_LIMIT_EXEMPT_USER_IDS: id };
+    const asker = { inRequest: true, userId: "someone", visitor: "visitor-log", harness: false };
+    await limit.checkAiSpend({ env, asker });
+    await limit.checkAiSpend({ env, asker });
+  } finally {
+    console.info = realInfo;
+  }
+  const settings = infos.filter((text) => text.startsWith("[aiSpendLimit] limits read:"));
+  check("10. a server logs the settings once, on its first check", settings.length === 1 && /exempt accounts: 1$/.test(settings[0]), JSON.stringify(infos));
+}
 
 scenario({});
 console.log(failures ? `\n${failures} check(s) failed.` : "\nThe daily limit for AI help refuses calls before they are made.");
