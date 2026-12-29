@@ -277,11 +277,6 @@
       "reason": "no reason recorded; passed locally (6 Nov 2026) with no model or database: candidate to add to CI (owner to decide)"
     },
     {
-      "file": "scripts/verification/verifyStoryAnswerProposals.ts",
-      "script": "test:story-answer-proposals",
-      "reason": "no reason recorded; passed locally (6 Nov 2026) with no model or database: candidate to add to CI (owner to decide)"
-    },
-    {
       "file": "scripts/verification/verifyTypecheckIsLive.ts",
       "script": "test:typecheck-live",
       "reason": "no reason recorded; passed locally (6 Nov 2026) with no model or database: candidate to add to CI (owner to decide)"

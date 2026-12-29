@@ -43,26 +43,22 @@ function asDashboardSees(master: Record<string, unknown>, court: string, id: str
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { CONFIRM_ON_TOGETHER_FIRST } from "../../src/lib/case-system/copy/flowCopy";
 import { ownedCaseColumns } from "../../src/lib/supabase/serverAuth";
-import { caseHalted, SAFETY_HALT_KEY } from "../../src/lib/case-system/intake/dangerWords";
 import { POST as smallClaimsPost } from "../../app/api/small-claims/analyze/route";
 import { POST as familyPost } from "../../app/api/family/analyze/route";
 import { POST as civilPost } from "../../app/api/civil/analyze/route";
 import { POST as stagePost } from "../../app/api/case/stage-answer/route";
-import { POST as safetyPost } from "../../app/api/intake/safety-check/route";
 const id = "11111111-1111-4111-8111-111111111111";
 const revision = "22222222-2222-4222-8222-222222222222";
 const newer = "33333333-3333-4333-8333-333333333333";
 const owner = "44444444-4444-4444-8444-444444444444";
 async function main() {
-  // The gate's own read of the case carries the halt marker and the saved check (round 0.3:
-  // the identity-only read it used dropped them, so the server halt of 8 Dec never reached this gate).
+  // The gate reads the whole saved case: the confirmation and the saved analysis it checks.
   {
     const gateSource = readFileSync("src/lib/security/intakeGuidanceGate.ts", "utf8");
     const ownedRead = /owned: \(request, user, id\) => getAuthenticatedOwnedCase\(([^)]*)\)/.exec(gateSource)?.[1] ?? "";
     assert(ownedRead && !/masterKeys|intakeIdentityOnly/.test(ownedRead), `the gate reads the whole saved case (${ownedRead})`);
     assert(ownedCaseColumns(undefined).split(",").includes("master_result"), "a read with no keys selects the whole master_result");
-    assert.equal(caseHalted({ [SAFETY_HALT_KEY]: { at: "2026-12-10T00:00:00Z" } }), true, "a whole case carrying the halt marker is halted");
-    console.log("PASS the gate's read of the case carries the halt");
+    console.log("PASS the gate reads the whole saved case");
   }
   for (const court of ["small-claims", "family", "civil"] as const) {
     const cp: Checkpoint = { version: 1, flowId: id, courtPath: court, revision, inputRevision: revision, sections: { story: { text: "Synthetic facts for initial intake", location: { city: "Toronto", province: "Ontario" } }, builder: {} } };
@@ -166,7 +162,7 @@ async function main() {
     }
     console.log(`PASS ${court}: the one confirmation, and a saved analysis only where the court has one`);
   }
-  for (const [name, post] of [["small-claims", smallClaimsPost], ["family", familyPost], ["civil", civilPost], ["stage-answer", stagePost], ["safety-check", safetyPost]] as const) {
+  for (const [name, post] of [["small-claims", smallClaimsPost], ["family", familyPost], ["civil", civilPost], ["stage-answer", stagePost]] as const) {
     const response = await post(new Request(`http://localhost/api/${name}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ input: {}, caseId: id, intakeCompleted: true }) }) as never);
     assert.equal(response.status, 401, `${name} actual HTTP handler refuses forged/anonymous completion`);
   }
@@ -183,12 +179,12 @@ async function main() {
     }
   }
   // GUESTS (site owner, 2026-10-18): no guidance route serves a guest, with or
-  // without a case id — every analysis needs the AI safety check, which needs an account.
+  // without a case id — every analysis is an AI call, which needs an account.
   for (const [name, post] of [["small-claims", smallClaimsPost], ["family", familyPost], ["civil", civilPost], ["stage-answer", stagePost]] as const) {
     const response = await post(new Request(`http://localhost/api/${name}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ input: {} }) }) as never);
     assert.equal(response.status, 401, `${name}: an anonymous request with no case is refused too`);
   }
-  const independentRoutes = ["case/understand", "classify-court-path", "intake/guided-turn", "intake/safety-check", "intake/tidy-wording", "law/explain", "cases", "cases/position", "cases/facts", "cases/forms/filled", "cases/drafts", "cases/event-candidates", "workspace/documents", "workspace/documents/upload-url", "workspace/documents/extract", "workspace/documents/link", "workspace/documents/file/[id]/[name]", "canlii/case", "site-access", "switches"];
+  const independentRoutes = ["case/understand", "classify-court-path", "intake/guided-turn", "intake/tidy-wording", "law/explain", "cases", "cases/position", "cases/facts", "cases/forms/filled", "cases/drafts", "cases/event-candidates", "workspace/documents", "workspace/documents/upload-url", "workspace/documents/extract", "workspace/documents/link", "workspace/documents/file/[id]/[name]", "canlii/case", "site-access", "switches"];
   // Remove on an event (BIG TEST 1, item 4; the Communication log's own Add route is deleted: a contact is an event, added
   // through cases/events POST): the person's own event in their own case, no guidance and no model; it refuses anyone not signed in.
   const { PATCH: eventsPatch } = await import("../../app/api/cases/events/route");
@@ -205,7 +201,6 @@ async function main() {
   assert.ok([401, 403].includes(anonymousForm.status) && !String(anonymousForm.headers.get("content-type")).includes("pdf"), `cases/forms/filled: an anonymous request is refused (got ${anonymousForm.status})`);
   const actualRoutes = readdirSync("app/api", { recursive: true }).map(String).filter(name => /route\.ts$/.test(name)).map(name => name.replaceAll("\\", "/").replace(/\/route\.ts$/, ""));
   assert.deepEqual(actualRoutes.sort(), [...protectedRoutes, ...independentRoutes].sort(), "new API routes require an explicit presentation/security audit");
-  assert(!readFileSync("app/api/intake/safety-check/route.ts", "utf8").includes("withConfirmedGuidance"), "urgent safety information must not wait for confirmation");
   console.log("PASS actual HTTP refusals and complete API surface inventory");
 }
 void main().catch(error => { console.error(error instanceof Error ? error.message : "FAIL guidance gate"); process.exitCode = 1; });

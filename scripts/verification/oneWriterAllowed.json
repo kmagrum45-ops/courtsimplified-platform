@@ -143,7 +143,7 @@
     "kind": "intake-hook",
     "file": "app/_components/IntakeRecovery.tsx",
     "target": "useStory",
-    "count": 3,
+    "count": 2,
     "group": "rails"
   },
   {
@@ -471,13 +471,6 @@
   {
     "kind": "intake-state",
     "file": "app/builder/_components/FamilyIntake.tsx",
-    "target": "\"safety\", \"checkUnavailable\"",
-    "count": 1,
-    "group": "G5"
-  },
-  {
-    "kind": "intake-state",
-    "file": "app/builder/_components/FamilyIntake.tsx",
     "target": "\"family\", \"personSet\"",
     "count": 1,
     "group": "G5"
@@ -653,13 +646,6 @@
   {
     "kind": "intake-state",
     "file": "app/builder/page.tsx",
-    "target": "\"safety\", \"checkUnavailable\"",
-    "count": 1,
-    "group": "G6"
-  },
-  {
-    "kind": "intake-state",
-    "file": "app/builder/page.tsx",
     "target": "\"builder\", \"intakeCity\"",
     "count": 1,
     "group": "G6"
@@ -738,20 +724,6 @@
     "kind": "tab-copy",
     "file": "src/lib/case-system/builderDraftStorage.ts",
     "target": "setItem(builderDraftStorageKey(userId))",
-    "count": 1,
-    "group": "G6"
-  },
-  {
-    "kind": "update-master",
-    "file": "src/lib/case-system/intake/analysisSafetyGate.ts",
-    "target": "updateMasterResult",
-    "count": 1,
-    "group": "G6"
-  },
-  {
-    "kind": "tab-copy",
-    "file": "src/lib/case-system/intake/safetyNoticeOnce.ts",
-    "target": "setItem(SAFETY_NOTICE_SHOWN_KEY)",
     "count": 1,
     "group": "G6"
   },

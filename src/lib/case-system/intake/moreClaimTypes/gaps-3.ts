@@ -45,7 +45,6 @@ const HRC = "https://www.ontario.ca/laws/docs/90h19_e.doc";
 const HRC_FROM = "2025-07-01";
 const SC_SUING = "https://www.ontario.ca/page/suing-someone-small-claims-court";
 const SC_GUIDE = "https://www.ontario.ca/document/guide-procedures-small-claims-court/making-claim";
-const SUPPORTS = "https://www.ontario.ca/page/connect-supports-survivors-violence";
 
 const SCALERA = "docs/sources/decisions/non-marine-underwriters-v-scalera-2000-SCC-24.html.txt";
 const MERRIFIELD = "docs/sources/decisions/merrifield-v-canada-2019-ONCA-205.txt";
@@ -90,14 +89,6 @@ const ASSAULT_LIMITATION_NOTE =
   "with the claim was financially, emotionally, physically or otherwise dependent on the other person. " +
   "Under s. 16(1.1), these apply whenever the act occurred, regardless of the expiry of any previously " +
   "applicable limitation period.";
-
-const SUPPORTS_NOTE =
-  "Safety and support come first. Ontario's page on supports for survivors of violence says: if you are " +
-  "in danger, call 911 or your local police immediately. If there is no immediate danger, free and " +
-  "confidential helplines are available 24 hours a day, including the Victim Support Line, which gives " +
-  "information and referrals for victims of crime across Ontario. The page also says a victim of sexual " +
-  "assault living in Ontario may be eligible for up to 4 hours of free, confidential legal advice by " +
-  "phone or video.";
 
 const COURT = {
   note: COURT_NOTE,
@@ -326,11 +317,6 @@ export const TYPES_GAPS_3: ClaimType[] = [
     remedies: ["sc-remedy-monetary-judgment", "sc-remedy-interest-and-costs", "sc-remedy-outside-jurisdiction"],
     proceduralNotes: [
       {
-        note: SUPPORTS_NOTE,
-        sourceUrl: SUPPORTS,
-        verifiedAt: V,
-      },
-      {
         ...COURT,
         alsoCites: [
           ...COURT.alsoCites,
@@ -367,12 +353,6 @@ export const TYPES_GAPS_3: ClaimType[] = [
       CITE_CJA("s. 23(1)"),
       CITE_626,
       CITE_GUIDE,
-      {
-        sourceName: "Ontario.ca -- Connect with supports for survivors of violence",
-        officialUrl: SUPPORTS,
-        verifiedAt: V,
-        pinpoint: "Talk to someone; Helplines; Legal advice",
-      },
     ],
     reviewedAt: null,
     status: "draft",

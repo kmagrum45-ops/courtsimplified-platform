@@ -17,7 +17,7 @@ Site owner's direction, 9 Dec 2026.
   checked against official sources); the case record holds the person's confirmed facts, the same on every page; the site
   keeps their documents and evidence, counts their deadlines, fills their forms, and keeps them safe.
 - Code checks the AI; it does not replace it: every fact points to the story's own words, every statement of law comes
-  from the library, safety runs first, the case is never graded, and the person confirms once.
+  from the library, the case is never graded, and the person confirms once.
 
 ## 1. Secrets: never expose
 

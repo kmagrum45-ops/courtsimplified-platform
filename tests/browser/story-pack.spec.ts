@@ -741,7 +741,7 @@ for (const court of ["civil", "family"] as const) {
     await expect(notice, "the notice is on screen where the person pressed the button").toBeInViewport({ timeout: 15_000 });
     await notice.check();
     await page.getByTestId("acknowledgement-continue").click();
-    await expect(page.getByTestId("completed-case-overview").or(page.getByTestId("sign-in-for-safety-check")).first(), "Continue opens the next step").toBeVisible({ timeout: 90_000 });
+    await expect(page.getByTestId("completed-case-overview").first(), "Continue opens the next step").toBeVisible({ timeout: 90_000 });
     await expect(page.getByText("This page couldn’t load")).toHaveCount(0);
     expect(errors, "no page error").toEqual([]);
     // The case opens, and opens again.
@@ -785,7 +785,7 @@ for (const court of ["civil", "family"] as const) {
     await page.reload();
     await page.waitForLoadState("networkidle").catch(() => {});
     await expect(panel).toHaveAttribute("data-phase", "user-confirmed", { timeout: 60_000 });
-    const nextStep = page.getByTestId("completed-case-overview").or(page.getByTestId("sign-in-for-safety-check"));
+    const nextStep = page.getByTestId("completed-case-overview");
     const realClick = async (testId: string) => {
       const target = page.getByTestId(testId);
       await target.scrollIntoViewIfNeeded();
@@ -803,7 +803,6 @@ for (const court of ["civil", "family"] as const) {
     // page landed at its top with the progress line out of sight and "Show my next step" still
     // pressable, so it looked as if nothing happened and the person pressed again.
     await page.route(`**/api/${court}/analyze`, async (route) => { await new Promise((done) => setTimeout(done, 20_000)); await route.fallback(); });
-    await page.route("**/api/intake/safety-check", async (route) => { await new Promise((done) => setTimeout(done, 3_000)); await route.fallback(); });
     await realClick("acknowledgement-continue");
     const status = page.getByTestId("next-step-status");
     // At once: the screens report their work only after saving and checking the sign-in (seconds, live).
@@ -1017,8 +1016,8 @@ test("conference audit case 16 as a respondent: asked what happened since servic
 
 // Item 7, as the site owner reset it on 2026-10-29: no safety box is open, or shown, on a Small
 // Claims or civil case whose story names no danger; every page carries the footer line "If you
-// feel you are in immediate danger, call 911" with its link to the support lines. Family keeps
-// its own safety questions; its who-to-contact box is there, closed unless the story names present danger (owner, 30 Oct).
+// feel you are in immediate danger, call 911" with its link to the support lines. Since 29 Dec 2026 no court
+// shows a safety box at all: the footer link is the one place (site owner).
 for (const [court, id] of [["civil", "civil-deposit"], ["family", "family-spousal"]] as const) {
   test(`retest-477 item 7: no safety box on a case with no danger; the 911 footer line on every screen -- ${court}`, async ({ page }) => {
     test.setTimeout(240_000);
@@ -1035,7 +1034,7 @@ for (const [court, id] of [["civil", "civil-deposit"], ["family", "family-spousa
     await expect(page.getByTestId("safety-notice"), "no safety notice on the results page").toHaveCount(0);
     await expect(page.getByTestId("safety-footer-line").getByRole("link", { name: "Other support lines" }), "the footer links to the support lines").toHaveAttribute("href", "/support");
     // Owner, 30 Oct: closed on a Family case with no danger; it opens only when the story says the person is in danger now.
-    if (court === "family") await expect(page.getByTestId("family-safety-resources"), "Family's who-to-contact box is there, closed").not.toHaveAttribute("open", /.*/);
+    await expect(page.getByTestId("family-safety-resources"), "no Family safety box (site owner, 29 Dec 2026)").toHaveCount(0);
   });
 }
 

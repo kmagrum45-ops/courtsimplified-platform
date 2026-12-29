@@ -1,7 +1,7 @@
 /**
  * The real orchestrator -- the function a UI would actually call, one turn
  * at a time. Composes the five pieces already built and proven
- * (safetyPass, extractIntakeFacts, claimTypeMatcher, selectQuestions,
+ * (extractIntakeFacts, claimTypeMatcher, selectQuestions,
  * voiceLayer) in the right order with the right data. Reinvents none of
  * their logic -- every substantive decision (is this dangerous? what did
  * the user say? which question is next? what does the lead-in say?) is
@@ -39,7 +39,6 @@
  * exists yet -- that's UI/conversation-design work for later.
  */
 
-import { runSafetyPass, type SafetyClassification } from "./safetyPass";
 import type { ReadingFact } from "../caseFile/storyOffers";
 import { extractIntakeFactsWithConfidence } from "./extractIntakeFacts";
 import { suggestionFits } from "../caseFile/factTypes";
@@ -71,19 +70,9 @@ import {
 const MAX_CAPTURED_ANSWER_LENGTH = 1_000;
 
 
-export { storySuggestsDanger } from "./dangerWords";
-import { storySuggestsDanger } from "./dangerWords";
 import { withStatedProposals } from "./statedProposals";
 
 export type OrchestrateIntakeTurnResult = {
-  /** Set only when newStoryText was provided this turn -- undefined otherwise. */
-  safetyClassification?: SafetyClassification;
-  /** True only for "immediate-danger" -- nothing else in this turn ran. */
-  halted: boolean;
-  /** Fixed IMMEDIATE_DANGER_MESSAGE text, set only when halted. */
-  haltMessage?: string;
-  /** Fixed DISTRESS_ACKNOWLEDGMENT text, set only when classification was "distress". */
-  distressAcknowledgment?: string;
   /** The merged facts -- see mergeFacts() for the never-overwrite rule. */
   facts: IntakeFacts;
   /** Passed through unchanged -- this function never adds to it itself. */
@@ -125,7 +114,7 @@ export type OrchestrateIntakeTurnResult = {
    * already established for matchedClaimTypes/evidenceGuidance.
    */
   claimGuidance?: ClaimGuidance;
-  /** Absent when intake is complete or the turn halted. */
+  /** Absent when intake is complete. */
   nextQuestion?: IntakeQuestion;
   /** Absent when there's no nextQuestion. */
   voiceTurn?: VoiceTurn;
@@ -151,15 +140,6 @@ export type OrchestrateIntakeTurnResult = {
    * the proposal call failed -- a failure here never blocks intake.
    */
   storyProposals: StoryAnswerProposal[];
-  /**
-   * 2026-09-28. True when the safety pass found the user asking for legal
-   * advice ("do I have a case", "will I win") in text sent this turn. The
-   * caller shows LegalAdviceDeflection -- fixed words plus the reviewed
-   * referral list -- and the intake carries on. Civil, Family and the Small
-   * Claims form already did this; the guided intake computed the flag and
-   * dropped it (story review battery). Always false when no new text.
-   */
-  requestsLegalAdvice: boolean;
 };
 
 export type PossibleCorrection = {
@@ -212,11 +192,7 @@ function mergeFacts(
 
 /**
  * One turn of intake, start to finish:
- *   1. If newStoryText is given: safety pass first. immediate-danger halts
- *      here -- nothing else below runs this turn.
- *   2. distress doesn't halt -- its fixed acknowledgment is carried in the
- *      result, and the turn continues.
- *   3. Extraction (with confidence) runs on newStoryText (when given),
+ *   1. Extraction (with confidence) runs on newStoryText (when given),
  *      merged into facts via mergeFacts() -- never overwrites an
  *      already-known fact; a direct, confident contradiction is recorded
  *      in possibleCorrections instead of silently applied or discarded.
@@ -274,7 +250,6 @@ export type OrchestrateIntakeTurnOverrides = {
   held?: CaseFile | null;
   /** The story reading the person was shown (home.understood), for the one offer reader (caseFile/storyOffers.ts). Never sent to a model. */
   reading?: readonly ReadingFact[];
-  runSafety?: typeof runSafetyPass;
   extractFacts?: typeof extractIntakeFactsWithConfidence;
   classifyClaimType?: typeof classifyClaimTypeWithAi;
   composeVoice?: typeof composeVoiceTurn;
@@ -308,19 +283,15 @@ export async function orchestrateIntakeTurn(
    */
   earlier?: EarlierConversation,
 ): Promise<OrchestrateIntakeTurnResult> {
-  const runSafety = overrides.runSafety || runSafetyPass;
   const extractFacts = overrides.extractFacts || extractIntakeFactsWithConfidence;
   const classifyClaimType = overrides.classifyClaimType || classifyClaimTypeWithAi;
   const composeVoice = overrides.composeVoice || composeVoiceTurn;
   const proposeAnswers = overrides.proposeAnswers || proposeAnswersFromStory;
 
   let facts = currentFacts;
-  let safetyClassification: SafetyClassification | undefined;
-  let distressAcknowledgment: string | undefined;
   let matchedClaimTypes: ClaimTypeMatch[] = [];
   let suggestedClaimType: ClaimTypeAiSuggestion | undefined;
   let possibleCorrections: PossibleCorrection[] = [];
-  let requestsLegalAdvice = false;
   let evidenceGuidance: EvidenceGuidance | undefined;
   let claimGuidance: ClaimGuidance | undefined;
 
@@ -335,7 +306,7 @@ export async function orchestrateIntakeTurn(
   const isOpeningStory = !answeredQuestionId || overrides.resolveClaimTypeEveryTurn === true;
 
   // 2026-10-05. Before the next question is asked, read everything the person
-  // has said so far for its answer. Started now, beside the safety pass and
+  // has said so far for its answer. Started now, beside
   // the extraction, so it adds no wait; which questions it checks is worked
   // out from the facts as they stand plus this answer, and anything that is
   // no longer due once the turn is merged is dropped below.
@@ -356,30 +327,6 @@ export async function orchestrateIntakeTurn(
       : null;
 
   if (newStoryText) {
-    const safety = await runSafety(newStoryText, apiKey);
-    safetyClassification = safety.classification;
-    requestsLegalAdvice = safety.requestsLegalAdvice === true;
-
-    if (safety.classification === "immediate-danger") {
-      return {
-        safetyClassification,
-        halted: true,
-        haltMessage: safety.userMessage,
-        facts,
-        answeredIds,
-        matchedClaimTypes: [],
-        intakeComplete: false,
-        possibleCorrections: [],
-        storyProposals: [],
-        // A halt shows only the safety message; nothing else competes with it.
-        requestsLegalAdvice: false,
-      };
-    }
-
-    if (safety.classification === "distress") {
-      distressAcknowledgment = safety.userMessage;
-    }
-
     // 2026-10-13: a failed read of the answer (a timeout, a rate limit) never
     // ends the conversation -- the walkthrough's ice-slip case got "could not
     // process this intake turn" mid-intake. The answer's own words are still
@@ -400,11 +347,6 @@ export async function orchestrateIntakeTurn(
     const merged = mergeFacts(facts, extracted, directFields);
     facts = merged.facts;
     possibleCorrections = merged.possibleCorrections;
-    // The safety question is asked only when the person's own words suggest
-    // danger (site owner, 2026-10-10). Once raised, it stays raised.
-    if (safety.classification === "distress" || storySuggestsDanger(newStoryText)) {
-      facts = { ...facts, safetyConcernMentioned: true };
-    }
 
     // Session 48. The exact matcher is gated to the opening story too, by the
     // same rule as the AI classifier below.
@@ -508,15 +450,12 @@ export async function orchestrateIntakeTurn(
     composeVoice,
     held: overrides.held,
     base: {
-      safetyClassification,
-      distressAcknowledgment,
       matchedClaimTypes,
       suggestedClaimType,
       evidenceGuidance,
       claimGuidance,
       possibleCorrections,
       storyProposals,
-      requestsLegalAdvice,
     },
   });
 }
@@ -599,15 +538,12 @@ type FinishTurnArgs = {
   held?: CaseFile | null;
   base: Pick<
     OrchestrateIntakeTurnResult,
-    | "safetyClassification"
-    | "distressAcknowledgment"
     | "matchedClaimTypes"
     | "suggestedClaimType"
     | "evidenceGuidance"
     | "claimGuidance"
     | "possibleCorrections"
     | "storyProposals"
-    | "requestsLegalAdvice"
   >;
 };
 
@@ -623,14 +559,11 @@ async function finishTurn({
   base,
 }: FinishTurnArgs): Promise<OrchestrateIntakeTurnResult> {
   const {
-    safetyClassification,
-    distressAcknowledgment,
     matchedClaimTypes,
     suggestedClaimType,
     evidenceGuidance,
     claimGuidance,
     possibleCorrections,
-    requestsLegalAdvice,
   } = base;
   // A story suggestion is offered only when it fits its question's fact (factTypes.ts; decision 1, 18 Nov 2026): a
   // sentence is never offered as a yes or no (real readings S6 r2, r3: "The contractor's work was bad..." offered for
@@ -641,9 +574,6 @@ async function finishTurn({
 
   if (!nextQuestion) {
     return {
-      safetyClassification,
-      halted: false,
-      distressAcknowledgment,
       facts,
       answeredIds,
       matchedClaimTypes,
@@ -653,16 +583,12 @@ async function finishTurn({
       intakeComplete: true,
       possibleCorrections,
       storyProposals,
-      requestsLegalAdvice,
     };
   }
 
   const voiceTurn = await composeVoice(facts, nextQuestion, apiKey);
 
   return {
-    safetyClassification,
-    halted: false,
-    distressAcknowledgment,
     facts,
     answeredIds,
     matchedClaimTypes,
@@ -674,7 +600,6 @@ async function finishTurn({
     intakeComplete: false,
     possibleCorrections,
     storyProposals,
-    requestsLegalAdvice,
   };
 }
 
@@ -783,7 +708,6 @@ export async function applyConfirmedStoryAnswers(
       matchedClaimTypes: [],
       possibleCorrections,
       storyProposals,
-      requestsLegalAdvice: false,
     },
   });
 }

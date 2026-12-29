@@ -144,30 +144,6 @@
       "key": "sc-claim-minor-assault-or-battery|proceduralNote|sc-claim-minor-assault-or-battery#note0",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
-      "fingerprint": "e723b34e6cf9fb2046f94bf7abacba5f0825e6a64311a7274b7f79644e53a077",
-      "sources": [
-        {
-          "sourceUrl": "https://www.ontario.ca/page/connect-supports-survivors-violence",
-          "pinpoint": "Connect with supports for survivors of violence -- Talk to someone",
-          "quote": "If you are in danger, call 911 or your local police immediately. If there is no immediate danger, you can connect with free and confidential helplines 24 hours a day."
-        },
-        {
-          "sourceUrl": "https://www.ontario.ca/page/connect-supports-survivors-violence",
-          "pinpoint": "Helplines -- Victim Support Line",
-          "quote": "Get 24/7 access to information and referrals for victims of crime across Ontario"
-        },
-        {
-          "sourceUrl": "https://www.ontario.ca/page/connect-supports-survivors-violence",
-          "pinpoint": "Legal advice -- Independent Legal Advice",
-          "quote": "If you are a victim of sexual assault living in Ontario and would like to speak to a lawyer, you may be eligible for up to 4 hours of free legal advice by phone or video ... This service is confidential"
-        }
-      ],
-      "howRead": "Vendored corpus file docs/sources/corpus/ontario-connect-supports-survivors-violence.txt. Read in full for this entry on 2026-10-07; each quote cut verbatim from the saved text."
-    },
-    {
-      "key": "sc-claim-minor-assault-or-battery|proceduralNote|sc-claim-minor-assault-or-battery#note1",
-      "verifiedAt": "2026-10-07",
-      "outcome": "authored",
       "fingerprint": "14ba15e13a1407356c79feff3ce42d8c8ad31ed170daa9b02bc531977f9887f9",
       "sources": [
         {
@@ -204,7 +180,7 @@
       "howRead": "Vendored corpus file docs/sources/corpus/cja-courts-of-justice-act.txt; Vendored corpus file docs/sources/corpus/oreg-626-00-monetary-jurisdiction.txt; Vendored corpus file docs/sources/corpus/guide-making-a-claim.txt; Vendored corpus file docs/sources/corpus/ontario-suing-someone-small-claims.txt. Read in full for this entry on 2026-10-07; each quote cut verbatim from the saved text."
     },
     {
-      "key": "sc-claim-minor-assault-or-battery|proceduralNote|sc-claim-minor-assault-or-battery#note2",
+      "key": "sc-claim-minor-assault-or-battery|proceduralNote|sc-claim-minor-assault-or-battery#note1",
       "verifiedAt": "2026-10-07",
       "outcome": "authored",
       "fingerprint": "f3f8988ad5404915ee56e8c66fc452ad64eb29b43f6e5e1c61660505fca3a54d",

@@ -22,7 +22,7 @@ import { aiAnalysisTextToUsers } from "@/src/lib/content-library/phaseScope";
  * tidyWording.ts drops any suggestion that changes a number or a quote, adds a
  * name or adds a legal term.
  *
- * No sign-in, same reasoning as /api/intake/safety-check: the whole site,
+ * No sign-in: the whole site,
  * /api included, is behind the access-password gate, the call is the
  * standard tier, and the input is capped below.
  */

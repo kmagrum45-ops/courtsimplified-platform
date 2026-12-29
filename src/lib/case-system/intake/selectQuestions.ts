@@ -16,7 +16,7 @@
  * "reviewed"; it cannot bypass that by reaching into QUESTION_BANK
  * directly and skipping this filter, since QUESTION_BANK's own entries
  * carry no other gate. Enforced here, not by a comment, specifically so it
- * can't be silently dropped the way sc-safety-check was.
+ * can't be silently dropped.
  */
 
 import {
@@ -125,5 +125,5 @@ export function selectQuestions(
 
 /** Initial orientation uses the existing bank; detailed evidence and claim research stay available later. */
 export function initialQuestion(question: IntakeQuestion): boolean {
-  return question.phase === "orientation" || question.id === "sc-safety-check" || question.id.startsWith("sc-date-") || ["sc-amount-claimed", "sc-claim-filed", "sc-defendant-served", "sc-defence-filed", "sc-defence-time-elapsed", "sc-defendant-noted-in-default", "sc-defendant-defence-filed", "sc-defendant-claim-received", "sc-defendant-response-facts", "sc-defendant-outcome", "sc-defendant-service-method", "sc-defendant-counterclaim", "sc-remedy-sought"].includes(question.id);
+  return question.phase === "orientation" || question.id.startsWith("sc-date-") || ["sc-amount-claimed", "sc-claim-filed", "sc-defendant-served", "sc-defence-filed", "sc-defence-time-elapsed", "sc-defendant-noted-in-default", "sc-defendant-defence-filed", "sc-defendant-claim-received", "sc-defendant-response-facts", "sc-defendant-outcome", "sc-defendant-service-method", "sc-defendant-counterclaim", "sc-remedy-sought"].includes(question.id);
 }

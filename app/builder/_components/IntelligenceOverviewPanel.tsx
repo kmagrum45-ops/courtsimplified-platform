@@ -21,8 +21,6 @@ import {
 import type { AnalysisResult, StoredCaseData } from "./builderTypes";
 import { documentInWords, roleInWords, stageInWords } from "@/src/lib/case-system/copy/caseWords";
 import { formatRecordedAmount } from "../../../src/lib/case-system/format/recordedAmount";
-import { FAMILY_RESOURCE_TOPICS } from "../../../src/lib/case-system/intake/familySafetyResources";
-import { storyNamesPresentDanger } from "../../../src/lib/case-system/intake/dangerWords";
 import { parseRecordedAmount } from "../../../src/lib/case-system/format/recordedAmount";
 import { JURISDICTION_ROUTES } from "../../../src/lib/case-system/intake/jurisdictionRoutes";
 import { routesForConfirmedClaimType } from "../../../src/lib/case-system/intake/jurisdictionRouteRelevance";
@@ -297,20 +295,6 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
       // their case.
       : [];
   /*
-   * Family support resources, shown on COURT PATH ALONE.
-   *
-   * FAMILY_RESOURCE_TOPICS is sourced content that had never been rendered
-   * anywhere: the module's only importer was its own verification script,
-   * so verifyIntakeCoverage passed while no user could reach a word of it.
-   * That is the sharpest case of a passing check on unreachable code, and it
-   * was safety content.
-   *
-   * Gated on the court path and nothing else — no AI judgment about whether
-   * violence is present in this user's facts, which is the distinction the
-   * module's own header draws against safetyPass.ts. Someone on the family
-   * path sees it; nobody is assessed to decide that.
-   */
-  /*
    * Situations that generally belong somewhere other than Small Claims,
    * shown as GENERAL INFORMATION on the court path — every route, always,
    * never matched against this user's facts.
@@ -355,10 +339,6 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
   const showDefaultProceedings =
     analysis.courtPath === "small-claims" && documents.includes("default-judgment");
 
-  const familyResources =
-    analysis.courtPath === "family" ? FAMILY_RESOURCE_TOPICS : [];
-  // Closed on every Family case; open only when the story says the person is in danger now (owner, 30 Oct), by the emergency notice's one rule.
-  const familyResourcesOpen = storyNamesPresentDanger(facts);
 
   const courtPoints: SourcedListItem[] = claimTypeContent ? claimTypeContent.courtPoints : [];
   // General information about what defences commonly arise for this TYPE of
@@ -567,25 +547,6 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
           </ul>
         </Card>
       )}
-      {familyResources.length > 0 && familyResources.map((topic) => (
-        <Card key={topic.id} title={topic.title}>
-          {/* On every Family case, never assessed against the person's facts. Closed unless the story
-              says they are in danger now (site owner, 2026-10-30; before, open on every Family case). */}
-          <details open={familyResourcesOpen} data-testid="family-safety-resources">
-          <summary className="cursor-pointer font-semibold text-[#2f7d67]">Who to contact, and how</summary>
-          <p className="mt-2 whitespace-pre-line">{topic.content}</p>
-          <ul className="mt-3 list-disc space-y-1 pl-5">
-            {topic.citations.map((citation) => (
-              <li key={citation.officialUrl}>
-                <SourceLink url={citation.officialUrl} className="text-[#2f7d67] underline">
-                  {citation.sourceName}
-                </SourceLink>
-              </li>
-            ))}
-          </ul>
-          </details>
-        </Card>
-      ))}
       {hasAdoptionSignal && <Card title="Official Ontario resources to review"><ul className="list-disc space-y-2 pl-5"><li><a className="text-[#2f7d67] underline" href="https://www.ontario.ca/page/adopt-stepchild-or-relative" target="_blank" rel="noreferrer">Ontario: Adopt a stepchild or relative</a></li><li><a className="text-[#2f7d67] underline" href="https://ontariocourtforms.on.ca/en/family-law-rules-forms/8d/" target="_blank" rel="noreferrer">Ontario Court Services: Form 8D, Application (adoption)</a></li><li><a className="text-[#2f7d67] underline" href="https://www.ontario.ca/laws/statute/17c14" target="_blank" rel="noreferrer">Ontario Child, Youth and Family Services Act</a></li></ul><p className="mt-3">Form 8D is an official Ontario adoption application form to review. Court requirements and any consent or notice issues must be confirmed before filing.</p></Card>}
     </div>
     <p className="mt-7 text-sm leading-7 text-[#4d675f]">CourtSimplified organizes your information and identifies items to review; it does not decide your legal claim, outcome, or judgment.</p>

@@ -12,7 +12,6 @@ import { EDUCATION_TOPICS, type EducationTopic } from "../../src/lib/case-system
 import { REMEDY_TYPES, type RemedyTopic } from "../../src/lib/case-system/intake/remedyTypes";
 import { CLAIM_TYPES, DEFENCE_CONCEPTS } from "../../src/lib/case-system/intake/claimTypes";
 import { JURISDICTION_ROUTES } from "../../src/lib/case-system/intake/jurisdictionRoutes";
-import { FAMILY_RESOURCE_TOPICS } from "../../src/lib/case-system/intake/familySafetyResources";
 import { OUT_OF_SCOPE_FORUMS } from "../../src/lib/case-system/intelligence/outOfScopeForums";
 import { VERIFIED_AUTHORITY_SEED_ENTRIES } from "../../src/lib/case-system/authority-intelligence/verifiedAuthoritySeedRegistry";
 
@@ -361,8 +360,8 @@ function main() {
 
   // ---- Registries this script did not previously reach ----
   //
-  // familySafetyResources, outOfScopeForums and the verified-authority seed
-  // registry all carry sourced legal content and none was checked here. An
+  // outOfScopeForums and the verified-authority seed registry (and, until
+  // 29 Dec 2026, familySafetyResources) all carry sourced legal content and none was checked here. An
   // audit found the authority registry citing O. Reg. 626/00 through the
   // e-Laws viewer route, which returns no text — a broken citation that no
   // check could see because no check looked at that file.
@@ -372,22 +371,6 @@ function main() {
   // in this repo and not four.
 
   const unreachedRegistryProblems: string[] = [];
-
-  for (const topic of FAMILY_RESOURCE_TOPICS) {
-    for (const citation of topic.citations) {
-      if (!isResolvableSourceUrl(citation.officialUrl)) {
-        unreachedRegistryProblems.push(
-          `familySafetyResources "${topic.id}" citation "${citation.sourceName}" ` +
-            `has no resolvable officialUrl (${citation.officialUrl})`,
-        );
-      }
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(citation.verifiedAt)) {
-        unreachedRegistryProblems.push(
-          `familySafetyResources "${topic.id}" citation "${citation.sourceName}" has no verifiedAt`,
-        );
-      }
-    }
-  }
 
   for (const forum of Object.values(OUT_OF_SCOPE_FORUMS)) {
     for (const citation of forum.citations) {
@@ -428,8 +411,7 @@ function main() {
   );
 
   console.log(
-    `Previously unchecked registries verified: ${FAMILY_RESOURCE_TOPICS.length} family resource ` +
-      `topic(s), ${Object.keys(OUT_OF_SCOPE_FORUMS).length} out-of-scope forum(s), ` +
+    `Previously unchecked registries verified: ${Object.keys(OUT_OF_SCOPE_FORUMS).length} out-of-scope forum(s), ` +
       `${VERIFIED_AUTHORITY_SEED_ENTRIES.length} authority entr(ies) carrying ` +
       `${authoritySourceCount} source reference(s).`,
   );

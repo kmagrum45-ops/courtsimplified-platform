@@ -7,7 +7,7 @@
  *   node --import tsx --env-file=.env.local scripts/proofs/runOrchestratedConversationProof.ts
  *
  * The whole point of this script: no manual per-piece wiring. Every
- * earlier proof (Sessions 3, 4, 7) called safetyPass/extractIntakeFacts/
+ * earlier proof (Sessions 3, 4, 7) called extractIntakeFacts/
  * selectQuestions/composeVoiceTurn directly, by hand, in whatever order
  * that proof needed. This one calls orchestrateIntakeTurn() and nothing
  * else -- the sequencing, the safety-halt short-circuit, the fact merge,
@@ -75,10 +75,6 @@ const TURN5_TEXT =
 
 function printTurn(label: string, result: Awaited<ReturnType<typeof orchestrateIntakeTurn>>) {
   console.log(`\n${"=".repeat(70)}\n=== ${label} ===`);
-  console.log(`safetyClassification: ${result.safetyClassification ?? "(not run this turn)"}`);
-  console.log(`halted: ${result.halted}`);
-  if (result.haltMessage) console.log(`haltMessage: ${result.haltMessage}`);
-  if (result.distressAcknowledgment) console.log(`distressAcknowledgment: ${result.distressAcknowledgment}`);
   console.log(`facts: ${JSON.stringify(result.facts)}`);
   console.log(`answeredIds (passed through): [${result.answeredIds.join(", ")}]`);
   console.log(

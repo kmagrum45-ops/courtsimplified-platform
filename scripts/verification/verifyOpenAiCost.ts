@@ -11,10 +11,8 @@
  *   - a workflow that makes billed AI calls without first running the daily
  *     spend note (scripts/ai/spendGuard.mjs), or that note stopping a run
  *     (site owner, 2026-10-08: never stop work mid-way);
- *   - the billed CI suite running on code it already passed on, or without the
- *     spend check;
- *   - any billed step in CI (the safety regression, the ten-run "when it
- *     happened" check of 16 Dec 2026) not gated on the spend check, on not
+ *   - any billed step in CI (the ten-run "when it happened" check of 16 Dec
+ *     2026; the safety regression went with the story safety check, 29 Dec 2026) not gated on the spend check, on not
  *     having passed on this code, and on credit; the ten-run check keyed on
  *     more than the files that decide that day (a fee change re-running it);
  *   - the walkthrough or nightly check (not tests of answer quality) running
@@ -85,47 +83,25 @@ async function main() {
   }
   check("every AI workflow checks today's spend before installing and running", unguarded.length === 0, unguarded.join(", "));
   const ci = readFileSync(path.join(ROOT, ".github/workflows/courtsimplified-ci.yml"), "utf8");
-  const billed = ci.slice(ci.indexOf("- name: Safety pass regression (real"));
-  check(
-    "CI's billed suite runs only after the spend check and only on AI code it has not passed on",
-    /steps\.spend\.outcome == 'success'/.test(billed.split("\n")[1] ?? "") && /safety-passed\.outputs\.cache-hit != 'true'/.test(billed.split("\n")[1] ?? ""),
-  );
-  // The billed suite is keyed on the code it runs (2026-10-08): a change to the
-  // safety pass re-runs it; a change to a fee table does not.
-  const closure = (await import("../../scripts/ai/importClosureHash.mjs")) as { importClosure: (entries: string[]) => string[] };
-  // Forward slashes: on Windows path.relative gives backslashes, and this check failed there while passing in CI (16 Dec 2026).
-  const files = closure.importClosure(["scripts/verification/verifySafetyPassRegression.ts"]).map((file) => path.relative(ROOT, file).split(path.sep).join("/"));
-  check(
-    "the billed suite's key covers the safety pass and the OpenAI client, and not unrelated content",
-    files.includes("src/lib/case-system/intake/safetyPass.ts") && files.includes("src/lib/case-system/openaiClient.ts") && !files.includes("src/lib/content-library/nextStepPractical.ts"),
-    files.join(", "),
-  );
-  check("CI keys the billed suite on that closure", /importClosureHash\.mjs/.test(ci) && /ai-passed-safety-regression-\$\{\{ steps\.safety-code\.outputs\.hash \}\}/.test(ci));
   // An empty balance postpones the suite, never waives it: no pass is recorded.
   const credit = (await import("../../scripts/ai/openaiCredit.mjs")) as { quotaExhausted: (status: number, body: unknown) => boolean };
   check("an empty balance is told apart from any other failure", credit.quotaExhausted(429, { error: { code: "insufficient_quota" } }) &&
       credit.quotaExhausted(429, { error: { message: "You have no credits remaining. Add credits to continue using the API." } }) &&
       !credit.quotaExhausted(429, { error: { code: "rate_limit_exceeded", message: "Rate limit reached" } }) &&
       !credit.quotaExhausted(500, {}));
-  const recordStep = ci.slice(ci.indexOf("- name: Record that the safety regression passed"));
-  check(
-    "with no credit the suite is skipped with a warning and NO pass is recorded",
-    /credit != 'no'/.test(billed.split("\n")[1] ?? "") && /credit != 'no'/.test(recordStep.split("\n")[1] ?? "") && /Safety regression postponed/.test(ci),
-  );
-  // Every billed step in CI, not only the safety regression (site owner, 16 Dec 2026: the ten-run "when it happened"
-  // check joined it): a step whose command runs a billed suite or eval is gated on the spend check, on not having passed
+  // Every billed step in CI (site owner, 16 Dec 2026: the ten-run "when it happened" check): a step whose command runs a billed suite or eval is gated on the spend check, on not having passed
   // on this code already, and on the account having credit. A new billed step without those gates fails here.
   const steps = ci.split(/\n(?=      - )/);
-  // Billed: a command line (not a warning's echo) running the safety regression, or an eval run with --confirm (the
-  // billed evals run nothing without it; eval:free-finish-line, free, takes none).
-  const billedSteps = steps.filter((step) => step.split("\n").some((line) => !/\becho\b/.test(line) && /npm run (?:test:safety-regression\b|eval:[\w-]+ -- (?:.* )?--confirm\b)/.test(line)));
+  // Billed: a command line (not a warning's echo) running an eval with --confirm (the billed evals run nothing without
+  // it; eval:free-finish-line, free, takes none).
+  const billedSteps = steps.filter((step) => step.split("\n").some((line) => !/\becho\b/.test(line) && /npm run eval:[\w-]+ -- (?:.* )?--confirm\b/.test(line)));
   const ungated = billedSteps.filter((step) => {
     const condition = step.match(/\n\s+if: (.*)/)?.[1] ?? "";
     return !/\.outcome == 'success'/.test(condition) || !/cache-hit != 'true'/.test(condition) || !/credit != 'no'/.test(condition);
   });
   check(
     "every billed step in CI runs only after the spend check, on code it has not passed on, and with credit",
-    billedSteps.length >= 2 && ungated.length === 0,
+    billedSteps.length >= 1 && ungated.length === 0,
     `${billedSteps.length} billed steps; ungated: ${ungated.map((step) => step.match(/- name: (.*)/)?.[1] ?? step.slice(0, 80)).join(" | ")}`,
   );
   // The ten-run "when it happened" check is keyed on the files that decide that day, not on its whole import closure

@@ -645,9 +645,6 @@ export const OPENING_YOUR_CASE = "Opening your case…";
 export const READING_STOPPED = {
   unfinished: "We couldn't finish reading your story. Your story is saved.",
   service: "Our reading service isn't available right now. Your story is saved; please try again later.",
-  // The safety check could not run twice, so the story was not read (site owner, 28 Dec 2026, item 2: "the page must say so
-  // plainly and offer 'Try again', not hang"). Ours; shown under "Our safety check could not run just now".
-  safety: "Our safety check could not run, so we have not read your story yet. Your story is saved.",
 } as const;
 /**
  * The reading's usual time (round of 10 Dec 2026, Part 2.6), measured on 12 Dec 2026 from pressing "Read my story" to

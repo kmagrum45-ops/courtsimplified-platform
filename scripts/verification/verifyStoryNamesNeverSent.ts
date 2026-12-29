@@ -320,7 +320,6 @@ function bodyFor(route: string, story: string, court: string): Record<string, un
     case "app/api/family/analyze/route.ts": return { input: { caseStage: "starting-case", facts: story } };
     case "app/api/small-claims/analyze/route.ts": return { input: { ...blankSmall, caseStage: "starting-case", issues: ["loan-or-debt"], filedDocuments: ["nothing"], uploadedEvidenceFiles: [], facts: story, urgent: "" }, caseId: CASE_ID };
     case "app/api/intake/guided-turn/route.ts": return { facts: {}, answeredIds: [], newStoryText: story, courtArea: "small-claims" };
-    case "app/api/intake/safety-check/route.ts": return { storyText: story };
     case "app/api/intake/sourced-questions/route.ts": return { story, courtPath: court, side };
     case "app/api/intake/tidy-wording/route.ts": return { fields: [{ key: "facts", text: story }] };
     // Official text only: the plain explanation of one provision, by its id. It carries no person's words.

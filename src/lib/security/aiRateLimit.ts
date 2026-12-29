@@ -30,24 +30,20 @@
 import { createHash } from "node:crypto";
 import { dailyLimitWords, visitorLimitWords } from "./limitWords";
 
-export type AiRouteGroup = "understand" | "light" | "safety";
+export type AiRouteGroup = "understand" | "light";
 
 /**
  * Per visitor per hour. "understand" is the front door's deep reading (one
  * call checks up to a dozen statements); "light" is a classifier, a stage
- * resolver, a spelling suggestion, a safety pass or an explanation.
+ * resolver, a spelling suggestion or an explanation.
  */
 export const VISITOR_LIMITS: Record<AiRouteGroup, number> = {
   understand: 30,
   light: 150,
-  // The safety pass looks for danger in what a person writes. It is cheap, and
-  // it must never be the call that is refused because the site is busy, so it
-  // has a generous visitor limit and does not count against the daily ceiling.
-  safety: 300,
 };
 
 /** Weight of one call against the daily ceiling for all visitors together. */
-export const GLOBAL_COST: Record<AiRouteGroup, number> = { understand: 10, light: 1, safety: 0 };
+export const GLOBAL_COST: Record<AiRouteGroup, number> = { understand: 10, light: 1 };
 
 /** Units a day for all visitors together. AI_DAILY_CEILING overrides. */
 export const DEFAULT_DAILY_CEILING = 3_000;

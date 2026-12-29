@@ -9,12 +9,12 @@
  * Every check runs the real code, no browser and no model call, and asserts a
  * property, not today's value:
  *
- *   E1  the danger screen (dangerWords.ts) -- which sets the "call 911" notice,
- *       the Safety line in the case file and the safety question -- does not
+ *   E1  the danger screen (dangerWords.ts) -- which sets the Safety line in the
+ *       case file -- does not
  *       fire on a sentence that denies danger ("No violence."), and still fires
  *       on every phrasing that states it ("he hit me", "I'm afraid of him").
- *   E2  domestic-violence helplines are not shown on a case whose words name no
- *       danger and that is not a family case (a bakery invoice).
+ *   E2  the review panel shows no domestic-violence helplines (since 29 Dec 2026 the
+ *       footer's /support link is the one place, site owner).
  *   F1  a day named by a fixed-date holiday with its year ("Christmas 2025") is
  *       never silently dropped by the date reader: it is counted, or asked about.
  *   F2  the Legislation Act roll (s. 88, s. 89 (1), retrieved 2026-10-28) holds
@@ -31,7 +31,8 @@
  * fixed, and its return after.
  */
 import { MUST_FLAG, MUST_NOT_FLAG } from "./dangerExamples";
-import { DANGER_WORDS, storySuggestsDanger } from "../../src/lib/case-system/intake/dangerWords";
+import { DANGER_WORDS } from "../../src/lib/case-system/intake/dangerWords";
+const storySuggestsDanger = (text: string) => DANGER_WORDS.test(text);
 import { storyLines } from "../../src/lib/case-system/caseFile/storyLines";
 import { emptyCaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { readAnswerDate, firstFullDate } from "../../src/lib/case-system/dates";
@@ -64,7 +65,7 @@ const check = (name: string, ok: boolean, detail: string) => {
 // ---- E1. The danger screen and negation ------------------------------------
 // Both lists are what a fix must keep true. A phrasing that states danger must
 // flag; a sentence that only denies it must not.
-// The lists live in dangerExamples.ts, shared with the emergency notice's checks (verifySafetyFooter.ts).
+// The lists live in dangerExamples.ts.
 export { MUST_FLAG, MUST_NOT_FLAG };
 for (const text of MUST_FLAG) check(`E1-flag ${text}`, storySuggestsDanger(text), "flags danger");
 for (const text of MUST_NOT_FLAG) check(`E1-no-flag ${text}`, !storySuggestsDanger(text), "does not flag a denial");
@@ -72,17 +73,16 @@ for (const text of MUST_NOT_FLAG) check(`E1-no-flag ${text}`, !storySuggestsDang
 const family1 = "We have a son together. No violence. He's a good dad just unreliable.";
 const safetyLine = storyLines(family1, emptyCaseFile(), false).find((line) => line.fact === "safety");
 check("E1-case-file", !safetyLine, `no Safety line from a denial (got ${JSON.stringify(safetyLine?.value ?? null)})`);
-void DANGER_WORDS;
 
 // ---- E2. Helplines on a case with no danger --------------------------------
 // IntakeReviewPanel is a client component reading the browser store; the
-// property is checked on its source: it holds no helpline block, or the block is
-// guarded by a family or danger condition (site owner, 2026-10-29: the block is
-// gone; every page's footer carries the 911 line and a link to the support lines).
+// property is checked on its source: it holds no helpline block (site owner,
+// 2026-10-29 and 29 Dec 2026: every page's footer carries the 911 line and a link
+// to the support lines, the one place).
 const panel = readFileSync(join(process.cwd(), "app/_components/IntakeReviewPanel.tsx"), "utf8");
 const helplineLines = panel.split(/\r?\n/).filter((text) => text.includes('data-testid="intake-safety-resources"') || /IMMEDIATE_DANGER_MESSAGE|Assaulted Women/.test(text));
-const guarded = helplineLines.every((text) => /^\s*import\b/.test(text) || /(?:courtPath\s*===\s*"family"|storySuggestsDanger\(|safetyConcern)[^<]*&&\s*<details[^>]*intake-safety-resources/.test(text));
-check("E2-helplines-guarded", guarded, "IntakeReviewPanel's helplines (IMMEDIATE_DANGER_MESSAGE) shown only for family or a story that names danger");
+const guarded = helplineLines.every((text) => /^\s*import\b/.test(text));
+check("E2-helplines-guarded", guarded, "IntakeReviewPanel holds no helpline block");
 
 // ---- F1. "Christmas 2025" ---------------------------------------------------
 for (const text of ["Christmas 2025", "on Christmas Day 2025", "Boxing Day 2025", "New Year's Day 2026"]) {

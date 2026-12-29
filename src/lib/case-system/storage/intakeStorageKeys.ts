@@ -125,12 +125,8 @@ export const INTAKE_STORAGE_KEYS: readonly IntakeStorageKey[] = [
     scope: "tab",
     matches: "exact",
     holdsCaseContent: false,
-    storyData: "not-story",
-    keptAtSignIn: true,
-    note:
-      "Short one-way fingerprints (SHA-256 hex prefixes) of the stories the danger notice was already shown for, so it shows once (safetyNoticeOnce.ts, 2026-10-29). " +
-      "Never the words themselves. sessionStorage, so it dies with the tab and is not left on a shared computer; cleared on sign-out with the rest of the registry. " +
-      "Kept at sign-in (keptAtSignIn), so a notice a guest already saw is not shown again when their case moves into the account (2026-10-30).",
+    storyData: "legacy",
+    note: "Fingerprints of the stories the danger notice was shown for. Nothing writes it since 29 Dec 2026 (site owner: the story safety check and its notice removed). Removed from browsers on every page load.",
   },
   {
     key: "courtSimplifiedNotSureGuide",
@@ -456,7 +452,6 @@ export const PARSED_MESSAGES_KEY = "courtsimplified_parsed_messages";
 export const BUILDER_LAST_CASE_KEY = "courtSimplifiedBuilderLastCase";
 export const PENDING_POSITION_SAVE_KEY = "courtSimplifiedPendingPositionSave:";
 export const PENDING_FORM_APPLICABILITY_KEY = "courtSimplifiedPendingFormApplicability:";
-export const SAFETY_NOTICE_SHOWN_KEY = "courtSimplifiedSafetyNoticeShown";
 
 /** Every individually-named constant, for the registry-coverage check. */
 export const NAMED_STORAGE_KEYS = [
@@ -471,5 +466,4 @@ export const NAMED_STORAGE_KEYS = [
   BUILDER_LAST_CASE_KEY,
   PENDING_POSITION_SAVE_KEY,
   PENDING_FORM_APPLICABILITY_KEY,
-  SAFETY_NOTICE_SHOWN_KEY,
 ] as const;

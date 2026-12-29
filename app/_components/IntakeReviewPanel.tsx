@@ -623,7 +623,7 @@ export default function IntakeReviewPanel() {
     {/* A change, confirmed by the same press that saved it: said here, from the saved record (Chrome pass 3 on #550, CA-1). */}
     {confirmed && changeJustConfirmed(workflowStatus, checkpoint) ? <p data-testid="intake-change-confirmed" role="status" className="mt-4 text-sm font-semibold text-[#8a4b12]">You changed an answer. Here is what we have now.</p> : null}
     {confirmed && !viewing && <><p>Your initial information is confirmed. Choose &quot;Show my next step&quot; to see it, with its form and deadline. Further evidence and research questions are optional. Changing initial facts requires a new review.</p><button data-testid="intake-continue-guidance" type="button" disabled={questionsOutdated || working || nextQueued} onClick={() => { if (busy) { setNextQueued(true); return; } pressNext.current(); }} className="mt-4 rounded bg-[#2f7d67] px-4 py-2 text-white disabled:opacity-50">{heldForNotice ? "Finish the step shown below first" : working ? "Working out your next step…" : busy || nextQueued ? "Saving…" : "Show my next step"}</button>{" "}<button data-testid="intake-view-review" type="button" disabled={viewQueued} onClick={() => { if (busy) { setViewQueued(true); return; } setViewing(true); }}>{viewQueued ? "Saving…" : "Review or correct initial information"}</button>
-      {/* A guest: the next step needs an account (the safety check runs first). Said here, under the button pressed,
+      {/* A guest: the next step needs an account. Said here, under the button pressed,
           not only at the foot of the form (Chrome check of #542, 3 Nov, B1: the button seemed to do nothing). */}
       <NextStepStatus />
       <StoryChangedNotice where="button" /></>}

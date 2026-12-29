@@ -51,10 +51,6 @@ import { PAGE_HEADINGS, READING_PROGRESS, READING_STOPPED, READING_TRY_AGAIN } f
 // then the message with "Try again"): usualWait.ts, the one home of the page's waits; ReadingProgress.tsx says the 150 s line.
 import { READING_LAST_WAIT_MS } from "./usualWait";
 import ReadingProgress from "./ReadingProgress";
-import { ensureSafetyChecked } from "../../src/lib/case-system/intake/clientSafetyCheck";
-import SafetyHalt from "./SafetyHalt";
-import SafetyCheckUnavailable from "../builder/_components/SafetyCheckUnavailable";
-import { IMMEDIATE_DANGER_MESSAGE } from "../../src/lib/content-library/crisisMessages";
 import { loadNoticeStatus, noticeOutstandingNow, useNoticeOutstanding } from "./noticeStatus";
 import { notSwitchedOff } from "../../src/lib/case-system/policy/switches";
 import { questionAnchor } from "@/src/lib/case-system/flow/pageAddress";
@@ -136,7 +132,7 @@ function asCourtPath(value: unknown): BuilderDraftCourtPath | null {
 }
 
 /** What /api/case/understand answers, by POST or by GET (the kept reading, or `pending`). */
-type ReadingReply = Partial<UnderstandResponse> & { ok?: boolean; skipped?: string; cause?: string; halted?: boolean; pending?: boolean };
+type ReadingReply = Partial<UnderstandResponse> & { ok?: boolean; skipped?: string; cause?: string; pending?: boolean };
 
 /** How often page 1 asks for a reading whose request dropped. */
 const KEPT_READING_EVERY_MS = 5_000;
@@ -222,11 +218,6 @@ function HomeLocationGateContent() {
   // and none is pressed twice (fresh review, 28 Oct: they were not held at all).
   const [opening, setOpening] = useState<string | null>(null);
   const [requestError, setRequestError] = useState("");
-  // The safety pass's fixed words (safetyPass.ts), when the story names present danger (halt) or distress (acknowledge).
-  const [safetyHalt, setSafetyHalt] = useState("");
-  const [safetyNotice, setSafetyNotice] = useState("");
-  // The check could not run, twice (decision 3, 8 Dec 2026): the support lines show before anything else.
-  const [safetyFailed, setSafetyFailed] = useState(false);
   const requestRef = useRef(new IntakeRequest());
   // A reading replaced by the person's own "Update with my answers" (its error is not shown).
   const supersededRef = useRef(false);
@@ -236,10 +227,9 @@ function HomeLocationGateContent() {
   // service could not answer (credit, key, an outage); "unfinished": an error, or page 1's wait (240 s) ended first.
   // Read and written through the one writer (caseWrite.ts writeAnswer), as continuedWith is (test:one-writer).
   const storedStop = recovery?.read("home", "readingStopped");
-  // "safety": the safety check could not run twice, so the story was not read (site owner, 28 Dec 2026, item 2).
-  const readingStopped: "" | "unfinished" | "service" | "safety" = storedStop === "unfinished" || storedStop === "service" || storedStop === "safety" ? storedStop : "";
+  const readingStopped: "" | "unfinished" | "service" = storedStop === "unfinished" || storedStop === "service" ? storedStop : "";
   // A failure to keep the line never stops the page (2 Dec 2026: an unmapped field threw here and left page 1 on "Reading your story...").
-  const setReadingStopped = (why: "" | "unfinished" | "service" | "safety") => { try { if (recovery) writeAnswer(recovery, "home", "readingStopped", why); } catch { /* the message still shows */ } };
+  const setReadingStopped = (why: "" | "unfinished" | "service") => { try { if (recovery) writeAnswer(recovery, "home", "readingStopped", why); } catch { /* the message still shows */ } };
   const [storedSuggestion, setSuggestion] = useIntakeState<CourtPathSuggestion | null>("home", "suggestion", null);
   const [storedUnderstood, setUnderstood] = useIntakeState<UnderstandResponse | null>("home", "understood", null);
   /*
@@ -337,8 +327,6 @@ function HomeLocationGateContent() {
 
   /** Commits to a path and leaves the gate. Only ever called from a user action. */
   function openIntake(key: string, chosenPath: BuilderDraftCourtPath, answers: { question: string; answer: string }[] = []) {
-    // The halt offers no way on, from any control (owner's note 8 Dec 2026, item 2; the everywhere review of #706).
-    if (safetyHalt) return;
     if (opening) return;
     setOpening(key);
     // The story reading's own buttons accept the reading: its other party goes on the record (B1).
@@ -401,28 +389,6 @@ function HomeLocationGateContent() {
    * (/api/case/understand). Returns false when it gave no answer, so the
    * court-path check below runs instead.
    */
-  /**
-   * THE SAFETY PASS, BEFORE ANYTHING ELSE READS THE STORY (site owner, 8 Dec 2026, decisions 1 to 3). The same pass every
-   * intake runs (clientSafetyCheck.ts ensureSafetyChecked: tried twice), on the saved case, so the server keeps the halt
-   * marker with it. Its words are fixed constants, never the model's. Present danger: the halt, kept (true). Distress: the
-   * acknowledgement, and the page goes on. A check that could not run twice: the 911 line and the support lines shown
-   * prominently, and "failed": page 1's reading stops there and says so, with "Try again" (site owner, 28 Dec 2026, item 2:
-   * "if the safety check fails, the page must say so plainly and offer 'Try again', not hang"; the phone runs of 28 Dec waited
-   * four minutes on "Reading your story..." after the check failed). Before that, the page went on to the reading.
-   */
-  async function checkSafetyFirst(accessToken: string | null | undefined): Promise<"halt" | "failed" | "go"> {
-    const safety = await ensureSafetyChecked(facts.trim(), accessToken, undefined, recovery?.getCaseId() ?? null);
-    if (safety.classification === "immediate-danger") {
-      setSafetyHalt(safety.userMessage || IMMEDIATE_DANGER_MESSAGE);
-      setSafetyNotice("");
-      return "halt";
-    }
-    setSafetyHalt("");
-    setSafetyFailed(safety.status === "failed");
-    setSafetyNotice(safety.classification === "distress" ? safety.userMessage || "" : "");
-    return safety.status === "failed" ? "failed" : "go";
-  }
-
   async function understandStory(answers: { question: string; answer: string }[]): Promise<boolean> {
     if (!CASE_UNDERSTANDING_ON || !path) return false;
     const inputError = understandingInputError(facts.trim(), city.trim(), answers);
@@ -435,12 +401,7 @@ function HomeLocationGateContent() {
       return await requestRef.current.run(async (signal) => {
         await beforeIntakeAI(signal);
       const { data: { session } } = await supabase.auth.getSession();
-      // THE SAFETY PASS FIRST (checkSafetyFirst below; 2 Dec 2026: page 1 sent the story to the reading with no safety pass).
-      const safety = await checkSafetyFirst(session?.access_token);
       signal.throwIfAborted();
-      if (safety === "halt") return true;
-      // The check could not run twice: the story is not read; the page says so, with "Try again" (item 2, 28 Dec 2026).
-      if (safety === "failed" && twoPages) { setReadingStopped("safety"); return true; }
       // The reading reads the SAVED case on the server (rule R5, 7 Dec 2026): the page sends only which case, saved just above
       // (beforeIntakeAI saves first). With no saved case there is nothing for it to read: the questions open from the story.
       const caseId = recovery?.getCaseId() ?? null;
@@ -472,8 +433,6 @@ function HomeLocationGateContent() {
         result = await keptReadingWhenReady(caseId, readingId, session?.access_token, signal);
         response = { ok: true, status: 200 };
       }
-      // The server's own check (it runs again here, decision 3, 8 Dec 2026) found danger, or the case is halted: the safety page.
-      if (result.halted === true) { setSafetyHalt(IMMEDIATE_DANGER_MESSAGE); setSafetyNotice(""); return true; }
       await validateIntakeResponse(signal);
       signal.throwIfAborted();
       // Any skip ("off", "authentication-required", "unavailable") is "no answer": the
@@ -542,8 +501,6 @@ function HomeLocationGateContent() {
   }
 
   async function continueToIntake() {
-    // The halt offers no way on, from any control (owner's note 8 Dec 2026, item 2; the everywhere review of #706).
-    if (safetyHalt) return;
     if (!isOntarioReady || !path || checking || requestRef.current.pending) return;
     if (await noticeFirst()) return;
 
@@ -556,15 +513,6 @@ function HomeLocationGateContent() {
     // question, signed in or not (C1, site owner 9 Nov 2026; CLAUDE.md s. 2a). Until 9 Nov the rule ran only when the
     // reading was skipped (guests), so a signed-in person got the model's own label, under its questions.
     if (tribunalFirst.held && tribunalFirst.tribunal) {
-      // The safety pass runs before the tribunal rule, for every story (site owner, 8 Dec 2026, decision 2): the case is
-      // saved first, so a halt is kept with it.
-      try {
-        await beforeIntakeAI();
-        const { data: { session } } = await supabase.auth.getSession();
-        if ((await checkSafetyFirst(session?.access_token)) === "halt") { setChecking(false); return; }
-      } catch {
-        setSafetyFailed(true);
-      }
       setReadFrom(facts.trim());
       setSuggestion({ kind: "out-of-scope", forumName: tribunalFirst.tribunal.name, message: tribunalFirst.tribunal.redirectMessage, forumId: tribunalFirst.tribunal.id });
       setChecking(false);
@@ -727,16 +675,8 @@ function HomeLocationGateContent() {
           {/* #q-story: the box page 2's "Add it" opens for a fact the story gives (pageAddress.ts questionOfFormFact). */}
           <label id={questionAnchor("story")} className="mt-5 block"><span className="font-semibold text-[#16302b]">{STORY_LABEL}</span><StoryGuidance id="home-story-guidance" length={facts.length} /><textarea aria-label={STORY_LABEL} aria-describedby="home-story-guidance" value={facts} onChange={(event) => { requestRef.current.cancel(); setChecking(false); setFacts(event.target.value); setSuggestion(null); }} className="mt-2 min-h-32 w-full rounded-2xl border border-[#d8e6df] px-4 py-3" /></label>
 
-          {safetyHalt ? <SafetyHalt testId="home-safety-halt" message={safetyHalt} /> : null}
-          {/* The check could not run twice: the 911 line and the support lines, prominently, before anything else; the next
-              step's server checks again (decision 3, 8 Dec 2026). */}
-          {safetyFailed && !safetyHalt ? <SafetyCheckUnavailable /> : null}
-          {safetyNotice && !safetyHalt ? <div data-testid="home-safety-notice" role="note" aria-live="polite" className="mt-5 whitespace-pre-line rounded-2xl border border-[#f0c88a] bg-[#fffaf2] p-4 text-[15px] leading-7 text-[#7a4b12]">{safetyNotice}</div> : null}
           {requestError && <p role="alert" className="mt-4 text-sm text-red-700">{requestError}</p>}
-          {/* THE HALT OFFERS NO WAY ON (owner's note, 8 Dec 2026, item 2): the message above says "this intake cannot continue
-              right now", so while it shows, nothing below that moves the person on is drawn (Continue, the reading card,
-              the court cards, the questions). The story box above stays theirs to edit. test:safety-coverage checks it. */}
-          {safetyHalt ? null : (<>
+          <>
           {requestError && !understood && (
             <WorkingButton disabled={opening !== null} working={opening === "continue-description"} workingLabel="Opening your intake…" onClick={() => openIntake("continue-description", path, understoodAnswers)} className="mt-3 text-sm font-semibold text-[#2f7d67] underline">
               Continue with my description
@@ -985,7 +925,7 @@ function HomeLocationGateContent() {
           ) : null}
           {/* A button that cannot be pressed says why (item 12: a blank city gave no message). */}
           {questionsOpen ? <CaseQuestions /> : null}
-          </>)}
+          </>
           {province === "Ontario" && !checking && !isOntarioReady ? <p data-testid="location-missing" role="status" className="mt-2 text-sm text-[#8a4b12]">{[situationOpen ? "Answer where you are with this" : "", !city.trim() ? "Add your city or municipality" : "", !facts.trim() ? "tell us what happened" : ""].filter(Boolean).join(" and ").replace(/^./, (c) => c.toUpperCase())} to continue.</p> : null}
         </div>}
       </div>

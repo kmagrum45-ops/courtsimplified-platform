@@ -64,10 +64,7 @@ import {
 } from "../../src/lib/content-library/nextStepPractical";
 import { sha256Hex } from "../../src/lib/content-library/sha256";
 import { PROCEDURAL_STAGES } from "../../src/lib/content-library/proceduralStages";
-import {
-  IMMEDIATE_DANGER_MESSAGE,
-  DISTRESS_ACKNOWLEDGMENT,
-} from "../../src/lib/content-library/crisisMessages";
+import { SUPPORT_LINES_TEXT, VICTIM_SUPPORT_LINE } from "../../src/lib/content-library/supportLines";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 
@@ -133,21 +130,22 @@ const texts = new Set(inventory.map((entry) => entry.text));
 }
 
 // ---------------------------------------------------------------------------
-// 2. The crisis messages
+// 2. The support lines (/support, linked from every page's footer: since 29 Dec
+//    2026 the one place the site gives them; the crisis messages went with the
+//    story safety check)
 // ---------------------------------------------------------------------------
 
 {
   const expected = [
-    ["safety:immediate-danger-message", IMMEDIATE_DANGER_MESSAGE],
-    ["safety:distress-acknowledgment", DISTRESS_ACKNOWLEDGMENT],
+    ["support:lines", `${SUPPORT_LINES_TEXT}\n${VICTIM_SUPPORT_LINE}`],
   ] as const;
 
   const missing = expected.filter(([id]) => !ids.has(id));
   if (missing.length === 0) {
-    pass("both crisis messages are in the packet");
+    pass("the support lines are in the packet");
   } else {
     fail(
-      "a crisis message is not in the review packet",
+      "the support lines are not in the review packet",
       missing.map(([id]) => `  ${id}`).join("\n"),
     );
   }
@@ -156,10 +154,10 @@ const texts = new Set(inventory.map((entry) => entry.text));
   // holding a paraphrase would send a reviewer the wrong words.
   const drifted = expected.filter(([, text]) => !texts.has(text));
   if (drifted.length === 0) {
-    pass("the indexed crisis text is the exact string shown to users");
+    pass("the indexed support lines are the exact string shown to users");
   } else {
     fail(
-      "an indexed crisis message does not match the live constant",
+      "the indexed support lines do not match the live constants",
       "The packet would send a reviewer words no user sees.",
     );
   }

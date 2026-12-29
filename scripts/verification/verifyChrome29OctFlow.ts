@@ -50,7 +50,6 @@ const checks: Check[] = [
       for (const question of QUESTION_BANK.filter((q) => q.capturesField && q.courtArea === "small-claims")) {
         for (const typed of PERSON_QUESTIONS) {
           const result = await orchestrateIntakeTurn({}, [], typed, "stub-key", QUESTION_BANK, CLAIM_TYPES, "small-claims", question.id, {
-            runSafety: async () => ({ classification: "clear" as const, reason: "stub", requestsLegalAdvice: false }),
             extractFacts: async () => ({ facts: {}, directFields: [] }),
             classifyClaimType: async () => null,
             composeVoice: async () => ({ leadIn: null, questionText: "", fellBackToPlainText: true }),
@@ -75,7 +74,6 @@ const checks: Check[] = [
       const amount = QUESTION_BANK.find((q) => q.id === "sc-amount-claimed");
       if (!amount?.capturesField) return ["the Small Claims amount question (sc-amount-claimed) was not found"];
       const result = await orchestrateIntakeTurn({}, [], typed, "stub-key", QUESTION_BANK, CLAIM_TYPES, "small-claims", amount.id, {
-        runSafety: async () => ({ classification: "clear" as const, reason: "stub", requestsLegalAdvice: false }),
         extractFacts: async () => ({ facts: {}, directFields: [] }),
         classifyClaimType: async () => null,
         composeVoice: async () => ({ leadIn: null, questionText: "", fellBackToPlainText: true }),

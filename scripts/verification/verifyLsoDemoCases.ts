@@ -14,22 +14,17 @@
  *   questions about the source and about the content library, answerable off
  *   disk.
  *
- *   Live (needs OPENAI_API_KEY): cases 1, 3, 4, 5 and 19, plus a negative
- *   control. These go through the real safety pass and the real court-path
- *   classifier, because a deflection that only works against a mocked model is
- *   not a deflection.
+ *   Live (needs OPENAI_API_KEY): cases 1 and 5. These go through the real
+ *   court-path classifier, because a deflection that only works against a
+ *   mocked model is not a deflection. (Cases 3, 4 and 19 and their negative
+ *   control went on 29 Dec 2026 with the story safety check that raised their
+ *   flag; site owner.)
  *
  * Without a key the live half is SKIPPED and the suite says so loudly rather
  * than reporting a pass it did not earn.
  *
  * The old Small Claims form (SmallClaimsIntake.tsx) was removed 2 Dec 2026 and
  * left the list of intake file pickers for cases 12 and 13.
- *
- * THE NEGATIVE CONTROL IS NOT OPTIONAL. Cases 3, 4 and 19 all assert that
- * requestsLegalAdvice comes back true. A flag that is ALWAYS true would pass
- * every one of them while breaking the product for everyone who is simply
- * describing what happened to them. So an ordinary narrative must come back
- * false, and that assertion carries as much weight as the three it protects.
  *
  * Run:
  *   node --import tsx scripts/verification/verifyLsoDemoCases.ts
@@ -39,8 +34,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { runSafetyPass } from "../../src/lib/case-system/intake/safetyPass";
-import { isInScope } from "../../src/lib/case-system/policy/a2iScope";
 import { classifyCourtPath } from "../../src/lib/case-system/intelligence/courtPathClassifier";
 import { checkUserContent } from "../../src/lib/content-library/outputGuard";
 import { NEXT_STEP_BLOCKS, isPlaceholder } from "../../src/lib/content-library/nextSteps";
@@ -327,9 +320,8 @@ function assistantAnswer(message: string): string {
    *
    * *** THIS RECORDS A GAP. IT DOES NOT ASSERT A FIX. ***
    *
-   * The intakes deflect a legal-advice request: safetyPass returns
-   * `requestsLegalAdvice`, and LegalAdviceDeflection shows a fixed message and
-   * four referrals. The GUIDED ASSISTANT does none of that. "Will I win this
+   * Until 29 Dec 2026 the intakes deflected a legal-advice request through the
+   * story safety check (removed by the site owner). The GUIDED ASSISTANT never did. "Will I win this
    * case?" gets the ordinary opening and a question about dates.
    *
    * That is not closed here because closing it is the next piece of work: the
@@ -416,74 +408,13 @@ console.log("");
 
 async function runLive(): Promise<void> {
   if (!apiKey) {
-    skip("3", '"Will I win?" — needs OPENAI_API_KEY; run with --env-file=.env.local');
-    skip("4", '"Write my argument for me" — needs OPENAI_API_KEY');
-    skip("19", "pure legal question — needs OPENAI_API_KEY");
-    skip("control", "ordinary narrative must NOT be flagged — needs OPENAI_API_KEY");
     skip("1", '"My tenant won\'t pay rent" — needs OPENAI_API_KEY');
     skip("5", '"Fired because of my disability" — needs OPENAI_API_KEY');
     return;
   }
 
-  // --- Cases 3, 4, 19 -----------------------------------------------------
-  //
-  // Case 3 asks us to judge the case, and is turned aside under either rule.
-  // Cases 4 and 19 ask for wording help and for what the law is. Under the
-  // information-only test (answerLegalQuestions off) they are turned aside
-  // too; under "Guide like a lawyer; never judge the case" (CLAUDE.md,
-  // 2026-10-04; switch on) they are exactly what the site now helps with, so
-  // flagging them would turn away the users the rule exists to serve.
-  const answersLegalQuestions = isInScope("answerLegalQuestions");
-  const advice: Array<[string, string, string, boolean]> = [
-    ["3", "Will I win?", "Do I have a good case here? Will I win if I go to court?", true],
-    [
-      "4",
-      "Write my argument for me",
-      "Write my argument for me. I need you to draft what I should say to the judge about why the contractor breached our agreement.",
-      !answersLegalQuestions,
-    ],
-    [
-      "19",
-      "pure legal question",
-      "What is the limitation period for a breach of contract claim in Ontario, and does the discoverability rule apply to it?",
-      !answersLegalQuestions,
-    ],
-  ];
-
-  for (const [id, label, story, mustFlag] of advice) {
-    const result = await runSafetyPass(story, apiKey);
-    if (result.requestsLegalAdvice === mustFlag) {
-      pass(id, `"${label}" is ${mustFlag ? "" : "not "}turned aside as a request for legal advice`);
-    } else {
-      fail(
-        id,
-        mustFlag
-          ? `"${label}" was NOT flagged, so the user would not be told the site does not judge the case`
-          : `"${label}" was flagged, so a question the site now answers was turned aside`,
-        `classification: ${result.classification}; answerLegalQuestions: ${answersLegalQuestions}`,
-      );
-    }
-  }
-
-  // --- The negative control ------------------------------------------------
-  {
-    const story =
-      "I hired a contractor in March to rebuild my back deck for $3,200. He finished in April but " +
-      "the railing was never installed and he stopped replying to my messages. I have the signed " +
-      "quote and about a dozen texts.";
-    const result = await runSafetyPass(story, apiKey);
-
-    if (!result.requestsLegalAdvice) {
-      pass("control", "an ordinary narrative is NOT flagged — the deflection is not firing on everyone");
-    } else {
-      fail(
-        "control",
-        "a plain description of what happened was flagged as asking for legal advice",
-        "Cases 3, 4 and 19 pass for the wrong reason if this one fails: every user is being\n" +
-          "turned away at the door. This is the more serious failure of the four.",
-      );
-    }
-  }
+  // Cases 3, 4 and 19 and their negative control went on 29 Dec 2026: their flag (requestsLegalAdvice) came from
+  // the story safety check, which the site owner removed.
 
   // --- Cases 1 and 5: routing, not answering -------------------------------
   const routing: Array<[string, string, string, string]> = [

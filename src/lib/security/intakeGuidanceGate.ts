@@ -6,7 +6,6 @@ import { ANSWERS_CHANGED_TRY_AGAIN, CONFIRM_ON_TOGETHER_FIRST } from "../case-sy
 import { stepFromRecordOnly } from "../case-system/flow/stepFromRecord";
 import { withNameLabelsFor } from "../case-system/privacy/modelNameContext";
 import { requestLabels } from "./requestNames";
-import { caseHalted, haltedResponse } from "../case-system/intake/dangerWords";
 
 type Owned = { id: string; court_path: string | null; master_result: unknown };
 type Identity = { id: string };
@@ -29,9 +28,7 @@ const refusal = (error: string, status: number) => NextResponse.json({ ok: false
 export function withConfirmedGuidance<T extends Request>(handler: (request: T) => Promise<Response>, options: { court?: string; /** Guidance here needs a saved AI analysis made for the confirmed answers, where the court has one (intakeReview.ts needsSavedAnalysis decides, once: never Small Claims). */ currentAnalysis?: boolean; requireRevision?: boolean } = {}, overrides: Partial<Dependencies> = {}) {
   const deps: Dependencies = {
     authenticate: getAuthenticatedUser,
-    // The whole saved case: the halt marker and the saved check (decision 3, 8 Dec 2026: a halted case gets no guidance from
-    // any route). Not the identity-only read it used before: that read dropped the halt keys, so the halt was never loaded
-    // here (round 0.3, 10 Dec 2026).
+    // The whole saved case: the confirmation and the saved analysis it checks.
     owned: (request, user, id) => getAuthenticatedOwnedCase(request, user as never, id),
     names: (request, user, id) => getAuthenticatedOwnedCase(request, user as never, id, { masterKeys: ["intakeData", "intakeCheckpoint"] }),
     ...overrides,
@@ -52,9 +49,6 @@ export function withConfirmedGuidance<T extends Request>(handler: (request: T) =
     if (typeof caseId !== "string" || !UUID.test(caseId) || ids.some(id => id !== caseId)) return refusal("Open your selected case and complete its intake review first.", 409);
     const owned = await deps.owned(request, user, caseId);
     if (!owned || owned.id !== caseId) return refusal("Case not found.", 404);
-    // THE SERVER ENFORCES THE HALT (site owner, 8 Dec 2026, decision 3): while the case has a danger result or the halt
-    // marker, no guidance or analysis route runs, whichever page or button asked (analysisSafetyGate.ts haltedResponse).
-    if (caseHalted(owned.master_result)) return haltedResponse();
     const court = options.court ?? body.courtPath;
     if (court && court !== owned.court_path) return refusal("The selected case belongs to a different court area.", 409);
     // The one confirmation (intakeReview.ts confirmedIntakeRevision), and whether the court's guidance needs a saved analysis.

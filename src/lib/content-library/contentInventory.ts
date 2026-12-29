@@ -33,7 +33,6 @@ import { CLAIM_TYPES, DEFENCE_CONCEPTS } from "../case-system/intake/claimTypes"
 import { CIVIL_CLAIM_TYPES } from "../case-system/intake/civilClaimTypes";
 import { FAMILY_MATTER_TYPES } from "../case-system/intake/familyMatterTypes";
 import { DEPTH_QUESTIONS } from "../case-system/intake/depth/elementQuestionRegistry";
-import { FAMILY_RESOURCE_TOPICS } from "../case-system/intake/familySafetyResources";
 import { REMEDY_TYPES } from "../case-system/intake/remedyTypes";
 import { OUT_OF_SCOPE_FORUMS } from "../case-system/intelligence/outOfScopeForums";
 import { NEXT_STEP_BLOCKS } from "./nextSteps";
@@ -65,10 +64,7 @@ import { PRESENTATION_CHECKLISTS } from "./presentationHelp";
 import { OFFICIAL_URLS } from "../case-system/stage-map/citations";
 import { collectNextStepCardItems } from "./nextStepCardInventory";
 import { DOCTRINE_SEED_LIBRARY } from "../case-system/knowledge/doctrineSeedLibrary";
-import {
-  IMMEDIATE_DANGER_MESSAGE,
-  DISTRESS_ACKNOWLEDGMENT,
-} from "./crisisMessages";
+import { SUPPORT_LINES_TEXT, VICTIM_SUPPORT_LINE, SUPPORT_LINE_SOURCES } from "./supportLines";
 import type { ContentItem } from "./licenseeReview";
 
 /**
@@ -381,21 +377,6 @@ export function collectContentInventory(): ContentItem[] {
   // was deleted as a second, conflicting explanation of forms; the form guide
   // entries above (form-guide:*) are the ones the site shows.
 
-  // ---- Family safety resources ----
-  for (const topic of FAMILY_RESOURCE_TOPICS) {
-    items.push(
-      item({
-        id: topic.id,
-        type: "safety-resource",
-        pathway: "family",
-        stage: "all",
-        text: `${topic.title}\n\n${topic.content}`,
-        sourceUrl: topic.citations[0]?.officialUrl || "",
-        appearsIn: "Family intake and overview",
-      }),
-    );
-  }
-
   // ---- Out-of-scope forum redirects ----
   //
   // Already a static, hand-written catalogue — the model only picks a forum
@@ -483,33 +464,19 @@ export function collectContentInventory(): ContentItem[] {
     );
   }
 
-  /*
-   * ---- Crisis messages ----
-   *
-   * ADDED 2026-09-23, and these are the highest-consequence strings in the
-   * product. `safetyPass.ts`'s own header says the message "STILL NEEDS REAL
-   * CLINICAL/LEGAL REVIEW BEFORE THIS EVER SHIPS", and answer Q7 to the LSO
-   * leads with it — yet neither string was in the packet. The one
-   * `safety-resource` row was `family-violence-support-resources`, a different
-   * file entirely.
-   *
-   * The phone numbers inside are individually sourced from ontario.ca and
-   * quoted verbatim (see the block comment above the constant). What has never
-   * been reviewed is the MESSAGE: whether this is the right thing to say to
-   * someone who has just disclosed danger, in this order, at this length.
-   * That is a clinical judgment, not a sourcing one, and it is exactly what a
-   * review packet exists to route to the right person.
-   */
+  // ---- Support lines ----
+  //
+  // The /support page, linked from the safety line in every page's footer: since 29 Dec 2026 the one place the
+  // site gives these resources (site owner). The numbers are sourced from ontario.ca (supportLines.ts).
   items.push(
     item({
-      id: "safety:immediate-danger-message",
+      id: "support:lines",
       type: "safety-resource",
       pathway: "all",
-      stage: "safety",
-      text: IMMEDIATE_DANGER_MESSAGE,
-      sourceUrl: "https://www.ontario.ca/page/connect-supports-survivors-violence",
-      appearsIn:
-        "Every free-text intake, when the safety pass returns immediate-danger. The intake HALTS.",
+      stage: "all",
+      text: `${SUPPORT_LINES_TEXT}\n${VICTIM_SUPPORT_LINE}`,
+      sourceUrl: SUPPORT_LINE_SOURCES[0]?.url || "",
+      appearsIn: "/support, linked from the footer of every page",
     }),
   );
 
@@ -754,18 +721,6 @@ export function collectContentInventory(): ContentItem[] {
     );
   }
 
-  items.push(
-    item({
-      id: "safety:distress-acknowledgment",
-      type: "safety-resource",
-      pathway: "all",
-      stage: "safety",
-      text: DISTRESS_ACKNOWLEDGMENT,
-      sourceUrl: "",
-      appearsIn:
-        "Every free-text intake, when the safety pass returns distress. The intake continues.",
-    }),
-  );
 
   return items;
 }

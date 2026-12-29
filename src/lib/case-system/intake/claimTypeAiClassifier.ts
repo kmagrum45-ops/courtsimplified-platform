@@ -8,7 +8,7 @@
  * completeness problem -- closing it needs a model that can recognize
  * paraphrasing, not more hand-written phrases.
  *
- * Same shape as safetyPass.ts/extractIntakeFacts.ts: one OpenAI call,
+ * Same shape as extractIntakeFacts.ts: one OpenAI call,
  * the deep-tier model (see ../aiModels.ts), structured JSON response. The model's job
  * is classification ONLY, against a closed list -- it never characterizes
  * the legal situation, never explains why it picked an id, and never
@@ -19,7 +19,7 @@
  * given claim types' ids plus "none" -- the API rejects any other value
  * before it reaches this code; (2) this function re-validates the
  * response against that same set anyway (same "fail closed, don't trust
- * a single layer" posture as safetyPass.ts's isValidClassification), in
+ * a single layer" posture), in
  * case a future SDK/model change makes strict mode advisory rather than
  * enforced. Either layer alone should already make fabricating a new id
  * or returning free-form legal characterization impossible; both

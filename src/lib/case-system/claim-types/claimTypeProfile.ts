@@ -172,9 +172,9 @@ export type ClaimTypeProfile = {
   scenarios?: string[];
 
   /**
-   * Safety-first. Leads with police, victim services and the crisis messages
-   * before any civil information. Assault, harassment, intimate-image abuse, elder
-   * financial abuse, scams, anything touching a child's safety.
+   * A claim kind about harm to a person: assault, harassment, intimate-image abuse,
+   * elder financial abuse, scams, anything touching a child's safety. (No crisis
+   * panel since 29 Dec 2026: the footer's /support link is the one place, site owner.)
    */
   sensitive?: true;
 };

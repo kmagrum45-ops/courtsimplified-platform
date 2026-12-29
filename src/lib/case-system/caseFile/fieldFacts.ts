@@ -140,7 +140,6 @@ export const FIELD_ROWS: readonly FieldRow[] = [
   answer("position", "claimKind", "claim-kind-suggestion"),
   keyed("position", "dateAnswers"),
   // Other sections.
-  none("safety", "checkUnavailable", PAGE_STATE),
   none("sourced", "askedFor", PAGE_STATE),
   none("sourced", "index", PAGE_STATE),
   keyed("sourced", "answers"),

@@ -266,7 +266,7 @@ export const PRACTICAL_SOURCES: CorpusSource[] = [
     format: "html",
     tier: "practical",
     mustContain: ["863-0511"],
-    why: "Source of the helpline numbers in the crisis message (crisisMessages.ts). The 2026-09-30 audit found no saved copy; these are the highest-consequence strings in the product.",
+    why: "Source of the helpline numbers on the support lines page (supportLines.ts, /support). The 2026-09-30 audit found no saved copy; these are the highest-consequence strings in the product.",
   },
   {
     id: "ontario-find-mental-health-support",
@@ -276,7 +276,7 @@ export const PRACTICAL_SOURCES: CorpusSource[] = [
     format: "html",
     tier: "practical",
     mustContain: ["531-2600"],
-    why: "Source of the ConnexOntario number in the crisis message (crisisMessages.ts). Saved so the number can be re-checked against the page.",
+    why: "Source of the ConnexOntario number on the support lines page (supportLines.ts, /support). Saved so the number can be re-checked against the page.",
   },
   {
     id: "ontario-report-child-abuse-and-neglect",
@@ -286,7 +286,7 @@ export const PRACTICAL_SOURCES: CorpusSource[] = [
     format: "html",
     tier: "practical",
     mustContain: ["children's aid society"],
-    why: "Quoted in the crisis message (crisisMessages.ts) for where to report; saved so the quote can be checked.",
+    why: "Quoted on the support lines page (supportLines.ts, /support) for where to report; saved so the quote can be checked.",
   },
   {
     id: "ontario-towing-rights",

@@ -2,7 +2,7 @@
  * Minimal fact-extraction proof -- seed of phase 2 in
  * docs/AI_INTAKE_DESIGN.md ("Fact extraction (AI): free text -> structured
  * facts, shown back to the user for confirmation"). This is the extraction
- * half only: one OpenAI call, no confirmation UI, no safety pass. Built for
+ * half only: one OpenAI call, no confirmation UI. Built for
  * Session 3's single end-to-end proof (unpaid debt / non-payment for
  * services) -- not wired into any live route.
  *

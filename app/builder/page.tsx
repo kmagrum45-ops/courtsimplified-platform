@@ -17,7 +17,6 @@ import { hidesMarriedOnly } from "../../src/lib/case-system/family/marriedOnly";
 import { formAnalysisInput } from "../../src/lib/case-system/caseFile/chatTurnFacts";
 import { withoutUnsureAnswers } from "../../src/lib/case-system/caseFile/unsureAnswer";
 import { fullDayIn } from "../../src/lib/case-system/casePosition";
-import SafetyCheckUnavailable from "./_components/SafetyCheckUnavailable";
 import { confirmedLocationOf, storyOf } from "../../src/lib/case-system/intakeStory";
 import { positionForStory } from "../../src/lib/case-system/storyBasis";
 
@@ -378,7 +377,6 @@ function BuilderPageContent() {
   const [caseLocation, setConfirmedLocation] = useCaseLocation();
   const confirmedLocation = caseLocation?.city.trim() ? { province: "Ontario" as const, city: caseLocation.city } : null;
   const [homeStory, setHomeStory] = useStory();
-  const [safetyCheckUnavailable] = useIntakeState("safety", "checkUnavailable", false, true);
   // Ontario only, for now (CLAUDE.md: Ontario beta). See HomeLocationGate for the same fix.
   const intakeProvince = "Ontario";
   const [intakeCity, setIntakeCity] = useIntakeState("builder", "intakeCity", "");
@@ -1068,11 +1066,6 @@ function BuilderPageContent() {
               // page and chat refused guidance (409) and the tab saw "Another tab changed
               // this intake" (#465 re-test E and G). Always the record just read.
               ...(storedMaster.intakeCheckpoint !== undefined ? { intakeCheckpoint: storedMaster.intakeCheckpoint } : {}),
-              // The safety check's record is the analyze route's (analysisSafetyGate.ts), written
-              // during this analysis; masterPayload's copy is the one from when the page opened.
-              ...(storedMaster.safetyCheck !== undefined ? { safetyCheck: storedMaster.safetyCheck } : {}),
-              // The halt marker is the server's (decision 1, 8 Dec 2026): the record just read keeps it, never the page's copy.
-              ...(storedMaster.safetyHalt !== undefined ? { safetyHalt: storedMaster.safetyHalt } : {}),
               workflowStatus: { ...asRecord(masterPayload.workflowStatus), ...asRecord(storedMaster.workflowStatus) },
               derivedFrom,
               intakeFacts,
@@ -1897,8 +1890,6 @@ function BuilderPageContent() {
           written by the familyStatus effect above, so nothing is lost by
           asking later.
         */}
-        {/* Before every Family question and step on the results page (2026-10-18). */}
-        {resultsVisible && courtPath === "family" && safetyCheckUnavailable && <SafetyCheckUnavailable />}
         {courtPath === "family" && confirmedLocation && !loadingExistingCase && !caseLoadError && (familyQuestionsDone || Boolean(queryCaseId)) && (
           <FamilyStatusTriage
             state={triageState}

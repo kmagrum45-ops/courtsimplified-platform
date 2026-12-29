@@ -1058,20 +1058,6 @@
   },
   {
     "kind": "update-master",
-    "file": "src/lib/case-system/intake/analysisSafetyGate.ts",
-    "target": "updateMasterResult",
-    "count": 1,
-    "group": "G6"
-  },
-  {
-    "kind": "tab-copy",
-    "file": "src/lib/case-system/intake/safetyNoticeOnce.ts",
-    "target": "setItem(SAFETY_NOTICE_SHOWN_KEY)",
-    "count": 1,
-    "group": "G6"
-  },
-  {
-    "kind": "update-master",
     "file": "src/lib/case-system/intakeCheckpoint.ts",
     "target": "updateMasterResult",
     "count": 2,

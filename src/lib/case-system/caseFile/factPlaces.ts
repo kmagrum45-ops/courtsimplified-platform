@@ -191,7 +191,6 @@ export const FACT_PLACES: readonly Place[] = [
       { fact: "papers", kind: "ask", courts: SC, gate: FILE, ids: ["sc-defendant-claim-received"] },
       { fact: "serviceMethod", kind: "ask", courts: SC, gate: FILE, ids: ["sc-defendant-service-method"] },
       { fact: "wants", kind: "ask", courts: SC, gate: FILE, ids: ["sc-remedy-sought"] },
-      { fact: "safety", kind: "ask", courts: SC, gate: FILE, ids: ["sc-safety-check"] },
       { fact: "outcome", kind: "ask", courts: SC, gate: FILE, ids: ["sc-defendant-outcome"] },
       { fact: "defendantsClaim", kind: "ask", courts: SC, gate: FILE, ids: ["sc-defendant-counterclaim"] },
       { fact: "conferenceDate", kind: "ask", courts: SC, gate: FILE, ids: ["sc-date-settlement-conference"] },

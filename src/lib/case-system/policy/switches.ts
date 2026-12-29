@@ -15,7 +15,7 @@
  *   - realUsersNeed: what real users need before they may have it ("a2i-approval", "zdr"). While it is on and that is
  *     not met, the site's password gate must stay (test:a2i-scope part e).
  *
- * NOT SWITCHES, and nothing here can turn them off (owner, 11 Dec 2026): the safety check and halt; the "[NEEDS LICENSEE
+ * NOT SWITCHES, and nothing here can turn them off (owner, 11 Dec 2026): the "[NEEDS LICENSEE
  * REVIEW" placeholders, always hidden (content-library/outputGuard.ts); the grounding checks on AI answers; and CLAUDE.md
  * s. 4's ban on grading a case. test:a2i-scope fails if one is added here.
  *

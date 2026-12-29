@@ -40,7 +40,6 @@ export const WORK_SENDERS: { file: string; route: string }[] = [
   { file: "app/_components/ReasonsDraft.tsx", route: "/api/case/reasons-draft" },
   { file: "app/cases/_components/CourtDecisionPanel.tsx", route: "/api/workspace/documents/decision-help" },
   { file: "app/forms/FormsWorkspace.tsx", route: "/api/generate-form" },
-  { file: "src/lib/case-system/intake/clientSafetyCheck.ts", route: "/api/intake/safety-check" },
 ];
 
 /** Every browser fetch whose address is built in code, with the routes it can call (none of them work routes). */

@@ -131,7 +131,6 @@ async function main() {
   // 2. THE CHAT: the real turn, every model step a plain stand-in (as the browser harness does).
   const overrides = {
     intakeOnly: true,
-    runSafety: async () => ({ classification: "clear" as const, reason: "test", requestsLegalAdvice: false }),
     extractFacts: async () => ({ facts: { role: "plaintiff" } as IntakeFacts, directFields: ["role"] as never[] }),
     classifyClaimType: async () => null,
     // Proposes an answer to every question it is offered: so any held question offered shows up here.
@@ -169,7 +168,7 @@ async function main() {
   const post = createGuidedTurnPost({
     authenticate: (async () => ({ id: "11111111-1111-4111-8111-111111111111" })) as never,
     hasExternalAiKey: () => true,
-    orchestrate: (async (...args: unknown[]) => { handed = (args[8] as { held?: unknown } | undefined)?.held ?? null; return { safetyClassification: "clear", halted: false, facts: {}, answeredIds: [], matchedClaimTypes: [], intakeComplete: true, possibleCorrections: [], storyProposals: [], requestsLegalAdvice: false }; }) as never,
+    orchestrate: (async (...args: unknown[]) => { handed = (args[8] as { held?: unknown } | undefined)?.held ?? null; return { facts: {}, answeredIds: [], matchedClaimTypes: [], intakeComplete: true, possibleCorrections: [], storyProposals: [] }; }) as never,
   } as never);
   const body = { facts: {}, answeredIds: [], newStoryText: STORY, caseFile: asker ? asker.heldForEngine(heldChat) : { amount: heldChat.amount } };
   const response = await post(new Request("http://localhost/api/intake/guided-turn", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": `sc-asker-${Date.now()}` }, body: JSON.stringify(body) }) as never);
@@ -181,7 +180,7 @@ async function main() {
   const postReading = createGuidedTurnPost({
     authenticate: (async () => ({ id: "11111111-1111-4111-8111-111111111111" })) as never,
     hasExternalAiKey: () => true,
-    orchestrate: (async (...args: unknown[]) => { handedReading = (args[8] as { reading?: unknown } | undefined)?.reading ?? null; return { safetyClassification: "clear", halted: false, facts: {}, answeredIds: [], matchedClaimTypes: [], intakeComplete: true, possibleCorrections: [], storyProposals: [], requestsLegalAdvice: false }; }) as never,
+    orchestrate: (async (...args: unknown[]) => { handedReading = (args[8] as { reading?: unknown } | undefined)?.reading ?? null; return { facts: {}, answeredIds: [], matchedClaimTypes: [], intakeComplete: true, possibleCorrections: [], storyProposals: [] }; }) as never,
   } as never);
   const readingBody = { ...body, reading: [{ label: "Total claimed", value: "$5,000" }] };
   const readingResponse = await postReading(new Request("http://localhost/api/intake/guided-turn", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": `sc-asker-reading-${Date.now()}` }, body: JSON.stringify(readingBody) }) as never);

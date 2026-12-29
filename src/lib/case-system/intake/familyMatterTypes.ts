@@ -20,9 +20,6 @@
  * yet in force (the 2025, c. 6 replacements of FLA s. 46 and CLRA s. 35) is
  * not stated as law. status "reviewed" is the site owner's pre-launch decision
  * -- not a licensee review.
- *
- * `family-matter-restraining-order` must be shown with the family safety
- * resources (familySafetyResources.ts) wherever it appears.
  */
 
 import type { ClaimType } from "./claimTypes";

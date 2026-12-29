@@ -1,7 +1,9 @@
 /**
- * Every phone number in a crisis message is on the official page it came from.
+ * Every phone number on the support lines page (/support, linked from every page's
+ * footer: since 29 Dec 2026 the one place the site gives them) is on the official page
+ * it came from.
  *
- * COSTS NOTHING. Reads crisisMessages.ts and the vendored ontario.ca pages.
+ * COSTS NOTHING. Reads supportLines.ts and the vendored ontario.ca pages.
  *
  * WHAT FAILURE THIS CATCHES: a helpline number that is mistyped, or that the
  * province has since changed. These are the highest-consequence strings in the
@@ -16,7 +18,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import * as crisis from "../../src/lib/content-library/crisisMessages";
+import { SUPPORT_LINES_TEXT, VICTIM_SUPPORT_LINE } from "../../src/lib/content-library/supportLines";
 
 const ROOT = process.cwd();
 const PAGES = [
@@ -31,22 +33,18 @@ function check(name: string, ok: boolean, detail = ""): void {
   if (!ok) failures += 1;
 }
 
-const messages = Object.values(crisis).filter((value): value is string => typeof value === "string");
+const messages = [SUPPORT_LINES_TEXT, VICTIM_SUPPORT_LINE];
 const numbers = new Set<string>();
 for (const message of messages) {
   for (const match of message.matchAll(/\b(?:1-)?\d{3}-\d{3}-\d{4}\b/g)) numbers.add(match[0]);
 }
 
-check("the crisis messages contain helpline numbers to check", numbers.size > 0);
+check("the support lines contain helpline numbers to check", numbers.size > 0);
 const missing = [...numbers].filter((number) => !PAGES.some((page) => page.includes(number)));
 check(
   `every helpline number (${numbers.size}) appears on a saved official page`,
   missing.length === 0,
   missing.join(", "),
-);
-check(
-  "911 is the emergency instruction",
-  messages.some((message) => message.includes("call 911")),
 );
 
 console.log("");

@@ -41,7 +41,7 @@ const d = (family: ClaimFamily, id: string, name: string): ClaimTypeProfile => (
   contentStatus: "declared",
 });
 
-/** Marked so the safety pass runs first if and when it is authored. */
+/** Marked sensitive. */
 const sensitive = (family: ClaimFamily, id: string, name: string): ClaimTypeProfile => ({
   ...d(family, id, name),
   sensitive: true,

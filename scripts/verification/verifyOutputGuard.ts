@@ -177,7 +177,6 @@ function main(): void {
   // no response_format and returned prose straight to the screen.
 
   const callSites = [
-    "src/lib/case-system/intake/safetyPass.ts",
     "src/lib/case-system/intake/extractIntakeFacts.ts",
     "src/lib/case-system/intake/claimTypeAiClassifier.ts",
     "src/lib/case-system/intelligence/courtPathClassifier.ts",

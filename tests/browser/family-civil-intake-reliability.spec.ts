@@ -142,69 +142,6 @@ for (const court of ["family", "civil"] as const) {
     expect(count).toBe(2);
     expect(lastStory).toContain(UPDATED);
   });
-
-  test(`${court} builder: a cancelled safety request cannot apply an old warning`, async ({ page }) => {
-    test.setTimeout(240_000);
-    await fakeAccount(page);
-    await page.route("**/api/**", (route) => route.fulfill({ json: { ok: true, questions: [], passageIds: [] } }));
-    let release!: () => void;
-    let waiting = false;
-    let analysisCalls = 0;
-    await page.route("**/api/intake/safety-check", async (route) => {
-      waiting = true;
-      await new Promise<void>((resolve) => { release = resolve; });
-      await route.fulfill({ json: { ok: true, classification: "immediate-danger", requestsLegalAdvice: false, userMessage: "Synthetic stale safety notice" } }).catch(() => {});
-    });
-    await page.route(`**/api/${court}/analyze`, async (route) => {
-      analysisCalls++;
-      await route.fulfill({ status: 503, json: { ok: false } });
-    });
-    await openBuilder(page, court, { story: ORIGINAL });
-    await page.getByTestId("guided-form-show-form").click();
-    await page.getByRole("button", { name: "Edit case story", exact: true }).click();
-    await confirmInitialInformation(page);
-    await page.getByRole("button", { name: "Continue to your next steps", exact: true }).click();
-    await expect.poll(() => waiting).toBe(true);
-    await page.getByLabel("Case story", { exact: true }).fill(UPDATED);
-    await saveCaseStory(page);
-    await expect(page.getByRole("button", { name: "Continue to your next steps", exact: true })).toBeEnabled();
-    const completed = page.waitForResponse("**/api/intake/safety-check");
-    release();
-    await completed;
-    // Let the response's JSON promise and React update finish before the negative assertion.
-    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-    await expect(page.getByText("Synthetic stale safety notice", { exact: true })).toHaveCount(0);
-    expect(analysisCalls).toBe(0);
-  });
-}
-
-// Site owner, 2026-10-18: when the AI safety check fails for a signed-in Family user,
-// guidance is not blocked, but the fixed safety and help resources come first.
-// Civil keeps its behaviour (no notice).
-for (const court of ["family", "civil"] as const) {
-  test(`${court}: a safety check that cannot run ${court === "family" ? "puts the safety resources before the guidance" : "changes nothing on the results page"}`, async ({ page }) => {
-    test.setTimeout(240_000);
-    await fakeAccount(page);
-    await page.route("**/api/**", (route) => route.fulfill({ json: { ok: true, questions: [], passageIds: [] } }));
-    await page.route("**/api/intake/safety-check", (route) => route.fulfill({ status: 503, json: { ok: false, error: "Synthetic: the safety check is not available." } }));
-    await page.route(`**/api/${court}/analyze`, async (route) => route.fulfill({ json: await canonicalReply(route, court) }));
-    await openBuilder(page, court, { story: ORIGINAL });
-    await page.getByTestId("guided-form-show-form").click();
-    await confirmInitialInformation(page);
-    await page.getByTestId(`${court}-intake-continue`).click();
-    await expect(page).toHaveURL(/step=results/, { timeout: 60_000 });
-    const notice = page.getByTestId("safety-check-unavailable");
-    if (court === "family") {
-      await expect(notice).toContainText("Our safety check could not run just now");
-      const guidance = page.getByTestId("stage-answer-panel").or(page.getByRole("heading", { name: "A few questions about your situation" })).first();
-      await expect(guidance).toBeVisible({ timeout: 60_000 });
-      // Both measured at the same moment: the page may scroll while the results settle.
-      const [noticeTop, guidanceTop] = await Promise.all([notice.evaluate((el) => el.getBoundingClientRect().top + window.scrollY), guidance.evaluate((el) => el.getBoundingClientRect().top + window.scrollY)]);
-      expect(noticeTop, "the resources come before the guidance").toBeLessThan(guidanceTop);
-    } else {
-      await expect(notice).toHaveCount(0);
-    }
-  });
 }
 
 // L42 (#465 re-test): in civil's "Edit case story", select-all and delete closed

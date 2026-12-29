@@ -133,12 +133,6 @@ async function main() {
     assert.deepEqual(await takeAiAllowance(req("192.0.2.3"), "understand", { rpc: null, env: small, now }), { allowed: false, reason: "daily" });
   });
 
-  await check("the safety pass is never refused by the daily ceiling", async () => {
-    const small = { AI_DAILY_CEILING: "25" };
-    const now = Date.UTC(2026, 9, 16, 9, 30, 0);
-    assert.equal((await takeAiAllowance(req("192.0.2.9"), "safety", { rpc: null, env: small, now })).allowed, true);
-  });
-
   await check("the visitor id is a salted hash, never the address", () => {
     const headers = req("203.0.113.7").headers;
     assert.equal(clientAddress(headers), "203.0.113.7");
@@ -159,7 +153,7 @@ async function main() {
       }
     };
     walk(root);
-    const MODEL = /understandCase|classifyCourtPath|resolveCasePosition|resolveStageWithModel|tidyWording|explainProvision|runSafetyPass|guidedAssistantOrchestrator|createOpenAIClient|checkedAnswer\(/;
+    const MODEL = /understandCase|classifyCourtPath|resolveCasePosition|resolveStageWithModel|tidyWording|explainProvision|guidedAssistantOrchestrator|createOpenAIClient|checkedAnswer\(/;
     const unguarded = files.filter((file) => {
       const source = readFileSync(file, "utf8");
       if (!MODEL.test(source)) return false;
@@ -218,7 +212,6 @@ async function main() {
     walk(path.join(process.cwd(), "src"));
     // Callers that show the person nothing on any failure, declared with the reason (reviewer of #509).
     const SILENT_BY_DESIGN = new Map<string, string>([
-      ["src/lib/case-system/intake/clientSafetyCheck.ts", "the safety pass: any failure is 'not checked' and the person carries on; its daily cost is 0"],
       ["src/lib/audit/aiCallLog.ts", "names the routes for the call log; calls none"],
     ]);
     const silent = screens.filter((file) => {

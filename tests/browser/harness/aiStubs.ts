@@ -5,7 +5,7 @@
  * WHY THIS WORKS AT ALL. No server-side code in this app reaches OpenAI except
  * through the app's own API routes, and every one of those routes is called by
  * `fetch()` from the browser — guided-turn, depth-turn, classify-claim-type,
- * explain-question, classify-court-path, safety-check, assistant-chat. So
+ * explain-question, classify-court-path, assistant-chat. So
  * `page.route()` intercepts them before the server is involved and the API key
  * is never used. There is no server-to-server AI call to miss.
  *
@@ -32,8 +32,6 @@ export type StubCounts = {
   calls: Record<string, number>;
 };
 
-const SAFETY_CLEAR = { ok: true, classification: "clear", userMessage: null };
-
 /**
  * Installs stubs for every AI-backed route. Returns a counter so a spec can
  * assert a route was actually exercised rather than quietly skipped — a stub
@@ -45,11 +43,6 @@ export async function stubAiRoutes(page: Page): Promise<StubCounts> {
   const record = (name: string) => {
     counts.calls[name] = (counts.calls[name] || 0) + 1;
   };
-
-  await page.route("**/api/intake/safety-check", (route) => {
-    record("safety-check");
-    return route.fulfill({ status: 200, json: SAFETY_CLEAR });
-  });
 
   await page.route("**/api/classify-court-path", (route) => {
     record("classify-court-path");
