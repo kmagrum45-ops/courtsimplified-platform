@@ -149,35 +149,81 @@ export function differenceOf(part: AmountPart): string | null {
  * replacement engine, $165 for the tow, and $420 for the rental car."), gives one part per figure, its words cut at the next
  * comma, "and" or stop, with what is in brackets left out (its figures are other values, shown on their own lines). Only
  * when the parts add up to the amount, to the cent; otherwise none, never a guess. Pure: no AI.
+ *
+ * The three ways the stories give the parts (memory fix 2, site owner, 29 Dec 2026; savedReadings/storyFactsMisses.json had
+ * T4, S2 and S4's parts as missed), tried in this order, each only when the parts add up to the amount held:
+ *   1. after the amount, in the same sentence, each "$N for <what>" or "$N to <do what>" (T5; T4: "I want $7,150: $6,900 to
+ *      rebuild the fence and $250 for the removal.");
+ *   2. in brackets right after the amount, each "$N <what>" (S4: "I want $6,200 ($5,000 deposit and $1,200 extra)");
+ *   3. one sentence of the story whose every figure is "<what> for $N", when the story states the amount elsewhere (S2:
+ *      "Invoice 1041 for $2,400 was due April 30, 2026 and invoice 1052 for $1,850 was due May 31, 2026.").
+ * The words are the person's own, as written ("to rebuild the fence", "deposit", "for invoice 1041"): every reader takes off
+ * only a leading "for".
  */
 export function amountBreakdownOf(file: Pick<CaseFile, "amount" | "storyText"> | null | undefined): AmountPart[] {
   const slot = file?.amount;
   const held = slot && slot.state === "answered" && !slot.removed && (typeof slot.value === "string" || typeof slot.value === "number") ? amountNumber(String(slot.value)) : null;
   if (!file || held === null || held === undefined) return [];
   const cents = (value: number) => Math.round(value * 100);
-  for (const sentence of sentences(file.storyText ?? "")) {
+  const addsUp = (parts: readonly AmountPart[]) => parts.length >= 2 && parts.reduce((sum, part) => sum + cents(part.amount), 0) === cents(held);
+  const figureText = (text: string) => text.replace(/\s+/g, "");
+  const all = sentences(file.storyText ?? "");
+  // 1. "$N for <what>" or "$N to <do what>" after the amount, in its sentence.
+  for (const sentence of all) {
     // One sentence (sentences.ts), what is in brackets left out, its own final stop taken off.
     const plain = sentence.replace(/\s*\([^)]*\)/g, "").trim().replace(/[.!?]+$/, "");
-    // Every figure through the one reader (format/dollarFigures.ts); a part is a figure followed by "for", its words running
-    // to the next figure or the sentence's end, less a trailing ", and". Words that run into another clause (";" or ":") make
-    // the sentence unclear: no breakdown from it (never a guess).
+    // Every figure through the one reader (format/dollarFigures.ts); a part is a figure followed by "for" (or "to" and what is
+    // done), its words running to the next figure or the sentence's end, less a trailing ", and". Words that run into another
+    // clause (";" or ":") make the sentence unclear: no breakdown from it (never a guess).
     const figures = dollarFiguresIn(plain);
     const parts: AmountPart[] = [];
     let firstPart = -1;
     let unclear = false;
     figures.forEach((figure, i) => {
       const after = plain.slice(figure.index + figure.text.length, i + 1 < figures.length ? figures[i + 1].index : plain.length);
-      const lead = after.match(/^\s+for\s+/);
+      const lead = after.match(/^\s+(for|to)\s+/);
       if (!lead) return;
       const words = after.slice(lead[0].length).replace(/[\s,]+(?:and)?[\s,]*$/, "").trim();
       if (!words) return;
       if (/[;:]/.test(words)) unclear = true;
       if (firstPart < 0) firstPart = i;
-      parts.push({ amount: figure.value, figure: figure.text.replace(/\s+/g, ""), words: `for ${words}` });
+      parts.push({ amount: figure.value, figure: figureText(figure.text), words: `${lead[1]} ${words}` });
     });
     if (unclear || parts.length < 2) continue;
     const statesTheAmount = figures.slice(0, firstPart).some((figure) => cents(figure.value) === cents(held));
-    if (statesTheAmount && parts.reduce((sum, part) => sum + cents(part.amount), 0) === cents(held)) return withNotes(sentence, parts);
+    if (statesTheAmount && addsUp(parts)) return withNotes(sentence, parts);
+  }
+  // 2. In brackets right after the amount: "$6,200 ($5,000 deposit and $1,200 extra)".
+  for (const sentence of all) {
+    for (const figure of dollarFiguresIn(sentence)) {
+      if (cents(figure.value) !== cents(held)) continue;
+      const inside = /^\s*\(([^)]*)\)/.exec(sentence.slice(figure.index + figure.text.length))?.[1] ?? "";
+      const figures = dollarFiguresIn(inside);
+      if (figures.length < 2 || inside.slice(0, figures[0].index).trim()) continue;
+      const parts = figures.map((each, i) => ({
+        amount: each.value,
+        figure: figureText(each.text),
+        words: inside.slice(each.index + each.text.length, i + 1 < figures.length ? figures[i + 1].index : inside.length).replace(/[\s,]+(?:and|plus)?[\s,]*$/, "").trim(),
+      }));
+      if (parts.every((part) => part.words && !/[;:]/.test(part.words)) && addsUp(parts)) return parts;
+    }
+  }
+  // 3. One sentence whose every figure is "<what> for $N", the amount stated elsewhere in the story.
+  const statedSomewhere = all.some((sentence) => dollarFiguresIn(sentence).some((figure) => cents(figure.value) === cents(held)));
+  if (!statedSomewhere) return [];
+  for (const sentence of all) {
+    const figures = dollarFiguresIn(sentence);
+    if (figures.length < 2) continue;
+    const parts: AmountPart[] = [];
+    for (const [i, figure] of figures.entries()) {
+      const before = sentence.slice(i ? figures[i - 1].index + figures[i - 1].text.length : 0, figure.index);
+      // The words just before "for": the last clause, after the last comma, semicolon or "and" ("... 2026 and invoice 1052 for").
+      if (!/\s+for\s*$/i.test(before)) break;
+      const what = before.replace(/\s+for\s*$/i, "").split(/[,;]|\band\b/i).at(-1)?.trim() ?? "";
+      if (!what) break;
+      parts.push({ amount: figure.value, figure: figureText(figure.text), words: `for ${what}` });
+    }
+    if (parts.length === figures.length && addsUp(parts)) return parts;
   }
   return [];
 }

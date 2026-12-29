@@ -12,6 +12,9 @@
  *  3. Every screen that shows the amount (page 2, the case page, the printable file, the case snapshot) reads claimsOf and marks
  *     each value data-fact="amount" with data-claim="own" or "against"; the AI's facts text labels both.
  *  4. THE GUARD: prints "OWN-WAY PLACES: N of M" counted from the places table; the count may only shrink (OWN_WAY_CEILING).
+ *  5. The claim's parts (amountBreakdownOf, memory fix 2 of 29 Dec 2026): "$N for/to" after the amount, "$N <what>" in brackets
+ *     right after it, and "<what> for $N" in another sentence are each read; parts that do not add up, or an amount the story
+ *     never states, give none (a wrong part would print in Form 7A's "worked out as follows").
  *
  * Failure it exists to catch: a case with two claims showing only one of them on every page (story 26: $1,800 on page 2, the case
  * page, the forms page, after Back and after refresh, where the answer key has $3,000).
@@ -19,7 +22,7 @@
  * Run: npm run test:amount-one-owner
  */
 import fs from "node:fs";
-import { claimsOf, claimsOfStory, AMOUNT_AGAINST_LABEL } from "../../src/lib/case-system/caseFile/amounts";
+import { amountBreakdownOf, claimsOf, claimsOfStory, AMOUNT_AGAINST_LABEL } from "../../src/lib/case-system/caseFile/amounts";
 import { offeredAmount } from "../../src/lib/case-system/caseFile/storyOffers";
 import { storyReadOf } from "../../src/lib/case-system/flow/storyStated";
 import { journeysOf, DOC } from "../../tests/browser/acceptance/rules";
@@ -84,6 +87,21 @@ for (const screen of SCREENS) {
 }
 const record = read("src/lib/case-system/caseRecord.ts");
 check("the AI's facts text labels both values", record.includes("The claim against them:") && record.includes("claimsOf("));
+
+// 5. The claim's parts (amounts.ts amountBreakdownOf; memory fix 2, site owner, 29 Dec 2026): the three ways the stories give
+// them, each read; and never a guess: parts that do not add up to the amount, or an amount the story never states, give none.
+{
+  const file = (amount: number, storyText: string) => ({ amount: { state: "answered", value: amount, confirmed: true } as Slot, storyText });
+  const shown = (amount: number, storyText: string) => amountBreakdownOf(file(amount, storyText)).map((part) => `${part.figure} ${part.words}`).join(" | ");
+  check("parts: \"$N for\" after the amount (T5's way)", shown(585, "I want $585: $165 for the tow and $420 for the rental car.") === "$165 for the tow | $420 for the rental car", shown(585, "I want $585: $165 for the tow and $420 for the rental car."));
+  check("parts: \"$N to\" after the amount (T4)", shown(7150, "I want $7,150: $6,900 to rebuild the fence and $250 for the removal.") === "$6,900 to rebuild the fence | $250 for the removal", shown(7150, "I want $7,150: $6,900 to rebuild the fence and $250 for the removal."));
+  check("parts: in brackets right after the amount (S4)", shown(6200, "I want $6,200 ($5,000 deposit and $1,200 extra), interest and costs.") === "$5,000 deposit | $1,200 extra", shown(6200, "I want $6,200 ($5,000 deposit and $1,200 extra), interest and costs."));
+  const s2 = "Invoice 1041 for $2,400 was due April 30, 2026 and invoice 1052 for $1,850 was due May 31, 2026. I want $4,250 and costs.";
+  check("parts: \"<what> for $N\" in another sentence, the amount stated (S2)", shown(4250, s2) === "$2,400 for Invoice 1041 | $1,850 for invoice 1052", shown(4250, s2));
+  check("parts: none when they do not add up to the amount", shown(7000, "I want $7,000: $4,200 for the deposit and $2,000 for the rest.") === "" && shown(6200, "I want $6,200 ($5,000 deposit and $1,000 extra).") === "");
+  check("parts: none from another sentence when the story never states the amount", shown(4250, "Invoice 1041 for $2,400 was due and invoice 1052 for $1,850 was due.") === "");
+  check("parts: none with no amount held", amountBreakdownOf({ amount: none, storyText: s2 }).length === 0);
+}
 
 // 4. The places table, counted.
 const placesPath = "docs/status/places/fix-amount-one-owner.md";

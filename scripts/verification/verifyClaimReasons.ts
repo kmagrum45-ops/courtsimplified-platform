@@ -214,8 +214,9 @@ check("5. the interest is in Form 7A's box, not the reasons: no change e sentenc
   assert.ok(t4, "T4 is not in the set");
   const last = claimParagraphsOf(t4.ctx).at(-1) ?? "";
   assert.ok(!/\binterest\b/i.test(last), `T4's box holds the interest, yet its reasons still ask for it: ${last}`);
-  // T4's sentence giving the amount's parts ("$6,900 to rebuild the fence and $250 for the removal") says more, and stays.
-  assert.ok(last.includes("$6,900 to rebuild the fence"), `T4's parts were dropped: ${last}`);
+  // T4's parts ("$6,900 to rebuild the fence and $250 for the removal") are never dropped: in the person's sentence, or, once
+  // the parts are read (amounts.ts amountBreakdownOf, memory fix 2 of 29 Dec 2026), as the calculation's lines.
+  assert.ok(/6,900(?:\.00)?\b/.test(last) && /rebuild the fence/i.test(last) && /\$250(?:\.00)?\b/.test(last) && /removal/i.test(last), `T4's parts were dropped: ${last}`);
   // L-1's "plus interest" names no Act, rate or day: the Courts of Justice Act from October 1, 2026 was suggested (5c) and,
   // confirmed, fills the box, so the reasons end with the claim (the owner, 27 Dec 2026, late night, decision 1).
   const l1 = byId.get("L-1");
