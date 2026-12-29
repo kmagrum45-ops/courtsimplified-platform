@@ -24,7 +24,8 @@ import type { CaseFile } from "../caseFile/caseFile";
 import { CLAIM_TYPES, type EvidenceCategory } from "../intake/claimTypes";
 import { cancellingLetterOf } from "../caseFile/cpaQuestions";
 import { itemKey, type ApplicabilityAnswers, type ApplicabilityFact } from "../applicability/catalogueConditions";
-import { itemApplies } from "../applicability/itemApplies";
+import { conditionFor, itemApplies } from "../applicability/itemApplies";
+import { consumerOwnsPointAsPersonSuing } from "../caseFile/estimateExceeded";
 import { PARTY_IS_MINOR_ANSWER, readingAnswersOf } from "../caseFile/readingStated";
 import { DEADLINE_LINE_ITEMS } from "../applicability/catalogueConditions.generated";
 import { DEADLINE_DECISIONS } from "./deadlineLines";
@@ -407,6 +408,7 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   // or time limit filed under it is still drawn, in the deadlines block (the 10-day municipal notice, deadlineLines.ts).
   const otherSideShown = responding || otherSideShownToPersonSuing();
   const leading: SourcedLine[] = [];
+  const ownPoints: { line: SourcedLine; id: string }[] = [];
   // The considerations for the person's side, one list (kindView.ts considerationsForSide; A4): the view's own, and for a
   // person being sued shown the generic served view, the kind's own as well.
   const sideConsiderations = considerationsForSide(record, held).flatMap(({ kindId, item }) => {
@@ -421,16 +423,26 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
         return [];
       }
     }
+    // The consumer's own s. 10 estimate point when the consumer is the one suing (site owner, 29 Dec 2026, decision 4): a line
+    // under "What you will need to show", with its buttons and documents, never "What the other side may raise". It is the
+    // person's own point, like the child item above, so the strategy switch does not hold it back.
+    if (!responding && !ofKind && consumerOwnsPointAsPersonSuing(kindId, conditionFor(kindId, "consideration", item.id))) {
+      if (shows("consideration", item.id)) ownPoints.push({ line: lineOf(key, item.name, `${item.plainExplanation} ${item.whenThisComesUp}`.trim(), item.sourceUrl, item.verifiedAt, item.alsoCites), id: item.id });
+      return [];
+    }
     if (!otherSideShown && !deadlineKeys.has(key)) return [];
     if (!shows("consideration", item.id, kindId)) return [];
     const line = lineOf(key, item.name, `${item.plainExplanation} ${item.whenThisComesUp}`.trim(), item.sourceUrl, item.verifiedAt, item.alsoCites);
     return route(key, line) === "other" ? [{ line, id: item.id }] : [];
   });
-  // The person being sued: each point is a checklist line, with its buttons and documents (A4), not a line of law below.
-  const raise: ElementLine[] = responding ? sideConsiderations.map(({ line, id }) => {
+  // The person being sued: each point is a checklist line, with its buttons and documents (A4), not a line of law below. The
+  // consumer suing: their own s. 10 point is a line of "What you will need to show", the same way (decision 4, 29 Dec 2026).
+  const pointLine = ({ line, id }: { line: SourcedLine; id: string }): ElementLine => {
     const elementId = raiseElementId(id);
     return { ...line, elementId, recorded: recordedFor(record, elementId), documentIds: linkedFor(record, elementId), haveByLink: haveByLinkFor(record, elementId) };
-  }) : [];
+  };
+  const raise: ElementLine[] = responding ? sideConsiderations.map(pointLine) : [];
+  elements.push(...ownPoints.map(pointLine));
   const considerations = responding ? [] : sideConsiderations.map(({ line }) => line);
   const notes = type.proceduralNotes.flatMap((note, index) => {
     const key = itemKey(type.id, "note", index);
