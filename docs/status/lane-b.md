@@ -1018,3 +1018,18 @@ Not seen: A, E, F (M-1 never passed page 1); B (spec leaves the letter question 
 G (spec uploads no documents); the "up to three minutes" wait words (no screenshot of the wait); K on the Case file (not loaded).
 For the owner: with the letter question "Not known yet", L-1's checklist states "The work did not start, and the agreement was
 cancelled: no document is saved for it yet." (TL-1-10).
+
+## 2026-12-29 (UTC): M-1 rerun on production 2082f9ff2 (desktop, after Lane A's PRs 0-2)
+
+Spec = production = 2082f9ff2. M-1 fresh, 06:34-06:38Z. Every page was reached (13 in the table, 21 screenshots, all read by eye).
+Form 7A PDF read box by box: it matches the box map.
+
+- TOP PRIORITY seen: page 1 shows the company's address and email from the story as lines; only its phone (not in the story) is asked (TM-1-05).
+- F seen (witness, contact person and expert each once); I seen (Communication log, 4 rows with own summaries, TM-1-18); J seen (TM-1-21).
+- FAIL, item E: the Form 7A draft was refused ("did not match your case exactly"). The kept reasons already have the contacts stripped and end "I claim $1,959.99, worked out as follows: …" (TM-1-16, PDF).
+- FAIL, #1005: the plaintiff's name is drawn twice on page 1 ("Name:" line plus First name / Last name lines) (TM-1-05).
+- Item A partly seen: CPA s. 10 shows, but under "Case strategy (beta) > What the other side may raise", not under "What you will need to show" (TM-1-09).
+- Against item B: the s. 16 "held belongings back" ground and its upload task show, though the story never says it (TM-1-09).
+- Test input, not site: 5 "TM-1-plan" rows came from an answers.parties block in m1-fresh.json (PARTIES_ANSWERS).
+- Not seen: G (no uploads), H (strategy not built on M-1), K.
+- Sent to Lane A page by page.
