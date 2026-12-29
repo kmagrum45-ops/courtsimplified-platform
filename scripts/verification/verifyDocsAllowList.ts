@@ -65,6 +65,8 @@ const ALLOWED_FILES = new Set<string>([
   "docs/status/memory-map.md",
   "docs/status/reader-findings.md",
   "docs/status/needs-review-wording.md",
+  // The owner's permanent regression list (owner's gate, 29 Dec 2026): every failure he reported live, run by Lane B after every batch.
+  "docs/status/owner-regression-list.md",
   "scripts/audit/README.md",
   "scripts/content/MORE_CASE_TYPES_BRIEF.md",
   "scripts/eval/lawExam/AUDIT_BRIEF.md",
