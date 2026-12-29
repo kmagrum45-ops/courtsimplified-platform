@@ -3,7 +3,7 @@ import { courtOfSource } from "@/src/lib/content-library/glossary/termExplanatio
 import { officialFormFor } from "@/src/lib/content-library/forms/officialFormLink";
 import type { ServedParties } from "../../src/lib/case-system/caseFile/otherParty";
 import { CARD_TEXT, FEES_IF_CLAIMED_LABEL, SOURCE_SAVED_ON, feesAsOf, practicalFor, withoutDivorceApplication, withoutLines, type PlainLine, type PracticalCourt } from "@/src/lib/content-library/nextStepPractical";
-import { feeChangeWords, type Fee } from "@/src/lib/content-library/courtFees";
+import { feeLineParts, type Fee } from "@/src/lib/content-library/courtFees";
 import { officialUrl, sourceName, type RuleCitation } from "@/src/lib/case-system/stage-map/citations";
 import { formatForPerson } from "@/src/lib/case-system/dates";
 import { FillFromCaseButton } from "./FillFromCase";
@@ -37,16 +37,24 @@ export function Source({ cite, open = false }: { cite: RuleCitation; open?: bool
   );
 }
 
-/** A fee whose amount changes on a coming day (courtFees.ts): "From Friday, January 1, 2027: $117.", with its own source. */
-function FeeChange({ fee }: { fee: Fee }) {
-  const words = feeChangeWords(fee);
-  if (!words || !fee.changes) return null;
+/**
+ * One fee as a line (courtFees.ts feeLineParts, the one owner): its label, its amount, its source, and a coming change
+ * ("From Friday, January 1, 2027: $117.") with its own source.
+ */
+function FeeLine({ fee }: { fee: Fee }) {
+  const line = feeLineParts(fee);
   return (
-    <span data-testid="next-step-fee-change" data-fee-from={fee.changes.on}>
-      {" "}
-      {words}
-      <Source cite={fee.changes.cite} />
-    </span>
+    <>
+      {line.label}<span className="font-semibold">{line.amount}</span>{line.end}
+      <Source cite={fee.cite} />
+      {line.change && fee.changes ? (
+        <span data-testid="next-step-fee-change" data-fee-from={fee.changes.on}>
+          {" "}
+          {line.change}
+          <Source cite={fee.changes.cite} />
+        </span>
+      ) : null}
+    </>
   );
 }
 
@@ -207,9 +215,7 @@ export default function NextStepPractical({
             {view.feeNotesFirst ? view.feeNotes.map((line) => <Line court={court} key={line.cite.pinpoint + line.say} line={line} />) : null}
             {view.fees.map((fee) => (
               <li key={fee.id} {...mark("fee")} data-fee={fee.id}>
-                {fee.label}: <span className="font-semibold">${fee.amount}</span>
-                <Source cite={fee.cite} />
-                <FeeChange fee={fee} />
+                <FeeLine fee={fee} />
               </li>
             ))}
             {view.feeNotesFirst ? null : view.feeNotes.map((line) => <Line court={court} key={line.cite.pinpoint + line.say} line={line} />)}
@@ -222,9 +228,7 @@ export default function NextStepPractical({
               <ul className="mt-1 space-y-1">
                 {view.otherFees.map((fee) => (
                   <li key={fee.id} {...mark("fee-other")} data-fee={fee.id}>
-                    {fee.label}: <span className="font-semibold">${fee.amount}</span>
-                    <Source cite={fee.cite} />
-                    <FeeChange fee={fee} />
+                    <FeeLine fee={fee} />
                   </li>
                 ))}
               </ul>
@@ -243,9 +247,7 @@ export default function NextStepPractical({
               <ul className="mt-1 space-y-1">
                 {view.feesIfClaimed.fees.map((fee) => (
                   <li key={fee.id} {...mark("fee")} data-fee={fee.id} data-only-if-claimed="yes">
-                    {fee.label}: <span className="font-semibold">${fee.amount}</span>
-                    <Source cite={fee.cite} />
-                    <FeeChange fee={fee} />
+                    <FeeLine fee={fee} />
                   </li>
                 ))}
                 {view.feesIfClaimed.notes.map((line) => (

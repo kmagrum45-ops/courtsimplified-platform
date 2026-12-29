@@ -18,7 +18,10 @@
  *      every string of a .json) states a dollar amount that the three fee regulations set (O. Reg. 332/16, 293/92 and
  *      417/95 and their January 1, 2027 amendments, O. Reg. 409/26, 407/26 and 408/26) next to a fee word, outside the
  *      owner. A string that must stay is listed below with its reason; a listed string that no longer exists fails, so
- *      the list only shrinks. Self-tests: a typed fee is caught; "$35,000" and "$6.30" are not amounts of the list.
+ *      the list only shrinks. Self-tests: a typed fee is caught; "$35,000" and "$6.30" are not amounts of the list;
+ *   6. ONE LINE: a fee reads as a line only through courtFees.ts feeLineParts (a full stop between the amount and a coming
+ *      change; nothing after the amount without one), and no screen under app/ writes a fee's label, amount or change
+ *      itself (Lane B's live run of 29 Dec 2026: the Case file read "$108 From Friday, January 1, 2027: $117.").
  *
  * WHAT FAILURE THIS CATCHES: a fee typed into a page, a card or a published answer, which keeps showing the 2026 amount
  * after January 1, 2027 (the change that made this owner), or a fee picked by the server's clock instead of Ontario's.
@@ -33,6 +36,7 @@ import {
   FEE_ITEMS,
   FEE_ITEM_BY_ID,
   feeChangeWords,
+  feeLineParts,
   feeOn,
   type Fee,
 } from "../../src/lib/content-library/courtFees";
@@ -267,6 +271,23 @@ function filesUnder(dir: string): string[] {
   check("no string on the site types a fee amount of the three fee regulations outside courtFees.ts", hits.length === 0, hits.slice(0, 25).join("\n      ") + (hits.length > 25 ? `\n      ... and ${hits.length - 25} more` : ""));
   const stale = Object.keys(ALLOWED).filter((key) => !usedAllowed.has(key));
   check("every listed exception still exists (the list only shrinks)", stale.length === 0, stale.join("; "));
+}
+
+// 6. ONE LINE (Lane B's live run of 29 Dec 2026, rule D2: the Case file read "Filing a claim (most people): $108 From Friday,
+// January 1, 2027: $117."): a fee reads as a line only through feeLineParts, whose amount ends with a full stop exactly when
+// a change follows; no screen under app/ writes a fee's label and amount, or the change's words, itself.
+{
+  const coming = feeOn("sc-claim", "2026-12-31");
+  const after = feeOn("sc-claim", "2027-01-01");
+  const joined = (fee: Fee) => { const line = feeLineParts(fee); return `${line.label}${line.amount}${line.end}${line.change ? ` ${line.change}` : ""}`; };
+  check("6a. a fee with a change coming reads with a full stop between the amount and the change", Boolean(coming) && /: \$\d+\. From [A-Z][a-z]+day, January 1, 2027: \$\d+\.$/.test(joined(coming as Fee)), coming ? joined(coming) : "no fee sc-claim on Dec 31");
+  check("6b. with no change coming, the amount ends the line, with nothing after it", Boolean(after) && /: \$\d+$/.test(joined(after as Fee)), after ? joined(after) : "no fee sc-claim on Jan 1");
+  const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(path.join(dir, entry.name)) : /\.tsx?$/.test(entry.name) ? [path.join(dir, entry.name)] : []));
+  const COPY = /\bfee\.label\}?\s*:|\bfee\.amount\}|\bfeeChangeWords\(/;
+  const copies = walk("app").filter((file) => COPY.test(fs.readFileSync(file, "utf8"))).map((file) => file.split(path.sep).join("/"));
+  check("6c. no screen writes a fee's label, amount or change itself (each reads courtFees.ts feeLineParts)", copies.length === 0, copies.join(", "));
+  // Negative control: the Case file's old line is caught.
+  check("6d. negative control: the Case file's old copy is caught", COPY.test("{fee.label}: <strong>${fee.amount}</strong>{feeChangeWords(fee)}"));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

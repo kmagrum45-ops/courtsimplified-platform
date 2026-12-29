@@ -247,10 +247,22 @@ export function feeChangeWords(fee: Pick<Fee, "changes">): string | null {
   return FEE_CHANGE_WORDS.replace("{date}", formatForPerson(fee.changes.on)).replace("{amount}", String(fee.changes.amount));
 }
 
-/** One fee as a line: "Filing a defence: $77. From Friday, January 1, 2027: $83." */
-export function feeLine(fee: Fee): string {
+/**
+ * ONE FEE AS A LINE, IN ITS PARTS, for every screen that shows one (the Case file, the next-step card, the own-claim card):
+ * "Filing a claim (most people): " "$108" "." "From Friday, January 1, 2027: $117." A screen marks the amount and puts the
+ * fee's source after `end`, the change's after `change`; it never writes the label, the colon or the amount itself. The
+ * full stop ends the amount exactly when a change follows, so the two never run together (Lane B's live run of 29 Dec 2026,
+ * rule D2: the Case file read "Filing a claim (most people): $108 From Friday, January 1, 2027: $117.").
+ */
+export function feeLineParts(fee: Fee, label: string = fee.label): { label: string; amount: string; end: string; change: string | null } {
   const change = feeChangeWords(fee);
-  return `${fee.label}: $${fee.amount}.${change ? ` ${change}` : ""}`;
+  return { label: `${label}: `, amount: `$${fee.amount}`, end: change ? "." : "", change };
+}
+
+/** One fee as a line of the court fees guide: "Filing a defence: $77. From Friday, January 1, 2027: $83." */
+export function feeLine(fee: Fee): string {
+  const parts = feeLineParts(fee);
+  return `${parts.label}${parts.amount}.${parts.change ? ` ${parts.change}` : ""}`;
 }
 
 /**
