@@ -33,7 +33,7 @@
  */
 import { readFileSync } from "node:fs";
 import { savedStories, buildSavedCase } from "./savedReadings/savedCase";
-import { contactRequestOf, contactSaveOf, storyContactOf, storyEventSaveBody } from "../../src/lib/case-system/caseFile/storyContacts";
+import { contactRequestOf, contactSaveOf, storyContactOf, storyEventSaveBody, trackingNumberIn } from "../../src/lib/case-system/caseFile/storyContacts";
 import { savedEventRequest } from "../../src/lib/case-system/caseFile/storyEvents";
 import { parseEventRequest } from "../../src/lib/case-system/events/caseEventRequest";
 import { communicationTimeline, contactHeadline, contactRowOf, toEntry } from "../../src/lib/case-workspace/communicationLog";
@@ -173,6 +173,22 @@ check("5. the event is saved with its contact and what it was about (contactSave
 }
 check("5. the tick's words use the log's one name and headline", page.includes("STORY_EVENTS_COPY.contact(contactHeadline(contact), COMMUNICATION_LOG_NAME)") && /contact: \(headline: string, logName: string\) =>/.test(copy));
 check("5. the reader calls no model and fetches nothing", !/openai|fetch\(|aiModels|from "react"/i.test(reader));
+
+// 6. The tracking number the story writes goes into the contact (the owner's live Chrome test of 29 Dec 2026, item 5: "RN
+// 123 456 789 CA" was not in the Communication log).
+{
+  const LETTER = "On November 2, 2026, I sent the company a demand letter by registered mail, tracking number RN 123 456 789 CA, asking them to pay within 15 days.";
+  const letter = { date: "2026-11-02", label: "Sent demand letter by registered mail", quote: LETTER };
+  const read = storyContactOf(letter);
+  check("6. M-1 29 Dec: the registered letter's tracking number is read as written", read?.direction === "sent" && read.methods.includes("registered-mail") && read.trackingNumber === "RN 123 456 789 CA", JSON.stringify(read));
+  const asLeft = { key: `${letter.date}|${letter.label}`, ...letter };
+  const body = storyEventSaveBody("c1", asLeft, [asLeft], []);
+  check("6. the saved body carries it, so the Communication log shows it", (body.contact as { trackingNumber?: string } | undefined)?.trackingNumber === "RN 123 456 789 CA", JSON.stringify(body));
+  check("6. written together or as digits, it is read too", trackingNumberIn("by registered mail, tracking no. RN123456789CA.") === "RN123456789CA" && trackingNumberIn("tracking # 1234 5678 9012 3456") === "1234 5678 9012 3456");
+  check("6. negative control: a number with no \"tracking\" word, or a phone number, is never read", trackingNumberIn("I sent a letter by registered mail, RN 123 456 789 CA.") === null && trackingNumberIn("tracking number: call 613-555-0151") === null);
+  const phoned = storyContactOf({ date: "2026-11-02", label: "Letter by registered mail from them", quote: "On November 2, 2026, they sent me a letter by registered mail, tracking number RN 123 456 789 CA." });
+  check("6. a letter received carries no tracking number (only the person's own sent letter is theirs to log)", !phoned?.trackingNumber, JSON.stringify(phoned));
+}
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nAll story-contact checks pass");
 process.exit(failed ? 1 : 0);
