@@ -11,8 +11,11 @@ site is busy today (new words on the needs-review list), not the per-person word
 
 Worked out (one owner): src/lib/security/aiSpendLimit.ts.
 - DEFAULTS (line 58): "site-daily" 10 becomes 50; the header comment (line 13) with it.
-- bucketsFor (line 221): the buckets a call counts against. An exempt user id (env AI_LIMIT_EXEMPT_USER_IDS, a comma list)
-  counts only against the site's day: no person-day, person-hour or address-day bucket.
+- bucketsFor (line 239): the buckets a call counts against. An exempt user id (env AI_LIMIT_EXEMPT_USER_IDS, a comma list:
+  the test account and the owner's own account, owner 29 Dec 2026) counts toward NO total, not the person's day or hour,
+  the address's day or the site's day. Its only bucket is its own spend record, `$x:<id>:<day>` in ai_rate_limits,
+  added to and never read as a limit (checkAiSpend skips it). aiSpendGate (line 434) logs each exempt call's cost,
+  never the id.
 - aiSpendGate (line 371): a refusal now logs its kind ("AI limit reached: site-daily"), never a user id, address or words.
 - spendExempt (line 207) is unchanged: it is the whole-call exemption outside production; the new one is narrower and
   holds on production too, by the owner's order.
@@ -29,7 +32,7 @@ error's "kind" as its safe code ("code site-daily").
 
 Settings (Vercel, production): AI_SITE_DAILY_USD, AI_USER_DAILY_USD, AI_IP_DAILY_USD, AI_USER_HOURLY_USD are set there
 (vercel env ls production, 29 Dec 2026). The code default does not reach production while AI_SITE_DAILY_USD is set: the
-owner asked Claude to set it (29 Dec 2026): AI_SITE_DAILY_USD=50 and AI_LIMIT_EXEMPT_USER_IDS (the test account's id) are
+owner asked Claude to set it (29 Dec 2026): AI_SITE_DAILY_USD=50 and AI_LIMIT_EXEMPT_USER_IDS (the test account's id; the owner's own id added when known) are
 set on production, stored as Secret (they cannot be read back). The first spending check in each server instance logs
 limitSettingsLine (aiSpendLimit.ts): the four amounts and how many accounts are exempt, never an id, so the production
 log shows what it read.

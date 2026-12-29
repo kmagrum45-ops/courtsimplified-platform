@@ -14,9 +14,11 @@
  *                                          signed-in people together
  * A "day" is the Toronto day (todayInOntario), so "back tomorrow" means after midnight in Ontario.
  *
- * AI_LIMIT_EXEMPT_USER_IDS (a comma list of account ids, never typed in the code): those accounts count only against
- * the whole site's day, not the person's day or hour or the address's day. Production too (site owner, 29 Dec 2026: the
- * production test account, so a live test round is not stopped by the per-person limits).
+ * AI_LIMIT_EXEMPT_USER_IDS (a comma list of account ids, never typed in the code): those accounts are never limited and
+ * count toward NO total, not the person's day or hour, not the address's day, not the whole site's day. Their spend is
+ * still recorded, by account and day (the `$x:<id>:<day>` row of ai_rate_limits, never read as a limit), and each of
+ * their calls logs its cost without the id. Production too (site owner, 29 Dec 2026: the production test account and
+ * the owner's own account, "so testing never uses up a real person's allowance or the site's").
  *
  * A refusal is logged with its kind ("AI limit reached: site-daily"), never an id, an address or any words.
  *
@@ -222,7 +224,8 @@ export function spendExempt(asker: AiAsker, env: Env = processEnv()): boolean {
 const MICROS = 1_000_000;
 const RECORD_MAX = 2_147_483_647;
 
-type Bucket = { key: string; kind: SpendLimitKind; hourly: boolean };
+/** "exempt-account": an exempt account's own record of its spend; added to, never read as a limit. */
+type Bucket = { key: string; kind: SpendLimitKind | "exempt-account"; hourly: boolean };
 
 /** The account ids AI_LIMIT_EXEMPT_USER_IDS names (a comma list; blanks ignored). */
 export function exemptUserIds(env: Env = processEnv()): Set<string> {
@@ -231,13 +234,13 @@ export function exemptUserIds(env: Env = processEnv()): Set<string> {
 
 /**
  * The buckets a call counts against: the day's (Toronto) and, for a person, the clock hour's. An account named in
- * AI_LIMIT_EXEMPT_USER_IDS counts only against the whole site's day.
+ * AI_LIMIT_EXEMPT_USER_IDS counts against none of them: its only bucket is its own spend record.
  */
 export function bucketsFor(asker: AiAsker, now: number, env: Env = processEnv()): Bucket[] {
   const day = todayInOntario(new Date(now));
   const hour = new Date(Math.floor(now / 3_600_000) * 3_600_000).toISOString().slice(0, 13);
+  if (asker.userId && exemptUserIds(env).has(asker.userId)) return [{ key: `$x:${asker.userId}:${day}`, kind: "exempt-account", hourly: false }];
   const buckets: Bucket[] = [{ key: `$s:${day}`, kind: "site-daily", hourly: false }];
-  if (asker.userId && exemptUserIds(env).has(asker.userId)) return buckets;
   if (asker.visitor) buckets.push({ key: `$v:${asker.visitor}:${day}`, kind: "ip-daily", hourly: false });
   if (asker.userId) {
     buckets.push({ key: `$u:${asker.userId}:${day}`, kind: "user-daily", hourly: false });
@@ -333,6 +336,7 @@ export async function checkAiSpend(deps: { env?: Env; now?: number; asker?: AiAs
   const limits = spendLimits(env);
   const shared = await storeFor(env)?.read(buckets.map((bucket) => bucket.key)) ?? null;
   for (const bucket of buckets) {
+    if (bucket.kind === "exempt-account") continue;
     const spent = Math.max(memory.get(bucket.key) ?? 0, shared?.[bucket.key] ?? 0);
     if (spent >= Math.round(limits[bucket.kind] * MICROS)) return { allowed: false, kind: bucket.kind };
   }
@@ -422,6 +426,12 @@ export async function aiSpendGate<T>(call: () => Promise<T>, deps: { env?: Env; 
   }
   const response = await call();
   await clearLimitForScreens();
-  if (counted) await recordAiSpend(decision.buckets, callCostUsd(response, env, typeof requestedModel === "string" ? requestedModel : undefined), env);
+  if (counted) {
+    const usd = callCostUsd(response, env, typeof requestedModel === "string" ? requestedModel : undefined);
+    await recordAiSpend(decision.buckets, usd, env);
+    // An exempt account's call is logged with its cost, never its id (site owner, 29 Dec 2026: "their spend is still
+    // logged and reported by account"; the account's own total is its `$x:` row).
+    if (decision.buckets.some((bucket) => bucket.kind === "exempt-account")) console.info(`[aiSpendLimit] exempt account call: $${usd.toFixed(4)}, counted toward no limit`);
+  }
   return response;
 }

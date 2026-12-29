@@ -14,9 +14,10 @@
  *   8. the owner's limits when no variable is set ($50 the site's day since 29 Dec 2026);
  *  10. a server logs, once, the limits it read and how many accounts are exempt (never an id), so production can be seen
  *      to read them;
- *   9. an account named in AI_LIMIT_EXEMPT_USER_IDS is not limited per person or per address, on production too, but
- *      still counts against the site's day; the site's day says the site is busy, not the per-person words; a refusal
- *      logs its kind.
+ *   9. an account named in AI_LIMIT_EXEMPT_USER_IDS (the test account and the owner's, 29 Dec 2026) is never limited,
+ *      on production too, and counts toward no total (person, address or site): its spend goes to its own record and
+ *      each call logs its cost without the id; the site's day says the site is busy, not the per-person words; a
+ *      refusal logs its kind.
  * Costs nothing: no network, no database, no AI.
  *
  * WHAT FAILURE THIS CATCHES: a signed-in person, or one person with several accounts, running up the OpenAI bill
@@ -220,11 +221,29 @@ scenario({ AI_USER_DAILY_USD: "0.03", AI_USER_HOURLY_USD: "0.03", AI_IP_DAILY_US
   console.warn = quietWarn;
   check("9. a refusal logs its kind and nothing else", warned.some((line) => /AI limit reached: (user-daily|user-hourly|ip-daily)$/.test(line)) && !warned.some((line) => /someone|visitor-t/.test(line)), JSON.stringify(warned));
 }
-scenario({ AI_SITE_DAILY_USD: "0.03", AI_LIMIT_EXEMPT_USER_IDS: "test-account", VERCEL_ENV: "production" });
+// The owner, 29 Dec 2026: "Calls by exempt accounts don't count toward the per-address or whole-site totals (their
+// spend is still logged and reported by account)".
+scenario({ AI_SITE_DAILY_USD: "0.03", AI_IP_DAILY_USD: "0.03", AI_LIMIT_EXEMPT_USER_IDS: "test-account,owner-account", VERCEL_ENV: "production" });
 {
   const { counter, client } = fakeClient();
-  await ask(client, { userId: "test-account", visitor: "visitor-t2" }, 5);
-  check("9. an exempt account still counts against the site's day (3 of 5 made)", counter.calls === 3, `calls made: ${counter.calls}`);
+  const infos: string[] = [];
+  const realInfo = console.info;
+  console.info = (...parts: unknown[]) => { infos.push(parts.map(String).join(" ")); };
+  await ask(client, { userId: "test-account", visitor: "visitor-t2" }, 4);
+  await ask(client, { userId: "owner-account", visitor: "visitor-t2" }, 4);
+  console.info = realInfo;
+  check("9. two exempt accounts are never stopped by the site's day (8 of 8 made, over the $0.03 site limit)", counter.calls === 8, `calls made: ${counter.calls}`);
+  await ask(client, { userId: "someone", visitor: "visitor-t2" }, 2);
+  check("9. their spend counted toward neither the site's day nor the address's: someone else at that address makes their calls (2 of 2 more made)", counter.calls === 10, `calls made: ${counter.calls}`);
+  const costLines = infos.filter((line) => /^\[aiSpendLimit\] exempt account call: \$\d+\.\d{4}, counted toward no limit$/.test(line));
+  check("9. each exempt call logs its cost (8 lines), never the account id", costLines.length === 8 && !infos.some((line) => /test-account|owner-account/.test(line)), JSON.stringify(infos));
+}
+if (limit) {
+  const day = Date.UTC(2026, 11, 29, 17);
+  const exempt = limit.bucketsFor({ inRequest: true, userId: "owner-account", visitor: "visitor-x", harness: false }, day, { AI_LIMIT_EXEMPT_USER_IDS: "owner-account" });
+  check("9. an exempt account's spend is recorded by account and day (its own $x row) and in no limit's bucket", exempt.length === 1 && exempt[0].kind === "exempt-account" && exempt[0].key === "$x:owner-account:2026-12-29", JSON.stringify(exempt));
+  const plain = limit.bucketsFor({ inRequest: true, userId: "someone", visitor: "visitor-x", harness: false }, day, { AI_LIMIT_EXEMPT_USER_IDS: "owner-account" });
+  check("9. anyone else still counts toward the site's day, the address's day and their own day and hour", plain.map((bucket) => bucket.kind).join(",") === "site-daily,ip-daily,user-daily,user-hourly", JSON.stringify(plain));
 }
 if (limit) {
   const ids = limit.exemptUserIds({ AI_LIMIT_EXEMPT_USER_IDS: "" });
