@@ -998,3 +998,23 @@ Seen live:
 - 7A and 9A PDFs: every box-map row matches.
 
 For the owner (not FAILs against any row): L-1 7A para 2 says "the defendants and I signed a written quote" where the story says "We signed a written quote"; the Oct 8 reply from Mike is an event but not marked a contact, so the Communication log has 4 entries, all outgoing.
+
+## 2026-12-29 (UTC): desktop round on production 8017a818b (S3, L-1, then M-1)
+
+Spec = production = 8017a818b. Two runs (one FRESH_STORY per run): S3 + L-1 (L-1 fresh) 00:20-00:35Z, M-1 fresh 00:35-00:47Z.
+S3 22 screens (299 PASS), L-1 25 screens (339 PASS), M-1 stopped at page 1.
+
+Main finding: the site's own daily AI limit ("You've reached today's limit for AI help…", limitWords.ts AI_LIMIT_WORDS)
+shows from TL-1-12 (case strategy, ~00:33Z) on every later L-1 screen. After it: L-1 7A draft refused (TL-1-19), Case file
+stuck on "Preparing your case file…" (TL-1-22, so its Communication log rows read empty), M-1's reading failed (500 on
+TM-1-03, "safety" after 261 s). Which limit (person, address or whole site) is NOT PROVEN.
+
+Seen live: top priority (story-read party details marked "from your story, not yet confirmed" on page 1, TL-1-05, TS3-05),
+but each of the person's own details shows twice on page 1 (rule (f) FAIL, TL-1-05 to 08, TS3-05/06); #997 Oct 8 reply as
+"Received by text message" on page 2 and Timeline (TL-1-09, TL-1-23); I: each contact's own summary on the Timeline (TL-1-23);
+J: Confirmed + "Go to your next step" at the top after a reload (TS3-22, TL-1-25); H: S3 and L-1 strategy every section, took
+~152 s each; L-1 has a stray "; 1." ending the "could not confirm" list (TL-1-12). Dashboard step passed.
+Not seen: A, E, F (M-1 never passed page 1); B (spec leaves the letter question "Not known yet", never answers No);
+G (spec uploads no documents); the "up to three minutes" wait words (no screenshot of the wait); K on the Case file (not loaded).
+For the owner: with the letter question "Not known yet", L-1's checklist states "The work did not start, and the agreement was
+cancelled: no document is saved for it yet." (TL-1-10).
