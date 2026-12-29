@@ -1050,6 +1050,20 @@ export function boxesOfOffer(offer: PartyOffer, party?: Pick<Party, "kind">): Pa
 export function storyLineDraws(party: Party, offers: readonly PartyOffer[], detail: PartyDetail): boolean {
   return offers.some((offer) => Object.keys(boxesOfOffer(offer, party)).includes(detail));
 }
+/**
+ * THE HELD BOX PAGE 1 LEAVES OUT, BECAUSE A STORY LINE ALREADY DRAWS ITS VALUE (one owner; PartiesStep.tsx box() and
+ * test:saved-readings check 11 ask it). Two kinds of held detail: one the story put on the entry (`fromStory`), drawn by its
+ * offer's line; and a first or last name split from the whole name on read (withNameParts, `heldElsewhere`, never marked),
+ * drawn by the whole name's line when that line puts the same value in it. The second was missed by #1005: Lane B's M-1 live
+ * run on production 2082f9ff (29 Dec 2026, TM-1-05) showed "Name: TEST Priya Nair (from your story ...)" and then "First
+ * name: TEST Priya" and "Last name: Nair". A part the person typed is not held elsewhere, so it is always drawn. Pure.
+ */
+export function heldBoxDrawnByStoryLine(party: Party, offers: readonly PartyOffer[], detail: PartyDetail): boolean {
+  if (storyMarked(party, detail)) return storyLineDraws(party, offers, detail);
+  if ((detail !== "firstName" && detail !== "lastName") || !party.heldElsewhere?.includes(detail)) return false;
+  const held = clean(party.details[detail]);
+  return Boolean(held) && offers.some((offer) => clean(boxesOfOffer(offer, party)[detail]) === held);
+}
 /** I'm not sure: the detail is never asked again for a party held; for a party not held yet, the offer is set aside. */
 export function withOfferUnsure(record: PartiesRecord, offer: PartyOffer): PartiesRecord {
   const held = partyOfOffer(record, offer);
