@@ -52,6 +52,7 @@ import { readCasePosition } from "../../src/lib/case-system/casePosition";
 import { remainingEssentialQuestions, reviewEntries } from "../../src/lib/case-system/intakeReview";
 import { situationFacts } from "../../app/api/intake/guided-turn/route";
 import { dateAnswerCheck } from "../../src/lib/case-system/dates";
+import { servedDayNote } from "../../src/lib/case-system/situation/situation";
 import { situationWithHeld } from "../../src/lib/case-system/caseFile/situationHeld";
 import { emptyCaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { factsOfQuestion } from "../../src/lib/case-system/caseFile/factsOfQuestion";
@@ -308,6 +309,15 @@ for (const page of FIRST_PAGES) {
   check("3.8: the card's list stays folded while a step is shown", /className=\{stageId && !choosingStep \? "hidden" : "mt-4 block"\}/.test(card));
   const harness = fs.readFileSync("tests/browser/harness/situation.ts", "utf8");
   check("3.8: the browser harness opens the list before picking a step not shown, as a person would", /getByTestId\("situation-stage-other"\)\.click\(\)/.test(harness));
+}
+
+// Item 12 moved with the served-day question to page 1 (owner's live test of 29 Dec 2026, item 9): a day after today is not kept.
+{
+  const today = "2026-12-29";
+  check("item 12: a served day after today is refused with its reason (page 1, CaseQuestions.tsx save)", servedDayNote("sc-date-claim-served", "January 5, 2027", today) === "That day is after today. Please give the day you got the papers." && servedDayNote("sc-date-defendants-claim-served", "December 30, 2026", today) !== null);
+  check("item 12: negative control: today or an earlier day is kept, and a question that is not a served day is never refused", servedDayNote("sc-date-claim-served", "December 29, 2026", today) === null && servedDayNote("sc-date-claim-served", "November 2, 2026", today) === null && servedDayNote("sc-orient-when-happened", "January 5, 2027", today) === null);
+  const page = fs.readFileSync("app/builder/_flow/CaseQuestions.tsx", "utf8");
+  check("item 12: page 1 checks every answer it keeps against servedDayNote before saving it", /const dayNote = servedDayNote\(field, value, todayInOntario\(\)\);[\s\S]{0,240}if \(dayNote\) return;/.test(page));
 }
 
 if (failures) { console.log(`${failures} check(s) failed across ${rows} situations.`); process.exit(1); }

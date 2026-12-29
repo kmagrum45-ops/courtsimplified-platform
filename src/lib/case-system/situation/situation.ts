@@ -22,7 +22,8 @@
  *
  * Pure: no React, no network.
  */
-import { isRealIsoDate, formatForPerson } from "../dates";
+import { isRealIsoDate, formatForPerson, parseAnswerDate } from "../dates";
+import { SERVED_DAY_AFTER_TODAY } from "../copy/flowCopy";
 import { factApplies } from "../caseFile/factRegistry";
 import { sideLabelOf, sideWordsOf } from "../caseFile/sideWords";
 import TOPS from "./firstPageTops.json";
@@ -538,6 +539,17 @@ export const SERVED_DATE_QUESTION: Record<string, string> = {
   "family-8B": "case-date-served-with-application",
   "family-15": "case-date-served-with-motion-to-change",
 };
+
+/**
+ * A DAY THE PAPERS CAME IS NEVER AFTER TODAY (item 12; the start question refused it, and the rule moved with the question to
+ * page 1: the owner's live test of 29 Dec 2026, item 9). The note for a served-day question answered with a full day after
+ * today, else null; the answer is then not kept. Pure.
+ */
+export function servedDayNote(questionId: string, words: string, today: string): string | null {
+  if (!Object.values(SERVED_DATE_QUESTION).includes(questionId)) return null;
+  const day = parseAnswerDate(words);
+  return day && day > today ? SERVED_DAY_AFTER_TODAY : null;
+}
 
 /**
  * What the story seems to say about the side, against the person's answer: a

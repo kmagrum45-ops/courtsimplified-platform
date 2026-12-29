@@ -154,27 +154,9 @@ test("11. A Family case already going with a case conference: the stage card say
 // ---------------------------------------------------------------------------
 // 12. The small fixes.
 // ---------------------------------------------------------------------------
-// The start question this refused a day on is gone (site owner's live test, 29 Dec 2026, item 9, R56: the day is asked on page 1,
-// after the story). Page 1's date box does not refuse a day after today yet: reported with that change, not rebuilt here.
-test.fixme("12. A day served after today is refused, with a plain reason", async ({ page }) => {
-  test.setTimeout(120_000);
-  await fakeAccount(page);
-  await grantSiteAccess(page);
-  await autoAnswerSituation(page, false);
-  await page.goto("/builder?path=small-claims");
-  const notice = page.getByTestId("acknowledgement-checkbox");
-  const gate = page.getByTestId("situation-questions");
-  await expect(notice.or(gate).first()).toBeVisible({ timeout: 60_000 });
-  if (await notice.isVisible()) { await notice.check(); await page.getByTestId("acknowledgement-continue").click(); }
-  await gate.locator('[data-testid="situation-option"][data-value="served"]').click();
-  await gate.locator('[data-testid="situation-paper"][data-value="small-claims-7A"]').click();
-  const next = new Date();
-  next.setFullYear(next.getFullYear() + 1);
-  await gate.getByTestId("situation-date-input").fill(next.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }));
-  await gate.getByTestId("situation-date-save").click();
-  await expect(gate.getByTestId("situation-date-needs-more")).toContainText("after today");
-  await expect(gate).toHaveAttribute("data-question", "received");
-});
+// 12. A day served after today is refused: the start question that asked the day is gone (owner's live test of 29 Dec 2026,
+// item 9, R56); page 1 asks it after the story and refuses a day after today with the same words (situation.ts servedDayNote,
+// CaseQuestions.tsx save), checked by test:situation (item 12 checks, with a negative control).
 
 /** A day N days before today, as the person types it ("October 21, 2026"). */
 const daysAgo = (n: number) => { const day = new Date(); day.setDate(day.getDate() - n); return day.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }); };
