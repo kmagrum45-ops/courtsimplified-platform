@@ -1033,3 +1033,10 @@ Form 7A PDF read box by box: it matches the box map.
 - Test input, not site: 5 "TM-1-plan" rows came from an answers.parties block in m1-fresh.json (PARTIES_ANSWERS).
 - Not seen: G (no uploads), H (strategy not built on M-1), K.
 - Sent to Lane A page by page.
+
+## 2026-12-29 (UTC): #1007 check on production a2964f4b2 (M-1, desktop and phone)
+
+Page 1 Parties step (TM-1-05, read by eye on both): the plaintiff's name shows once ("Name:" line); no First name / Last name boxes.
+Defendant 1: each story detail once; only the phone is asked. Not seen: Change on the Name line (the spec doesn't press it).
+Both runs reached every page (12 each). The only FAIL is the known Form 7A draft refusal (TM-1-15), waiting on the owner.
+The story file had no parties block, so the TM-1-plan rows did not appear. Sent to Lane A.
