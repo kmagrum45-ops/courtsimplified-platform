@@ -46,7 +46,7 @@ import { locationOf } from "../../src/lib/case-system/intakeStory";
 import {
   accountEmailToOffer, ACCOUNT_OFFER_KEY, detailStatus, detailsToAsk, partyName, partyOfOffer, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation,
   nameBoxesOfOffer, offersOfParty, withOfferAccepted, withOfferDeclined, withOfferUnsure, withSameAddressAs, SAME_ADDRESS_DETAILS,
-  storyMarked, type CasePerson, type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer,
+  storyMarked, boxesOfOffer, storyLineDraws, type CasePerson, type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer,
   isCompanyName, againstQuestionOf, withAgainstChosen, asksIncorporated, businessNameOnly, type AgainstChoice, type Incorporated,
 } from "../../src/lib/case-system/parties/parties";
 import { R_5_06_BUSINESS_NAME, officialUrl, sourceName } from "../../src/lib/case-system/stage-map/citations";
@@ -215,7 +215,6 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
   const acceptOffer = (offer: PartyOffer) => save((current) => withOfferAccepted(current, offer, newId));
   // The boxes a story value fills: a name its name boxes (as No on a suggested name does), any other detail its own box.
   // The row's kind decides the boxes (item 1 of L-1, 27 Dec 2026: a company row's Change opened a person's boxes it never draws).
-  const boxesOfOffer = (offer: PartyOffer, party?: Party): Partial<Record<PartyDetail, string>> => { const named = nameBoxesOfOffer(offer, party?.kind); return Object.keys(named).length ? named : { [offer.detail]: offer.value }; };
   const storyLineOpen = (party: Party, offer: PartyOffer) => Object.keys(boxesOfOffer(offer, party)).some((detail) => storyBoxes[`${party.id}:${detail}`] !== undefined);
   // Change on a page-1 story line: its boxes, filled with the story's words, the cursor in the first. A name for a party
   // holding no kind takes the kind the story's name brought, as the story's (kindFrom), so the name boxes are drawn.
@@ -313,6 +312,10 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
     // The story gives this detail: it is offered (Yes / No / Not sure), not asked as an empty box beside the offer.
     if (status === "ask" && party.you && detail === "email" && emailOffer) return null;
     if (status === "ask" && storyBoxes[key] === undefined && offersFor(party).some((offer) => offer.detail === detail || ((detail === "firstName" || detail === "lastName" || detail === "companyName") && (offer.detail === "fullName" || offer.detail === "companyName")))) return null;
+    // A detail the story put on the entry, still offered: its story line is the one line (parties.ts storyLineDraws; the
+    // owner's order of 29 Dec 2026, item 2: it was drawn twice, the story line and this held line). Change on that line
+    // opens this box (storyBoxes); a box being typed in stays.
+    if (status === "known" && storyMarked(party, detail) && storyBoxes[key] === undefined && !typedHere[key] && storyLineDraws(party, offersFor(party), detail)) return null;
     // A box the person is editing stays that box while the focus is in its entry, typed or emptied (an emptied name part
     // turned into an empty question at once, asking for a name the case still held by its other part: carry runs of
     // 24 Nov, "remove a value"). It folds when the focus leaves the entry (leftEntry).

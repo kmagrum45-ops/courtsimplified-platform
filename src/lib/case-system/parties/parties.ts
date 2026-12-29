@@ -1036,6 +1036,20 @@ export function nameBoxesOfOffer(offer: PartyOffer, kind?: PartyKind): Partial<R
   if (offer.detail === "firstName" || offer.detail === "lastName") return { [offer.detail]: value };
   return {};
 }
+/** The boxes one offer fills on its party's entry: the name boxes of the row's kind, else the offer's own detail. Pure. */
+export function boxesOfOffer(offer: PartyOffer, party?: Pick<Party, "kind">): Partial<Record<PartyDetail, string>> {
+  const named = nameBoxesOfOffer(offer, party?.kind);
+  return Object.keys(named).length ? named : { [offer.detail]: offer.value };
+}
+/**
+ * WHETHER PAGE 1 DRAWS THIS DETAIL AS ONE OF THE ENTRY'S STORY LINES (the owner's order of 29 Dec 2026, item 2: the Parties
+ * step drew a detail the story put on the entry twice, its story line and a held line beside it). A detail the story put on
+ * the entry (`fromStory`) is still offered until page 2's Yes (storyPartyOffers), so its offer's line is the one line, and
+ * the entry's own box for it draws nothing. `offers` are the entry's own (offersOfParty). Pure.
+ */
+export function storyLineDraws(party: Party, offers: readonly PartyOffer[], detail: PartyDetail): boolean {
+  return offers.some((offer) => Object.keys(boxesOfOffer(offer, party)).includes(detail));
+}
 /** I'm not sure: the detail is never asked again for a party held; for a party not held yet, the offer is set aside. */
 export function withOfferUnsure(record: PartiesRecord, offer: PartyOffer): PartiesRecord {
   const held = partyOfOffer(record, offer);
