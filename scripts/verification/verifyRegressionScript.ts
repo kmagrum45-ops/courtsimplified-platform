@@ -55,6 +55,14 @@ bad("a step showing a line that does not exist", (f) => { f.stories[0].steps[0].
 bad("a story that does not say where its text came from", (f) => { f.stories[0].textFrom = ""; });
 bad("a target with two ways to find it", (f) => { f.stories[0].steps[0].actions = [{ click: { role: "button", name: "Go", text: "Go" } as never }]; });
 bad("a step id used twice", (f) => { f.stories[0].steps[1].id = "S-1"; });
+bad("a reload inside a page-1 answer", (f) => { f.stories[0].steps[0].actions = [{ answer: { rules: [{ when: "city", do: [{ reload: true }] }] } }]; });
+bad("a page-1 answer rule whose pattern is broken", (f) => { f.stories[0].steps[0].actions = [{ answer: { rules: [{ when: "(", do: [{ click: { role: "button", name: "Yes" } }] }] } }]; });
+bad("a page-1 answer rule with a goto", (f) => { f.stories[0].steps[0].actions = [{ answer: { rules: [{ when: "city", do: [{ goto: "/" } as never] }] } }]; });
+{
+  const file = JSON.parse(JSON.stringify(good)) as RunFile;
+  file.stories[0].steps[0].actions = [{ answer: { rules: [{ when: "court office", do: [{ click: { role: "button", name: "I'm not sure" } }] }] } }];
+  check("1. a page-1 answer rule is accepted", runFileProblems(file).length === 0, runFileProblems(file).join("; "));
+}
 
 // 2. The runner's own page loads: only in signIn and each story's one start-page load.
 const specFile = path.join(__dirname, "regression", "regression.spec.ts");

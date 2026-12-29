@@ -37,7 +37,16 @@ export type Action =
   /** Waits until this is visible (a reading, an upload, a draft). Never a fixed sleep. */
   | { waitFor: Target & { timeoutSeconds?: number } }
   /** Only for a line marked afterReload, as its story's last step. */
-  | { reload: true };
+  | { reload: true }
+  /** Page 1's questions come from the reading, so they are answered by rule: each open question (one with no saved answer)
+   *  is matched by its first line against `when` (a case-blind pattern) and gets that rule's actions, their targets found
+   *  inside that question. A question no rule matches stops the story there, with its words in the report: nothing is guessed. */
+  | { answer: { rules: AnswerRule[]; rounds?: number } };
+
+export interface AnswerRule {
+  when: string;
+  do: Action[];
+}
 
 export interface Step {
   /** e.g. "T5-07". */
@@ -121,8 +130,25 @@ function actionProblems(where: string, action: Record<string, unknown>): string[
     }
     case "reload":
       return body === (true as unknown) ? [] : [`${where}: reload is written { "reload": true }`];
+    case "answer": {
+      const rules = body?.rules;
+      if (!Array.isArray(rules) || !rules.length) return [`${where}: answer needs its rules`];
+      return rules.flatMap((rule: AnswerRule, r: number) => {
+        const at = `${where} rule ${r + 1}`;
+        const problems: string[] = [];
+        try { new RegExp(rule?.when, "i"); } catch { problems.push(`${at}: when is not a pattern`); }
+        if (typeof rule?.when !== "string" || !rule.when.trim()) problems.push(`${at}: no when`);
+        if (!Array.isArray(rule?.do) || !rule.do.length) return [...problems, `${at}: no actions`];
+        rule.do.forEach((inner, n) => {
+          const kind = Object.keys(inner ?? {})[0];
+          if (["answer", "reload", "upload", "download"].includes(kind)) problems.push(`${at} action ${n + 1}: "${kind}" is not done inside a question`);
+          else problems.push(...actionProblems(`${at} action ${n + 1}`, inner as unknown as Record<string, unknown>));
+        });
+        return problems;
+      });
+    }
     default:
-      return [`${where}: "${kind}" is not an action a step may take (click, type, check, choose, upload, download, waitFor, reload)`];
+      return [`${where}: "${kind}" is not an action a step may take (click, type, check, choose, upload, download, waitFor, reload, answer)`];
   }
 }
 

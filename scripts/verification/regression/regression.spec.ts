@@ -62,13 +62,13 @@ async function signIn(page: Page): Promise<void> {
   await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 60_000 });
 }
 
-function locate(page: Page, target: Target): Locator {
+function locate(root: Page | Locator, target: Target): Locator {
   let found: Locator;
-  if ("role" in target) found = page.getByRole(target.role, { name: target.name, exact: target.exact ?? false });
-  else if ("text" in target) found = page.getByText(target.text, { exact: target.exact ?? false });
-  else if ("label" in target) found = page.getByLabel(target.label, { exact: target.exact ?? false });
-  else if ("placeholder" in target) found = page.getByPlaceholder(target.placeholder);
-  else found = page.getByTestId(target.testid);
+  if ("role" in target) found = root.getByRole(target.role, { name: target.name, exact: target.exact ?? false });
+  else if ("text" in target) found = root.getByText(target.text, { exact: target.exact ?? false });
+  else if ("label" in target) found = root.getByLabel(target.label, { exact: target.exact ?? false });
+  else if ("placeholder" in target) found = root.getByPlaceholder(target.placeholder);
+  else found = root.getByTestId(target.testid);
   return found.filter({ visible: true }).nth(target.nth ?? 0);
 }
 
@@ -93,18 +93,40 @@ function actionWords(action: Action): string {
   if ("choose" in action) return `choose "${action.choose.option}" in ${describe(action.choose.from)}`;
   if ("download" in action) return `download ${action.download.name} with ${describe(action.download.button)}`;
   if ("reload" in action) return "reload";
+  if ("answer" in action) return `answer page 1's questions (${action.answer.rules.length} rule(s))`;
   return `upload ${action.upload.files.length} file(s)${action.upload.button ? ` with ${describe(action.upload.button)}` : ""}`;
 }
 
 /** Does one action; a download returns the pictures it saved. */
-async function act(page: Page, action: Action, outDir: string, base: string): Promise<string[]> {
-  if ("click" in action) { await locate(page, action.click).click(); return []; }
-  if ("check" in action) { await locate(page, action.check).check(); return []; }
-  if ("type" in action) { await locate(page, action.type.into).fill(action.type.text); return []; }
-  if ("waitFor" in action) { await locate(page, action.waitFor).waitFor({ state: "visible", timeout: (action.waitFor.timeoutSeconds ?? 60) * 1000 }); return []; }
+async function act(page: Page, action: Action, outDir: string, base: string, root: Page | Locator = page): Promise<string[]> {
+  if ("click" in action) { await locate(root, action.click).click(); return []; }
+  if ("check" in action) { await locate(root, action.check).check(); return []; }
+  if ("type" in action) { await locate(root, action.type.into).fill(action.type.text); return []; }
+  if ("waitFor" in action) { await locate(root, action.waitFor).waitFor({ state: "visible", timeout: (action.waitFor.timeoutSeconds ?? 60) * 1000 }); return []; }
   if ("reload" in action) { await page.reload({ waitUntil: "domcontentloaded" }); return []; }
+  if ("answer" in action) {
+    const SAVED = "[data-testid^=answer-saved-], [data-testid^=answer-unsure-]";
+    for (let round = 0; round < (action.answer.rounds ?? 6); round += 1) {
+      const rows = page.getByTestId("flow-question");
+      const open: { id: string; first: string }[] = [];
+      for (let i = 0; i < (await rows.count()); i += 1) {
+        const row = rows.nth(i);
+        if (!(await row.isVisible().catch(() => false)) || (await row.locator(SAVED).count())) continue;
+        open.push({ id: (await row.getAttribute("data-question-id")) ?? "", first: ((await row.innerText().catch(() => "")).split("\n")[0] ?? "").trim() });
+      }
+      if (!open.length) return [];
+      for (const question of open) {
+        const rule = action.answer.rules.find((candidate) => new RegExp(candidate.when, "i").test(question.first));
+        if (!rule) throw new Error(`page 1 asked "${question.first.slice(0, 160)}", which the run file does not answer`);
+        const row = page.locator(`[data-testid="flow-question"][data-question-id="${question.id}"]`).first();
+        for (const inner of rule.do) await act(page, inner, outDir, base, row);
+        await row.locator(SAVED).first().waitFor({ state: "attached", timeout: 15_000 }).catch(() => {});
+      }
+    }
+    return [];
+  }
   if ("choose" in action) {
-    const box = locate(page, action.choose.from);
+    const box = locate(root, action.choose.from);
     if (await box.evaluate((el) => el.tagName === "SELECT").catch(() => false)) { await box.selectOption({ label: action.choose.option }); return []; }
     await box.click();
     await page.getByRole("option", { name: action.choose.option }).filter({ visible: true }).first().click();
@@ -112,7 +134,7 @@ async function act(page: Page, action: Action, outDir: string, base: string): Pr
   }
   if ("download" in action) {
     const waiting = page.waitForEvent("download", { timeout: 120_000 });
-    await locate(page, action.download.button).click();
+    await locate(root, action.download.button).click();
     const download = await waiting;
     const saved = path.join(outDir, `${base}-${action.download.name}${path.extname(download.suggestedFilename()) || ".pdf"}`);
     await download.saveAs(saved);
@@ -127,7 +149,7 @@ async function act(page: Page, action: Action, outDir: string, base: string): Pr
   const paths = filesFor(action.upload.dir, action.upload.files);
   if (action.upload.button) {
     const chooser = page.waitForEvent("filechooser", { timeout: ACTION_WAIT_MS });
-    await locate(page, action.upload.button).click();
+    await locate(root, action.upload.button).click();
     await (await chooser).setFiles(paths);
     return [];
   }
