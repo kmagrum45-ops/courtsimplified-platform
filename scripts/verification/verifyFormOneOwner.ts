@@ -161,7 +161,9 @@ const siteFiles = [...walk("app"), ...walk("src")];
 {
   const screen = read("app/_components/NextStepPractical.tsx");
   const formLines = (screen.match(/Form \{form\.number\}/g) ?? []).length;
-  const feeLines = (screen.match(/\$\{fee\.amount\}/g) ?? []).length;
+  // Each fee line is drawn by the one FeeLine (fix/fee-line-one-owner: courtFees.ts feeLineParts owns its words), so a line is
+  // counted where the card draws <FeeLine />, or, in older code, where it writes the amount itself.
+  const feeLines = (screen.match(/<FeeLine fee=\{fee\} \/>|\$\{fee\.amount\}/g) ?? []).length;
   // Each line carries its mark through mark(): data-fact for the person's own step, data-other-step for another, optional step's
   // card (the own-claim card on page 2; fix/own-claim-card-tags), so a page's case form and fee are never read from that card.
   // The step's own forms are drawn by the one row, StepFormRow (round of 10 Dec 2026, Part 4.2): it spreads the marks it is given,
