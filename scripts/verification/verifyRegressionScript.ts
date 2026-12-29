@@ -14,43 +14,57 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { runFileProblems, type RunFile } from "./regression/lines";
+import { parseLineList, runFileProblems, type RunFile } from "./regression/lines";
 
 const failures: string[] = [];
 const check = (name: string, ok: boolean, detail = "") => { if (!ok) failures.push(`${name}${detail ? `: ${detail}` : ""}`); };
 
+// A synthetic list in the owner's list's own table shape (ID, Reported, Test / story, Screen and step, What he saw, Pass
+// condition, Owner confirmed fixed), with a "|" escaped inside a cell as the list writes it.
+const LIST = [
+  "| ID | Reported (block) | Test / story | Screen and step | What he saw (verbatim) | Pass condition (visible in screenshot) | Owner confirmed fixed? |",
+  "|---|---|---|---|---|---|---|",
+  "| R1 | 24 Dec | T5 | Form 7A | \"blank\" | The box is ticked \\| with its date. | Open |",
+  "| R2 | 24 Dec | T5 | Case page after a reload | \"Loading\" | Shows its content. | Open |",
+  "| R3 | 29 Dec | Owner's own account | Any | \"limit\" | No limit banner. | Open |",
+  "| Not a line | x | x | x | x | x | x |",
+].join("\n");
+const lines = parseLineList(LIST);
+check("0. the list's rows are read by id", Object.keys(lines).join(",") === "R1,R2,R3", Object.keys(lines).join(","));
+check("0. a cell keeps an escaped |", lines.R1?.pass === "The box is ticked \\| with its date.", lines.R1?.pass);
+
 const good: RunFile = {
-  source: "synthetic",
-  lines: {
-    X1: { reported: "r", failure: "f", pass: "p" },
-    X2: { reported: "r", failure: "f", pass: "p", afterReload: true },
-    X3: { reported: "r", failure: "f", pass: "p" },
-  },
-  notRun: { X3: "needs another account" },
+  list: "docs/status/owner-regression-list.md",
+  afterReload: ["R2"],
+  notRun: { R3: "needs the owner's own account" },
   stories: [{
     name: "S", textFrom: "synthetic", start: "/dashboard", steps: [
-      { id: "S-1", shows: ["X1"], actions: [{ type: { into: { label: "Your story" }, text: "TEST story" } }, { click: { role: "button", name: "Continue" } }] },
-      { id: "S-2", shows: ["X1"], actions: [{ upload: { button: { role: "button", name: "Upload" }, dir: "priya", files: ["01 a.pdf"] } }] },
-      { id: "S-3", shows: ["X2"], actions: [{ reload: true }] },
+      { id: "S-1", shows: ["R1"], actions: [{ type: { into: { label: "Your story" }, story: "T5" } }, { click: { role: "button", name: "Continue" } }] },
+      { id: "S-2", shows: ["R1"], actions: [{ upload: { button: { role: "button", name: "Upload" }, dir: "priya", files: ["01 a.pdf"] } }] },
+      { id: "S-3", shows: ["R2"], actions: [{ reload: true }] },
     ],
   }],
 };
-check("1. a well-formed run file is accepted", runFileProblems(good).length === 0, runFileProblems(good).join("; "));
+check("1. a well-formed run file is accepted", runFileProblems(good, lines).length === 0, runFileProblems(good, lines).join("; "));
 
 const bad = (name: string, change: (file: RunFile) => void) => {
   const file = JSON.parse(JSON.stringify(good)) as RunFile;
   change(file);
-  check(`1. refused: ${name}`, runFileProblems(file).length > 0);
+  check(`1. refused: ${name}`, runFileProblems(file, lines).length > 0);
 };
+bad("a type with both text and a saved story", (f) => { f.stories[0].steps[0].actions[0] = { type: { into: { label: "Your story" }, text: "x", story: "T5" } }; });
+bad("a type with neither text nor a saved story", (f) => { f.stories[0].steps[0].actions[0] = { type: { into: { label: "Your story" } } }; });
+bad("an afterReload line that is not in the list", (f) => { f.afterReload = ["R2", "R99"]; });
+bad("a run file that names no list", (f) => { f.list = ""; });
 bad("a goto action", (f) => { (f.stories[0].steps[0].actions as unknown[]).push({ goto: "/cases" }); });
 bad("a back action", (f) => { (f.stories[0].steps[0].actions as unknown[]).push({ back: true }); });
 bad("a reload that is not the story's last step", (f) => { f.stories[0].steps[0].actions.push({ reload: true }); });
-bad("a reload for a line not seen after a reload", (f) => { f.stories[0].steps[2].shows = ["X1"]; });
+bad("a reload for a line not seen after a reload", (f) => { f.stories[0].steps[2].shows = ["R1"]; });
 bad("an upload named by a path", (f) => { f.stories[0].steps[1].actions = [{ upload: { dir: "priya", files: ["C:/x/01 a.pdf"] } }]; });
 bad("an upload folder that is not a known key", (f) => { f.stories[0].steps[1].actions = [{ upload: { dir: "anywhere", files: ["a.pdf"] } }]; });
 bad("a line no step shows and not listed as not run", (f) => { delete f.notRun; });
-bad("a line both shown and listed as not run", (f) => { f.notRun = { X1: "why" }; });
-bad("a not-run line with no reason", (f) => { f.notRun = { X3: " " }; });
+bad("a line both shown and listed as not run", (f) => { f.notRun = { R1: "why" }; });
+bad("a not-run line with no reason", (f) => { f.notRun = { R3: " " }; });
 bad("a step showing a line that does not exist", (f) => { f.stories[0].steps[0].shows = ["X9"]; });
 bad("a story that does not say where its text came from", (f) => { f.stories[0].textFrom = ""; });
 bad("a target with two ways to find it", (f) => { f.stories[0].steps[0].actions = [{ click: { role: "button", name: "Go", text: "Go" } as never }]; });
@@ -61,7 +75,7 @@ bad("a page-1 answer rule with a goto", (f) => { f.stories[0].steps[0].actions =
 {
   const file = JSON.parse(JSON.stringify(good)) as RunFile;
   file.stories[0].steps[0].actions = [{ answer: { rules: [{ when: "court office", do: [{ click: { role: "button", name: "I'm not sure" } }] }] } }];
-  check("1. a page-1 answer rule is accepted", runFileProblems(file).length === 0, runFileProblems(file).join("; "));
+  check("1. a page-1 answer rule is accepted", runFileProblems(file, lines).length === 0, runFileProblems(file, lines).join("; "));
 }
 
 // 2. The runner's own page loads: only in signIn and each story's one start-page load.
@@ -82,11 +96,19 @@ const reloads = [...spec.matchAll(/\.reload\(/g)].map((m) => m.index ?? 0);
 check("2. the runner reloads only in the reload action", reloads.length === 1 && spec.slice(reloads[0] - 60, reloads[0]).includes('"reload" in action'), `${reloads.length} reload call(s)`);
 check("2. the runner registers no locator handler or stand-in script", !/addLocatorHandler|addInitScript/.test(spec));
 
-// 3. Committed run files.
+// 3. Committed run files: against the owner's list they name (it must be there), and every saved story they type.
 const dir = path.join(__dirname, "regression");
+const root = path.join(__dirname, "..", "..");
 for (const name of fs.readdirSync(dir).filter((file) => /^run-.*\.json$/.test(file))) {
-  const problems = runFileProblems(JSON.parse(fs.readFileSync(path.join(dir, name), "utf8")));
+  const file = JSON.parse(fs.readFileSync(path.join(dir, name), "utf8")) as RunFile;
+  const listFile = path.join(root, file.list ?? "");
+  check(`3. ${name}: its list ${file.list} is in the repository`, Boolean(file.list) && fs.existsSync(listFile));
+  const problems = fs.existsSync(listFile) ? runFileProblems(file, parseLineList(fs.readFileSync(listFile, "utf8"))) : [];
   check(`3. ${name} can be run`, problems.length === 0, problems.slice(0, 5).join("; "));
+  const stories = JSON.stringify(file).match(/"story":"[^"]+"/g) ?? [];
+  for (const id of new Set(stories.map((entry) => entry.slice(9, -1)))) {
+    check(`3. ${name}: the saved story ${id} is there`, fs.existsSync(path.join(root, "scripts/verification/fixtures/saved-readings", `${id}.json`)));
+  }
 }
 
 if (failures.length) {

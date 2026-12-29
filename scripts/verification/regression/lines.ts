@@ -6,14 +6,16 @@
  * is visible, never by what the DOM holds. "Not seen live" = not fixed. Each report gives the line count, PASS or FAIL per
  * line with screenshot numbers, and the run's spend.
  *
- * The LINES are the owner's (Lane A's list, docs/status/owner-regression-list.md: R1, R2, ...), each with its pass condition.
+ * The LINES are the owner's, read from Lane A's list (docs/status/owner-regression-list.md: one table row per line, R1, R2,
+ * ...), never copied here: the run file names them by id. The story text is read from the saved fixture of the owner's case
+ * (scripts/verification/fixtures/saved-readings/<id>.json) by `type.story`, never copied either.
  * The STORIES are how the runner reaches them: each story starts on one page (the runner's only page load after signing in)
  * and is a list of steps; a step is what a person does on the screen, then two numbered screenshots (the window and the whole
  * page), and names the lines whose pass condition that screenshot shows. A line may be shown by several steps (every page a
  * rule covers); a line no step shows must be listed in `notRun` with the reason, so the report's count is always every line.
  *
  * There is no "go to", "back" or "evaluate" action, on purpose. "reload" exists only for a line the owner saw after a reload
- * (`afterReload: true`, R26), and only as the last step of its story, so it changes nothing that follows.
+ * (the run file's `afterReload`, R26), and only as the last step of its story, so it changes nothing that follows.
  */
 
 /** How a step names something on the screen: what a person sees. */
@@ -26,7 +28,8 @@ export type Target =
 
 export type Action =
   | { click: Target }
-  | { type: { into: Target; text: string } }
+  /** `text` typed as given, or `story`: the story text of that saved fixture (e.g. "T5"), typed whole. */
+  | { type: { into: Target; text?: string; story?: string } }
   | { check: Target }
   | { choose: { from: Target; option: string } }
   /** With `button`: the visible button is pressed and its file chooser gets the files, as a person picks them. Without it:
@@ -70,18 +73,20 @@ export interface Story {
   steps: Step[];
 }
 
+/** One line of the owner's list, as its table row gives it. */
 export interface Line {
   reported: string;
+  story: string;
+  screen: string;
   failure: string;
   pass: string;
-  /** The owner saw this one after a reload (R26): its story may end with a reload step. */
-  afterReload?: boolean;
 }
 
 export interface RunFile {
-  /** Where the lines came from. */
-  source: string;
-  lines: Record<string, Line>;
+  /** The owner's list, repo-relative (docs/status/owner-regression-list.md). */
+  list: string;
+  /** Lines the owner saw after a reload (R26): only a step showing these may reload, as its story's last step. */
+  afterReload?: string[];
   /** Lines no story here can run, each with the reason (shown in every report as NOT RUN). */
   notRun?: Record<string, string>;
   stories: Story[];
@@ -115,7 +120,7 @@ function actionProblems(where: string, action: Record<string, unknown>): string[
     case "waitFor":
       return targetProblems(where, body);
     case "type":
-      return [...targetProblems(`${where} into`, body?.into), ...(typeof body?.text === "string" ? [] : [`${where}: type needs its text`])];
+      return [...targetProblems(`${where} into`, body?.into), ...((typeof body?.text === "string") !== (typeof body?.story === "string") ? [] : [`${where}: type needs its text or a saved story's id, one of them`])];
     case "choose":
       return [...targetProblems(`${where} from`, body?.from), ...(typeof body?.option === "string" ? [] : [`${where}: choose needs its option`])];
     case "download":
@@ -152,20 +157,33 @@ function actionProblems(where: string, action: Record<string, unknown>): string[
   }
 }
 
-/** Every problem with a run file; empty when the runner can run it. */
-export function runFileProblems(file: unknown): string[] {
+/**
+ * The owner's lines from the list's tables: every row whose first cell is an R id. The columns are the list's own: ID,
+ * Reported, Test / story, Screen and step, What he saw, Pass condition, Owner confirmed fixed.
+ */
+export function parseLineList(markdown: string): Record<string, Line> {
+  const lines: Record<string, Line> = {};
+  for (const row of markdown.split(/\r?\n/)) {
+    const cells = row.split(/(?<!\\)\|/).slice(1, -1).map((cell) => cell.trim());
+    if (cells.length < 6 || !/^R\d+$/.test(cells[0])) continue;
+    lines[cells[0]] = { reported: cells[1], story: cells[2], screen: cells[3], failure: cells[4], pass: cells[5] };
+  }
+  return lines;
+}
+
+/** Every problem with a run file against the owner's lines; empty when the runner can run it. */
+export function runFileProblems(file: unknown, lines: Record<string, Line>): string[] {
   const problems: string[] = [];
   const f = file as RunFile;
   if (!f || typeof f !== "object") return ["not a run file"];
-  if (typeof f.source !== "string" || !f.source.trim()) problems.push("the file does not say where its lines came from (source)");
-  const lines = f.lines && typeof f.lines === "object" ? f.lines : {};
-  if (!Object.keys(lines).length) problems.push("the file holds no lines");
-  for (const [id, line] of Object.entries(lines)) {
-    for (const key of ["reported", "failure", "pass"] as const) if (typeof line?.[key] !== "string" || !line[key].trim()) problems.push(`line ${id}: no ${key}`);
-  }
+  if (typeof f.list !== "string" || !f.list.trim()) problems.push("the file does not name the owner's list (list)");
+  if (!Object.keys(lines).length) problems.push("the owner's list holds no lines");
+  for (const [id, line] of Object.entries(lines)) if (!line.pass?.trim()) problems.push(`line ${id}: no pass condition in the list`);
+  const afterReload = new Set(Array.isArray(f.afterReload) ? f.afterReload : []);
+  for (const id of afterReload) if (!lines[id]) problems.push(`afterReload ${id}: not a line in the list`);
   const notRun = f.notRun ?? {};
   for (const [id, why] of Object.entries(notRun)) {
-    if (!lines[id]) problems.push(`notRun ${id}: not a line in this file`);
+    if (!lines[id]) problems.push(`notRun ${id}: not a line in the list`);
     if (typeof why !== "string" || !why.trim()) problems.push(`notRun ${id}: no reason`);
   }
   if (!Array.isArray(f.stories)) return [...problems, "stories is a list"];
@@ -189,7 +207,7 @@ export function runFileProblems(file: unknown): string[] {
         problems.push(...actionProblems(`${at} action ${n + 1}`, action as unknown as Record<string, unknown>));
         if ("reload" in (action ?? {})) {
           if (index !== story.steps.length - 1) problems.push(`${at}: a reload is only ever the story's last step`);
-          if (!step.shows?.length || step.shows.some((id) => !lines[id]?.afterReload)) problems.push(`${at}: a reload step shows only lines the owner saw after a reload (afterReload)`);
+          if (!step.shows?.length || step.shows.some((id) => !afterReload.has(id))) problems.push(`${at}: a reload step shows only lines the owner saw after a reload (afterReload)`);
         }
       });
     });

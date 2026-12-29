@@ -25,7 +25,7 @@ import { test, type Locator, type Page } from "@playwright/test";
 
 import { refuseCanliiContent } from "../../../src/lib/canlii/canliiCore";
 import { readPdf } from "../../../tests/browser/harness/pdfPages";
-import { FILE_DIRS, runFileProblems, stepCount, type Action, type RunFile, type Target } from "./lines";
+import { FILE_DIRS, parseLineList, runFileProblems, stepCount, type Action, type RunFile, type Target } from "./lines";
 
 /** The owner (29 Dec 2026): never the bare domain, which redirects and drops the site-access cookie. */
 const SITE = "https://www.courtsimplified.com";
@@ -85,10 +85,19 @@ function filesFor(dir: string, files: string[]): string[] {
   return files.map((name) => path.join(folder, name));
 }
 
+/** The owner's story text, from the saved fixture of his case (never copied into the run file). */
+const SAVED_STORIES = "scripts/verification/fixtures/saved-readings";
+function storyText(id: string): string {
+  const file = path.resolve(SAVED_STORIES, `${id}.json`);
+  const story = fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as { story?: unknown }).story : undefined;
+  if (typeof story !== "string" || !story.trim()) throw new Error(`no saved story text for ${id} (${SAVED_STORIES}/${id}.json)`);
+  return story;
+}
+
 function actionWords(action: Action): string {
   if ("click" in action) return `click ${describe(action.click)}`;
   if ("check" in action) return `tick ${describe(action.check)}`;
-  if ("type" in action) return `type ${action.type.text.length} characters into ${describe(action.type.into)}`;
+  if ("type" in action) return `type ${action.type.story ? `the saved ${action.type.story} story` : `${(action.type.text ?? "").length} characters`} into ${describe(action.type.into)}`;
   if ("waitFor" in action) return `wait for ${describe(action.waitFor)}`;
   if ("choose" in action) return `choose "${action.choose.option}" in ${describe(action.choose.from)}`;
   if ("download" in action) return `download ${action.download.name} with ${describe(action.download.button)}`;
@@ -101,7 +110,7 @@ function actionWords(action: Action): string {
 async function act(page: Page, action: Action, outDir: string, base: string, root: Page | Locator = page): Promise<string[]> {
   if ("click" in action) { await locate(root, action.click).click(); return []; }
   if ("check" in action) { await locate(root, action.check).check(); return []; }
-  if ("type" in action) { await locate(root, action.type.into).fill(action.type.text); return []; }
+  if ("type" in action) { await locate(root, action.type.into).fill(action.type.text ?? storyText(action.type.story ?? "")); return []; }
   if ("waitFor" in action) { await locate(root, action.waitFor).waitFor({ state: "visible", timeout: (action.waitFor.timeoutSeconds ?? 60) * 1000 }); return []; }
   if ("reload" in action) { await page.reload({ waitUntil: "domcontentloaded" }); return []; }
   if ("answer" in action) {
@@ -160,10 +169,11 @@ async function act(page: Page, action: Action, outDir: string, base: string, roo
 interface StepRow { n: number; story: string; id: string; shows: string[]; look: string; shots: string[]; note: string; state: "TO JUDGE" | "FAIL (could not run)" | "NOT REACHED"; url: string; fullLoads: number; text: string }
 
 const runPath = process.env.REGRESSION_RUN || "";
-const runFile: RunFile = runPath && fs.existsSync(runPath) ? JSON.parse(fs.readFileSync(runPath, "utf8")) : { source: "", lines: {}, stories: [] };
+const runFile: RunFile = runPath && fs.existsSync(runPath) ? JSON.parse(fs.readFileSync(runPath, "utf8")) : { list: "", stories: [] };
+const lines = runFile.list && fs.existsSync(path.resolve(runFile.list)) ? parseLineList(fs.readFileSync(path.resolve(runFile.list), "utf8")) : {};
 
 test("regression lines, as the owner ran them", async ({ page }, info) => {
-  const problems = runFileProblems(runFile);
+  const problems = runFileProblems(runFile, lines);
   if (problems.length) throw new Error(`the run file ${runPath || "(REGRESSION_RUN unset)"} cannot be run:\n${problems.join("\n")}`);
   if ((process.env.PLAYWRIGHT_BASE_URL || "").replace(/\/$/, "") !== SITE) throw new Error(`the regression run is for ${SITE} only`);
   const missing = runFile.stories.flatMap((story) => story.steps.flatMap((step) => step.actions.flatMap((action) =>
@@ -212,9 +222,9 @@ test("regression lines, as the owner ran them", async ({ page }, info) => {
   }
 
   const cell = (value: string) => value.replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ");
-  const lineIds = Object.keys(runFile.lines);
+  const lineIds = Object.keys(lines);
   const lineRows = lineIds.map((id) => {
-    const line = runFile.lines[id];
+    const line = lines[id];
     const notRun = runFile.notRun?.[id];
     const steps = rows.filter((row) => row.shows.includes(id));
     const reached = steps.filter((row) => row.state === "TO JUDGE");
@@ -227,7 +237,7 @@ test("regression lines, as the owner ran them", async ({ page }, info) => {
     ``,
     `- Site: ${SITE}, commit ${process.env.REGRESSION_COMMIT || "(not given)"}`,
     `- Viewport: ${process.env.LIVE_VIEWPORT === "phone" ? "phone" : "desktop"}`,
-    `- Run file: ${path.basename(runPath)} (${runFile.source})`,
+    `- Run file: ${path.basename(runPath)} (lines from ${runFile.list})`,
     `- Lines: ${lineIds.length} (${Object.keys(runFile.notRun ?? {}).length} not run); steps: ${rows.length}`,
     `- Stories typed: ${runFile.stories.map((story) => `${story.name} (${story.textFrom})`).join("; ")}`,
     `- Spend: ${process.env.REGRESSION_SPEND || "not measured"}`,
