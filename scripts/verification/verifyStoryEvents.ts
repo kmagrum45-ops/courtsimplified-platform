@@ -213,7 +213,9 @@ check("8. the rows quote only what the page's notes give them", /notes\[index\]/
 check("8. a saved (confirmed) event carries no story note", /storyEvents\.isSaved\(event\) \? "" :/.test(together) && /!confirmed && notes\[index\]/.test(surface) && !/notes\.says\(/.test(together));
 // 7: one confirmation (site owner, 16 Dec 2026, review of #826): the events are saved by "Yes, this is right" and nothing
 // else; no per-event add; each row has Change and Remove.
-check("7. events are saved only through savedEventRequest, inside the hook's one save", (surface.match(/savedEventRequest\(/g) ?? []).length === 1 && /const save = async \(\): Promise<boolean> => \{[^]*?savedEventRequest\(caseId, event\)/.test(surface));
+// The one body is storyContacts.ts storyEventSaveBody (the event's savedEventRequest, with its contact when ticked; memory fix
+// 3, 29 Dec 2026), which the saved-readings model sends too.
+check("7. events are saved only through the one saved body (storyEventSaveBody, built on savedEventRequest), inside the hook's one save", (surface.match(/storyEventSaveBody\(/g) ?? []).length === 1 && !/savedEventRequest\(/.test(surface) && /const save = async \(\): Promise<boolean> => \{[^]*?storyEventSaveBody\(caseId, event,/.test(surface) && /export function storyEventSaveBody[^]*?savedEventRequest\(caseId, event\)/.test(read("src/lib/case-system/caseFile/storyContacts.ts")));
 check("7. \"Yes, this is right\" is the one caller of that save", /const confirmStory = async \(\) => \{[^]*?await storyEvents\.save\(\)/.test(together) && (together.match(/\.save\(\)/g) ?? []).length === 1 && !/\.save\(\)/.test(surface.replace(/const save = async[^]*?\n  \};/, "")));
 check("7. no per-event add is left (#826's Add to my timeline, Add all, Not right)", !/story-event-add|story-events-add-all|story-event-not-right|STORY_EVENTS_COPY\.(add|addAll|notRight|added|adding)\b/.test(surface + together) && !/Add to my timeline|Add all to my timeline|On your timeline/.test(read("src/lib/case-system/copy/flowCopy.ts")));
 check("7. an unsaved event keeps \"Yes, this is right\" showing", /\|\| Boolean\(storyEvents\?\.unsaved\.length\)/.test(together));
