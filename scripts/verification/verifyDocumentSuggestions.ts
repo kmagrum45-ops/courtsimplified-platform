@@ -32,7 +32,8 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { SUGGESTION_SCAN_CHARS, SUGGESTION_WORDS, suggestFromText as suggestWith, suggestedNotes, suggestionsWanted } from "../../src/lib/case-workspace/documentSuggestions";
+import { SUGGESTION_SCAN_CHARS, SUGGESTION_WORDS, pictureWithNoWriting, suggestFromPicture, suggestFromText as suggestWith, suggestedNotes, suggestionsWanted } from "../../src/lib/case-workspace/documentSuggestions";
+import { OCR_FAILED_NOTICE } from "../../src/lib/case-workspace/readStatus";
 import { findDates } from "../../src/lib/case-system/dates";
 import { amountNumber } from "../../src/lib/case-system/format/dollarFigures";
 import { formatRecordedAmount } from "../../src/lib/case-system/format/recordedAmount";
@@ -154,6 +155,18 @@ const demand = suggestFromText("Demand letter (sent by email and registered mail
 check(demand?.type?.id === "letter-demand-letter", "a demand letter is a letter (A5), though it names the Small Claims Court", JSON.stringify(demand?.type));
 const inSentence = suggestFromText("I sent him a letter about it and he never answered.");
 check(inSentence?.type === null, "\"letter\" inside a sentence does not make the text a letter", JSON.stringify(inSentence?.type));
+
+// The owner's Chrome test of 28 Dec 2026, item G: an email thread is messages, a repair quote is a quote.
+const emailThread = suggestFromText("From: Priya\nTo: Rideau\nSubject: Damage and overcharge, invoice 9182\nSent: September 14, 2026\n\nFrom: Dana\nTo: Priya\nSubject: Re: Damage\nSent: September 21, 2026\nWe can offer $150.");
+check(emailThread?.type?.id === "email-or-text-message", "a thread of emails is messages, though a message names an invoice", JSON.stringify(emailThread?.type));
+const oneEmail = suggestFromText("From: Laura\nTo: Mike\nSubject: Demand letter\n\nDear Mike, I demand the return of my deposit.");
+check(oneEmail?.type?.id === "letter-demand-letter", "one printed email that is a demand letter stays a letter", JSON.stringify(oneEmail?.type));
+const quote = suggestFromText("TEST Glebe Furniture Repair\nRepair Quote\nSeptember 25, 2026\nDresser leg and top: $420.00");
+check(quote?.type?.id === "estimate-quote", "a repair quote naming itself is an estimate or quote", JSON.stringify(quote?.type));
+const contractSaysQuote = suggestFromText("SERVICE AGREEMENT\nThe price is as set out in the quote we discussed.");
+check(contractSaysQuote?.type?.id === "contract-agreement", "\"the quote\" inside a contract's sentence does not make it a quote", JSON.stringify(contractSaysQuote?.type));
+const courtInThread = suggestFromText("From: Court\nTo: Priya\nSubject: Notice of Settlement Conference\n\nFrom: Priya\nTo: Court\nSubject: Re");
+check(courtInThread?.type?.id === "court-notice", "a court notice is a court notice even inside messages", JSON.stringify(courtInThread?.type));
 const served = suggestFromText("Plaintiff's claim served on Dana Ruiz\nLondon Small Claims Court. Claim No. SC-26-0822. Issued November 6, 2026.\nAmount claimed: $12,000 plus interest and costs.");
 check(served?.type?.id === "court-form" && served.type.words === "Claim No. SC-26-0822", "a court paper giving a claim number is a court form, read from its claim number, never a side's word (C1)", JSON.stringify(served?.type));
 const defence = suggestFromText("Defence filed by Dana Ruiz\nLondon Small Claims Court. Claim No. SC-26-0822. Filed December 2, 2026, with proof of service.");
@@ -201,6 +214,18 @@ check(suggestedNotes({ description: null, time: "1:30 p.m.", proofOfService: nul
 check(/setDraftNotes\(document\?\.notes \?\? suggestedNotes\(suggested\)/.test(panel) && /!document\.notes && suggestedNotes\(suggested\) \? \{ notes: suggestedNotes\(suggested\) \}/.test(panel) && !/suggested\?\.description/.test(panel), "the Edit form and Confirm both take the description from suggestedNotes (no second composer)");
 check(/data-testid="suggested-time"/.test(panel) && /data-testid="suggested-proof-of-service"/.test(panel), "the panel shows the time and proof of service as suggestions");
 check(/"you:alsoKnownAs"/.test(route) && /heldOwnClaimPartyName\(file\)/.test(route) && /time: row\.notes \? null : found\.time/.test(route), "the route passes the business name and the own claim's party, and the time only while there is no description");
+
+// A picture with no writing in it is a photo (the owner's Chrome test of M-1, 28 Dec 2026, item G: "photos are 'Photo'"):
+// an image the in-browser reader found no text in is offered as a photo, quoting nothing; never a PDF or a file not tried.
+{
+  const picture = { mime: "image/jpeg", extraction_status: "skipped", extraction_notice: OCR_FAILED_NOTICE };
+  check(pictureWithNoWriting(picture) && suggestFromPicture().type?.id === "photo-or-video" && suggestFromPicture().type?.words === "", "a picture the reader found no writing in is offered as a photo, quoting nothing");
+  check(!pictureWithNoWriting({ ...picture, mime: "application/pdf" }), "a scanned PDF with no text is not called a photo");
+  check(!pictureWithNoWriting({ ...picture, extraction_notice: null }) && !pictureWithNoWriting({ ...picture, extraction_status: "done" }), "a picture not yet tried, or one whose text was read, is not offered as a photo this way");
+  const nothingSaved = { user_type: null, user_date: null, user_label: null, parties: [], amount: null, notes: null };
+  check(/suggestionsWanted\(row, fileWasRead\(row\.extraction_status\) \|\| pictureWithNoWriting\(row\)\)/.test(route) && /\?\? \(pictureWithNoWriting\(row\) \? suggestFromPicture\(\) : null\)/.test(route) && suggestionsWanted(nothingSaved, true) && !suggestionsWanted({ ...nothingSaved, user_type: "photo-or-video" }, true), "the route offers it until the person saves a type");
+  check(/const said = \(words: string\) => \(words \?/.test(panel), "the panel quotes nothing when the suggestion has no words");
+}
 
 console.log(failures ? `\n${failures} failed` : "\nAll passed");
 if (failures) process.exitCode = 1;

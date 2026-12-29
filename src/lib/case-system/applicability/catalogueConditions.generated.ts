@@ -5,6 +5,32 @@
 import type { ItemCondition } from "./catalogueConditions";
 
 export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
+ "sc-claim-breach-of-contract-goods|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-breach-of-contract-goods"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-consumer-protection-act-issue|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-consumer-protection-act-issue"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
  "sc-claim-wrongful-dismissal|note|0": {
   "all": [
    {
@@ -17,6 +43,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    }
   ]
  },
+ "sc-claim-consumer-cancellation-refund|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-consumer-cancellation-refund"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
  "sc-claim-unpaid-overtime-vacation-pay|note|0": {
   "all": [
    {
@@ -26,6 +65,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    {
     "kind": "amount-over",
     "dollars": 50000
+   }
+  ]
+ },
+ "sc-claim-vehicle-repair-dispute|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-vehicle-repair-dispute"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
    }
   ]
  },
@@ -118,6 +170,32 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    }
   ]
  },
+ "sc-claim-online-purchase-not-delivered|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-online-purchase-not-delivered"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-repairer-or-storer-holding-property|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-repairer-or-storer-holding-property"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
  "sc-claim-deposit-not-returned|note|0": {
   "all": [
    {
@@ -195,6 +273,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    }
   ]
  },
+ "sc-claim-unpaid-lesson-or-childcare-fees|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-unpaid-lesson-or-childcare-fees"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
  "sc-claim-unpaid-lesson-or-childcare-fees|note|0": {
   "all": [
    {
@@ -246,11 +337,37 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    }
   ]
  },
+ "sc-claim-club-or-association-dues|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-club-or-association-dues"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
  "sc-claim-contractor-poor-or-incomplete-work|consideration|estimate-exceeded-cpw": {
   "all": [
    {
     "kind": "claim-type",
     "id": "sc-claim-contractor-poor-or-incomplete-work"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-contractor-took-deposit-and-left|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-contractor-took-deposit-and-left"
    },
    {
     "kind": "fact",
@@ -281,6 +398,32 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    {
     "kind": "fact",
     "fact": "consumerAgreement",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-defective-product|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-defective-product"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-new-vehicle-defects|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-new-vehicle-defects"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
     "is": true
    }
   ]
@@ -324,6 +467,45 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    }
   ]
  },
+ "sc-claim-moving-company-damage-or-loss|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-moving-company-damage-or-loss"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-storage-company-dispute|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-storage-company-dispute"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-wedding-or-event-vendor-failure|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-wedding-or-event-vendor-failure"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
  "sc-claim-gym-or-personal-development-contract|consideration|court-may-bind-gym": {
   "all": [
    {
@@ -337,6 +519,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    }
   ]
  },
+ "sc-claim-gym-or-personal-development-contract|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-gym-or-personal-development-contract"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
  "sc-claim-gym-or-personal-development-contract|note|0": {
   "all": [
    {
@@ -346,6 +541,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    {
     "kind": "fact",
     "fact": "consumerAgreement",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-subscription-cancellation|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-subscription-cancellation"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
     "is": true
    }
   ]
@@ -376,6 +584,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    }
   ]
  },
+ "sc-claim-warranty-refused|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-warranty-refused"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
  "sc-claim-driving-school|consideration|late-start-accepted-drv": {
   "all": [
    {
@@ -385,6 +606,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    {
     "kind": "fact",
     "fact": "consumerAgreement",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-driving-school|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-driving-school"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
     "is": true
    }
   ]
@@ -424,6 +658,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    {
     "kind": "fact",
     "fact": "consumerAgreement",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-water-heater-or-hvac-rental|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-water-heater-or-hvac-rental"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
     "is": true
    }
   ]
@@ -480,6 +727,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    }
   ]
  },
+ "sc-claim-solar-or-energy-efficiency-contract|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-solar-or-energy-efficiency-contract"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
  "sc-claim-solar-or-energy-efficiency-contract|note|0": {
   "all": [
    {
@@ -502,6 +762,32 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    {
     "kind": "fact",
     "fact": "consumerAgreement",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-door-to-door-sale|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-door-to-door-sale"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-furniture-or-appliance-delivery|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-furniture-or-appliance-delivery"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
     "is": true
    }
   ]
@@ -532,6 +818,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    }
   ]
  },
+ "sc-claim-salon-spa-or-tattoo-result|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-salon-spa-or-tattoo-result"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
  "sc-claim-pet-grooming-or-boarding|consideration|dispute-pgb": {
   "all": [
    {
@@ -541,6 +840,45 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    {
     "kind": "fact",
     "fact": "consumerAgreement",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-pet-grooming-or-boarding|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-pet-grooming-or-boarding"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-daycare-or-camp-fees|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-daycare-or-camp-fees"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-gift-card-refused|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-gift-card-refused"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
     "is": true
    }
   ]
@@ -567,6 +905,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    {
     "kind": "fact",
     "fact": "consumerAgreement",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-timeshare-or-vacation-club|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-timeshare-or-vacation-club"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
     "is": true
    }
   ]
@@ -615,11 +966,6 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    {
     "kind": "claim-type",
     "id": "sc-claim-website-app-or-software-build"
-   },
-   {
-    "kind": "fact",
-    "fact": "consumerAgreement",
-    "is": true
    },
    {
     "kind": "fact",
@@ -676,6 +1022,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    {
     "kind": "fact",
     "fact": "consumerAgreement",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-bank-error-or-unauthorized-transaction|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-bank-error-or-unauthorized-transaction"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
     "is": true
    }
   ]
@@ -755,6 +1114,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    }
   ]
  },
+ "sc-claim-food-poisoning|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-food-poisoning"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
  "sc-claim-food-poisoning|note|0": {
   "all": [
    {
@@ -776,6 +1148,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    {
     "kind": "amount-over",
     "dollars": 50000
+   }
+  ]
+ },
+ "sc-claim-injury-from-a-defective-product|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-injury-from-a-defective-product"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
    }
   ]
  },
@@ -1399,6 +1784,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    }
   ]
  },
+ "sc-claim-sick-or-misrepresented-pet|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-sick-or-misrepresented-pet"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
  "sc-claim-sick-or-misrepresented-pet|note|0": {
   "all": [
    {
@@ -1421,6 +1819,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    {
     "kind": "fact",
     "fact": "consumerAgreement",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-cryptocurrency-or-exchange-loss|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-cryptocurrency-or-exchange-loss"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
     "is": true
    }
   ]
@@ -1614,6 +2025,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    }
   ]
  },
+ "sc-claim-sports-league-or-camp-fees|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-sports-league-or-camp-fees"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
  "sc-claim-elder-financial-abuse|note|0": {
   "all": [
    {
@@ -1703,6 +2127,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    }
   ]
  },
+ "sc-claim-real-estate-agent-conduct|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-real-estate-agent-conduct"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
  "sc-claim-real-estate-agent-conduct|note|0": {
   "all": [
    {
@@ -1716,6 +2153,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    }
   ]
  },
+ "sc-claim-travel-agent-or-tour-operator|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-travel-agent-or-tour-operator"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
+    "is": true
+   }
+  ]
+ },
  "sc-claim-travel-agent-or-tour-operator|note|0": {
   "all": [
    {
@@ -1725,6 +2175,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    {
     "kind": "fact",
     "fact": "consumerAgreement",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-funeral-or-cemetery-dispute|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-funeral-or-cemetery-dispute"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
     "is": true
    }
   ]
@@ -1813,6 +2276,19 @@ export const GENERATED_CONDITIONS: Record<string, ItemCondition> = {
    {
     "kind": "fact",
     "fact": "consumerAgreement",
+    "is": true
+   }
+  ]
+ },
+ "sc-claim-electricity-or-gas-billing|consideration|estimate-exceeded-cpa": {
+  "all": [
+   {
+    "kind": "claim-type",
+    "id": "sc-claim-electricity-or-gas-billing"
+   },
+   {
+    "kind": "fact",
+    "fact": "estimateExceeded",
     "is": true
    }
   ]

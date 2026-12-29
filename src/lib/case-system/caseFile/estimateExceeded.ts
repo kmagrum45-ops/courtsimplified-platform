@@ -23,8 +23,12 @@ import type { ItemCondition } from "../applicability/catalogueConditions";
 /** The question that records the fact (page 1). Its answer is the person's own ("Yes" / "No"), kept in the case's answers. */
 export const ESTIMATE_QUESTION = "sc-estimate-exceeded";
 
-/** The kind whose person bringing it is the contractor, so the consumer is the person sued (the homeowner who won't pay). */
-const CONSUMER_IS_SUED: ReadonlySet<string> = new Set(["sc-claim-homeowner-wont-pay-contractor"]);
+/**
+ * The kinds the supplier brings, so the consumer is the person sued: the homeowner who won't pay the contractor, and (since
+ * every kind that applies the Act carries the point: intake/cpaEstimatePoint.ts, 28 Dec 2026) the family that owes lesson
+ * or child-care fees and the member who owes club or association dues.
+ */
+const CONSUMER_IS_SUED: ReadonlySet<string> = new Set(["sc-claim-homeowner-wont-pay-contractor", "sc-claim-unpaid-lesson-or-childcare-fees", "sc-claim-club-or-association-dues"]);
 
 /**
  * The side the consumer is on in a kind: the person sued in a defence kind or in the contractor's own claim for the bill;

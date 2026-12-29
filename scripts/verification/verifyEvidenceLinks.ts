@@ -32,6 +32,10 @@
  *      nothing added or reworded, and every part with the damages name uses one of the two texts, never its own copy;
  *   8. (L-1 item 6) what the story says a paper is decides what it proves (the letter asking for the deposit back proves the
  *      refund was asked for, not the agreement);
+ *   10. (the owner's Chrome test of 28 Dec 2026, item B) checklist items follow the person's answers: L-1's "No" to the letter
+ *      question hides every item that says cancel (and only a No does); an item that applies only if something happened
+ *      ("If ...", every kind) takes evidence only by the person's own move (M-1's demand letter was listed under "If the mover
+ *      held belongings back");
  *   9. (L-1 items 5 and 6) page 1 asks whether the start day was written in the agreement and whether the person's letter
  *      cancelled it, in the story's own words, only when the story gives cause and does not answer; the cancellation item
  *      takes only evidence that says cancel, or the letter after the person's "Yes".
@@ -44,7 +48,7 @@ import fs from "node:fs";
 import { savedStories, buildSavedCase } from "./savedReadings/savedCase";
 import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { scResults } from "../../src/lib/case-system/results/scResults";
-import { LETTER_CANCELLED_QUESTION, START_IN_WRITING_QUESTION, asksLetterCancelled, asksStartInWriting, kindCarriesStartPoint } from "../../src/lib/case-system/caseFile/cpaQuestions";
+import { LETTER_CANCELLED_QUESTION, START_IN_WRITING_QUESTION, ruledOutByAnswers, asksLetterCancelled, asksStartInWriting, kindCarriesStartPoint } from "../../src/lib/case-system/caseFile/cpaQuestions";
 import path from "node:path";
 
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
@@ -290,6 +294,41 @@ const story = "They charged me $900 for the brakes. The tow cost $120.";
   const inQuote = { evidence: { state: "answered", confirmed: true, value: ["Signed written quote"] }, storyText: "We signed a written quote. The quote said work would start on October 1, 2026.", readEvents: [{ date: "2026-10-01", label: "Work to start", quote: "The quote said work would start on October 1, 2026.", act: "work-due" }] } as never;
   check("9. a start day whose own sentence names the quote is not asked", !asksStartInWriting(inQuote, "sc-claim-contractor-took-deposit-and-left"));
   check("9. a kind whose checklist does not quote s. 26 (1) (b) is not asked", !kindCarriesStartPoint("sc-claim-unpaid-loan") && kindCarriesStartPoint("sc-claim-contractor-took-deposit-and-left"));
+}
+
+// 10. Checklist items follow the person's answers and facts (the owner's Chrome test of 28 Dec 2026, item B).
+{
+  // L-1: "No" to the letter question rules out every item that says cancel, on the checklist and everything that reads it.
+  const l1Story = savedStories().find((story) => story.id === "L-1");
+  if (l1Story) {
+    const file = caseFileOfMaster(buildSavedCase(l1Story, l1Story.readings[0], { confirm: true }).master as never, "small-claims");
+    const ids = (answer: string | null) => ((scResults(answer ? { ...file, answers: { ...(file.answers ?? {}), [LETTER_CANCELLED_QUESTION]: answer } } : file) as { elements?: { elementId: string }[] } | null)?.elements ?? []).map((line) => line.elementId);
+    const CANCEL_ITEMS = ["work-not-started-cancelled-dtl", "refund-not-made-dtl"];
+    check("10. L-1 \"No\": the cancelled and refund-after-cancellation items are hidden", CANCEL_ITEMS.every((id) => !ids("No").includes(id)), JSON.stringify(ids("No")));
+    check("10. L-1 not answered, \"Yes\" or \"I'm not sure\": they still show (only a No rules them out)", [null, "Yes"].every((answer) => CANCEL_ITEMS.every((id) => ids(answer).includes(id))), JSON.stringify(ids(null)));
+    check("10. L-1 \"No\": the items that do not say cancel still show", ids("No").includes("agreement-and-deposit-dtl"), JSON.stringify(ids("No")));
+  }
+  // A story that says it cancelled is never ruled out by a stray No.
+  const said = { answers: { [LETTER_CANCELLED_QUESTION]: "No" }, storyText: "On November 10, 2026, I emailed him a letter cancelling the agreement." } as never;
+  check("10. a story that says cancel: a No rules nothing out", !ruledOutByAnswers(said, "sc-claim-contractor-took-deposit-and-left", "element", "work-not-started-cancelled-dtl"));
+  // Every conditional item ("If ..."), in every kind, takes no evidence by matching, even evidence named as its own example.
+  const wrong: string[] = [];
+  for (const type of CLAIM_TYPES) {
+    const targets: EvidenceTarget[] = type.plaintiffElements.map((element) => ({ elementId: element.id, name: element.name, categories: element.evidenceCategories ?? [], ...(element.amountPart ? { amountPart: true } : {}) }));
+    for (const target of targets.filter((each) => /^\s*If\s/.test(each.name))) {
+      const items = target.categories.flatMap((category) => category.examples ?? []);
+      const links = evidenceLinksOf(items, targets, "", []);
+      for (const item of items) if (links.get(item) === target.elementId) wrong.push(`${type.id}|${target.elementId}: "${item}"`);
+      const moved = evidenceLinksOf(items.slice(0, 1), targets, "", [], { [evidenceItemKey(items[0] ?? "")]: { element: target.elementId } } as never);
+      if (items.length && moved.get(items[0]) !== target.elementId) wrong.push(`${type.id}|${target.elementId}: the person's own move was not kept`);
+    }
+  }
+  check("10. an item that applies only if something happened takes evidence only by the person's own move (every kind)", wrong.length === 0, wrong.slice(0, 5).join("; "));
+  // M-1's own demand letter is never the proof that the mover held belongings back.
+  const mover = CLAIM_TYPES.find((type) => type.plaintiffElements.some((element) => element.id === "goods-held-for-more-money-mcd"));
+  const moverTargets: EvidenceTarget[] = (mover?.plaintiffElements ?? []).map((element) => ({ elementId: element.id, name: element.name, categories: element.evidenceCategories ?? [], ...(element.amountPart ? { amountPart: true } : {}) }));
+  const demand = "November 2 demand letter sent by registered mail requesting $1,959.99 within 15 days";
+  check("10. M-1: the demand letter is not listed under \"If the mover held belongings back\"", evidenceLinksOf([demand], moverTargets, "", [1959.99]).get(demand) !== "goods-held-for-more-money-mcd");
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed.`); process.exit(1); }

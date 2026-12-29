@@ -20,6 +20,9 @@
  *      holds each draft the page offers, made from the case (savedReadings/draftsOffered.ts, a copy of the page's rules), with the rows
  *      expected.ts gives it (owner, 23 Dec 2026: "add the Case file and Drafts pages to the free check").
  *   3. Self-test: a baseline naming a row that fails today is caught (negative control), so the comparison is real.
+ *  10. The case page draws each line once: the Overview and the Case file, built from the rows the panel draws
+ *      (caseFile/caseFilePanelLines.ts), show no line twice for any story or reading; 10a plants a second copy and requires it
+ *      to be named (review of 28 Dec 2026: the copy built from reviewLines and heldExtraLines counted every answer twice).
  *   4. The due days are code's own (site owner, 23 Dec 2026): with no AI reading at all, code alone marks F-1's July 31,
  *      S1's May 15, S2's April 30 and May 31 and T3's May 29 (caseFile/obligationDates.ts), and the limitation rule counts
  *      from the earliest; and code marks none in T1, T2, T4, T5, S3 and S4, whose only "by <day>" is the person's own demand.
@@ -377,6 +380,23 @@ function main() {
     say(others.length === 2 && Boolean(mike && business) && business?.incorporated === "unknown" && Boolean(business?.details.street) && business?.details.street === mike?.details.street && business?.details.phone === mike?.details.phone,
       "9. L-1: TEST Mike Doyle (a person) and TEST Brightline Renovations (a business, incorporated \"I don't know\", Mike's address and phone) are each a defendant",
       JSON.stringify(others.map((party) => ({ kind: party.kind, incorporated: party.incorporated, street: party.details.street }))));
+  }
+
+  // 10. The case page draws each line once (review of 28 Dec 2026): the Overview and the Case file are built from the rows the
+  // panel draws (caseFile/caseFilePanelLines.ts), so a line seen twice is one the page draws twice. Fails if any story, with any
+  // reading or none, shows one line twice on either page; 10a plants a second copy of a line and requires it to be named.
+  {
+    const twiceOn = (views: Record<string, string>) => (["overview", "caseFile"] as const).flatMap((page) => {
+      const seen = new Map<string, number>();
+      for (const line of String(views[page] ?? "").split("\n").map((each) => each.trim()).filter(Boolean)) seen.set(line, (seen.get(line) ?? 0) + 1);
+      return [...seen].filter(([, count]) => count > 1).map(([line, count]) => `${page}: "${line.slice(0, 120)}" x${count}`);
+    });
+    const found = savedStories().flatMap((story) => [...story.readings, null].flatMap((reading) => twiceOn(pageViews(story, reading).views as unknown as Record<string, string>).map((line) => `${story.id} (${reading?.reading ?? "none"}) ${line}`)));
+    say(found.length === 0, "10. the Overview and the Case file draw each line once, for every story and reading", found.join("\n      "));
+    const s3 = savedStories().find((story) => story.id === "S3");
+    const views = s3 ? (pageViews(s3, s3.readings[0] ?? null).views as unknown as Record<string, string>) : {};
+    const first = String(views.overview ?? "").split("\n").find((line) => line.trim()) ?? "";
+    say(Boolean(first) && twiceOn({ ...views, overview: `${views.overview}\n${first}` }).some((line) => line.startsWith("overview:")), "10a. negative control: a line planted twice on S3's Overview is named");
   }
 
   if (update) {

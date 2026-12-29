@@ -59,7 +59,7 @@ import {
 } from "@/src/lib/case-workspace/communicationLog";
 import { findDates, type DatePrecision, formatForPerson } from "@/src/lib/case-system/dates";
 import { documentDateWords } from "@/src/lib/case-workspace/documentDate";
-import { SUGGESTION_SCAN_CHARS, suggestFromText, suggestionsWanted } from "@/src/lib/case-workspace/documentSuggestions";
+import { SUGGESTION_SCAN_CHARS, suggestFromText, suggestionsWanted, pictureWithNoWriting, suggestFromPicture } from "@/src/lib/case-workspace/documentSuggestions";
 import { documentTypeById } from "@/src/lib/case-workspace/documentTypes";
 import { fileWasRead, readingStateOf, stillReading } from "@/src/lib/case-workspace/readStatus";
 import { claimNumberIn } from "@/src/lib/case-system/caseFile/claimNumber";
@@ -142,14 +142,15 @@ function dateIsConfirmed(row: DocumentRow): boolean {
 
 /** A read document the person has saved no detail of yet (documentSuggestions.ts suggestionsWanted; Part 2.2). */
 function wantsSuggestions(row: DocumentRow): boolean {
-  return suggestionsWanted(row, fileWasRead(row.extraction_status));
+  // Or a picture the reader found no writing in, offered as a photo (pictureWithNoWriting; item G, 28 Dec 2026).
+  return suggestionsWanted(row, fileWasRead(row.extraction_status) || pictureWithNoWriting(row));
 }
 
 /** The suggestions for the details this document does not have yet; null when the text suggests none of them. */
 function suggestionFor(row: DocumentRow, text: string | null, names: readonly string[]) {
   // Only the text's opening is read, dates included (findDates grows fast on a long scan: review of 13 Dec 2026).
   const scanned = text ? text.slice(0, SUGGESTION_SCAN_CHARS) : null;
-  const found = suggestFromText(scanned, { names, dates: scanned ? findDates(scanned) : [] });
+  const found = suggestFromText(scanned, { names, dates: scanned ? findDates(scanned) : [] }) ?? (pictureWithNoWriting(row) ? suggestFromPicture() : null);
   if (!found) return null;
   const suggestion = {
     type: row.user_type ? null : found.type ? { id: found.type.id, label: documentTypeById(found.type.id)?.label ?? found.type.id, words: found.type.words } : null,

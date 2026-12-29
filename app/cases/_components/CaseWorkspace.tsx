@@ -743,7 +743,8 @@ function DocumentsTable({
  */
 /** What the read text suggests, each with the words it was read from; saved only by the person's Confirm. */
 function SuggestionBox({ suggestion, chosenAmount, onChooseAmount }: { suggestion: DocumentSuggestionView; chosenAmount: string | null; onChooseAmount: (words: string | null) => void }) {
-  const said = (words: string) => <span className="text-[#6b8078]"> ({SUGGESTION_WORDS.readFrom} “{words}”)</span>;
+  // Only words the document wrote (a picture with no writing in it quotes nothing: documentSuggestions.ts suggestFromPicture).
+  const said = (words: string) => (words ? <span className="text-[#6b8078]"> ({SUGGESTION_WORDS.readFrom} “{words}”)</span> : null);
   return (
     <div data-testid="document-suggestion" className="mt-4 rounded-xl border border-[#ead9b8] bg-[#fdf8ee] p-3 text-sm text-[#16302b]">
       <p className="text-xs font-semibold uppercase tracking-wide text-[#7a5418]">{SUGGESTION_WORDS.heading}</p>

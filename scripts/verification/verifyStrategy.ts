@@ -29,7 +29,8 @@ import path from "node:path";
 import { NextRequest } from "next/server";
 
 import { createStrategyPost } from "../../app/api/case/strategy/route";
-import { statementRejection, type CheckedAnswer } from "../../src/lib/case-system/retrieval/checkedAnswer";
+import { ANSWER_TIME_MS, statementRejection, type CheckedAnswer } from "../../src/lib/case-system/retrieval/checkedAnswer";
+import { STRATEGY_WORKING } from "../../app/_components/StrategyPanel";
 import type { Passage } from "../../src/lib/case-system/retrieval/corpusIndex";
 import { buildStrategy, strategyQuestions } from "../../src/lib/case-system/retrieval/strategy";
 import { numberedSourcesAcross } from "../../app/_components/CheckedAnswerPanel";
@@ -111,7 +112,26 @@ async function main() {
   check("a request without a side is refused", (await post({ story: STORY, courtPath: "small-claims" })).status === 400);
   const done = await (await post({ story: STORY, courtPath: "small-claims", side: "plaintiff" })).json();
   check("on and signed in: every seat is asked", asked.length === 4);
-  check("a seat that could not be answered is not shown", done.sections.length === 3 && !done.sections.some((section: { seat: string }) => section.seat === "judge"));
+  // The owner's Chrome test of 28 Dec 2026, item H: "every section is present, or a plain message says why not" (S3's "Steps,
+  // tools and timing" was missing). Every seat comes back; one that could not be answered says so on the page.
+  check("every seat comes back, the one that could not be answered marked so", done.sections.length === 4 && done.sections.find((section: { seat: string }) => section.seat === "judge")?.answer.status === "unavailable", JSON.stringify(done.sections.map((section: { seat: string; answer: { status: string } }) => [section.seat, section.answer.status])));
+  {
+    const panel = readFileSync(path.join(ROOT, "app/_components/StrategyPanel.tsx"), "utf8");
+    check("the page draws every part's heading, and a part with nothing in it says why in plain words", /sections\.map\(\(section, index\) => \(\s*<section[\s\S]*?\{section\.title\}[\s\S]*?partIsEmpty\(section\)[\s\S]*?STRATEGY_PART_ON_STEP_CARD : STRATEGY_PART_EMPTY/.test(panel));
+    // A part whose every statement was the step card's (the person's own step, form or deadline: s. 2a) says where they are.
+    const mapOwned = async (): Promise<CheckedAnswer> => ({ status: "answered", statements: [{ text: "File your Defence (Form 9A) within 20 days of being served.", sources: [{ passageId: "p", citation: "O. Reg. 258/98, r. 9.01", sourceUrl: "", quote: "within 20 days", kind: "legislation" }] }], notConfirmed: [], declinedToJudge: false, missingLaw: [] });
+    const moved = await buildStrategy({ story: STORY, courtPath: "small-claims", side: "defendant" }, { answer: mapOwned });
+    check("a part whose statements all belong to the step card is still returned, with how many went there", moved.sections.length === 4 && moved.sections.every((section) => section.answer.statements.length > 0 || (section.toStepCard ?? 0) > 0), JSON.stringify(moved.sections.map((section) => [section.seat, section.answer.statements.length, section.toStepCard ?? 0])));
+    // No stray numbers, no question said back (item H): a statement's own list number is left off; one that is only a
+    // question is not a statement; a section number at the start is never taken for a list number.
+    const numbered = async (): Promise<CheckedAnswer> => ({ status: "answered", notConfirmed: [], declinedToJudge: false, missingLaw: [], statements: ["3. The law gives a defendant the defence that the claim was not brought within two years.", "What must the court decide?", "s. 4 of the Limitations Act, 2002 sets a basic limitation period of two years."].map((text) => ({ text, sources: [{ passageId: "p", citation: "Limitations Act, 2002, s. 4", sourceUrl: "", quote: "two years", kind: "legislation" as const }] })) });
+    const tidy = (await buildStrategy({ story: STORY, courtPath: "small-claims", side: "defendant" }, { answer: numbered })).sections[0].answer.statements.map((statement) => statement.text);
+    check("no stray numbers: a statement's own list number is left off, a section number kept, a question dropped", JSON.stringify(tidy) === JSON.stringify(["The law gives a defendant the defence that the claim was not brought within two years.", "s. 4 of the Limitations Act, 2002 sets a basic limitation period of two years."]), JSON.stringify(tidy));
+    // The wait the page states covers the parts' own time (item H: "make it fit or show the true time").
+    const minutes = { one: 1, two: 2, three: 3, four: 4, five: 5 } as Record<string, number>;
+    const said = /up to (\w+) minutes/.exec(STRATEGY_WORKING)?.[1] ?? "";
+    check(`the wait stated (${said} minutes) is at least each part's own time (${ANSWER_TIME_MS / 1000} s)`, (minutes[said] ?? 0) * 60_000 >= ANSWER_TIME_MS, STRATEGY_WORKING);
+  }
   check("the internal list of missing laws never reaches the page", !JSON.stringify(done).includes("A Missing Act") && filed.includes("A Missing Act"));
 
   console.log("\n4. Nothing that grades the case can pass the check");

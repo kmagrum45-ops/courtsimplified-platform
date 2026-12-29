@@ -539,6 +539,13 @@ async function main() {
     assert.ok(row && row.pass.every((pass) => !pass), "self-test: S3's page 1 without its claim number line must be a FAIL");
     console.log("PASS  self-test: S3's page 1 without \"Claim number: SC-26-00412\" is reported FAIL");
 
+    // The count of lines shown twice counts the page's own lines (review of 28 Dec 2026: the Overview is built from the rows the
+    // panel draws, caseFile/caseFilePanelLines.ts, so an answer drawn once is counted once). A line the page drew twice is named.
+    const firstLine = views.overview.split("\n").find((line) => line.trim() && !line.startsWith("step:"))!;
+    const planted = shownTwice({ ...views, overview: `${views.overview}\n${firstLine}` });
+    assert.ok(planted.some((line) => line.startsWith("overview:") && line.includes(firstLine.trim().slice(0, 40))), "self-test: a line the Overview draws twice must be counted");
+    console.log("PASS  self-test: a line the Overview draws twice is counted as shown twice");
+
     // A third defendant after confirming (the L-1 failure the owner reported) is a FAIL on the page that shows it.
     const s1 = stories.find((story) => story.id === "S1")!;
     const s1Facts = STORY_FACTS.find((each) => each.id === "S1")!;

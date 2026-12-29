@@ -8,3 +8,36 @@ export function scrollAndFocus(element: HTMLElement | null) {
   });
   element.focus({ preventScroll: true });
 }
+
+/** How long a block that was brought into view is kept there while the page fills in. */
+export const KEEP_IN_VIEW_MS = 8_000;
+
+/**
+ * KEPT IN VIEW WHILE THE PAGE FILLS IN (the one copy: page 1's landing, CaseQuestions.tsx, and page 2's "Confirmed" and "Go to
+ * your next step", CaseTogether.tsx). What is drawn after the first scroll (the story's reading, the boxes it fills, the
+ * folded list, the saved case reloading) moved the block off screen (the owner's live tests of 27 Dec 2026, item 6, and of 28
+ * Dec 2026, item J). Every 150 ms until `ms` has passed, the block is brought back to the top of the screen when it has moved
+ * more than 48 px, looked up again each time (it can be drawn anew); never once `stopped()` says the person moved the page
+ * themselves. Returns the stop.
+ */
+export function keepInView(target: () => HTMLElement | null, ms: number, stopped: () => boolean = () => false): () => void {
+  const until = Date.now() + ms;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const tick = () => {
+    if (stopped()) return;
+    const box = target();
+    if (box && Math.abs(box.getBoundingClientRect().top) > 48) box.scrollIntoView({ block: "start" });
+    if (Date.now() < until) timer = setTimeout(tick, 150);
+  };
+  timer = setTimeout(tick, 150);
+  return () => { if (timer) clearTimeout(timer); };
+}
+
+/** The person moving the page themselves (wheel, touch, pointer, key): `theirs()` turns true at the first; `stop` stops listening. */
+export function personMoves(): { theirs: () => boolean; stop: () => void } {
+  let moved = false;
+  const intents = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+  const mine = () => { moved = true; };
+  intents.forEach((name) => window.addEventListener(name, mine, { passive: true, once: true }));
+  return { theirs: () => moved, stop: () => intents.forEach((name) => window.removeEventListener(name, mine)) };
+}

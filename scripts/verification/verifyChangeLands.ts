@@ -81,7 +81,15 @@ check("5. the builder's redirect to page 1 keeps the ?change= box", /pageOneHref
 // 6. Where page 1 goes on opening.
 check("6. page 1 reads the address's box and waits for it to be drawn", /window\.location\.hash/.test(questions) && /document\.getElementById\(anchor\)/.test(questions) && /LAND_WAIT_MS/.test(questions));
 // Branch runs 50448531629 and 50448533552: the box was reached once, then the page grew above it and it ended off screen.
-check("6. page 1 keeps the box in view while the page settles, and the person's own scroll, touch, click or key ends that", /SETTLE_MS/.test(questions) && /const keep = /.test(questions) && /"wheel", "touchstart", "pointerdown", "keydown"/.test(questions) && /if \(theirs\) return;/.test(questions));
+// Item J of the owner's Chrome test of 28 Dec 2026 moved the loop into one shared helper (scrollFocus.ts), which page 2 uses
+// for "Confirmed" too: asserted on the helper and on page 1 using it, whatever the loop is called.
+{
+  const helper = read("app/_components/scrollFocus.ts");
+  check("6. page 1 keeps the box in view while the page settles, and the person's own scroll, touch, click or key ends that",
+    /export function keepInView\(/.test(helper) && /"wheel", "touchstart", "pointerdown", "keydown"/.test(helper) &&
+    /keepInView\([^)]*,\s*KEEP_IN_VIEW_MS,\s*person\.theirs\)/.test(questions) && /const person = personMoves\(\)/.test(questions));
+  check("6. page 2's \"Confirmed\" is kept in view the same way", /keepInView\(\(\) => confirmedRef\.current,\s*KEEP_IN_VIEW_MS,\s*person\.theirs\)/.test(read("app/builder/_flow/CaseTogether.tsx")));
+}
 check("6. page 1 goes to its heading only with no box named, or once the box never came", /if \(!anchor\) \{\s*toHeading\(\);\s*return /.test(questions) && /else toHeading\(\);/.test(questions));
 
 // 7. The intake's start page opens at its top, no box given the cursor by itself (the owner's retest of test B and live test of

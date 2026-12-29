@@ -50,7 +50,7 @@ counts these rows and prints `OWN-WAY PLACES: N of 37`; the count may only shrin
 | 23 | through the owner | [shown] app/builder/_components/IntelligenceOverviewPanel.tsx:194 Civil / Family areaKind via claimKindLine(claimKindOf) |
 | 24 | STILL OWN-WAY | [shown] app/builder/_components/IntelligenceOverviewPanel.tsx:409 the overview's "Kind of claim" value carries no data-fact (the agreement check reads it by its label); file held by PRs #679 and #683 |
 | 25 | through the owner | [shown] app/builder/_components/IntelligenceOverviewPanel.tsx:637 "Not known yet" (data-fact="claimKind") |
-| 26 | STILL OWN-WAY | [shown] app/cases/_components/CaseFilePanel.tsx:85 the case page's line: caseFileKindWords for a confirmed kind, claimKindOf otherwise (two readers on one line); file held by PRs #679 and #683 |
+| 26 | STILL OWN-WAY | [shown] src/lib/case-system/caseFile/caseFilePanelLines.ts:61 the case page's line (moved out of the panel unchanged, 28 Dec 2026): caseFileKindWords for a confirmed kind, claimKindOf otherwise (two readers on one line); file held by PRs #679 and #683 |
 | 27 | through the owner | [shown] app/builder/_flow/CaseTogether.tsx:135 renders page 2's line (words from row 13) |
 | 28 | through the owner | [shown] app/_components/IntakeReviewPanel.tsx:342 heldWords: claimKindOf(file, inWords) |
 | 29 | through the owner | [shown] app/builder/_flow/CaseQuestions.tsx:127 page 1's kind drop-down (kindChoices, src/lib/case-system/flow/storyStated.ts:85) |

@@ -145,3 +145,15 @@ export function storyContactOf(event: EventLike, events: readonly EventLike[] = 
 export function contactRequestOf(contact: ContactFields): Record<string, unknown> {
   return { direction: contact.direction, methods: contact.methods, ...(contact.answered === false ? { noAnswer: true } : {}) };
 }
+
+/**
+ * What a ticked story contact adds to its event as saved: the contact, and what it was about (the owner's Chrome test of M-1,
+ * 28 Dec 2026, item I: "Contacts keep what was said. The Timeline and Case file show the contact's own summary, not only
+ * 'Sent by email'"). What it was about is the event's own label as the person left it on page 2 (theirs if they changed
+ * it), saved as its description, which the Communication log reads as the entry's summary (communicationLog.ts
+ * contactRowOf).
+ */
+export function contactSaveOf(event: Pick<EventLike, "label">, contact: ContactFields): { contact: Record<string, unknown>; description?: string } {
+  const about = event.label.trim();
+  return { contact: contactRequestOf(contact), ...(about ? { description: about } : {}) };
+}

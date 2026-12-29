@@ -284,6 +284,7 @@ import type { EducationCitation } from "./educationTopics";
 import type { CourtArea } from "./questionBank";
 
 import { MORE_SMALL_CLAIMS_TYPES } from "./moreClaimTypes";
+import { withEstimatePoint } from "./cpaEstimatePoint";
 
 export type EvidenceCategory = {
   name: string;
@@ -6259,5 +6260,8 @@ const CORE_CLAIM_TYPES: ClaimType[] = [
  * The first library above, then every batch written after it
  * (moreClaimTypes/, 2026-10-07: the owner's direction to cover hundreds of
  * case types, each sourced and checked by test:catalogue-verified).
+ *
+ * Every kind that applies the Consumer Protection Act carries its s. 10 estimate point, one copy (cpaEstimatePoint.ts; the
+ * owner's Chrome test of M-1, 28 Dec 2026, item A).
  */
-export const CLAIM_TYPES: ClaimType[] = [...CORE_CLAIM_TYPES, ...MORE_SMALL_CLAIMS_TYPES];
+export const CLAIM_TYPES: ClaimType[] = withEstimatePoint([...CORE_CLAIM_TYPES, ...MORE_SMALL_CLAIMS_TYPES]);

@@ -22,7 +22,8 @@ import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import { caseFileOf, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
-import { ESTIMATE_QUESTION, waitsOnEstimate } from "../../src/lib/case-system/caseFile/estimateExceeded";
+import { ESTIMATE_QUESTION, kindCarriesEstimatePoint, waitsOnEstimate } from "../../src/lib/case-system/caseFile/estimateExceeded";
+import { CPA_ESTIMATE_POINT, kindAppliesTheAct } from "../../src/lib/case-system/intake/cpaEstimatePoint";
 import { checkedStated } from "../../src/lib/case-system/caseFile/readingStated";
 import { conditionFor } from "../../src/lib/case-system/applicability/itemApplies";
 import { scResults } from "../../src/lib/case-system/results/scResults";
@@ -101,6 +102,28 @@ const noteKind = "sc-claim-home-services-not-performed";
 check("4. the home-services note: hidden with no answer, shown on \"Yes\"", s10Lines(caseOf(noteKind, "bringing", QUOTED, READ)).length === 0 && s10Lines(caseOf(noteKind, "bringing", QUOTED, READ, { [ESTIMATE_QUESTION]: "Yes" })).length > 0);
 const suedYes = s10Lines(caseOf("sc-defence-sued-by-a-contractor", "responding", QUOTED, READ, { [ESTIMATE_QUESTION]: "Yes" }));
 check("4. the consumer sued by a contractor: hidden with no answer, a point to raise on \"Yes\"", s10Lines(caseOf("sc-defence-sued-by-a-contractor", "responding", QUOTED, READ)).length === 0 && suedYes.length > 0, suedYes.join() || "none");
+
+// 4b. ANY consumer kind (the owner's Chrome test of M-1, 28 Dec 2026, item A): every Small Claims kind whose own text applies
+// the Act carries the point; every kind whose text says the Act does not apply carries none. M-1, a moving company that
+// charged $2,490 on a $1,850 written estimate, is asked, and shown the point on "Yes".
+{
+  const sc = CLAIM_TYPES.filter((type) => type.courtArea === "small-claims");
+  const applying = sc.filter(kindAppliesTheAct);
+  const missing = applying.filter((kind) => !kindCarriesEstimatePoint(kind.id)).map((kind) => kind.id);
+  check(`4b. every kind that applies the Act carries the s. 10 point (${applying.length} kinds)`, applying.length > 6 && missing.length === 0, missing.join(", "));
+  const outside = sc.filter((kind) => /Consumer Protection Act/.test(JSON.stringify(kind)) && !kindAppliesTheAct(kind));
+  const given = outside.filter((kind) => kind.defendantConsiderations.some((item) => item.id === CPA_ESTIMATE_POINT.id)).map((kind) => kind.id);
+  check(`4b. no kind whose own text says the Act does not apply is given it (${outside.length} kinds, among them business to business)`, outside.some((kind) => kind.id === "sc-claim-business-to-business-invoice") && given.length === 0, given.join(", "));
+  const once = sc.filter((kind) => kind.defendantConsiderations.filter((item) => saysS10(`${item.name} ${item.plainExplanation}`)).length > 1).map((kind) => kind.id);
+  check("4b. no kind carries the point twice (a kind with its own keeps its own)", once.length === 0, once.join(", "));
+  const MOVER = "sc-claim-moving-company-damage-or-loss";
+  const M1 = "On August 20, 2026, the mover gave me a written estimate of $1,850.00 to move me. The move was on September 12, 2026. That day they charged me $2,490.00, which is $640.00 more than the estimate.";
+  const M1_READ = { quote: "On August 20, 2026, the mover gave me a written estimate of $1,850.00 to move me." };
+  check("4b. M-1, the moving company: the reading kept the estimate, so the question is asked", Boolean(asked(caseOf(MOVER, "bringing", M1, M1_READ))));
+  const moverYes = s10Lines(caseOf(MOVER, "bringing", M1, M1_READ, { [ESTIMATE_QUESTION]: "Yes" }));
+  check("4b. M-1: hidden with no answer and on \"No\", shown on \"Yes\"", s10Lines(caseOf(MOVER, "bringing", M1, M1_READ)).length === 0 && s10Lines(caseOf(MOVER, "bringing", M1, M1_READ, { [ESTIMATE_QUESTION]: "No" })).length === 0 && moverYes.some((key) => key.endsWith(CPA_ESTIMATE_POINT.id)), moverYes.join() || "none");
+  check("4b. the music teacher owed lesson fees (the supplier brings it) is not asked; the family sued is", !asked(caseOf("sc-claim-unpaid-lesson-or-childcare-fees", "bringing", M1, M1_READ)) && Boolean(asked(caseOf("sc-claim-unpaid-lesson-or-childcare-fees", "responding", M1, M1_READ))));
+}
 
 // 5. The story fit.
 const fitItems = storyFitList(caseOf(CPW, "bringing", QUOTED, READ, { [ESTIMATE_QUESTION]: "Yes" }))?.items ?? [];

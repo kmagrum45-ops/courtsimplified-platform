@@ -77,7 +77,8 @@ check("every story keeps its amount's role (the claim against the person being s
 const SCREENS = ["app/builder/_flow/CaseTogether.tsx", "app/cases/_components/CaseFilePanel.tsx", "app/builder/_components/IntelligenceOverviewPanel.tsx"];
 check("the Case file tab prints the case page's amounts (CaseFactsPanel printed) and draws none of its own", /<CaseFactsPanel printed \/>/.test(read("app/cases/[id]/case-file/page.tsx")) && !/claimsOf\(|data-claim=/.test(read("app/cases/[id]/case-file/page.tsx")));
 for (const screen of SCREENS) {
-  const text = read(screen);
+  // The case page's lines are worked out by its one lines function and drawn by the panel (review of 28 Dec 2026).
+  const text = read(screen) + (screen === "app/cases/_components/CaseFilePanel.tsx" ? read("src/lib/case-system/caseFile/caseFilePanelLines.ts") : "");
   check(`${screen} reads claimsOf and marks both values (data-fact amount, data-claim own / against)`, text.includes("claimsOf(") && text.includes('data-claim="against"') || (text.includes("claimsOf(") && text.includes('"against"')), "");
   check(`${screen} marks the own amount`, text.includes('"own"'));
 }

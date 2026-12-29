@@ -149,7 +149,7 @@ const both = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000
 const sameDayFile = { ...both, courtDate: { state: "answered", value: "2026-11-16", confirmed: true }, conferenceDate: { state: "answered", value: "Case conference on November 16, 2026", confirmed: true } } as typeof both;
 check("case 16: the conference on the same day as the next court date is one day", courtDateIsConference(sameDayFile));
 check("a different court date is its own line", !courtDateIsConference({ ...sameDayFile, courtDate: { state: "answered", value: "2027-03-03", confirmed: true } } as typeof both));
-const panel = fs.readFileSync(path.join(ROOT, "app/cases/_components/CaseFilePanel.tsx"), "utf8");
+const panel = fs.readFileSync(path.join(ROOT, "app/cases/_components/CaseFilePanel.tsx"), "utf8") + fs.readFileSync(path.join(ROOT, "src/lib/case-system/caseFile/caseFilePanelLines.ts"), "utf8"); // the panel and its one lines function (28 Dec 2026)
 check("'What we have so far' lists that day once", /courtDateIsConference\(file\)/.test(panel));
 const categoryChoices = QUESTION_BANK.find((question) => question.id === "sc-orient-dispute-category")?.choices ?? [];
 const strays = Object.values(DISPUTE_CATEGORY_WORDS).filter((words) => !categoryChoices.includes(words));
@@ -192,7 +192,7 @@ for (const [story, want] of [
   const going = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000016", courtPath: "family", revision: "00000000-0000-4000-8000-000000000016", sections: { story: { text: "Synthetic." }, situation: { record: { where: "going", started: "me", court: "family", stage: "family:both:case-conference-scheduled" } } } } as never);
   const goingSide = situationAnswers("family", situationFromRaw({ where: "going", started: "me", court: "family", stage: "family:both:case-conference-scheduled" })).roleWords;
   check("a case already going: the side is in the one function's words, as on every other screen", goingSide === sideLabelOf("bringing", "family") && !("sideWords" in going), String(goingSide));
-  const panel = fs.readFileSync(path.join(ROOT, "app/cases/_components/CaseFilePanel.tsx"), "utf8");
+  const panel = fs.readFileSync(path.join(ROOT, "app/cases/_components/CaseFilePanel.tsx"), "utf8") + fs.readFileSync(path.join(ROOT, "src/lib/case-system/caseFile/caseFilePanelLines.ts"), "utf8"); // the panel and its one lines function (28 Dec 2026)
   check("'What we have so far' shows the side through the one function (sideLabelOf), with no table of its own", panel.includes("sideLabelOf(sideWordOf(slot.value)") && !panel.includes("const SIDE:"));
 }
 {
@@ -206,7 +206,7 @@ for (const [story, want] of [
   const said = storyLines("On June 3, 2025 I was stopped by two officers of the TEST Capital Region Police Service, badges 4471 and 5520.", unsureFile, false).find((line) => line.fact === "otherParty");
   check("'not sure' to the other party: the story's words are still shown", /4471 and 5520/.test(said?.value ?? ""), JSON.stringify(said));
   // The approved pattern (site owner, 18 Nov 2026), now in the one function the panel calls, and a check that runs it.
-  const panel = fs.readFileSync(path.join(ROOT, "app/cases/_components/CaseFilePanel.tsx"), "utf8");
+  const panel = fs.readFileSync(path.join(ROOT, "app/cases/_components/CaseFilePanel.tsx"), "utf8") + fs.readFileSync(path.join(ROOT, "src/lib/case-system/caseFile/caseFilePanelLines.ts"), "utf8"); // the panel and its one lines function (28 Dec 2026)
   const lines = fs.readFileSync(path.join(ROOT, "src/lib/case-system/caseFile/storyLines.ts"), "utf8");
   check("and the fact is listed once, not also as 'Not sure yet'", /status\(fact\) === "settled" && toldInStory\.has\(fact\)/.test(lines) && /listedSlotFacts\(file, toldInStory,/.test(panel));
   const told = new Set(["otherParty"]);

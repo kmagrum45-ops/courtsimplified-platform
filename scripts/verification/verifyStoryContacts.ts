@@ -16,10 +16,12 @@
  *      "I sent them $4,000 by e-transfer", a letter delivered: none is a contact; "Daniel emailed me", "I phoned him ...
  *      with no answer", "I wrote to the landlord by email": each is, the right way round.
  *   4. The save: contactRequestOf gives the events route the shape it takes; parseEventRequest of a saved story event with
- *      it keeps the direction, the methods and "no answer"; without a contact the event saves as before.
+ *      it keeps the direction, the methods and "no answer"; without a contact the event saves as before. contactSaveOf adds
+ *      what the contact was about (the event's own label) as its description, which the log and the Timeline show under
+ *      the headline (item I of the owner's Chrome test of M-1, 28 Dec 2026).
  *   5. The wiring, read from the source: page 2's StoryEvents.tsx takes the contact only from storyContactOf, shows the
  *      tick only on an event not yet saved, pre-ticked unless the person unticked it, keeps the unticked ones in
- *      builder.storyEventsNotContact (registered in fieldFacts.ts), and sends contactRequestOf with the event; the tick's
+ *      builder.storyEventsNotContact (registered in fieldFacts.ts), and sends contactSaveOf with the event; the tick's
  *      words use the log's one name and its one headline; storyContacts.ts calls no model and fetches nothing.
  *
  * WHAT FAILURE THIS CATCHES: a contact the story states missing from the Communication log after "Yes, this is right"; a
@@ -29,10 +31,10 @@
  */
 import { readFileSync } from "node:fs";
 import { savedStories, buildSavedCase } from "./savedReadings/savedCase";
-import { contactRequestOf, storyContactOf } from "../../src/lib/case-system/caseFile/storyContacts";
+import { contactRequestOf, contactSaveOf, storyContactOf } from "../../src/lib/case-system/caseFile/storyContacts";
 import { savedEventRequest } from "../../src/lib/case-system/caseFile/storyEvents";
 import { parseEventRequest } from "../../src/lib/case-system/events/caseEventRequest";
-import { contactHeadline } from "../../src/lib/case-workspace/communicationLog";
+import { communicationTimeline, contactHeadline, contactRowOf, toEntry } from "../../src/lib/case-workspace/communicationLog";
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -141,6 +143,14 @@ const parsedText = l1Text && l1Contact ? parseEventRequest({ ...savedEventReques
 check("4. a sent text keeps its title and has no answer mark", Boolean(parsedText?.contact) && parsedText!.contact!.methods.join() === "text-message" && parsedText!.contact!.answered === null && parsedText!.title === l1Text!.label, JSON.stringify(parsedText?.contact));
 const plain = l1Text ? parseEventRequest(savedEventRequest("case-1", l1Text)) : null;
 check("4. without a contact the event saves as before", Boolean(plain) && plain!.contact === null);
+// Contacts keep what was said (the owner's Chrome test of M-1, 28 Dec 2026, item I): the event's own summary is saved as the
+// contact's description, and the log, the Timeline and the Case file show it under the headline, not only "Sent by ...".
+const saved = l1Text && l1Contact ? parseEventRequest({ ...savedEventRequest("case-1", l1Text), ...contactSaveOf(l1Text, l1Contact) }) : null;
+check("4. a story contact is saved with what it was about (the event's own label)", Boolean(saved?.contact) && saved!.description === l1Text!.label, JSON.stringify(saved?.description));
+const row = saved ? contactRowOf({ id: "e1", occurred_at_normalized: "2026-10-08", contact_direction: saved.contact!.direction, contact_methods: saved.contact!.methods, description: saved.description, related_document_id: null } as never) : null;
+const line = row ? communicationTimeline([toEntry(row)])[0] : null;
+check("4. the log and Timeline show it under the headline", Boolean(line) && line!.detail === l1Text!.label && /^Sent/.test(line!.title), JSON.stringify(line));
+check("4. an event with no label of its own adds no empty summary", !("description" in contactSaveOf({ label: "  " }, l1Contact ?? { direction: "sent", person: null, methods: ["email"], details: null, trackingNumber: null, answered: null })));
 
 // 5. The wiring.
 const page = readFileSync("app/builder/_flow/StoryEvents.tsx", "utf8");
@@ -151,7 +161,7 @@ check("5. page 2 reads contacts only from storyContactOf", page.includes('from "
 check("5. the tick shows only on an event not yet saved", /const contact = confirmed \? null : state\.contactOf\(event\)/.test(page));
 check("5. pre-ticked unless the person unticked it, kept in builder.storyEventsNotContact", page.includes('const NOT_CONTACT = "storyEventsNotContact"') && /contactTicked = \(event: EventAsLeft\) => Boolean\(contactAsRead\(event\)\) && !unticked\(\)\.includes\(event\.key\)/.test(page) && page.includes("checked={state.contactTicked(event)}"));
 check("5. builder.storyEventsNotContact is registered", facts.includes('none("builder", "storyEventsNotContact"'));
-check("5. the event is saved with contactRequestOf when ticked", /contactTicked\(event\) \? contactAsRead\(event\) : null/.test(page) && page.includes("contact: contactRequestOf(contact)") && page.includes("JSON.stringify({ ...savedEventRequest(caseId, event), ...contactPartOf(event) })"));
+check("5. the event is saved with its contact and what it was about (contactSaveOf) when ticked", /contactTicked\(event\) \? contactAsRead\(event\) : null/.test(page) && page.includes("contactSaveOf(event, contact)") && page.includes("JSON.stringify({ ...savedEventRequest(caseId, event), ...contactPartOf(event) })"));
 check("5. the tick's words use the log's one name and headline", page.includes("STORY_EVENTS_COPY.contact(contactHeadline(contact), COMMUNICATION_LOG_NAME)") && /contact: \(headline: string, logName: string\) =>/.test(copy));
 check("5. the reader calls no model and fetches nothing", !/openai|fetch\(|aiModels|from "react"/i.test(reader));
 

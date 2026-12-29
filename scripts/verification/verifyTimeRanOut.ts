@@ -149,7 +149,8 @@ check("stageLineWords: on November 10, the two dates", /^You were served on Mond
 check("stageLineWords: no day served at a running step: null (the page shows the step's title)", stageLineWords(sc, {}, "2026-12-04") === null);
 check("passedOn: the last day itself is not passed; the day after it is", passedOn("2026-11-23")("2026-11-23") === false && passedOn("2026-11-24")("2026-11-23") === true);
 const wired: Array<[string, RegExp]> = [
-  ["app/cases/_components/CaseFilePanel.tsx", /if \(fact === "stage"\) return stageLine\?\.\(slot\.value\) \?\? findStage/],
+  // The case page's step line, in its one lines function (caseFile/caseFilePanelLines.ts, moved out of the panel 28 Dec 2026).
+  ["src/lib/case-system/caseFile/caseFilePanelLines.ts", /if \(fact === "stage"\) return stageLine\?\.\(slot\.value\) \?\? findStage/],
   ["src/lib/case-system/caseStep.ts", /caseStageLine\(masterResult, courtPath, step, today\) \?\? title/],
   ["app/cases/[id]/timeline/page.tsx", /caseStageLine\(caseRecord\.master_result, courtPath, stepId\) \?\? findStage\(stepId\)\?\.title/],
   // The case page draws its facts through CaseFactsPanel (shared with the Forms tab since #682), which wires the one line.
