@@ -25,7 +25,7 @@ import { test, type Locator, type Page } from "@playwright/test";
 
 import { refuseCanliiContent } from "../../../src/lib/canlii/canliiCore";
 import { readPdf } from "../../../tests/browser/harness/pdfPages";
-import { FILE_DIRS, parseLineList, runFileProblems, stepCount, type Action, type RunFile, type Target } from "./lines";
+import { FILE_DIRS, LIST_STORY, listStoryText, parseLineList, runFileProblems, stepCount, type Action, type RunFile, type Target } from "./lines";
 import { OWNER_RUN } from "./ownerRun";
 
 /** The owner (29 Dec 2026): never the bare domain, which redirects and drops the site-access cookie. */
@@ -70,6 +70,7 @@ function locate(base: Page | Locator, target: Target): Locator {
   else if ("text" in target) found = root.getByText(target.text, { exact: target.exact ?? false });
   else if ("label" in target) found = root.getByLabel(target.label, { exact: target.exact ?? false });
   else if ("placeholder" in target) found = root.getByPlaceholder(target.placeholder);
+  else if ("testidStart" in target) found = root.locator(`[data-testid^="${target.testidStart}"]`);
   else {
     const [name, value] = Object.entries(target.attr ?? {})[0] ?? [];
     found = name ? root.locator(`[data-testid="${target.testid}"][${name}="${value}"]`) : root.getByTestId(target.testid);
@@ -82,6 +83,7 @@ function describe(target: Target): string {
   if ("text" in target) return `text "${target.text}"`;
   if ("label" in target) return `box labelled "${target.label}"`;
   if ("placeholder" in target) return `box "${target.placeholder}"`;
+  if ("testidStart" in target) return `test id starting ${target.testidStart}`;
   return `test id ${target.testid}`;
 }
 
@@ -90,9 +92,11 @@ function filesFor(dir: string, files: string[]): string[] {
   return files.map((name) => path.join(folder, name));
 }
 
-/** The owner's story text, from the saved fixture of his case (never copied into the run file). */
+/** The owner's story text, from the saved fixture of his case or his own text in the list (never copied into the run file). */
 const SAVED_STORIES = "scripts/verification/fixtures/saved-readings";
 function storyText(id: string): string {
+  // His 29 Dec texts, word for word from the list.
+  if (id.startsWith(LIST_STORY)) return listStoryText(fs.readFileSync(path.resolve(runFile.list), "utf8"), id.slice(LIST_STORY.length));
   const file = path.resolve(SAVED_STORIES, `${id}.json`);
   const story = fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as { story?: unknown }).story : undefined;
   if (typeof story !== "string" || !story.trim()) throw new Error(`no saved story text for ${id} (${SAVED_STORIES}/${id}.json)`);

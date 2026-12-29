@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { parseLineList, runFileProblems, type RunFile } from "./regression/lines";
+import { LIST_STORY, listStoryText, parseLineList, runFileProblems, type RunFile } from "./regression/lines";
 import { OWNER_RUN } from "./regression/ownerRun";
 
 const failures: string[] = [];
@@ -33,6 +33,21 @@ const LIST = [
 const lines = parseLineList(LIST);
 check("0. the list's rows are read by id", Object.keys(lines).join(",") === "R1,R2,R3", Object.keys(lines).join(","));
 check("0. a cell keeps an escaped |", lines.R1?.pass === "The box is ticked \\| with its date.", lines.R1?.pass);
+
+// 0. The owner's story texts in the list (29 Dec, "paste exactly"): the one bullet by its label, its own quotes kept, never
+// the answers bullet that shares the name in another case.
+const STORIES = [
+  "- **PRIYA (M-1, 29 Dec):** \"My name is TEST Priya. I wrote \"paid under protest\" on it.\"",
+  "  - **Priya answers when asked:** address for service 1 TEST Road.",
+  "- **DANIEL (S3, 29 Dec):** \"My name is TEST Daniel.\"",
+  "- **DANIEL (S3, 29 Dec) again:** no quoted text here",
+].join("\n");
+check("0. a list story keeps its own quotes", listStoryText(STORIES, "PRIYA") === "My name is TEST Priya. I wrote \"paid under protest\" on it.", listStoryText(STORIES, "PRIYA"));
+const throws = (label: string) => { try { listStoryText(STORIES, label); return false; } catch { return true; } };
+check("0. a list story label that matches no bullet is refused", throws("MARC"));
+check("0. a bullet with no quoted story is refused (the answers bullet)", throws("Priya answers"));
+check("0. a list story label is matched case as written", throws("priya"));
+check("0. a list story with a bullet of its own", listStoryText(STORIES, "DANIEL") === "My name is TEST Daniel.");
 
 const good: RunFile = {
   list: "docs/status/owner-regression-list.md",
@@ -64,6 +79,12 @@ bad("a within that is not a target", (f) => { f.stories[0].steps[0].actions[1] =
   const file = JSON.parse(JSON.stringify(good)) as RunFile;
   file.stories[0].steps[0].actions[1] = { click: { testid: "form-line-open", within: { testid: "form-line", attr: { "data-form": "7A" } } } };
   check("1. a target inside another, by one data- attribute, is accepted", runFileProblems(file, lines).length === 0, runFileProblems(file, lines).join("; "));
+}
+bad("a test id start that is not a plain id", (f) => { f.stories[0].steps[0].actions[1] = { click: { testidStart: "flow-answer-\"]" } }; });
+{
+  const file = JSON.parse(JSON.stringify(good)) as RunFile;
+  file.stories[0].steps[0].actions[1] = { type: { into: { testidStart: "flow-answer-" }, text: "October 26, 2026", ifShownSeconds: 2 } };
+  check("1. a typed answer in the question's own box is accepted", runFileProblems(file, lines).length === 0, runFileProblems(file, lines).join("; "));
 }
 bad("a goto action", (f) => { (f.stories[0].steps[0].actions as unknown[]).push({ goto: "/cases" }); });
 bad("a back action", (f) => { (f.stories[0].steps[0].actions as unknown[]).push({ back: true }); });
@@ -120,7 +141,11 @@ for (const [name, file] of runFiles) {
   check(`3. ${name} can be run`, problems.length === 0, problems.slice(0, 5).join("; "));
   const stories = JSON.stringify(file).match(/"story":"[^"]+"/g) ?? [];
   for (const id of new Set(stories.map((entry) => entry.slice(9, -1)))) {
-    check(`3. ${name}: the saved story ${id} is there`, fs.existsSync(path.join(root, "scripts/verification/fixtures/saved-readings", `${id}.json`)));
+    if (id.startsWith(LIST_STORY)) {
+      let text = "";
+      try { text = fs.existsSync(listFile) ? listStoryText(fs.readFileSync(listFile, "utf8"), id.slice(LIST_STORY.length)) : ""; } catch (error) { text = ""; check(`3. ${name}: the list's story ${id}`, false, String((error as Error).message)); }
+      check(`3. ${name}: the list holds the story ${id}`, text.length > 100, `${text.length} characters`);
+    } else check(`3. ${name}: the saved story ${id} is there`, fs.existsSync(path.join(root, "scripts/verification/fixtures/saved-readings", `${id}.json`)));
   }
 }
 

@@ -9,8 +9,8 @@
  *     list gives the screen and step, not his click order. Where his screenshots show a different order, this file follows them.
  * Page 1's questions come from the reading: the ones a line names get the owner's answer; any other gets "I'm not sure", and the
  * screenshot before the answers shows what was asked (each story's "-p1q" step).
- * The 29 Dec Priya and Daniel texts are not in the sources yet: M-1 types his 28 Dec text (case cec60a50) and S3 his 27 Dec
- * text, and the report says so.
+ * M-1, S3 and the defamation story (R82) type his 29 Dec texts word for word from the list ("paste exactly"), and his answers
+ * "when asked" are given only when page 1 asks them. T5, L-1 and T4 type the saved fixtures of his cases.
  */
 import type { Action, AnswerRule, RunFile, Step, Target } from "./lines";
 
@@ -20,6 +20,8 @@ const tab = (name: "overview" | "timeline" | "documents" | "forms" | "drafts" | 
 const NOT_SURE: Action = { click: button("I'm not sure") };
 /** Any question no rule names: "I'm not sure", as the live runs answer it; the screenshot before shows the question. */
 const OTHERWISE: AnswerRule = { when: ".", do: [NOT_SURE] };
+/** A typed answer, in the question's own box (`flow-answer-<id>`), when it has one. */
+const typed = (text: string): Action[] => [{ type: { into: { testidStart: "flow-answer-" }, text, ifShownSeconds: 2 } }];
 
 interface Start {
   /** The start questions, clicked as shown. */
@@ -107,16 +109,16 @@ const courtOffice: AnswerRule = { when: "court office will you file", do: [{ cli
 const T5: Step[] = [
   ...pageOneToCasePage("T5", {
     situation: plaintiffStart, city: "Ottawa", story: "T5", answers: [courtOffice],
-    shows: { first: ["R20"], wait: ["R22", "R82"], card: ["R82"], questions: ["R4", "R5", "R21"], page2: ["R5", "R11", "R12", "R24", "R25", "R27"], confirmed: ["R19"], casePage: ["R9", "R10", "R40", "R41"] },
+    shows: { first: ["R20"], wait: ["R22", "R82"], card: ["R82"], questions: ["R4", "R5", "R21"], page2: ["R5", "R11", "R12", "R24", "R25", "R27"], confirmed: ["R19"], casePage: ["R9", "R10", "R40", "R41", "R94"] },
   }),
   { id: "T5-deadline", actions: [{ click: button("Count my deadline") }], shows: ["R9", "R23"], look: "Count my deadline, its working" },
-  { id: "T5-overview", actions: [tab("overview")], shows: ["R11"], look: "the Overview's values" },
+  { id: "T5-overview", actions: [tab("overview")], shows: ["R11", "R89"], look: "the Overview's values" },
   { id: "T5-timeline", actions: [tab("timeline")], shows: ["R8", "R12", "R24"], look: "the Timeline" },
   { id: "T5-documents", actions: [tab("documents")], shows: ["R13", "R40", "R41"], look: "the Documents page" },
-  { id: "T5-forms", actions: [tab("forms"), { waitFor: { ...id("forms-for-next-step"), timeoutSeconds: 60 } }], shows: ["R14", "R15", "R16"], look: "the Forms tab" },
+  { id: "T5-forms", actions: [tab("forms"), { waitFor: { ...id("forms-for-next-step"), timeoutSeconds: 60 } }], shows: ["R14", "R15", "R16", "R94"], look: "the Forms tab" },
   ...form7A("T5", { opened: ["R15", "R16"], drafted: ["R3", "R7", "R17", "R30"], chosen: ["R1", "R3", "R17"], pdf: ["R1", "R2", "R15"] }),
   affidavit("T5", ["R18", "R17"]),
-  { id: "T5-casefile", actions: [tab("case-file")], shows: ["R11", "R25"], look: "the Case file" },
+  { id: "T5-casefile", actions: [tab("case-file")], shows: ["R11", "R25", "R94"], look: "the Case file" },
   ...strategy("T5", ["R6", "R47"]),
   // R26 is the one line the owner saw after a reload: the story's last step, so it changes nothing after it.
   { id: "T5-reload", actions: [tab("overview"), { reload: true }], shows: ["R26"], look: "the case page after a reload", shotNow: true },
@@ -143,31 +145,36 @@ const S3: Step[] = [
       { clickIfShown: id("situation-date-save") },
       { clickIfShown: id("situation-option", { "data-value": "just-served" }) },
     ],
-    city: "Hamilton", story: "S3",
+    city: "Hamilton", story: "list:DANIEL",
+    // The owner's answers for Daniel, 29 Dec ("answers when asked").
     answers: [
       { when: "claim of your own", do: [{ click: button("No", true) }] },
-      { when: "date is on it", do: [NOT_SURE] },
+      { when: "handed|were you served|got the papers|received the claim", do: typed("November 2, 2026") },
+      { when: "date is on it|issued|dated", do: typed("October 26, 2026") },
+      { when: "owe", do: [{ clickIfShown: { ...button("Nothing", true), seconds: 1 } }, ...typed("Nothing")] },
+      { when: "evidence|proof", do: typed("Sam Patel's report of June 2, 2026, the wind warning of Aug 14, 2026, photos of the tree") },
+      { when: "want|asking for", do: typed("I want the claim dismissed.") },
     ],
     shows: {
-      first: ["R20", "R56"], wait: ["R22", "R82"], card: ["R82"], questions: ["R36", "R37", "R38", "R56"],
+      first: ["R20", "R56"], wait: ["R22", "R82"], card: ["R82"], questions: ["R36", "R37", "R38", "R56", "R86"],
       page2: ["R11", "R33", "R34", "R45", "R50"], confirmed: ["R19", "R43"], casePage: ["R31", "R32", "R35", "R42", "R51"],
     },
   }),
-  { id: "S3-openstep", actions: [{ click: button("Open this step") }], shows: ["R23", "R31", "R48"], look: "after \"Open this step\"" },
+  { id: "S3-openstep", actions: [{ click: button("Open this step") }], shows: ["R23", "R31", "R48", "R97"], look: "after \"Open this step\"" },
   { id: "S3-deadline", actions: [{ clickIfShown: button("Count my deadline") }], shows: ["R23"], look: "Count my deadline after Open this step" },
-  { id: "S3-overview", actions: [tab("overview")], shows: ["R11", "R31", "R49", "R52"], look: "the Overview" },
-  { id: "S3-timeline", actions: [tab("timeline")], shows: ["R31", "R45"], look: "the Timeline" },
+  { id: "S3-overview", actions: [tab("overview")], shows: ["R11", "R31", "R49", "R52", "R89", "R97"], look: "the Overview" },
+  { id: "S3-timeline", actions: [tab("timeline")], shows: ["R31", "R45", "R97"], look: "the Timeline" },
   { id: "S3-documents", actions: [tab("documents")], shows: ["R40", "R41", "R49", "R53"], look: "the Documents page" },
-  { id: "S3-forms", actions: [tab("forms"), { waitFor: { ...id("forms-for-next-step"), timeoutSeconds: 60 } }], shows: ["R34"], look: "the Forms tab header" },
+  { id: "S3-forms", actions: [tab("forms"), { waitFor: { ...id("forms-for-next-step"), timeoutSeconds: 60 } }], shows: ["R34", "R94"], look: "the Forms tab header" },
   { id: "S3-9A", actions: [{ click: id("form-line-open", undefined, { within: id("form-line", { "data-form": "9A" }) }) }, { waitFor: { ...id("forms-tab-filled", { "data-form": "small-claims/9A" }), timeoutSeconds: 30 } }], shows: ["R17"], look: "Form 9A, opened" },
   { id: "S3-9Adraft", actions: [{ click: id("reasons-draft-button", undefined, { within: id("forms-tab-filled", { "data-form": "small-claims/9A" }) }) }, { waitForAny: { targets: [id("reasons-draft-offered"), id("reasons-draft-note")], timeoutSeconds: 150 } }], shows: ["R7", "R17", "R29", "R30", "R44"], look: "after \"Draft the reasons\" on 9A" },
   { id: "S3-9Ause", actions: [{ clickIfShown: id("reasons-draft-use") }], shows: ["R1", "R29", "R44"], look: "after \"Use these reasons\"" },
   { id: "S3-9Apdf", actions: [{ download: { button: id("filled-form-download", { "data-form": "small-claims/9A" }), name: "form-9A" } }], shows: ["R1", "R28", "R29", "R55"], look: "the downloaded Form 9A, page by page" },
   affidavit("S3", ["R39", "R17"]),
   { id: "S3-defence", actions: [tab("drafts"), { clickIfShown: button("Defence") }, { clickIfShown: { ...id("draft-editor"), seconds: 30 } }], shows: ["R39"], look: "the Defence draft" },
-  { id: "S3-casefile", actions: [tab("case-file")], shows: ["R11", "R31", "R54"], look: "the Case file" },
+  { id: "S3-casefile", actions: [tab("case-file")], shows: ["R11", "R31", "R54", "R94", "R97"], look: "the Case file" },
   caseCheck("S3"),
-  ...strategy("S3", ["R47"]),
+  ...strategy("S3", ["R47", "R93", "R95"]),
   { id: "S3-dashboard", actions: [{ click: { role: "link", name: "All my cases" } }, { waitFor: { text: "Your case with", timeoutSeconds: 60 } }], shows: ["R68"], look: "the dashboard, newest first" },
 ];
 
@@ -196,15 +203,17 @@ const L1: Step[] = [
       // R71: the owner's "No" to the letter question.
       { when: "letter say you were cancelling", do: [{ click: button("No", true) }] },
     ],
-    shows: { wait: ["R82"], card: ["R82"], questions: ["R57", "R84"], parties: ["R85"], answered: ["R57", "R65"], page2: ["R57", "R62", "R63", "R65", "R67"], confirmed: ["R19"], casePage: ["R57", "R60", "R61", "R62", "R64", "R65", "R71"] },
+    shows: { wait: ["R82"], card: ["R82"], questions: ["R57", "R84", "R86", "R88"], parties: ["R85"], answered: ["R57", "R65", "R88"], page2: ["R57", "R62", "R63", "R65", "R67", "R86"], confirmed: ["R19"], casePage: ["R57", "R60", "R61", "R62", "R64", "R65", "R71", "R90", "R94"] },
   }),
   { id: "L-1-deadline", actions: [{ click: button("Count my deadline") }], shows: ["R60"], look: "Count my deadline and Work out your dates" },
-  { id: "L-1-overview", actions: [tab("overview")], shows: ["R57", "R61", "R64", "R71"], look: "the Overview" },
-  { id: "L-1-forms", actions: [tab("forms"), { waitFor: { ...id("forms-for-next-step"), timeoutSeconds: 60 } }], shows: ["R57", "R61"], look: "the Forms tab" },
-  ...form7A("L-1", { opened: ["R57"], drafted: ["R7", "R30", "R59", "R71"], chosen: ["R59"], pdf: ["R2", "R57", "R58", "R66"] }, true),
-  { id: "L-1-casefile", actions: [tab("case-file")], shows: ["R57", "R61", "R67", "R71"], look: "the Case file and its Communication log" },
+  { id: "L-1-overview", actions: [tab("overview")], shows: ["R57", "R61", "R64", "R71", "R86", "R88", "R89", "R90", "R96"], look: "the Overview" },
+  { id: "L-1-forms", actions: [tab("forms"), { waitFor: { ...id("forms-for-next-step"), timeoutSeconds: 60 } }], shows: ["R57", "R61", "R94"], look: "the Forms tab" },
+  ...form7A("L-1", { opened: ["R57"], drafted: ["R7", "R30", "R59", "R71", "R91", "R92"], chosen: ["R59", "R91", "R92"], pdf: ["R2", "R57", "R58", "R66", "R91", "R92"] }, true),
+  { id: "L-1-documents", actions: [tab("documents")], shows: ["R88", "R96"], look: "the Documents page, the Nov 10 letter" },
+  { id: "L-1-drafts", actions: [tab("drafts")], shows: ["R88"], look: "the Drafts tab" },
+  { id: "L-1-casefile", actions: [tab("case-file")], shows: ["R57", "R61", "R67", "R71", "R88", "R94"], look: "the Case file and its Communication log" },
   { id: "L-1-timeline", actions: [tab("timeline")], shows: ["R61"], look: "the Timeline's title" },
-  ...strategy("L-1", ["R47", "R71"]),
+  ...strategy("L-1", ["R47", "R71", "R88", "R93", "R95"]),
   { id: "L-1-dashboard", actions: [{ click: { role: "link", name: "All my cases" } }, { waitFor: { text: "Your case with", timeoutSeconds: 60 } }], shows: ["R61", "R68"], look: "the dashboard" },
 ];
 
@@ -221,24 +230,42 @@ const PRIYA = [
 ];
 const M1: Step[] = [
   ...pageOneToCasePage("M-1", {
-    situation: plaintiffStart, city: "Ottawa", story: "M-1",
+    situation: plaintiffStart, city: "Ottawa", story: "list:PRIYA",
+    // Her address for service for the company, where the Parties step asks it (the owner's answer, 29 Dec).
+    parties: [
+      { type: { into: id("parties-input-street", undefined, { within: other(0) }), text: "2250 TEST Walkley Road, Unit 6", ifShownSeconds: 5 } },
+      { type: { into: id("parties-input-city", undefined, { within: other(0) }), text: "Ottawa", ifShownSeconds: 2 } },
+      { type: { into: id("parties-input-postalCode", undefined, { within: other(0) }), text: "K1G 3T4", ifShownSeconds: 2 } },
+    ],
+    // The owner's answers for Priya, 29 Dec ("answers when asked"), then R70's Yes to the estimate question.
     answers: [
       courtOffice,
+      { when: "(company|business|Rideau|their|other side|defendant|serv).*address|address.*(company|business|Rideau|their|other side|defendant|serv)", do: typed("2250 TEST Walkley Road, Unit 6, Ottawa, Ontario K1G 3T4") },
+      { when: "\\bTV\\b|television|replace", do: typed("$899.99") },
+      { when: "interest", do: [{ clickIfShown: { testidStart: "flow-use-offer-", seconds: 2 } }] },
+      { when: "charged more|more than the estimate", do: [{ click: button("Yes", true) }] },
+      { when: "agreement|contract|signed", do: [{ clickIfShown: { ...button("Yes", true), seconds: 1 } }, ...typed("written estimate E-4471 of Aug 20, 2026, signed by both")] },
       // R70: the estimate question, answered Yes (the story's written estimate of $1,850).
       { when: "estimate", do: [{ click: button("Yes", true) }] },
     ],
-    shows: { wait: ["R82"], card: ["R82"], questions: ["R69", "R70", "R77"], page2: ["R12", "R72", "R73", "R78"], confirmed: ["R19"], casePage: ["R70", "R71", "R80"] },
+    shows: { wait: ["R82"], card: ["R82"], questions: ["R69", "R70", "R77", "R86"], parties: ["R86"], answered: ["R86"], page2: ["R12", "R72", "R73", "R78", "R86", "R87"], confirmed: ["R19"], casePage: ["R70", "R71", "R80", "R94"] },
   }),
   { id: "M-1-deadline", actions: [{ click: button("Count my deadline") }], shows: ["R80"], look: "Count my deadline for Priya" },
   // The owner's 8 files, through the Documents page's upload card.
   { id: "M-1-upload", actions: [tab("documents"), { upload: { into: id("evidence-upload"), dir: "priya", files: PRIYA } }, { waitFor: { text: PRIYA[7], timeoutSeconds: 180 } }], shows: [], look: "the 8 files uploading" },
   { id: "M-1-documents", actions: [tab("documents")], shows: ["R72", "R73", "R74"], look: "each document's type" },
-  { id: "M-1-checklist", actions: [tab("overview")], shows: ["R70", "R71", "R79"], look: "the evidence checklist with the uploads" },
+  { id: "M-1-checklist", actions: [tab("overview")], shows: ["R70", "R71", "R79", "R89"], look: "the evidence checklist with the uploads" },
   { id: "M-1-timeline", actions: [tab("timeline")], shows: ["R12", "R76"], look: "the Timeline" },
-  { id: "M-1-casefile", actions: [tab("case-file")], shows: ["R76", "R81"], look: "the Case file's Communication log" },
+  { id: "M-1-casefile", actions: [tab("case-file")], shows: ["R76", "R81", "R94"], look: "the Case file's Communication log" },
   { id: "M-1-forms", actions: [tab("forms"), { waitFor: { ...id("forms-for-next-step"), timeoutSeconds: 60 } }], shows: [], look: "the Forms tab" },
   ...form7A("M-1", { opened: [], drafted: ["R30", "R58"], chosen: ["R58"], pdf: ["R58", "R78"] }),
-  ...strategy("M-1", ["R47", "R70", "R71"]),
+  ...strategy("M-1", ["R47", "R70", "R71", "R93"]),
+];
+
+/* ---------------------------------------------------------------- R82: the owner's fictional defamation story, to the reading */
+const DEF: Step[] = [
+  ...pageOneToCasePage("DEF", { situation: plaintiffStart, city: "Ottawa", story: "list:DEFAMATION", answers: [], shows: { wait: ["R82", "R93"], card: ["R82", "R93"] } }).slice(0, 4),
+  { id: "DEF-p1q", actions: [{ clickIfShown: id("case-understanding-continue-chosen") }, { clickIfShown: id("case-understanding-continue-suggested") }], shows: ["R82", "R93"], look: "after the reading's Continue, what page 1 shows" },
 ];
 
 export const OWNER_RUN: RunFile = {
@@ -249,9 +276,10 @@ export const OWNER_RUN: RunFile = {
   },
   stories: [
     { name: "T5", textFrom: "saved story T5 (the owner's live case A, 27 Dec)", start: "/?path=small-claims", steps: T5 },
-    { name: "S3", textFrom: "saved story S3 (the owner's 27 Dec story; his 29 Dec Daniel text is not in the sources)", start: "/?path=small-claims", steps: S3 },
+    { name: "S3", textFrom: "the owner's 29 Dec Daniel text, from the list (DANIEL)", start: "/?path=small-claims", steps: S3 },
     { name: "L-1", textFrom: "saved story L-1 (the owner's L-1 order, 27 Dec)", start: "/?path=small-claims", steps: L1 },
-    { name: "M-1", textFrom: "saved story M-1 (the owner's 28 Dec case cec60a50; his 29 Dec Priya text is not in the sources)", start: "/?path=small-claims", steps: M1 },
+    { name: "M-1", textFrom: "the owner's 29 Dec Priya text, from the list (PRIYA)", start: "/?path=small-claims", steps: M1 },
     { name: "T4", textFrom: "saved story T4", start: "/?path=small-claims", steps: T4 },
+    { name: "DEF", textFrom: "the owner's fictional defamation story (R82), from the list (DEFAMATION)", start: "/?path=small-claims", steps: DEF },
   ],
 };
