@@ -1055,6 +1055,8 @@ Real readings (no recordings exist for T4, S3 or M-1). Desktop tmp.IhfAXOw4I1, p
 
 - 29 Dec, later: Lane A relays the owner: OpenAI credit out again. No live or billed run until he says it is topped up. Merged since: #1017 scroll, #1018 derived dates, #1019 quote not Expert, #1020 tracking number in the Communication log; still coming: item 9 and the CPA s. 10 heading by side. The regression run waits for the top-up, his texts, lines R86+ and his go.
 
+- 29 Dec, later: owner approved the read-only spend read (item 5) and asked for a one-run estimate (item 6). Sent to Lane A: about $1-2 per full run (6 stories), under $3, from the production log's per-call cost lines for exempt accounts (50 calls, $0.83 on 29 Dec; uploads call no model). No production DB access here (the only Supabase credentials point at the deleted April project), so the run's spend will be the sum of those log lines over the run, the owner's own account included if he uses the site meanwhile. R86-R97 + three 29 Dec texts in Lane A's #1021: steps to add when it is in main.
+
 - Branch forms/regression-script (a6f3779e5, local): scripts/verification/regression/ (lines.ts, regression.spec.ts,
   ownerRun.ts, playwright.config.ts, run.sh) and scripts/verification/verifyRegressionScript.ts (free check).
 - Reads the owner's lines from docs/status/owner-regression-list.md (Lane A's PR, not merged yet) by R id; story texts from
