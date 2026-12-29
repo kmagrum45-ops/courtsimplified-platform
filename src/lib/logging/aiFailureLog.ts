@@ -26,7 +26,8 @@ export function httpStatusOf(error: unknown): number | null {
 /** The error's machine code ("model_not_found"), when it is a short safe token; never its message. */
 export function aiErrorCodeOf(error: unknown): string | null {
   if (!error || typeof error !== "object") return null;
-  for (const key of ["code", "type"] as const) {
+  // "kind": which spending limit refused (AiLimitReached; site owner, 29 Dec 2026), e.g. "code site-daily".
+  for (const key of ["code", "type", "kind"] as const) {
     const value = (error as Record<string, unknown>)[key];
     if (typeof value === "string" && SAFE_CODE.test(value)) return value;
   }

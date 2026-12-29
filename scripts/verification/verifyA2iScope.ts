@@ -95,6 +95,7 @@ const ALLOWED: { pattern: string; why: string }[] = [
   { pattern: "AI_USER_HOURLY_USD", why: "AI cost limit setting (an AI_*_USD limit)" },
   { pattern: "AI_IP_DAILY_USD", why: "AI cost limit setting (an AI_*_USD limit)" },
   { pattern: "AI_SITE_DAILY_USD", why: "AI cost limit setting (an AI_*_USD limit)" },
+  { pattern: "AI_LIMIT_EXEMPT_USER_IDS", why: "AI cost limit setting: the accounts the per-person and per-address limits skip (the production test account, site owner 29 Dec 2026)" },
   { pattern: "AI_TOKEN_LEDGER", why: "AI cost accounting setting" },
   { pattern: "AI_PRICE_*", why: "AI price table override" },
   { pattern: "AI_CALL_LOG", why: "where the AI audit log is written (a destination setting)" },

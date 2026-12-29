@@ -809,3 +809,13 @@ the same AI call). The /support page shows the same list, word for word, now kep
 | # | Where | Words | Source | Quote or ours | Status |
 |---|---|---|---|---|---|
 | 281 | Every page that showed one of the panels above | (removed; no words replace them) | none | none | removal decided by the site owner, 29 Dec 2026 |
+
+## 57. The whole site's daily AI limit says the site is busy (site owner, 29 Dec 2026, item 1; branch fix/ai-limits-site-50)
+
+The owner: "When the whole-site limit fires, the page says plainly that the site is busy today ... not the per-person
+words." Shown in the AI limit banner (AiLimitNotice, every page) and as the refused call's message, only when the whole
+site's day ($50 from this change) refused. The person's and address's day keep the owner's words of 10 Nov. Ours, no law.
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 282 | The AI limit banner and refused AI help, when the whole site's daily limit is reached | "The site is very busy today, so AI help is paused for everyone until tomorrow. Your case is saved, and the rest of the site still works." | none (not law) | ours | needs review |
