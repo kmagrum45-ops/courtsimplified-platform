@@ -1028,8 +1028,10 @@ export function checkedPeople(people: unknown, story: string, parties: readonly 
     // company that towed the car, is also involved, never a witness (fix list 22 Dec 2026, item 6b; T5: TEST Capital Towing).
     const sawOrHeard = /\b(?:saw|seen|sees|see|watched|witness(?:ed|es)?|heard|hear|overheard|was there|were there|present)\b/i.test(`${quote} ${did}`);
     // An expert examined something and reported on it (the same item: "an expert is a person who examined and reported").
-    // One whose quote and "did" say neither, such as the shop that only did the repair, is also involved.
-    const examinedOrReported = /\b(?:examin\w*|inspect\w*|diagnos\w*|assess\w*|apprais\w*|evaluat\w*|tested|report\w*|estimat\w*|quot(?:e|ed|es)|opinion|found)\b/i.test(`${quote} ${did}`);
+    // One whose quote and "did" say neither, such as the shop that only did the repair, is also involved. Writing a quote or an
+    // estimate is not examining and reporting: that business is the source of a document, also involved (the owner's live
+    // Chrome test of 29 Dec 2026, item 8: "TEST Glebe Furniture Repair quoted $420 to fix the dresser" was shown as "Expert").
+    const examinedOrReported = /\b(?:examin\w*|inspect\w*|diagnos\w*|assess\w*|apprais\w*|evaluat\w*|tested|report\w*|opinion|found)\b/i.test(`${quote} ${did}`);
     const heldRole: PersonRole = (role === "witness" && !sawOrHeard) || (role === "expert" && !examinedOrReported) ? "involved" : (role as PersonRole);
     kept.push({ role: heldRole, details, ...(did && valueInQuote("words", did, quote) ? { did } : {}), quote });
   }
