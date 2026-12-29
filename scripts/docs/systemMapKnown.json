@@ -1,0 +1,81 @@
+{
+  "note": "Small Claims form boxes known to read a fact from two stores, each with why (memory work step B, 29 Dec 2026). Shrink-only: test:system-map fails on a box not listed here, and on a listed box that no longer reads two stores (delete its line).",
+  "twoStores": [
+    {
+      "box": "7A: Any other names the plaintiff is known by | plaintiffs[0]  OR  defendants[0]",
+      "why": "A choice, not one fact kept twice: the official Form 7A PDF names the plaintiff's and the defendant's \"Also known as\" boxes the same, so the box is always blank with each other name written by hand (owner's live test, T3, 19 Dec 2026)."
+    },
+    {
+      "box": "10A: Last name, or name of company - Defendant | plaintiffs[0]  OR  ownClaim.party",
+      "why": "A choice between two parties, not one fact kept twice: the defendant by the defendant's claim is the person suing them (plaintiffs[0]) or someone else they name (ownClaim.party). But the someone else's details are a second store of a party, page 1's answers sc-own-claim-against:*, outside the one parties record: memory fix 4 (site owner's decision on its design pending, 29 Dec 2026) moves them into it, and these lines go."
+    },
+    {
+      "box": "10A: First name - Defendant | plaintiffs[0]  OR  ownClaim.party",
+      "why": "A choice between two parties, not one fact kept twice: the defendant by the defendant's claim is the person suing them (plaintiffs[0]) or someone else they name (ownClaim.party). But the someone else's details are a second store of a party, page 1's answers sc-own-claim-against:*, outside the one parties record: memory fix 4 (site owner's decision on its design pending, 29 Dec 2026) moves them into it, and these lines go."
+    },
+    {
+      "box": "10A: Second name - Defendant | plaintiffs[0]  OR  ownClaim.party",
+      "why": "A choice between two parties, not one fact kept twice: the defendant by the defendant's claim is the person suing them (plaintiffs[0]) or someone else they name (ownClaim.party). But the someone else's details are a second store of a party, page 1's answers sc-own-claim-against:*, outside the one parties record: memory fix 4 (site owner's decision on its design pending, 29 Dec 2026) moves them into it, and these lines go."
+    },
+    {
+      "box": "10A: Address (street number, apt., unit) - Defendant | plaintiffs[0]  OR  ownClaim.party",
+      "why": "A choice between two parties, not one fact kept twice: the defendant by the defendant's claim is the person suing them (plaintiffs[0]) or someone else they name (ownClaim.party). But the someone else's details are a second store of a party, page 1's answers sc-own-claim-against:*, outside the one parties record: memory fix 4 (site owner's decision on its design pending, 29 Dec 2026) moves them into it, and these lines go."
+    },
+    {
+      "box": "10A: City/Town - Defendant | plaintiffs[0]  OR  ownClaim.party",
+      "why": "A choice between two parties, not one fact kept twice: the defendant by the defendant's claim is the person suing them (plaintiffs[0]) or someone else they name (ownClaim.party). But the someone else's details are a second store of a party, page 1's answers sc-own-claim-against:*, outside the one parties record: memory fix 4 (site owner's decision on its design pending, 29 Dec 2026) moves them into it, and these lines go."
+    },
+    {
+      "box": "10A: Province - Defendant | plaintiffs[0]  OR  ownClaim.party",
+      "why": "A choice between two parties, not one fact kept twice: the defendant by the defendant's claim is the person suing them (plaintiffs[0]) or someone else they name (ownClaim.party). But the someone else's details are a second store of a party, page 1's answers sc-own-claim-against:*, outside the one parties record: memory fix 4 (site owner's decision on its design pending, 29 Dec 2026) moves them into it, and these lines go."
+    },
+    {
+      "box": "10A: Postal code - Defendant | plaintiffs[0]  OR  ownClaim.party",
+      "why": "A choice between two parties, not one fact kept twice: the defendant by the defendant's claim is the person suing them (plaintiffs[0]) or someone else they name (ownClaim.party). But the someone else's details are a second store of a party, page 1's answers sc-own-claim-against:*, outside the one parties record: memory fix 4 (site owner's decision on its design pending, 29 Dec 2026) moves them into it, and these lines go."
+    },
+    {
+      "box": "10A: Phone Number - Defendant | plaintiffs[0]  OR  ownClaim.party",
+      "why": "A choice between two parties, not one fact kept twice: the defendant by the defendant's claim is the person suing them (plaintiffs[0]) or someone else they name (ownClaim.party). But the someone else's details are a second store of a party, page 1's answers sc-own-claim-against:*, outside the one parties record: memory fix 4 (site owner's decision on its design pending, 29 Dec 2026) moves them into it, and these lines go."
+    },
+    {
+      "box": "10A: Email address - Defendant | plaintiffs[0]  OR  ownClaim.party",
+      "why": "A choice between two parties, not one fact kept twice: the defendant by the defendant's claim is the person suing them (plaintiffs[0]) or someone else they name (ownClaim.party). But the someone else's details are a second store of a party, page 1's answers sc-own-claim-against:*, outside the one parties record: memory fix 4 (site owner's decision on its design pending, 29 Dec 2026) moves them into it, and these lines go."
+    },
+    {
+      "box": "10A: Defendant's Representative | plaintiffs[0]  OR  ownClaim.party",
+      "why": "A choice between two parties, not one fact kept twice: the defendant by the defendant's claim is the person suing them (plaintiffs[0]) or someone else they name (ownClaim.party). But the someone else's details are a second store of a party, page 1's answers sc-own-claim-against:*, outside the one parties record: memory fix 4 (site owner's decision on its design pending, 29 Dec 2026) moves them into it, and these lines go."
+    },
+    {
+      "box": "10A: Defendant's Representative's Law Society of Ontario Number | plaintiffs[0]  OR  ownClaim.party",
+      "why": "A choice between two parties, not one fact kept twice: the defendant by the defendant's claim is the person suing them (plaintiffs[0]) or someone else they name (ownClaim.party). But the someone else's details are a second store of a party, page 1's answers sc-own-claim-against:*, outside the one parties record: memory fix 4 (site owner's decision on its design pending, 29 Dec 2026) moves them into it, and these lines go."
+    },
+    {
+      "box": "10A: Address (street number, apt., unit) - Defendant's Representative | plaintiffs[0]  OR  ownClaim.party",
+      "why": "A choice between two parties, not one fact kept twice: the defendant by the defendant's claim is the person suing them (plaintiffs[0]) or someone else they name (ownClaim.party). But the someone else's details are a second store of a party, page 1's answers sc-own-claim-against:*, outside the one parties record: memory fix 4 (site owner's decision on its design pending, 29 Dec 2026) moves them into it, and these lines go."
+    },
+    {
+      "box": "10A: City/Town - Defendant's Representative | plaintiffs[0]  OR  ownClaim.party",
+      "why": "A choice between two parties, not one fact kept twice: the defendant by the defendant's claim is the person suing them (plaintiffs[0]) or someone else they name (ownClaim.party). But the someone else's details are a second store of a party, page 1's answers sc-own-claim-against:*, outside the one parties record: memory fix 4 (site owner's decision on its design pending, 29 Dec 2026) moves them into it, and these lines go."
+    },
+    {
+      "box": "10A: Province - Defendant's Representative | plaintiffs[0]  OR  ownClaim.party",
+      "why": "A choice between two parties, not one fact kept twice: the defendant by the defendant's claim is the person suing them (plaintiffs[0]) or someone else they name (ownClaim.party). But the someone else's details are a second store of a party, page 1's answers sc-own-claim-against:*, outside the one parties record: memory fix 4 (site owner's decision on its design pending, 29 Dec 2026) moves them into it, and these lines go."
+    },
+    {
+      "box": "10A: Phone number - Defendant's Representative | plaintiffs[0]  OR  ownClaim.party",
+      "why": "A choice between two parties, not one fact kept twice: the defendant by the defendant's claim is the person suing them (plaintiffs[0]) or someone else they name (ownClaim.party). But the someone else's details are a second store of a party, page 1's answers sc-own-claim-against:*, outside the one parties record: memory fix 4 (site owner's decision on its design pending, 29 Dec 2026) moves them into it, and these lines go."
+    },
+    {
+      "box": "10A: Postal code - Defendant's Representative | plaintiffs[0]  OR  ownClaim.party",
+      "why": "A choice between two parties, not one fact kept twice: the defendant by the defendant's claim is the person suing them (plaintiffs[0]) or someone else they name (ownClaim.party). But the someone else's details are a second store of a party, page 1's answers sc-own-claim-against:*, outside the one parties record: memory fix 4 (site owner's decision on its design pending, 29 Dec 2026) moves them into it, and these lines go."
+    },
+    {
+      "box": "10A: Email address - Defendant's Representative | plaintiffs[0]  OR  ownClaim.party",
+      "why": "A choice between two parties, not one fact kept twice: the defendant by the defendant's claim is the person suing them (plaintiffs[0]) or someone else they name (ownClaim.party). But the someone else's details are a second store of a party, page 1's answers sc-own-claim-against:*, outside the one parties record: memory fix 4 (site owner's decision on its design pending, 29 Dec 2026) moves them into it, and these lines go."
+    },
+    {
+      "box": "10A: Also known as - Defendant | plaintiffs[0]  OR  ownClaim.party",
+      "why": "A choice between two parties, not one fact kept twice: the defendant by the defendant's claim is the person suing them (plaintiffs[0]) or someone else they name (ownClaim.party). But the someone else's details are a second store of a party, page 1's answers sc-own-claim-against:*, outside the one parties record: memory fix 4 (site owner's decision on its design pending, 29 Dec 2026) moves them into it, and these lines go."
+    }
+  ]
+}

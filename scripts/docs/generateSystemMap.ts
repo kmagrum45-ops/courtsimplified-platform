@@ -17,8 +17,10 @@
  *
  * Run: npm run docs:system-map (writes both files; they are not committed, like SITE_MAP.md's generated part, so no form PR
  * fails on a stale copy). CI runs npm run test:system-map on every PR: it rebuilds the map, writes it to the job summary,
- * and fails on one property only, a Small Claims box whose fact no field owns (a new box nobody placed in the map). The
- * lists under the three goals are what is wrong today; step B of the memory work turns each into its own guard.
+ * and fails on (step B of the memory work, 29 Dec 2026): a Small Claims box whose fact no field owns (a new box nobody
+ * placed in the map); a Small Claims box reading two stores that is not on scripts/docs/systemMapKnown.json with its
+ * reason, or a listed one that no longer does (shrink-only); any place asking or offering a fact another place already
+ * has (goal 2, 0 today). Goal 3's misses are guarded by test:saved-readings check 12 (shrink-only).
  * No AI call, no network. States no law.
  */
 import fs from "node:fs";
@@ -32,6 +34,8 @@ import { heldFile, violationsOf } from "../verification/verifyFactPlaces";
 const MD = path.join("docs", "system-map.md");
 const JSON_OUT = path.join("docs", "system-map.json");
 const MISSES = path.join("scripts", "verification", "savedReadings", "storyFactsMisses.json");
+/** The Small Claims boxes known to read two stores, each with its reason (step B: shrink-only). */
+const KNOWN = path.join("scripts", "docs", "systemMapKnown.json");
 const check = process.argv.includes("--check");
 
 type Box = { form: string; court: string; box: string; fact: string; field: string; stores: string[] };
@@ -171,7 +175,25 @@ fs.writeFileSync(JSON_OUT, json);
 if (check && process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
 console.log(`system map: ${map.facts.length} fields, ${map.caseFacts.length} case facts; goal 1: ${map.goal1.blankForLackOfFact.length} facts leave boxes blank, ${map.goal1.smallClaimsBoxNoField.length} with no field, ${map.goal1.smallClaimsBoxReadsTwoPlaces.reduce((n, row) => n + row.boxes, 0)} boxes reading two stores; goal 2: ${map.goal2.length}; goal 3: ${map.goal3.length}`);
 if (check) {
+  let failed = 0;
+  const say = (ok: boolean, pass: string, fail: string) => {
+    console.log(ok ? `PASS system map: ${pass}` : `FAIL system map: ${fail}`);
+    if (!ok) failed += 1;
+  };
   const unowned = map.goal1.smallClaimsBoxNoField;
-  console.log(unowned.length ? `FAIL system map: ${unowned.length} Small Claims box(es) read a fact no field owns; add it to scripts/verification/boxMap/fields.ts:\n${unowned.join("\n")}` : "PASS system map: every Small Claims box reads a fact a field owns");
-  process.exit(unowned.length ? 1 : 0);
+  say(unowned.length === 0, "every Small Claims box reads a fact a field owns", `${unowned.length} Small Claims box(es) read a fact no field owns; add it to scripts/verification/boxMap/fields.ts:\n${unowned.join("\n")}`);
+  // Step B of the memory work (site owner, 29 Dec 2026: "each fact exactly ONE storage place ... a new fact or reader must
+  // appear in the regenerated map or the PR fails"). A box reading a fact from two stores is on the known list, each with
+  // its reason, or the PR fails; a listed box that no longer reads two stores fails until its line is deleted (shrink-only).
+  const known = (JSON.parse(fs.readFileSync(KNOWN, "utf8")) as { twoStores: { box: string; why: string }[] }).twoStores;
+  const twoNow = formBoxes().filter((box) => box.court === "small-claims" && box.stores.length > 1).map((box) => `${box.form}: ${box.box} | ${box.stores.join("  OR  ")}`);
+  const fresh = twoNow.filter((key) => !known.some((entry) => entry.box === key));
+  const gone = known.filter((entry) => !twoNow.includes(entry.box)).map((entry) => entry.box);
+  say(fresh.length === 0, `every Small Claims box reading two stores is known, with its reason (${twoNow.length}, ${KNOWN})`, `${fresh.length} new Small Claims box(es) read a fact from two stores; keep the fact in one store, or add the box to ${KNOWN} with why it is a choice and not one fact kept twice:\n${fresh.join("\n")}`);
+  say(gone.length === 0, "the known list holds only boxes that still read two stores", `${gone.length} listed box(es) now read one store; delete their lines from ${KNOWN}:\n${gone.join("\n")}`);
+  say(known.every((entry) => entry.why.trim().length > 0), "every known two-store box says why", `a line in ${KNOWN} has no reason`);
+  // Goal 2 is clear today: no place asks or offers a fact another place already has. It stays clear (test:fact-places keeps
+  // the places themselves; this keeps the map's count at 0).
+  say(map.goal2.length === 0, "no place asks or offers a fact another place already has (goal 2: 0)", `${map.goal2.length} place(s) ask or offer a fact another place already has:\n${map.goal2.map((v) => `${v.court}: ${v.fact} at ${v.place} (also at ${v.other})`).join("\n")}`);
+  process.exit(failed ? 1 : 0);
 }
