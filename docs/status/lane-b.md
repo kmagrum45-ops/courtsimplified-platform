@@ -1050,3 +1050,14 @@ Real readings (no recordings exist for T4, S3 or M-1). Desktop tmp.IhfAXOw4I1, p
 - #1010: PROVEN. The M-1 and T4 Communication logs keep each direction; T4 Sep 21 reads "Phoned. No answer.".
 - New FAIL (D2): the Case file fee line now adds "From Friday, January 1, 2027: $117." ($83 for the defence), which the D2 rule does not accept. Sent to Lane A.
 - Known: T4 7A "Also known as" (T4-4); M-1 7A draft refused (item E).
+
+## 29 Dec: the owner's regression gate, runner written (not run, not pushed)
+
+- Branch forms/regression-script (a6f3779e5, local): scripts/verification/regression/ (lines.ts, regression.spec.ts,
+  ownerRun.ts, playwright.config.ts, run.sh) and scripts/verification/verifyRegressionScript.ts (free check).
+- Reads the owner's lines from docs/status/owner-regression-list.md (Lane A's PR, not merged yet) by R id; story texts from
+  the saved fixtures. 85 lines: 84 shown by 104 steps (T5, S3, L-1, M-1 with the 8 Priya files, T4); R83 NOT RUN (owner's
+  own account). No goto after each story's start, no Back, one reload (R26, T5's last step).
+- Can't run as written (told Lane A): R83; the 29 Dec Priya/Daniel texts and the defamation story are not in the sources
+  (R77 and R81 need the 29 Dec Priya text). Spend: "not measured" until the owner says yes to a read-only production read.
+- Waiting on: Lane A's list PR in main, the CI slot, the owner's go for a run.
