@@ -1220,8 +1220,10 @@ async function pageTwoBeforeYes(page: Page, run: Run, step: string, route: Route
 async function pageTwoYes(page: Page, run: Run, step: string, route: Route) {
   const yes = page.getByTestId("story-confirm-yes").first();
   // A page with nothing waiting shows no Yes: nothing to finish, the row passes (it is planned for every story).
-  if (!(await yes.isVisible().catch(() => false))) run.add(step, PAGE_TWO, "(yes) \"Yes, this is right\" finishes", []);
-  else {
+  if (!(await yes.isVisible().catch(() => false))) {
+    run.add(step, PAGE_TWO, "(yes) \"Yes, this is right\" finishes", []);
+    run.add(step, PAGE_TWO, "(y0) \"Confirmed\" and \"Go to your next step\" seen below the header", []);
+  } else {
     await press(run, yes);
     // (y2) The Yes finished before the run goes on, as a person waits for it (main runs 50695286728 and 50695289464: since
     // #919 it saves the parties, then the events; T3 and T4 went to the case page at once, aborting the events' save, and the
@@ -1231,7 +1233,8 @@ async function pageTwoYes(page: Page, run: Run, step: string, route: Route) {
     // (y0) "Confirmed" and "Go to your next step" are SEEN: wholly inside the window and below the sticky header's bottom
     // edge, measured on the screen about 3 seconds after the press, with no reload and no scroll by the run (owner's live
     // Chrome test of 29 Dec 2026, item 2, screenshots 36, 119, 120: isVisible() was true while both lay under the header).
-    if (done && (await page.getByTestId("story-confirmed").isVisible().catch(() => false))) {
+    if (!done || !(await page.getByTestId("story-confirmed").isVisible().catch(() => false))) run.add(step, PAGE_TWO, "(y0) \"Confirmed\" and \"Go to your next step\" seen below the header", ["\"Confirmed\" did not show after \"Yes, this is right\""]);
+    else {
       await page.waitForTimeout(3_000);
       const seen = await page.evaluate(() => {
         const header = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
