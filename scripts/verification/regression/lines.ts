@@ -30,17 +30,23 @@ export type Target =
 
 export type Action =
   | { click: Target }
-  /** `text` typed as given, or `story`: the story text of that saved fixture (e.g. "T5"), typed whole. */
-  | { type: { into: Target; text?: string; story?: string } }
+  /** Clicks it if it shows within `seconds` (default 5), as a person answers a notice or question only when it is there
+   *  (the start questions, the first-use notice, the reading card's one Continue). Nothing shown: nothing is clicked. */
+  | { clickIfShown: Target & { seconds?: number } }
+  /** `text` typed as given, or `story`: the story text of that saved fixture (e.g. "T5"), typed whole. With `ifShownSeconds`,
+   *  typed only if the box shows within that time (a start question asked for some starts only). */
+  | { type: { into: Target; text?: string; story?: string; ifShownSeconds?: number } }
   | { check: Target }
   | { choose: { from: Target; option: string } }
-  /** With `button`: the visible button is pressed and its file chooser gets the files, as a person picks them. Without it:
-   *  the page's first file box is given them. `dir` names a folder by key (FILE_DIRS); `files` are names in it. */
-  | { upload: { button?: Target; dir: string; files: string[] } }
+  /** With `button`: the visible button is pressed and its file chooser gets the files, as a person picks them. With `into`:
+   *  that visible card's file box is given them. `dir` names a folder by key (FILE_DIRS); `files` are names in it. */
+  | { upload: { button?: Target; into?: Target; dir: string; files: string[] } }
   /** Presses the visible button or link that downloads a file; a PDF is saved and each page drawn as a numbered picture. */
   | { download: { button: Target; name: string } }
   /** Waits until this is visible (a reading, an upload, a draft). Never a fixed sleep. */
   | { waitFor: Target & { timeoutSeconds?: number } }
+  /** Waits until any one of these is visible (a draft offered, or its refusal note: both are screenshots to judge). */
+  | { waitForAny: { targets: Target[]; timeoutSeconds?: number } }
   /** Only for a line marked afterReload, as its story's last step. */
   | { reload: true }
   /** Page 1's questions come from the reading, so they are answered by rule: each open question (one with no saved answer)
@@ -126,9 +132,15 @@ function actionProblems(where: string, action: Record<string, unknown>): string[
   const body = action[kind] as Record<string, unknown>;
   switch (kind) {
     case "click":
+    case "clickIfShown":
     case "check":
     case "waitFor":
       return targetProblems(where, body);
+    case "waitForAny": {
+      const targets = body?.targets;
+      if (!Array.isArray(targets) || targets.length < 2) return [`${where}: waitForAny needs two or more targets`];
+      return targets.flatMap((target: unknown, n: number) => targetProblems(`${where} target ${n + 1}`, target));
+    }
     case "type":
       return [...targetProblems(`${where} into`, body?.into), ...((typeof body?.text === "string") !== (typeof body?.story === "string") ? [] : [`${where}: type needs its text or a saved story's id, one of them`])];
     case "choose":
@@ -136,7 +148,8 @@ function actionProblems(where: string, action: Record<string, unknown>): string[
     case "download":
       return [...targetProblems(`${where} button`, body?.button), ...(typeof body?.name === "string" && /^[A-Za-z0-9-]+$/.test(body.name) ? [] : [`${where}: download needs a plain name (letters, digits, -)`])];
     case "upload": {
-      const problems = body?.button ? targetProblems(`${where} button`, body.button) : [];
+      if (Boolean(body?.button) === Boolean(body?.into)) return [`${where}: upload names its button or the card it goes into, one of them`];
+      const problems = body?.button ? targetProblems(`${where} button`, body.button) : targetProblems(`${where} into`, body?.into);
       if (typeof body?.dir !== "string" || !FILE_DIRS[body.dir]) problems.push(`${where}: upload dir must be one of ${Object.keys(FILE_DIRS).join(", ")}`);
       if (!Array.isArray(body?.files) || !body.files.length || body.files.some((f) => typeof f !== "string" || /[\\/]/.test(f))) {
         problems.push(`${where}: upload files are file names in that folder, at least one`);
@@ -163,7 +176,7 @@ function actionProblems(where: string, action: Record<string, unknown>): string[
       });
     }
     default:
-      return [`${where}: "${kind}" is not an action a step may take (click, type, check, choose, upload, download, waitFor, reload, answer)`];
+      return [`${where}: "${kind}" is not an action a step may take (click, clickIfShown, type, check, choose, upload, download, waitFor, waitForAny, reload, answer)`];
   }
 }
 

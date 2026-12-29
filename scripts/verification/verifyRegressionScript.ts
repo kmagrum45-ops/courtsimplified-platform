@@ -9,12 +9,13 @@
  *   2. the runner (regression.spec.ts) loads a page anywhere but the sign-in and each story's one start page, goes Back, or
  *      reloads outside the run file's reload action;
  *   3. a run file committed under scripts/verification/regression/ (run-*.json) cannot be run.
- * Run: node --import tsx scripts/verification/verifyRegressionScript.ts
+ * Run: node --import tsx scripts/verification/verifyRegressionScript.ts (REGRESSION_LIST=<path> checks against a list not yet merged)
  */
 import fs from "node:fs";
 import path from "node:path";
 
 import { parseLineList, runFileProblems, type RunFile } from "./regression/lines";
+import { OWNER_RUN } from "./regression/ownerRun";
 
 const failures: string[] = [];
 const check = (name: string, ok: boolean, detail = "") => { if (!ok) failures.push(`${name}${detail ? `: ${detail}` : ""}`); };
@@ -104,12 +105,16 @@ const reloads = [...spec.matchAll(/\.reload\(/g)].map((m) => m.index ?? 0);
 check("2. the runner reloads only in the reload action", reloads.length === 1 && spec.slice(reloads[0] - 60, reloads[0]).includes('"reload" in action'), `${reloads.length} reload call(s)`);
 check("2. the runner registers no locator handler or stand-in script", !/addLocatorHandler|addInitScript/.test(spec));
 
-// 3. Committed run files: against the owner's list they name (it must be there), and every saved story they type.
+// 3. The owner's run (ownerRun.ts) and any committed run file: against the owner's list they name (it must be there; the
+// REGRESSION_LIST path stands in for it before the list is merged), and every saved story they type.
 const dir = path.join(__dirname, "regression");
 const root = path.join(__dirname, "..", "..");
-for (const name of fs.readdirSync(dir).filter((file) => /^run-.*\.json$/.test(file))) {
-  const file = JSON.parse(fs.readFileSync(path.join(dir, name), "utf8")) as RunFile;
-  const listFile = path.join(root, file.list ?? "");
+const runFiles: [string, RunFile][] = [
+  ["ownerRun.ts", OWNER_RUN],
+  ...fs.readdirSync(dir).filter((file) => /^run-.*\.json$/.test(file)).map((name) => [name, JSON.parse(fs.readFileSync(path.join(dir, name), "utf8")) as RunFile] as [string, RunFile]),
+];
+for (const [name, file] of runFiles) {
+  const listFile = process.env.REGRESSION_LIST || path.join(root, file.list ?? "");
   check(`3. ${name}: its list ${file.list} is in the repository`, Boolean(file.list) && fs.existsSync(listFile));
   const problems = fs.existsSync(listFile) ? runFileProblems(file, parseLineList(fs.readFileSync(listFile, "utf8"))) : [];
   check(`3. ${name} can be run`, problems.length === 0, problems.slice(0, 5).join("; "));

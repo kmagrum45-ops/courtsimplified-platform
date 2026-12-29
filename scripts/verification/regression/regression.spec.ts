@@ -2,7 +2,7 @@
  * THE REGRESSION RUN (site owner, 29 Dec 2026, the regression gate). Lane B's independent tester: it runs the owner's
  * reported failures as he ran them, on https://www.courtsimplified.com, with the production test account.
  *
- *   bash scripts/verification/regression/run.sh <out dir> <run file> [desktop|phone]
+ *   bash scripts/verification/regression/run.sh <out dir> [desktop|phone] [run file, default ownerRun.ts]
  *
  * What it does, and what it never does:
  *   - signs in on the site's own gate and sign-in pages (no screenshot there; the values are never logged or printed);
@@ -26,6 +26,7 @@ import { test, type Locator, type Page } from "@playwright/test";
 import { refuseCanliiContent } from "../../../src/lib/canlii/canliiCore";
 import { readPdf } from "../../../tests/browser/harness/pdfPages";
 import { FILE_DIRS, parseLineList, runFileProblems, stepCount, type Action, type RunFile, type Target } from "./lines";
+import { OWNER_RUN } from "./ownerRun";
 
 /** The owner (29 Dec 2026): never the bare domain, which redirects and drops the site-access cookie. */
 const SITE = "https://www.courtsimplified.com";
@@ -100,6 +101,8 @@ function storyText(id: string): string {
 
 function actionWords(action: Action): string {
   if ("click" in action) return `click ${describe(action.click)}`;
+  if ("clickIfShown" in action) return `click ${describe(action.clickIfShown)} if shown`;
+  if ("waitForAny" in action) return `wait for any of ${action.waitForAny.targets.map(describe).join(", ")}`;
   if ("check" in action) return `tick ${describe(action.check)}`;
   if ("type" in action) return `type ${action.type.story ? `the saved ${action.type.story} story` : `${(action.type.text ?? "").length} characters`} into ${describe(action.type.into)}`;
   if ("waitFor" in action) return `wait for ${describe(action.waitFor)}`;
@@ -113,8 +116,23 @@ function actionWords(action: Action): string {
 /** Does one action; a download returns the pictures it saved. */
 async function act(page: Page, action: Action, outDir: string, base: string, root: Page | Locator = page): Promise<string[]> {
   if ("click" in action) { await locate(root, action.click).click(); return []; }
+  if ("waitForAny" in action) {
+    const ms = (action.waitForAny.timeoutSeconds ?? 60) * 1000;
+    await Promise.any(action.waitForAny.targets.map((target) => locate(root, target).waitFor({ state: "visible", timeout: ms })));
+    return [];
+  }
+  if ("clickIfShown" in action) {
+    const target = locate(root, action.clickIfShown);
+    if (await target.waitFor({ state: "visible", timeout: (action.clickIfShown.seconds ?? 5) * 1000 }).then(() => true, () => false)) await target.click();
+    return [];
+  }
   if ("check" in action) { await locate(root, action.check).check(); return []; }
-  if ("type" in action) { await locate(root, action.type.into).fill(action.type.text ?? storyText(action.type.story ?? "")); return []; }
+  if ("type" in action) {
+    const box = locate(root, action.type.into);
+    if (action.type.ifShownSeconds !== undefined && !(await box.waitFor({ state: "visible", timeout: action.type.ifShownSeconds * 1000 }).then(() => true, () => false))) return [];
+    await box.fill(action.type.text ?? storyText(action.type.story ?? ""));
+    return [];
+  }
   if ("waitFor" in action) { await locate(root, action.waitFor).waitFor({ state: "visible", timeout: (action.waitFor.timeoutSeconds ?? 60) * 1000 }); return []; }
   if ("reload" in action) { await page.reload({ waitUntil: "domcontentloaded" }); return []; }
   if ("answer" in action) {
@@ -166,19 +184,20 @@ async function act(page: Page, action: Action, outDir: string, base: string, roo
     await (await chooser).setFiles(paths);
     return [];
   }
-  await page.locator('input[type="file"]').first().setInputFiles(paths);
+  await locate(root, action.upload.into!).locator('input[type="file"]').first().setInputFiles(paths);
   return [];
 }
 
 interface StepRow { n: number; story: string; id: string; shows: string[]; look: string; shots: string[]; note: string; state: "TO JUDGE" | "FAIL (could not run)" | "NOT REACHED"; url: string; fullLoads: number; text: string }
 
 const runPath = process.env.REGRESSION_RUN || "";
-const runFile: RunFile = runPath && fs.existsSync(runPath) ? JSON.parse(fs.readFileSync(runPath, "utf8")) : { list: "", stories: [] };
+// The owner's run (ownerRun.ts), unless REGRESSION_RUN names another run file (JSON).
+const runFile: RunFile = runPath && fs.existsSync(runPath) ? JSON.parse(fs.readFileSync(runPath, "utf8")) : OWNER_RUN;
 const lines = runFile.list && fs.existsSync(path.resolve(runFile.list)) ? parseLineList(fs.readFileSync(path.resolve(runFile.list), "utf8")) : {};
 
 test("regression lines, as the owner ran them", async ({ page }, info) => {
   const problems = runFileProblems(runFile, lines);
-  if (problems.length) throw new Error(`the run file ${runPath || "(REGRESSION_RUN unset)"} cannot be run:\n${problems.join("\n")}`);
+  if (problems.length) throw new Error(`the run file ${runPath || "ownerRun.ts"} cannot be run:\n${problems.join("\n")}`);
   if ((process.env.PLAYWRIGHT_BASE_URL || "").replace(/\/$/, "") !== SITE) throw new Error(`the regression run is for ${SITE} only`);
   const missing = runFile.stories.flatMap((story) => story.steps.flatMap((step) => step.actions.flatMap((action) =>
     "upload" in action ? filesFor(action.upload.dir, action.upload.files).filter((file) => !fs.existsSync(file)) : [])));
