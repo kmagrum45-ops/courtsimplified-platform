@@ -26,8 +26,12 @@
    🌐 BASE STYLES
    ========================= */
 
+/* Every scroll to a block, and every #anchor jump, stops below the sticky site header (layout.tsx, 77 px), never under it:
+   the one owner (owner's live Chrome test of 29 Dec 2026, item 2: "Confirmed" and "Go to your next step" hidden behind the
+   header). scrollFocus.ts headerClearance() reads this value; no element adds its own scroll margin for the header. */
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
 }
 
 body {

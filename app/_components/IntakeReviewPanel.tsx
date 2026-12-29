@@ -490,8 +490,8 @@ export default function IntakeReviewPanel() {
   const offersLeft = phase === "reviewing" ? undecidedStoryOffers(checkpoint, savedMaster ?? undefined) : 0;
   // The one rule for every continue button (intakeReview.ts continueNeeds): this Continue, its line, and the routes' own.
   const needs = continueNeeds(checkpoint, workflowStatus, savedMaster ?? undefined);
-  // scroll-mt-28: a scroll to the panel stops below the 77px sticky header, not under it (L46).
-  return <section className="mx-auto my-4 max-w-6xl scroll-mt-28 rounded-2xl border border-[#d8e6df] bg-white p-6" data-testid="intake-review" data-phase={phase}>
+  // A scroll to the panel stops below the 77px sticky header (L46): the page's scroll-padding-top (globals.css) does it for every scroll.
+  return <section className="mx-auto my-4 max-w-6xl rounded-2xl border border-[#d8e6df] bg-white p-6" data-testid="intake-review" data-phase={phase}>
     <h2 className="text-xl font-bold">{confirmed ? "Initial intake confirmed" : phase === "reviewing" ? (offersLeft > 0 ? "Review your initial case information" : "Here is what we have") : "Your initial case information"}</h2>
     {startBlocked === "confirm" && !confirmed ? <p data-testid="next-start-blocked" role="alert" className="mt-3 text-sm font-semibold text-[#8a4b12]">Your next step was not shown yet: an answer changed since you last continued. Look over the summary below and press Continue, then choose &quot;Show my next step&quot;.</p> : null}
     {startBlocked === "story" && questionsOutdated ? <p data-testid="next-start-blocked" role="alert" className="mt-3 text-sm font-semibold text-[#8a4b12]">Your next step was not shown yet: your story has changed since the questions read it. Start the questions again first, so your next step comes from what you have now.</p> : null}
