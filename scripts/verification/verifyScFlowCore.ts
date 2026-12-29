@@ -61,7 +61,7 @@ import path from "node:path";
 import { caseFileOf, type CaseFile, type SlotFact } from "../../src/lib/case-system/caseFile/caseFile";
 import { missingFacts, FLOW_QUESTIONS } from "../../src/lib/case-system/caseFile/missingFacts";
 import { kindChoices, readingOfSections, smallClaimsKinds, withStoryStated, READING_ONLY_FACTS, STATED_EXTRAS, STATED_FACTS, understoodOfferKey, type FlowReading, type StatedFact } from "../../src/lib/case-system/flow/storyStated";
-import { KIND_QUESTION, NOTICE_QUESTION, storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
+import { KIND_QUESTION, NOTICE_QUESTION, storyAnswers, storyHeldOf } from "../../src/lib/case-system/flow/storyAnswers";
 import { COURT_OFFICE_QUESTION, courtCityIn, courtCityOf, rightCourtCityOf } from "../../src/lib/case-system/caseFile/courtCity";
 import { practicalFor } from "../../src/lib/content-library/nextStepPractical";
 import { DOC, journeysOf } from "../../tests/browser/acceptance/rules";
@@ -682,7 +682,8 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   }
 }
 
-// 25. Decision 2, confirmed (site owner, 1 Dec 2026): the person being sued is not asked to confirm the amount on the
+// 25. Decision 2, confirmed (site owner, 1 Dec 2026), and memory fix 1 (29 Dec 2026: kept in the record, still not asked):
+// the person being sued is not asked to confirm the amount on the
 // Understood step either. The amount the story states is shown as read, with no Yes/No and outside "Yes, all of this is
 // right", and the Review page lists it with Change so they can correct it. The person suing is still offered it (Yes/No).
 // Every kind. The rule is the registry's (factApplies): a story fact that does not apply to the person is shown, never
@@ -694,17 +695,19 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
     suing: { where: "starting", court: "small-claims", courtFrom: "choice" },
     "being sued": { where: "served", papers: "small-claims-7A", receivedOn: "2026-11-10", court: "small-claims", courtFrom: "papers" },
   } as const;
-  const bad: Record<string, string[]> = { offered: [], shown: [], review: [], suingOffered: [], written: [], suingNotHeld: [] };
+  const bad: Record<string, string[]> = { offered: [], shown: [], review: [], suingOffered: [], notHeld: [], notMarked: [], suingNotHeld: [] };
   for (const kind of CLAIM_TYPES) {
     for (const [side, situation] of Object.entries(SIDES)) {
       const before = caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: situation }, builder: { initialAnswers: { "sc-orient-dispute-category": kind.id } } } } as unknown as Checkpoint);
       const record = withStoryStated(before, { story: STORY, signedIn: false });
       const amount = missingFacts(record, "reading").find((item) => item.field === "amount");
-      // Page 1 of the two pages holds what the story states as the person's answers (flow/storyAnswers.ts): the amount for the
-      // person suing, never for the person being sued (it is not theirs to claim).
+      // Page 1 holds what the story states (flow/storyAnswers.ts), marked the story's until page 2's Yes: the amount for both
+      // sides. For the person being sued it is still never asked or offered, only kept (site owner, 29 Dec 2026, memory fix 1:
+      // "the amount claimed against the person sued, kept in the record"), and marked, so it fills nothing until the Yes.
       const written = storyAnswers(record);
       if (side === "suing") { if (!amount || amount.shownOnly) bad.suingOffered.push(kind.id); if (!written["sc-amount-claimed"]) bad.suingNotHeld.push(kind.id); continue; }
-      if (written["sc-amount-claimed"] !== undefined) bad.written.push(kind.id);
+      if (!/4,?500/.test(written["sc-amount-claimed"] ?? "")) bad.notHeld.push(kind.id);
+      else if (!storyHeldOf(record, written)["sc-amount-claimed"]) bad.notMarked.push(kind.id);
       if (!amount) { bad.shown.push(kind.id); continue; }
       if (!amount.shownOnly) bad.offered.push(kind.id);
       const line = reviewLines(record).find((each) => each.kind === "slot" && each.fact === "amount");
@@ -716,8 +719,10 @@ for (const [id, wanted, never] of [["sc-wrong-place", "sc-defence-filed", "sc-de
   check(`25 the person being sued has the story's amount as read (${n} kinds)`, bad.shown.length === 0, bad.shown.slice(0, 5).join(", "));
   check(`25 ...shown only: no Yes/No for the person being sued (${n} kinds)`, bad.offered.length === 0, bad.offered.slice(0, 5).join(", "));
   check(`25 ...and page 2 lists it, as read, with Change (${n} kinds)`, bad.review.length === 0, bad.review.slice(0, 5).join(", "));
-  // The two pages (1 Dec 2026) have no Understood step: page 1 writes the story's facts as answers, never a shown-only one.
-  check(`25 page 1 never holds the story's amount as the answer of the person being sued (${n} kinds)`, bad.written.length === 0, bad.written.slice(0, 5).join(", "));
+  // Kept in the record (29 Dec 2026): before, page 1 never held it, and after page 2's Yes the record the forms read held no
+  // amount for the person being sued (T2's $12,000, S3's $3,200), though every page showed it.
+  check(`25 page 1 holds the story's amount for the person being sued, so page 2's Yes keeps it (${n} kinds)`, bad.notHeld.length === 0, bad.notHeld.slice(0, 5).join(", "));
+  check(`25 ...marked the story's until that Yes, so it fills nothing before (${n} kinds)`, bad.notMarked.length === 0, bad.notMarked.slice(0, 5).join(", "));
   check(`25 ...and holds it for the person suing (${n} kinds)`, bad.suingNotHeld.length === 0, bad.suingNotHeld.slice(0, 5).join(", "));
 }
 

@@ -59,6 +59,16 @@ export function kindRead(record: CaseFile | null | undefined): string | null {
 }
 
 /**
+ * A fact not asked of this person that is still held from the story, so page 2's Yes keeps it in the record: the amount,
+ * for the person being sued (it is the claim against them, amounts.ts amountShownOf). Not asked (factRegistry.ts, site
+ * owner 30 Nov 2026, decision 2), but kept (site owner, 29 Dec 2026, memory fix 1: "the amount claimed against the person
+ * sued, kept in the record"): before this it was shown on every page and the record the forms read held no amount (T2's
+ * $12,000, S3's $3,200: savedReadings/storyFactsMisses.json). `wants` is not: the person being sued says what they want in
+ * their own answer, `outcome` (A5, 20 Dec 2026).
+ */
+const keptThoughNotAsked = (fact: string): boolean => fact === "amount";
+
+/**
  * The answers to add from the story: every stated fact not yet held, plus the one kind read. Empty when the record holds
  * them all already (so writing it twice changes nothing).
  */
@@ -66,7 +76,7 @@ export function storyAnswers(record: CaseFile | null | undefined, held: Readonly
   if (!record) return {};
   const out: Record<string, string> = {};
   for (const item of missingFacts(record, "reading")) {
-    if (item.shownOnly || !item.value?.trim()) continue;
+    if (!item.value?.trim() || (item.shownOnly && !keptThoughNotAsked(item.field))) continue;
     const key = storyAnswerKey(item.field);
     if (held[key] === undefined) out[key] = item.value;
   }
