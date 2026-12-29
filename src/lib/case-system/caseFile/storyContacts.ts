@@ -136,7 +136,20 @@ export function storyContactOf(event: EventLike, events: readonly EventLike[] = 
   const methods = methodsIn(sentence);
   if (!methods.length) return null;
   const noAnswer = /\bno answer\b|\bdid(?:n't| not) answer\b/i.test(sentence) && methods.includes("phone");
-  return { direction, person: null, methods, details: null, trackingNumber: null, answered: noAnswer ? false : null };
+  const sentLetter = direction === "sent" && (methods.includes("registered-mail") || methods.includes("letter"));
+  return { direction, person: null, methods, details: null, trackingNumber: sentLetter ? trackingNumberIn(sentence) : null, answered: noAnswer ? false : null };
+}
+
+/**
+ * THE TRACKING NUMBER THE SENTENCE WRITES (the owner's live Chrome test of 29 Dec 2026, item 5: "the story's registered mail
+ * tracking number (RN 123 456 789 CA) goes into the contact's tracking-number field and shows in the log"). Only after the
+ * words "tracking number", "tracking no." or "tracking #", and only in a shape a tracking number has: Canada Post's two
+ * letters, nine digits, two letters ("RN 123 456 789 CA", spaced or not), or a run of 10 to 22 digits. As written, else null.
+ */
+const TRACKING_NUMBER = /\btracking\s+(?:number|no\.?|#)\s*(?:is\s+|:\s*)?([A-Z]{2}\s?\d{3}\s?\d{3}\s?\d{3}\s?[A-Z]{2}|\d(?:[\d ]{8,20})\d)\b/i;
+export function trackingNumberIn(sentence: string): string | null {
+  const found = TRACKING_NUMBER.exec(sentence);
+  return found ? found[1].trim() : null;
 }
 
 /**
@@ -144,7 +157,7 @@ export function storyContactOf(event: EventLike, events: readonly EventLike[] = 
  * same shape the Timeline's own form sends): "no answer" travels as `noAnswer`, never as `answered`, or it is lost.
  */
 export function contactRequestOf(contact: ContactFields): Record<string, unknown> {
-  return { direction: contact.direction, methods: contact.methods, ...(contact.answered === false ? { noAnswer: true } : {}) };
+  return { direction: contact.direction, methods: contact.methods, ...(contact.trackingNumber ? { trackingNumber: contact.trackingNumber } : {}), ...(contact.answered === false ? { noAnswer: true } : {}) };
 }
 
 /**
