@@ -19,8 +19,10 @@
  *   - it carries no word of law (storyEvents.ts lawWordsIn) and no court step or filing ("I want to file in", "nothing
  *     filed yet", "I was served"; owner, 23 Dec 2026: "No filing lines").
  * A sentence that fails is dropped. Then, so nothing the person told is lost, every day and every amount their reasons
- * write (court steps and filing aside) must still be in what is kept; if one is not, the whole draft is refused and the
- * form keeps the reasons built by code (A1a).
+ * write (court steps and filing aside) must still be in what is kept: one a dropped sentence took with it comes back in the
+ * person's own sentence that writes it, cleaned as the reasons are (restoredSentences; the site owner, 29 Dec 2026, item E,
+ * option A). Only if one is still missing (its own sentence carries a word of law), or nothing at all is kept, is the whole
+ * draft refused, and the form keeps the reasons built by code (A1a).
  *
  * The calculation lines are the code's (owner: "the calculation lines done by CODE from confirmed amounts"): each line's
  * amount is one the person wrote, in the words the AI quotes from their reasons, and the lines must add up, by code, to the
@@ -38,6 +40,7 @@ import { storyKeyOf } from "../results/storyFit";
 import { storySentences } from "../parties/parties";
 import { courtDaysIn, isRealIsoDate, withoutOpeningDay } from "../dates";
 import { opensWithPronoun } from "../caseFile/eventSentences";
+import { asksForTheAmount, reasonsSentenceOf } from "./reasonsSentence";
 
 export type ReasonsForm = "7A" | "9A";
 
@@ -195,9 +198,12 @@ function sentenceProblem(sentence: string, record: Supplied): string | null {
   return null;
 }
 
-/** The days and amounts the person's reasons write that the draft must keep (court steps and filing lines aside). */
+/**
+ * The days and amounts the person's reasons write that the draft must keep (court steps and filing lines aside, and on Form
+ * 7A their sentence asking for the amount, which the amount paragraph prints: claimReasons.ts claimParagraphsOf).
+ */
 function mustKeep(input: DraftInput): { days: string[]; cents: number[] } {
-  const kept = storySentences(input.reasons).filter((sentence) => !isCourtStep(sentence));
+  const kept = storySentences(input.reasons).filter((sentence) => !isCourtStep(sentence) && !(input.form === "7A" && asksForTheAmount(sentence, input.amount)));
   const days = new Set<string>();
   const cents = new Set<number>();
   for (const sentence of kept) {
@@ -283,25 +289,32 @@ function inDateOrder(paragraphs: readonly string[], input: DraftInput): string[]
     before = writesHeld ?? held ?? written ?? before;
     return before;
   });
-  const keyOf = (sentence: string, previous: { day: string; at: number }) => {
+  const keyOf = (sentence: string, previous: { day: string; at: number; phase: number }) => {
     const at = toldIndexOf(sentence, own);
     // A drafted sentence that writes one of the days its own sentence's confirmed events hold is that day's (the owner, 28 Dec
     // 2026, item 1): L-1's "On October 8, 2026, I texted ..." sorts under October 8, before the October 15 text, so the reply of
     // October 8 comes before it.
     const ownDay = at >= 0 ? (daysWithYearsIn(sentence).full.filter((day) => heldDays[at].includes(day)).sort()[0] ?? ownDays[at]) : "";
-    const found = at >= 0 ? { day: ownDay, at } : previous;
+    const found = at >= 0 ? { day: ownDay, at } : { day: previous.day, at: previous.at };
+    // A sentence opening "That day" (or "That night", "The same day", "Later that day") tells the moment of the sentence before
+    // it, so it keeps that sentence's place, right after it, whatever it tells (M-1: "The move was on September 12, 2026. That
+    // day they charged me $2,490.00 ...", never the charge before the move it follows).
+    if (SAME_MOMENT.test(sentence) && previous.day && found.day === previous.day) return { ...found, at: previous.at, phase: previous.phase };
+    // A term of the agreement the sentence before it told (the approved frame 1, "the agreement and its payment terms"): T3's
+    // "The work was to be finished by May 29." stays with "the defendant and I signed a contract ...", never sorted to May 29.
+    if (AGREED_TERM.test(sentence) && previous.day) return { day: previous.day, at: previous.at, phase: previous.phase };
     const phase = /\b(?:paid|pay|pays|paying|payment)\b/i.test(sentence) ? 2 : /\bcharg(?:e|ed|es|ing)\b/i.test(sentence) ? 0 : 1;
     return { ...found, phase };
   };
   type Keyed = { day: string; phase: number; at: number; index: number; sentence: string };
   const compare = (a: Omit<Keyed, "sentence">, b: Omit<Keyed, "sentence">) =>
     a.day.localeCompare(b.day) || a.phase - b.phase || a.at - b.at || a.index - b.index;
-  let previous = { day: "", at: -1 };
+  let previous = { day: "", at: -1, phase: 1 };
   let seq = 0;
   const sorted = paragraphs.map((paragraph, index) => {
     const keyed: Keyed[] = storySentences(paragraph).map((sentence) => {
       const key = { ...keyOf(sentence, previous), index: seq++, sentence: sentence.trim() };
-      previous = { day: key.day, at: key.at };
+      previous = { day: key.day, at: key.at, phase: key.phase };
       return key;
     });
     const ordered = [...keyed].sort(compare);
@@ -353,6 +366,12 @@ function inDateOrder(paragraphs: readonly string[], input: DraftInput): string[]
   return days.map((keys) => withoutRepeatedDays(keys.map((each) => each.sentence)));
 }
 
+/** A sentence opening on the moment of the sentence before it ("That day", "That night", "The same day", "Later that day"). */
+const SAME_MOMENT = /^\s*(?:(?:later|earlier)\s+)?(?:that|the same)\s+(?:day|night|morning|afternoon|evening)\b/i;
+
+/** A sentence giving when something agreed was to be done ("The work was to be finished by May 29", "were supposed to be done by"). */
+const AGREED_TERM = /\b(?:was|were|is|are)\s+(?:to\s+be|supposed\s+to\s+be|due\s+to\s+be)\s+(?:finished|done|completed|complete|delivered|paid|ready)\s+by\b/i;
+
 /** Whether a sentence writes this day ("2026-10-08"): as "October 8, 2026", or as "October 8" with no year. */
 function writesDay(sentence: string, day: string): boolean {
   const written = daysWithYearsIn(sentence);
@@ -371,17 +390,31 @@ function matchTokens(text: string): Set<string> {
   return out;
 }
 
-/** The index of the person's own sentence a drafted sentence tells (the most of its words shared, at least 30%), or -1. */
+/** The days a text writes, "MM-DD", with or without their year. */
+const writtenDays = (text: string): Set<string> => {
+  const days = daysWithYearsIn(text);
+  return new Set([...days.full.map((each) => each.slice(5)), ...days.noYear]);
+};
+
+/**
+ * The index of the person's own sentence a drafted sentence tells (the most of its words shared, at least 30%), or -1. Of
+ * two that share as many, the one writing a day the drafted sentence writes (29 Dec 2026, found proving item E: M-1's "The
+ * move was on September 12, 2026." shares only "move" with its own sentence and with the August 20 estimate's "to move me
+ * from ...", the first won, and the date order put the move between the estimate and "We both signed it."); else the first.
+ */
 function toldIndexOf(sentence: string, own: readonly string[]): number {
   const mine = matchTokens(sentence);
+  const myDays = writtenDays(sentence);
   let at = -1;
   let best = 0;
+  let bestDated = false;
   own.forEach((theirs, index) => {
     const words = matchTokens(theirs);
     let shared = 0;
     for (const token of mine) if (words.has(token)) shared += 1;
     const score = mine.size ? shared / mine.size : 0;
-    if (score > best) { best = score; at = index; }
+    const dated = myDays.size > 0 && [...writtenDays(theirs)].some((day) => myDays.has(day));
+    if (score > best || (score === best && score > 0 && dated && !bestDated)) { best = score; at = index; bestDated = dated; }
   });
   return at >= 0 && best >= 0.3 ? at : -1;
 }
@@ -462,12 +495,59 @@ export function checkedReasonsDraft(raw: unknown, input: DraftInput): CheckedDra
   const claimed = input.form === "9A" && paragraphs.length && input.claimed && !claimReported(paragraphs, input.claimed.amount) ? input.claimed : null;
   if (claimed) paragraphs.splice(0, paragraphs.length, claimed.sentence, ...paragraphs.map((paragraph) => withoutRestated(paragraph, claimed.said)).filter(Boolean));
   const calculation = checkedCalculation(answer.calculation, input, record);
-  const all = [...paragraphs, ...calculation.map((line) => `${line.label} $${line.amount}`)].join(" ");
-  const keptDays = new Set([...daysWithYearsIn(all).full.map((day) => day.slice(5)), ...daysWithYearsIn(all).noYear]);
-  const keptCents = new Set([...centsIn(all), ...calculation.map((line) => Math.round(line.amount * 100)), ...(input.amount === null ? [] : [Math.round(input.amount * 100)])]);
   const need = mustKeep(input);
-  const missing = [...need.days.filter((day) => !keptDays.has(day)), ...need.cents.filter((value) => !keptCents.has(value)).map((value) => `$${(value / 100).toFixed(2)}`)];
+  const lost = (kept: readonly string[]) => {
+    const all = [...kept, ...calculation.map((line) => `${line.label} $${line.amount}`)].join(" ");
+    const keptDays = new Set([...daysWithYearsIn(all).full.map((day) => day.slice(5)), ...daysWithYearsIn(all).noYear]);
+    const keptCents = new Set([...centsIn(all), ...calculation.map((line) => Math.round(line.amount * 100)), ...(input.amount === null ? [] : [Math.round(input.amount * 100)])]);
+    return { days: need.days.filter((day) => !keptDays.has(day)), cents: need.cents.filter((value) => !keptCents.has(value)) };
+  };
+  // Nothing lost (the site owner, 29 Dec 2026, item E, option A): a day or an amount the dropped sentences took with them
+  // comes back in the person's own sentence that writes it, cleaned as the reasons are, in date order (inDateOrder).
+  if (paragraphs.length) paragraphs.push(...restoredSentences(input, record, lost(paragraphs)));
+  const left = lost(paragraphs);
+  const missing = [...left.days, ...left.cents.map((value) => `$${(value / 100).toFixed(2)}`)];
   return { draft: paragraphs.length && !missing.length ? { paragraphs: inDateOrder(paragraphs, input), calculation } : null, dropped, missing };
+}
+
+/**
+ * THE PERSON'S OWN SENTENCE PUT BACK FOR WHAT A DROPPED SENTENCE TOOK WITH IT (the site owner, 29 Dec 2026, item E, option A:
+ * "The restored sentence goes through the same cleaning as the reasons ... placed in date order. Then the draft is
+ * offered"). Until then a draft lost a day or an amount whenever the model worded the sentence carrying it with a word the
+ * person never wrote (live M-1, 29 Dec 2026: "I discovered my 55-inch TV screen cracked" for their "I unpacked and found
+ * ...", and "I said no" for "I emailed back to say no"), and the whole draft was refused, every time.
+ *
+ * For each day ("MM-DD") or amount (cents) lost, in the person's order: the first of their sentences that writes it, never a
+ * court step or a filing line, cleaned (reasonsSentence.ts reasonsSentenceOf: no address block, phone, email or postal code;
+ * the court's way of writing a day; a capital and a full stop), its day given its year as the AI's sentences are
+ * (withEventYears), and checked like every drafted sentence (sentenceProblem: a word of law in it, and it stays out). Each one
+ * is a paragraph of its own (one opening with It, They, He, She or This joins the one before it, when that one came back
+ * too); the date order puts it with its day. On Form 7A the person's sentence asking for the amount is
+ * never put back: the amount paragraph prints it, or the calculation lines its figures (claimReasons.ts claimParagraphsOf).
+ */
+function restoredSentences(input: DraftInput, record: Supplied, lost: { days: string[]; cents: number[] }): string[] {
+  const days = new Set(lost.days);
+  const cents = new Set(lost.cents);
+  const out: string[] = [];
+  let lastAt = -2;
+  for (const [at, own] of storySentences(input.reasons).entries()) {
+    if (!days.size && !cents.size) break;
+    if (isCourtStep(own) || (input.form === "7A" && asksForTheAmount(own, input.amount))) continue;
+    const cleaned = withEventYears(reasonsSentenceOf(own), record.eventDays, { allowed: record.fullDays, writtenNoYear: record.noYear });
+    const written = daysWithYearsIn(cleaned);
+    const itsDays = [...written.full.map((day) => day.slice(5)), ...written.noYear];
+    const itsCents = centsIn(cleaned);
+    if (!itsDays.some((day) => days.has(day)) && !itsCents.some((value) => cents.has(value))) continue;
+    if (cleaned.length > MAX_SENTENCE || sentenceProblem(cleaned, record)) continue;
+    // A sentence opening with It, They, He, She or This stays with the one before it, when that one came back too (as the
+    // code's reasons keep it: claimReasons.ts ownParagraphsOf): M-1's "It was delivered on November 4, 2026."
+    if (opensWithPronoun(own) && lastAt === at - 1 && out.length) out[out.length - 1] = `${out[out.length - 1]} ${cleaned}`;
+    else out.push(cleaned);
+    lastAt = at;
+    itsDays.forEach((day) => days.delete(day));
+    itsCents.forEach((value) => cents.delete(value));
+  }
+  return out;
 }
 
 /** A draft as held in the case file, if it is well formed; else null. */

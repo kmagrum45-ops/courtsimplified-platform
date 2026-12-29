@@ -10,7 +10,8 @@
  * Offered first (the owner's round of 25 Dec 2026, item 7): while no draft is chosen, the draft is asked for as soon as the
  * form opens, and a draft that passes its checks is shown as the suggestion, "Use these reasons" the main button; the
  * person decides (CLAUDE.md s. 4). `onOffered` tells the form a draft is offered and not chosen, so the download says
- * "You haven't chosen the drafted reasons yet." The button stays, to ask again after a failure.
+ * "You haven't chosen the drafted reasons yet." The button stays, to ask again after a failure; after the check refused a
+ * draft it goes, since the same record is refused the same way (the site owner, 29 Dec 2026, item E).
  *
  * Once per confirmed record (the owner's decision 2 on #946, 25 Dec 2026): the route returns the draft saved with the case
  * when the record is the same (`reused`, no AI call); a newly made draft is saved with the case as offered (POST
@@ -43,6 +44,9 @@ export default function ReasonsDraft({ mapId, ctx, caseId, reload, onOffered }: 
   const [busy, setBusy] = useState<"drafting" | "saving" | null>(null);
   const [offered, setOffered] = useState<Draft | null>(null);
   const [note, setNote] = useState("");
+  // The check refused the draft: asking again drafts the same record and is refused the same way (item E, 29 Dec 2026), so
+  // the button goes; a failure (the call, the time) keeps it.
+  const [refused, setRefused] = useState(false);
   const shown = Boolean(form && reload && notSwitchedOff("reasonsDraft"));
   const chosen = form ? chosenDraftOf(ctx, form) : null;
 
@@ -60,7 +64,8 @@ export default function ReasonsDraft({ mapId, ctx, caseId, reload, onOffered }: 
         // A new draft is saved with the case as offered, so the same record is not drafted again (decision 2 on #946).
         if (!result.reused && draft.inputKey) void fetch("/api/cases/facts", { method: "POST", headers, body: JSON.stringify({ caseId, facts: [], reasonsDraftOffered: draft }) }).catch(() => null);
       }
-      else setNote(result.skipped === "check-refused" ? REASONS_DRAFT.refused : REASONS_DRAFT.failed);
+      else if (result.skipped === "check-refused") { setRefused(true); setNote(REASONS_DRAFT.refused); }
+      else setNote(REASONS_DRAFT.failed);
     } catch {
       setNote(REASONS_DRAFT.failed);
     } finally {
@@ -104,7 +109,7 @@ export default function ReasonsDraft({ mapId, ctx, caseId, reload, onOffered }: 
           <span data-testid="reasons-draft-chosen">{REASONS_DRAFT.chosen(number)}</span>
           <button type="button" data-testid="reasons-draft-undo" disabled={busy !== null} onClick={() => void save(null)} className="font-semibold text-[#2f7d67] underline">{REASONS_DRAFT.undo}</button>
         </p>
-      ) : (
+      ) : refused ? null : (
         <button type="button" data-testid="reasons-draft-button" disabled={busy !== null} onClick={() => void ask()} className="rounded-full border border-[#2f7d67] bg-white px-4 py-2 font-semibold text-[#2f7d67]">
           {REASONS_DRAFT.button(number)}
         </button>

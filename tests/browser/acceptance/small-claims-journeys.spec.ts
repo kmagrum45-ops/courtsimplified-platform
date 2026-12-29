@@ -748,10 +748,15 @@ async function press(run: Run, target: Locator): Promise<boolean> {
 async function draftedReasons(run: Run, page: Page, opened: Locator, form: "7A" | "9A", otherParty: string | undefined): Promise<{ step: string; problems: string[]; cannot?: string }> {
   const step = `T${run.journey.id}-reasons-${form}`;
   const button = opened.getByTestId("reasons-draft-button").first();
-  if (!(await button.isVisible().catch(() => false))) return { step, problems: [], cannot: "the opened form showed no \"Draft the reasons\" button" };
-  await press(run, button);
   const offered = opened.getByTestId("reasons-draft-offered").first();
   const note = opened.getByTestId("reasons-draft-note").first();
+  if (!(await button.isVisible().catch(() => false))) {
+    // The draft is asked for as the form opens; a refusal hides the button (item E, 29 Dec 2026), so its note is the failure.
+    const said = (await note.innerText({ timeout: 1_000 }).catch(() => "")).trim();
+    if (said) return { step, problems: [`no draft was offered: "${said}"`] };
+    return { step, problems: [], cannot: "the opened form showed no \"Draft the reasons\" button" };
+  }
+  await press(run, button);
   await run.waited(Promise.any([offered.waitFor({ state: "visible", timeout: 150_000 }), note.waitFor({ state: "visible", timeout: 150_000 })]), `neither a draft nor a note showed within 150 s of pressing "Draft the reasons" on Form ${form}`);
   const paragraphs = (await opened.getByTestId("reasons-draft-paragraph").allInnerTexts().catch(() => [] as string[])).map((text) => text.replace(/\s+/g, " ").trim());
   const said = (await note.innerText({ timeout: 1_000 }).catch(() => "")).trim();

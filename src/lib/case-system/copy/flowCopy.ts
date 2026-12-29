@@ -737,7 +737,9 @@ export const REASONS_DRAFT = {
   saving: "Saving...",
   notSaved: "That could not be saved just now. Please try again.",
   failed: "A draft could not be made just now. Your form keeps its reasons as they are. You can try again.",
-  refused: "The draft did not match your case exactly, so it was not offered. Your form keeps its reasons as they are.",
+  /** After the check refused a draft: never an invitation to try again, which would be refused the same way (the site owner,
+   *  29 Dec 2026, item E); ReasonsDraft.tsx then hides the button. Our own words, needs review. */
+  refused: "A draft could not be offered for this case. Your form keeps its reasons, built from your confirmed case.",
   /** Above the download while a checked draft is offered and not chosen (the owner's round of 25 Dec 2026, item 7, word for word). */
   notChosenYet: "You haven't chosen the drafted reasons yet.",
 } as const;
