@@ -55,10 +55,11 @@ import { dollarFiguresIn } from "../format/dollarFigures";
 import { amountBreakdownOf, differenceOf } from "../caseFile/amounts";
 import { formStoryReadOf } from "./mapHelpers";
 import { knownSideOf, respondsToTheCase } from "../caseFile/caseFile";
-import { daysWrittenIn, withCourtDates } from "../caseFile/storyEvents";
+import { daysWrittenIn } from "../caseFile/storyEvents";
 import { opensWithPronoun } from "../caseFile/eventSentences";
 import { contactValuesIn, partyName, peopleOf, personName, storySentences, type Party } from "../parties/parties";
 import type { FormContext } from "./formMap";
+import { ASKS, asksForTheAmount, asSentence, reasonsSentenceOf } from "./reasonsSentence";
 import { claimReported, contentWordsOf, heldReasonsDraft, isCourtStep, toldSentenceOf, withoutRestated, type ReasonsDraft, type ReasonsForm } from "./reasonsDraft";
 import { amountClaimedAgainst, deniesOwing, denialInOwnWords, responseOf } from "./admission";
 
@@ -98,7 +99,6 @@ function partiesParagraph(ctx: FormContext, told: string): string {
 // confirmed event's, and a form does not read the case's saved events list (the events the reading gave are offers until
 // page 2's Yes saves them; flowCaseFile.ts).
 const daysNamed = daysWrittenIn;
-const courtDates = withCourtDates;
 
 /** How the person described the one defendant before naming them ("a company called", "a guy named"). */
 const DESCRIBED_AS = /\b(?:a|an|this|some|one)\s+(?:guy|man|woman|lady|person|company|business|contractor|firm|dealer|seller|landlord|tenant|shop|store|garage|mechanic|builder|renovator|roofer|plumber|electrician)\s+(?:named|called)\s+$/i;
@@ -119,31 +119,15 @@ function defendantNamed(sentence: string, ctx: FormContext): string {
   return sentence;
 }
 
-/** A capital to start and a full stop to end; the words between are the person's. */
-function asSentence(text: string): string {
-  const trimmed = text.trim().replace(/\bi\b/g, "I");
-  if (!trimmed) return "";
-  const capital = trimmed[0].toUpperCase() + trimmed.slice(1);
-  return /[.!?]["'”’)\]]*$/.test(capital) ? capital : `${capital}.`;
-}
-
-/** The person saying what they ask for ("I want", "I am claiming"), never a letter that asked ("asking for $4,500"). */
-const ASKS = /\b(?:I|we)\s+(?:(?:just\s+|only\s+|really\s+)?want|would like|am claiming|are claiming|claim|am asking for|are asking for|am seeking|are seeking|seek)\b/i;
-
 /** The money figures a sentence writes, as numbers, read by the one reader (format/dollarFigures.ts). */
 const figuresIn = (sentence: string): number[] => dollarFiguresIn(sentence).map((figure) => figure.value);
 
 /**
- * The person's last sentence asking for the amount the record holds, by its figures: the amount itself, or figures that add
- * up to it ("$5,000 for pain and suffering, $450 in lost wages and $18.45 for medicine"). It goes to the amount paragraph,
- * where it explains the amount. None, -1.
+ * The person's last sentence asking for the amount the record holds, by its figures (reasonsSentence.ts asksForTheAmount,
+ * which the drafted reasons' check reads too). It goes to the amount paragraph, where it explains the amount. None, -1.
  */
 function amountSentence(ctx: FormContext, sentences: readonly string[]): number {
-  const amount = ctx.amount;
-  if (amount === null) return -1;
-  const cents = (value: number) => Math.round(value * 100);
-  const explains = (figures: number[]) => figures.includes(amount) || (figures.length > 1 && cents(figures.reduce((sum, value) => sum + value, 0)) === cents(amount));
-  for (let at = sentences.length - 1; at >= 0; at -= 1) if (ASKS.test(sentences[at]) && explains(figuresIn(sentences[at]))) return at;
+  for (let at = sentences.length - 1; at >= 0; at -= 1) if (asksForTheAmount(sentences[at], ctx.amount)) return at;
   return -1;
 }
 
@@ -556,7 +540,7 @@ export function claimParagraphsOf(ctx: FormContext): string[] {
   const interestAt = ctx.amount === null ? -1 : facts.findIndex((each, at) => at !== askedAt && each.length > 0 && each.some((fact) => INTEREST_FACTS.has(fact)) && each.every((fact) => INTEREST_FACTS.has(fact) || fact === "wants" || fact === "amount") && figuresIn(sentences[at]).length === 0);
   // The last paragraph: the claim (or the code's calculation), then the person's own sentence asking for the amount (moved
   // here) and their interest sentence, each only when it says more (below); "we" for several plaintiffs (change f).
-  const own = (at: number) => (at >= 0 ? asSentence(defendantNamed(courtDates(sentences[at]), ctx)) : "");
+  const own = (at: number) => (at >= 0 ? reasonsSentenceOf(sentences[at], (words) => defendantNamed(words, ctx)) : "");
   const asked = askedAt >= 0 && !onlyTheAmount(sentences[askedAt]) ? own(askedAt) : "";
   const interestWords = own(interestAt);
   // The amount and its parts once, in the last paragraph only (the owner's live test of T5, 24 Dec 2026, item 1): after the
@@ -634,7 +618,7 @@ function ownParagraphsOf(ctx: FormContext, sentences: readonly string[], facts: 
     if (!opensWithPronoun(sentence) && (newDay || (!days.size && undated >= MOST_UNDATED))) close();
     if (days.size) days.forEach((day) => currentDays.add(day));
     else undated += 1;
-    const words = asSentence(defendantNamed(courtDates(sentence), ctx));
+    const words = reasonsSentenceOf(sentence, (each) => defendantNamed(each, ctx));
     if (words) current.push(words);
   });
   close();

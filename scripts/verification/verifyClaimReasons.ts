@@ -36,7 +36,9 @@
  *       confirmed events (the rows the route reads, confirmedEventsOf), and keeps calculation lines that add up;
  *   10. it drops a sentence with a word, a day, an amount or a number the record does not give, a word of law, or a filing
  *       line, each for its own reason, and keeps the rest;
- *   11. NOTHING LOST: a draft that loses a day the person wrote is refused whole;
+ *   11. NOTHING LOST: a day the draft lost comes back in the person's own sentence, cleaned as the reasons are, in date
+ *       order (item E, option A, 29 Dec 2026); refused only when that sentence carries a word of law, or nothing is kept;
+ *       11c: M-1 as the model drafted it is offered, ending "I claim $1,959.99, worked out as follows:" with its three parts;
  *   12. calculation lines that do not add up, or whose amount is not in their quoted words, are not used;
  *   13. a chosen draft prints the parties, the draft, the code's calculation and the person's own amount sentence, then the
  *       documents; every printed sentence of the draft passes the checker again (nothing added);
@@ -373,6 +375,26 @@ const T3_DRAFT = {
     { label: "the amount I didn't pay", amount: 10000, less: true, quote: "beyond the $10,000 I didn't pay" },
   ],
 };
+/**
+ * A draft of M-1 as the model words it (item E, 29 Dec 2026): the frames' words and M-1's own, except two sentences worded
+ * with a word M-1 never wrote ("discovered" for "unpacked and found", "said" for "emailed back to say"), each carrying a day
+ * nothing else kept. Live M-1 drafts were refused every time this way.
+ */
+const M1_DRAFT = {
+  paragraphs: [
+    { text: "On August 20, 2026, the defendant gave me a written estimate, number E-4471, of $1,850.00 including HST to move me to my new home. We both signed it." },
+    { text: "The move was on September 12, 2026. That day the defendant charged me $2,490.00 on invoice 9182, which is $640.00 more than the estimate. I paid by credit card under protest." },
+    { text: "On September 13, 2026, I discovered my 55-inch TV screen cracked and my dresser with a broken leg and a long scratch across the top. I took photos." },
+    { text: "On September 14, 2026, I emailed the defendant about the damage and the overcharge. On September 21, 2026, the defendant replied that the extra hours were because of the stairs and offered $150 to settle everything. On September 22, 2026, I said no." },
+    { text: "On September 25, 2026, TEST Glebe Furniture Repair quoted $420.00 to repair the dresser. On October 2, 2026, I bought the same model TV for $899.99." },
+    { text: "On November 2, 2026, I sent the defendant a demand letter by registered mail asking for $1,959.99 within 15 days. It was delivered on November 4, 2026. The defendant did not reply." },
+  ],
+  calculation: [
+    { label: "The overcharge", amount: 640, quote: "$640.00 for the overcharge" },
+    { label: "The dresser", amount: 420, quote: "$420.00 for the dresser" },
+    { label: "The TV", amount: 899.99, quote: "$899.99 for the TV" },
+  ],
+};
 const t3 = byId.get("T3");
 
 check("9. A1b: a draft written only from T3's words keeps every paragraph, gives each day its year from the confirmed events, and keeps the calculation", () => {
@@ -402,12 +424,60 @@ check("10. A1b: a sentence with a word, a day, an amount or a number the record 
   assert.ok(checked.draft && checked.draft.paragraphs.length === 6, "the good paragraphs were not kept");
 });
 
-check("11. A1b: a draft that loses a day or an amount the person wrote is refused whole (the form keeps the reasons built by code)", () => {
+check("11. A1b, nothing lost (item E, option A, 29 Dec 2026): a day or an amount the draft lost comes back in the person's own sentence, cleaned as the reasons are (no email, phone or postal code; a capital and a full stop), in date order; refused only when that sentence cannot be printed (a word of law), or nothing is kept", () => {
   assert.ok(t3, "T3 is not in the set");
   const lost = { ...T3_DRAFT, paragraphs: T3_DRAFT.paragraphs.filter((_, index) => index !== 4) };
-  const checked = checkedReasonsDraft(lost, inputOf(t3, "7A"));
-  assert.equal(checked.draft, null);
-  assert.deepEqual(checked.missing.sort(), ["07-02", "07-06"]);
+  const input = inputOf(t3, "7A");
+  const checked = checkedReasonsDraft(lost, input);
+  assert.ok(checked.draft, `refused; missing: ${checked.missing.join(", ")}`);
+  const own = storySentences(input.reasons).find((sentence) => /July 2\b/.test(sentence));
+  assert.ok(own, "T3's own July 2 sentence is not in its reasons");
+  const printed = checked.draft.paragraphs.flatMap((paragraph) => storySentences(paragraph));
+  const back = printed.find((sentence) => /July 2, 2026/.test(sentence));
+  // In their words: every word of it is one of their sentence's (the year of a day aside).
+  const theirs = new Set(own.toLowerCase().match(/[a-z0-9$,']+/g) ?? []);
+  const added = (back?.toLowerCase().match(/[a-z0-9$,']+/g) ?? []).filter((word) => !theirs.has(word) && !theirs.has(word.replace(/,$/, "")) && !/^2026,?$/.test(word));
+  assert.ok(back && !added.length, `T3's July 2 sentence did not come back in their words: ${back} (added: ${added.join(", ")})`);
+  // In date order: after the June 18 paragraph, before July 22's estimate.
+  const at = (pattern: RegExp) => printed.findIndex((sentence) => pattern.test(sentence));
+  assert.ok(at(/June 18, 2026/) < at(/July 2, 2026/) && at(/July 2, 2026/) < at(/July 22, 2026/), `not in date order:\n${checked.draft.paragraphs.join("\n")}`);
+  // Cleaned as the reasons are: an email and a phone number written in the person's sentence are not put back.
+  const withContact = { ...input, reasons: input.reasons.replace(own, `${own.replace(/[.!?]\s*$/, "")} to office@ridgeback-test.example, phone 613-555-0199.`) };
+  const cleaned = checkedReasonsDraft(lost, withContact);
+  assert.ok(cleaned.draft, `refused with a contact detail in the sentence; missing: ${cleaned.missing.join(", ")}`);
+  const text = cleaned.draft.paragraphs.join(" ");
+  assert.ok(/July 2, 2026/.test(text) && !/@|613-555-0199/.test(text), `the contact detail came back: ${text}`);
+  // NEGATIVE CONTROLS: the person's own sentence with a word of law is never printed, so that day stays missing and the draft
+  // is refused; a draft that keeps nothing is refused.
+  const withLaw = { ...input, reasons: input.reasons.replace(own, `${own.replace(/[.!?]\s*$/, "")} because they breached the contract.`) };
+  const refused = checkedReasonsDraft(lost, withLaw);
+  assert.equal(refused.draft, null, "a sentence with a word of law came back");
+  assert.ok(refused.missing.includes("07-02"), `missing: ${refused.missing.join(", ")}`);
+  assert.equal(checkedReasonsDraft({ paragraphs: [{ text: "The defendant breached the contract." }] }, input).draft, null);
+});
+
+check("11c. item E on M-1 (live M-1, 29 Dec 2026: every draft refused): the model's \"I discovered\" and \"I said no\" are dropped, M-1's own September 13 and September 22 sentences come back in date order, and the Form 7A drafted reasons end \"I claim $1,959.99, worked out as follows:\" with the three parts", () => {
+  const m1 = byId.get("M-1");
+  assert.ok(m1, "M-1 is not in the set");
+  const input = inputOf(m1, "7A");
+  const checked = checkedReasonsDraft(M1_DRAFT, input);
+  assert.deepEqual(checked.dropped.map((each) => each.why), ["word: discovered", "word: said"]);
+  assert.ok(checked.draft, `refused; missing: ${checked.missing.join(", ")}`);
+  const printed = checked.draft.paragraphs.flatMap((paragraph) => storySentences(paragraph));
+  assert.ok(printed.includes("On September 13, 2026, I unpacked and found my 55-inch TV screen cracked and my dresser with a broken leg and a long scratch across the top."), printed.join("\n"));
+  assert.ok(printed.includes("On September 22, 2026, I emailed back to say no."), printed.join("\n"));
+  // Every day in order, and "That day" right after the move it follows.
+  const days = printed.flatMap((sentence) => (sentence.match(/(?:August|September|October|November) \d{1,2}, 2026/g) ?? []).map((day) => findDates(day)[0]?.iso ?? ""));
+  assert.deepEqual(days, [...days].sort(), `not in date order:\n${checked.draft.paragraphs.join("\n")}`);
+  assert.ok(printed.findIndex((sentence) => /^The move was/.test(sentence)) === printed.findIndex((sentence) => /^That day/.test(sentence)) - 1, `"That day" is not right after the move:\n${checked.draft.paragraphs.join("\n")}`);
+  const chosen = { ...m1.ctx, file: { ...m1.ctx.file, reasonsDraft: { form: "7A" as const, reasonsKey: reasonsKeyOf(m1.ctx.reasons), amount: m1.ctx.amount, paragraphs: checked.draft.paragraphs, calculation: checked.draft.calculation, documents: "", draftedAt: "2026-12-29T00:00:00Z" } } };
+  const reasons = claimReasonsOf(chosen);
+  const last = reasons.split("\n").at(-1) ?? "";
+  assert.match(last, /^\d+\. I claim \$1,959\.99, worked out as follows: .*\$640\.00\. .*\$420\.00\. .*\$899\.99\. Amount claimed: \$1,959\.99\.$/, reasons);
+  assert.ok(!/@|K1[GS] ?\d[A-Z]\d|613-555/.test(reasons), `a contact detail is printed: ${reasons}`);
+  // With no calculation lines from the model, the code's own: the same three parts.
+  const codeLines = claimReasonsOf({ ...chosen, file: { ...chosen.file, reasonsDraft: { ...chosen.file.reasonsDraft, calculation: [] } } }).split("\n").at(-1) ?? "";
+  assert.match(codeLines, /I claim \$1,959\.99, worked out as follows: Overcharge: \$640\.00\. Dresser: \$420\.00\. TV: \$899\.99\. Amount claimed: \$1,959\.99\.$/);
 });
 
 check("11b. A1b: the approved frames' own words are accepted (frame 1's \"the defendant and I agreed\"): L-1's agreement sentence, as the model wrote it on every live run, is kept and its draft is not refused; \"signed a contract\" still needs the person's words", () => {
@@ -872,7 +942,7 @@ async function routeChecks() {
     assert.equal((await json(await route({ authenticate: async () => null })(post({ caseId, form: "7A" })))).skipped, "signed-out");
     assert.equal((await json(await route({ enabled: () => false })(post({ caseId, form: "7A" })))).skipped, "off");
     assert.equal((await json(await route({ hasAi: () => false })(post({ caseId, form: "7A" })))).skipped, "no-ai");
-    assert.equal((await json(await route({ draft: async (input) => checkedReasonsDraft({ paragraphs: [T3_DRAFT.paragraphs[0]] }, input) })(post({ caseId, form: "7A" })))).skipped, "check-refused");
+    assert.equal((await json(await route({ draft: async (input) => checkedReasonsDraft({ paragraphs: [{ text: "The defendant breached the contract." }] }, input) })(post({ caseId, form: "7A" })))).skipped, "check-refused");
     assert.equal((await route()(post({ caseId, form: "7A", extra: 1 }))).status, 400);
     console.log("PASS  18. the route drafts for the person bringing the claim with the confirmed events, and refuses off, signed out, no AI, the other side's form, a refused check and an unknown field");
   } catch (error) {
