@@ -1220,14 +1220,32 @@ async function pageTwoBeforeYes(page: Page, run: Run, step: string, route: Route
 async function pageTwoYes(page: Page, run: Run, step: string, route: Route) {
   const yes = page.getByTestId("story-confirm-yes").first();
   // A page with nothing waiting shows no Yes: nothing to finish, the row passes (it is planned for every story).
-  if (!(await yes.isVisible().catch(() => false))) run.add(step, PAGE_TWO, "(yes) \"Yes, this is right\" finishes", []);
-  else {
+  if (!(await yes.isVisible().catch(() => false))) {
+    run.add(step, PAGE_TWO, "(yes) \"Yes, this is right\" finishes", []);
+    run.add(step, PAGE_TWO, "(y0) \"Confirmed\" and \"Go to your next step\" seen below the header", []);
+  } else {
     await press(run, yes);
     // (y2) The Yes finished before the run goes on, as a person waits for it (main runs 50695286728 and 50695289464: since
     // #919 it saves the parties, then the events; T3 and T4 went to the case page at once, aborting the events' save, and the
     // case page read every fact "not yet confirmed"). Finished: its "confirmed" line, or no Yes left. The parties save's own
     // error is said as it is.
     const done = await expect.poll(async () => (await page.getByTestId("story-confirmed").isVisible().catch(() => false)) || !(await yes.isVisible().catch(() => false)), { timeout: 60_000, intervals: [1_000] }).toBe(true).then(() => true, () => false);
+    // (y0) "Confirmed" and "Go to your next step" are SEEN: wholly inside the window and below the sticky header's bottom
+    // edge, measured on the screen about 3 seconds after the press, with no reload and no scroll by the run (owner's live
+    // Chrome test of 29 Dec 2026, item 2, screenshots 36, 119, 120: isVisible() was true while both lay under the header).
+    if (!done || !(await page.getByTestId("story-confirmed").isVisible().catch(() => false))) run.add(step, PAGE_TWO, "(y0) \"Confirmed\" and \"Go to your next step\" seen below the header", ["\"Confirmed\" did not show after \"Yes, this is right\""]);
+    else {
+      await page.waitForTimeout(3_000);
+      const seen = await page.evaluate(() => {
+        const header = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+        return ["story-confirmed", "together-next-step"].map((id) => {
+          const box = document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect();
+          return { id, top: box ? Math.round(box.top) : null, bottom: box ? Math.round(box.bottom) : null, header: Math.round(header), height: window.innerHeight };
+        });
+      }).catch(() => []);
+      const hidden = seen.filter((s) => s.top === null || s.bottom === null || s.top < s.header || s.bottom > s.height);
+      run.add(step, PAGE_TWO, "(y0) \"Confirmed\" and \"Go to your next step\" seen below the header", seen.length && !hidden.length ? [] : (hidden.length ? hidden : [{ id: "both", top: null, bottom: null, header: 0, height: 0 }]).map((s) => `"${s.id}" is not seen: top ${s.top}, bottom ${s.bottom}, header ends at ${s.header}, window ${s.height}`));
+    }
     const saveError = (await page.getByTestId("together-parties-save-error").first().innerText().catch(() => "")).trim();
     run.add(step, PAGE_TWO, "(yes) \"Yes, this is right\" finishes", done && !saveError ? [] : [saveError ? `the parties did not save: "${saveError.slice(0, 160)}"` : '60 seconds after "Yes, this is right", it has not finished (no "confirmed" line, the Yes still shown)']);
   }

@@ -88,6 +88,8 @@ export const JOURNEY_ROWS: readonly PlannedRow[] = [
   { screen: PAGE_TWO, rule: "(y1) other party accepted", doesNotApply: { to: "stories whose answer key names no other party, and the stop-and-review route", why: "there is no name to accept", when: (story) => !story.facts?.otherParty || STOP_ROUTE(story) } },
   // Main runs 50695286728 and 50695289464: the run went on before page 2's Yes finished (T3, T4). Every story, every route.
   { screen: PAGE_TWO, rule: "(yes) \"Yes, this is right\" finishes", doesNotApply: TWO_PAGES },
+  // Owner's live Chrome test of 29 Dec 2026, item 2: seen on the screen, below the sticky header, not only in the page.
+  { screen: PAGE_TWO, rule: "(y0) \"Confirmed\" and \"Go to your next step\" seen below the header", doesNotApply: TWO_PAGES },
   { screen: "Page 1: Here is what we understood", rule: "(e8) the card stays until Continue", doesNotApply: TWO_PAGES },
   { screen: "Page 1: Here is what we understood", rule: "(E1) one Continue: the card's, not the story form's beside it", doesNotApply: TWO_PAGES },
   { screen: "Page 1: reading your story", rule: "(W1) the waiting line in the owner's words (READING_PROGRESS.reading), a progress line under it", doesNotApply: TWO_PAGES },

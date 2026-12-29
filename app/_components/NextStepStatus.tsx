@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useIntakeRecovery } from "./IntakeRecovery";
+import { headerClearance } from "./scrollFocus";
 
 /**
  * PROGRESS AND ERRORS BESIDE "SHOW MY NEXT STEP" (L27).
@@ -92,7 +93,7 @@ export default function NextStepStatus() {
   useEffect(() => {
     if (!status.reading || !status.follow || !line.current) return;
     const box = line.current.getBoundingClientRect();
-    if (box.top < 0 || box.bottom > window.innerHeight) line.current.scrollIntoView({ behavior: "auto", block: "center" });
+    if (box.top < headerClearance() || box.bottom > window.innerHeight) line.current.scrollIntoView({ behavior: "auto", block: "center" });
   }, [status.reading, status.follow, status.sourced, status.startedAt]);
   if (status.reading && status.startedAt) {
     const seconds = Math.max(0, Math.floor((now - status.startedAt) / 1000));

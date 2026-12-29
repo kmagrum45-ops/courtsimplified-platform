@@ -34,7 +34,6 @@ const check = (name: string, ok: boolean, detail = "") => {
   if (!ok) failures += 1;
 };
 const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8");
-
 // 1. The addresses.
 check("1. ?change=otherParty names the other party's entry", changeQuestionOf("otherParty") === OTHER_PARTY_QUESTION);
 check("1. ?change=parties names the Parties step", changeQuestionOf("parties") === "parties");
@@ -89,6 +88,17 @@ check("6. page 1 reads the address's box and waits for it to be drawn", /window\
     /export function keepInView\(/.test(helper) && /"wheel", "touchstart", "pointerdown", "keydown"/.test(helper) &&
     /keepInView\([^)]*,\s*KEEP_IN_VIEW_MS,\s*person\.theirs\)/.test(questions) && /const person = personMoves\(\)/.test(questions));
   check("6. page 2's \"Confirmed\" is kept in view the same way", /keepInView\(\(\) => confirmedRef\.current,\s*KEEP_IN_VIEW_MS,\s*person\.theirs\)/.test(read("app/builder/_flow/CaseTogether.tsx")));
+  // The owner's live Chrome test of 29 Dec 2026, item 2 (screenshots 36, 119, 120): a block scrolled to y = 0 lies under the
+  // sticky header. Every scroll stops below it through one rule (globals.css scroll-padding-top), the helper measures from
+  // there (headerClearance), and no element keeps its own header margin (a copy that would stack on the rule).
+  const css = read("app/globals.css");
+  const htmlRule = /(^|\n)html\s*\{([^}]*)\}/.exec(css)?.[2] ?? "";
+  check("6. every scroll stops below the sticky header: the html rule holds scroll-padding-top of at least 5rem", (() => { const m = /scroll-padding-top:\s*([\d.]+)rem/.exec(htmlRule); return !!m && Number(m[1]) >= 5; })());
+  check("6. keepInView measures from below the header (headerClearance), not from the window's top",
+    /export function headerClearance\(/.test(helper) && /scrollPaddingTop/.test(helper) && /getBoundingClientRect\(\)\.top - headerClearance\(\)/.test(helper) && !/Math\.abs\(box\.getBoundingClientRect\(\)\.top\) >/.test(helper));
+  const margins = walk("app").filter((f) => /\.tsx$/.test(f)).filter((f) => /\bscroll-mt-(?:1[6-9]|[2-9]\d)\b/.test(read(f)));
+  check("6. no element keeps its own header-sized scroll margin (scroll-mt-16 or more)", margins.length === 0, margins.join(", "));
+  check("6. negative control: a header-sized margin is found", /\bscroll-mt-(?:1[6-9]|[2-9]\d)\b/.test('className="scroll-mt-28"') && !/\bscroll-mt-(?:1[6-9]|[2-9]\d)\b/.test('className="scroll-mt-4"'));
 }
 check("6. page 1 goes to its heading only with no box named, or once the box never came", /if \(!anchor\) \{\s*toHeading\(\);\s*return /.test(questions) && /else toHeading\(\);/.test(questions));
 

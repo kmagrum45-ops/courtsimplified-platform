@@ -171,7 +171,7 @@ export default function CivilPage() {
         </ul>
       </section>
 
-      <section id="how-it-works" className="border-y border-[#d9e6df] bg-white scroll-mt-20">
+      <section id="how-it-works" className="border-y border-[#d9e6df] bg-white">
         <div className="mx-auto max-w-4xl px-6 py-14">
           <h2 className="text-3xl font-bold tracking-tight text-[#10231f]">
             How this path connects
