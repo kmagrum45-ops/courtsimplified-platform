@@ -22,6 +22,10 @@
  *   3. Self-test: a baseline naming a row that fails today is caught (negative control), so the comparison is real.
  *  11. Page 1's Parties step draws each detail the story put on an entry once (owner's order of 29 Dec 2026, item 2: the
  *      story line and a held line beside it): its offer's line, else its box (parties.ts storyLineDraws); 11a its edges; 11b box() asks it.
+ *  12. What each story states (savedReadings/storyFacts.ts: parties and their details, amounts and parts, dates and events,
+ *      contacts) is captured into its fact after page 2's Yes, or is on the shrink-only list of known misses
+ *      (savedReadings/storyFactsMisses.json; site owner, 29 Dec 2026, step A, goal 3); 12a every story has a list;
+ *      12b a planted fact is a miss.
  *  10. The case page draws each line once: the Overview and the Case file, built from the rows the panel draws
  *      (caseFile/caseFilePanelLines.ts), show no line twice for any story or reading; 10a plants a second copy and requires it
  *      to be named (review of 28 Dec 2026: the copy built from reviewLines and heldExtraLines counted every answer twice).
@@ -69,6 +73,8 @@ import { sentences } from "../../src/lib/case-system/sentences";
 import { eventsBySentence, opensWithPronoun, reportsWhatWasSaid, sentenceDays } from "../../src/lib/case-system/caseFile/eventSentences";
 import { eventAlreadySaved, eventsAsLeft, checkedEvents, type StoryEvent } from "../../src/lib/case-system/caseFile/storyEvents";
 import { eventsForStory, liveCaseEvents, type CaseEventRow } from "../../src/lib/case-system/events/caseEventAdapter";
+import { STORY_FACTS, type StoryFact } from "./savedReadings/storyFacts";
+import { missedFacts } from "./savedReadings/storyFactsFound";
 
 /**
  * Check 6 (item 1 of 27 Dec 2026): the sentences put under a day they are not told on. Each saved event's words, and each
@@ -433,6 +439,44 @@ function main() {
       "11b. PartiesStep.tsx box() draws no held line for a story-marked detail its offer line draws (parties.ts storyLineDraws), and keeps no copy of boxesOfOffer");
     const lone: Party = { id: "p", side: "other", details: { street: "1 Test Street" }, unsure: [], fromStory: ["street"] };
     say(!storyLineDraws(lone, [], "street") && storyLineDraws(lone, [{ key: "k", party: "other:1", detail: "street", value: "1 Test Street", quote: "1 Test Street" } as PartyOffer], "street"), "11a. a marked detail no offer draws is drawn by its box; one an offer draws is drawn by the offer's line only");
+  }
+
+  // 12. What the story states is captured into its fact (site owner, 29 Dec 2026, step A of the memory work, goal 3: "for every
+  // fixture ... a committed list of the facts the story states ... and the check confirms the reading captured each one into the
+  // right fact"). savedReadings/storyFacts.ts holds each story's list, written from its words; storyFactsFound.ts reads the
+  // case after page 2's Yes (the record form boxes read, and the events stored). Today's misses are on a list that only
+  // shrinks (savedReadings/storyFactsMisses.json): a new miss fails; a listed miss now captured fails until its
+  // line is deleted (--update deletes it). 12a: every story of the set has a list; 12b: a planted fact no case holds is a miss.
+  {
+    const knownFile = path.join(path.dirname(SAVED_READINGS_DIR), "..", "savedReadings", "storyFactsMisses.json");
+    const known = JSON.parse(fs.readFileSync(knownFile, "utf8")) as { note: string; misses: string[] };
+    const keyOf = (story: string, reading: string, fact: StoryFact) => `${story} | ${reading} | ${fact.at} | ${fact.value}`;
+    const now: string[] = [];
+    const notes: string[] = [];
+    let stated = 0;
+    for (const story of savedStories()) for (const reading of story.readings) {
+      const built = buildSavedCase(story, reading, { confirm: true });
+      const facts = STORY_FACTS[story.id] ?? [];
+      stated += facts.length;
+      for (const fact of missedFacts(built.own, built.events, facts)) {
+        now.push(keyOf(story.id, reading.reading, fact));
+        // Found but not kept: the pages show it (the shown case file), the record the forms read does not hold it.
+        const shown = missedFacts(built.shown, built.events, [fact]).length === 0;
+        notes.push(`${story.id} (${reading.reading}) ${fact.what}: ${shown ? "shown on the pages, not kept in the case record" : "not captured"}`);
+      }
+    }
+    const fresh = now.filter((key) => !known.misses.includes(key));
+    const fixed = known.misses.filter((key) => !now.includes(key));
+    say(fresh.length === 0, `12. every fact the stories state is captured into its fact, or is a known miss (${stated - now.length} of ${stated} captured, ${now.length} known misses)`, fresh.map((key) => `new miss: ${key}`).join("\n      "));
+    if (update && fixed.length) {
+      fs.writeFileSync(knownFile, `${JSON.stringify({ ...known, misses: known.misses.filter((key) => now.includes(key)) }, null, 2)}\n`);
+      console.log(`      --update: ${fixed.length} misses now captured, deleted from storyFactsMisses.json`);
+    } else say(fixed.length === 0, "12. a known miss now captured comes off the list (run with --update, or delete its line)", fixed.map((key) => `now captured: ${key}`).join("\n      "));
+    if (reportAt) fs.writeFileSync(reportAt.replace(/(\.md)?$/, ".story-facts.md"), `${["# Story facts not captured (goal 3)", "", ...notes.map((line) => `- ${line}`)].join("\n")}\n`);
+    say(savedStories().every((story) => (STORY_FACTS[story.id] ?? []).length > 0), "12a. every story of the set has its list of stated facts", savedStories().filter((story) => !(STORY_FACTS[story.id] ?? []).length).map((story) => story.id).join(", "));
+    const t1 = savedStories().find((story) => story.id === "T1");
+    const planted = t1 ? missedFacts(buildSavedCase(t1, t1.readings[0], { confirm: true }).own, [], [{ what: "planted", at: "other:Pell.email", value: "nobody@planted.example" }]) : [];
+    say(planted.length === 1, "12b. negative control: a planted fact the case does not hold is a miss");
   }
 
   if (update) {
