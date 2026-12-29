@@ -1,8 +1,9 @@
 name: CourtSimplified Story Review
 
-# Runs realistic stories through the whole guided intake with real model calls
-# and publishes the report to the `story-review-reports` branch
-# (REPORT.md + results.json). See scripts/verification/storyReview/runStoryReview.ts.
+# Runs the fixture harness, the accuracy eval and the retrieval checks with real
+# model calls and publishes their output to the `story-review-reports` branch.
+# (The story battery itself, review:stories, was retired on 29 Dec 2026 with the
+# story safety check it exercised; site owner's cleanup 4b.)
 #
 # A review, not a gate: findings never fail this workflow. It fails only if the
 # battery could not run.
@@ -82,9 +83,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run the story review
-        run: npm run review:stories
-
       # CLAUDE.md section 7: intake changes must go through the fixture harness,
       # which needs the real key. Its .actual.md output is published beside the
       # report for comparison with the committed .expected.md files. A failure
@@ -130,7 +128,6 @@ jobs:
         run: |
           set -euo pipefail
           out="$(mktemp -d)"
-          cp scripts/verification/storyReview/REPORT.md scripts/verification/storyReview/results.json "$out/"
           mkdir -p "$out/fixtures"
           cp scripts/verification/fixtures/*.actual.md "$out/fixtures/" || true
           cp fixture-run.log "$out/fixtures/" || true
@@ -156,7 +153,7 @@ jobs:
           git commit -q -m "Story review for ${GITHUB_SHA::7} (run ${GITHUB_RUN_ID})"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/story-review-reports
           echo "Published to story-review-reports." >> "$GITHUB_STEP_SUMMARY"
-          head -40 REPORT.md >> "$GITHUB_STEP_SUMMARY"
+          cat fixtures/OUTCOME.txt >> "$GITHUB_STEP_SUMMARY"
 
       - name: Record that this check passed on this code
         if: success()

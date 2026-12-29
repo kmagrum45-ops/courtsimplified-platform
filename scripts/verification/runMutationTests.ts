@@ -383,17 +383,6 @@ const CASES: MutationCase[] = [
       },
     ],
   },
-  {
-    label: "a family safety resource citation loses its verifiedAt",
-    suite: COVERAGE_SUITE,
-    mutations: [
-      {
-        file: "src/lib/case-system/intake/familySafetyResources.ts",
-        find: 'verifiedAt: "2026-09-07"',
-        replace: 'verifiedAt: ""',
-      },
-    ],
-  },
 
   // ---- The triage records facts and concludes nothing ----
   {

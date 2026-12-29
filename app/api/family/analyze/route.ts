@@ -5,14 +5,6 @@ import { runFamilyIntakeCanonicalIntegration } from "@/src/lib/case-system/orche
 import type { FamilyMasterCaseInput } from "@/src/lib/case-system/familyMasterCaseEngine";
 import { getAuthenticatedUser } from "@/src/lib/supabase/serverAuth";
 import { hasConfiguredServerAi } from "@/src/lib/case-system/intelligence/serverAiConfiguration";
-import {
-  analysisCaseId,
-  analysisStoryText,
-  checkStoryBeforeAnalysis,
-  haltedResponse,
-  type AnalysisSafetyDependencies,
-} from "@/src/lib/case-system/intake/analysisSafetyGate";
-import { withAiCallIdentity } from "@/src/lib/audit/aiCallLog";
 import { parseResearchCaseContext } from "@/src/lib/case-system/caseFile/aiCaseContext";
 
 export const runtime = "nodejs";
@@ -228,8 +220,6 @@ type FamilyRouteDependencies = {
   authenticate: typeof getAuthenticatedUser;
   analyze: typeof runFamilyIntakeCanonicalIntegration;
   hasExternalAiKey: () => boolean;
-  /** The safety check's steps (analysisSafetyGate.ts); the real ones unless a test stands one in. */
-  safety: Partial<AnalysisSafetyDependencies>;
 };
 
 function createFamilyPost(overrides: Partial<FamilyRouteDependencies> = {}) {
@@ -237,7 +227,6 @@ function createFamilyPost(overrides: Partial<FamilyRouteDependencies> = {}) {
     authenticate: getAuthenticatedUser,
     analyze: runFamilyIntakeCanonicalIntegration,
     hasExternalAiKey: hasConfiguredServerAi,
-    safety: {},
     ...overrides,
   };
   return async function postGuidance(request: NextRequest) {
@@ -275,21 +264,6 @@ function createFamilyPost(overrides: Partial<FamilyRouteDependencies> = {}) {
     const authenticated = Boolean(user);
     const allowExternalCognition =
       authenticated && dependencies.hasExternalAiKey();
-    // The safety check, on the exact text this analysis reads, before it
-    // starts -- whichever door the person came through (analysisSafetyGate.ts).
-    const caseId = analysisCaseId(request);
-    const safety = await withAiCallIdentity({ userId: user?.id ?? null, caseId }, () =>
-      checkStoryBeforeAnalysis(request, {
-        court: "family",
-        storyText: analysisStoryText(body.input, longTextFields),
-        userId: user?.id ?? null,
-        caseId,
-        aiAvailable: allowExternalCognition,
-      }, dependencies.safety),
-    );
-    // Immediate danger: no analysis runs; the halt is kept with the case and the page shows the safety page (site owner,
-    // 8 Dec 2026, decision 3: "while the case has a danger result or the halt marker, no analysis route runs").
-    if (safety.classification === "immediate-danger") return haltedResponse();
     const result = await dependencies.analyze(body.input, {
       allowExternalCognition,
     });
@@ -304,7 +278,6 @@ function createFamilyPost(overrides: Partial<FamilyRouteDependencies> = {}) {
           ? "structured-ai"
           : "deterministic-fallback",
       analysisAvailable: allowExternalCognition && !fallbackUsed,
-      safety,
     });
   } catch {
     console.error("Family canonical intake analysis failed.");

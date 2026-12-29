@@ -136,7 +136,6 @@ test("Small Claims and Family landing pages present the requested official infor
   await page.goto("/family", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "Safety, violence and support" })).toBeVisible();
   const familyResources = [
-    ["Connect with supports for survivors of violence", "https://www.ontario.ca/page/connect-supports-survivors-violence"],
     ["Family Court Support Workers", "https://www.ontario.ca/page/family-court-support-workers"],
     ["Ontario family law services", "https://www.ontario.ca/page/family-law-services"],
     ["Guide to procedures in Family Court", "https://www.ontario.ca/document/guide-procedures-family-court"],

@@ -23,8 +23,7 @@
  *   7. the reading's prompt asks for the phrase; no new model call (acknowledgement.ts imports no AI client; voiceLayer.ts
  *      stays without one, SESSION 48); the sentence is written only in the copy file;
  *   8. shown in two places, one per court: only CaseUnderstandingCard.tsx (not for Small Claims) and CaseQuestions.tsx draw
- *      it, once each; the home page keeps the first per story, drops it when it carries the reading, and draws the card
- *      only while the safety halt is not showing.
+ *      it, once each; the home page keeps the first per story and drops it when it carries the reading.
  *
  * WHAT FAILURE THIS CATCHES: the AI writing words of its own into the acknowledgement (law, a deadline, a court, a promise,
  * a verdict, a name or sum the person did not write), or the old voice layer's faults coming back (a line per question or
@@ -247,9 +246,6 @@ const home = code(readFileSync("app/_components/HomeLocationGate.tsx", "utf8"));
 // the one takeReading, whose one setUnderstood passes keptAcknowledgement.
 check("8 the home page keeps the first per story (every reading it sets passes keptAcknowledgement)", (home.match(/setUnderstood\(\{ understanding/g) ?? []).length === 1 && /const understanding = keptAcknowledgement\(reading,/.test(home));
 check("8 the home page carries a reading to a new case without its acknowledgement", /understood: \{ \.\.\.storedUnderstood, understanding: withoutAcknowledgement\(storedUnderstood\.understanding\) \}/.test(home) && !/understood: storedUnderstood[,\s}]/.test(home));
-const haltAt = home.indexOf("{safetyHalt ? null : (");
-const cardAt = home.indexOf("<CaseUnderstandingCard");
-check("8 the home page draws the card only while the safety halt is not showing", haltAt > -1 && cardAt > haltAt, `halt ${haltAt}, card ${cardAt}`);
 // E8 (round of 15 Dec 2026): "Here is what we understood" flashed for about a second, because page 1 opened the questions
 // at once when the reading agreed with Small Claims. PROPERTY: after a reading is shown, page 1 moves on only by a click (the
 // card's Continue, openIntake). Since 21 Dec 2026 a reading that did not come back opens nothing either (the site owner:

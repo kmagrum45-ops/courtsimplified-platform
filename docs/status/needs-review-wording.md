@@ -727,7 +727,7 @@ The owner: "if the safety check fails, the page must say so plainly and offer 'T
 
 | # | Where | Words | Source | Quote or ours | Status |
 |---|---|---|---|---|---|
-| 271 | Page 1, when the safety check could not run twice (the story is not read) | "Our safety check could not run, so we have not read your story yet. Your story is saved." | none (not law) | ours | approved by the site owner, 28 Dec 2026 |
+| 271 | Page 1, when the safety check could not run twice (the story is not read) | "Our safety check could not run, so we have not read your story yet. Your story is saved." | none (not law) | ours | approved by the site owner, 28 Dec 2026; REMOVED 29 Dec 2026 with the safety check (section 56) |
 
 ## 51. Page-1 answer labels, never an internal name (site owner, 28 Dec 2026, item 1; branch fix/page-one-labels)
 
@@ -793,3 +793,19 @@ is reviewed, as legal text reaching new kinds.
 | # | Where | Words | Source | Quote or ours | Status |
 |---|---|---|---|---|---|
 | 280 | The checklist's points for the other side, on the 37 consumer kinds (among them a moving company, storage, a gym, a wedding vendor), after the person's Yes to "Did the other side give you an estimate ... and then charge you more than that estimate?" | "The business charges more than its estimate" and the item's text "Under s. 10(1) of the Consumer Protection Act, 2002, if a consumer agreement includes an estimate, the supplier shall not charge the consumer an amount that exceeds the estimate by more than 10 per cent. ..." (unchanged) | Consumer Protection Act, 2002, s. 10 (1), (2), (3) (https://www.ontario.ca/laws/docs/02c30_e.doc, consolidation from 2025-12-11) | ours, verified against the Act 2026-10-07 | needs review (placement) |
+
+## 56. Removed: the story safety check and every safety, crisis and emergency panel (site owner, 29 Dec 2026; branch fix/remove-safety-check)
+
+No new words. The owner removed the story safety check and every safety, crisis and emergency panel, in all three courts,
+and kept one place for these resources: the footer line "If you feel you are in immediate danger, call 911" and its link to
+/support (both unchanged). Listed so the removal is seen. Gone from every page: the danger halt page and its message (911
+and the helplines), the safety notice (once, when the story named danger), the distress acknowledgment, "Our safety check
+could not run just now" and row 271, the Family "Support if family violence is part of your situation" box, the Family
+page's "If you or a child may be unsafe, safety comes first. If you are in immediate danger, call 911.", the assault claim
+kind's supports note (draft, 911 and the helplines), the Small Claims question "Has the other party threatened you, or done
+anything that makes you feel unsafe?", and the "do I have a case?" notice on the Civil and Family forms (its flag came from
+the same AI call). The /support page shows the same list, word for word, now kept in supportLines.ts.
+
+| # | Where | Words | Source | Quote or ours | Status |
+|---|---|---|---|---|---|
+| 281 | Every page that showed one of the panels above | (removed; no words replace them) | none | none | removal decided by the site owner, 29 Dec 2026 |

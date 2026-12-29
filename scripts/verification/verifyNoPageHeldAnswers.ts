@@ -164,7 +164,6 @@ const KNOWN_STORES: Record<string, { count: number; holds: string }> = {
   "src/lib/case-system/storage/pendingPositionSaves.ts": { count: 1, holds: "(buffer) position saves sent but not answered yet, kept so a save cut off by a closing page is sent again (RESEND_HEADER), then settled" },
   "app/builder/page.tsx": { count: 1, holds: "(b) the court-path finder's hand-over: whether a case has started, read once by the builder (COURT_PATH_FINDER_KEY)" },
   "app/_components/NotSureCourtGuide.tsx": { count: 1, holds: "(b) the court-path finder's hand-over to the builder: province, city and the story typed there, read once (COURT_PATH_FINDER_KEY)" },
-  "src/lib/case-system/intake/safetyNoticeOnce.ts": { count: 1, holds: "(b) which safety notices this browser has shown (fingerprints only): no answer" },
   "src/lib/content-library/acknowledgement.ts": { count: 1, holds: "(b) the first-use notice acknowledged in this browser: no answer" },
   "app/builder/_components/CourtAssistantChat.tsx": { count: 2, holds: "(a) NOT FIXED: the court assistant chat's messages (the person's typed words among them) kept in localStorage, and handed to the court path's page once (ROUTE_TRANSFER_KEY); a case-data writer of group G6 (CASE_CORE_DESIGN.md §10), moved with it" },
   "src/lib/case-system/builderDraftStorage.ts": { count: 2, holds: "(a) NOT FIXED: the older compact builder draft (other party, facts, goal, ...) in the tab; no caller in app/ or src/ today (dead code, deleted with group G6)" },

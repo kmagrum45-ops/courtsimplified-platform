@@ -16,7 +16,7 @@
  *              and stage resolution. Default: gpt-6.1-sol at `medium` effort.
  *
  *   standard — work that must also be quick because the user is waiting on it
- *              turn by turn: the safety pass, intake fact extraction, answer
+ *              turn by turn: intake fact extraction, answer
  *              proposals from the story, and library chat selection.
  *              Default: gpt-6.1-sol at `low` effort.
  *

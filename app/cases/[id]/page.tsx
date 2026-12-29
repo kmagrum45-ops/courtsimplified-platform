@@ -49,7 +49,6 @@ import { fullDayIn } from "@/src/lib/case-system/casePosition";
 import CaseFactsPanel from "../_components/CaseFactsPanel";
 import OwnClaimCard from "@/app/_components/OwnClaimCard";
 import { EvidenceOftenGathered, ResultsBlocks } from "../../builder/_flow/ResultsBlocks";
-import SafetyNotice from "@/app/_components/SafetyNotice";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { caseDeadlines, caseStageLine } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import UpcomingDeadlines from "@/app/_components/UpcomingDeadlines";
@@ -254,8 +253,6 @@ export default function CaseOverviewPage() {
         </section>
       ) : null}
 
-      {/* Shown once, when the story first names threats, fear or violence (SafetyNotice.tsx). */}
-      <SafetyNotice story={record.story ?? ""} />
 
       {/* The case file (caseFile.ts): everything the person has told us, each asked once. The one place it is listed: the other
           tabs link here ("Your case details", CASE_DETAILS_ANCHOR; BIG TEST 1 item 9). */}

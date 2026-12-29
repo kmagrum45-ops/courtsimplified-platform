@@ -246,8 +246,7 @@ export function goalFromStory(story: string): StoryAnswer | null {
     const want = plainMatch(sentence, /\bi (?:want|need|would like|am asking for|just want|only want)\b/i);
     if (want) {
       const value = sentence.slice(want.index).replace(/^i /i, "I ").replace(/[.!?]+$/, "").trim();
-      // Never offered as something to put in court papers: harm to anyone
-      // (the safety pass reads these words; this reader leaves them alone).
+      // Never offered as something to put in court papers: harm to anyone.
       if (HARM.test(value)) continue;
       // "no i want to": nothing after the verb is not a goal.
       if (/^I (?:want|need|would like|just want|only want|am asking for)(?: to)?$/i.test(value)) continue;

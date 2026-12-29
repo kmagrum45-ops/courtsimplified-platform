@@ -35,14 +35,6 @@ import type { FamilyCanonicalIntakeResult } from "@/src/lib/case-system/orchestr
 import { supabase } from "@/src/lib/supabase/client";
 import { userStory } from "@/src/lib/case-system/userStory";
 import {
-  ensureSafetyChecked,
-  safetyConcernFromAnalysis,
-  type ClientSafetyClassification,
-} from "@/src/lib/case-system/intake/clientSafetyCheck";
-import { IMMEDIATE_DANGER_MESSAGE } from "@/src/lib/content-library/crisisMessages";
-import SafetyHalt from "@/app/_components/SafetyHalt";
-import LegalAdviceDeflection from "../../_components/LegalAdviceDeflection";
-import {
   assignReferences,
   describeFileType,
   evidenceFileId,
@@ -373,8 +365,6 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
   const [analysisError, setAnalysisError] = useState("");
   // Answers based on an earlier version of the story: no next step until the questions start again (storyBasis.ts).
   const storyChanged = useStoryAnswersOutdated();
-  // Family: a safety check that could not run puts the safety resources before the guidance (2026-10-18).
-  const [, setSafetyUnavailable] = useIntakeState("safety", "checkUnavailable", false, true);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const analysisRequest = useRef(new IntakeRequest());
   const requestScope = JSON.stringify([caseStage, yourRole, filedDocuments, issues, yourName, otherParty, childrenInfo, currentLivingSituation, pastLivingHistory, facts, timeline, evidence, missingEvidence, goal, urgent, safetyConcerns, propertyHomeDetails, upcomingCourtDate, adoptionDetails, uploadedEvidenceFiles]);
@@ -382,21 +372,6 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
     const request = analysisRequest.current;
     return () => request.cancel();
   }, [requestScope]);
-  /**
-   * Result of the safety pass over `facts`. Drives the resource panel below.
-   * Never halts this path — see the comment in handleAnalyze.
-   */
-  const [safetyClassification, setSafetyClassification] =
-    useState<ClientSafetyClassification>("clear");
-  const [safetyMessage, setSafetyMessage] = useState("");
-  /**
-   * FAMILY HALTS TOO (site owner, 8 Dec 2026, decision 4: "the builder halts too, so 'this intake cannot continue right
-   * now' is true wherever it shows"; it replaces the product decision of 2026-09-17 that Family surfaces the resources and
-   * continues). Set only on immediate danger, from this page's check, the route's own check, or the server's refusal.
-   */
-  const [safetyHalt, setSafetyHalt] = useState("");
-  /** Step 6d: set when the safety pass reports the user asked for legal advice. */
-  const [asksForAdvice, setAsksForAdvice] = useState(false);
   const [extractedFacts] = useState<NarrativePrefillFact[]>(
     () => [],
   );
@@ -635,9 +610,6 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
   useContinueHandler("family", () => { void handleAnalyze(); });
 
   async function handleAnalyze() {
-    // The halt offers no way on, from any control: this file's buttons, its retry, the chat's Done and the review panel's
-    // "Show my next step" through runContinue("family") (decision 4, 8 Dec 2026).
-    if (safetyHalt) return;
     if (analysisRequest.current.pending) return;
     try {
       await analysisRequest.current.run(async (signal) => {
@@ -648,8 +620,7 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
       setAnalysisError("Add a short description of what happened before continuing the core intake.");
       return;
     }
-    // Guests sign in first: the AI danger/distress safety check runs before every
-    // analysis and needs an account (site owner, 2026-10-18; same rule as Small Claims).
+    // Guests sign in first: the analysis is an AI call and needs an account (site owner, 2026-10-18; same rule as Small Claims).
     const { data: { session: signedIn } } = await supabase.auth.getSession();
     if (!signedIn?.access_token) return;
     submissionInFlight.current = true;
@@ -659,58 +630,9 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
     setAnalysisError("");
     setIsAnalyzing(true);
 
-    /*
-     * THE SAFETY PASS RUNS BEFORE EXTRACTION, AND NEVER HALTS THIS PATH.
-     *
-     * Decision recorded 2026-09-17, by the product owner, on this reasoning:
-     * the Small Claims halt stops intake dead and shows crisis resources
-     * instead of the next question. That is right where nothing is
-     * time-critical. On the family path it is not obviously right — someone
-     * completing an urgent motion about a child may need the form AND the
-     * resources, and a halt that strands them mid-application could do harm
-     * of its own.
-     *
-     * So family surfaces the resources prominently and lets the intake
-     * continue, which is closer to how `distress` already behaves on Small
-     * Claims than to how `immediate-danger` does.
-     *
-     * *** THIS IS A QUESTION FOR THE CLINICAL REVIEWER, NOT A SETTLED
-     * ANSWER. *** Nobody with crisis-response or family-violence expertise
-     * has reviewed it (OUTSTANDING_ISSUES section 0a). It is a considered
-     * product decision made in the absence of that review, and the reviewer
-     * should be asked specifically whether continuing is right here, or
-     * whether family should halt like Small Claims does.
-     */
-    // A check that failed twice is "failed", never clear; the route checks again and records it (item N).
-    let safetyFailed = true;
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      // The case id goes with the check, so the server keeps the halt marker with the case (decision 1, 8 Dec 2026).
-      const safety = await ensureSafetyChecked(facts, session?.access_token, undefined, recovery?.getCaseId() ?? null);
-      safetyFailed = safety.status === "failed";
       await validateIntakeResponse(signal);
       signal.throwIfAborted();
-      setSafetyClassification(safety.classification);
-      setSafetyMessage(safety.userMessage || "");
-      setAsksForAdvice(safety.requestsLegalAdvice);
-      setSafetyUnavailable(Boolean(safety.failed));
-      if (safety.classification === "immediate-danger") {
-        setSafetyHalt(safety.userMessage || IMMEDIATE_DANGER_MESSAGE);
-        setIsAnalyzing(false);
-        submissionInFlight.current = false;
-        return;
-      }
-    } catch {
-      setSafetyUnavailable(true);
-      if (signal.aborted) return;
-      // Fails open, same as the helper itself. A classifier fault must never
-      // stop someone reaching their own case.
-    }
-
-    try {
       const narrative = buildNarrative();
       // The form's boxes with the record's answers, the record winning (chatTurnFacts.ts formAnalysisInput, the one
       // function every route builds its analysis input with; site owner, 14 Nov 2026).
@@ -775,30 +697,9 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
         error?: string;
       };
 
-      // The server refused a halted case (decision 3, 8 Dec 2026: 423, analysisSafetyGate.ts haltedResponse): the safety page.
-      if ((body as { halted?: unknown }).halted === true) {
-        setSafetyHalt(IMMEDIATE_DANGER_MESSAGE);
-        setIsAnalyzing(false);
-        submissionInFlight.current = false;
-        return;
-      }
       if (!response.ok || !body.ok || !body.result) {
         throw new Error(body.error || "Family analysis could not be completed.");
       }
-      // The browser's check failed: the route checked the same story itself.
-      // Family shows the resources and continues, as it does for its own check.
-      const late = safetyFailed ? safetyConcernFromAnalysis(body) : null;
-      if (late?.classification === "immediate-danger") {
-        setSafetyHalt(late.userMessage || IMMEDIATE_DANGER_MESSAGE);
-        setIsAnalyzing(false);
-        submissionInFlight.current = false;
-        return;
-      }
-      if (late) {
-        setSafetyClassification(late.classification);
-        setSafetyMessage(late.userMessage || "");
-      }
-
       const result = body.result;
       const analysis = buildFamilyAnalysis(narrative, result);
 
@@ -938,44 +839,6 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
       </p>
 
 
-      {/*
-        Shown when the safety pass returns anything other than "clear". The
-        intake below stays fully usable — this path never halts.
-
-        The wording is NOT generated and NOT assembled here: `safetyMessage` is
-        safetyPass.ts's fixed constant. Nothing on this panel is a judgment
-        about this user's facts beyond the classification itself.
-
-        ONE SUPPORT BOX (owner's Chrome check, 2026-10-30): the "Support if
-        family violence is part of your situation" box is the overview's
-        family-safety-resources (IntelligenceOverviewPanel.tsx), on every
-        Family case. Its copy here was a second, hidden one: this panel sits in
-        the builder's intake section, which is hidden once the results show.
-      */}
-      {asksForAdvice && (
-        <div className="mt-5">
-          <LegalAdviceDeflection reason="legal-advice" />
-        </div>
-      )}
-
-      {safetyHalt ? <SafetyHalt testId="family-safety-halt" message={safetyHalt} /> : null}
-      {!safetyHalt && safetyClassification === "distress" && safetyMessage && (
-        <div
-          role="note"
-          aria-live="polite"
-          className="mt-5 rounded-2xl border-2 border-[#c2410c] bg-[#fff7ed] p-5"
-        >
-          <p className="whitespace-pre-line text-[15px] font-semibold leading-7 text-[#7c2d12]">
-            {safetyMessage}
-          </p>
-
-          <p className="mt-5 text-sm leading-6 text-[#7c2d12]">
-            Your intake below is saved and you can carry on with it whenever you
-            are ready.
-          </p>
-        </div>
-      )}
-
       {storageWarning && (
         <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
           {storageWarning}
@@ -1005,9 +868,7 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
         {/* In both views once there is a story: in the questions it was hidden (#470 re-test). */}
         {(mode !== "chat" || facts.trim()) ? <StoryEditor section="family" story={facts} onSave={(text) => { setFacts(text); void sourced.start(text, yourRole !== "not-sure" ? yourRole : undefined); }} ids={{ draft: "family-story-draft", save: "family-story-save" }} /> : null}
 
-        {/* THE HALT OFFERS NO WAY ON (decision 4, 8 Dec 2026): while "this intake cannot continue right now" shows, the
-            questions and their Continue are not drawn. The story stays editable above. test:safety-coverage. */}
-        {safetyHalt ? null : (<>
+        <>
         {mode === "chat" ? (<>
           <GuidedFormChat
             tribunalCourt="family"
@@ -1431,7 +1292,7 @@ export default function FamilyIntake({ onComplete, onScopeChange, onQuestionsDon
         <StoryChangedNotice where="button" />
         <ReviewNeededNotice from="family" />
         </>) : null}
-        </>)}
+        </>
       </div>
     </section>
   );

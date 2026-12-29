@@ -30,7 +30,7 @@ export const INTAKE_SECTIONS: Record<string, StoryDataEntry> = {
   "form-chat": { storyData: "version-record", note: "Question-at-a-time state, reset with the questions; an unsent copy of the story goes when it changes." },
   home: { storyData: "version-record", note: "Home page answers, cleared when the story changes." },
   "home-card": { storyData: "version-record", note: "Replies to the Home page card's questions, cleared when the story changes." },
-  safety: { storyData: "not-story", note: "Whether the safety check could run." },
+  safety: { storyData: "legacy", note: "Whether the safety check could run. Nothing writes it since 29 Dec 2026 (site owner: the story safety check removed)." },
   "urgent-warning": { storyData: "not-story", note: "The answer to a warning, kept with the warning's own key; a different warning ignores it." },
 };
 
@@ -44,7 +44,6 @@ export const MASTER_RESULT_KEYS: Record<string, StoryDataEntry> = {
   guidanceInputRevision: { storyData: "not-story", note: "Which confirmed input the guidance was built from; the gate compares it." },
   guidanceFactsRevision: { storyData: "not-story", note: "Which version of the facts the guidance was built from (intakeCheckpoint.factsRevision); an answer added after Confirm outdates it (D1 review)." },
   derivedFrom: { storyData: "not-story", note: "Which events and input the analysis saw (caseAnalysisFreshness.ts)." },
-  safetyCheck: { storyData: "not-story", note: "The safety check run before the last analysis: status (clear, concern or failed), failure kind, attempts and a sha256 of the text checked, never its words (analysisSafetyGate.ts). Every analysis checks again, so a changed story never reuses it." },
   intakeData: { storyData: "analysis-gate", note: "The input the last analysis read, including its story; shown only while it matches the confirmed facts, and compared on re-analysis (positionForStory)." },
   intakeFacts: { storyData: "analysis-gate", note: "Facts the last analysis read." },
   intakeAnalysis: { storyData: "analysis-gate", note: "The last analysis." },

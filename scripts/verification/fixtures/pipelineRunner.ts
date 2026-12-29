@@ -109,8 +109,10 @@ export async function runStoryThroughPipeline(input: PipelineStoryInput, apiKey:
   let retainedMatchedClaimType: RetainedMatch | null = null;
   let retainedSuggestedClaimType: RetainedMatch | null = null;
   const turns: TurnLog[] = [];
-  let halted = false;
-  let haltMessage = "";
+  // Nothing halts since the story safety check was removed (site owner, 29 Dec 2026); the run keeps the
+  // fields for its readers until cleanup 4b retires this harness.
+  const halted = false;
+  const haltMessage = "";
   let intakeComplete = false;
 
   // --- Turn 1: opening story ---
@@ -154,10 +156,6 @@ export async function runStoryThroughPipeline(input: PipelineStoryInput, apiKey:
     questionTextShown: string | null = null,
     leadInShown: string | null = null,
   ) {
-    if (r.halted) {
-      halted = true;
-      haltMessage = r.haltMessage || "";
-    }
     if (r.intakeComplete) intakeComplete = true;
     const freshMatch = r.matchedClaimTypes[0]?.claimType;
     if (freshMatch) retainedMatchedClaimType = { claimTypeId: freshMatch.id, claimTypeName: freshMatch.name };

@@ -174,11 +174,8 @@ const storage = new AsyncLocalStorage<AiCallContext>();
  * underneath it, at any depth, inherits. A call site that does know can still
  * pass identity explicitly and that wins.
  *
- * NOT EVERY ROUTE HAS ONE. `/api/intake/safety-check` and
- * `/api/classify-court-path` are deliberately reachable without a session, so
- * their rows stay anonymous. That is correct, not a gap: the alternative is
- * requiring an account before the safety check can run, which is precisely the
- * defect OUTSTANDING_ISSUES section 0k records.
+ * NOT EVERY ROUTE HAS ONE. `/api/classify-court-path` is deliberately reachable
+ * without a session, so its rows stay anonymous.
  */
 const identityStorage = new AsyncLocalStorage<{
   userId: string | null;

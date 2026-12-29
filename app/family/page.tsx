@@ -41,7 +41,6 @@ const familyResources: [string, string][] = [
   ["Family Law Rules", "https://www.ontario.ca/laws/regulation/990114"],
   ["Official Family Law Rules forms", "https://ontariocourtforms.on.ca/en/family-law-rules-forms/"],
   ["Family court support workers", "https://www.ontario.ca/page/family-court-support-workers"],
-  ["Connect with supports for survivors of violence", "https://www.ontario.ca/page/connect-supports-survivors-violence"],
 ];
 
 export default function FamilyPage() {
@@ -117,10 +116,6 @@ export default function FamilyPage() {
               spouses. The Courts of Justice Act lists the proceedings the
               Family Court hears by type (Schedule to s. 21.8), not by an
               amount claimed.
-            </p>
-            <p className="mt-3 text-sm leading-6 text-[#557168]">
-              If you or a child may be unsafe, safety comes first. If you are
-              in immediate danger, call 911.
             </p>
           </div>
         </div>

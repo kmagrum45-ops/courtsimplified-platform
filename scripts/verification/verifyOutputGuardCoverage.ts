@@ -178,15 +178,6 @@ const UNGUARDED: UnguardedPath[] = [
     reason: "Same as PathwayUnavailable — fixed constants outside the library.",
   },
   {
-    file: "src/lib/case-system/intake/safetyPass.ts",
-    what: "IMMEDIATE_DANGER_MESSAGE and DISTRESS_ACKNOWLEDGMENT",
-    reason:
-      "Fixed constants, never model text. Unreviewed crisis wording — the file's " +
-      "own header says so — and now IN the review packet (added 2026-09-23), " +
-      "which is what routes it to someone with clinical expertise. Still rendered " +
-      "without the guard, like every other fixed constant.",
-  },
-  {
     file: "src/lib/content-library/proceduralStages.ts",
     what: "21 procedural-stage cards across three courts, rendered by /legal-principles",
     reason:

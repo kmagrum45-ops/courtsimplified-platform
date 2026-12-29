@@ -24,7 +24,6 @@ import { reasonWithModel, storyWithAnswers, understandCase, understandInputOfSav
 import { filedFromSituation, sideOf, situationAnswers, SITUATION_FIELD, SITUATION_SECTION, type Situation } from "../../../src/lib/case-system/situation/situation";
 import { GUEST_INTAKE_SESSION_KEY } from "../../../src/lib/case-system/storage/intakeStorageKeys";
 import { classifyCourtPath } from "../../../src/lib/case-system/intelligence/courtPathClassifier";
-import { runSafetyPass } from "../../../src/lib/case-system/intake/safetyPass";
 import { extractIntakeFactsWithConfidence } from "../../../src/lib/case-system/intake/extractIntakeFacts";
 import { classifyClaimTypeWithAi } from "../../../src/lib/case-system/intake/claimTypeAiClassifier";
 import { proposeAnswersFromStory } from "../../../src/lib/case-system/intake/storyAnswerProposals";
@@ -214,13 +213,11 @@ export async function serveModelStandIns(page: Page, court: Court, ownerId: stri
     // stand-in. The same steps serve the chat's turns AND the reading of the suggestions the person accepts (applyConfirmed):
     // before 18 Nov the second had none, so it called the model with no key and failed silently in every ordinary run
     // (site owner, 18 Nov 2026, item 4: "do not leave the ordinary browser tests failing silently").
-    const steps: Required<Pick<NonNullable<Parameters<typeof orchestrateIntakeTurn>[8]>, "runSafety" | "extractFacts" | "classifyClaimType" | "proposeAnswers">> = real ? {
-      runSafety: (said) => realStep(real, "safety", { said }, () => runSafetyPass(said, key())),
+    const steps: Required<Pick<NonNullable<Parameters<typeof orchestrateIntakeTurn>[8]>, "extractFacts" | "classifyClaimType" | "proposeAnswers">> = real ? {
       extractFacts: (said) => realStep(real, "fact-reading", { said }, () => extractIntakeFactsWithConfidence(said, key())),
       classifyClaimType: (said, kinds, _apiKey, exclude = [], responding = false) => realStep(real, "claim-kind", { said, exclude, responding }, () => classifyClaimTypeWithAi(said, kinds, key(), exclude, responding)),
       proposeAnswers: (story, questions, _apiKey, more = {}) => realStep(real, "story-suggestions", { story, questions: questions.map((question) => question.id), quoteFrom: more.quoteFrom ?? null }, () => proposeAnswersFromStory(story, questions, key(), more)),
     } : {
-      runSafety: async () => ({ classification: "clear" as const, reason: "test", requestsLegalAdvice: false }),
       // Only the side, by the site's own plain reading of an answer ("... (defendant)").
       extractFacts: async (text) => { const side = sideInAnswer(text); return side ? { facts: { role: side }, directFields: ["role"] } : { facts: {}, directFields: [] }; },
       classifyClaimType: async () => standIns.suggestKind ?? null,

@@ -1026,86 +1026,12 @@ jobs:
           git fetch --no-tags --depth=1 origin +main:refs/remotes/origin/main
           npm run test:matrix-counters
 
-      # This suite makes real, billed OpenAI calls, so it needs the
-      # OPENAI_API_KEY repository secret. Without the secret it cannot run at
-      # all -- it failed in one second on 2026-09-28, the first time any CI run
-      # got this far since it was added on 2026-09-07. Rather than fail every
-      # push over a missing secret, it is skipped with a visible warning; with
-      # the secret set it runs and fails on any real regression. It passed
-      # 11/11 on the site owner's machine on 2026-09-28.
-      - name: Safety pass regression -- key missing
-        if: env.OPENAI_API_KEY == ''
-        run: echo "::warning title=Safety regression not run::OPENAI_API_KEY repository secret is not set, so the real-AI safety suite was skipped. Run npm run test:safety-regression locally before shipping intake changes."
-
-      # COST (2026-10-08): the only billed suite in CI runs only when the AI code
-      # changed since it last passed (a marker keyed on that code), and only when
-      # today's OpenAI spend is under $15 (scripts/ai/spendGuard.mjs).
-      # Keyed on the files the suite actually runs (its import closure), not on
-      # all of src/: a fee table or citation change re-ran 14 billed calls and,
-      # with the OpenAI balance empty, failed a build the suite never reads
-      # (2026-10-08). scripts/ai/importClosureHash.mjs.
-      - name: Hash the code the safety regression runs
-        id: safety-code
-        if: env.OPENAI_API_KEY != ''
-        run: echo "hash=$(node scripts/ai/importClosureHash.mjs scripts/verification/verifySafetyPassRegression.ts)" >> "$GITHUB_OUTPUT"
-
-      - name: Safety regression already passed on this AI code?
-        id: safety-passed
-        if: env.OPENAI_API_KEY != ''
-        uses: actions/cache/restore@v4
-        with:
-          path: .ai-passed
-          key: ai-passed-safety-regression-${{ steps.safety-code.outputs.hash }}
-          lookup-only: true
-
-      - name: Check today's OpenAI spend
-        id: spend
-        if: env.OPENAI_API_KEY != '' && steps.safety-passed.outputs.cache-hit != 'true'
-        continue-on-error: true
-        env:
-          OPENAI_ADMIN_KEY: ${{ secrets.OPENAI_ADMIN_KEY }}
-        run: node scripts/ai/spendGuard.mjs
-
-      # An empty OpenAI balance delays this check, it never waives it: no
-      # pass is recorded, so it runs on the next build that has credit
-      # (scripts/ai/openaiCredit.mjs, 2026-10-08).
-      - name: Can the OpenAI account make a call?
-        id: credit
-        if: env.OPENAI_API_KEY != '' && steps.safety-passed.outputs.cache-hit != 'true'
-        run: node scripts/ai/openaiCredit.mjs >> "$GITHUB_OUTPUT"
-
-      - name: OpenAI balance empty -- safety regression postponed
-        if: steps.credit.outputs.credit == 'no'
-        run: echo "::warning title=Safety regression postponed::The OpenAI balance is empty, so the safety regression could not run. No pass is recorded; it runs on the next build with credit."
-
-      - name: Safety pass regression (real OpenAI calls -- see file header)
-        if: env.OPENAI_API_KEY != '' && steps.safety-passed.outputs.cache-hit != 'true' && steps.spend.outcome == 'success' && steps.credit.outputs.credit != 'no'
-        # Its output is copied into the run's annotations when it fails: the
-        # job log is not readable from every place the result is checked
-        # (2026-10-09). The cases are fabricated stories; no key is printed.
-        run: |
-          set -o pipefail
-          npm run test:safety-regression 2>&1 | tee /tmp/safety.log || {
-            grep -E "FAIL|Error|error|429|quota|status" /tmp/safety.log | head -15 | sed 's/^/::error title=Safety regression::/'
-            exit 1
-          }
-
-      - name: Record that the safety regression passed on this AI code
-        if: env.OPENAI_API_KEY != '' && steps.safety-passed.outputs.cache-hit != 'true' && steps.spend.outcome == 'success' && steps.credit.outputs.credit != 'no'
-        run: mkdir -p .ai-passed && date -u > .ai-passed/passed
-
-      - if: env.OPENAI_API_KEY != '' && steps.safety-passed.outputs.cache-hit != 'true' && steps.spend.outcome == 'success' && steps.credit.outputs.credit != 'no'
-        uses: actions/cache/save@v4
-        with:
-          path: .ai-passed
-          key: ai-passed-safety-regression-${{ steps.safety-code.outputs.hash }}
-
       # TEN REAL READINGS OF "WHEN IT HAPPENED" (site owner, 16 Dec 2026): T1's reading once gave the breakdown
       # (September 5, 2026) instead of the sale (August 15, 2026), which puts the deadline three weeks past the safe
       # date. Ten real readings each of T1, T2 and B1; it fails if any run HOLDS a day later than the act the claim is
       # based on (T1 August 15, 2026; T2 July 2026; B1 July 13, 2026), or none. Billed: 30 model calls, so it runs only
       # when the files that decide that day change (scripts/ai/whenHappenedKey.mjs, the reading's instructions and
-      # code, not its whole import closure), and like the safety regression only under the spend check and with credit.
+      # code, not its whole import closure), and only under the spend check and with credit.
       - name: Hash the files that decide "when it happened"
         id: when-code
         if: env.OPENAI_API_KEY != ''
@@ -1185,7 +1111,7 @@ jobs:
         run: npm run test:limitation-start
       - name: The Communication log on the Timeline, in the drafts and the Case file, through one owner (C4)
         run: npm run test:communications-recorded
-      - name: Page 1 says plainly when the safety check fails; every failed AI call there logs its kind, never the story (owner, 28 Dec, item 2)
+      - name: Every failed AI call on page 1 logs its kind, never the story (owner, 28 Dec, item 2); the story goes straight to the reading (owner, 29 Dec)
         run: npm run test:ai-failure-log
       - name: A story event that is a contact with the other side is pre-ticked on page 2 and saved as a log entry (owner, 27 Dec, option A)
         run: npm run test:story-contacts
@@ -1249,12 +1175,6 @@ jobs:
 
       - name: Stage map quotes match the saved official text
         run: npm run test:stage-map
-
-      - name: Every safety signal the intake can raise is covered
-        run: npm run test:safety-coverage
-
-      - name: No analysis without a safety-check result, on every analyze route; a failed check is recorded, never clear
-        run: npm run test:analysis-safety
 
       - name: Family and civil ask one question at a time, never one already answered
         run: npm run test:guided-form-chat

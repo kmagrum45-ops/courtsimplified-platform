@@ -12,8 +12,8 @@
  */
 import { errorName } from "./safeLog";
 
-/** Which call failed. */
-export type AiCallName = "safety check (page)" | "safety check (before reading)" | "reading";
+/** Which call failed. The safety check's two names went with the check (site owner, 29 Dec 2026). */
+export type AiCallName = "reading";
 
 const SAFE_CODE = /^[A-Za-z0-9_.-]{1,60}$/;
 

@@ -40,7 +40,6 @@ import { sentenceFromRecord, storyFromRecord, userStory } from "../../src/lib/ca
 import { caseFileOf, storyOfFile, storyWordsOfFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { candidatesFromTimeline } from "../../src/lib/case-system/events/caseEventCandidates";
 import { dateInSentence, storyDatesOf } from "../../src/lib/case-system/casePosition";
-import { storySuggestsDanger } from "../../src/lib/case-system/intake/orchestrateIntakeTurn";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import { storyAnswerFor, storyQuoteFor, storySuggestionFor } from "../../src/lib/case-system/family/triageStoryQuote";
 
@@ -253,17 +252,6 @@ for (const file of ["app/builder/_components/IntelligenceOverviewPanel.tsx", "ap
   check("\"may\" the verb before a year is not a month", dateInSentence("It may 2026 be fine.") === null);
 }
 
-// The safety question only when the person's words suggest danger (site owner, 2026-10-10).
-{
-  check("a threat in the story raises the safety question", storySuggestsDanger("He threatened me when I asked for the money back."));
-  check("fear for safety raises it", storySuggestsDanger("I'm scared he will come to my house."));
-  check(
-    "an ordinary money dispute does not",
-    !storySuggestsDanger("I'm being sued by a contractor for $4,100 he says I owe for a deck. The trial is on January 14 2027."),
-  );
-  const safety = QUESTION_BANK.find((question) => question.id === "sc-safety-check");
-  check("the safety question is asked only when that was raised", JSON.stringify(safety?.appliesWhen) === JSON.stringify({ field: "safetyConcernMentioned", op: "truthy" }));
-}
 
 if (failures > 0) {
   console.log(`\n${failures} check(s) failed.`);

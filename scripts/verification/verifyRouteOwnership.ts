@@ -34,10 +34,6 @@ const check = (name: string, ok: boolean, detail = "") => {
  * in the file; `chain`, when given, is the one service-role query the entry also answers for (check 3).
  */
 const EXCEPTIONS: Record<string, { reason: string; proof: RegExp; chain?: RegExp }> = {
-  "app/api/intake/safety-check/route.ts POST": {
-    reason: "The case id only receives the halt marker, written by recordSafetyHalt through updateMasterResult with the signed-in user's id.",
-    proof: /recordHalt\(request, \{ userId: user\.id, caseId: body\.caseId \}/,
-  },
 };
 
 const OWNER_TABLES = [

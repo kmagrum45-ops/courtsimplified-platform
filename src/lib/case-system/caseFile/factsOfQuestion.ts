@@ -193,7 +193,6 @@ const FACTS: Record<string, readonly CaseFact[]> = {
   "sc-start-date-in-writing": ["startDateWritten"],
   "sc-letter-cancelled": ["letterCancelled"],
   "sc-defamation-newspaper-or-broadcast": ["publishedInNewspaperOrBroadcast"],
-  "sc-safety-check": ["safety"],
   // The Family form's own boxes (the Small Claims form's "timeline" box asks when it happened: asker.ts FORM_FIELD_FACTS).
   timeline: ["timeline"],
   currentLivingSituation: ["livingSituation"],

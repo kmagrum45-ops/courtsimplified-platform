@@ -23,7 +23,6 @@ import SituationQuestions, { SITUATION_CHANGE_EVENT, SituationLine } from "./Sit
 import IfRightDeadlineLine from "./IfRightDeadline";
 import { fileIfRightDeadline } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { pageTwoHref } from "../../src/lib/case-system/flow/pageAddress";
-import SafetyNotice from "./SafetyNotice";
 import FirstUseAcknowledgement from "./FirstUseAcknowledgement";
 import { savedStepOf } from "../../src/lib/case-system/savedStep";
 import { loadOwnedCase } from "../../src/lib/case-system/loadCase";
@@ -39,8 +38,6 @@ import { afterPartiesSent, PARTIES_PENDING, storedFacts, withStoredFacts } from 
 import NotSavedYet from "./NotSavedYet";
 import { afterSend, pendingWrites, type SendResponse } from "../../src/lib/case-system/caseFile/pendingFacts";
 import { CASE_REQUEST_TIMEOUT_MS } from "../builder/_components/positionSave";
-import SafetyHalt from "./SafetyHalt";
-import { caseHalted } from "../../src/lib/case-system/intake/dangerWords";
 
 async function readAuthSession() {
   const request = new IntakeRequest();
@@ -714,10 +711,6 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
   const offer = (recovery || failed) && (!recovery?.ownerId || failed) ? signInOffer(notice, signedIn || Boolean(recovery?.ownerId), Boolean(recovery)) : null;
   // The band takes room only when it shows something (item 1, 4 Dec 2026: an empty strip above page 2).
   const showsSomething = Boolean(words || failed || offer || (conflict && recovery?.getCaseId()) || (!recovery && failed));
-  // A HALTED CASE SHOWS THE SAFETY PAGE FIRST (site owner, 8 Dec 2026, decision 1): a refresh, Back, a return or a direct visit
-  // to page 1, page 2 or a Civil or Family intake of a case with the halt marker or a danger result shows only the safety
-  // page -- no intake screen, no review panel, no Continue (dangerWords.ts caseHalted; the server refuses too).
-  if (recovery && caseHalted(recovery.getSavedMaster())) return <Context.Provider value={recovery}><SafetyHalt page /></Context.Provider>;
   return <Context.Provider value={recovery}>
     <div className={showsSomething ? "mx-auto max-w-6xl px-6 py-3 text-sm" : "hidden"} role={failed ? "alert" : "status"} data-testid="intake-save-status" data-notice={notice}>
       {words}{" "}
@@ -800,7 +793,6 @@ function SituationGate({ court, ownerId, children }: { court: IntakeCourt; owner
     const onBuilder = typeof window !== "undefined" && window.location.pathname.startsWith("/builder");
     return <>
       {onBuilder && !incomplete ? <SituationLine situation={held} file={file} savedMaster={recovery?.getSavedMaster()} onChange={() => { const url = new URL(window.location.href); url.pathname = "/"; url.searchParams.delete("step"); url.searchParams.set("situation", "change"); window.location.assign(url.toString()); }} /> : null}
-      <IntakeSafetyNotice />
       {children}
     </>;
   }
@@ -826,7 +818,6 @@ function SituationGate({ court, ownerId, children }: { court: IntakeCourt; owner
   return <>
     <SituationLine situation={held} file={file} savedMaster={recovery?.getSavedMaster()} onChange={() => setChanging(true)} />
     <SideCrossCheck court={court} situation={known} onChange={() => setChanging(true)} />
-    <IntakeSafetyNotice />
     {children}
   </>;
 }
@@ -943,11 +934,6 @@ export function useValidateIntakeResponse() {
 }
 
 /** The person's story: the one copy every screen reads and every edit writes. */
-/** The safety notice for the intake's story: shown once, on the screen where words naming danger first appear (SafetyNotice.tsx). */
-function IntakeSafetyNotice() {
-  const [story] = useStory();
-  return <SafetyNotice story={story} />;
-}
 
 export function useStory(): [string, Dispatch<SetStateAction<string>>] {
   return useIntakeState(STORY_SECTION, "text", "", true);

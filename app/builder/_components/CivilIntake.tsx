@@ -42,10 +42,6 @@ import type {
   CivilCanonicalIntakeResult,
 } from "../../../src/lib/case-system/orchestration/civilIntakeCanonicalAdapter";
 import { supabase } from "../../../src/lib/supabase/client";
-import { ensureSafetyChecked, safetyConcernFromAnalysis } from "../../../src/lib/case-system/intake/clientSafetyCheck";
-import { IMMEDIATE_DANGER_MESSAGE } from "@/src/lib/content-library/crisisMessages";
-import SafetyHalt from "@/app/_components/SafetyHalt";
-import LegalAdviceDeflection from "../../_components/LegalAdviceDeflection";
 import {
   assignReferences,
   describeFileType,
@@ -570,12 +566,6 @@ export default function CivilIntake({ onComplete, caseId, location, initialStory
   const [mode, setMode] = useIntakeState<"chat" | "form">("civil", "mode", "chat");
   // The overview's "Open the whole form (all your answers)" on a confirmed case (Chrome check of #544, 7 Nov).
   useOpenWholeForm(() => setMode("form"));
-  /** Set only on "immediate-danger". Blocks analysis and shows crisis resources. */
-  const [safetyHalt, setSafetyHalt] = useState("");
-  /** Set on "distress". Shown alongside the intake, which continues. */
-  const [safetyNotice, setSafetyNotice] = useState("");
-  /** Step 6d: set when the safety pass reports the user asked for legal advice. */
-  const [asksForAdvice, setAsksForAdvice] = useState(false);
   const [extractedFacts, setExtractedFacts] = useState<NarrativePrefillFact[]>(
     () => [],
   );
@@ -687,9 +677,6 @@ export default function CivilIntake({ onComplete, caseId, location, initialStory
   useContinueHandler("civil", () => { void handleAnalyze(); });
 
   async function handleAnalyze() {
-    // The halt offers no way on, from any control: this file's buttons, its retry, and the review panel's "Show my next
-    // step", which reaches this through runContinue("civil") (owner's note 8 Dec 2026, item 2; the everywhere review of #706).
-    if (safetyHalt) return;
     if (analysisRequest.current.pending) return;
     try {
       await analysisRequest.current.run(async (signal) => {
@@ -700,8 +687,7 @@ export default function CivilIntake({ onComplete, caseId, location, initialStory
       setAnalysisError("Add a short description of what happened before continuing the core intake.");
       return;
     }
-    // Guests sign in first: the AI danger/distress safety check runs before every
-    // analysis and needs an account (site owner, 2026-10-18; same rule as Small Claims).
+    // Guests sign in first: the analysis is an AI call and needs an account (site owner, 2026-10-18; same rule as Small Claims).
     const { data: { session: signedIn } } = await supabase.auth.getSession();
     if (!signedIn?.access_token) return;
     submissionInFlight.current = true;
@@ -709,52 +695,12 @@ export default function CivilIntake({ onComplete, caseId, location, initialStory
     setAnalysisError("");
     setIsAnalyzing(true);
 
-    /*
-     * THE SAFETY PASS RUNS BEFORE EXTRACTION. Civil KEEPS the halt.
-     *
-     * The family path deliberately does not halt (see FamilyIntake.tsx) —
-     * someone mid-application about a child may need the form as well as the
-     * resources. Civil is closer to Small Claims: nothing here is
-     * time-critical in that way, so an explicit statement of current danger
-     * stops the intake and shows the crisis resources instead, which is the
-     * behaviour Small Claims has had since the pass was introduced.
-     *
-     * Recorded rather than assumed: the three paths now differ on purpose, and
-     * that difference is itself a question for the clinical reviewer
-     * (OUTSTANDING_ISSUES section 0a).
-     */
-    // A check that failed twice is "failed", never clear; the route checks again and records it (item N).
-    let safetyFailed = true;
     try {
       const {
         data: { session },
       } = await supabase.auth.getSession();
-
-      // The case id goes with the check, so the server keeps the halt marker with the case (decision 1, 8 Dec 2026).
-      const safety = await ensureSafetyChecked(input.facts, session?.access_token, undefined, recovery?.getCaseId() ?? null);
-      safetyFailed = safety.status === "failed";
       await validateIntakeResponse(signal);
       signal.throwIfAborted();
-      setAsksForAdvice(safety.requestsLegalAdvice);
-
-      if (safety.classification === "immediate-danger") {
-        setSafetyHalt(safety.userMessage || IMMEDIATE_DANGER_MESSAGE);
-        setIsAnalyzing(false);
-        submissionInFlight.current = false;
-        return;
-      }
-
-      setSafetyNotice(safety.classification === "distress" ? safety.userMessage || "" : "");
-    } catch {
-      if (signal.aborted) return;
-      // Fails open. A classifier fault must never stop someone reaching their
-      // own case.
-    }
-
-    try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
       const { province: _province, city: _city, ...civilBoxes } = input;
       // The form's boxes with the record's answers, the record winning (chatTurnFacts.ts formAnalysisInput, the one
       // function every route builds its analysis input with; site owner, 14 Nov 2026).
@@ -792,26 +738,9 @@ export default function CivilIntake({ onComplete, caseId, location, initialStory
         analysisAvailable?: boolean;
         error?: string;
       };
-      // The server refused a halted case (decision 3, 8 Dec 2026: 423, analysisSafetyGate.ts haltedResponse): the safety page.
-      if ((body as { halted?: unknown }).halted === true) {
-        setSafetyHalt(IMMEDIATE_DANGER_MESSAGE);
-        setIsAnalyzing(false);
-        submissionInFlight.current = false;
-        return;
-      }
       if (!response.ok || !body.ok || !body.result) {
         throw new Error(body.error || "Civil analysis could not be completed.");
       }
-      // The browser's check failed: the route checked the same story itself.
-      const late = safetyFailed ? safetyConcernFromAnalysis(body) : null;
-      if (late?.classification === "immediate-danger") {
-        setSafetyHalt(late.userMessage || IMMEDIATE_DANGER_MESSAGE);
-        setIsAnalyzing(false);
-        submissionInFlight.current = false;
-        return;
-      }
-      if (late?.classification === "distress") setSafetyNotice(late.userMessage || "");
-
       const result = body.result;
       const masterResult = result.civilMasterResult;
       const analysis = buildCivilAnalysisFromMaster(input, masterResult, result);
@@ -955,29 +884,6 @@ export default function CivilIntake({ onComplete, caseId, location, initialStory
         dates, parties, and available documents.
       </p>
 
-
-      {/*
-        Both blocks show safetyPass.ts's fixed constants, never generated text.
-        The halt blocks analysis; the notice does not.
-      */}
-      {asksForAdvice && (
-        <div className="mt-5">
-          <LegalAdviceDeflection reason="legal-advice" />
-        </div>
-      )}
-
-      {safetyHalt ? <SafetyHalt testId="civil-safety-halt" message={safetyHalt} /> : null}
-
-      {safetyNotice && !safetyHalt && (
-        <div
-          role="note"
-          aria-live="polite"
-          className="mt-5 whitespace-pre-line rounded-2xl border border-[#f0c88a] bg-[#fffaf2] p-4 text-[15px] leading-7 text-[#7a4b12]"
-        >
-          {safetyNotice}
-        </div>
-      )}
-
       {storageWarning && (
         <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
           {storageWarning}
@@ -1009,9 +915,7 @@ export default function CivilIntake({ onComplete, caseId, location, initialStory
         {/* In both views once there is a story: in the questions it was hidden (#470 re-test). */}
         {(mode !== "chat" || input.facts.trim()) ? <StoryEditor section="civil" story={input.facts} onSave={saveStoryDraft} ids={{ draft: "civil-story-draft", save: "civil-story-save" }} /> : null}
 
-        {/* THE HALT OFFERS NO WAY ON (owner's note, 8 Dec 2026, item 2): while "this intake cannot continue right now"
-            shows, the questions and their Continue are not drawn. The story stays editable above. test:safety-coverage. */}
-        {safetyHalt ? null : (<>
+        <>
         {mode === "chat" ? (<>
           <GuidedFormChat
             tribunalCourt="civil"
@@ -1382,7 +1286,7 @@ export default function CivilIntake({ onComplete, caseId, location, initialStory
         <StoryChangedNotice where="button" />
         <ReviewNeededNotice from="civil" />
         </>) : null}
-        </>)}
+        </>
       </div>
     </section>
   );
