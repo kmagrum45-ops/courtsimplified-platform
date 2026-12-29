@@ -202,4 +202,5 @@ function main() {
   console.log("\nAll passed");
 }
 
-main();
+// Run only when called (the system map, scripts/docs/generateSystemMap.ts, imports violationsOf).
+if (process.argv[1] && /verifyFactPlaces\.ts$/.test(process.argv[1])) main();
