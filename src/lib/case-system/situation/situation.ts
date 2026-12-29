@@ -547,8 +547,9 @@ export const SERVED_DATE_QUESTION: Record<string, string> = {
  */
 export function servedDayNote(questionId: string, words: string, today: string): string | null {
   if (!Object.values(SERVED_DATE_QUESTION).includes(questionId)) return null;
-  const day = parseAnswerDate(words);
-  return day && day > today ? SERVED_DAY_AFTER_TODAY : null;
+  // A typed answer checked as the start question checked it, not a counted deadline (limitPassedState owns those).
+  const answered = parseAnswerDate(words);
+  return answered && answered > today ? SERVED_DAY_AFTER_TODAY : null;
 }
 
 /**
