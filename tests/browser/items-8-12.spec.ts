@@ -129,10 +129,9 @@ test("10. Change from starting a case to served: the papers question moves on af
   await expect(gate).toHaveAttribute("data-question", "papers");
   await gate.locator('[data-testid="situation-paper"][data-value="civil-14A"]').click();
   await expect(gate, "the papers picture does not stay on screen").not.toHaveAttribute("data-question", "papers", { timeout: 10_000 });
-  await expect(gate).toHaveAttribute("data-question", "received");
-  await gate.getByTestId("situation-date-input").fill("October 20, 2026");
-  await gate.getByTestId("situation-date-save").click();
+  // Never the day the papers came: asked after the story, only when the story did not give it (R56, 29 Dec 2026).
   await expect(gate).toHaveAttribute("data-question", "stage");
+  await expect(gate.getByTestId("situation-date-input")).toHaveCount(0);
   await gate.locator('[data-testid="situation-option"][data-value="just-served"]').click();
   await expect(page.getByTestId("situation-line")).toContainText(/\(Form 14A\)/);
   await expect(page.getByTestId("situation-paper")).toHaveCount(0);
@@ -155,7 +154,9 @@ test("11. A Family case already going with a case conference: the stage card say
 // ---------------------------------------------------------------------------
 // 12. The small fixes.
 // ---------------------------------------------------------------------------
-test("12. A day served after today is refused, with a plain reason", async ({ page }) => {
+// The start question this refused a day on is gone (site owner's live test, 29 Dec 2026, item 9, R56: the day is asked on page 1,
+// after the story). Page 1's date box does not refuse a day after today yet: reported with that change, not rebuilt here.
+test.fixme("12. A day served after today is refused, with a plain reason", async ({ page }) => {
   test.setTimeout(120_000);
   await fakeAccount(page);
   await grantSiteAccess(page);

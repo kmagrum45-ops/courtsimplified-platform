@@ -95,7 +95,7 @@ const screens: Record<string, string[]> = {
   "the Small Claims question bank": QUESTION_BANK.map((question) => question.id),
   "the Civil questions": civilGuidedFields({ issues: [], documents: [] }).map((field) => field.key),
   "the Family questions": familyGuidedFields({ issues: [], filed: [] }).map((field) => field.key),
-  "the start": ["where", "started", "papers", "received", "filed", "court", "stage"].map((question) => `situation:${question}`),
+  "the start": ["where", "started", "papers", "filed", "court", "stage"].map((question) => `situation:${question}`),
   "the home page": Object.values(HOME_QUESTIONS).flatMap((sides) => Object.values(sides).flatMap((list) => list.map((question) => question.id))),
   "the Family triage": [...triageSource.slice(triageSource.indexOf("export type TriageQuestionId"), triageSource.indexOf(";", triageSource.indexOf("export type TriageQuestionId"))).matchAll(/"([a-z-]+)"/g)].map((match) => match[1]),
   "the step page's dates": (["small-claims", "civil", "family"] as const).flatMap((court) => stagesForPathway(court).flatMap((stage) => dateQuestionsForStep(stage.id).map((question) => question.id))),

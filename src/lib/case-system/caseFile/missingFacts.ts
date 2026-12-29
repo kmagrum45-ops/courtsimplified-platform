@@ -26,7 +26,7 @@ import { slotStatus } from "./factStatus";
 import { choosesOfficeToFile, contextOfFile, factApplies } from "./factRegistry";
 import { STATED_EXTRAS, STATED_FACTS, storyReadOf } from "../flow/storyStated";
 import type { CaseFact } from "./factsOfQuestion";
-import { COURT_OFFICE_TO_FILE, PUBLICATION_PARTS } from "../copy/flowCopy";
+import { COURT_OFFICE_TO_FILE, PUBLICATION_PARTS, SERVED_DAY_QUESTION } from "../copy/flowCopy";
 import { NEWSPAPER_QUESTION } from "./readingStated";
 import { ESTIMATE_QUESTION } from "./estimateExceeded";
 import { LETTER_CANCELLED_QUESTION, START_IN_WRITING_QUESTION, asksLetterCancelled, asksStartInWriting, letterCancelledWords, startInWritingWords } from "./cpaQuestions";
@@ -212,6 +212,14 @@ export const FLOW_QUESTIONS: readonly { fact: CaseFact; question: string; bringi
   // "not sure" (intakeReview.ts remainingEssentialQuestions), so the Questions page asks them (26 Nov 2026).
   { fact: "claimServed", question: "sc-defendant-served" },
   { fact: "claimIssuedDate", question: "sc-date-claim-issued" },
+  // The day the papers reached the person responding (site owner's live test, 29 Dec 2026, item 9, R56: "the story comes
+  // first, and a fact the story gives is never asked"). Asked here, under the story, never in the start questions before
+  // it; not asked when the story gives the day (storyAnswers holds it from the reading, pageOneReading.ts) or the case file
+  // holds it from anywhere (an older case's start answer included). This page is Small Claims, so it is the Small Claims
+  // court's own served-date question (situation.ts SERVED_DATE_QUESTION for its Plaintiff's Claim, the court rule
+  // caseFile.ts withCaseFileDates places a held day on); Civil and Family ask it in their own chat after the story
+  // (guidedFields.ts servedDate / serviceDetails). A Defendant's Claim's day is the row below (factRegistry.ts).
+  { fact: "servedDate", question: SERVED_DATE_QUESTION["small-claims-7A"] },
   // The day the defendant's claim was served on the person, asked only when their step (the map) counts from it (factRegistry.ts).
   { fact: "claimAgainstYouServedDate", question: SERVED_DATE_QUESTION["small-claims-10A"] },
   // Where the claim is filed (finding 5): the one source of the court office on page 2 (courtCity.ts).
@@ -283,6 +291,10 @@ function flowQuestions(record: CaseFile | null | undefined): MissingFact[] {
   return FLOW_QUESTIONS.flatMap(({ fact, question: asked, bringing, responding }) => {
     const question = bringing && context.side === "bringing" ? bringing : responding && context.side === "responding" ? responding : asked;
     if (!factApplies(fact, context)) return [];
+    // The day the papers reached the person is asked of the person who got them: the person responding (situation.ts
+    // receivedPapers, the side the start questions asked it of). The person bringing the case served their papers; their
+    // date questions are the step's (caseFile.ts keeps a plaintiff's service day off servedDate).
+    if (fact === "servedDate" && context.side !== "responding") return [];
     // The s. 10 estimate question only when the checked reading kept the other side's own estimate or quote from the story
     // (readingStated.ts estimateFromOtherSide; site owner, 20 Dec 2026, BIG TEST 1 item 7): never asked on a guess.
     // Or when the reading kept the answer itself, the other side's estimate and a charge over it (fix list of 22 Dec 2026,
@@ -304,6 +316,6 @@ function flowQuestions(record: CaseFile | null | undefined): MissingFact[] {
     const status = slotStatus(slot);
     if (status === "known" || status === "settled") return [];
     if (status === "offer" && !slot?.declined) return [];
-    return [{ field: question, facts: [slotFact], status: "ask" as const }];
+    return [{ field: question, facts: [slotFact], status: "ask" as const, ...(fact === "servedDate" ? { words: SERVED_DAY_QUESTION } : {}) }];
   });
 }

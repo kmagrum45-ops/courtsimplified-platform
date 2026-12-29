@@ -30,7 +30,7 @@ const FIRST: Record<(typeof COURTS)[number], { papers: string; line: string }> =
 };
 
 for (const court of COURTS) {
-  test(`${court}: the situation questions come first; the papers are picked by their first page; the year is asked; the top line and Change`, async ({ page }) => {
+  test(`${court}: the situation questions come first; the papers are picked by their first page; never the day before the story; the top line and Change`, async ({ page }) => {
     test.setTimeout(120_000);
     await grantSiteAccess(page);
     await autoAnswerSituation(page, false);
@@ -45,31 +45,31 @@ for (const court of COURTS) {
     await expect(gate.getByRole("img").first()).toHaveAttribute("alt", /^Top of the first page of Form /);
     await gate.locator(`[data-testid="situation-paper"][data-value="${FIRST[court].papers}"]`).click();
 
-    await expect(gate).toHaveAttribute("data-question", "received");
-    await gate.getByTestId("situation-date-input").fill("Oct 6");
-    await gate.getByTestId("situation-date-save").click();
-    await expect(gate.getByTestId("situation-date-needs-more")).toContainText("add the year");
-    await gate.getByTestId("situation-date-input").fill("October 6, 2026");
-    await gate.getByTestId("situation-date-save").click();
+    // Never the day the papers came: the story comes first (site owner's live test, 29 Dec 2026, item 9, R56). Page 1 asks it
+    // after the story, only when the story did not give it.
+    await expect(gate.getByTestId("situation-date-input")).toHaveCount(0);
 
     // Served: what has happened since is asked too (conference audit, 2026-10-26).
     await expect(gate).toHaveAttribute("data-question", "stage");
     await expect(gate.getByRole("heading", { name: "Has anything else happened in the case since you were served?" })).toBeVisible();
     await gate.locator('[data-testid="situation-option"][data-value="just-served"]').click();
 
+    // The story box comes before any question about the day the papers arrived (R56): no day on the line yet.
+    const line = FIRST[court].line.replace(/ · served October 6, 2026$/, "");
     await expect(gate).toHaveCount(0);
-    await expect(page.getByTestId("situation-line")).toContainText(FIRST[court].line);
+    await expect(page.getByTestId("situation-line")).toContainText(line);
+    await expect(page.getByTestId("situation-line")).not.toContainText("served October 6, 2026");
     await expect(page.getByLabel(STORY_LABEL, { exact: true })).toBeVisible();
 
     await page.getByTestId("situation-change").click();
     await expect(gate).toHaveAttribute("data-question", "where");
     await expect(gate.locator('[data-testid="situation-option"][data-value="served"]')).toHaveAttribute("aria-pressed", "true");
     await page.getByTestId("situation-change-done").click();
-    await expect(page.getByTestId("situation-line")).toContainText(FIRST[court].line);
+    await expect(page.getByTestId("situation-line")).toContainText(line);
 
     // Kept across a reload: the person's own answers, not the page's state.
     await page.reload();
-    await expect(page.getByTestId("situation-line")).toContainText(FIRST[court].line, { timeout: 60_000 });
+    await expect(page.getByTestId("situation-line")).toContainText(line, { timeout: 60_000 });
   });
 }
 
@@ -112,8 +112,6 @@ test("small-claims: papers from another court ask which court, and never switch 
   await gate.locator('[data-testid="situation-option"][data-value="served"]').click();
   await gate.getByTestId("situation-papers-other-courts").click();
   await gate.locator('[data-testid="situation-paper"][data-value="civil-14A"]').click();
-  await gate.getByTestId("situation-date-input").fill("October 6, 2026");
-  await gate.getByTestId("situation-date-save").click();
   await expect(gate).toHaveAttribute("data-question", "court");
   await expect(gate.getByTestId("situation-court-differs")).toContainText("The papers you picked are from a civil court, and you started in Small Claims");
   // Still Small Claims until the person picks.

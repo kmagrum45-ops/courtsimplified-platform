@@ -63,9 +63,8 @@ for (const court of ["civil", "family"] as const) {
       const shownWhileCreating = (await page.locator("body").innerText()).match(/Saving intake…|Answers will be saved to your account as you type.|Opening your intake…|Intake saved to your account./)?.[0] ?? "(no saving notice)";
       await gate.locator('[data-testid="situation-option"][data-value="going"]').click();
       await gate.locator(`[data-testid="situation-option"][data-value="${started}"]`).click();
-      // A responding person names the papers and the day first, if asked.
+      // A responding person names the papers first, if asked (never the day: page 1 asks it after the story, R56).
       if ((await gate.isVisible()) && (await gate.getAttribute("data-question")) === "papers") await gate.locator('[data-testid="situation-option"][data-value="not-sure"]').click();
-      if ((await gate.isVisible()) && (await gate.getAttribute("data-question")) === "received") await gate.getByTestId("situation-date-unknown").click();
 
       // 1. The stage is asked, in the stage map's own words.
       await expect(gate, "the situation questions ask what has happened so far").toHaveAttribute("data-question", "stage");

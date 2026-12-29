@@ -3,10 +3,12 @@
 /**
  * THE SITUATION QUESTIONS AND THE TOP LINE (step 2).
  *
- * Asked before the story, one at a time, in every area: where the person is, whether
- * they started a case already going, which papers they got (by the top of the first
- * page, the court's own pictures) and the day, whether anything has been filed, and
- * the court when nothing else says. The answers are the person's own
+ * Asked one at a time, in every area: where the person is, whether they started a case
+ * already going, which papers they got (by the top of the first page, the court's own
+ * pictures), whether anything has been filed, and the court when nothing else says.
+ * Never the day the papers came: the story comes first, and page 1 asks that day after
+ * the story only when the story did not give it (missingFacts.ts FLOW_QUESTIONS; site
+ * owner's live test, 29 Dec 2026, item 9, R56). The answers are the person's own
  * (situation.ts); the top line repeats them on every page with a Change link.
  *
  * Wording here restates the person's answers and asks; it states no law.
@@ -17,7 +19,6 @@ import { situationWithHeld } from "../../src/lib/case-system/caseFile/situationH
 import type { CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { fileStageLine } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { CHOOSE_ANOTHER_STEP } from "../../src/lib/case-system/copy/flowCopy";
-import { dateAnswerCheck, formatForCourt, parseAnswerDate, todayInOntario } from "../../src/lib/case-system/dates";
 import {
   answerSituation,
   courtOfPapers,
@@ -42,7 +43,6 @@ import {
 
 const COURT_NAME: Record<SituationCourt, string> = { "small-claims": "Small Claims Court", civil: "a civil court", family: "a family court" };
 const AREA_NAME: Record<SituationCourt, string> = { "small-claims": "Small Claims", civil: "Civil", family: "Family" };
-const RECEIVED_QUESTION = "What day did you get the papers?";
 
 type Props = {
   situation: Situation;
@@ -63,17 +63,10 @@ export default function SituationQuestions({ situation, onChange, chosenCourt, h
   const known = withKnownCourt(situation, chosenCourt);
   const [step, setStep] = useState<SituationQuestion | null>(reviewing ? "where" : null);
   const question = step ?? nextSituationQuestion(situationWithHeld(known, held), chosenCourt);
-  // null until the person types: on Change, the saved day is the box's real value, so
-  // "Save the date" keeps it without retyping (finding 7).
-  const [typedRaw, setTyped] = useState<string | null>(null);
-  const typed = typedRaw ?? (situation.receivedOn && situation.receivedOn !== "unknown" ? formatForCourt(situation.receivedOn) : "");
-  const [note, setNote] = useState("");
   if (!question) return null;
 
   const save = (answer: SituationQuestion, value: string) => {
     const next = withKnownCourt(answerSituation(known, answer, value), chosenCourt);
-    setNote("");
-    setTyped(null);
     if (answer === "court" && chosenCourt && value !== chosenCourt && onSwitchCourt) {
       onSwitchCourt(value as SituationCourt, next);
       return;
@@ -118,26 +111,6 @@ export default function SituationQuestions({ situation, onChange, chosenCourt, h
 
       {question === "papers" && <PapersQuestion chosenCourt={chosenCourt} picked={known.papers} onPick={(value) => save("papers", value)} />}
 
-      {question === "received" && <>
-        <h2 className="text-lg font-bold text-[#10231f]">{RECEIVED_QUESTION}</h2>
-        <p className="mt-1 text-sm text-[#4d675f]">For example: October 6, 2026.</p>
-        {note && <p data-testid="situation-date-needs-more" className="mt-2 text-sm text-[#8a4b12]">{note}</p>}
-        <form className="mt-3 flex flex-wrap gap-2" onSubmit={(event) => {
-          event.preventDefault();
-          // The one date rule (dates.ts): a missing year is asked, never guessed; one date, as it is counted.
-          const more = dateAnswerCheck(RECEIVED_QUESTION, typed, { oneDate: true }) ?? (parseAnswerDate(typed) ? null : "Please give the day, month and year, for example October 6, 2026.");
-          if (more) { setNote(more); return; }
-          // Papers already received cannot be dated after today (item 12).
-          if (parseAnswerDate(typed)! > todayInOntario()) { setNote("That day is after today. Please give the day you got the papers."); return; }
-          save("received", parseAnswerDate(typed)!);
-        }}>
-          <input type="text" aria-label={RECEIVED_QUESTION} data-testid="situation-date-input" value={typed} onChange={(event) => setTyped(event.target.value)}
-            placeholder={known.receivedOn && known.receivedOn !== "unknown" ? formatForCourt(known.receivedOn) : "October 6, 2026"} className="min-w-64 flex-1 rounded-2xl border border-[#d8e6df] px-4 py-3" />
-          <button type="submit" data-testid="situation-date-save" className="rounded-2xl bg-[#2f7d67] px-4 py-3 font-semibold text-white">Save the date</button>
-          <button type="button" data-testid="situation-date-unknown" onClick={() => save("received", "unknown")} className="rounded-2xl border px-4 py-3">I don&apos;t know the date</button>
-        </form>
-      </>}
-
       {question === "filed" && <>
         <h2 className="text-lg font-bold text-[#10231f]">Has anything been filed with the court yet?</h2>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -155,7 +128,8 @@ export default function SituationQuestions({ situation, onChange, chosenCourt, h
 
 /** After an answer while reviewing every answer (the Change link): the next one that applies, in order. */
 function nextReviewStep(after: SituationQuestion, situation: Situation, chosenCourt: SituationCourt | null): SituationQuestion | null {
-  const order: SituationQuestion[] = ["where", "started", "papers", "received", "filed", "court", "stage"];
+  // The day the papers came is not among them: page 1 asks it after the story, only when the story did not give it (R56).
+  const order: SituationQuestion[] = ["where", "started", "papers", "filed", "court", "stage"];
   // Which question applies: the one rule (situation.ts situationQuestionApplies, reading the fact registry).
   const applies = (question: SituationQuestion) => situationQuestionApplies(question, situation);
   const rest = order.slice(order.indexOf(after) + 1).find(applies) ?? null;

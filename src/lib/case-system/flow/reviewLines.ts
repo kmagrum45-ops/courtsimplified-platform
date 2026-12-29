@@ -33,12 +33,14 @@ import { SHOWN_WITH_EVENTS, settlementToldByEvents } from "../caseFile/settlemen
 export { REVIEW_GROUP_OF_FACT };
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
 
-// The day the papers were served on the person (servedDate) is given in the start answers, not asked on the Questions page,
-// so FLOW_QUESTIONS does not hold it; page 2 lists it when held, as the case page does (live run 48041306459: stories 5, 17
-// and 24's page 2 counted the step from that day and never showed it; places list fix-served-day-on-page-two.md).
+// The day the papers were served on the person (servedDate) is asked on the Questions page, after the story, only when the
+// story did not give it (FLOW_QUESTIONS; site owner's live test, 29 Dec 2026, item 9, R56: it was a start answer asked
+// before the story until then). Page 2 lists it when held, as the case page does (live run 48041306459: stories 5, 17 and
+// 24's page 2 counted the step from that day and never showed it; places list fix-served-day-on-page-two.md), whether it
+// came from page 1, the story or an older case's start answer. Listed once (a Set: FLOW_QUESTIONS holds it too now).
 // The conference date likewise: page 1 asks it from the step, not the Questions list, so page 2 lists it when held (round of
 // 10 Dec 2026, Part 2.1: T2's settlement conference, read from the story, was on no line of page 2).
-export const REVIEWED_FACTS: readonly SlotFact[] = [...FLOW_QUESTIONS.map((item) => item.fact), "agreementTerms", "servedDate", "conferenceDate"].filter((fact): fact is SlotFact => (SLOT_FACTS as readonly string[]).includes(fact));
+export const REVIEWED_FACTS: readonly SlotFact[] = [...new Set([...FLOW_QUESTIONS.map((item) => item.fact), "agreementTerms", "servedDate", "conferenceDate"])].filter((fact): fact is SlotFact => (SLOT_FACTS as readonly string[]).includes(fact));
 
 // `notAnswered` stays false for a fact the person settled: "I'm not sure", "I do not know yet" or removed is an answer,
 // shown as NOT_KNOWN_YET with Change (site owner, 29 Nov 2026, finding B: it was shown as "Not answered yet: add it when

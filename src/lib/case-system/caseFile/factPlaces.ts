@@ -127,7 +127,8 @@ export const FACT_PLACES: readonly Place[] = [
       { fact: "situation", kind: "ask", courts: ALL, gate: FIRST },
       { fact: "side", kind: "ask", courts: ALL, gate: FILE },
       { fact: "papers", kind: "ask", courts: ALL, gate: FILE },
-      { fact: "servedDate", kind: "ask", courts: ALL, gate: FILE },
+      // Not the day the papers came (servedDate): asked after the story, on page 1 (Small Claims, "sc-questions") or in the
+      // Civil and Family chat, only when the story did not give it (site owner's live test, 29 Dec 2026, item 9, R56).
       { fact: "filed", kind: "ask", courts: ALL, gate: FILE },
       { fact: "court", kind: "ask", courts: ALL, gate: FILE },
       { fact: "stage", kind: "ask", courts: ALL, gate: FILE },
