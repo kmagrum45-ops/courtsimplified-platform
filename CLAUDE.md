@@ -115,6 +115,7 @@ never decide for the user.
   PROVEN. When you are wrong, say so plainly and correct it.
 - **Before any change, follow `docs/BEFORE_ANY_CHANGE.md`:** the places list first (a hook blocks edits to `app/` and `src/`
   until it exists; CI enforces it). One owner per fact; the fix removes copies, it does not add checks.
+- **Look the fact up in `npm run docs:system-map` first:** change every writer and reader it lists; the PR names the entries.
 - **Merging (owner's authority, 5 Dec 2026).** Open the PR into `main` with auto-merge off. You may push branches and merge a PR
   yourself only when gates G1 to G8 in `docs/PLAN.md` are all shown in the PR; the owner's review is for legal wording and
   library entries, which you never merge (G7). Never push to `main`, never force-push, never `--admin`, never skip a hook or
