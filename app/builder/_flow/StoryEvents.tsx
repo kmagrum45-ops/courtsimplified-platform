@@ -20,27 +20,17 @@ import { useFlowRecord } from "./useFlowRecord";
 import { writeAnswer } from "../../_components/caseWrite";
 import { holdOpenEdit } from "../../_components/openEdits";
 import { authHeaders } from "../../cases/_components/CaseHomeContext";
-import { eventAlreadySaved, eventDateShown, eventsAsLeft, isEventDay, savedEventRequest, type EventAsLeft } from "../../../src/lib/case-system/caseFile/storyEvents";
+import { eventAlreadySaved, eventDateShown, eventsAsLeft, isEventDay, type EventAsLeft } from "../../../src/lib/case-system/caseFile/storyEvents";
 import { REVIEW_CHANGE_SAVE, STORY_EVENTS_COPY } from "../../../src/lib/case-system/copy/flowCopy";
-import { contactSaveOf, storyContactOf } from "../../../src/lib/case-system/caseFile/storyContacts";
+// The contact an event's own words state, and the event as saved with it (caseFile/storyContacts.ts, the one owner: the
+// saved-readings check sends the same body, savedCase.ts).
+import { contactOfEventAsLeft, storyEventSaveBody } from "../../../src/lib/case-system/caseFile/storyContacts";
 import { COMMUNICATION_LOG_NAME, contactHeadline, type ContactFields } from "../../../src/lib/case-workspace/communicationLog";
 
 /** Where the person's removals, changes and unticked contacts are kept on the case (fieldFacts.ts). */
 const REMOVED = "storyEventsSetAside";
 const CHANGED = "storyEventsChanged";
 const NOT_CONTACT = "storyEventsNotContact";
-
-/**
- * The contact an event's own words state (caseFile/storyContacts.ts, the one owner), read from the event AS READ (its key's
- * date and label), so a day the person changed still finds its sentence. Story contacts, option A (site owner, 27 Dec 2026).
- */
-const asRead = (event: EventAsLeft) => {
-  const [date, ...label] = event.key.split("|");
-  return { date, label: label.join("|"), quote: event.quote };
-};
-/** `all`: every event as left, read for the message a reply answers (storyContacts.ts replyContactOf; site owner, 28 Dec 2026, (b)). */
-const contactInStory = (event: EventAsLeft, all: readonly EventAsLeft[]): ContactFields | null =>
-  storyContactOf(asRead(event), all.filter((each) => each.key !== event.key).map(asRead));
 
 type SavedRow = { title?: unknown; narrative_basis?: unknown };
 
@@ -93,13 +83,8 @@ export function useStoryEvents(courtPath: string | undefined): StoryEventsState 
   const events = asLeftNow();
   const isSaved = (event: EventAsLeft) => Boolean(saved && eventAlreadySaved(event, saved));
   const unticked = () => ((recovery.read("builder", NOT_CONTACT) as string[] | undefined) ?? []);
-  const contactAsRead = (event: EventAsLeft) => contactInStory(event, asLeftNow());
+  const contactAsRead = (event: EventAsLeft): ContactFields | null => contactOfEventAsLeft(event, asLeftNow());
   const contactTicked = (event: EventAsLeft) => Boolean(contactAsRead(event)) && !unticked().includes(event.key);
-  // A ticked contact goes with the event as saved, so the Communication log lists it (a filter of the events).
-  const contactPartOf = (event: EventAsLeft) => {
-    const contact = contactTicked(event) ? contactAsRead(event) : null;
-    return contact ? contactSaveOf(event, contact) : {};
-  };
   const save = async (): Promise<boolean> => {
     setSaving(true);
     setError("");
@@ -107,7 +92,8 @@ export function useStoryEvents(courtPath: string | undefined): StoryEventsState 
     const rows = (await fetchSaved()) ?? saved ?? [];
     let failed = !headers;
     for (const event of asLeftNow().filter((each) => !eventAlreadySaved(each, rows))) {
-      const response = headers ? await fetch("/api/cases/events", { method: "POST", headers, body: JSON.stringify({ ...savedEventRequest(caseId, event), ...contactPartOf(event) }) }).catch(() => null) : null;
+      // A ticked contact goes with the event as saved, so the Communication log lists it (a filter of the events).
+      const response = headers ? await fetch("/api/cases/events", { method: "POST", headers, body: JSON.stringify(storyEventSaveBody(caseId, event, asLeftNow(), unticked())) }).catch(() => null) : null;
       if (!response?.ok) failed = true;
     }
     const after = await fetchSaved();

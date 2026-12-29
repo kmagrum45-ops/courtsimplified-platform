@@ -14,9 +14,9 @@
  *   3. "Show me my case": the review and the confirmation (intakeReview.ts transitionReview "review" then "confirm");
  *   4. page 2's one "Yes, this is right" (CaseTogether.tsx confirmStory): the marks cleared except a day with two readings, the
  *      parties through pageTwoConfirmOffers + withAllConfirmed + writeParties, and the story's events as left
- *      (storyEvents.ts eventsAsLeft, savedEventRequest: what POST /api/cases/events stores).
+ *      (storyEvents.ts eventsAsLeft, storyContacts.ts storyEventSaveBody: what POST /api/cases/events stores).
  * Stand-ins (no browser, no database): the intake recovery is a plain object store (as test:reading-stated's realWrite); the
- * case_events table is the list of savedEventRequest bodies; a press that the browser would refuse (an unanswered essential
+ * case_events table is the list of storyEventSaveBody bodies; a press that the browser would refuse (an unanswered essential
  * question) is reported, never forced.
  */
 import fs from "node:fs";
@@ -25,7 +25,8 @@ import { writeAnswer, writeParties, type CaseWriteRecovery } from "../../../app/
 import { caseFileOfMaster } from "../../../src/lib/case-system/caseFile/caseFileOfMaster";
 import type { CaseFile } from "../../../src/lib/case-system/caseFile/caseFile";
 import { missingFacts } from "../../../src/lib/case-system/caseFile/missingFacts";
-import { eventsAsLeft, savedEventRequest } from "../../../src/lib/case-system/caseFile/storyEvents";
+import { eventsAsLeft } from "../../../src/lib/case-system/caseFile/storyEvents";
+import { storyEventSaveBody } from "../../../src/lib/case-system/caseFile/storyContacts";
 import { elementMapForKind } from "../../../src/lib/case-system/flow/elementMapForKind";
 import { flowCaseFileOf, shownCaseFileOfMaster } from "../../../src/lib/case-system/flow/flowCaseFile";
 import { storyAnswers, storyHeldOf } from "../../../src/lib/case-system/flow/storyAnswers";
@@ -242,7 +243,11 @@ export function buildSavedCase(story: SavedStory, reading: SavedReading | null, 
       let n = 0;
       writeParties(recovery, withAllConfirmed(toConfirm.record, offers, toConfirm.people, () => `saved-${++n}`));
     }
-    events = eventsAsLeft(pageTwo.readEvents, recovery.read("builder", "storyEventsChanged"), recovery.read("builder", "storyEventsSetAside")).map((event) => savedEventRequest(ID, event));
+    // Each event as page 2 saves it, with its contact unless unticked (storyContacts.ts storyEventSaveBody, the one body
+    // StoryEvents.tsx sends): built with savedEventRequest alone, check 12 listed 50 contacts the site keeps as missed.
+    const asLeft = eventsAsLeft(pageTwo.readEvents, recovery.read("builder", "storyEventsChanged"), recovery.read("builder", "storyEventsSetAside"));
+    const unticked = (recovery.read("builder", "storyEventsNotContact") as string[] | undefined) ?? [];
+    events = asLeft.map((event) => storyEventSaveBody(ID, event, asLeft, unticked));
   }
   return { master, checkpoint, shown: shownCaseFileOfMaster(master, "small-claims"), own: caseFileOfMaster(master, "small-claims"), pageOneAsked, pageOne, pageTwo, events, refused };
 }

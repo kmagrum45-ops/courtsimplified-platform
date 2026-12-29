@@ -24,6 +24,7 @@
  */
 import type { ContactFields, CommunicationMethod } from "../../case-workspace/communicationLog";
 import { MONTH_WORDS_EN } from "../dates";
+import { savedEventRequest, type EventAsLeft } from "./storyEvents";
 
 type EventLike = { date: string; label: string; quote: string };
 
@@ -156,4 +157,30 @@ export function contactRequestOf(contact: ContactFields): Record<string, unknown
 export function contactSaveOf(event: Pick<EventLike, "label">, contact: ContactFields): { contact: Record<string, unknown>; description?: string } {
   const about = event.label.trim();
   return { contact: contactRequestOf(contact), ...(about ? { description: about } : {}) };
+}
+
+/** An event as page 2 left it, read AS READ (its key's date and label), so a day the person changed still finds its sentence. */
+const asRead = (event: Pick<EventAsLeft, "key" | "quote">): EventLike => {
+  const [date, ...label] = event.key.split("|");
+  return { date, label: label.join("|"), quote: event.quote };
+};
+
+/**
+ * The contact an event's own words state, read from the event as read (story contacts, option A, site owner, 27 Dec 2026).
+ * `all`: every event as left, read for the message a reply answers (replyContactOf; site owner, 28 Dec 2026, (b)).
+ */
+export function contactOfEventAsLeft(event: EventAsLeft, all: readonly EventAsLeft[]): ContactFields | null {
+  return storyContactOf(asRead(event), all.filter((each) => each.key !== event.key).map(asRead));
+}
+
+/**
+ * ONE STORY EVENT AS PAGE 2'S "YES, THIS IS RIGHT" SAVES IT: the event (storyEvents.ts savedEventRequest) and, when its words
+ * state a contact the person did not untick (`unticked`, builder.storyEventsNotContact), the contact and what it was about
+ * (contactSaveOf), so the Communication log lists it. The one body: page 2 (StoryEvents.tsx) sends it and the saved-readings
+ * check builds the saved case with it (savedCase.ts). Memory fix 3, 29 Dec 2026: the check built `savedEventRequest` alone,
+ * so it listed 50 contacts as missed that the site keeps (live M-1, TM-1-17's Communication log).
+ */
+export function storyEventSaveBody(caseId: string, event: EventAsLeft, all: readonly EventAsLeft[], unticked: readonly string[]): Record<string, unknown> {
+  const contact = unticked.includes(event.key) ? null : contactOfEventAsLeft(event, all);
+  return { ...savedEventRequest(caseId, event), ...(contact ? contactSaveOf(event, contact) : {}) };
 }
