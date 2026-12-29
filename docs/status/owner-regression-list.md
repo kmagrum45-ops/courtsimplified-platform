@@ -152,7 +152,7 @@ Uploads: 8 files (see the top of this file). The 28 Dec items come from Lane A's
 
 ## Totals
 
-- **Lines:** 83 (R1-R83).
+- **Lines:** 85 (R1-R85). R84 and R85 were added by the owner on 29 Dec; the owner's message adding more (from R86) was cut off and is awaited.
 - **Marked REPEAT:** 20. That is 19 REPEAT lines (R1, R7, R11, R12, R17, R19, R20, R23, R24, R30, R36, R44, R46, R47, R58, R59, R70, R71, R82) and 1 REPEAT AFTER FIX (R50, counted fixed 28 Dec, failed 29 Dec). The most repeated are R19 (4 reports: Confirmed hidden after Yes), R30 (4: reasons draft refused) and R20 (3: intake not at top).
 - **Confirmed fixed by the owner:** R28 and R42. Partly or ambiguously: R29 and R31 (all from "Form 9A PDF correct on every box, deadline and tree checklist right", F1 2026-12-27T16:36:58). R50 was counted fixed and then failed.
 - **Script notes (not failure lines):**
