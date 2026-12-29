@@ -18,7 +18,9 @@
  * as the story names (a third defendant after confirming is a FAIL); each one a person or a business as the story makes clear
  * (page 1's name line, the form's name boxes); and no page asking for the full legal name of a business whose incorporation
  * the story does not know. The reasons on a form are numbered 1 to n, their paragraphs in date order, with no phone, email or
- * postal code. A value the person types on page 1 that the story does not write is listed as "checked live only".
+ * postal code. Form 9A page 3's "Reasons for disagreeing", on the person sued's step form, is filled and never the reasons
+ * again: no reasons paragraph word for word, and "See paragraph(s) N above" only for paragraphs the reasons have (the owner's
+ * item 2 of 28 Dec 2026). A value the person types on page 1 that the story does not write is listed as "checked live only".
  *
  * Before and after "Yes, this is right" (the owner's rule of 28 Dec 2026, corrected the same day: "every party detail the
  * story gives or the test types fills EVERY place the box map says requires it ... with the same value, before and after
@@ -64,7 +66,7 @@ const norm = (text: string): string => ` ${text.toLowerCase().replace(/[’‘]/
 const digits = (text: string): string => text.replace(/\D/g, "");
 const figures = (text: string): number[] => [...text.matchAll(/\$?\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d\d))?/g)].map((found) => Number(found[1].replace(/,/g, "")) + (found[2] ? Number(found[2]) / 100 : 0));
 
-type Detail = "name" | "street" | "city" | "province" | "postalCode" | "phone" | "email" | "alsoKnownAs" | "claimNumber" | "courtOffice" | "amount" | "kind" | "count" | "reasons";
+type Detail = "name" | "street" | "city" | "province" | "postalCode" | "phone" | "email" | "alsoKnownAs" | "claimNumber" | "courtOffice" | "amount" | "kind" | "count" | "reasons" | "disagree";
 
 /** Does the shown text hold the expected value (whole words, after evening out)? */
 function holds(detail: Detail, shown: string, expected: string): boolean {
@@ -129,7 +131,7 @@ const whoWords = (item: Item, facts: StoryFacts): string => {
   if (who.kind === "people") return `${facts.people[who.index].role} (${item.personName})`;
   return "the case";
 };
-const DETAIL_WORDS: Record<Detail, string> = { name: "name", street: "street address", city: "city", province: "province", postalCode: "postal code", phone: "phone", email: "email", alsoKnownAs: "business name or other name", claimNumber: "claim number", courtOffice: "court office", amount: "amount", kind: "person or business", count: "number of parties", reasons: "reasons" };
+const DETAIL_WORDS: Record<Detail, string> = { name: "name", street: "street address", city: "city", province: "province", postalCode: "postal code", phone: "phone", email: "email", alsoKnownAs: "business name or other name", claimNumber: "claim number", courtOffice: "court office", amount: "amount", kind: "person or business", count: "number of parties", reasons: "reasons", disagree: "why you disagree" };
 
 // ---- Pages
 
@@ -260,6 +262,29 @@ export function reasonsProblems(text: string): string[] {
   return problems;
 }
 
+/**
+ * What is wrong with Form 9A page 3's "Reasons for disagreeing" text, given the form's reasons (the owner's item 2 of 28 Dec
+ * 2026, #990: it never repeats the reasons; when all of it is already told it says "See paragraph(s) N above"). Empty when
+ * it repeats no paragraph of the reasons word for word, every paragraph it points to is one of the reasons' paragraphs, and
+ * it holds no phone, email or postal code.
+ */
+export function disagreeProblems(text: string, reasons: string): string[] {
+  const problems: string[] = [];
+  const paragraphs = reasons.split(/\n(?=\d+\.\s)/).map((each) => each.trim().replace(/^\d+\.\s+/, "")).filter(Boolean);
+  const said = norm(text);
+  for (const [index, paragraph] of paragraphs.entries()) {
+    if (norm(paragraph).trim().split(" ").length >= 6 && said.includes(norm(paragraph))) problems.push(`repeats paragraph ${index + 1} of the reasons ("${paragraph.slice(0, 40)}")`);
+  }
+  for (const found of text.matchAll(/\bparagraphs?\s+((?:\d+(?:\s*(?:,|and|to|-)\s*)?)+)/gi)) {
+    for (const number of found[1].match(/\d+/g) ?? []) if (Number(number) < 1 || Number(number) > paragraphs.length) problems.push(`points to paragraph ${number}, but the reasons have ${paragraphs.length}`);
+  }
+  for (const [name, pattern] of [["a phone number", PHONE], ["an email address", EMAIL], ["a postal code", POSTAL_CODE]] as const) {
+    const found = pattern.exec(text);
+    if (found) problems.push(`holds ${name} ("${found[0]}")`);
+  }
+  return problems;
+}
+
 function partyFor(facts: StoryFacts, kind: "plaintiff" | "defendant", index: number): StoryParty | undefined {
   const mine = [facts.you, ...facts.yours];
   const plaintiffs = facts.side === "bringing" ? mine : facts.others;
@@ -298,6 +323,13 @@ function formChecks(facts: StoryFacts, ctx: FormContext, stepForms: ReadonlySet<
         const problems = reasonsProblems(shown);
         const orderOnly = problems.length > 0 && problems.every((each) => each.startsWith("not in date order"));
         checks.push({ form: formLabel, box: result.box, shown: problems.length ? problems.join("; ") : `${shown.split(/\n(?=\d+\.\s)/).length} numbered paragraphs, in date order, no contact details`, blank: false, step, detail: "reasons", expected: "numbered 1 to n, in date order, no phone, email or postal code", pass: !problems.length, ...(orderOnly && !DATE_ORDER_RULE_FORMS.has(number) ? { decide: DEFENCE_ORDER_QUESTION } : {}) });
+      } else if (fact.field === "responseFacts") {
+        // Form 9A page 3 on the person sued's step form: filled, and never the reasons again (disagreeProblems).
+        if (!step || facts.side !== "responding") continue;
+        const reasons = results.find((each) => { const own = boxes[each.box]; return own?.fact && fieldOfFact(own.fact).field === "reasons" && each.state === "filled" && typeof each.value === "string"; });
+        const reasonsText = reasons?.state === "filled" ? String(reasons.value) : "";
+        const problems = blank ? [`blank: ${shown}`] : disagreeProblems(shown, reasonsText);
+        checks.push({ form: formLabel, box: result.box, shown: problems.length ? problems.join("; ") : shown, blank, step, detail: "disagree", expected: "filled; repeats no paragraph of the reasons; points only to paragraphs the reasons have; no phone, email or postal code", pass: !problems.length });
       } else if (fact.field === "claimNumber" && facts.claimNumber) push("claimNumber", facts.claimNumber);
       else if (fact.field === "courtOffice" && facts.courtOffice) push("courtOffice", facts.courtOffice);
       else if (fact.field === "amount" && facts.amount) push("amount", facts.amount);
@@ -594,6 +626,13 @@ async function main() {
     assert.ok(reasonsProblems("1. On April 1, 2026, I paid.\n2. On March 2, 2026, we met.").some((each) => each.startsWith("not in date order")));
     assert.ok(reasonsProblems("1. I live at 42 Road, Ottawa K2K 1R3, phone 613-555-0148, a@b.example.").length === 3);
     console.log("PASS  self-test: reasons out of number, out of date order, or with a phone, email or postal code are reported");
+
+    // Form 9A page 3 that repeats a reasons paragraph, or points to one the reasons do not have, is reported.
+    const REASONS = "1. I am TEST Daniel Wong, the defendant.\n2. On June 2, 2026, an arborist inspected my maple tree and wrote that it was healthy.";
+    assert.deepEqual(disagreeProblems("See paragraph 2 above.", REASONS), []);
+    assert.ok(disagreeProblems("On June 2, 2026, an arborist inspected my maple tree and wrote that it was healthy.", REASONS).some((each) => each.startsWith("repeats paragraph 2")));
+    assert.ok(disagreeProblems("See paragraphs 2 and 3 above.", REASONS).some((each) => each.startsWith("points to paragraph 3")));
+    console.log("PASS  self-test: Form 9A page 3 repeating the reasons, or pointing past them, is reported");
   }
 
   for (const facts of STORY_FACTS) {
