@@ -56,6 +56,14 @@ bad("a type with both text and a saved story", (f) => { f.stories[0].steps[0].ac
 bad("a type with neither text nor a saved story", (f) => { f.stories[0].steps[0].actions[0] = { type: { into: { label: "Your story" } } }; });
 bad("an afterReload line that is not in the list", (f) => { f.afterReload = ["R2", "R99"]; });
 bad("a run file that names no list", (f) => { f.list = ""; });
+bad("an attr on a target that is not a testid", (f) => { f.stories[0].steps[0].actions[1] = { click: { role: "button", name: "Open", attr: { "data-form": "7A" } } as never }; });
+bad("an attr that is not one data- attribute", (f) => { f.stories[0].steps[0].actions[1] = { click: { testid: "form-line-open", attr: { class: "x" } } }; });
+bad("a within that is not a target", (f) => { f.stories[0].steps[0].actions[1] = { click: { testid: "form-line-open", within: {} as never } }; });
+{
+  const file = JSON.parse(JSON.stringify(good)) as RunFile;
+  file.stories[0].steps[0].actions[1] = { click: { testid: "form-line-open", within: { testid: "form-line", attr: { "data-form": "7A" } } } };
+  check("1. a target inside another, by one data- attribute, is accepted", runFileProblems(file, lines).length === 0, runFileProblems(file, lines).join("; "));
+}
 bad("a goto action", (f) => { (f.stories[0].steps[0].actions as unknown[]).push({ goto: "/cases" }); });
 bad("a back action", (f) => { (f.stories[0].steps[0].actions as unknown[]).push({ back: true }); });
 bad("a reload that is not the story's last step", (f) => { f.stories[0].steps[0].actions.push({ reload: true }); });

@@ -18,13 +18,15 @@
  * (the run file's `afterReload`, R26), and only as the last step of its story, so it changes nothing that follows.
  */
 
-/** How a step names something on the screen: what a person sees. */
+/** How a step names something on the screen. Always one that is visible; `within` finds it inside another visible thing (e.g.
+ *  the Form 7A line), and a testid target may add one attribute the page sets (e.g. { "data-form": "7A" }). */
+type Where = { nth?: number; within?: Target };
 export type Target =
-  | { role: "button" | "link" | "tab" | "checkbox" | "radio" | "textbox" | "combobox" | "heading" | "option"; name: string; exact?: boolean; nth?: number }
-  | { text: string; exact?: boolean; nth?: number }
-  | { label: string; exact?: boolean; nth?: number }
-  | { placeholder: string; nth?: number }
-  | { testid: string; nth?: number };
+  | ({ role: "button" | "link" | "tab" | "checkbox" | "radio" | "textbox" | "combobox" | "heading" | "option"; name: string; exact?: boolean } & Where)
+  | ({ text: string; exact?: boolean } & Where)
+  | ({ label: string; exact?: boolean } & Where)
+  | ({ placeholder: string } & Where)
+  | ({ testid: string; attr?: Record<string, string> } & Where);
 
 export type Action =
   | { click: Target }
@@ -106,7 +108,15 @@ function targetProblems(where: string, target: unknown): string[] {
   if (keys.length !== 1) return [`${where}: a target names exactly one of ${TARGET_KEYS.join(", ")} (has ${keys.join(", ") || "none"})`];
   if (keys[0] === "role" && typeof t.name !== "string") return [`${where}: a role target needs its visible name`];
   if (typeof t[keys[0]] !== "string" || !(t[keys[0]] as string).trim()) return [`${where}: ${keys[0]} is empty`];
-  return [];
+  const problems: string[] = [];
+  if (t.attr !== undefined) {
+    const attr = t.attr as Record<string, unknown>;
+    const names = attr && typeof attr === "object" ? Object.keys(attr) : [];
+    if (keys[0] !== "testid") problems.push(`${where}: attr goes only with a testid`);
+    if (names.length !== 1 || !/^data-[a-z-]+$/.test(names[0]) || typeof attr[names[0]] !== "string" || /["\\\]]/.test(attr[names[0]] as string)) problems.push(`${where}: attr is one data- attribute with a plain value`);
+  }
+  if (t.within !== undefined) problems.push(...targetProblems(`${where} within`, t.within));
+  return problems;
 }
 
 function actionProblems(where: string, action: Record<string, unknown>): string[] {

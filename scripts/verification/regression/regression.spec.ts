@@ -62,13 +62,17 @@ async function signIn(page: Page): Promise<void> {
   await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 60_000 });
 }
 
-function locate(root: Page | Locator, target: Target): Locator {
+function locate(base: Page | Locator, target: Target): Locator {
+  const root = target.within ? locate(base, target.within) : base;
   let found: Locator;
   if ("role" in target) found = root.getByRole(target.role, { name: target.name, exact: target.exact ?? false });
   else if ("text" in target) found = root.getByText(target.text, { exact: target.exact ?? false });
   else if ("label" in target) found = root.getByLabel(target.label, { exact: target.exact ?? false });
   else if ("placeholder" in target) found = root.getByPlaceholder(target.placeholder);
-  else found = root.getByTestId(target.testid);
+  else {
+    const [name, value] = Object.entries(target.attr ?? {})[0] ?? [];
+    found = name ? root.locator(`[data-testid="${target.testid}"][${name}="${value}"]`) : root.getByTestId(target.testid);
+  }
   return found.filter({ visible: true }).nth(target.nth ?? 0);
 }
 
