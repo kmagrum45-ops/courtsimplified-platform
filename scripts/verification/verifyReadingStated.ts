@@ -1344,6 +1344,13 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   const RENTAL = "I rented a car from TEST Ottawa Car Rentals from October 1 to October 14, 2026, for $420 in total.";
   const rental = checkedPeople([{ role: "expert", name: "TEST Ottawa Car Rentals", did: "Rented a car to me.", quote: RENTAL }], `${T5_PEOPLE} ${RENTAL}`, [])[0];
   check("29. T5: a business that only rented a car is also involved, not an expert", rental?.role === "involved", JSON.stringify(rental));
+  // The owner's live Chrome test of 29 Dec 2026, item 8: a business that wrote a quote is the source of a document, not an expert.
+  const GLEBE = "On September 25, TEST Glebe Furniture Repair quoted $420 to fix the dresser.";
+  const glebe = checkedPeople([{ role: "expert", name: "TEST Glebe Furniture Repair", did: "Quoted $420 to fix the dresser.", quote: GLEBE }], `On August 20, 2026, I booked the move. ${GLEBE}`, [])[0];
+  check("29. M-1: a business that only wrote a repair quote is also involved, not an expert", glebe?.role === "involved", JSON.stringify(glebe));
+  const ESTIMATE = "TEST Ridgeback Contracting gave me a written estimate of $3,000 to redo the deck.";
+  const estimator = checkedPeople([{ role: "expert", name: "TEST Ridgeback Contracting", did: "Wrote an estimate to redo the deck.", quote: ESTIMATE }], `On May 2, 2026, the deck was built. ${ESTIMATE}`, [])[0];
+  check("29. a business that only wrote an estimate is also involved, not an expert", estimator?.role === "involved", JSON.stringify(estimator));
   const wrongDigits = checkedPeople([{ role: "witness", name: "TEST Natalie Gagnon", phone: "613-555-0172", quote: NATALIE_SAW }], T5_PEOPLE, [])[0];
   check("29. a phone from her naming sentence is still checked by its digits", wrongDigits !== undefined && wrongDigits.details.phone === undefined, JSON.stringify(wrongDigits));
   // Through the one owner (storyReadOf) to the Parties step's offers, for the person and for the other side.

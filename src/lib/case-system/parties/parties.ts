@@ -76,8 +76,8 @@ export function withoutStoryMark(party: Party, detail: PartyDetail): Party {
 }
 
 /**
- * PEOPLE WHO ARE NOT PARTIES (BIG TEST 1, item 6, 19 Dec 2026): a witness (saw or heard what happened), an expert (inspected,
- * estimated or reported: T3's Alan Ferreira of Ridgeback Contracting) and a contact person at a company party (T3: Derek
+ * PEOPLE WHO ARE NOT PARTIES (BIG TEST 1, item 6, 19 Dec 2026): a witness (saw or heard what happened), an expert (examined or
+ * inspected and reported; never a business that only wrote a quote, 29 Dec 2026, item 8: T3's Alan Ferreira of Ridgeback Contracting) and a contact person at a company party (T3: Derek
  * Holloway, President of Brightline Renovations Inc.). Held apart from `list`, so a witness is never put in a plaintiff's or
  * defendant's boxes. The person adds each one; a name in the story is never a decision to call that person.
  */

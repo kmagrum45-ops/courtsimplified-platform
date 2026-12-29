@@ -296,7 +296,8 @@ export const CASE_PEOPLE = {
   role: { witness: "Witness", expert: "Expert", contact: "Contact person at a company", involved: "Also involved" },
   roleHint: {
     witness: "Someone who saw or heard what happened.",
-    expert: "Someone who inspected, estimated or reported on something, such as a contractor who wrote an estimate.",
+    // Not a business that only wrote a quote or estimate (owner's live Chrome test of 29 Dec 2026, item 8).
+    expert: "Someone who examined or inspected something and reported on it, such as a technician who wrote a diagnosis.",
     contact: "The person you dealt with at a company you are suing or being sued by.",
     involved: "A person or business that was part of what happened, such as a tow company or a car rental, but did not see or hear it.",
   },
