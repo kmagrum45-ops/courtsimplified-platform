@@ -20,8 +20,9 @@
  *      holds each draft the page offers, made from the case (savedReadings/draftsOffered.ts, a copy of the page's rules), with the rows
  *      expected.ts gives it (owner, 23 Dec 2026: "add the Case file and Drafts pages to the free check").
  *   3. Self-test: a baseline naming a row that fails today is caught (negative control), so the comparison is real.
- *  11. Page 1's Parties step draws each detail the story put on an entry once (owner's order of 29 Dec 2026, item 2: the
- *      story line and a held line beside it): its offer's line, else its box (parties.ts storyLineDraws); 11a its edges; 11b box() asks it.
+ *  11. Page 1's Parties step draws each held detail once (owner's order of 29 Dec 2026, item 2: the story line and a held
+ *      line beside it; and the first and last name split from the story's whole name, M-1 live run on 2082f9ff): its story
+ *      line, else its box (parties.ts heldBoxDrawnByStoryLine); 11a its edges; 11b box() asks it.
  *  12. What each story states (savedReadings/storyFacts.ts: parties and their details, amounts and parts, dates and events,
  *      contacts) is captured into its fact after page 2's Yes, or is on the shrink-only list of known misses
  *      (savedReadings/storyFactsMisses.json; site owner, 29 Dec 2026, step A, goal 3); 12a every story has a list;
@@ -64,7 +65,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { savedStories, buildSavedCase, SAVED_READINGS_DIR } from "./savedReadings/savedCase";
 import { partiesRecordOf, storyPartyOffersOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
-import { boxesOfOffer, offersOfParty, storyLineDraws, storyPartyOffers, type PartiesRecord, type Party, type PartyOffer } from "../../src/lib/case-system/parties/parties";
+import { boxesOfOffer, heldBoxDrawnByStoryLine, offersOfParty, storyLineDraws, storyPartyOffers, type PartiesRecord, type Party, type PartyDetail, type PartyOffer } from "../../src/lib/case-system/parties/parties";
 import { pageViews, type PageViews } from "./savedReadings/pages";
 import { EXPECTED, type Expect } from "./savedReadings/expected";
 import { withObligationDates } from "../../src/lib/case-system/caseFile/obligationDates";
@@ -407,15 +408,20 @@ function main() {
     say(Boolean(first) && twiceOn({ ...views, overview: `${views.overview}\n${first}` }).some((line) => line.startsWith("overview:")), "10a. negative control: a line planted twice on S3's Overview is named");
   }
 
-  // 11. Page 1's Parties step draws each detail the story gives once (the owner's order of 29 Dec 2026, item 2): a detail the
-  // story put on an entry (Party.fromStory) is still offered, so its offer's story line is drawn (one per offer that fills it)
-  // and the entry's own box draws it only when no offer line does (parties.ts storyLineDraws, which box() in PartiesStep.tsx
-  // asks). For every story with every reading, page 1's record and offers, as page 1 has them; 11a: a marked detail no offer
-  // draws is drawn once, by its box.
+  // 11. Page 1's Parties step draws each detail once (the owner's order of 29 Dec 2026, item 2): a story line per offer that
+  // fills the detail, plus the entry's own box unless a story line already draws it (parties.ts heldBoxDrawnByStoryLine,
+  // which box() in PartiesStep.tsx asks). Every detail the page draws a box for, held or not, marked or not: the first version
+  // of this check looped over the story-marked details only and so missed the first and last name split from the story's
+  // whole name (withNameParts, never marked), which Lane B's M-1 live run on production 2082f9ff found drawn twice (29 Dec
+  // 2026, TM-1-05). For every story with every reading, page 1's record and offers, as page 1 has them; 11a its edges.
   {
     const drawnTwice: string[] = [];
-    let marked = 0;
-    let offerDrawn = 0;
+    const twiceBefore: string[] = [];
+    let held = 0;
+    // The boxes box() is called for (PartiesStep.tsx): the name by the entry's kind, then the address, phone, email and the
+    // optional groups (drawn once one of them is held). The whole name is never a box of its own.
+    const drawsBox = (party: Party, detail: PartyDetail) =>
+      detail !== "fullName" && (detail === "companyName" ? party.kind === "company" : detail === "firstName" || detail === "lastName" ? party.kind === "person" : true);
     for (const story of savedStories()) for (const reading of story.readings) {
       const built = buildSavedCase(story, reading, { confirm: false });
       const sections = built.checkpoint.sections as Record<string, unknown>;
@@ -423,22 +429,32 @@ function main() {
       const offers = storyPartyOffersOf(built.pageOne, sections, true, "small-claims", record);
       for (const party of record.list) {
         const own = offersOfParty(record, offers, party);
-        for (const detail of party.fromStory ?? []) {
-          marked += 1;
-          // Before the fix, box() drew every held detail, so each one an offer line also drew was drawn twice.
-          if (storyLineDraws(party, own, detail)) offerDrawn += 1;
-          const lines =own.filter((offer) => Object.keys(boxesOfOffer(offer, party)).includes(detail)).length + (storyLineDraws(party, own, detail) ? 0 : 1);
-          if (lines !== 1) drawnTwice.push(`${story.id} (${reading.reading}) ${party.side}${party.you ? " (you)" : ""} ${detail}: drawn ${lines} times`);
+        for (const detail of Object.keys(party.details) as PartyDetail[]) {
+          if (!(party.details[detail] ?? "").trim() || !drawsBox(party, detail)) continue;
+          held += 1;
+          const storyLines = own.filter((offer) => Object.keys(boxesOfOffer(offer, party)).includes(detail)).length;
+          const where = `${story.id} (${reading.reading}) ${party.side}${party.you ? " (you)" : ""} ${detail}`;
+          const lines = storyLines + (heldBoxDrawnByStoryLine(party, own, detail) ? 0 : 1);
+          if (lines > 1) drawnTwice.push(`${where}: drawn ${lines} times`);
+          // The rule of #1005, which hid only a story-marked detail's box.
+          if (storyLines + (party.fromStory?.includes(detail) && storyLineDraws(party, own, detail) ? 0 : 1) > 1) twiceBefore.push(where);
         }
       }
     }
-    say(marked > 0 && drawnTwice.length === 0, `11. page 1's Parties step draws each detail the story put on an entry once (${marked} details, every story and reading; before the fix ${offerDrawn} of them were drawn twice)`, drawnTwice.join("\n      "));
-    // 11b: the page asks the owner. box() draws a held detail; for one the story marked, it draws nothing when storyLineDraws.
+    say(held > 0 && drawnTwice.length === 0, `11. page 1's Parties step draws each held detail once (${held} held details, every story and reading; under #1005's rule ${twiceBefore.length} were still drawn twice, the name parts split from the story's whole name)`, drawnTwice.join("\n      "));
+    // 11b: the page asks the owner, for every held box.
     const page = fs.readFileSync(path.join(process.cwd(), "app/_components/PartiesStep.tsx"), "utf8");
-    say(/if \(status === "known" && storyMarked\(party, detail\)[^\n]*storyLineDraws\(party, offersFor\(party\), detail\)\) return null;/.test(page) && !/const boxesOfOffer = /.test(page),
-      "11b. PartiesStep.tsx box() draws no held line for a story-marked detail its offer line draws (parties.ts storyLineDraws), and keeps no copy of boxesOfOffer");
+    say(/if \(status === "known" && storyBoxes\[key\] === undefined && !typedHere\[key\] && heldBoxDrawnByStoryLine\(party, offersFor\(party\), detail\)\) return null;/.test(page) && !/const boxesOfOffer = /.test(page),
+      "11b. PartiesStep.tsx box() draws no held line a story line already draws (parties.ts heldBoxDrawnByStoryLine), and keeps no copy of boxesOfOffer");
     const lone: Party = { id: "p", side: "other", details: { street: "1 Test Street" }, unsure: [], fromStory: ["street"] };
-    say(!storyLineDraws(lone, [], "street") && storyLineDraws(lone, [{ key: "k", party: "other:1", detail: "street", value: "1 Test Street", quote: "1 Test Street" } as PartyOffer], "street"), "11a. a marked detail no offer draws is drawn by its box; one an offer draws is drawn by the offer's line only");
+    const streetLine = { key: "k", party: "other:1", detail: "street", value: "1 Test Street", quote: "1 Test Street" } as PartyOffer;
+    const nameLine = { key: "n", party: "you", detail: "fullName", value: "Test Priya Nair", quote: "Test Priya Nair" } as PartyOffer;
+    const split: Party = { id: "you", you: true, side: "yours", kind: "person", details: { fullName: "Test Priya Nair", firstName: "Test Priya", lastName: "Nair" }, unsure: [], fromStory: ["fullName"], heldElsewhere: ["firstName", "lastName"] };
+    const typed: Party = { ...split, details: { ...split.details, firstName: "Priya" }, heldElsewhere: ["lastName"] };
+    say(!heldBoxDrawnByStoryLine(lone, [], "street") && heldBoxDrawnByStoryLine(lone, [streetLine], "street")
+      && heldBoxDrawnByStoryLine(split, [nameLine], "firstName") && heldBoxDrawnByStoryLine(split, [nameLine], "lastName") && !heldBoxDrawnByStoryLine(split, [], "firstName")
+      && !heldBoxDrawnByStoryLine(typed, [nameLine], "firstName") && heldBoxDrawnByStoryLine(typed, [nameLine], "lastName"),
+      "11a. a marked detail no story line draws keeps its box; a name part split from the story's whole name is drawn by that line only; a part the person typed keeps its box");
   }
 
   // 12. What the story states is captured into its fact (site owner, 29 Dec 2026, step A of the memory work, goal 3: "for every

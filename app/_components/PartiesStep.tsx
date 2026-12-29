@@ -46,7 +46,7 @@ import { locationOf } from "../../src/lib/case-system/intakeStory";
 import {
   accountEmailToOffer, ACCOUNT_OFFER_KEY, detailStatus, detailsToAsk, partyName, partyOfOffer, withHeldOtherName, withHeldYourName, withNameParts, withStartLocation,
   nameBoxesOfOffer, offersOfParty, withOfferAccepted, withOfferDeclined, withOfferUnsure, withSameAddressAs, SAME_ADDRESS_DETAILS,
-  storyMarked, boxesOfOffer, storyLineDraws, type CasePerson, type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer,
+  storyMarked, boxesOfOffer, heldBoxDrawnByStoryLine, type CasePerson, type Party, type PartiesRecord, type PartyDetail, type PartyKind, type PartyOffer,
   isCompanyName, againstQuestionOf, withAgainstChosen, asksIncorporated, businessNameOnly, type AgainstChoice, type Incorporated,
 } from "../../src/lib/case-system/parties/parties";
 import { R_5_06_BUSINESS_NAME, officialUrl, sourceName } from "../../src/lib/case-system/stage-map/citations";
@@ -312,10 +312,11 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
     // The story gives this detail: it is offered (Yes / No / Not sure), not asked as an empty box beside the offer.
     if (status === "ask" && party.you && detail === "email" && emailOffer) return null;
     if (status === "ask" && storyBoxes[key] === undefined && offersFor(party).some((offer) => offer.detail === detail || ((detail === "firstName" || detail === "lastName" || detail === "companyName") && (offer.detail === "fullName" || offer.detail === "companyName")))) return null;
-    // A detail the story put on the entry, still offered: its story line is the one line (parties.ts storyLineDraws; the
-    // owner's order of 29 Dec 2026, item 2: it was drawn twice, the story line and this held line). Change on that line
-    // opens this box (storyBoxes); a box being typed in stays.
-    if (status === "known" && storyMarked(party, detail) && storyBoxes[key] === undefined && !typedHere[key] && storyLineDraws(party, offersFor(party), detail)) return null;
+    // A held detail a story line already draws: its story line is the one line (parties.ts heldBoxDrawnByStoryLine; the
+    // owner's order of 29 Dec 2026, item 2: it was drawn twice, the story line and this held line; and a first or last name
+    // split from the story's whole name, M-1 live run on 2082f9ff). Change on that line opens this box (storyBoxes); a box
+    // being typed in stays.
+    if (status === "known" && storyBoxes[key] === undefined && !typedHere[key] && heldBoxDrawnByStoryLine(party, offersFor(party), detail)) return null;
     // A box the person is editing stays that box while the focus is in its entry, typed or emptied (an emptied name part
     // turned into an empty question at once, asking for a name the case still held by its other part: carry runs of
     // 24 Nov, "remove a value"). It folds when the focus leaves the entry (leftEntry).
