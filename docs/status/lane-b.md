@@ -1040,3 +1040,13 @@ Page 1 Parties step (TM-1-05, read by eye on both): the plaintiff's name shows o
 Defendant 1: each story detail once; only the phone is asked. Not seen: Change on the Name line (the spec doesn't press it).
 Both runs reached every page (12 each). The only FAIL is the known Form 7A draft refusal (TM-1-15), waiting on the owner.
 The story file had no parties block, so the TM-1-plan rows did not appear. Sent to Lane A.
+
+## 2026-12-29 (UTC): memory fixes 1-3 round on production f40610468 (T4, S3, M-1; desktop and phone)
+
+Real readings (no recordings exist for T4, S3 or M-1). Desktop tmp.IhfAXOw4I1, phone tmp.rhCZVsQXYg; 37 pages each; 0 questions asked twice.
+- #1008, S3: PROVEN. Page 2 shows "$3,200 claimed against you (from your story, not yet confirmed)"; the amount is never asked; the Overview Amount row and the Forms header show $3,200.
+- #1009, T4: PROVEN. Page 2, the Overview and the Case file list the parts on their own lines (no "part:" prefix). The 7A list ends "To rebuild the fence: $6,900.00. Removal: $250.00."
+  The PDF holds the chosen AI draft, which renames the parts (desktop: "Remove and rebuild the fence" / "Haul away the fallen section").
+- #1010: PROVEN. The M-1 and T4 Communication logs keep each direction; T4 Sep 21 reads "Phoned. No answer.".
+- New FAIL (D2): the Case file fee line now adds "From Friday, January 1, 2027: $117." ($83 for the defence), which the D2 rule does not accept. Sent to Lane A.
+- Known: T4 7A "Also known as" (T4-4); M-1 7A draft refused (item E).
