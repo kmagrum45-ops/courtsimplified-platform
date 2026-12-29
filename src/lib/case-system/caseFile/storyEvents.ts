@@ -175,6 +175,26 @@ export function labelStatesMoreThanQuote(label: string, quote: string): boolean 
   return STATES_WHAT_DID_NOT_HAPPEN.test(label) && !QUOTE_SAYS_IT_DID_NOT_HAPPEN.test(quote);
 }
 
+/**
+ * A DATE WORKED OUT, NEVER WRITTEN (the owner's live Chrome test of 29 Dec 2026, item 7: "Derived dates are exact or omitted:
+ * 'November 2026: Requested payment period passed without payment' (placed before Nov 2)"). The story said "asking them to pay
+ * within 15 days. It was signed for on November 4. They never replied": the reading dated the end of the 15 days "November
+ * 2026". Whether they count from November 2 or 4 the story does not say, so no day is computed; the event is left out.
+ * (1) A label saying a time ran out is an event only on a full day its quote writes (T1's "Deadline in the demand letter
+ * passed, not paid" on September 30, from "by September 30 and he never paid", is kept).
+ * (2) A month-only event whose quote writes a full day in that same month is a blur of that day, which is its own event
+ * already (withStoryDates).
+ */
+const TIME_RAN_OUT = /\b(?:passed|expired|lapsed|elapsed|went by|ran out|run out)\b/i;
+export function dateWorkedOut(day: string, label: string, quote: string, written: boolean): boolean {
+  if (TIME_RAN_OUT.test(label) && !(isRealIsoDate(day) && written)) return true;
+  if (!MONTH.test(day)) return false;
+  const month = Number(day.slice(5, 7));
+  const daysWritten = [...findDates(quote).filter((date) => date.precision === "day").map((date) => Number(date.iso.slice(5, 7))),
+    ...findDayMonthWithoutYear(quote).filter((found) => !found.numeric).map((found) => found.month)];
+  return daysWritten.includes(month);
+}
+
 /** Words that put a thing on the day just told ("which I paid that day", "the same day", "that afternoon"). */
 const SAME_DAY_WORDS = /\b(?:that|the same) (?:day|morning|afternoon|evening|night)\b/i;
 const plainWords = (text: string): string => text.replace(/[‘’‛]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim().toLowerCase();
@@ -245,6 +265,7 @@ export function checkedEvents(events: unknown, story: string): StoryEvent[] {
     // (sameDayOf), never one worked out from it.
     const written = monthAndDayWritten(day, said, text) || (isRealIsoDate(day) && (dateWrittenIn(said, day) || sameDayOf(said, text) === day));
     if (!written) continue;
+    if (dateWorkedOut(day, words, said, written)) { drop(); continue; }
     if (kept.some((event) => event.date === day && event.label.toLowerCase() === words.toLowerCase())) continue;
     kept.push({ date: day, label: words.charAt(0).toUpperCase() + words.slice(1), quote: said, ...marks });
   }
