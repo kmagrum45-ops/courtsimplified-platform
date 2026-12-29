@@ -42,7 +42,7 @@
 import { readFileSync } from "node:fs";
 import { eventsOldestFirst } from "../../src/lib/case-system/events/caseEventAdapter";
 import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
-import { checkedEvents, sameDayOf, eventAlreadySaved, eventDateShown, eventsAsLeft, savedEventRequest, storyEventKey } from "../../src/lib/case-system/caseFile/storyEvents";
+import { checkedEvents, dateWorkedOut, sameDayOf, eventAlreadySaved, eventDateShown, eventsAsLeft, savedEventRequest, storyEventKey } from "../../src/lib/case-system/caseFile/storyEvents";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { parseEventRequest } from "../../src/lib/case-system/events/caseEventRequest";
@@ -253,6 +253,25 @@ check("10. never past a paragraph break", sameDayOf("I paid him that day.", "On 
 check("10. the nearest day written has no year: no day (never a guessed year)", sameDayOf("I paid him that day.", "On March 3, 2026, he started. He finished on March 9. I paid him that day.") === null);
 check("10. the last day before the words, not an earlier one", sameDayOf("I paid that day.", "On March 3, 2026, he started, and on March 9, 2026, he finished. I paid that day.") === "2026-03-09");
 check("10. no \"that day\" words: no day", sameDayOf("I paid him in cash.", "On March 3, 2026, he finished. I paid him in cash.") === null);
+
+// 11. A date worked out, never written (the owner's live Chrome test of 29 Dec 2026, item 7): "November 2026: Requested
+// payment period passed without payment", placed before November 2, from a story giving "within 15 days" and two November
+// days. Exact or omitted: no day is computed (sent or received is not said), so it is left out.
+{
+  const M1 = "On November 2, 2026, I sent the company a demand letter by registered mail, tracking number RN 123 456 789 CA, asking them to pay within 15 days. It was signed for on November 4. They never replied and have paid nothing.";
+  const quote = "asking them to pay within 15 days. It was signed for on November 4. They never replied and have paid nothing.";
+  const kept = checkedEvents([
+    { date: "2026-11", label: "Requested payment period passed without payment", quote },
+    { date: "2026-11-02", label: "Sent demand letter by registered mail", quote: M1.split(". It was")[0] + "." },
+    { date: "2026-11-04", label: "Demand letter signed for", quote: "It was signed for on November 4." },
+  ], M1);
+  check("11. M-1: the worked-out \"November 2026\" payment period event is left out", !kept.some((event) => /period passed/i.test(event.label)), JSON.stringify(kept));
+  check("11. M-1: the November 2 and November 4 events the story writes stay, in order", kept.map((event) => event.date).join(",") === "2026-11-02,2026-11-04", JSON.stringify(kept));
+  check("11. a time-ran-out label on a month is left out even when its quote names the month", dateWorkedOut("2026-11", "Payment period expired", "They never paid in November.", true));
+  check("11. a month-only event whose quote writes a day of that month is left out", dateWorkedOut("2026-11", "Letter signed for", "It was signed for on November 4.", true));
+  check("11. negative control: a time-ran-out label on a day its quote writes is kept (T1's September 30)", !dateWorkedOut("2026-09-30", "Deadline in the demand letter passed, not paid", "asking for $4,500 by September 30 and he never paid", true));
+  check("11. negative control: a month-only event whose quote writes no day of that month is kept", !dateWorkedOut("2026-07", "Patio work started", "In July 2026 they started the patio.", true));
+}
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\nAll story event checks passed.");
