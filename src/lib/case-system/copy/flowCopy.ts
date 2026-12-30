@@ -429,6 +429,12 @@ export const USE_STORY_WORDS = "Use these words";
  *  the one control (UseSuggestion) until they say Yes (app/builder/_flow/CourtPaperSuggestions.tsx). */
 export const FROM_COURT_PAPERS = { from: "From your documents, not yet confirmed:", says: "it says" } as const;
 /**
+ * Documents: the court papers the person was served, kept as a court paper, never as evidence (site owner, decision 3 of 29 Dec
+ * 2026; flow/reviewLines.ts servedPapersOf). Our words, NOT YET APPROVED (listed in the PR).
+ */
+export const SERVED_PAPERS_HEADING = "Court papers you were served";
+export const SERVED_PAPERS_NOTE = "These are court papers, not evidence. Add your copy with the upload button below.";
+/**
  * Under a question a document can answer, while the person's uploaded document is being read, and once it could not be read
  * or gave nothing for the question (site owner's own words, 18 Dec 2026). Drawn by the one component,
  * app/_components/DocumentReadingNote.tsx, on every page that offers values from documents.

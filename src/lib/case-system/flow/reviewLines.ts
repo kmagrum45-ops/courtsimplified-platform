@@ -32,6 +32,8 @@ import { SHOWN_WITH_EVENTS, settlementToldByEvents } from "../caseFile/settlemen
 
 export { REVIEW_GROUP_OF_FACT };
 import { contextOfFile, factApplies } from "../caseFile/factRegistry";
+import { factLabel } from "../copy/factLabels";
+import { CLAIM_NUMBER_QUESTIONS } from "../caseFile/claimNumber";
 
 // The day the papers were served on the person (servedDate) is asked on the Questions page, after the story, only when the
 // story did not give it (FLOW_QUESTIONS; site owner's live test, 29 Dec 2026, item 9, R56: it was a start answer asked
@@ -143,4 +145,27 @@ function withMoneyOnce(record: CaseFile, lines: ReviewLine[]): ReviewLine[] {
     const withParts = amount && (parts.length || asked.length) ? { ...line, ...(parts.length ? { parts } : {}), ...(asked.length ? { asked } : {}) } : line;
     return into && drawn.has(into) ? { ...withParts, shownWith: into } : withParts;
   });
+}
+
+/** The served papers' own lines: their claim number and court office (by the questions that hold them), the day issued and the day served. */
+const SERVED_PAPER_QUESTIONS = new Set<string>([...CLAIM_NUMBER_QUESTIONS, COURT_OFFICE_QUESTION]);
+const SERVED_PAPER_FACTS = new Set(["claimIssuedDate", "servedDate", "claimAgainstYouServedDate"]);
+
+/**
+ * THE COURT PAPERS THE PERSON WAS SERVED, AS A COURT PAPER, NEVER AS EVIDENCE (site owner, decision 3 of 29 Dec 2026: "Keep them
+ * in Documents as a court paper (claim number, dates), not under evidence"). For the person responding who holds the papers:
+ * the papers' name as the case holds it ("Plaintiff's Claim") and that paper's own lines from page 2 (reviewLines: each in
+ * the site's words, each label as page 2 gives it), confirmed and known ones only (a line still waiting for "Yes, this is
+ * right", or not known yet, is not printed as the paper's). Null otherwise. Pure.
+ */
+export function servedPapersOf(record: CaseFile | null | undefined): { title: string; lines: { fact: string; label: string; words: string }[] } | null {
+  if (!record || contextOfFile(record).side !== "responding") return null;
+  const papers = record.papers;
+  if (papers?.state !== "answered" || papers.removed || typeof papers.value !== "string" || !papers.value.trim()) return null;
+  const lines = reviewLines(record).flatMap((line) => {
+    const fact = SERVED_PAPER_QUESTIONS.has(line.fact) ? line.fact : reviewLineFact(line);
+    if (!(SERVED_PAPER_QUESTIONS.has(fact) || SERVED_PAPER_FACTS.has(fact)) || line.pending || line.notKnown || (line.kind === "slot" && line.notAnswered)) return [];
+    return [{ fact, label: line.kind === "slot" ? factLabel(fact as SlotFact, record) : line.label, words: line.words }];
+  });
+  return { title: papers.value.trim(), lines };
 }
