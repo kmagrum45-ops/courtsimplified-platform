@@ -755,7 +755,7 @@ export function partyOfOffer(record: Pick<PartiesRecord, "list">, offer: PartyOf
  * both. Null once a row holds either name (the answer, or the person's own typing) or either offer was turned down.
  */
 export type AgainstQuestion = { name: PartyOffer; business: PartyOffer; rowId: string | null };
-export type AgainstChoice = "person" | "business" | "both";
+export type AgainstChoice = "person" | "business" | "both" | "unknown";
 export function againstQuestionOf(record: Pick<PartiesRecord, "list">, offers: readonly PartyOffer[]): AgainstQuestion | null {
   for (const business of offers) {
     if (business.detail !== "alsoKnownAs" || !business.party.startsWith("other:") || !clean(business.value) || isCompanyName(business.value)) continue;
@@ -770,8 +770,9 @@ export function againstQuestionOf(record: Pick<PartiesRecord, "list">, offers: r
 /**
  * The answer, as rows (one row per party, item 1): "person" -- the story's person on their row, with the business name as
  * the other name they use; "business" -- that row is the business, and the person's name and the business-name offer are
- * set aside (never offered again); "both" -- the person as for "person", and the business its own new row. The kind is the
- * person's choice, never "from your story". Pure.
+ * set aside (never offered again); "both" -- the person as for "person", and the business its own new row; "unknown" ("I don't
+ * know", accepted: R84, owner 29 Dec 2026) -- as "person", the business name staying on the person's entry (owner, 27 Dec 2026
+ * night: "Brightline on Mike's entry: keep it"). The kind is the person's choice, never "from your story". Pure.
  */
 export function withAgainstChosen(record: PartiesRecord, question: AgainstQuestion, choice: AgainstChoice, newId: () => string): PartiesRecord {
   const businessRow = (party: Party): Party => ({ ...party, kind: "company", kindFrom: undefined, details: { ...party.details, companyName: clean(question.business.value) } });
@@ -792,7 +793,7 @@ export function withAgainstChosen(record: PartiesRecord, question: AgainstQuesti
   next = withOfferAccepted(next, { ...question.business, partyName: question.name.value, kind: "person" }, newId);
   const held = partyOfOffer(next, person);
   next = { ...next, list: next.list.map((party) => (party.id === held?.id ? { ...party, kind: "person" as const, kindFrom: undefined } : party)) };
-  return choice === "person" ? next : withBusinessRow(next, held?.id);
+  return choice === "both" ? withBusinessRow(next, held?.id) : next;
 }
 /** Whether a business on the other side is asked if it is incorporated (item 2): named with no company word, not answered. */
 export const asksIncorporated = (party: Party): boolean => party.side === "other" && party.kind === "company" && !party.incorporated && Boolean(clean(party.details.companyName)) && !isCompanyName(clean(party.details.companyName));

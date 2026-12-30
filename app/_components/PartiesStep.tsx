@@ -444,6 +444,8 @@ export default function PartiesStep({ heading = "The parties", storyInView = fal
                   <button type="button" data-testid="parties-against-person" className="rounded border px-3 py-1 text-left" onClick={() => chooseAgainst("person")}>{AGAINST_WORDS.person(against.name.value, against.business.value)}</button>
                   <button type="button" data-testid="parties-against-business" className="rounded border px-3 py-1 text-left" onClick={() => chooseAgainst("business")}>{AGAINST_WORDS.business(against.business.value)}</button>
                   <button type="button" data-testid="parties-against-both" className="rounded border px-3 py-1 text-left" onClick={() => chooseAgainst("both")}>{AGAINST_WORDS.both(against.name.value, against.business.value)}</button>
+                  {/* "I don't know" is accepted (R84, owner 29 Dec 2026): the business name stays on the person's entry (owner, 27 Dec 2026). */}
+                  <button type="button" data-testid="parties-against-unknown" className="rounded border px-3 py-1 text-left" onClick={() => chooseAgainst("unknown")}>{AGAINST_WORDS.unknown}</button>
                 </span>
                 <span data-testid="parties-against-rule" className="block text-xs">
                   <span className="italic">“{R_5_06_BUSINESS_NAME.quote}”</span>{" "}

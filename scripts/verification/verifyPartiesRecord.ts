@@ -242,7 +242,7 @@ check("the person's own address sentence gives their phone and email, one of eac
 {
   const l1Story = savedStories().find((story) => story.id === "L-1");
   const asked: (AgainstQuestion | null)[] = [];
-  const runOrder = (order: readonly ("address" | "add" | "yes" | "same" | AgainstChoice | "unknown")[]) => {
+  const runOrder = (order: readonly ("address" | "add" | "yes" | "same" | AgainstChoice | "unknown" | "against-unknown")[]) => {
     // Page 1's starting record: the saved reading without the owner's own Parties step answers (its "parties" given entries,
     // which savedCase.ts applies), since each order below types those answers itself.
     const reading = l1Story!.readings[0];
@@ -272,11 +272,11 @@ check("the person's own address sentence gives their phone and email, one of eac
         const second = record.list.find((party) => party.id === "d2")!;
         shown.push(...offersOfParty(record, offers, second).map((offer) => `${offer.detail}:${offer.value}`));
       }
-      if (step === "person" || step === "business" || step === "both") {
+      if (step === "person" || step === "business" || step === "both" || step === "against-unknown") {
         const record = latest();
         const question = againstQuestionOf(record, storyPartyOffersOf(caseFileOf(cp, master as never), sections, true, "small-claims", record));
         asked.push(question);
-        if (question) save((current) => withAgainstChosen(current, question, step, newId));
+        if (question) save((current) => withAgainstChosen(current, question, step === "against-unknown" ? "unknown" : step, newId));
       }
       if (step === "same") save((record) => { const others = record.list.filter((party) => party.side === "other"); return others.length > 1 ? withSameAddressAs(record, others[1].id, others[0].id) : record; });
       if (step === "unknown") save((record) => ({ ...record, list: record.list.map((party) => (asksIncorporated(party) ? { ...party, incorporated: "unknown" as const } : party)) }));
@@ -307,11 +307,14 @@ check("the person's own address sentence gives their phone and email, one of eac
   // using the business name too; the business; both), and a business is asked whether it is incorporated, with "I don't know".
   check("9d. L-1: \"Who are you making the claim against?\" is asked once; each answer, in each order, ends in its rows; a business's \"I don't know\" asks no full legal name", () => {
     assert.ok(l1Story, "L-1 is not saved");
-    const each: [readonly ("address" | "add" | "yes" | "same" | AgainstChoice | "unknown")[], string[]][] = [
+    const each: [readonly ("address" | "add" | "yes" | "same" | AgainstChoice | "unknown" | "against-unknown")[], string[]][] = [
       [["both", "address", "same", "unknown", "yes"], ["TEST Mike Doyle", "TEST Brightline Renovations"]],
       [["address", "both", "same", "unknown", "yes"], ["TEST Mike Doyle", "TEST Brightline Renovations"]],
       [["add", "both", "address", "same", "unknown", "yes"], ["TEST Mike Doyle", "TEST Brightline Renovations"]],
       [["address", "person", "yes"], ["TEST Mike Doyle"]],
+      // "I don't know" (R84, owner 29 Dec 2026): accepted, the business name kept on Mike's entry (owner, 27 Dec 2026 night).
+      [["address", "against-unknown", "yes"], ["TEST Mike Doyle"]],
+      [["against-unknown", "address", "yes"], ["TEST Mike Doyle"]],
       [["address", "business", "unknown", "yes"], ["TEST Brightline Renovations"]],
       [["business", "address", "yes"], ["TEST Brightline Renovations"]],
     ];
@@ -346,6 +349,8 @@ check("the person's own address sentence gives their phone and email, one of eac
     assert.equal(R_5_06_BUSINESS_NAME.pinpoint, "r. 5.06 (1)");
     const step = readFileSync(path.join(process.cwd(), "app/_components/PartiesStep.tsx"), "utf8");
     assert.ok(/againstQuestionOf\(record, offers\)/.test(step) && /withAgainstChosen\(current, against, choice, newId\)/.test(step) && /R_5_06_BUSINESS_NAME\.quote/.test(step), "page 1 does not ask the question through the one owner");
+    // R84: the four answers are drawn, "I don't know" among them, each through withAgainstChosen.
+    for (const choice of ["person", "business", "both", "unknown"]) assert.ok(new RegExp(`data-testid="parties-against-${choice}"[^>]*onClick=\\{\\(\\) => chooseAgainst\\("${choice}"\\)\\}`).test(step), `page 1 draws no "${choice}" answer`);
   });
   // 9g. The business name does not hang on the reading's chance (Lane B's 96-line regression of 30 Dec 2026, R57, production
   // 53f99672c: one reading of L-1 gave "TEST Brightline Renovations" as Mike's business name, the next did not, and page 1
