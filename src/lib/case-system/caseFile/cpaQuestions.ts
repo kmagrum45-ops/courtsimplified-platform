@@ -65,12 +65,31 @@ export function writtenPaperOf(file: Pick<CaseFile, "evidence" | "storyText">): 
   return null;
 }
 
-/** The person's own dated letter or email the evidence names ("November 10, 2026 emailed letter requesting the deposit back"). */
-export function letterOf(file: Pick<CaseFile, "evidence">): { item: string; words: string; paper: string } | null {
+/**
+ * The person's own dated letter or email: the evidence line that names it ("November 10, 2026 emailed letter requesting the
+ * deposit back"), else the story's own sentence where the person sent it ("On November 10, 2026, I emailed him a letter
+ * asking for my $4,500 back within 14 days."). The full regression run of 30 Dec 2026 (L-1, R88 and R71): the reading's
+ * evidence line carried no full day, so page 1 never asked and both cancellation items showed. `item` is the evidence line, or
+ * null when only the story gives the letter (then nothing is linked as the cancellation's proof); `quote` is the words read.
+ */
+const PERSON_SENT = /\b(?:I|we)\b[^.]{0,30}?\b(?:sent|e-?mailed|mailed|wrote|delivered|gave|handed)\b/i;
+export function letterOf(file: Pick<CaseFile, "evidence" | "storyText">): { item: string | null; quote: string; words: string; paper: string } | null {
+  const said = (words: string) => {
+    const paper = LETTER.exec(words);
+    const day = findDates(words).find((date) => date.precision === "day");
+    return paper && day ? { words: day.source, paper: /mail/i.test(paper[1]) ? "email" : paper[1].toLowerCase() } : null;
+  };
   for (const item of evidenceItems(file)) {
-    const paper = LETTER.exec(item);
-    const day = findDates(item).find((date) => date.precision === "day");
-    if (paper && day) return { item, words: day.source, paper: /mail/i.test(paper[1]) ? "email" : paper[1].toLowerCase() };
+    const letter = said(item);
+    if (letter) return { item, quote: item, ...letter };
+  }
+  for (const sentence of sentences(file.storyText ?? "")) {
+    const letter = PERSON_SENT.test(sentence) ? said(sentence) : null;
+    if (!letter) continue;
+    // The evidence line for the same letter without the year (L-1's "November 10 emailed letter requesting the deposit back").
+    const monthDay = letter.words.replace(/,?\s*\d{4}$/, "").toLowerCase();
+    const item = evidenceItems(file).find((each) => LETTER.test(each) && each.toLowerCase().includes(monthDay)) ?? null;
+    return { item, quote: sentence.trim(), ...letter };
   }
   return null;
 }
@@ -84,7 +103,7 @@ export function asksStartInWriting(file: File, kind: string | null | undefined):
 /** Whether page 1 asks "Did your {day} letter say you were cancelling the agreement?": a cancellation item, a dated letter, and a story that never says cancel. */
 export function asksLetterCancelled(file: File, kind: string | null | undefined): boolean {
   const letter = letterOf(file);
-  return Boolean(cancellationItemOf(kind)) && Boolean(letter) && !CANCELLED.test(letter!.item) && !CANCELLED.test(file.storyText ?? "");
+  return Boolean(cancellationItemOf(kind)) && Boolean(letter) && !CANCELLED.test(letter!.quote) && !CANCELLED.test(file.storyText ?? "");
 }
 
 /** The two questions' words with the story's own day and paper (the bank's words while they are not known). */
@@ -121,6 +140,6 @@ export function ruledOutByAnswers(file: Pick<CaseFile, "answers" | "storyText"> 
 }
 
 /** The letter the person said cancelled the agreement (item 6, Yes): the evidence item that proves the cancellation; else null. */
-export function cancellingLetterOf(file: Pick<CaseFile, "evidence" | "answers">): string | null {
+export function cancellingLetterOf(file: Pick<CaseFile, "evidence" | "answers" | "storyText">): string | null {
   return answerOf(file, LETTER_CANCELLED_QUESTION) === true ? letterOf(file)?.item ?? null : null;
 }
