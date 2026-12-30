@@ -40,7 +40,7 @@ import { storyKeyOf } from "../results/storyFit";
 import { storySentences } from "../parties/parties";
 import { courtDaysIn, isRealIsoDate, withoutOpeningDay } from "../dates";
 import { opensWithPronoun } from "../caseFile/eventSentences";
-import { asksForTheAmount, reasonsSentenceOf } from "./reasonsSentence";
+import { asksForTheAmount, opensOnMoment, reasonsSentenceOf, SAME_MOMENT, withMomentDay } from "./reasonsSentence";
 
 export type ReasonsForm = "7A" | "9A";
 
@@ -363,11 +363,24 @@ function inDateOrder(paragraphs: readonly string[], input: DraftInput): string[]
     }
     return parts;
   });
-  return days.map((keys) => withoutRepeatedDays(keys.map((each) => each.sentence)));
+  // Form 9A: the plaintiff's claim is a paragraph of its own, never with the person's own facts (site owner, 29 Dec 2026,
+  // item 6, R44: "blended her claim with his facts").
+  const isClaim = (sentence: string) => input.form === "9A" && Boolean(input.claimed) && (norm(sentence) === norm(input.claimed!.sentence) || (ATTRIBUTED.test(sentence) && centsIn(sentence).includes(Math.round(input.claimed!.amount * 100))));
+  const apart = days.flatMap((keys) => {
+    if (!keys.some((key) => isClaim(key.sentence))) return [keys];
+    const parts: Keyed[][] = [];
+    for (const key of keys) {
+      if (isClaim(key.sentence)) parts.push([key], []);
+      else if (parts.length) parts[parts.length - 1].push(key);
+      else parts.push([key]);
+    }
+    return parts.filter((part) => part.length);
+  });
+  // A paragraph opening on the moment before it ("That night ...") has nothing before it to tell that moment: it writes its
+  // day (reasonsSentence.ts withMomentDay; R44: "every fact keeps its date"). Its key's day is that moment's (keyOf).
+  return apart.map((keys) => withoutRepeatedDays(keys.map((each, at) => (at === 0 && opensOnMoment(each.sentence) ? withMomentDay(each.sentence, each.day) : each.sentence))));
 }
 
-/** A sentence opening on the moment of the sentence before it ("That day", "That night", "The same day", "Later that day"). */
-const SAME_MOMENT = /^\s*(?:(?:later|earlier)\s+)?(?:that|the same)\s+(?:day|night|morning|afternoon|evening)\b/i;
 
 /** A sentence giving when something agreed was to be done ("The work was to be finished by May 29", "were supposed to be done by"). */
 const AGREED_TERM = /\b(?:was|were|is|are)\s+(?:to\s+be|supposed\s+to\s+be|due\s+to\s+be)\s+(?:finished|done|completed|complete|delivered|paid|ready)\s+by\b/i;

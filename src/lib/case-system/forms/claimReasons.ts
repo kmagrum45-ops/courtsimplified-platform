@@ -55,11 +55,11 @@ import { dollarFiguresIn } from "../format/dollarFigures";
 import { amountBreakdownOf, differenceOf } from "../caseFile/amounts";
 import { formStoryReadOf } from "./mapHelpers";
 import { knownSideOf, respondsToTheCase } from "../caseFile/caseFile";
-import { daysWrittenIn } from "../caseFile/storyEvents";
+import { daysWithYearsIn, daysWrittenIn } from "../caseFile/storyEvents";
 import { opensWithPronoun } from "../caseFile/eventSentences";
 import { contactValuesIn, partyName, peopleOf, personName, storySentences, type Party } from "../parties/parties";
 import type { FormContext } from "./formMap";
-import { ASKS, asksForTheAmount, asSentence, reasonsSentenceOf } from "./reasonsSentence";
+import { ASKS, asksForTheAmount, asSentence, opensOnMoment, reasonsSentenceOf, withMomentDay } from "./reasonsSentence";
 import { claimReported, contentWordsOf, heldReasonsDraft, isCourtStep, toldSentenceOf, withoutRestated, type ReasonsDraft, type ReasonsForm } from "./reasonsDraft";
 import { amountClaimedAgainst, deniesOwing, denialInOwnWords, responseOf } from "./admission";
 
@@ -618,7 +618,12 @@ function ownParagraphsOf(ctx: FormContext, sentences: readonly string[], facts: 
     if (!opensWithPronoun(sentence) && (newDay || (!days.size && undated >= MOST_UNDATED))) close();
     if (days.size) days.forEach((day) => currentDays.add(day));
     else undated += 1;
-    const words = reasonsSentenceOf(sentence, (each) => defendantNamed(each, ctx));
+    const cleaned = reasonsSentenceOf(sentence, (each) => defendantNamed(each, ctx));
+    // A sentence opening on the moment of the one before it ("That night ..."), with that one not printed just before it (it
+    // was left out, as the plaintiff's claim is on Form 9A, or a new paragraph starts), writes that sentence's day
+    // (reasonsSentence.ts withMomentDay; site owner, 29 Dec 2026, item 6, R44: "every fact keeps its date").
+    const before = index > 0 ? daysWithYearsIn(sentences[index - 1]).full : [];
+    const words = opensOnMoment(cleaned) && (!current.length || skip(index - 1)) && before.length === 1 ? withMomentDay(cleaned, before[0]) : cleaned;
     if (words) current.push(words);
   });
   close();
