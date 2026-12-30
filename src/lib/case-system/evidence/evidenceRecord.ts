@@ -205,6 +205,7 @@ export const TYPE_WORDS: Record<string, readonly string[]> = {
   "invoice-receipt": ["invoice", "receipt", "bill", "charged", "cost"],
   "bank-or-transfer-record": ["e-transfer", "etransfer", "transfer", "bank", "cheque", "deposit"],
   "letter-demand-letter": ["letter", "demand"],
+  "mail-or-courier-record": ["registered", "courier", "delivery", "delivered", "tracking"],
   "email-or-text-message": ["text", "texts", "texted", "message", "messages", "email", "emails", "emailed"],
   "photo-or-video": ["photo", "photos", "picture", "pictures", "video"],
   "estimate-quote": ["quote", "estimate"],

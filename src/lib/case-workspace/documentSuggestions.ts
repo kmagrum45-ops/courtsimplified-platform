@@ -101,6 +101,10 @@ const SELF_NAMES: readonly { id: DocumentTypeId; pattern: RegExp }[] = [
   { id: "email-or-text-message", pattern: /\b(?:e-?mails?|text messages?)\s+(?:between|with|from)\b|^[^\S\n]*messages\b(?=[^\n]{0,80}\b(?:between|with|from|to)\b)/im },
   { id: "bill-of-sale", pattern: /\bbill of sale\b/i },
   { id: "letter-demand-letter", pattern: /\bdemand letter\b|^[^\S\n]*(?:letter\b|dear\s)/im },
+  // A delivery record naming itself (decision 2 of 29 Dec 2026, part (b): T4's and T5's "Canada Post delivery confirmation").
+  // After the letter, so a demand letter "sent by registered mail" stays a letter; before the receipt, so a "registered mail
+  // receipt" is this type.
+  { id: "mail-or-courier-record", pattern: /\b(?:delivery confirmation|proof of delivery|tracking (?:number|details|history)|registered (?:mail|item) receipt)\b/i },
   { id: "invoice-receipt", pattern: /\b(?:invoice|receipt)\b/i },
   { id: "estimate-quote", pattern: /\b(?:estimate|quotation)\b/i },
   // A quote naming itself in a title ("Repair Quote", "QUOTE #1182": the owner's Chrome test of 28 Dec 2026, item G), with its

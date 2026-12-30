@@ -57,6 +57,11 @@ const plain = suggestFromText("We talked about the fence again today and nothing
 check(plain?.type === null, "a text that names no type suggests none", JSON.stringify(plain?.type));
 const thread = suggestFromText("Jordan 10:15 a.m. August 10, 2026\nIs it still available?\nMe 10:20 a.m. Yes\nJordan 3:02 p.m. September 10, 2026\nThe light is on");
 check(thread?.type?.id === "email-or-text-message", "a message thread with no title is a message thread", JSON.stringify(thread?.type));
+// A delivery record (decision 2 of 29 Dec 2026, part (b)), and a demand letter that only says how it was sent.
+const delivered = suggestFromText("Canada Post\nDelivery confirmation\nTracking number RN 123 456 789 CA\nDelivered September 4, 2026");
+check(delivered?.type?.id === "mail-or-courier-record", "a Canada Post delivery confirmation is a registered mail or courier record", JSON.stringify(delivered?.type));
+const sentRegistered = suggestFromText("DEMAND LETTER\nSent by registered mail, tracking number RN 123 456 789 CA.\nYou owe $7,150.");
+check(sentRegistered?.type?.id === "letter-demand-letter", "a demand letter that names its tracking number is still a letter", JSON.stringify(sentRegistered?.type));
 
 // 2. Dates.
 check(thread?.date?.start === "2026-08-10" && thread.date.end === "2026-09-10", "a thread suggests the range from its first day to its last", JSON.stringify(thread?.date));

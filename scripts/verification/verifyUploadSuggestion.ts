@@ -67,6 +67,9 @@ const invoice = m1.find((each) => each.item.startsWith("Invoice 9182"))!.item;
 const photos = m1.find((each) => each.item.startsWith("Photos of"))!.item;
 check(offered(m1, upload("Invoice 9182.pdf", "invoice-receipt"), has(invoice)) !== invoice, "4a. M-1: the invoice item that already has its document is not offered again");
 check(offered(m1, upload("IMG_0043.jpg", "photo-or-video"), has(photos)) === photos, "4b. M-1: \"Photos of ...\" names more than one: a second photo is still offered for it");
+// The registered mail or courier record (decision 2, part (b)): T4's delivery confirmation, not its demand letter.
+const t4Delivery = offered(t4, upload("Canada Post delivery confirmation.pdf", "mail-or-courier-record"));
+check(startsWith(t4Delivery, "Canada Post delivery confirmation"), `4c. T4: a delivery record goes to "Canada Post delivery confirmation ...", not the registered demand letter (got ${t4Delivery})`);
 
 // 5. The page.
 const workspace = fs.readFileSync("app/cases/_components/CaseWorkspace.tsx", "utf8");
