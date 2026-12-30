@@ -52,8 +52,10 @@
  *   14. a chosen draft is read only for the reasons, amount and form it was drafted for; "go back" restores the code's;
  *   15. Form 9A (T2): the court steps of the person being sued are dropped, the parties printed, and no "I accept" is read
  *       from an answer that accepts nothing in an amount; 15d. live S3's draft in date order, the plaintiff's claim placed by
- *       code (June 2's arborist, then August 14's claim and "That night"); 15e. Form 9A's "Why I/we disagree" box never
- *       repeats the reasons (item 2 of 28 Dec 2026): told already, it points to the paragraphs; untold, in their words;
+ *       code (June 2's arborist, then August 14's claim as its own paragraph, then "On the night of August 14, 2026, ...");
+ *       15e. Form 9A's "Why I/we disagree" box never repeats the reasons (item 2 of 28 Dec 2026): told already, it points to
+ *       the paragraphs; untold, in their words; 15f. every fact keeps its date (R44, 29 Dec 2026): no paragraph of any saved
+ *       story's reasons opens on a moment it no longer follows ("That night ..."), and the 9A claim is a paragraph of its own;
  *   16. filing lines are out of the code's reasons too, and a complaint filed elsewhere or a demand letter served stays;
  *   17. the documents paragraph lists the numbered exhibits in order with their names and dates, never an unnumbered one;
  *   18. the route (createReasonsDraftPost, with stand-ins) drafts with the confirmed events for the person bringing the claim,
@@ -94,6 +96,7 @@ import { respondsToTheCase } from "../../src/lib/case-system/caseFile/caseFile";
 import { REASONS_DRAFT_SYSTEM_PROMPT_7A } from "../../src/lib/case-system/intelligence/reasonsDraftModel";
 import { checkedReasonsDraft, toldSentenceOf, flowWithReasonsDraft, heldReasonsDraft, isCourtStep, flowWithOfferedDraft, readReasonsDraft, reasonsKeyOf, type ConfirmedEvent, type DraftInput, type ReasonsDraft } from "../../src/lib/case-system/forms/reasonsDraft";
 import { documentsParagraphOf } from "../../src/lib/case-system/forms/reasonsDocuments";
+import { withMomentDay } from "../../src/lib/case-system/forms/reasonsSentence";
 import { confirmedEventsOf, createReasonsDraftPost } from "../../app/api/case/reasons-draft/route";
 import { interestSuggestionOf, suggestedMemberOf } from "../../src/lib/case-system/flow/interestSuggestion";
 import { storyReadOf } from "../../src/lib/case-system/flow/storyStated";
@@ -676,7 +679,9 @@ check("15. A1b: Form 9A with a drafted defence chosen (T2): the parties, \"I do 
   // T2's own name is not confirmed in the saved case, so "I am ..., the defendant." is left out (a side with no confirmed name is).
   // Before 24 Dec 2026 T2's answer was their sentence itself, which names no amount, so no "I accept" line printed; the
   // owner's rule of 24 Dec 2026 reads it as "Nothing" accepted (forms/admission.ts deniesOwing), and the sentence is change g.
-  assert.match(text, /^1\. (?:I am .*, the defendant\. )?The plaintiff is Grace Whitfield\.\n2\. I do not accept that I owe any of the amount claimed\.\n3\. In July, I built the patio[^\n]*\n4\. I think if anyone owes her it's Stoneline, not me\.$/);
+  // The plaintiff's claim is a paragraph of its own, never in a paragraph of the person's own facts (site owner, 29 Dec 2026,
+  // item 6, R44: "blended her claim with his facts").
+  assert.match(text, /^1\. (?:I am .*, the defendant\. )?The plaintiff is Grace Whitfield\.\n2\. I do not accept that I owe any of the amount claimed\.\n3\. In July, I built the patio[^\n]*\n4\. The plaintiff says it cracked by the end of September, and is suing me for \$12,000\.\n5\. I told her in writing[^\n]*\n6\. I think if anyone owes her it's Stoneline, not me\.$/);
   assert.ok(!/\bI accept\b|served|filed/i.test(text), text);
   assert.equal(chosenDraftOf(ctx, "7A"), null);
 });
@@ -694,7 +699,10 @@ check("15b. Form 9A change g (site owner, 24 Dec 2026, T2): their confirmed sent
   const paragraphs = defenceParagraphsOf({ ...base, file });
   const at = paragraphs.indexOf(DENIAL);
   assert.ok(paragraphs.includes("I do not accept that I owe any of the amount claimed."), paragraphs.join(" | "));
-  assert.ok(at > paragraphs.indexOf(happened) && paragraphs.indexOf(happened) > 0, paragraphs.join(" | "));
+  // What happened is two paragraphs: the person's own fact, then the plaintiff's claim on its own (R44, 29 Dec 2026).
+  const ownFact = "In July, I built the patio at 17 Oakridge Crescent in London.";
+  const theirClaim = "The plaintiff says it cracked by the end of September, and is suing me for $12,000.";
+  assert.ok(paragraphs.indexOf(ownFact) > 0 && paragraphs.indexOf(theirClaim) === paragraphs.indexOf(ownFact) + 1 && at > paragraphs.indexOf(theirClaim), paragraphs.join(" | "));
   const pending = defenceParagraphsOf({ ...base, file: { ...file, storyPendingAnswers: { [ADMISSION_QUESTION]: { quote: DENIAL } } } });
   assert.ok(!pending.includes(DENIAL), "printed before the person confirmed it");
   const changed = defenceParagraphsOf({ ...base, file: { ...file, answers: { ...file.answers, [ADMISSION_QUESTION]: "I owe $2,000 of it" } } });
@@ -752,9 +760,11 @@ check("15d. Form 9A drafted (A1b, item 2 of 27 Dec 2026, S3): a drafted sentence
   assert.ok(chosenDraftOf(ctx, "9A"), "the draft was not used");
   const text = claimReasonsOf(ctx);
   assert.ok(!text.includes(RESTATED), text);
-  assert.ok(text.includes("That night there was a severe windstorm"), text);
-  // In date order by code (the owner, 28 Dec 2026, item 1): June 2's arborist, then August 14's claim with "That night" after it.
-  assert.match(text, /\n3\. An arborist inspected the tree on June 2, 2026 and wrote that it was healthy\.\n4\. The plaintiff claims \$3,200, saying that a branch from my maple tree fell on her garage roof on August 14, 2026\. That night there was a severe windstorm; Environment Canada issued a wind warning that day\.\n/);
+  // In date order by code (the owner, 28 Dec 2026, item 1): June 2's arborist, then August 14's claim, then what happened that
+  // night. The claim is a paragraph of its own, and the windstorm and wind warning keep their day (site owner, 29 Dec 2026,
+  // item 6, R44: "Daniel's paragraph 4 dropped \"August 14\" from the wind warning and windstorm and blended her claim with his
+  // facts").
+  assert.match(text, /\n3\. An arborist inspected the tree on June 2, 2026 and wrote that it was healthy\.\n4\. The plaintiff claims \$3,200, saying that a branch from my maple tree fell on her garage roof on August 14, 2026\.\n5\. On the night of August 14, 2026, there was a severe windstorm; Environment Canada issued a wind warning that day\.\n/);
   assert.deepEqual(claimRuleBroken(ctx, text), [], text);
 });
 
@@ -767,7 +777,8 @@ check("15e. Form 9A's \"Why I/we disagree\" box never repeats the reasons (the o
   const checked = checkedReasonsDraft(raw, inputOf(s3, "9A"));
   assert.ok(checked.draft, `refused; missing: ${checked.missing.join(", ")}`);
   const drafted = withChosen(s3, { form: "9A", reasonsKey: reasonsKeyOf(s3.ctx.reasons), amount: draftAmountOf(s3.ctx, "9A"), ...checked.draft, documents: "", draftedAt: "" });
-  assert.equal(whyDisagreeOf(drafted, answer), "See paragraphs 3 and 4 above.", claimReasonsOf(drafted));
+  // The claim is its own paragraph (R44, 29 Dec 2026), so the night's windstorm is paragraph 5.
+  assert.equal(whyDisagreeOf(drafted, answer), "See paragraphs 3 and 5 above.", claimReasonsOf(drafted));
   // The code's reasons (no draft chosen): both told in paragraph 4.
   assert.equal(whyDisagreeOf(s3.ctx, answer), "See paragraph 4 above.", claimReasonsOf(s3.ctx));
   // NEGATIVE CONTROLS: what the reasons do not say stays, in the person's words, and nothing else.
@@ -776,7 +787,19 @@ check("15e. Form 9A's \"Why I/we disagree\" box never repeats the reasons (the o
   // And the box itself prints it (form9A.ts reads whyDisagreeOf).
   const boxed = { ...drafted, file: { ...drafted.file, answers: { ...drafted.file.answers, "sc-defendant-response-facts": answer } } };
   const box = pdfValues(fillForm(FORM_9A, boxed))["Reasons for disagreeing with all or part of the claim"];
-  assert.equal(box, "See paragraphs 3 and 4 above.", `Form 9A's box reads: ${String(box)}`);
+  assert.equal(box, "See paragraphs 3 and 5 above.", `Form 9A's box reads: ${String(box)}`);
+});
+
+check("15f. every fact keeps its date (site owner, 29 Dec 2026, item 6, R44): no numbered paragraph of any saved story's reasons, 7A or 9A, code-built or with S3's draft, opens on a moment it no longer follows (\"That night ...\"); the moment's day is written", () => {
+  assert.equal(withMomentDay("That night there was a severe windstorm.", "2026-08-14"), "On the night of August 14, 2026, there was a severe windstorm.");
+  assert.equal(withMomentDay("That day they charged me $2,490.", "2026-09-12"), "On September 12, 2026, they charged me $2,490.");
+  assert.equal(withMomentDay("Later that day, he called.", "2026-10-08"), "Later on October 8, 2026, he called.");
+  assert.equal(withMomentDay("That night there was a storm.", "2026-08"), "That night there was a storm.", "a month is not a day: nothing is guessed");
+  for (const each of [...bringing, ...defending]) {
+    const text = claimReasonsOf(each.ctx);
+    const opening = text.split("\n").find((line) => /^\d+\.\s+(?:(?:later|earlier)\s+)?(?:that|the same)\s+(?:day|night|morning|afternoon|evening)\b/i.test(line));
+    assert.equal(opening, undefined, `${each.id}: ${text}`);
+  }
 });
 
 check("19c. every saved story, drafted in reverse (the person's own sentences, last first): code puts them back in the order the confirmed events give, so no day comes after a later one (the owner, 28 Dec 2026, item 1: \"Check every fixture\")", () => {

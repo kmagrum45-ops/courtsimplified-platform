@@ -20,6 +20,29 @@
 import { contactValuesIn, withoutContactBlocks } from "../parties/parties";
 import { withCourtDates } from "../caseFile/storyEvents";
 import { dollarFiguresIn } from "../format/dollarFigures";
+import { formatForCourt, isRealIsoDate } from "../dates";
+
+/** A sentence opening on the moment of the sentence before it ("That day", "That night", "The same day", "Later that day"). */
+export const SAME_MOMENT = /^\s*(?:(?:later|earlier)\s+)?(?:that|the same)\s+(?:day|night|morning|afternoon|evening)\b/i;
+export const opensOnMoment = (sentence: string): boolean => SAME_MOMENT.test(sentence);
+
+/**
+ * A sentence opening on the moment before it, given that moment's day when what was before it is not printed beside it
+ * (site owner, live test of 29 Dec 2026, item 6, R44: "every fact keeps its date (August 14 on the wind warning and the
+ * windstorm)"). `day` is the full day ("2026-08-14") of the person's sentence before it; with none, the sentence is
+ * unchanged (no day is guessed). "That night there was ..." reads "On the night of August 14, 2026, there was ...";
+ * "That day" and "The same day" read "On August 14, 2026,"; "Later that day" reads "Later on August 14, 2026,". The words
+ * after the opening are the person's.
+ */
+export function withMomentDay(sentence: string, day: string | null | undefined): string {
+  if (!day || !isRealIsoDate(day)) return sentence;
+  const opening = /^\s*(?:(later|earlier)\s+)?(?:that|the same)\s+(day|night|morning|afternoon|evening)\b,?\s*/i.exec(sentence);
+  if (!opening) return sentence;
+  const when = formatForCourt(day);
+  const unit = opening[2].toLowerCase();
+  const lead = opening[1] ? `${opening[1][0].toUpperCase()}${opening[1].slice(1).toLowerCase()} on ${when}` : unit === "day" ? `On ${when}` : `On the ${unit} of ${when}`;
+  return `${lead}, ${sentence.slice(opening[0].length)}`;
+}
 
 /** A capital to start and a full stop to end; the words between are the person's. */
 export function asSentence(text: string): string {
