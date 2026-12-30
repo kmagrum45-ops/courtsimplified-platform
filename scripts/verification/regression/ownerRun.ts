@@ -94,7 +94,9 @@ function form7A(s: string, shows: { opened: string[]; drafted: string[]; chosen:
     { id: `${s}-7Adraft`, actions: [{ click: id("reasons-draft-button", undefined, { within: opened }) }, { waitForAny: { targets: [id("reasons-draft-offered"), id("reasons-draft-note")], timeoutSeconds: 150 } }], shows: shows.drafted, look: "after \"Draft the reasons\"" },
     { id: `${s}-7Ause`, actions: [{ clickIfShown: id("reasons-draft-use") }], shows: shows.chosen, look: "after \"Use these reasons\", when offered" },
     { id: `${s}-7Apdf`, actions: [{ download: { button: id("filled-form-download", { "data-form": "small-claims/7A" }), name: "form-7A" } }], shows: shows.pdf, look: "the downloaded Form 7A, page by page" },
-    ...(also1A ? [{ id: `${s}-1Apdf`, actions: [{ clickIfShown: id("form-line-open", undefined, { within: id("form-line", { "data-form": "1A" }) }) }, { download: { button: id("filled-form-download", { "data-form": "small-claims/1A" }), name: "form-1A" } }] as Action[], shows: ["R66"], look: "Form 1A beside 7A, downloaded" }] : []),
+    // Form 1A is offered inside Form 7A's own panel ("Download filled Form 1A: <party>", FilledForm.tsx), not as a line of its
+    // own: the runs of 30 Dec pressed a 1A line's download that does not exist and stopped L-1 there.
+    ...(also1A ? [{ id: `${s}-1Apdf`, actions: [{ download: { button: { ...id("filled-form-1a-download"), within: id("forms-tab-filled", { "data-form": "small-claims/7A" }) }, name: "form-1A" } }] as Action[], shows: ["R66"], look: "Form 1A beside 7A, downloaded" }] : []),
   ];
 }
 
