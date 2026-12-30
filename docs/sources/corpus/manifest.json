@@ -3815,6 +3815,18 @@
       "characters": 2046,
       "lines": 49,
       "file": "oreg-408-26-family-court-fees-2027.txt"
+    },
+    {
+      "id": "carriage-of-goods",
+      "title": "Carriage of Goods",
+      "citation": "O. Reg. 643/05",
+      "url": "https://www.ontario.ca/laws/docs/050643_e.doc",
+      "retrievedAt": "2026-12-30T18:52:57.712Z",
+      "sha256": "0a7d94b03bc9c4f1ba5e22d4365ff5733c1afcc4caaa30b02a0e2b5f6b6e3373",
+      "consolidation": "CONSOLIDATION PERIOD: FROM DECEMBER 31, 2025 TO THE E-LAWS CURRENCY DATE.",
+      "characters": 39569,
+      "lines": 678,
+      "file": "carriage-of-goods.txt"
     }
   ],
   "failures": []
