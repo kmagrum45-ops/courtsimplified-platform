@@ -185,7 +185,15 @@ async function act(page: Page, action: Action, outDir: string, base: string, roo
   }
   if ("choose" in action) {
     const box = locate(root, action.choose.from);
-    if (await box.evaluate((el) => el.tagName === "SELECT").catch(() => false)) { await box.selectOption({ label: action.choose.option }); return []; }
+    // A drop-down is chosen as a person does: into the box, the choice, then out of it. selectOption alone never focuses the
+    // box (proven 30 Dec: only "change" fires, no focus, no blur), so a box that saves when it is left (ProvincePicker's
+    // onBlur) never saved: L-1's Defendant 1 province stayed an open picker, and Form 7A said "Missing: the defendant's province".
+    if (await box.evaluate((el) => el.tagName === "SELECT").catch(() => false)) {
+      await box.focus();
+      await box.selectOption({ label: action.choose.option });
+      await box.blur();
+      return [];
+    }
     await box.click();
     await page.getByRole("option", { name: action.choose.option }).filter({ visible: true }).first().click();
     return [];
