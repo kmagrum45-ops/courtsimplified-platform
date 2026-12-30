@@ -65,7 +65,9 @@ export function caseCheckOfCase(caseId: string, master: unknown, courtPath: stri
   // raise): the preparation bar's (a) (site owner, 22 Dec 2026, item 9). Small Claims only, as the checklist is: Civil and Family
   // have no Overview checklist yet, so there the checklist answers the case holds stand for it, as before.
   const results = court === "small-claims" ? scResults(file, undefined, undefined, stepId || null) : null;
-  const checklist = results ? [...results.elements, ...results.raise].map((line) => ({ elementId: line.elementId, name: line.name })) : undefined;
+  // An "If ..." item is never counted until the person records "I have this" (pressed, or a document linked): site owner, 29 Dec
+  // 2026, decision 1 (applicability/eventItems.ts). Before that it is not on the bar and not in "Still to do".
+  const checklist = results ? [...results.elements, ...results.raise].filter((line) => !line.conditional || line.recorded === "have").map((line) => ({ elementId: line.elementId, name: line.name })) : undefined;
   // Each piece of evidence the person confirmed, with the files uploaded for it that the case still holds (item 5 of 25 Dec 2026).
   const existing = new Set(documents.map((doc) => doc.id));
   const uploads = heldEvidenceItemLinks(file.evidenceItemLinks);
