@@ -1059,6 +1059,8 @@ Real readings (no recordings exist for T4, S3 or M-1). Desktop tmp.IhfAXOw4I1, p
 
 - 29 Dec, later: #1022 merged (a6ceb4002): R86-R97 and the owner's 29 Dec Priya, Daniel and defamation texts (typed from the list's bullets). 96 lines run, R83 the owner's own. Waiting for the credit top-up and his go.
 
+- 29 Dec, evening: #1025 merged (aafc539bd): S3 start steps after item 9. Owner: site working first, cost last; spend in one line (log-sum method approved). Order: Lane A finishes the batch, then the full 96-line run on credit, fix every FAIL and repeat until all pass, then R83 to the owner.
+
 - Branch forms/regression-script (a6f3779e5, local): scripts/verification/regression/ (lines.ts, regression.spec.ts,
   ownerRun.ts, playwright.config.ts, run.sh) and scripts/verification/verifyRegressionScript.ts (free check).
 - Reads the owner's lines from docs/status/owner-regression-list.md (Lane A's PR, not merged yet) by R id; story texts from
