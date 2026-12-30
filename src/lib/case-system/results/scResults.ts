@@ -26,6 +26,7 @@ import { cancellingLetterOf } from "../caseFile/cpaQuestions";
 import { itemKey, type ApplicabilityAnswers, type ApplicabilityFact } from "../applicability/catalogueConditions";
 import { conditionFor, itemApplies } from "../applicability/itemApplies";
 import { consumerOwnsPointAsPersonSuing } from "../caseFile/estimateExceeded";
+import { isConditionalItem } from "../applicability/eventItems";
 import { PARTY_IS_MINOR_ANSWER, readingAnswersOf } from "../caseFile/readingStated";
 import { DEADLINE_LINE_ITEMS } from "../applicability/catalogueConditions.generated";
 import { DEADLINE_DECISIONS } from "./deadlineLines";
@@ -120,6 +121,11 @@ export type ElementLine = SourcedLine & {
   documentIds: string[];
   /** "I have this" came only from linking a document (providedVia "document-link"), not from the button or an answer. */
   haveByLink: boolean;
+  /**
+   * The item applies only if something is so, by its own name ("If ..."): never counted in the preparation bar until the
+   * person records "I have this" (site owner, 29 Dec 2026, decision 1; applicability/eventItems.ts).
+   */
+  conditional?: true;
   /**
    * Every piece of confirmed evidence linked to this item, by what it is or by the person's move (evidenceCovers.ts
    * evidenceLinksOf; the owner's item 4 of 25 Dec 2026). Shown with the item; never presses "I have this" for the person
@@ -402,7 +408,7 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
     const pressed = recordedFor(record, element.id);
     const covered = evidenceItems.filter((item) => evidenceLinks.get(item) === element.id);
     const amountsClaimed = partsUnder.filter((part) => part.elementId === element.id).map(({ figure, words }) => ({ figure, words }));
-    return route(key, line) === "deadline" ? [] : [{ ...line, elementId: element.id, recorded: pressed ?? null, documentIds: linkedFor(record, element.id), haveByLink: haveByLinkFor(record, element.id), ...(covered.length ? { covered } : {}), ...(amountsClaimed.length ? { amountsClaimed } : {}) }];
+    return route(key, line) === "deadline" ? [] : [{ ...line, elementId: element.id, recorded: pressed ?? null, documentIds: linkedFor(record, element.id), haveByLink: haveByLinkFor(record, element.id), ...(isConditionalItem(element.name) ? { conditional: true as const } : {}), ...(covered.length ? { covered } : {}), ...(amountsClaimed.length ? { amountsClaimed } : {}) }];
   });
   // Opposing argument is not drawn (nor asked about) for the person suing while the strategy switch is off; a kept notice
   // or time limit filed under it is still drawn, in the deadlines block (the 10-day municipal notice, deadlineLines.ts).
@@ -439,7 +445,7 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   // consumer suing: their own s. 10 point is a line of "What you will need to show", the same way (decision 4, 29 Dec 2026).
   const pointLine = ({ line, id }: { line: SourcedLine; id: string }): ElementLine => {
     const elementId = raiseElementId(id);
-    return { ...line, elementId, recorded: recordedFor(record, elementId), documentIds: linkedFor(record, elementId), haveByLink: haveByLinkFor(record, elementId) };
+    return { ...line, elementId, recorded: recordedFor(record, elementId), documentIds: linkedFor(record, elementId), haveByLink: haveByLinkFor(record, elementId), ...(isConditionalItem(line.name) ? { conditional: true as const } : {}) };
   };
   const raise: ElementLine[] = responding ? sideConsiderations.map(pointLine) : [];
   elements.push(...ownPoints.map(pointLine));
