@@ -406,5 +406,21 @@
     "ref": "fddlpnibovkkkgboabqb",
     "appliedAt": "2026-12-27",
     "appliedBy": "site owner, by hand in the Supabase SQL Editor (staging, then production), not through db:migrate; its check query passed on both; recorded in supabase_migrations.schema_migrations by the site owner on 2026-12-27 (insert only, nothing re-run; the read-only check showed change_present = true and recorded = true on both)"
+  },
+  {
+    "migration": "20261230090000_mail_or_courier_document_type.sql",
+    "sha256": "92f386efd0b3b118fd8fba34463565853e6192a3d62a81c9049473ca53c1cbc1",
+    "environment": "staging",
+    "ref": "icpvzwxyjsdgyqfkwycw",
+    "appliedAt": "2026-12-30",
+    "appliedBy": "Claude (Lane A) on the site owner's yes of 30 Dec 2026, through the Supabase Management API query endpoint (staging, then production), not through db:migrate: the committed file and its schema_migrations row (version, name) in one transaction; the read-only check showed change_present = true and recorded = true on both, and the document row count unchanged (staging 10, production 95). Production backup taken first: courtsimplified-backups/production-fddlpnibovkkkgboabqb-20261230-165507 (schema, data, auth data, all non-empty)"
+  },
+  {
+    "migration": "20261230090000_mail_or_courier_document_type.sql",
+    "sha256": "92f386efd0b3b118fd8fba34463565853e6192a3d62a81c9049473ca53c1cbc1",
+    "environment": "production",
+    "ref": "fddlpnibovkkkgboabqb",
+    "appliedAt": "2026-12-30",
+    "appliedBy": "Claude (Lane A) on the site owner's yes of 30 Dec 2026, through the Supabase Management API query endpoint (staging, then production), not through db:migrate: the committed file and its schema_migrations row (version, name) in one transaction; the read-only check showed change_present = true and recorded = true on both, and the document row count unchanged (staging 10, production 95). Production backup taken first: courtsimplified-backups/production-fddlpnibovkkkgboabqb-20261230-165507 (schema, data, auth data, all non-empty)"
   }
 ]
