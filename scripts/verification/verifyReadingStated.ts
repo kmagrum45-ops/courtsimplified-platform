@@ -1619,6 +1619,24 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   const WITH = "I live with TEST Bob Smith, 12 TEST King Street, Ottawa.";
   check("37. control: \"I live with <name>, <address>\" stays the person's own", checkedStated([{ fact: "otherParty", value: "TEST Bob Smith", quote: WITH }, { fact: "otherPartyStreet", value: "12 TEST King Street", quote: WITH }], `${OWNER} ${WITH}`).rejected.some((item) => item.fact === "otherPartyStreet" && item.why === "the person's own address"));
   check("37. control: the street the company moved the person from is never the company's", checkedStated([{ fact: "otherParty", value: "TEST Swift Movers Inc.", quote: BLOCK }, { fact: "otherPartyStreet", value: "12 TEST Elm Street", quote: BLOCK }], story).rejected.some((item) => item.fact === "otherPartyStreet"));
+  // "<name>, of <address>" after "my former friend" (Lane B's regression of 30 Dec 2026, DEF, R86: all four of Carla's address
+  // facts were refused as the person's own, so page 1 drew empty boxes for them). Synthetic sentence of the same shape.
+  const OF = "On September 4, 2026, my former friend TEST Dana Ross, of 77 TEST Pine Avenue, Ottawa, Ontario K1V 2A1, sent messages to my clients.";
+  const ofEntries = [
+    { fact: "yourName", value: "TEST Ann Lee", quote: "My name is TEST Ann Lee." },
+    { fact: "otherParty", value: "TEST Dana Ross", quote: OF },
+    { fact: "otherPartyStreet", value: "77 TEST Pine Avenue", quote: OF },
+    { fact: "otherPartyCity", value: "Ottawa", quote: OF },
+    { fact: "otherPartyProvince", value: "Ontario", quote: OF },
+    { fact: "otherPartyPostalCode", value: "K1V 2A1", quote: OF },
+  ];
+  const ofRead = checkedStated(ofEntries, `${OWNER} ${OF}`);
+  check("37. \"my former friend <name>, of <address>, ...\": every detail after \"of\" is theirs", ["otherPartyStreet", "otherPartyCity", "otherPartyProvince", "otherPartyPostalCode"].every((fact) => ofRead.kept.some((entry) => entry.fact === fact)), JSON.stringify(ofRead.rejected));
+  // Controls: "of" without the comma after the name is no block; the person's own address after "of" in their own clause stays theirs.
+  const NO_COMMA = "My former friend TEST Dana Ross sent the letter to me, of 77 TEST Pine Avenue, Ottawa.";
+  check("37. control: \"of <address>\" not right after their name and its comma is never read as a block", checkedStated([{ fact: "otherParty", value: "TEST Dana Ross", quote: NO_COMMA }, { fact: "otherPartyStreet", value: "77 TEST Pine Avenue", quote: NO_COMMA }], `${OWNER} ${NO_COMMA}`).rejected.some((item) => item.fact === "otherPartyStreet"));
+  const MINE = "I, TEST Ann Lee, of 5 TEST Oak Street, Ottawa, hired TEST Dana Ross.";
+  check("37. control: the person's own \"<my name>, of <address>\" is never the other side's", checkedStated([{ fact: "yourName", value: "TEST Ann Lee", quote: MINE }, { fact: "otherParty", value: "TEST Dana Ross", quote: MINE }, { fact: "otherPartyStreet", value: "5 TEST Oak Street", quote: MINE }], `${OWNER} ${MINE}`).rejected.some((item) => item.fact === "otherPartyStreet"));
 }
 
 // 38. People are never documents (the owner's Chrome test of M-1, 28 Dec 2026, item F): M-1's reading gave "Crew lead TEST
