@@ -103,22 +103,31 @@ export function stepCountedFrom(stepId: string | null | undefined, file: CaseFil
 }
 
 /**
- * THE COUNT'S WORKING UNDER "COUNT MY DEADLINE" (owner's live test B, 27 Dec 2026, item 6: "'Count my deadline' shows its
- * working open (closed in test B)"). A deadline counted from the day it happened is left out: the next-step card shows its
- * Counted from line (stepCountedFrom), and it shows once (the owner, 27 Dec 2026, night, item 2). Any other counted deadline (the defence, counted from the day the person was served) shows the day it was counted from,
- * named in the stage map's own words for it (`countFrom`), with its last day, in the approved "Counted from" shape
- * (flowCopy.ts COUNTED_FROM). The same count as every page (countedStepDeadlines); null when nothing is counted.
+ * THE COUNT'S WORKING UNDER "COUNT MY DEADLINE", ONE LINE PER COUNTED DEADLINE (site owner, 29 Dec 2026, decision 4; item 4
+ * of the live Chrome test: Priya pressed it and saw only "Saved to your case."). Every deadline the step counts gets its line:
+ * the day it is counted from, named, and its last day, in the approved "Counted from" shape (flowCopy.ts COUNTED_FROM). A
+ * deadline counted from the day it happened (the two-year limit) names the story event on that day (countedFrom.ts
+ * countedFromOf), else the stage map's own words for the day (`countFrom`); any other (the defence, counted from the day
+ * served) names the stage map's words. The next-step card no longer draws its own Counted from line, so each shows once
+ * (replacing the 27 Dec night rule, item 2, which left the limitation out here). The same count as every page
+ * (countedStepDeadlines); empty when nothing is counted.
  */
-export function stepCountWorking(stepId: string | null | undefined, file: CaseFile | null | undefined, dateAnswers: Record<string, string> | null | undefined, notices?: NoticeWords | null): CountedFrom | null {
-  // A deadline counted from the day it happened (the two-year limit) has its Counted from line on the next-step card, once
-  // (the owner, 27 Dec 2026, night, item 2: live L-1 showed it under the card's Limitations Act lines and again under "Count
-  // my deadline"); the working here is for any other counted deadline only.
+export function stepCountWorking(stepId: string | null | undefined, file: CaseFile | null | undefined, dateAnswers: Record<string, string> | null | undefined, notices?: NoticeWords | null): CountedFrom[] {
   const answers = fileDateAnswers(file, dateAnswers);
-  const entry = countedStepDeadlines(stepId, answers, todayInOntario(), notices).find((each) => !each.fromDay);
-  const limit = entry ? stepLimits(stepId, notices).find((deadline) => deadline.id === entry.id) : undefined;
-  const from = limit ? countFromDate(limit, caseDatesFrom(answers)).from : undefined;
-  if (!entry || !limit || !from || !limit.countFrom) return null;
-  return { day: from, label: limit.countFrom, confirmed: true, lastDay: { date: entry.date, statutory: Boolean(entry.statutory) } };
+  const limits = stepLimits(stepId, notices);
+  const dates = caseDatesFrom(answers);
+  return countedStepDeadlines(stepId, answers, todayInOntario(), notices).flatMap((entry): CountedFrom[] => {
+    const limit = limits.find((deadline) => deadline.id === entry.id);
+    if (!limit) return [];
+    const lastDay = { date: entry.date, statutory: Boolean(entry.statutory) };
+    if (entry.fromDay) {
+      const found = countedFromOf(file, entry.fromDay, entry);
+      if (found) return [found];
+      return limit.countFrom ? [{ day: entry.fromDay, label: limit.countFrom, confirmed: true, lastDay }] : [];
+    }
+    const from = countFromDate(limit, dates).from;
+    return from && limit.countFrom ? [{ day: from, label: limit.countFrom, confirmed: true, lastDay }] : [];
+  });
 }
 
 /**

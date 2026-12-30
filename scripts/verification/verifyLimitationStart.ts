@@ -33,6 +33,9 @@
  *      May 29, 2026, T4 May 14, 2026 (its reading of August 3 moved LATER to EARLIER, the day it was finished); laterStartOf
  *      and countedFromOf give T4's August 3 as the later start, never counted; the owner's words with the deadline engine's
  *      last day (T4: Monday, May 15, 2028, the engine moving the Sunday anniversary) and the later-start line exactly.
+ *   7. THE COUNTED LINE ONCE, UNDER "COUNT MY DEADLINE" (site owner, 29 Dec 2026, decision 4; item 4 of the live Chrome test,
+ *      R80: Priya saw only "Saved to your case."): stepCountWorking gives a line for every counted deadline, the two-year limit
+ *      included (the same day and event the card used to show), and the next-step card draws no Counted from line of its own.
  *
  * WHAT FAILURE THIS CATCHES: a deadline counted from a breakdown, a repair or a demand letter when the story's events hold
  * the earlier sale the claim is about; and the opposite error, a date moved to an event that is not part of the claim.
@@ -43,7 +46,7 @@ import { READ_FACTS, checkedStated } from "../../src/lib/case-system/caseFile/re
 import { earlierClaimEvent, heldWordsOfEvent, laterStartOf, limitationEventOf } from "../../src/lib/case-system/caseFile/limitationStart";
 import { checkedEvents, storyEventKey, type StoryEvent } from "../../src/lib/case-system/caseFile/storyEvents";
 import { countedFromOf } from "../../src/lib/case-system/caseFile/countedFrom";
-import { ifRightDeadline, stepCountedFrom } from "../../src/lib/case-system/caseFile/stepDeadlines";
+import { ifRightDeadline, stepCountedFrom, stepCountWorking } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { COUNTED_FROM, LATER_START } from "../../src/lib/case-system/copy/flowCopy";
 import { countedFromWords, laterStartWords } from "../../app/_components/CountedFrom";
 import { DEADLINE_TEMPLATES } from "../../src/lib/case-system/deadlines/deadlineTemplates";
@@ -260,6 +263,16 @@ const t1Acts = held(T1, "Hamilton", STARTING, [LIVE], [{ ...T1_EVENTS[0], claimB
 check("6. T1 by the act marks holds the sale, August 15, 2026", t1Acts.slot?.value === "2026-08-15" && quoteOf(t1Acts.slot) === SALE, JSON.stringify(t1Acts.slot));
 const t2Acts = held(T2, "London", { where: "served", started: "them", court: "small-claims", papers: "small-claims-7A", receivedOn: "2026-11-13" }, [{ fact: "whenHappened", value: "July 2026", quote: PATIO }], [{ date: "2026-07", label: "Patio built", quote: PATIO, act: "work-done" }]);
 check("6. T2 by the act marks stays July 2026", typeof t2Acts.slot?.value === "string" && /July 2026|2026-07/.test(String(t2Acts.slot.value)), JSON.stringify(t2Acts.slot));
+
+// 7. The counted line once, under "Count my deadline" (decision 4, 29 Dec 2026).
+const t4Working = stepCountWorking("plaintiff:claim-drafted-not-filed", t4File, null);
+check("7. T4: \"Count my deadline\" shows the two-year limit's line (the finished fence, May 14, 2026; last day May 15, 2028)", t4Working.length === 1 && t4Working[0].day === "2026-05-14" && t4Working[0].label === "He finished the fence" && t4Working[0].lastDay?.date === "2028-05-15", JSON.stringify(t4Working));
+check("7. it is the same line the card used to show (the same day, event and later start)", t4Counted !== null && t4Working[0] !== undefined && JSON.stringify(t4Working[0]) === JSON.stringify(t4Counted));
+{
+  const card = readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8");
+  const cardBody = card.slice(card.indexOf("export function NextStepCard("), card.indexOf("\nexport", card.indexOf("export function NextStepCard(") + 10));
+  check("7. the next-step card draws no Counted from line of its own (it shows once, under \"Count my deadline\")", cardBody.length > 1000 && !/<CountedFromLine\b/.test(cardBody) && /countWorking\.map\(/.test(card));
+}
 
 console.log(failures ? `\n${failures} check(s) failed.` : "\nAll checks passed.");
 process.exit(failures ? 1 : 0);
