@@ -40,7 +40,9 @@ interface Start {
 /** From the first screen to the case page: the steps every story shares, in the order a person meets them. */
 function pageOneToCasePage(s: string, start: Start): Step[] {
   return [
-    { id: `${s}-p1`, actions: [], shows: start.shows.first ?? [], look: "the first screen, as it opens", shotNow: true },
+    // The first screen once it has opened ("Opening your intake…" gone): the run of 30 Dec took it at once and S3 showed only
+    // that line, no heading (R20 could not be judged).
+    { id: `${s}-p1`, actions: [], shows: start.shows.first ?? [], look: "the first screen, as it opens" },
     { id: `${s}-p1start`, actions: start.situation, shows: [], look: "after the start questions" },
     {
       id: `${s}-p1wait`,
@@ -69,8 +71,9 @@ function pageOneToCasePage(s: string, start: Start): Step[] {
     ...(start.parties ? [{ id: `${s}-p1parties`, actions: start.parties, shows: start.shows.parties ?? [], look: "the Parties step as typed" }] : []),
     { id: `${s}-p1done`, actions: [{ answer: { rules: [...start.answers, OTHERWISE] } }], shows: start.shows.answered ?? [], look: "page 1 answered" },
     { id: `${s}-p2`, actions: [{ click: id("show-my-case-confirm") }, { waitFor: { ...id("story-confirm-yes"), timeoutSeconds: 180 } }], shows: start.shows.page2 ?? [], look: "page 2, Your case, together, before Yes" },
-    // ONE press of "Yes, this is right" (R19, R43), and the window as it lands.
-    { id: `${s}-p2yes`, actions: [{ click: id("story-confirm-yes") }], shows: start.shows.confirmed ?? [], look: "the window right after the one press", shotNow: true },
+    // ONE press of "Yes, this is right" (R19, R43), and the window as it lands: once "Saving…" is gone, never scrolled by the
+    // runner. The run of 30 Dec took it at the press, and all four stories showed "Saving…", which is not where it lands.
+    { id: `${s}-p2yes`, actions: [{ click: id("story-confirm-yes") }], shows: start.shows.confirmed ?? [], look: "the window right after the one press" },
     { id: `${s}-case`, actions: [{ click: id("together-next-step") }, { waitFor: { ...id("case-tab-overview"), timeoutSeconds: 120 } }], shows: start.shows.casePage ?? [], look: "the case page" },
   ];
 }
@@ -120,8 +123,9 @@ const T5: Step[] = [
   affidavit("T5", ["R18", "R17"]),
   { id: "T5-casefile", actions: [tab("case-file")], shows: ["R11", "R25", "R94"], look: "the Case file" },
   ...strategy("T5", ["R6", "R47"]),
-  // R26 is the one line the owner saw after a reload: the story's last step, so it changes nothing after it.
-  { id: "T5-reload", actions: [tab("overview"), { reload: true }], shows: ["R26"], look: "the case page after a reload", shotNow: true },
+  // R26 is the one line the owner saw after a reload: the story's last step, so it changes nothing after it. The picture waits
+  // for "Loading…" to go (up to the settle limit): one that never goes is R26's failure, named in the step's note.
+  { id: "T5-reload", actions: [tab("overview"), { reload: true }], shows: ["R26"], look: "the case page after a reload" },
 ];
 
 /* ---------------------------------------------------------------- T4: the fence */
@@ -190,7 +194,9 @@ const L1: Step[] = [
     // address, province and phone (owner, 28 Dec: "Fix the L-1 test gap (defendants' province and phone)"); Defendant 2 "Same
     // address as Defendant 1".
     parties: [
-      { click: id("parties-against-both") },
+      // Only when the reading found both defendants: the run of 30 Dec read one (TEST Mike Doyle) on its second pass, and a
+      // hard click stopped the story there; R57 is then seen failing on the screens that follow.
+      { clickIfShown: id("parties-against-both") },
       { clickIfShown: id("parties-incorporated-unknown") },
       { type: { into: id("parties-input-street", undefined, { within: other(0) }), text: "310 TEST Industrial Avenue, Unit 4" } },
       { type: { into: id("parties-input-city", undefined, { within: other(0) }), text: "Ottawa" } },
@@ -198,13 +204,14 @@ const L1: Step[] = [
       { type: { into: id("parties-input-postalCode", undefined, { within: other(0) }), text: "K1G 0Z4" } },
       { clickIfShown: id("parties-optional-open", { "data-group": "contact" }, { within: other(0) }) },
       { type: { into: id("parties-input-phone", undefined, { within: other(0) }), text: "613-555-0193" } },
-      { click: id("parties-same-address", undefined, { within: other(1) }) },
+      { clickIfShown: id("parties-same-address", undefined, { within: other(1) }) },
       { type: { into: id("parties-input-postalCode", undefined, { within: id("parties-party", { "data-party": "you" }) }), text: "K2K 1R3" } },
     ],
     answers: [
       courtOffice,
-      // R71: the owner's "No" to the letter question.
-      { when: "letter say you were cancelling", do: [{ click: button("No", true) }] },
+      // R71: the owner's "No" to the letter question. A yes-no row is a drop-down (CaseQuestions.tsx choose(FLOW_YES_NO)); the
+      // run of 30 Dec timed out pressing a "No" button that row no longer has (step 56, FAIL could not run).
+      { when: "letter say you were cancelling", do: [{ choose: { from: { testidStart: "flow-answer-" }, option: "No" } }] },
     ],
     shows: { wait: ["R82"], card: ["R82"], questions: ["R57", "R84", "R86", "R88"], parties: ["R85"], answered: ["R57", "R65", "R88"], page2: ["R57", "R62", "R63", "R65", "R67", "R86"], confirmed: ["R19"], casePage: ["R57", "R60", "R61", "R62", "R64", "R65", "R71", "R90", "R94"] },
   }),
