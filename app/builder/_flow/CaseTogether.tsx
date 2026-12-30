@@ -192,8 +192,8 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
   // An edit still open is saved first, so its new value is the one confirmed. A day with two readings keeps its mark: "Yes"
   // never chooses between them (CLAUDE.md s. 4). An event that fails to save keeps the button, with the failure said.
   const confirmStory = async () => {
-    if (!recovery || !saveOpenEditsBeforeConfirm(setError)) return;
     confirmPressedAt = Date.now();
+    if (!recovery || !saveOpenEditsBeforeConfirm(setError)) return;
     const held = objectOf(recovery.read("builder", "storyHeld")) as unknown as Record<string, { otherReading?: unknown }>;
     writeAnswer(recovery, "builder", "storyHeld", Object.fromEntries(Object.entries(held).filter(([, mark]) => typeof mark?.otherReading === "string")));
     // The parties' details and people the story gives, with the Parties step's own Yes on each (parties.ts withAllConfirmed).
