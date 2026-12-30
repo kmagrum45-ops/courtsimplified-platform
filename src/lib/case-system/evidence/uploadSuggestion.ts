@@ -40,6 +40,15 @@ function termsOf(text: string | null | undefined): Set<string> {
 /** The plural words of an item ("photos", "texts"), singular: the type words that let it hold more than one document. */
 const pluralsOf = (item: string): Set<string> => new Set((item.toLowerCase().match(/[a-z][a-z-]+s(?![a-z])/g) ?? []).map(singular));
 
+/**
+ * What a document is matched by: the person's own name for it and its file name, never the name the list shows (Lane B's
+ * regression of 30 Dec 2026, R79, production 53f99672c: every unnamed upload is shown as "Needs a name", that placeholder
+ * was matched in place of "06 Demand letter and registered mail receipt Nov 2 2026.pdf", and no upload was offered an item).
+ */
+export function uploadForMatchOf(doc: { id: string; label: string | null; originalName: string; type: string | null; notes: string | null }): UploadForMatch {
+  return { id: doc.id, name: [doc.label, doc.originalName].filter((words): words is string => Boolean(words?.trim())).join(" ") || null, type: doc.type, notes: doc.notes };
+}
+
 /** The evidence item an upload may be, or null (see the header). */
 export function evidenceItemForUpload(doc: UploadForMatch, items: readonly EvidenceItemForMatch[], hasDocument: (item: string) => boolean, linked: boolean): EvidenceItemForMatch | null {
   if (linked || (doc.type && isCourtPaper(doc.type))) return null;
