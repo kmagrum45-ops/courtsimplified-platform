@@ -14,29 +14,30 @@ list is a CHECK constraint, documentTypes.ts) and waits for the owner's go-ahead
 
 Stored (unchanged; the press writes through the existing path):
 
-- The case file's evidence-item links (`file.evidenceItemLinks`, evidence/evidenceItemLinks.ts: each item's element and its
-  documentIds), written by POST /api/cases/facts `evidenceItems` (the same change the item's own upload button sends,
-  EvidenceItems.tsx saveChange: `{ item, documentId, linkTo }`).
+- The case file's evidence-item links (`file.evidenceItemLinks`, src/lib/case-system/evidence/evidenceItemLinks.ts:83 `heldEvidenceItemLinks`: each item's element and its
+  documentIds), written by POST /api/cases/facts `evidenceItems` (app/api/cases/facts/route.ts:100; the same change the item's own upload button sends,
+  app/cases/_components/EvidenceItems.tsx:40 saveChange: `{ item, documentId, linkTo }`).
 
 Worked out:
 
-- New src/lib/case-system/evidence/uploadSuggestion.ts `evidenceItemForUpload`: for one uploaded document (its name, the
+- New src/lib/case-system/evidence/uploadSuggestion.ts:44 `evidenceItemForUpload`: for one uploaded document (its name, the
   type the person confirmed, its notes), the one evidence item whose words and numbers it shares and whose words name what
   its type is (a photo for "Photos of the damaged TV"), or none when two fit as well or nothing fits enough. An item that
   already has a document is open only when it names more than one ("Photos ..."). A court paper or an uploaded decision is
   never offered as evidence (#841). **The one owner of the suggestion.** Pure.
-- It reads, rather than copies, the two lists that already say what a type is: src/lib/case-system/evidence/evidenceRecord.ts
-  `TYPE_WORDS` (the words naming each type, which "Check my case file" reads) and src/lib/case-workspace/documentSuggestions.ts
+- It reads, rather than copies, the two lists that already say what a type is: src/lib/case-system/evidence/evidenceRecord.ts:203
+  `TYPE_WORDS` (the words naming each type, which "Check my case file" reads) and src/lib/case-workspace/documentSuggestions.ts:120
   `COURT_PAPERS` (the court case's own papers). Each is now exported; neither changes.
 - The evidence items and their checklist items: results/scResults.ts evidenceLinks (documents/page.tsx), unchanged.
 
 Shown:
 
-- app/cases/[id]/documents/page.tsx: passes the evidence items, which already have a document, and which documents are
+- app/cases/[id]/documents/page.tsx:27 (the links held) and :52 (`uploadLinks`): passes the evidence items, which already have a document, and which documents are
   already linked, to the documents list.
-- app/cases/_components/CaseWorkspace.tsx `DocumentRow` (:509): under an unlinked document's name, "May be your: <item>"
+- app/cases/_components/CaseWorkspace.tsx:246 `suggestionFor`, :247 `useSuggestion` (the press's save), `DocumentRow` (:529, the
+  line at :563): under an unlinked document's name, "May be your: <item>"
   with "Use it" (one press). Nothing is linked or marked until the person presses (CLAUDE.md s. 4).
-- Words: new entries in src/lib/case-system/copy/flowCopy.ts (`UPLOAD_SUGGESTION`).
+- Words: new entries in src/lib/case-system/copy/flowCopy.ts:408 (`UPLOAD_SUGGESTION`).
 
 Count: 1 owner added (uploadSuggestion.ts), 2 lists exported unchanged (evidenceRecord.ts, documentSuggestions.ts), 2 screens
 changed (documents/page.tsx, CaseWorkspace.tsx), 0 write paths added.
