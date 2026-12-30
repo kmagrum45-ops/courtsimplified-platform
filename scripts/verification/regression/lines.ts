@@ -123,7 +123,8 @@ function targetProblems(where: string, target: unknown): string[] {
     const attr = t.attr as Record<string, unknown>;
     const names = attr && typeof attr === "object" ? Object.keys(attr) : [];
     if (keys[0] !== "testid") problems.push(`${where}: attr goes only with a testid`);
-    if (names.length !== 1 || !/^data-[a-z-]+$/.test(names[0]) || typeof attr[names[0]] !== "string" || /["\\\]]/.test(attr[names[0]] as string)) problems.push(`${where}: attr is one data- attribute with a plain value`);
+    // aria-current too: the current case tab (aria-current="page") is how a tab step waits for its page (ownerRun.ts tab()).
+    if (names.length !== 1 || !/^(data-[a-z-]+|aria-current)$/.test(names[0]) || typeof attr[names[0]] !== "string" || /["\\\]]/.test(attr[names[0]] as string)) problems.push(`${where}: attr is one data- attribute (or aria-current) with a plain value`);
   }
   if (keys[0] === "testidStart" && !/^[a-z0-9-]+$/.test(t.testidStart as string)) problems.push(`${where}: testidStart is a plain test id start`);
   if (t.within !== undefined) problems.push(...targetProblems(`${where} within`, t.within));
