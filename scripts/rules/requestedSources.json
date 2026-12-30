@@ -670,5 +670,17 @@
       "CONSOLIDATION PERIOD"
     ],
     "why": "Named as missing by the research step (\"Statute of Frauds, s. 4\")."
+  },
+  {
+    "id": "carriage-of-goods",
+    "title": "Carriage of Goods",
+    "citation": "O. Reg. 643/05",
+    "url": "https://www.ontario.ca/laws/docs/050643_e.doc",
+    "format": "elaws-doc",
+    "mustContain": [
+      "CARRIAGE OF GOODS",
+      "CONSOLIDATION PERIOD"
+    ],
+    "why": "Named as missing by the research step (\"Highway Traffic Act; O. Reg. 643/05, Carriage of Goods, household-goods notice-of-claim conditions\")."
   }
 ]
