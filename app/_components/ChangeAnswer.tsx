@@ -172,7 +172,7 @@ export default function ChangeAnswer({ fact, court, startOpen = false, current, 
   const heldBack = notSavedYet(changes).some((waiting) => waiting.fact === fact);
   if (!recovery || !choices) return null;
   const saveTyped = () => { saveUnsent(); };
-  if (!open) return <span data-testid="change-answer" data-fact={fact}>{" "}<button type="button" data-testid="change-answer-open" onClick={() => { setTyped(held); setPartTyped(Object.fromEntries((parts ?? []).map((part) => [part.id, part.figure]))); setOpen(true); }} className="font-semibold text-[#2f7d67] underline">{openLabel ?? (adding ? ADD_IT_LATER : "Change")}</button>{heldBack ? <span role="alert" data-testid="change-answer-not-saved" className="mt-1 block text-sm text-[#8a4b12]">{CHANGE_NOT_SAVED}</span> : null}</span>;
+  if (!open) return <span data-testid="change-answer" data-fact={fact}>{" "}<button type="button" data-testid="change-answer-open" onClick={() => { setTyped(held); setOpen(true); setPartTyped(Object.fromEntries((parts ?? []).map((part) => [part.id, part.figure]))); }} className="font-semibold text-[#2f7d67] underline">{openLabel ?? (adding ? ADD_IT_LATER : "Change")}</button>{heldBack ? <span role="alert" data-testid="change-answer-not-saved" className="mt-1 block text-sm text-[#8a4b12]">{CHANGE_NOT_SAVED}</span> : null}</span>;
   return (
     <span ref={box} data-testid="change-answer" data-fact={fact} data-open="true" className="mt-2 block rounded-xl border border-[#d8e6df] p-3">
       <span className="block font-semibold">{adding ? "Add" : "Change"}: {label}</span>

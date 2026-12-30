@@ -69,7 +69,7 @@ import { SLOT_FACTS, type SlotFact } from "./slotFacts";
 import { ANSWERED_ELSEWHERE } from "./answeredElsewhere";
 import { OR_OTHER_READING } from "../copy/flowCopy";
 import { serviceRulesFor } from "../deadlines/serviceEffectiveDate";
-import { claimPartsTotalOf, claimSentenceOf } from "./amounts";
+import { claimPartsTotalOf, claimPartsSentenceOf } from "./amounts";
 export { SLOT_FACTS, type SlotFact };
 export type SlotState = "not-asked" | "answered" | "unsure";
 export type SlotSource = { kind: "answer"; question: string } | { kind: "story"; quote: string };
@@ -727,7 +727,7 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
   if (partsTotal !== null && !file.amount?.changed && !file.amount?.removed) {
     // With no total held (the reading gave none, and page 1 does not ask one when the parts are named), the sum is the total,
     // from the story's claim sentence: "from your story, not yet confirmed" while the story waits for "Yes, this is right".
-    const quote = claimSentenceOf(file.storyText) ?? "";
+    const quote = claimPartsSentenceOf(file) ?? "";
     file.amount = file.amount?.state === "answered" ? { ...file.amount, value: partsTotal } : { state: "answered", value: partsTotal, source: { kind: "story", quote }, confirmed: true, ...(Object.keys(storyHeld).length ? { storyPending: { quote } } : {}) };
   }
   // A suggestion waiting for an answer is never one the person turned down or removed.

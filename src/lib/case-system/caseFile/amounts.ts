@@ -168,12 +168,18 @@ const NOT_MONEY = /^(?:plus\s+|and\s+)?(?:interest|court\s+costs|costs|my\s+cost
 /** Words that name money paid, spent, lost or a cost, so an item without a figure is still a part of the amount. */
 const NAMES_MONEY = /^(?:what\s+(?:I|we)\s+(?:paid|spent|lost|had\s+to\s+pay)|what\s+it\s+cost|the\s+(?:cost|price|amount)\s+(?:of|to|for)|the\s+money\s+(?:I|we)\s+(?:paid|spent|lost))\b/i;
 
-/** The story's claim sentence whose list names its parts (claimPartsOf), as written, or null: the held total's quote. */
-export function claimSentenceOf(story: string | null | undefined): string | null {
-  return claimPartsOf(story).length ? sentences(story ?? "").find((sentence) => CLAIM_SENTENCE.test(sentence.trim().replace(/[.!?]+$/, "")))?.trim() ?? null : null;
+/** The case's claim sentence whose list names its parts (claimPartsOf), as written, or null: the held total's quote. */
+export function claimPartsSentenceOf(file: Pick<CaseFile, "storyText"> | null | undefined): string | null {
+  const story = file?.storyText;
+  return partsOfText(story).length ? sentences(story ?? "").find((sentence) => CLAIM_SENTENCE.test(sentence.trim().replace(/[.!?]+$/, "")))?.trim() ?? null : null;
 }
 
-export function claimPartsOf(story: string | null | undefined): ClaimPart[] {
+/** The claim sentence's parts, read from the case file's story text (the one story the case holds). */
+export function claimPartsOf(file: Pick<CaseFile, "storyText"> | null | undefined): ClaimPart[] {
+  return partsOfText(file?.storyText);
+}
+
+function partsOfText(story: string | null | undefined): ClaimPart[] {
   for (const sentence of sentences(story ?? "")) {
     const match = CLAIM_SENTENCE.exec(sentence.trim().replace(/[.!?]+$/, ""));
     if (!match) continue;
@@ -210,12 +216,12 @@ function answeredFigureOf(answers: CaseFile["answers"] | undefined, part: ClaimP
 
 /** The figureless parts of the claim sentence whose figure page 1 does not hold yet: one question each. */
 export function amountPartQuestionsOf(file: Pick<CaseFile, "storyText"> & Partial<Pick<CaseFile, "answers" | "unknownQuestions">> | null | undefined): { id: string; words: string }[] {
-  return claimPartsOf(file?.storyText).filter((part) => part.amount === null && !answeredFigureOf(file?.answers, part) && !file?.unknownQuestions?.includes(amountPartQuestionId(part.words))).map((part) => ({ id: amountPartQuestionId(part.words), words: part.words }));
+  return claimPartsOf(file).filter((part) => part.amount === null && !answeredFigureOf(file?.answers, part) && !file?.unknownQuestions?.includes(amountPartQuestionId(part.words))).map((part) => ({ id: amountPartQuestionId(part.words), words: part.words }));
 }
 
 /** The claim sentence's parts, every figureless one answered on page 1, as amount parts; null while any figure is missing. */
 function answeredClaimPartsOf(file: Pick<CaseFile, "storyText"> & Partial<Pick<CaseFile, "answers">> | null | undefined): AmountPart[] | null {
-  const parts = claimPartsOf(file?.storyText);
+  const parts = claimPartsOf(file);
   if (!parts.length) return null;
   const out: AmountPart[] = [];
   for (const part of parts) {

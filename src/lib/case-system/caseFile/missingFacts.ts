@@ -300,7 +300,7 @@ function flowQuestions(record: CaseFile | null | undefined): MissingFact[] {
     // date questions are the step's (caseFile.ts keeps a plaintiff's service day off servedDate).
     if (fact === "servedDate" && context.side !== "responding") return [];
     // The total is never asked when the claim sentence names its parts: it is their sum (item 1 of 29 Dec 2026; caseFile.ts).
-    if (fact === "amount" && claimPartsOf(record.storyText).length) return [];
+    if (fact === "amount" && claimPartsOf(record).length) return [];
     // The s. 10 estimate question only when the checked reading kept the other side's own estimate or quote from the story
     // (readingStated.ts estimateFromOtherSide; site owner, 20 Dec 2026, BIG TEST 1 item 7): never asked on a guess.
     // Or when the reading kept the answer itself, the other side's estimate and a charge over it (fix list of 22 Dec 2026,

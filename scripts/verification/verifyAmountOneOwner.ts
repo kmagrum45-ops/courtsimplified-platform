@@ -135,7 +135,7 @@ check(`the own-way count may only shrink (ceiling ${OWN_WAY_CEILING}; lower it w
       builder: { initialAnswers: { "sc-orient-dispute-category": "sc-claim-moving-company-damage-or-loss", ...answers }, storyHeld: held },
     },
   } as unknown as Checkpoint);
-  const parts = claimPartsOf(PRIYA);
+  const parts = claimPartsOf({ storyText: PRIYA });
   check("6. Priya's claim sentence: three parts, the TV without a figure; interest is not a part", parts.length === 3 && parts[2].amount === null && parts[2].words === "what I paid to replace my TV" && parts.every((part) => !/interest/i.test(part.words)), JSON.stringify(parts));
   check("6. the question is the owner's: \"How much did you pay to replace your TV?\"", AMOUNT_PART_QUESTION("what I paid to replace my TV") === "How much did you pay to replace your TV?", AMOUNT_PART_QUESTION("what I paid to replace my TV"));
   const before = missingFacts(caseWith({}), "questions");
