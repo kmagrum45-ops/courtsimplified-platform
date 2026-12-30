@@ -56,6 +56,10 @@
  *      entry for each piece, each with its own sentence, each checked on its own (the same piece twice kept once, a piece
  *      not in its sentence refused, at most 12); the page's record holds all nine of T5's pieces, in the story's order.
  *
+ * 39. a business the story writes right after the other party's name ("TEST Mike Doyle of TEST Brightline Renovations") is
+ *     kept by code when the reading gives no business name (Lane B's regression of 30 Dec 2026, R57), never a place, never
+ *     one word, never a second copy of the reading's own.
+ *
  * WHAT FAILURE THIS CATCHES: a fact on page 1 taken on the model's word: an invented amount or date, a quote the person
  * never wrote, a model's wording shown in place of the story's, or a value shown under a line it contradicts.
  *
@@ -92,7 +96,7 @@ import { caseContextForAi } from "../../src/lib/case-system/caseFile/aiContext";
 import { factLinesForAi } from "../../src/lib/case-system/caseFile/aiContext/savedCase";
 import { researchCaseContext, researchContextLines } from "../../src/lib/case-system/caseFile/aiCaseContext";
 import { payerOf } from "../../src/lib/case-system/caseFile/flowAnswers";
-import { namedAsBusiness } from "../../src/lib/case-system/caseFile/readingStated";
+import { businessNamesAfterOf, namedAsBusiness } from "../../src/lib/case-system/caseFile/readingStated";
 import { extraAnswerId } from "../../src/lib/case-system/flow/storyStated";
 import { claimsOf } from "../../src/lib/case-system/caseFile/amounts";
 import { writeAnswer, writeChange, type CaseWriteRecovery } from "../../app/_components/caseWrite";
@@ -1644,6 +1648,29 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("38. that person is held as a witness (the reading gave them as evidence of what happened)", roleOf("TEST Kevin Marsh") === "witness", String(roleOf("TEST Kevin Marsh")));
   check("38. a piece that tells more than a person stays evidence, and its person keeps their role", /reply from Dana/.test(evidence) && roleOf("Dana") === "contact", `${evidence} | ${roleOf("Dana")}`);
   check("38. the upload list never asks to upload a person the case holds, whatever their role", uploadableEvidenceOf(["Crew lead TEST Kevin Marsh.", "Photos of the cracked TV."], { parties: { people: [{ id: "k", role: "contact", details: { fullName: "TEST Kevin Marsh", title: "Crew lead" } }] } } as never).join("|") === "Photos of the cracked TV.");
+}
+
+// 39. "<person> OF <Business>" is read by code when the reading gives no business name (Lane B's 96-line regression of
+// 30 Dec 2026, R57: two readings of L-1 on production 53f99672c, one with "TEST Brightline Renovations" as Mike's business
+// name and one without, so page 1 asked whom the claim is against in one run only). Synthetic sentences of the same shape.
+{
+  const US = "My name is TEST Ann Lee.";
+  const HIRED = "On May 3, 2026, I hired TEST Bob Kerr of TEST Northside Roofing to fix my roof for $6,000.";
+  const story = `${US} ${HIRED}`;
+  const base = [{ fact: "yourName", value: "TEST Ann Lee", quote: US }, { fact: "otherParty", value: "TEST Bob Kerr", quote: HIRED }];
+  const businessOf = (entries: unknown[], text = story) => checkedStated(entries, text).kept.filter((entry) => entry.fact === "otherPartyBusinessName");
+  const read = businessOf(base);
+  check("39. no business name in the reading: the one the story writes after \"of\" is kept, with its sentence", read.length === 1 && read[0].value === "TEST Northside Roofing" && read[0].quote === HIRED, JSON.stringify(read));
+  const given = businessOf([...base, { fact: "otherPartyBusinessName", value: "TEST Northside Roofing", quote: HIRED }]);
+  check("39. control: the reading's own business name is kept once, never a second copy", given.length === 1, JSON.stringify(given));
+  const place = `${US} On May 3, 2026, I hired TEST Bob Kerr of North Bay to fix my roof.`;
+  check("39. control: a place after \"of\" is never a business (\"of North Bay\")", businessOf([base[0], { fact: "otherParty", value: "TEST Bob Kerr", quote: place.slice(US.length + 1) }], place).length === 0);
+  const oneWord = `${US} On May 3, 2026, I hired TEST Bob Kerr of Kanata to fix my roof.`;
+  check("39. control: one word after \"of\" is never taken for a business (a place the list may not hold)", businessOf([base[0], { fact: "otherParty", value: "TEST Bob Kerr", quote: oneWord.slice(US.length + 1) }], oneWord).length === 0);
+  const two = [...base, { fact: "otherParty", value: "TEST Northside Roofing", quote: HIRED }];
+  check("39. control: a business the reading already gives as a party of its own is not also a business name", businessOf(two).length === 0);
+  check("39. control: a party who is a business has no business name read (\"TEST Kerr Roofing Ltd. of TEST Ottawa Holdings\")", businessNamesAfterOf("I hired TEST Kerr Roofing Ltd. of TEST Ottawa Holdings Group to fix it.", ["TEST Kerr Roofing Ltd."], []).length === 0);
+  check("39. the name ends at its clause (\"TEST Bob Kerr of TEST Northside Roofing, who ...\")", businessNamesAfterOf("I hired TEST Bob Kerr of TEST Northside Roofing, who never came.", ["TEST Bob Kerr"], [])[0]?.value === "TEST Northside Roofing");
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

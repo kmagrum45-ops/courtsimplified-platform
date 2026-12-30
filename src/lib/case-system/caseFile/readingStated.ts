@@ -1205,7 +1205,50 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
     // A sentence denying owing any of it is "Nothing" accepted, its words kept as the quote (deniesOwing; site owner, 24 Dec 2026).
     kept.push({ fact: id as ReadFact, value: id === "admission" && deniesOwing(quoted) ? ADMISSION_NONE : words, quote: shownQuote(id as ReadFact, quoted, story, (narrower) => refusal(narrower) === null) });
   }
+  // "<person> OF <Business>" read by code when the reading gives no business name (businessNamesAfterOf).
+  if (!kept.some((entry) => entry.fact === "otherPartyBusinessName")) {
+    const partyNames = kept.filter((entry) => entry.fact === "otherParty" || entry.fact === "yourName").map((entry) => entry.value);
+    const people = kept.filter((entry) => entry.fact === "otherParty").map((entry) => entry.value);
+    kept.push(...businessNamesAfterOf(story, people, partyNames));
+  }
   return { kept, rejected };
+}
+
+/** One word of a name written with a capital ("TEST", "Brightline", "O'Neil", "Smith-Jones"), or a firm's "&". */
+const NAME_WORD = /^(?:\p{Lu}[\p{L}\p{M}'’.-]*|&)$/u;
+/**
+ * The business a person on the other side is written "of" (Lane B's 96-line regression of 30 Dec 2026, R57, on production
+ * 53f99672c: two readings of the same L-1 story, "I hired TEST Mike Doyle of TEST Brightline Renovations", one giving the
+ * business name and one not, so page 1 asked "Who are you making the claim against?" in one run and showed Mike alone in
+ * the other). The story writes it, so code reads it rather than leaving it to the reading's chance: the capitalised words
+ * right after "<name> of ", up to the first word that is not one or the end of a clause. Only two words or more (the
+ * test marker "TEST" not counted), never a place ("of Ottawa", "of North Bay": isPlaceName), never a name the reading
+ * already gives a party, never for a party who is itself a business. The person still chooses (againstQuestionOf). Pure.
+ */
+export function businessNamesAfterOf(story: string, people: readonly string[], partyNames: readonly string[]): StatedEntry[] {
+  const found: StatedEntry[] = [];
+  const taken = new Set(partyNames.map(normal));
+  for (const person of people) {
+    if (!person.trim() || namedAsBusiness(person) || found.length) continue;
+    for (const sentence of sentences(story)) {
+      const at = sentence.indexOf(`${person.trim()} of `);
+      if (at < 0) continue;
+      const words: string[] = [];
+      for (const raw of sentence.slice(at + person.trim().length + 4).split(/\s+/)) {
+        const word = raw.replace(/[,.;:!?)"”]+$/, "");
+        if (!NAME_WORD.test(word)) break;
+        words.push(word);
+        if (word !== raw) break;
+      }
+      while (words.length && words[words.length - 1] === "&") words.pop();
+      const name = words.join(" ");
+      const counted = words.filter((word) => word !== "TEST" && word !== "&");
+      if (counted.length < 2 || isPlaceName(name) || isPlaceName(counted.join(" ")) || taken.has(normal(name))) continue;
+      found.push({ fact: "otherPartyBusinessName", value: name, quote: sentence.trim() });
+      break;
+    }
+  }
+  return found;
 }
 
 /**

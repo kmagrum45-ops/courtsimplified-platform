@@ -27,7 +27,8 @@
  *      page 1's starting record, its saves and page 2's Yes; a story name's Change opens the boxes of the row's kind; "Same
  *      address as Defendant 1" copies the address and phone; the title and the Forms header name every other party; and (item 2)
  *      "Who are you making the claim against?" is asked once, each answer ends in its own rows, and a business's "I don't
- *      know" whether it is incorporated is kept on its row, with no full legal name asked.
+ *      know" whether it is incorporated is kept on its row, with no full legal name asked; and the question is asked even
+ *      when the reading gives no business name (9g; Lane B's regression of 30 Dec 2026, R57).
  *
  * WHAT FAILURE THIS CATCHES: a second copy of a party, a merged party, a detail asked after "I'm not sure", or a party
  * detail left in the story's facts.
@@ -345,6 +346,22 @@ check("the person's own address sentence gives their phone and email, one of eac
     assert.equal(R_5_06_BUSINESS_NAME.pinpoint, "r. 5.06 (1)");
     const step = readFileSync(path.join(process.cwd(), "app/_components/PartiesStep.tsx"), "utf8");
     assert.ok(/againstQuestionOf\(record, offers\)/.test(step) && /withAgainstChosen\(current, against, choice, newId\)/.test(step) && /R_5_06_BUSINESS_NAME\.quote/.test(step), "page 1 does not ask the question through the one owner");
+  });
+  // 9g. The business name does not hang on the reading's chance (Lane B's 96-line regression of 30 Dec 2026, R57, production
+  // 53f99672c: one reading of L-1 gave "TEST Brightline Renovations" as Mike's business name, the next did not, and page 1
+  // never asked whom the claim is against, so Brightline was never a defendant). L-1's saved reading WITHOUT its business
+  // name, through the site's own pieces and the owner's own Parties step answers (sue both): the question is still asked
+  // (readingStated.ts businessNamesAfterOf reads "TEST Mike Doyle of TEST Brightline Renovations") and both are defendants.
+  check("9g. L-1 with no business name in the reading: page 1 still asks whom the claim is against, and the owner's \"both\" makes two defendants", () => {
+    assert.ok(l1Story, "L-1 is not saved");
+    const reading = l1Story!.readings[0];
+    const stated = (reading.stated as { fact: string }[]).filter((entry) => entry.fact !== "otherPartyBusinessName");
+    assert.ok(stated.length < (reading.stated as unknown[]).length, "the saved L-1 reading has no business name to take out");
+    const built = buildSavedCase(l1Story!, { ...reading, stated } as typeof reading);
+    assert.deepEqual(built.refused, [], "a Parties step answer could not be applied");
+    const others = built.own.parties.list.filter((party) => party.side === "other");
+    assert.deepEqual(others.map((party) => partyName(party)), ["TEST Mike Doyle", "TEST Brightline Renovations"], "the defendants");
+    assert.equal(others[0].details.alsoKnownAs, "TEST Brightline Renovations", "Mike's business name");
   });
 }
 
