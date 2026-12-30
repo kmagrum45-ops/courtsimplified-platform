@@ -122,9 +122,11 @@ function actionWords(action: Action): string {
  * "uploading…", and the rest). The run of 30 Dec took pictures while they showed: the case page and Timeline as "Loading…", the
  * Documents page with all 8 files "uploading…", Count my deadline as "Counting your deadline…", a tab as "Checking your
  * sign-in…", so 20 lines could not be judged. A picture is taken once none is visible, or after SETTLE_SECONDS with the line
- * still showing named in the step's note: a page stuck on one is then the site's fault, seen.
+ * still showing named in the step's note: a page stuck on one is then the site's fault, seen. A document's "Not read yet" (the
+ * Documents table's status cell) counts too: run 2b's Documents and Case file pictures came 4 and 19 s after the uploads, before
+ * the reads finished; a later look showed every one "Text read".
  */
-const BUSY_LINE = /^(Loading|Saving|Saving intake|Saving your review|Preparing|Preparing your case file|Uploading|Updating|Opening|Opening your case|Opening your cases|Opening your intake|Counting your deadline|Working out your deadlines|Checking your sign-in|Checking your session|Reading the text|Removing)…$|\buploading…$/i;
+const BUSY_LINE = /^(Loading|Saving|Saving intake|Saving your review|Preparing|Preparing your case file|Uploading|Updating|Opening|Opening your case|Opening your cases|Opening your intake|Counting your deadline|Working out your deadlines|Checking your sign-in|Checking your session|Reading the text|Removing)…$|\buploading…$|(^|\t)Not read yet$/i;
 const SETTLE_SECONDS = 90;
 const PART_HEIGHT = 2400;
 async function busyLines(page: Page): Promise<string[]> {
