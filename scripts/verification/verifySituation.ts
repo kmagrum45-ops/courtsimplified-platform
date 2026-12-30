@@ -18,7 +18,9 @@
  *     answers that document's date question, under any date given on the step page;
  *   - the top line, from the person's answers only, and nothing until complete;
  *   - the story is a cross-check: a contradiction is reported, never applied.
- * Also: the questions' order (nextSituationQuestion), the court from the papers or the
+ * Also: the questions' order (nextSituationQuestion), and that none of them, on any path of
+ * answers, asks the day the papers came (R56, site owner's live test of 29 Dec 2026, item 9:
+ * the start questions come before the story, and the story comes first), the court from the papers or the
  * area chosen, a change clearing answers that no longer apply, the year rule on the
  * date, and every picture's record tracing to the official form list.
  *
@@ -50,8 +52,10 @@ import { readCasePosition } from "../../src/lib/case-system/casePosition";
 import { remainingEssentialQuestions, reviewEntries } from "../../src/lib/case-system/intakeReview";
 import { situationFacts } from "../../app/api/intake/guided-turn/route";
 import { dateAnswerCheck } from "../../src/lib/case-system/dates";
+import { servedDayNote } from "../../src/lib/case-system/situation/situation";
 import { situationWithHeld } from "../../src/lib/case-system/caseFile/situationHeld";
 import { emptyCaseFile } from "../../src/lib/case-system/caseFile/caseFile";
+import { factsOfQuestion } from "../../src/lib/case-system/caseFile/factsOfQuestion";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -150,9 +154,12 @@ for (const court of COURTS) {
   s = answerSituation(s, "started", "them");
   check("responding: which papers", nextSituationQuestion(s, "small-claims") === "papers");
   s = answerSituation(s, "papers", "small-claims-7A");
-  check("then the day received", nextSituationQuestion(s, "small-claims") === "received");
-  s = withKnownCourt(answerSituation(s, "received", "2026-10-06"), "small-claims");
-  check("the papers' court is the area chosen, then what has happened so far", nextSituationQuestion(s, "small-claims") === "stage" && s.court === "small-claims" && s.courtFrom === "papers", JSON.stringify(s));
+  // The day the papers came is not a start question (site owner's live test, 29 Dec 2026, item 9, R56): page 1 asks it
+  // after the story, only when the story did not give it.
+  s = withKnownCourt(s, "small-claims");
+  check("the papers' court is the area chosen, then what has happened so far (never the day the papers came)", nextSituationQuestion(s, "small-claims") === "stage" && s.court === "small-claims" && s.courtFrom === "papers" && !s.receivedOn, JSON.stringify(s));
+  // An older saved case keeps the day it was asked here (receivedOn), read as before (the top line, the case file).
+  s = { ...s, receivedOn: "2026-10-06" };
   const offered = stageChoices(s);
   check("the stage options are the stage map's own Small Claims steps for the side answered", offered.length > 1 && offered.every((step) => findStage(step.id) && pathwayOf(step) === "small-claims" && (step.side === "defendant" || step.side === "both")), offered.map((step) => step.id).join(", "));
   s = answerSituation(s, "stage", "defendant:defence-filed");
@@ -177,6 +184,44 @@ for (const court of COURTS) {
   const otherCourt = withKnownCourt(answerSituation({ where: "served" }, "papers", "civil-14A"), "small-claims");
   check("papers from another court: the court is asked, never switched", nextSituationQuestion({ ...otherCourt, receivedOn: "2026-10-06" }, "small-claims") === "court" && !otherCourt.court, JSON.stringify(otherCourt));
   check("the chosen area answers the court when nothing else says", withKnownCourt({ where: "starting", filed: "nothing" }, "family").court === "family");
+}
+
+// R56 (site owner's live test, 29 Dec 2026, item 9: "Daniel was asked the day he got the papers BEFORE telling his story;
+// the story comes first"). The start questions are asked before the story (Small Claims page 1 draws them above the story
+// box, HomeLocationGate.tsx SituationInline): along every path of answers, in every court, none of them asks the day the
+// papers came (servedDate) or the day a defendant's claim was served (claimAgainstYouServedDate). The property, walked over
+// every answer each question offers, not a list of today's questions; the negative control is the question this replaced.
+{
+  const DAY_FACTS = ["servedDate", "claimAgainstYouServedDate"];
+  const asksADay = (question: string) => factsOfQuestion(question, "situation").some((fact) => DAY_FACTS.includes(fact));
+  check("R56 negative control: the old start question for the day (\"received\") is one that asks the day", asksADay("received"));
+  const answersFor = (question: string, situation: Situation): string[] => {
+    if (question === "where") return ["starting", "served", "going", "countered"];
+    if (question === "started") return ["me", "them"];
+    if (question === "papers") return [...FIRST_PAGES.map((page) => `${page.court}-${page.number}`), "other", "not-sure"];
+    if (question === "filed") return ["something", "nothing"];
+    if (question === "court") return ["small-claims", "civil", "family"];
+    if (question === "stage") return ["not-sure", "just-served", ...stageChoices(situation).slice(0, 3).map((step) => step.id)];
+    return [];
+  };
+  let walked = 0;
+  const dayAsked: string[] = [];
+  for (const chosen of ["small-claims", "civil", "family"] as SituationCourt[]) {
+    const queue: Situation[] = [{}];
+    const seen = new Set<string>();
+    while (queue.length) {
+      const situation = queue.shift()!;
+      const key = JSON.stringify(situation);
+      if (seen.has(key) || seen.size > 5000) continue;
+      seen.add(key);
+      const question = nextSituationQuestion(situation, chosen);
+      if (!question) continue;
+      walked += 1;
+      if (asksADay(question)) dayAsked.push(`${chosen} ${key}: ${question}`);
+      for (const value of answersFor(question, situation)) queue.push(withKnownCourt(answerSituation(situation, question, value), chosen));
+    }
+  }
+  check(`R56: no start question asks the day the papers came, on any path of answers (${walked} questions walked)`, walked > 50 && dayAsked.length === 0, dayAsked.slice(0, 5).join("; "));
 }
 
 // The day received follows the one date rule (dates.ts): asked for its year, one date.
@@ -264,6 +309,15 @@ for (const page of FIRST_PAGES) {
   check("3.8: the card's list stays folded while a step is shown", /className=\{stageId && !choosingStep \? "hidden" : "mt-4 block"\}/.test(card));
   const harness = fs.readFileSync("tests/browser/harness/situation.ts", "utf8");
   check("3.8: the browser harness opens the list before picking a step not shown, as a person would", /getByTestId\("situation-stage-other"\)\.click\(\)/.test(harness));
+}
+
+// Item 12 moved with the served-day question to page 1 (owner's live test of 29 Dec 2026, item 9): a day after today is not kept.
+{
+  const today = "2026-12-29";
+  check("item 12: a served day after today is refused with its reason (page 1, CaseQuestions.tsx save)", servedDayNote("sc-date-claim-served", "January 5, 2027", today) === "That day is after today. Please give the day you got the papers." && servedDayNote("sc-date-defendants-claim-served", "December 30, 2026", today) !== null);
+  check("item 12: negative control: today or an earlier day is kept, and a question that is not a served day is never refused", servedDayNote("sc-date-claim-served", "December 29, 2026", today) === null && servedDayNote("sc-date-claim-served", "November 2, 2026", today) === null && servedDayNote("sc-orient-when-happened", "January 5, 2027", today) === null);
+  const page = fs.readFileSync("app/builder/_flow/CaseQuestions.tsx", "utf8");
+  check("item 12: page 1 checks every answer it keeps against servedDayNote before saving it", /const dayNote = servedDayNote\(field, value, todayInOntario\(\)\);[\s\S]{0,240}if \(dayNote\) return;/.test(page));
 }
 
 if (failures) { console.log(`${failures} check(s) failed across ${rows} situations.`); process.exit(1); }

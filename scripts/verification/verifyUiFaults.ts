@@ -321,7 +321,6 @@ check("(g) C2: the copies are deleted (holidays.ts formatLongDate, CaseHomeConte
 // A screen never writes a date the court's way or the runtime's way. Declared: a box the person types in keeps the words they
 // type (its value and its example are read back by the date reader).
 const TYPED_VALUES: Record<string, string> = {
-  "app/_components/SituationQuestions.tsx": "the day they received or were served with the papers: the box's value and its example",
   "app/builder/_components/FamilyIntake.tsx": "the served date put in the Family form's box as its starting value",
   // E4 (round of 15 Dec 2026): "Change" opens with the held day in its box, in the box's own example format.
   "app/_components/ChangeAnswer.tsx": "the held day put in Change's text box as its starting value (read back by the date reader)",

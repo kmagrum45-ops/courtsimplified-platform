@@ -81,6 +81,15 @@ export function stepGroupLabel(court: keyof typeof STEP_GROUP_NAMES, group: stri
 }
 /** The example words in a date question's box, on the Questions page and the review (a rough date is fine; 30 Nov 2026, rule (v)). */
 export const DATE_BOX_EXAMPLE = "For example: August 2026, or 2026-08-15";
+/**
+ * Page 1's question for the day the papers reached the person responding (servedDate), asked under the story only when the
+ * story did not give it (missingFacts.ts FLOW_QUESTIONS). The words the start questions used for it until the site owner's
+ * live test of 29 Dec 2026, item 9 ("the story comes first, and a fact the story gives is never asked"), moved here from
+ * SituationQuestions.tsx so the question reads the same.
+ */
+export const SERVED_DAY_QUESTION = "What day did you get the papers?";
+/** The day papers came cannot be after today (item 12; the start question's own words, kept when the question moved to page 1). */
+export const SERVED_DAY_AFTER_TODAY = "That day is after today. Please give the day you got the papers.";
 /** The Case page's confirmed screen when the next step is built from the record (flow/stepFromRecord.ts; 30 Nov 2026, rule
  *  (w)): it is never "not shown yet", since it is made from the confirmed answers whenever it is opened. */
 export const CASE_NEXT_STEP_READY = "Your next step is ready. Open it from your confirmed information; nothing needs to be answered again.";

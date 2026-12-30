@@ -35,6 +35,10 @@ import type { CaseFact } from "./factsOfQuestion";
 import { stepAsksDateQuestion } from "./stepAsks";
 import { consumerSideOf, kindCarriesEstimatePoint } from "./estimateExceeded";
 import { cancellationItemOf, kindCarriesStartPoint } from "./cpaQuestions";
+import TOPS from "../situation/firstPageTops.json";
+
+/** The papers slot's words for a Defendant's Claim (Form 10A): its title, as the start questions keep it (caseFile.ts), or its id. */
+const DEFENDANTS_CLAIM_PAPERS: ReadonlySet<string> = new Set(["small-claims-10A", ...(TOPS as { forms: { court: string; number: string; title: string }[] }).forms.filter((form) => form.court === "small-claims" && form.number === "10A").map((form) => form.title)]);
 
 /** What the registry needs to know about a case to say whether a fact applies. */
 export type FactContext = {
@@ -83,7 +87,7 @@ const RULES: Partial<Record<CaseFact, { who: string; when: (context: FactContext
   filed: { who: "anyone except a person who said they want to start a case", when: (context) => !(context.nothingFiled && context.side !== "responding"), why: "the person said they want to start a case, which says nothing has been filed yet (a case already filed is \"A case is already going\")" },
   claimServed: { who: "the person bringing the case, once something is filed", when: (context) => papersExist(context) && context.side !== "responding", why: "before anything is filed there are no court papers to serve; the person responding was served, and said so at the start (\"I was served\"), so whether the claim was served is not asked of them" },
   servedDate: { who: "once something is filed, or the person is responding, and not the person who started the case and was served with the other side's claim (that day is the defendant's claim's own fact)", when: (context) => papersExist(context) && !context.servedWithDefendantsClaim, why: `${NO_PAPERS_YET}; and the day the papers that started the case reached the person is not theirs when they started it` },
-  claimAgainstYouServedDate: { who: "the person whose step the map says counts from the day a defendant's claim was served on them", when: (context) => Boolean(context.servedWithDefendantsClaim), why: "only a step that counts from the day the defendant's claim was served asks that day (the stage map's date questions), and a person who started the case is not asked the day their own claim was served instead" },
+  claimAgainstYouServedDate: { who: "the person whose step the map says counts from the day a defendant's claim was served on them, or who said the papers they got are a Defendant's Claim (Form 10A)", when: (context) => Boolean(context.servedWithDefendantsClaim), why: "only a step that counts from the day the defendant's claim was served asks that day (the stage map's date questions), and a person who started the case is not asked the day their own claim was served instead" },
   claimIssuedDate: { who: "once something is filed, or the person is responding", when: papersExist, why: NO_PAPERS_YET },
   courtFileNumber: { who: "once something is filed, or the person is responding", when: papersExist, why: NO_PAPERS_YET },
   courtDate: { who: "once something is filed, or the person is responding", when: papersExist, why: NO_PAPERS_YET },
@@ -234,7 +238,9 @@ export function contextOfFile(file: unknown): FactContext {
     // The own-claim yes as the person's answer (results/scResults.ts ownClaimOf reads it the same way), and whom it is
     // against: each said only when true, so a case with no own claim has the same context as before.
     // The map decides: the step on the case asks the day the defendant's claim was served (stepAsks.ts), or the person has already given it.
-    ...(stepAsksDateQuestion(slots.stage?.value, "sc-date-defendants-claim-served") || slots.claimAgainstYouServedDate?.state === "answered" || slots.claimAgainstYouServedDate?.state === "unsure" ? { servedWithDefendantsClaim: true } : {}),
+    // Or the papers the person got are a Defendant's Claim (Form 10A): its day is that claim's own fact, as caseFile.ts gives an
+    // older start answer's day (site owner's live test, 29 Dec 2026, item 9: the day is now asked after the story, by this rule).
+    ...(stepAsksDateQuestion(slots.stage?.value, "sc-date-defendants-claim-served") || slots.claimAgainstYouServedDate?.state === "answered" || slots.claimAgainstYouServedDate?.state === "unsure" || DEFENDANTS_CLAIM_PAPERS.has(String(held("papers") ?? "")) ? { servedWithDefendantsClaim: true } : {}),
     ...(ownClaimYes ? { ownClaim: true } : {}),
     ...(ownClaimYes && againstOther ? { ownClaimAgainstOther: true } : {}),
   };

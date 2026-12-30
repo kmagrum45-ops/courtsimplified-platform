@@ -4,7 +4,10 @@
  *   (a) where:    starting a case / served with court papers / a case is already going
  *   (b) started:  for a case already going, did they start it or are they responding
  *   (c) papers:   if served or responding, which papers (picked by the top of the first
- *                 page), and the day they got them (the one date rule, dates.ts)
+ *                 page). The day they got them is NOT asked here: the story comes first, and
+ *                 page 1 asks the day after the story only when the story did not give it
+ *                 (missingFacts.ts FLOW_QUESTIONS; site owner's live test, 29 Dec 2026, item 9,
+ *                 R56). `receivedOn` stays readable for cases saved when it was asked here.
  *   (d) filed:    when starting, whether anything has been filed yet (asked once); "yes"
  *                 means the case is already going, which they started
  *   (e) court:    the court, when neither the papers nor their own choice of area says
@@ -19,7 +22,8 @@
  *
  * Pure: no React, no network.
  */
-import { isRealIsoDate, formatForPerson } from "../dates";
+import { isRealIsoDate, formatForPerson, parseAnswerDate } from "../dates";
+import { SERVED_DAY_AFTER_TODAY } from "../copy/flowCopy";
 import { factApplies } from "../caseFile/factRegistry";
 import { sideLabelOf, sideWordsOf } from "../caseFile/sideWords";
 import TOPS from "./firstPageTops.json";
@@ -42,7 +46,11 @@ export type Situation = {
   where?: Where;
   started?: Started;
   papers?: Papers;
-  /** The day they got the papers, YYYY-MM-DD, or "unknown" when they do not know it. */
+  /**
+   * The day they got the papers, YYYY-MM-DD, or "unknown" when they do not know it. Asked here until 29 Dec 2026 and no
+   * longer (the story comes first: page 1 asks it after the story); kept for saved cases, and filled for reading from the
+   * case file's servedDate once it is held (situationHeld.ts).
+   */
   receivedOn?: string;
   filed?: "nothing" | "something";
   court?: SituationCourt;
@@ -56,7 +64,7 @@ export type Situation = {
   stage?: string;
 };
 
-export type SituationQuestion = "where" | "started" | "papers" | "received" | "filed" | "court" | "stage";
+export type SituationQuestion = "where" | "started" | "papers" | "filed" | "court" | "stage";
 
 export type FirstPage = { court: SituationCourt; number: string; title: string; date: string; pdf: string; image: string; retrievedOn: string };
 export const FIRST_PAGES: FirstPage[] = (TOPS as { forms: FirstPage[] }).forms;
@@ -100,7 +108,7 @@ export function sideOf(situation: Situation): "bringing" | "responding" | null {
   return null;
 }
 
-/** Whether they were given papers to respond to: the papers and the day they got them are asked. */
+/** Whether they were given papers to respond to: which papers is asked here (the day, after the story, on page 1). */
 export function receivedPapers(situation: Situation): boolean {
   return sideOf(situation) === "responding";
 }
@@ -136,7 +144,7 @@ export function situationQuestionApplies(question: SituationQuestion, situation:
   if (question === "where") return true;
   if (question === "stage") return situation.where === "going" || situation.where === "served";
   if (question === "started") return situation.where === "going";
-  if (question === "papers" || question === "received") return situation.where === "served" || (situation.where === "going" && situation.started === "them");
+  if (question === "papers") return situation.where === "served" || (situation.where === "going" && situation.started === "them");
   if (question === "filed") return situation.where === "starting" && factApplies("filed", { court: situation.court ?? null, side: "bringing", nothingFiled: nothingFiled(situation) });
   if (question === "court") { const papers = courtOfPapers(situation); return !situation.court || situation.courtFrom === "asked" || (papers !== null && papers !== situation.court); }
   return false;
@@ -145,10 +153,10 @@ export function situationQuestionApplies(question: SituationQuestion, situation:
 export function nextSituationQuestion(situation: Situation, chosenCourt: SituationCourt | null): SituationQuestion | null {
   if (!situation.where) return "where";
   if (situation.where === "going" && !situation.started) return "started";
-  if (receivedPapers(situation)) {
-    if (!situation.papers) return "papers";
-    if (!situation.receivedOn) return "received";
-  }
+  // Which papers, never the day they came: the story comes first, and page 1 asks the day after it only when the story did
+  // not give it (missingFacts.ts FLOW_QUESTIONS; site owner's live test, 29 Dec 2026, item 9: "Daniel was asked the day he
+  // got the papers BEFORE telling his story"). Nothing below needs the day: the court and the stage are read without it.
+  if (receivedPapers(situation) && !situation.papers) return "papers";
   // "Has anything been filed?" only where the registry says it applies (factRegistry.ts): never after "I want to start a
   // case", which already says nothing is filed (Chrome test of #563, 25 Nov 2026). An older answer is kept as it is.
   if (situation.where === "starting" && !situation.filed && factApplies("filed", { court: situation.court ?? null, side: "bringing", nothingFiled: nothingFiled(situation) })) return "filed";
@@ -256,7 +264,6 @@ export function answerSituation(situation: Situation, question: SituationQuestio
     next.papers = value;
     if (next.courtFrom === "papers") { delete next.court; delete next.courtFrom; }
   }
-  if (question === "received") next.receivedOn = value;
   // Something filed when starting is a case already going, which they started: its
   // stage is asked next, and "has anything been filed" is never asked again (finding 1).
   if (question === "filed") {
@@ -532,6 +539,18 @@ export const SERVED_DATE_QUESTION: Record<string, string> = {
   "family-8B": "case-date-served-with-application",
   "family-15": "case-date-served-with-motion-to-change",
 };
+
+/**
+ * A DAY THE PAPERS CAME IS NEVER AFTER TODAY (item 12; the start question refused it, and the rule moved with the question to
+ * page 1: the owner's live test of 29 Dec 2026, item 9). The note for a served-day question answered with a full day after
+ * today, else null; the answer is then not kept. Pure.
+ */
+export function servedDayNote(questionId: string, words: string, today: string): string | null {
+  if (!Object.values(SERVED_DATE_QUESTION).includes(questionId)) return null;
+  // A typed answer checked as the start question checked it, not a counted deadline (limitPassedState owns those).
+  const answered = parseAnswerDate(words);
+  return answered && answered > today ? SERVED_DAY_AFTER_TODAY : null;
+}
 
 /**
  * What the story seems to say about the side, against the person's answer: a

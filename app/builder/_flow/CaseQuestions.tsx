@@ -47,7 +47,8 @@ import { KIND_QUESTION, storyAnswers, storyHeldOf } from "../../../src/lib/case-
 import { pageTwoHref, questionAnchor } from "../../../src/lib/case-system/flow/pageAddress";
 import { OWN_CLAIM_ANSWER, ownClaimOf } from "../../../src/lib/case-system/results/scResults";
 import { inputRevision, remainingEssentialQuestions } from "../../../src/lib/case-system/intakeReview";
-import { nextSituationQuestion, situationFromRaw, SITUATION_FIELD, SITUATION_SECTION, withKnownCourt } from "../../../src/lib/case-system/situation/situation";
+import { nextSituationQuestion, servedDayNote, situationFromRaw, SITUATION_FIELD, SITUATION_SECTION, withKnownCourt } from "../../../src/lib/case-system/situation/situation";
+import { todayInOntario } from "../../../src/lib/case-system/dates";
 import { situationWithHeld } from "../../../src/lib/case-system/caseFile/situationHeld";
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
 import { acknowledgementOfSections } from "../../../src/lib/case-system/understanding/acknowledgement";
@@ -92,6 +93,8 @@ export function CaseQuestions() {
   const { record, recovery } = useFlowRecord();
   const view = useIntakeReviewView();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  // A served day after today is not kept, and says why (item 12, kept when the question moved here: situation.ts servedDayNote).
+  const [dayNotes, setDayNotes] = useState<Record<string, string>>({});
   // The drop-downs reopened with Change (a chosen answer shows once, in full, until then).
   const [changing, setChanging] = useState<Set<string>>(new Set());
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
@@ -239,6 +242,9 @@ export function CaseQuestions() {
     delete timers.current[field];
     const value = words.trim();
     if (!value) return;
+    const dayNote = servedDayNote(field, value, todayInOntario());
+    setDayNotes((old) => { const { [field]: _, ...rest } = old; void _; return dayNote ? { ...rest, [field]: dayNote } : rest; });
+    if (dayNote) return;
     const held = objectOf(recovery.read("builder", "initialAnswers"));
     if (held[field] !== value) writeAnswer(recovery, "builder", "initialAnswers", { ...held, [field]: value });
     const unsure = listOf(recovery.read("builder", "initialUnknowns"));
@@ -395,6 +401,7 @@ export function CaseQuestions() {
                   : bank.answerType === "choice" && bank.choices?.length ? choose(bank.choices.map((choice) => ({ value: choice, label: choice })))
                   : bank.answerType === "date" ? <input type="text" placeholder={DATE_BOX_EXAMPLE} data-testid={`flow-answer-${field}`} value={value} onChange={(event) => type(field, event.target.value)} onBlur={() => afterPointer(() => type(field, value, true))} className={box} />
                   : <textarea data-testid={`flow-answer-${field}`} rows={bank.answerType === "short-text" ? 3 : 1} value={value} onChange={(event) => type(field, event.target.value)} onBlur={() => afterPointer(() => type(field, value, true))} className={box} />}
+                {dayNotes[field] ? <span role="alert" data-testid={`flow-answer-needs-more-${field}`} className="mt-2 block text-sm text-[#8a4b12]">{dayNotes[field]}</span> : null}
               </label>
               )}
               {item?.offer && held === undefined ? (

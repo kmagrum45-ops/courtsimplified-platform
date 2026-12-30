@@ -75,12 +75,8 @@ async function answerSituationNow(page: Page, answers: SituationAnswers): Promis
       const value = answers.papers ?? "not-sure";
       if (!(await option(value).isVisible()) && (await gate.getByTestId("situation-papers-other-courts").isVisible())) await gate.getByTestId("situation-papers-other-courts").click();
       await option(value).click();
-    } else if (question === "received") {
-      if (!answers.receivedOn || answers.receivedOn === "unknown") await gate.getByTestId("situation-date-unknown").click();
-      else {
-        await gate.getByTestId("situation-date-input").fill(answers.receivedOn);
-        await gate.getByTestId("situation-date-save").click();
-      }
+    // No start question asks the day the papers came (site owner's live test, 29 Dec 2026, item 9, R56): page 1 asks it after
+    // the story, only when the story did not give it. A "received" question here is unknown, and fails below.
     } else if (question === "filed") await option(answers.filed ?? "nothing").click();
     else if (question === "court") await option(answers.court ?? "small-claims").click();
     // Served: "Nothing else yet" unless a step is given (conference audit, 2026-10-26).

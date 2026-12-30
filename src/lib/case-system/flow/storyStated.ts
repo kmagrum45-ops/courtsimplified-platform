@@ -38,7 +38,6 @@ import { EVIDENCE_JOIN, PARTY_IS_MINOR_OFFER, checkedPeople, checkedStated, held
 import { isAdviceId } from "../results/lawAdvice";
 import { onlyAPerson } from "../results/evidenceCovers";
 import { contextOfFile, factApplies, wantsFactOf } from "../caseFile/factRegistry";
-import { stepAsksDateQuestion } from "../caseFile/stepAsks";
 import { checkedEvents, withStoryDates } from "../caseFile/storyEvents";
 import { earlierClaimEvent, limitationEventOf, heldWordsOfEvent } from "../caseFile/limitationStart";
 
@@ -332,7 +331,9 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   for (const fact of ["amount", "whenHappened", "wants", "agreementTerms", "evidence", "defenceFiled", "claimAgainstYouServedDate", "conferenceDate"] as const) {
     // The story's ONE served day goes to the slot of the document the person's step asks about (the stage map, stepAsks.ts): the day the claim against them
     // was served when their step counts from it, else the day the case's first papers were served. Offered with its quote, confirmed once.
-    if (fact === "claimAgainstYouServedDate" && !stepAsksDateQuestion(record.stage?.value, "sc-date-defendants-claim-served")) continue;
+    // Whose it is, by the one rule (factRegistry.ts claimAgainstYouServedDate: the step counts from it, or the papers the person
+    // got are a Defendant's Claim, Form 10A), so the story's day is held and never asked on page 1 (site owner, 29 Dec 2026, R56).
+    if (fact === "claimAgainstYouServedDate" && !factApplies("claimAgainstYouServedDate", contextOfFile(record))) continue;
     // "What you want" is never held from the story for a person it does not apply to (factRegistry.ts wantsFactOf): for the
     // person being sued in Small Claims it is their outcome, which "comes only from their answer" (site owner, 20 Dec 2026,
     // A5). S3's "I want the claim dismissed." was held as `wants`: page 2 listed it as read, every other page hid it.

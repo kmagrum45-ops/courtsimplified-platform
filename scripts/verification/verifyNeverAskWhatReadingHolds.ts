@@ -17,6 +17,10 @@
  *      A code entry with no such cases fails (self-tested).
  *   4. T5 (run 50957001914): the s. 10 estimate question's answer is kept from T5's own sentences, held from the story as
  *      "Yes", and not asked.
+ *   5. R56 (site owner's live test, 29 Dec 2026, item 9): the day the papers came is asked on page 1 (after the story) of the
+ *      person served, for each paper they can pick, only when the story does not give it: a story without the day asks it
+ *      (the negative control), one saying "I was served on November 2, 2026." asks no served-day question; never asked of
+ *      the person who brought the case.
  *
  * WHAT FAILURE THIS CATCHES: a page-1 question added with no fact that answers it from the story (so it is asked though
  * the story says it), or a reading fact that no longer stops its question.
@@ -26,7 +30,7 @@
 import { PAGE_ONE_READING, RULES_READER_FACTS } from "../../src/lib/case-system/caseFile/pageOneReading";
 import { FLOW_QUESTIONS, missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { READ_FACTS, checkedStated } from "../../src/lib/case-system/caseFile/readingStated";
-import { STATED_EXTRAS, STATED_FACTS } from "../../src/lib/case-system/flow/storyStated";
+import { STATED_EXTRAS, STATED_FACTS, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import { KIND_QUESTION, storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { dateQuestionsForStep } from "../../src/lib/case-system/casePosition";
 import { CASE_STAGES } from "../../src/lib/case-system/stage-map/stageMap";
@@ -141,6 +145,31 @@ const t5 = (answers: Record<string, string>) => {
 const t5Held = storyAnswers(t5({}))[ESTIMATE_QUESTION];
 check("4. T5: held from the story as \"Yes\"", t5Held === "Yes", String(t5Held));
 check("4. T5: and not asked", !asked(t5({ [ESTIMATE_QUESTION]: t5Held ?? "" }), ESTIMATE_QUESTION));
+
+// 5. R56 (site owner's live test, 29 Dec 2026, item 9: "the story comes first, and a fact the story gives is never asked").
+// The day the papers came is asked on page 1, under the story, of the person who got them, only when the story did not give
+// it. For each paper a person served in Small Claims can pick (the Plaintiff's Claim, the Defendant's Claim, "not sure"):
+// the same case with and without the story's day. The negative control is the story without the day, which must be asked.
+{
+  const SERVED_DAY = "I was served on November 2, 2026.";
+  const dayQuestions = (file: CaseFile) => missingFacts(file, "questions").filter((item) => item.facts.some((fact) => fact === "servedDate" || fact === "claimAgainstYouServedDate")).map((item) => item.field);
+  // Page 1 as it runs: the story's facts read (withStoryStated), then what the story holds written as page 1's answers.
+  const pageOne = (papers: string, story: string, side: "served" | "starting" = "served"): CaseFile => {
+    const situation = side === "served" ? { where: "served", court: "small-claims", courtFrom: "papers", papers, stage: "just-served" } : { where: "going", started: "me", court: "small-claims", courtFrom: "choice", stage: "plaintiff:served-awaiting-defence" };
+    const checkpoint = (answers: Record<string, string>) => ({ version: 1, flowId: "r56", courtPath: "small-claims", revision: "r56", sections: { situation: { record: situation }, story: { text: story }, builder: { initialAnswers: answers } } }) as unknown as Checkpoint;
+    const read = (answers: Record<string, string>) => withStoryStated(caseFileOf(checkpoint(answers)), { story, signedIn: false });
+    return read(storyAnswers(read({})));
+  };
+  for (const papers of ["small-claims-7A", "small-claims-10A", "not-sure"]) {
+    const without = dayQuestions(pageOne(papers, "Bob Builder Ltd. is suing me for $4,000 over a deck."));
+    check(`5. R56 ${papers}: a story without the day asks it once, after the story (negative control)`, without.length === 1, without.join(", "));
+    const given = dayQuestions(pageOne(papers, `Bob Builder Ltd. is suing me for $4,000 over a deck. ${SERVED_DAY}`));
+    check(`5. R56 ${papers}: a story that says "${SERVED_DAY}" asks no served-day question`, given.length === 0, given.join(", "));
+  }
+  // The person who brought the case is not asked the day they "got the papers": they served them.
+  const bringing = missingFacts(pageOne("", "I sued Bob Builder Ltd. for $4,000 over a deck.", "starting"), "questions").filter((item) => item.facts.includes("servedDate")).map((item) => item.field);
+  check("5. R56: the person bringing the case is not asked the day the papers came", bringing.length === 0, bringing.join(", "));
+}
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
 console.log("\nPage 1 never asks what the reading holds: every check passed.");
