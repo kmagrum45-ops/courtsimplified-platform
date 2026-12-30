@@ -29,6 +29,7 @@ export type DocumentTypeId =
   | "invoice-receipt"
   | "bank-or-transfer-record"
   | "letter-demand-letter"
+  | "mail-or-courier-record"
   | "email-or-text-message"
   | "advertisement"
   | "photo-or-video"
@@ -78,6 +79,13 @@ export const DOCUMENT_TYPES: readonly DocumentType[] = [
     id: "letter-demand-letter",
     label: "Letter, including a demand letter",
     hint: "A letter either of you sent, on paper or attached to an email.",
+  },
+  {
+    // Site owner, decision 2 of 29 Dec 2026, part (b) (the label is the owner's words; the hint is ours, not yet approved).
+    // Needs migration 20261230090000_mail_or_courier_document_type.sql applied first.
+    id: "mail-or-courier-record",
+    label: "Registered mail or courier record",
+    hint: "Proof that something was sent or delivered: a tracking page, a delivery confirmation, or a registered mail receipt.",
   },
   {
     id: "email-or-text-message",
