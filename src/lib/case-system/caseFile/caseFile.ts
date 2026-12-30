@@ -69,6 +69,7 @@ import { SLOT_FACTS, type SlotFact } from "./slotFacts";
 import { ANSWERED_ELSEWHERE } from "./answeredElsewhere";
 import { OR_OTHER_READING } from "../copy/flowCopy";
 import { serviceRulesFor } from "../deadlines/serviceEffectiveDate";
+import { claimPartsTotalOf, claimSentenceOf } from "./amounts";
 export { SLOT_FACTS, type SlotFact };
 export type SlotState = "not-asked" | "answered" | "unsure";
 export type SlotSource = { kind: "answer"; question: string } | { kind: "story"; quote: string };
@@ -717,6 +718,18 @@ export function caseFileOf(checkpoint: Checkpoint | null, master?: unknown): Cas
   // 11a. WHAT THE STORY GAVE AND THE PERSON HAS NOT CONFIRMED (site owner, 9 Dec 2026), marked on the slots as they now
   // stand: after every record above, so the mark is never rebuilt away.
   markStoryPending(file, storyHeld);
+  // 11a'. THE TOTAL IS THE SUM OF THE PARTS (site owner, 29 Dec 2026, item 1 of the live Chrome test): when the claim sentence
+  // names a part without a figure and page 1 holds its figure, the held amount is their sum, computed here once (amounts.ts
+  // claimPartsTotalOf), whatever figure the reading held (Priya's $640). The slot's source, confirmation and storyPending stay
+  // as they are; with none held, the sum is held from the story. A total the person changed with Change is left as typed:
+  // asking which part changed is step 2.
+  const partsTotal = claimPartsTotalOf(file);
+  if (partsTotal !== null && !file.amount?.changed && !file.amount?.removed) {
+    // With no total held (the reading gave none, and page 1 does not ask one when the parts are named), the sum is the total,
+    // from the story's claim sentence: "from your story, not yet confirmed" while the story waits for "Yes, this is right".
+    const quote = claimSentenceOf(file.storyText) ?? "";
+    file.amount = file.amount?.state === "answered" ? { ...file.amount, value: partsTotal } : { state: "answered", value: partsTotal, source: { kind: "story", quote }, confirmed: true, ...(Object.keys(storyHeld).length ? { storyPending: { quote } } : {}) };
+  }
   // A suggestion waiting for an answer is never one the person turned down or removed.
   if (file.claimKindPending && file.claimKindRemoved?.includes(file.claimKindPending.claimTypeId)) delete file.claimKindPending;
   // 11b. THE PARTIES, from the case record; an older case's from what it holds (read only). With a record, the other party

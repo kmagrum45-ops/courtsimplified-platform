@@ -143,6 +143,97 @@ export function differenceOf(part: AmountPart): string | null {
 }
 
 /**
+ * A PART OF THE CLAIM NAMED WITHOUT A FIGURE (site owner, 29 Dec 2026, item 1 of the live Chrome test: "a money part named
+ * without a figure ('what I paid to replace my TV') is asked on page 1 ('How much did you pay to replace your TV?'). The total
+ * is ALWAYS the sum of the parts, computed by code."). Priya: "I want back the $640 overcharge, the $420 dresser repair, and
+ * what I paid to replace my TV, plus interest."
+ *
+ * claimPartsOf reads the story's claim sentence ("I want ...", "I am asking for ...", "I am claiming ...") as a list, split at
+ * its commas and "and", less what is not money ("plus interest", "and my costs"): each item is a part, with its figure, or with
+ * none when its words name money paid, spent, lost or a cost ("what I paid to ...", "the cost of ..."). Only when the sentence
+ * names at least one part without a figure and two or more parts in all; otherwise none, and the other rules
+ * (amountBreakdownOf's 1-3) read the parts as before. Pure: no AI.
+ */
+export type ClaimPart = { words: string; amount: number | null; figure: string | null };
+
+/** The page-1 question that asks one figureless part's figure, keyed by the part's own words. */
+export const AMOUNT_PART_QUESTION_PREFIX = "sc-amount-part:";
+export const amountPartQuestionId = (words: string): string => `${AMOUNT_PART_QUESTION_PREFIX}${words.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")}`;
+export const isAmountPartQuestion = (id: string): boolean => id.startsWith(AMOUNT_PART_QUESTION_PREFIX);
+
+/** The words that start a claim sentence's list of what is wanted. */
+const CLAIM_SENTENCE = /\b(?:I|we)\s+(?:want(?:\s+back)?|am\s+asking\s+for|are\s+asking\s+for|'m\s+asking\s+for|am\s+claiming|are\s+claiming|claim|ask\s+for)\s+(.+)$/i;
+/** An item that asks for something besides money: never a part. */
+const NOT_MONEY = /^(?:plus\s+|and\s+)?(?:interest|court\s+costs|costs|my\s+costs|the\s+court\s+costs)\b/i;
+/** Words that name money paid, spent, lost or a cost, so an item without a figure is still a part of the amount. */
+const NAMES_MONEY = /^(?:what\s+(?:I|we)\s+(?:paid|spent|lost|had\s+to\s+pay)|what\s+it\s+cost|the\s+(?:cost|price|amount)\s+(?:of|to|for)|the\s+money\s+(?:I|we)\s+(?:paid|spent|lost))\b/i;
+
+/** The story's claim sentence whose list names its parts (claimPartsOf), as written, or null: the held total's quote. */
+export function claimSentenceOf(story: string | null | undefined): string | null {
+  return claimPartsOf(story).length ? sentences(story ?? "").find((sentence) => CLAIM_SENTENCE.test(sentence.trim().replace(/[.!?]+$/, "")))?.trim() ?? null : null;
+}
+
+export function claimPartsOf(story: string | null | undefined): ClaimPart[] {
+  for (const sentence of sentences(story ?? "")) {
+    const match = CLAIM_SENTENCE.exec(sentence.trim().replace(/[.!?]+$/, ""));
+    if (!match) continue;
+    // A total written before a colon ("I want $1,959.99: $640 for ...") leaves the list after it.
+    const list = match[1].includes(":") ? match[1].slice(match[1].indexOf(":") + 1) : match[1];
+    const items = list.split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).map((item) => item.trim()).filter(Boolean).filter((item) => !NOT_MONEY.test(item));
+    const parts: ClaimPart[] = [];
+    for (const item of items) {
+      const figures = dollarFiguresIn(item);
+      if (figures.length > 1) return [];
+      if (figures.length === 1) {
+        const words = (item.slice(0, figures[0].index) + item.slice(figures[0].index + figures[0].text.length)).replace(/\s+/g, " ").trim().replace(/^(?:the|a|an)\s+/i, "");
+        parts.push({ words: words || item, amount: figures[0].value, figure: figures[0].text.replace(/\s+/g, "") });
+      } else if (NAMES_MONEY.test(item)) {
+        parts.push({ words: item, amount: null, figure: null });
+      } else {
+        return [];
+      }
+    }
+    return parts.length >= 2 && parts.some((part) => part.amount === null) ? parts : [];
+  }
+  return [];
+}
+
+/** The figure page 1 holds for a part, from the person's answer ("$899.99", "899.99"), or null. */
+function answeredFigureOf(answers: CaseFile["answers"] | undefined, part: ClaimPart): { amount: number; figure: string } | null {
+  const said = answers?.[amountPartQuestionId(part.words)];
+  if (typeof said !== "string") return null;
+  const amount = amountNumber(said);
+  if (amount === null || amount === undefined || !(amount > 0)) return null;
+  const written = dollarFiguresIn(said)[0]?.text.replace(/\s+/g, "");
+  return { amount, figure: written ?? `$${amount}` };
+}
+
+/** The figureless parts of the claim sentence whose figure page 1 does not hold yet: one question each. */
+export function amountPartQuestionsOf(file: Pick<CaseFile, "storyText"> & Partial<Pick<CaseFile, "answers" | "unknownQuestions">> | null | undefined): { id: string; words: string }[] {
+  return claimPartsOf(file?.storyText).filter((part) => part.amount === null && !answeredFigureOf(file?.answers, part) && !file?.unknownQuestions?.includes(amountPartQuestionId(part.words))).map((part) => ({ id: amountPartQuestionId(part.words), words: part.words }));
+}
+
+/** The claim sentence's parts, every figureless one answered on page 1, as amount parts; null while any figure is missing. */
+function answeredClaimPartsOf(file: Pick<CaseFile, "storyText"> & Partial<Pick<CaseFile, "answers">> | null | undefined): AmountPart[] | null {
+  const parts = claimPartsOf(file?.storyText);
+  if (!parts.length) return null;
+  const out: AmountPart[] = [];
+  for (const part of parts) {
+    if (part.amount !== null && part.figure) { out.push({ amount: part.amount, figure: part.figure, words: part.words }); continue; }
+    const answered = answeredFigureOf(file?.answers, part);
+    if (!answered) return null;
+    out.push({ amount: answered.amount, figure: answered.figure, words: part.words });
+  }
+  return out;
+}
+
+/** The total claimed when the parts come from the claim sentence and page 1: always their sum, to the cent; else null. */
+export function claimPartsTotalOf(file: Pick<CaseFile, "storyText"> & Partial<Pick<CaseFile, "answers">> | null | undefined): number | null {
+  const parts = answeredClaimPartsOf(file);
+  return parts ? Math.round(parts.reduce((sum, part) => sum + Math.round(part.amount * 100), 0)) / 100 : null;
+}
+
+/**
  * THE CLAIM'S PARTS, BY CODE, FROM THE PERSON'S OWN SENTENCE (the owner's live test of T5, 24 Dec 2026, item 4: "the claim's
  * breakdown as separate lines ($1,460, $6,850, $165, $420)"). The sentence of the story that states the amount held and then
  * two or more figures, each "$N for <what>" ("I want $8,895: $1,460 for the work I never agreed to (...), $6,850 for the
@@ -160,7 +251,11 @@ export function differenceOf(part: AmountPart): string | null {
  * The words are the person's own, as written ("to rebuild the fence", "deposit", "for invoice 1041"): every reader takes off
  * only a leading "for".
  */
-export function amountBreakdownOf(file: Pick<CaseFile, "amount" | "storyText"> | null | undefined): AmountPart[] {
+export function amountBreakdownOf(file: Pick<CaseFile, "amount" | "storyText"> & Partial<Pick<CaseFile, "answers">> | null | undefined): AmountPart[] {
+  // 0. The claim sentence naming a part without a figure, each such part's figure given on page 1 (item 1 of 29 Dec 2026):
+  // the parts are the fact, and the held total is their sum (claimPartsTotalOf, applied in caseFile.ts).
+  const asked = answeredClaimPartsOf(file);
+  if (asked) return asked;
   const slot = file?.amount;
   const held = slot && slot.state === "answered" && !slot.removed && (typeof slot.value === "string" || typeof slot.value === "number") ? amountNumber(String(slot.value)) : null;
   if (!file || held === null || held === undefined) return [];
