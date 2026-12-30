@@ -1069,3 +1069,12 @@ Real readings (no recordings exist for T4, S3 or M-1). Desktop tmp.IhfAXOw4I1, p
 - Can't run as written (told Lane A): R83; the 29 Dec Priya/Daniel texts and the defamation story are not in the sources
   (R77 and R81 need the 29 Dec Priya text). Spend: "not measured" until the owner says yes to a read-only production read.
 - Waiting on: Lane A's list PR in main, the CI slot, the owner's go for a run.
+
+## 30 Dec: the first full regression runs (production 53f99672c); runner fixes merged (#1037, f5440a9cc)
+
+- Owner topped up OpenAI ($65), via Lane A. Run 1 (96 lines, desktop): many pictures taken before pages loaded, tabs caught mid-load, R19 at the press, tall pages unreadable, L-1 stopped at its letter drop-down. About 40 lines could not be judged; fixed in the runner, not reported as site FAILs.
+- #1037 merged (f5440a9cc): each picture waits until no "..." status line and no "Not read yet" shows (up to 90 s; a line still showing is named in the note); each case tab is waited for until current; tall pages also in 2,400 px parts; L-1's letter drop-down; "sue both"/"Same address" only when shown; download/upload waits never left unhandled.
+- Run 2 (T5, S3, L-1) + run 2b (M-1, T4, DEF), judged by eye: 34 FAIL lines sent to Lane A with screenshot paths (R6, R7, R9, R11, R15, R16, R17, R19 (T5, T4), R23, R27, R47/R95, R53, R55, R56/R86, R97, R90, R96, R59/R91, L-1 one-defendant reading (R57, R61, R63-R66, R84, R85), R70, R74, R79, R81, R94). R79 judged by suggestions (decision 2a): none shown (Lane A's #1031 bug, matcher got "Needs a name"). R74: reads finish after ~20 s; types only in the detail panel; the photo gets no type.
+- Not judged yet: Timeline/Case file parts (now fixed in the runner), L-1 steps 068-074, R82 on a phone. R83 the owner's.
+- Spend today: $0.79 (39 AI calls on the test account, Vercel log sum).
+- Lane A's fix order: R57, R79, R74, deadline R9/R23/R97, page-1 asks, reasons, strategy, R11/R27, forms, fees, the rest. After each merge: rerun the named lines only, then one full run when all pass, then R83 to the owner.
