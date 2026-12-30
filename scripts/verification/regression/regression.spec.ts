@@ -190,6 +190,9 @@ async function act(page: Page, action: Action, outDir: string, base: string, roo
   }
   if ("download" in action) {
     const waiting = page.waitForEvent("download", { timeout: 120_000 });
+    // A click that fails leaves this wait running; unhandled, its time-out 120 s later failed the whole test and lost the
+    // report (run of 30 Dec: L-1's Form 1A button was not there, and the run died during M-1). The step still fails on the click.
+    waiting.catch(() => {});
     await locate(root, action.download.button).click();
     const download = await waiting;
     const saved = path.join(outDir, `${base}-${action.download.name}${path.extname(download.suggestedFilename()) || ".pdf"}`);
@@ -205,6 +208,7 @@ async function act(page: Page, action: Action, outDir: string, base: string, roo
   const paths = filesFor(action.upload.dir, action.upload.files);
   if (action.upload.button) {
     const chooser = page.waitForEvent("filechooser", { timeout: ACTION_WAIT_MS });
+    chooser.catch(() => {}); // the same as the download's wait: never left unhandled when the click fails
     await locate(root, action.upload.button).click();
     await (await chooser).setFiles(paths);
     return [];
