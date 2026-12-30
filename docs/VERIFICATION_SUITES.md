@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-421 documented, 27 without a header.
+422 documented, 27 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -330,6 +330,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:sc-results-every-kind` | **THE ACCEPTANCE SCRIPT'S RULES ON THE RESULTS STEP OF EVERY SMALL CLAIMS KIND, BOTH SIDES (site owner, 28 Nov 2026).**<br>The ten acceptance stories reach a few kinds of claim; 8 of their 11 runs once showed no catalogue text at all, because the script answered "I'm not sure" to the kind, so "3 failing rows" said nothing about the other kinds. This runs the same rules (tests/brow |
 | `npm run test:screens-read-record` | **THE SMALL CLAIMS DEMO SCREENS READ ANSWERS FROM THE CASE RECORD, NOT FROM A COPY (site owner, 6 Nov 2026; Chrome**<br>check of #544 and the sweep that followed it). |
 | `npm run test:served-date-not-when` | **THE DAY A PERSON WAS SERVED IS NEVER SUGGESTED AS THE DAY THE DISPUTE HAPPENED (Chrome check of #547 at 0e0f7e9, G3a:**<br>"On October 28, 2026 I was served with a Plaintiff's Claim..." offered October 28, 2026 for "When it happened"). |
+| `npm run test:served-papers` | **THE COURT PAPERS A PERSON WAS SERVED ARE KEPT IN DOCUMENTS AS A COURT PAPER, NEVER AS EVIDENCE (site owner, decision 3 of 29 Dec**<br>2026: "Served court papers: keep the 17 Dec rule (#841): never evidence. Keep them in Documents as a court paper (claim number, dates), not under evidence." Places list docs/status/places/fix-served-papers-in-documents.md; owner src/lib/case-system/flow/review |
 | `npm run test:server-error-log` | **test:server-error-log -- the built-in error log records a server error**<br>without anything that identifies a person (src/lib/monitoring/ serverErrorLog.ts, instrumentation.ts; 2026-10-14 audit). |
 | `npm run test:server-order` | **THE SERVER'S NUMBER DECIDES WHICH ANSWER IS NEWEST; THE TAB ORDERS ONLY ITS UNSENT EDITS (case core G2(a), G2(b);**<br>founder, 2 Nov; CASE_CORE_DESIGN.md §12). |
 | `npm run test:server-parties` | **THE PARTIES RECORD, NUMBERED BY THE SERVER (site owner's choice, 24 Nov 2026: "server-numbered Parties"; serverFacts.ts).**<br>Why it exists: the Small Claims form's own "Other party name" box was removed (23 Nov 2026), so the Parties step is the one place a name is given, and its record was saved only inside the tab's whole checkpoint. When a second tab's save met a conflict on anoth |

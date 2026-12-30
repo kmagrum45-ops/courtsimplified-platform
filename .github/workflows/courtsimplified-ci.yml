@@ -190,6 +190,8 @@ jobs:
         run: npm run test:cpa-s10-point
       - name: The catalogue's "If ..." items -- an event item hidden until the person says so, none counted in the bar before they do (owner, 29 Dec 2026, decision 1)
         run: npm run test:if-items
+      - name: Served court papers are kept in Documents as a court paper, never as evidence
+        run: npm run test:served-papers
       - name: A party detail the story gives and the person has not confirmed waits in every form box and draft line, in the amount box words
         run: npm run test:story-values-wait
       - name: Page 2 and the case page show the other party address, held or the story one as a suggestion once the name is held

@@ -499,7 +499,7 @@ Every screen a person sees, and the shared piece each one reads a fact from. Pat
 | Timeline tab | — | `findStage(stepId).title`, then confirmed stage, then `getStageLabel` of events-route stage | — | — | `dayWithTime` (caseRecord.ts) with `formatForPerson` (dates.ts) of `record.dates` | `shortLabel` (StageAnswerPanel) |
 | Forms tab | `responding` (context) | `stepId` (context, `caseStepFor`) | — | — | — | `practicalFor` (nextStepPractical.ts); `situationLine` in FormsWorkspace |
 | Drafts tab | `responding` (context) | `stepId`, `position.confirmedStage` | — | — | `formatMomentForPerson` (dates.ts); own copy: `toLocaleTimeString` (`:144`) | — |
-| Documents tab | — | — | — | own copy: per-document `document.amount` (`CaseWorkspace.tsx:792`) | — | — |
+| Documents tab | — | — | — | own copy: per-document `document.amount` (`CaseWorkspace.tsx:792`) | the court papers the person was served: `servedPapersOf` (`flow/reviewLines.ts`, page 2's court lines; decision 3 of 29 Dec 2026, never evidence) | — |
 | Dashboard | — | `caseStageWords` (caseStep.ts), else `getStageLabel(settledStage(...))` | — | — | `formatMomentForPerson` (dates.ts) | `COURT_LABELS` |
 | Family status triage | `sideOf` (`:144`) | — | — | — | — | own copy: question text; `storyQuoteFor` (triageStoryQuote.ts) |
 | Statement of Claim surface | — | — | own copy: `CLAIM_TYPES` name (`:108`, `:211`) | — | — | — |
