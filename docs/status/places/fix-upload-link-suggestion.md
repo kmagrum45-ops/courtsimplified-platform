@@ -32,12 +32,12 @@ Worked out:
 
 Shown:
 
-- app/cases/[id]/documents/page.tsx:27 (the links held) and :52 (`uploadLinks`): passes the evidence items, which already have a document, and which documents are
+- app/cases/[id]/documents/page.tsx:32 (the links held) and :74 (`uploadLinks`): passes the evidence items, which already have a document, and which documents are
   already linked, to the documents list.
 - app/cases/_components/CaseWorkspace.tsx:246 `suggestionFor`, :247 `useSuggestion` (the press's save), `DocumentRow` (:529, the
   line at :563): under an unlinked document's name, "May be your: <item>"
   with "Use it" (one press). Nothing is linked or marked until the person presses (CLAUDE.md s. 4).
-- Words: new entries in src/lib/case-system/copy/flowCopy.ts:408 (`UPLOAD_SUGGESTION`).
+- Words: new entries in src/lib/case-system/copy/flowCopy.ts:441 (`UPLOAD_SUGGESTION`).
 
 Count: 1 owner added (uploadSuggestion.ts), 2 lists exported unchanged (evidenceRecord.ts, documentSuggestions.ts), 2 screens
 changed (documents/page.tsx, CaseWorkspace.tsx), 0 write paths added.
