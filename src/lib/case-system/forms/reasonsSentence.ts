@@ -20,7 +20,7 @@
 import { contactValuesIn, withoutContactBlocks } from "../parties/parties";
 import { withCourtDates } from "../caseFile/storyEvents";
 import { dollarFiguresIn } from "../format/dollarFigures";
-import { formatForCourt } from "../dates";
+import { formatForCourt, isRealIsoDate } from "../dates";
 
 /** A sentence opening on the moment of the sentence before it ("That day", "That night", "The same day", "Later that day"). */
 export const SAME_MOMENT = /^\s*(?:(?:later|earlier)\s+)?(?:that|the same)\s+(?:day|night|morning|afternoon|evening)\b/i;
@@ -35,7 +35,7 @@ export const opensOnMoment = (sentence: string): boolean => SAME_MOMENT.test(sen
  * after the opening are the person's.
  */
 export function withMomentDay(sentence: string, day: string | null | undefined): string {
-  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return sentence;
+  if (!day || !isRealIsoDate(day)) return sentence;
   const opening = /^\s*(?:(later|earlier)\s+)?(?:that|the same)\s+(day|night|morning|afternoon|evening)\b,?\s*/i.exec(sentence);
   if (!opening) return sentence;
   const when = formatForCourt(day);
