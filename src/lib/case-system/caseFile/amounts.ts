@@ -254,12 +254,14 @@ export function claimPartsTotalOf(file: Pick<CaseFile, "storyText"> & Partial<Pi
 export function amountBreakdownOf(file: Pick<CaseFile, "amount" | "storyText"> & Partial<Pick<CaseFile, "answers">> | null | undefined): AmountPart[] {
   // 0. The claim sentence naming a part without a figure, each such part's figure given on page 1 (item 1 of 29 Dec 2026):
   // the parts are the fact, and the held total is their sum (claimPartsTotalOf, applied in caseFile.ts).
-  const asked = answeredClaimPartsOf(file);
-  if (asked) return asked;
   const slot = file?.amount;
   const held = slot && slot.state === "answered" && !slot.removed && (typeof slot.value === "string" || typeof slot.value === "number") ? amountNumber(String(slot.value)) : null;
-  if (!file || held === null || held === undefined) return [];
   const cents = (value: number) => Math.round(value * 100);
+  // Only while they add up to the total held: a total the person changed with Change no longer is their sum, and a part list
+  // that does not add up is never printed under it.
+  const asked = answeredClaimPartsOf(file);
+  if (asked && held !== null && held !== undefined && asked.reduce((sum, part) => sum + cents(part.amount), 0) === cents(held)) return asked;
+  if (!file || held === null || held === undefined) return [];
   const addsUp = (parts: readonly AmountPart[]) => parts.length >= 2 && parts.reduce((sum, part) => sum + cents(part.amount), 0) === cents(held);
   const figureText = (text: string) => text.replace(/\s+/g, "");
   const all = sentences(file.storyText ?? "");

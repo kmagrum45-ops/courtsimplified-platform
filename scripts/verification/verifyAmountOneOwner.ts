@@ -150,6 +150,16 @@ check(`the own-way count may only shrink (ceiling ${OWN_WAY_CEILING}; lower it w
   const confirmed = caseWith({ "sc-amount-claimed": "640", [TV]: "$899.99" });
   const reasons = claimReasonsOf(formContextOfFile(confirmed, []));
   check("6. Form 7A: \"I claim $1,959.99, worked out as follows\" with the TV's $899.99", /I claim \$1,959\.99, worked out as follows:.*\$899\.99/.test(reasons), reasons.slice(0, 300));
+  // A total the person changed with Change is left as typed, and the parts no longer add up to it: none is printed under it.
+  const changedFile = caseFileOf({ version: 1, flowId: "amount-parts", courtPath: "small-claims", revision: "amount-parts",
+    sections: {
+      situation: { record: { where: "starting", court: "small-claims", courtFrom: "choice" } },
+      story: { text: PRIYA },
+      builder: { initialAnswers: { "sc-orient-dispute-category": "sc-claim-moving-company-damage-or-loss", "sc-amount-claimed": "640", [TV]: "$899.99" } },
+      caseFile: { changes: { amount: { state: "answered", value: "2000", at: "2026-12-29T15:00:00.000Z", seq: 1 } } },
+    },
+  } as unknown as Checkpoint);
+  check("6. a total changed with Change stays as typed, and no part list that does not add up is printed under it", changedFile.amount?.value !== 1959.99 && amountBreakdownOf(changedFile).length === 0, `${JSON.stringify(changedFile.amount)} ${JSON.stringify(amountBreakdownOf(changedFile))}`);
   const unanswered = caseWith({ "sc-amount-claimed": "640" });
   check("6. with the TV not yet answered, nothing is summed and no parts are made up", unanswered.amount?.value === 640 && amountBreakdownOf(unanswered).length === 0, JSON.stringify(unanswered.amount));
 }
