@@ -645,8 +645,16 @@ export function otherPartyNameFromStory(story: string): StoryAnswer | null {
 // "march 2 weeks ago" is not March 2 (review, 2026-10-13).
 // The person is the one served (review, 2026-10-13: "he was served on may 5"
 // and "i served my ex on september 3" were offered as their own service date).
-const SERVED_WORDS =
-  /\b(?:(?:i|we)(?:'ve|ve| have| had)?(?: just)?(?: (?:got|was|were|been))+(?: just)? served|served me|(?:a )?process server (?:gave|handed|served|brought) me|(?:gave|handed) me (?:the |some )?(?:court )?(?:papers|application|claim)|i (?:just )?(?:got|received) (?:the |a |some )?(?:court )?(?:papers|application|statement of claim))\b/i;
+// Stricter than servedWords.ts SERVED_WORDS, which also hears "he was served": that keeps a date out of "When it happened",
+// never makes it the person's own day. Handed or given the papers, and "we received", too (Lane B's regression of 30 Dec
+// 2026, S3, R56/R86: "I was handed a Plaintiff's Claim" was heard there and not here, so page 1 asked the day). Every
+// person-served sentence SERVED_WORDS hears, this hears too (test:served-papers).
+const SERVED_PAPER = String.raw`(?:(?:a|an|the|some|their|his|her) )?(?:court )?(?:papers|application|plaintiff['’]?s? claim|statement of claim|claim)`;
+const SERVED_WORDS = new RegExp(
+  String.raw`\b(?:(?:i|we)(?:'ve|’ve|ve| have| had)?(?: just)?(?: (?:got|was|were|been))+(?: just)? served|served (?:on )?(?:me|us)|(?:a )?process server (?:gave|handed|served|brought) (?:me|us)|(?:gave|handed) (?:me|us) ${SERVED_PAPER}` +
+    String.raw`|(?:i|we)(?:'ve|’ve|ve| have| had)?(?: just)?(?: (?:got|was|were|been))+(?: just)? (?:handed|given) ${SERVED_PAPER}|(?:i|we) (?:just )?(?:got|received) (?:(?:a|the|some) )?(?:court )?(?:papers|application|statement of claim|plaintiff['’]?s? claim))\b`,
+  "i",
+);
 /** Words of a different moment: between the served words and a date, the date is that moment's. */
 const OTHER_MOMENT =
   /\b(?:filed|issued|hearing|conference|trial|mediation|scheduled|court date|motion date|questioning|discovery|moved|separated|married|split|bought|sold|signed|born|happened|rented|hired|started|ended|fired|paid|lent|closed|died|turns?)\b/i;
