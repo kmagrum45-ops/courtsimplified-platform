@@ -19,7 +19,7 @@
 
 import { sideWordsOf } from "../caseFile/sideWords";
 import { isMapOwnedInstruction } from "../procedureOwnership";
-import { ANSWER_TIME_MS, checkedAnswer, checkedAnswerView, type CheckedAnswer, type CheckedAnswerInput } from "./checkedAnswer";
+import { ANSWER_TIME_MS, checkedAnswer, checkedAnswerView, overlap, type CheckedAnswer, type CheckedAnswerInput } from "./checkedAnswer";
 import type { CheckedAnswerView } from "../intelligence/intelligenceTypes";
 import type { RetrievalCourt } from "./storyRetrieval";
 
@@ -84,6 +84,29 @@ export type StrategyDeps = { answer?: (input: CheckedAnswerInput, deps: { timeou
 /** A statement without the list number it was written with ("2. ", "(b) ", "iii) "): never a section number ("s. 10"). */
 export const withoutListNumber = (text: string): string => text.replace(/^\s*(?:\(?(?:\d{1,2}|[a-h]|i{1,3}|iv|v)[.)])\s+/i, "").trim();
 
+/**
+ * EACH POINT ONCE ACROSS THE STRATEGY (the owner's R47 "no repeated question" and R95 "repeats no question"; the regression
+ * runs of 30 Dec 2026: L-1 gave the limitation period four times, S3 causation five times, and T5 each "What the court must
+ * decide" point twice, as a question and as "The court must decide whether ..."). The parts, in order, are each their own
+ * checked answer, whose own de-duplication (checkedAnswer.ts, overlap 0.6) never sees another part, and the runs' repeats
+ * overlap 0.21 to 0.57. A statement that cites a source an earlier kept statement cites, and shares at least SAME_POINT_CITED
+ * of its words with it, makes the same point and is left out; the first one stays. Measured on the runs' own text: 0.28 keeps
+ * L-1's evidence and cancellation-refund statements (0.25) and T5's mitigation and contributory-negligence ones (0.27), which
+ * share a source but make different points. Nothing is added or reworded. Pure.
+ */
+const SAME_POINT_CITED = 0.28;
+export function withoutRepeatedPoints<T extends { text: string; sources: { citation: string }[] }>(parts: readonly (readonly T[])[]): T[][] {
+  const kept: T[] = [];
+  return parts.map((part) =>
+    part.filter((statement) => {
+      const cites = new Set(statement.sources.map((source) => source.citation));
+      const same = kept.some((earlier) => earlier.sources.some((source) => cites.has(source.citation)) && overlap(earlier.text, statement.text) >= SAME_POINT_CITED);
+      if (!same) kept.push(statement);
+      return !same;
+    }),
+  );
+}
+
 export async function buildStrategy(input: StrategyInput, deps: StrategyDeps = {}): Promise<{ sections: StrategySection[]; missingLaw: string[] }> {
   const answer = deps.answer ?? ((question, options) => checkedAnswer(question, options));
   const timeoutMs = deps.timeoutMs ?? ANSWER_TIME_MS;
@@ -95,6 +118,16 @@ export async function buildStrategy(input: StrategyInput, deps: StrategyDeps = {
       ),
     ),
   );
+  const parts = seats.map((seat, i) => {
+    const own = answers[i].statements.filter((statement) => !isMapOwnedInstruction(statement.text));
+    // No stray numbers and no question asked back (item H): a statement's own list number ("3. The defendant may ...")
+    // is left off, since the page numbers nothing by itself and a statement left to the step card leaves a gap; a
+    // "statement" that is only a question (the part's question said back) is not a statement. The checked words and
+    // their sources are otherwise unchanged.
+    const kept = own.map((statement) => ({ ...statement, text: withoutListNumber(statement.text) })).filter((statement) => statement.text && !/\?\s*$/.test(statement.text));
+    return { kept, toStepCard: answers[i].statements.length - own.length };
+  });
+  const once = withoutRepeatedPoints(parts.map((part) => part.kept));
   return {
     // The next step, its form and deadline are the stage map's (CLAUDE.md s. 2a);
     // a statement naming the person's own step, form or response period is
@@ -102,14 +135,8 @@ export async function buildStrategy(input: StrategyInput, deps: StrategyDeps = {
     // Every seat is returned, answered or not, so the page shows each part or says plainly why it is empty (the owner's
     // Chrome test of 28 Dec 2026, item H: S3's "Steps, tools and timing" was missing).
     sections: seats.map((seat, i) => {
-      const own = answers[i].statements.filter((statement) => !isMapOwnedInstruction(statement.text));
-      const toStepCard = answers[i].statements.length - own.length;
-      // No stray numbers and no question asked back (item H): a statement's own list number ("3. The defendant may ...")
-      // is left off, since the page numbers nothing by itself and a statement left to the step card leaves a gap; a
-      // "statement" that is only a question (the part's question said back) is not a statement. The checked words and
-      // their sources are otherwise unchanged.
-      const kept = own.map((statement) => ({ ...statement, text: withoutListNumber(statement.text) })).filter((statement) => statement.text && !/\?\s*$/.test(statement.text));
-      return { seat: seat.seat, title: seat.title, answer: checkedAnswerView({ ...answers[i], statements: kept }), ...(toStepCard ? { toStepCard } : {}) };
+      const toStepCard = parts[i].toStepCard;
+      return { seat: seat.seat, title: seat.title, answer: checkedAnswerView({ ...answers[i], statements: once[i] }), ...(toStepCard ? { toStepCard } : {}) };
     }),
     missingLaw: [...new Set(answers.flatMap((item) => item.missingLaw))],
   };
