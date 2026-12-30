@@ -18,8 +18,8 @@ Courts: all three (the strategy runs for Small Claims, Civil and Family). Both s
 Stored: none (built per request by /api/case/strategy).
 
 Worked out:
-- src/lib/case-system/retrieval/strategy.ts `buildStrategy` (changed: the parts' kept statements go through the new
-  `withoutRepeatedPoints`, same file).
+- src/lib/case-system/retrieval/strategy.ts:110 `buildStrategy` (changed: the parts' kept statements go through the new
+  :98 `withoutRepeatedPoints`, same file).
 - src/lib/case-system/retrieval/checkedAnswer.ts:316 `overlap` (read, unchanged).
 
 Shown:
@@ -39,4 +39,4 @@ Count: 1 function changed (plus 1 new pure function in the same file); 1 route; 
 
 ## Owner
 
-src/lib/case-system/retrieval/strategy.ts `buildStrategy`.
+src/lib/case-system/retrieval/strategy.ts:110 `buildStrategy`.
