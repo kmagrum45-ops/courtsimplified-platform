@@ -15,7 +15,7 @@ export const SERVED_WORDS = /\b(?:(?:was|were|been|got|get|being)\s+served|serve
  * gave them to "me" or "us". Stricter than SERVED_WORDS, which also hears "he was served on May 5": that sentence keeps its
  * date out of "When it happened", but it is never the person's own served day (review, 2026-10-13: "he was served on may 5"
  * and "i served my ex on september 3" were offered as their own service date). Read by the one reader of the person's
- * served day (storyAnswers.ts servedDateFromStory, the rules reader's servedDate) and of family papers served on them.
+ * served day (app/builder/_components/storyAnswers.ts, the rules reader's servedDate) and of family papers served on them.
  * Moved here from storyAnswers.ts so both served-words rules sit in one file; "I was handed a Plaintiff's Claim" added
  * (Lane B's regression of 30 Dec 2026, S3, R56/R86: SERVED_WORDS heard it and kept its date out of "When it happened",
  * this rule did not, so the day was neither offered nor kept, and page 1 asked it). Every person-served sentence
