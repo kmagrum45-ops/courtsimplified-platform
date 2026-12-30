@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-422 documented, 27 without a header.
+423 documented, 27 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -407,6 +407,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:understood-stable` | **"HERE IS WHAT WE UNDERSTOOD" IS THE SAME ON EVERY READ (site owner, 29 Nov 2026, class (2), finding E).**<br>What it checks: each acceptance story (docs/acceptance/small-claims-journeys.md) is read twice, signed in, with two different AI readings of it, and the Understood step's lines (flow/understoodLines.ts, what UnderstoodStep.tsx shows) must be: 1. identical on b |
 | `npm run test:unsure-never-saved` | **"I DO NOT KNOW YET" IS NEVER SAVED AS THE ANSWER, AND "NOT SURE" WHERE THE CASE IS STAYS NOT SURE**<br>(founder's Chrome check of #541 at 354e36fb, 2 Nov, steps 1 and 2; every court). |
 | `npm run test:upcoming-deadline` | **Checks the in-app deadline reminder on "My cases"**<br>(src/lib/case-workspace/upcomingDeadline.ts, master plan 6D). |
+| `npm run test:upload-suggestion` | **AN UPLOAD IS OFFERED FOR THE EVIDENCE ITEM IT MAY BE; ONLY THE PERSON'S PRESS LINKS IT (site owner, decision 2 of 29 Dec 2026:**<br>"Suggest a checklist item per upload from its type and words; the person confirms with one press; nothing is marked 'I have this' automatically"; places list docs/status/places/fix-upload-link-suggestion.md; owner module src/lib/case-system/evidence/uploadSugg |
 | `npm run test:user-story` | **The user's own words are what pages show back to them, never the labelled**<br>record the analysis reads; and a date in their story without a year is still offered for counting their deadline. |
 | `npm run test:usual-wait-agrees` | **"THIS IS TAKING LONGER THAN USUAL" IS NEVER SAID BEFORE THE USUAL TIME THE SAME PAGE STATES (Chrome check of #547 at**<br>0e0f7e9, G4: the warning appeared at about 50 s while the line above said "This usually takes one to three minutes"). |
 | `npm run test:vercel-ignore` | **VERCEL BUILDS PRODUCTION, AND A PREVIEW ONLY WHEN ASKED (scripts/ci/vercelIgnoreBuild.mjs, vercel.json; site owner,**<br>11 Dec 2026: the plan's included usage was used up until Jan 4). |

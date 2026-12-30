@@ -115,8 +115,9 @@ const SELF_NAMES: readonly { id: DocumentTypeId; pattern: RegExp }[] = [
   { id: "photo-or-video", pattern: /\b(?:photo(?:graph)?s?|pictures?|videos?)\s+(?:taken|of|showing|from)\b|\bphoto\s+1\s*:/i },
 ];
 
-/** The papers of the court case itself: named, they are that paper even when sent in a message. */
-const COURT_PAPERS: ReadonlySet<DocumentTypeId> = new Set<DocumentTypeId>(["court-notice", "proof-of-service", "court-form", "court-order-endorsement"]);
+/** The papers of the court case itself: named, they are that paper even when sent in a message. Never offered as evidence
+ * (evidence/uploadSuggestion.ts). */
+export const COURT_PAPERS: ReadonlySet<DocumentTypeId> = new Set<DocumentTypeId>(["court-notice", "proof-of-service", "court-form", "court-order-endorsement"]);
 
 /** A message thread: several messages each with its own time or sender, the shape of a text or email export. */
 const THREAD = /\b(?:from|to|sent|subject):\s/gi;
