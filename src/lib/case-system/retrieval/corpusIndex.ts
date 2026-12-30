@@ -374,5 +374,11 @@ export function readPassage(index: LoadedIndex, id: string, score: number): Pass
   // A guide's worked example is never handed out (examples.json); a passage that was only an example is not a passage.
   const text = withoutPressure(sourceId, withoutSupersededSentences(sourceId, withoutExamples(index, sourceId, chunk.text)));
   if (!text.trim()) return null;
-  return { ...chunk, text, source, score };
+  // Nor is an example's heading a source title (R6): a passage that starts on "Example 8" was cited as "Making a claim --
+  // Example 8" (M-1, regression run of 30 Dec 2026); with the example cut, it is cited by the guide's own title.
+  const heading = EXAMPLE_HEADINGS.get(sourceId)?.has(chunk.heading) ? "" : chunk.heading;
+  return { ...chunk, heading, text, source, score };
 }
+/** Each guide's example headings (examples.json `first`), by source. */
+const EXAMPLE_HEADINGS = new Map<string, Set<string>>();
+for (const block of EXAMPLE_BLOCKS) EXAMPLE_HEADINGS.set(block.sourceId, (EXAMPLE_HEADINGS.get(block.sourceId) ?? new Set<string>()).add(block.first));

@@ -81,5 +81,12 @@ check("4. no passage handed out from any guide holds $479 at all (the roofer exa
 const guidance = withChair.find(({ chunk }) => /A good way to organize your papers/.test(chunk.text));
 check("6. the guidance beside the example is kept (\"A good way to organize your papers\")", !guidance || /A good way to organize your papers/.test(readPassage(index, guidance.chunk.id, 1)?.text ?? ""));
 
+// 7. Nor is an example's heading a source title (R6, regression run of 30 Dec 2026: M-1 cited "Guide to Procedures in Small
+// Claims Court: Making a claim -- Example 8"). Every passage of every guide, as handed out.
+const handed = guides.flatMap((id) => sourcePassages(index, id).map((chunk) => ({ chunk, passage: readPassage(index, chunk.id, 1) })));
+const titled = handed.filter(({ passage }) => passage && /^(?:example|worksheet)\b/i.test(passage.heading ?? ""));
+check("7. no passage handed out from a guide is titled by an example or worksheet heading", titled.length === 0, titled.slice(0, 6).map(({ passage }) => `${passage!.id}: ${passage!.heading}`).join("; "));
+const exampleHeaded = handed.filter(({ chunk }) => /^Example 8$/.test(chunk.heading ?? ""));
+check("7. negative control: the index holds a guide passage headed \"Example 8\" (the heading is dropped when handed out)", exampleHeaded.length > 0 && exampleHeaded.every(({ passage }) => !passage || passage.heading === ""), String(exampleHeaded.length));
 console.log(failed ? `\n${failed} check(s) failed.` : "\nNo guide's worked example is offered as a source.");
 process.exit(failed ? 1 : 0);
