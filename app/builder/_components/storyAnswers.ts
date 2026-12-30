@@ -31,6 +31,7 @@ export type StoryAnswer = { value: string; quote: string };
 // Now the shared splitter (src/lib/case-system/sentences.ts), kept exported here for its callers.
 export { sentences } from "../../../src/lib/case-system/sentences";
 import { sentences } from "../../../src/lib/case-system/sentences";
+import { PERSON_SERVED_WORDS } from "../../../src/lib/case-system/servedWords";
 
 /*
  * Words that make what follows a question, a doubt or a "what if" rather than
@@ -643,10 +644,6 @@ export function otherPartyNameFromStory(story: string): StoryAnswer | null {
 }
 
 // "march 2 weeks ago" is not March 2 (review, 2026-10-13).
-// The person is the one served (review, 2026-10-13: "he was served on may 5"
-// and "i served my ex on september 3" were offered as their own service date).
-const SERVED_WORDS =
-  /\b(?:(?:i|we)(?:'ve|ve| have| had)?(?: just)?(?: (?:got|was|were|been))+(?: just)? served|served me|(?:a )?process server (?:gave|handed|served|brought) me|(?:gave|handed) me (?:the |some )?(?:court )?(?:papers|application|claim)|i (?:just )?(?:got|received) (?:the |a |some )?(?:court )?(?:papers|application|statement of claim))\b/i;
 /** Words of a different moment: between the served words and a date, the date is that moment's. */
 const OTHER_MOMENT =
   /\b(?:filed|issued|hearing|conference|trial|mediation|scheduled|court date|motion date|questioning|discovery|moved|separated|married|split|bought|sold|signed|born|happened|rented|hired|started|ended|fired|paid|lent|closed|died|turns?)\b/i;
@@ -662,7 +659,7 @@ const HOW_SERVED = /\b(?:in person|by (?:registered )?mail|by email|by courier|b
 export function servedDateFromStory(story: string): StoryAnswer | null {
   for (const sentence of sentences(story)) {
     // The served words plainMatch accepted, not merely the first ones.
-    const served = plainMatch(sentence, SERVED_WORDS);
+    const served = plainMatch(sentence, PERSON_SERVED_WORDS);
     if (!served) continue;
     const servedAt = served.index ?? 0;
     let best: { text: string; distance: number } | null = null;
@@ -735,7 +732,7 @@ function familyApplicationQuote(story: string): string | null {
   for (const sentence of sentences(story)) {
     if (NOT_FAMILY_COURT.test(sentence)) continue;
     if (plainMatch(sentence, FAMILY_STARTED)) return sentence;
-    const served = plainMatch(sentence, SERVED_WORDS);
+    const served = plainMatch(sentence, PERSON_SERVED_WORDS);
     if (!served) continue;
     const after = sentence.slice((served.index ?? 0) + served[0].length);
     // "i received the papers from my lawyer" is their own lawyer's copy, not service.

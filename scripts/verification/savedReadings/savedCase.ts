@@ -73,7 +73,9 @@ export function situationOfStart(start: string): Situation {
   // answers "Nothing else yet. I was just served" unless the journey names a step (tests/browser/harness/situation.ts). Left
   // out, page 1 asked S3 "Have you filed a Defence (Form 9A) with the court yet?", which the live page never asks, and the
   // free check's "Show me my case" was refused on both S3 readings.
-  if (where === "served") return { where: "served", court: "small-claims", courtFrom: "papers", papers, receivedOn: receivedOn || "unknown", stage: rest.length ? rest.join(":") : JUST_SERVED } as Situation;
+  // No day in the start ("served:small-claims-7A:"): none asked there, as the live start asks none since R56 (site owner,
+  // 29 Dec 2026, item 9: the story comes first); page 1 reads it from the story or asks it (test:served-papers item 5).
+  if (where === "served") return { where: "served", court: "small-claims", courtFrom: "papers", papers, ...(receivedOn ? { receivedOn } : {}), stage: rest.length ? rest.join(":") : JUST_SERVED } as Situation;
   if (where === "going") return { where: "going", started: "me", court: "small-claims", courtFrom: "choice", stage: [papers, receivedOn].filter(Boolean).join(":") } as Situation;
   return { where: "starting", filed: "nothing", court: "small-claims", courtFrom: "choice" } as Situation;
 }

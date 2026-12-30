@@ -12,10 +12,15 @@
  *      has none (they were served nothing);
  *   3. the served papers are never on the evidence list: no confirmed evidence item and no evidence link of any saved
  *      responding story names the claim they were served;
- *   4. the Documents page draws the block from servedPapersOf, above the evidence items, and builds no line of its own.
+ *   4. the Documents page draws the block from servedPapersOf, above the evidence items, and builds no line of its own;
+ *   5. the day served comes from the story when it gives one: S3 and T2, built with no day in the start (as the live start
+ *      leaves it since R56), are asked neither the day served nor how the claim was delivered, and hold the story's day;
+ *      the person's served words (servedWords.ts PERSON_SERVED_WORDS) hear every person-served sentence the general ones
+ *      hear, never someone else's service; storyAnswers.ts keeps no copy of them.
  *
  * What failure it catches: the served claim listed as evidence, or missing from Documents (the live test of 29 Dec 2026, item
- * 10), or a screen wording the papers' facts its own way.
+ * 10), or a screen wording the papers' facts its own way; page 1 asking a served day the story gives (Lane B's regression of
+ * 30 Dec 2026, S3, R56 and R86: "I was handed a Plaintiff's Claim" was heard by one served-words rule and not the other).
  *
  * Costs nothing. Run: npm run test:served-papers
  */
@@ -26,6 +31,10 @@ import { servedPapersOf } from "../../src/lib/case-system/flow/reviewLines";
 import { contextOfFile } from "../../src/lib/case-system/caseFile/factRegistry";
 import { confirmedEvidenceItems } from "../../src/lib/case-system/results/evidenceCovers";
 import { scResults } from "../../src/lib/case-system/results/scResults";
+import { remainingEssentialQuestions } from "../../src/lib/case-system/intakeReview";
+import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
+import { PERSON_SERVED_WORDS, SERVED_WORDS } from "../../src/lib/case-system/servedWords";
+import { servedDateFromStory } from "../../app/builder/_components/storyAnswers";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -76,6 +85,32 @@ check(`2. the set holds both sides (${responding} responding with papers, ${brin
 const page = fs.readFileSync("app/cases/[id]/documents/page.tsx", "utf8");
 check("4. Documents draws the block from servedPapersOf, above the evidence items", /servedPapersOf\(/.test(page) && page.indexOf("data-testid=\"served-papers\"") > 0 && page.indexOf("data-testid=\"served-papers\"") < page.indexOf("<EvidenceItems"));
 check("4. Documents builds no line of its own: each line is servedPapersOf's label and words", /\{line\.label\}/.test(page) && /\{line\.words\}/.test(page) && !/claimNumberOf|courtFileNumber|formatForPerson/.test(page));
+
+// 5. The day served comes from the story when it gives one (Lane B's regression of 30 Dec 2026, production 53f99672c, S3:
+// R56, R86). The live start asks no day since R56, so S3 and T2 are built here as the live start leaves them, with no day.
+// Page 1 then asks neither "What day did you get the papers?" (sc-date-claim-served) nor the delivery question
+// (sc-defendant-service-method, which "Show me my case" waits on), and the day held is the story's.
+const NO_DAY_ASKED = ["sc-date-claim-served", "sc-defendant-service-method", "sc-defendant-claim-received"];
+for (const id of ["S3", "T2"]) {
+  const story = stories.find((each) => each.id === id);
+  check(`5. the saved ${id} story is there, served with a day in its start`, Boolean(story && /^served:[^:]+:\d{4}-/.test(story.start)));
+  if (!story) continue;
+  const noDay = { ...story, start: story.start.replace(/^(served:[^:]+:)\d{4}-\d{2}-\d{2}/, "$1") };
+  for (const reading of [...story.readings, null]) {
+    const built = buildSavedCase(noDay, reading, { confirm: false });
+    const essentials = remainingEssentialQuestions(built.checkpoint, built.master).map((question) => question.id);
+    const asked = [...built.pageOneAsked.map((question) => question.field), ...essentials].filter((field) => NO_DAY_ASKED.includes(field));
+    check(`5. ${id} ${reading?.reading ?? "rules only"}, no day in the start: page 1 asks neither the day served nor how it was delivered`, asked.length === 0, JSON.stringify(asked));
+    const held = storyAnswers(built.pageOne, {})["sc-date-claim-served"] ?? String(built.pageOne.servedDate?.value ?? "");
+    check(`5. ${id} ${reading?.reading ?? "rules only"}: the day held is the story's`, (id === "S3" ? /November 2, 2026|2026-11-02/ : /November 13,? 2026|2026-11-13/).test(held), held);
+  }
+}
+// The rule under it: the person's own served words hear every sentence in which the person was served that the general served
+// words hear, so a day kept out of "When it happened" as the day served is the person's served day. Never someone else's.
+const personServed = ["On November 2, 2026, I was handed a Plaintiff's Claim, claim number SC-26-00412.", "I was handed a plaintiff's claim in person on November 13 2026.", "On May 3, 2026 I was served with the papers.", "We were given the court papers on May 3, 2026.", "A process server handed me the claim on May 3, 2026.", "I received a Plaintiff’s Claim on May 3, 2026.", "I've been served on May 3, 2026."];
+for (const sentence of personServed) check(`5. the person served: "${sentence}" is heard by both served-words rules, and its day read`, SERVED_WORDS.test(sentence) && PERSON_SERVED_WORDS.test(sentence) && servedDateFromStory(sentence) !== null);
+for (const sentence of ["He was served on May 5, 2026.", "I served my ex on September 3, 2026.", "I handed the papers to the clerk on May 3, 2026."]) check(`5. control: "${sentence}" is never the person's served day`, !PERSON_SERVED_WORDS.test(sentence) && servedDateFromStory(sentence) === null);
+check("5. one home for the served words: storyAnswers.ts keeps no copy of its own", !/const SERVED_WORDS\s*=/.test(fs.readFileSync("app/builder/_components/storyAnswers.ts", "utf8")));
 
 console.log(failures ? `\n${failures} check(s) failed.` : "\nThe court papers a person was served are kept in Documents as a court paper, never as evidence: every check passed.");
 process.exit(failures ? 1 : 0);
