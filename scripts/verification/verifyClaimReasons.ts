@@ -781,6 +781,13 @@ check("15e. Form 9A's \"Why I/we disagree\" box never repeats the reasons (the o
   assert.equal(whyDisagreeOf(drafted, answer), "See paragraphs 3 and 5 above.", claimReasonsOf(drafted));
   // The code's reasons (no draft chosen): both told in paragraph 4.
   assert.equal(whyDisagreeOf(s3.ctx, answer), "See paragraph 4 above.", claimReasonsOf(s3.ctx));
+  // Live S3's answer of 30 Dec 2026 (Lane B's regression, R55): its second part is told by two paragraphs next to each other,
+  // the night's warning (5) and the branch that fell (4), and it printed again word for word in its own way.
+  const live30 = "There was a severe windstorm and an Environment Canada wind warning on the night the branch fell.";
+  assert.equal(whyDisagreeOf(drafted, live30), "See paragraphs 4 and 5 above.", claimReasonsOf(drafted));
+  assert.match(whyDisagreeOf(s3.ctx, live30), /^See paragraphs? [\d, and]+ above\.$/, claimReasonsOf(s3.ctx));
+  // NEGATIVE CONTROL: a part told only by two paragraphs NOT next to each other (3's arborist and 5's night) still prints.
+  assert.equal(whyDisagreeOf(drafted, "The arborist was there on the night of the windstorm."), "The arborist was there on the night of the windstorm.");
   // NEGATIVE CONTROLS: what the reasons do not say stays, in the person's words, and nothing else.
   assert.equal(whyDisagreeOf(s3.ctx, `${answer} The branch was not dead.`), "The branch was not dead.");
   assert.equal(whyDisagreeOf(s3.ctx, "The roof was already damaged before the storm."), "The roof was already damaged before the storm.");
