@@ -6,6 +6,8 @@
  * What it checks (no build, no browser, no model):
  *   1. every default-condition "If ..." item of the catalogue is sorted once, on purpose: in EVENT_ITEMS or GROUND_ITEMS, never
  *      both, never neither, and neither list names an item that is not one (a new "If ..." item fails here until sorted);
+ *      the kind's own central event (KIND_EVENT_ITEMS: furniture delivery's "not delivered" and "arrived damaged") is kept
+ *      shown with the grounds;
  *   2. Priya (the saved M-1 readings): "If the mover held belongings back to get more money" is not on "What you will need to
  *      show", not in the Forms step's evidence list, and not in "Still to do";
  *   3. her own "I have this" on it brings it back, and only then is it on the preparation bar;
@@ -19,7 +21,7 @@
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { GENERATED_CONDITIONS } from "../../src/lib/case-system/applicability/catalogueConditions.generated";
 import { itemKey, type ItemKey } from "../../src/lib/case-system/applicability/catalogueConditions";
-import { EVENT_ITEMS, GROUND_ITEMS, isConditionalItem } from "../../src/lib/case-system/applicability/eventItems";
+import { EVENT_ITEMS, GROUND_ITEMS, KIND_EVENT_ITEMS, isConditionalItem } from "../../src/lib/case-system/applicability/eventItems";
 import { evidenceForRecord, scResults } from "../../src/lib/case-system/results/scResults";
 import { caseCheckOfCase } from "../../src/lib/case-system/caseReview/caseCheckOfCase";
 import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
@@ -41,7 +43,8 @@ function check(name: string, ok: boolean, detail = "") {
     for (const item of type.defendantConsiderations) if (isConditionalItem(item.name) && !GENERATED_CONDITIONS[itemKey(type.id, "consideration", item.id)]) defaults.push(itemKey(type.id, "consideration", item.id));
   }
   const events = Object.keys(EVENT_ITEMS) as ItemKey[];
-  const grounds = Object.keys(GROUND_ITEMS) as ItemKey[];
+  // Kept shown with the grounds: the kind's own central event (KIND_EVENT_ITEMS), never hidden.
+  const grounds = [...Object.keys(GROUND_ITEMS), ...Object.keys(KIND_EVENT_ITEMS)] as ItemKey[];
   const unsorted = defaults.filter((key) => !events.includes(key) && !grounds.includes(key));
   const both = events.filter((key) => grounds.includes(key));
   const stray = [...events, ...grounds].filter((key) => !defaults.includes(key));

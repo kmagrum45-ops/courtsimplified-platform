@@ -33,8 +33,6 @@ export const EVENT_ITEMS: Readonly<Record<ItemKey, string>> = {
   "sc-claim-wedding-or-event-vendor-failure|element|cancelled-not-started-wev": "the supplier never started and the agreement was cancelled",
   "sc-claim-subscription-cancellation|element|unsolicited-or-changed-sub": "a charge for something not requested, or after a material change",
   "sc-claim-marketplace-private-sale|element|not-delivered-mps": "the item was paid for and never handed over",
-  "sc-claim-furniture-or-appliance-delivery|element|never-delivered-fad": "the item was not delivered",
-  "sc-claim-furniture-or-appliance-delivery|element|damaged-or-defective-fad": "the item arrived damaged or defective",
   "sc-claim-home-services-not-performed|element|never-started-hsn": "the service never started",
   "sc-claim-daycare-or-camp-fees|element|never-started-or-refund-dcf": "the program never started, or a refund was not paid",
   "sc-claim-timeshare-or-vacation-club|element|sales-pitch-tsv": "the sales presentation was false or misleading",
@@ -68,6 +66,16 @@ export const GROUND_ITEMS: Readonly<Record<ItemKey, string>> = {
   "sc-defence-sued-by-a-former-partner|element|unjust-enrichment-after-a-relationship": "the legal ground the claim is brought on (unjust enrichment)",
   "sc-defence-money-you-say-was-a-gift|element|unjust-enrichment-and-gifts": "the legal ground the claim is brought on (unjust enrichment)",
   "sc-claim-government-benefits-dispute|consideration|missed-appeal-gbd": "the rule when a decision was not appealed in time",
+};
+
+/**
+ * Event items that are the kind's own central event, kept shown under rule 2 (never pre-marked, never counted until the person
+ * says so): hiding them would leave the kind with no item about what went wrong (furniture or appliance delivery: its only
+ * other items are what was bought and the amount). Kept for the owner to decide (29 Dec 2026, listed in the PR).
+ */
+export const KIND_EVENT_ITEMS: Readonly<Record<ItemKey, string>> = {
+  "sc-claim-furniture-or-appliance-delivery|element|never-delivered-fad": "one of the two things that can go wrong with a delivery, the other being the item arriving damaged",
+  "sc-claim-furniture-or-appliance-delivery|element|damaged-or-defective-fad": "one of the two things that can go wrong with a delivery, the other being the item not delivered",
 };
 
 /** Whether an item describes a specific event the story must state (rule 1). */

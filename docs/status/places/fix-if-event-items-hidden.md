@@ -47,3 +47,9 @@ src/lib/case-system/applicability/itemApplies.ts `itemApplies`, with the sorting
 Found, not changed here:
 
 - Four of the hidden event items are close to their kind's own subject: never-delivered-fad and damaged-or-defective-fad (furniture or appliance delivery), never-started-hsn (home services not performed) and not-delivered-mps (marketplace sale). Under the rule they are hidden too until the person's press or link. Listed for the owner to move to GROUND_ITEMS if he wants them shown.
+
+For the owner (29 Dec 2026): furniture or appliance delivery's two "If" items ("If the item was not delivered", "If the item
+arrived damaged or defective") are kept shown (eventItems.ts KIND_EVENT_ITEMS), never pre-marked and never counted until the
+person says so: hiding both would leave that kind with no item about what went wrong (its only other items are what was
+bought and the amount). The marketplace sale's "never handed over" and home services' "never started" stay hidden: each kind
+has another item for what went wrong ("did not match the description", "the work was not done").
