@@ -21,14 +21,14 @@ reasons leave out (a court step, the amount asked) has the same loss.
 
 Worked out:
 
-- src/lib/case-system/forms/reasonsSentence.ts: new `opensOnMoment` and `withMomentDay`, the one place a sentence opening
+- src/lib/case-system/forms/reasonsSentence.ts:27 `opensOnMoment` and src/lib/case-system/forms/reasonsSentence.ts:37 `withMomentDay` (new), the one place a sentence opening
   on the moment before it ("That night", "That day", "The same day", "Later that day") is given that moment's day ("On the
   night of August 14, 2026, there was ..."). **The one owner.** The pattern moves here from reasonsDraft.ts (SAME_MOMENT,
-  one copy).
-- src/lib/case-system/forms/claimReasons.ts `ownParagraphsOf` (:595): the code-built reasons (7A and 9A). A sentence
+  src/lib/case-system/forms/reasonsSentence.ts:26, one copy).
+- src/lib/case-system/forms/claimReasons.ts:595 `ownParagraphsOf` (the day added at src/lib/case-system/forms/claimReasons.ts:626): the code-built reasons (7A and 9A). A sentence
   opening on the moment, first in its paragraph or after a sentence left out, takes the day of the person's sentence
   before it (`withMomentDay`).
-- src/lib/case-system/forms/reasonsDraft.ts `inDateOrder` (:270): the drafted reasons. Form 9A's claim sentence is a
+- src/lib/case-system/forms/reasonsDraft.ts:270 `inDateOrder` (the claim's own paragraph at src/lib/case-system/forms/reasonsDraft.ts:368, the day at :381): the drafted reasons. Form 9A's claim sentence is a
   paragraph of its own; a paragraph opening on the moment takes its day (`withMomentDay`).
 
 Shown (each prints these paragraphs; none builds its own):
