@@ -96,7 +96,7 @@ import { caseContextForAi } from "../../src/lib/case-system/caseFile/aiContext";
 import { factLinesForAi } from "../../src/lib/case-system/caseFile/aiContext/savedCase";
 import { researchCaseContext, researchContextLines } from "../../src/lib/case-system/caseFile/aiCaseContext";
 import { payerOf } from "../../src/lib/case-system/caseFile/flowAnswers";
-import { businessNamesAfterOf, namedAsBusiness } from "../../src/lib/case-system/caseFile/readingStated";
+import { namedAsBusiness } from "../../src/lib/case-system/caseFile/readingStated";
 import { extraAnswerId } from "../../src/lib/case-system/flow/storyStated";
 import { claimsOf } from "../../src/lib/case-system/caseFile/amounts";
 import { writeAnswer, writeChange, type CaseWriteRecovery } from "../../app/_components/caseWrite";
@@ -1669,8 +1669,12 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("39. control: one word after \"of\" is never taken for a business (a place the list may not hold)", businessOf([base[0], { fact: "otherParty", value: "TEST Bob Kerr", quote: oneWord.slice(US.length + 1) }], oneWord).length === 0);
   const two = [...base, { fact: "otherParty", value: "TEST Northside Roofing", quote: HIRED }];
   check("39. control: a business the reading already gives as a party of its own is not also a business name", businessOf(two).length === 0);
-  check("39. control: a party who is a business has no business name read (\"TEST Kerr Roofing Ltd. of TEST Ottawa Holdings\")", businessNamesAfterOf("I hired TEST Kerr Roofing Ltd. of TEST Ottawa Holdings Group to fix it.", ["TEST Kerr Roofing Ltd."], []).length === 0);
-  check("39. the name ends at its clause (\"TEST Bob Kerr of TEST Northside Roofing, who ...\")", businessNamesAfterOf("I hired TEST Bob Kerr of TEST Northside Roofing, who never came.", ["TEST Bob Kerr"], [])[0]?.value === "TEST Northside Roofing");
+  const company = "I hired TEST Kerr Roofing Ltd. of TEST Ottawa Holdings Group to fix it.";
+  check("39. control: a party who is a business has no business name read (\"TEST Kerr Roofing Ltd. of TEST Ottawa Holdings\")", businessOf([{ fact: "otherParty", value: "TEST Kerr Roofing Ltd.", quote: company }], company).length === 0);
+  const clause = "I hired TEST Bob Kerr of TEST Northside Roofing, who never came.";
+  check("39. the name ends at its clause (\"TEST Bob Kerr of TEST Northside Roofing, who ...\")", businessOf([{ fact: "otherParty", value: "TEST Bob Kerr", quote: clause }], clause)[0]?.value === "TEST Northside Roofing");
+  // Read inside the reading's gate only (checkedStated), never a story reader of its own (test:one-decider).
+  check("39. the business name is read inside checkedStated, not by an exported story reader", !/export function businessNamesAfterOf/.test(readFileSync("src/lib/case-system/caseFile/readingStated.ts", "utf8")));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }

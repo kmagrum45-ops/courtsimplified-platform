@@ -1225,7 +1225,7 @@ const NAME_WORD = /^(?:\p{Lu}[\p{L}\p{M}'’.-]*|&)$/u;
  * test marker "TEST" not counted), never a place ("of Ottawa", "of North Bay": isPlaceName), never a name the reading
  * already gives a party, never for a party who is itself a business. The person still chooses (againstQuestionOf). Pure.
  */
-export function businessNamesAfterOf(story: string, people: readonly string[], partyNames: readonly string[]): StatedEntry[] {
+function businessNamesAfterOf(story: string, people: readonly string[], partyNames: readonly string[]): StatedEntry[] {
   const found: StatedEntry[] = [];
   const taken = new Set(partyNames.map(normal));
   for (const person of people) {
