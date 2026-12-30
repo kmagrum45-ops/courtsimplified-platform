@@ -15,6 +15,12 @@
  *  5. The claim's parts (amountBreakdownOf, memory fix 2 of 29 Dec 2026): "$N for/to" after the amount, "$N <what>" in brackets
  *     right after it, and "<what> for $N" in another sentence are each read; parts that do not add up, or an amount the story
  *     never states, give none (a wrong part would print in Form 7A's "worked out as follows").
+ *  6. A part named without a figure (site owner, 29 Dec 2026, item 1): Priya's "what I paid to replace my TV" is asked on page 1
+ *     in the owner's words, never of the person sued; the total is the sum ($1,959.99, replacing the reading's $640) and is
+ *     never asked; Form 7A says "worked out as follows" with the three parts; nothing is summed before the figure is given.
+ *  7. Changing the total when parts exist asks which part changed (step 2): ChangeAnswer.tsx asks with one box per part
+ *     (amounts.ts heldClaimPartsOf); a changed part, the story's own figure included, is saved under its id and the total
+ *     is their sum (claimPartsChangeOf); the parts and Form 7A follow; a box without a figure saves nothing.
  *
  * Failure it exists to catch: a case with two claims showing only one of them on every page (story 26: $1,800 on page 2, the case
  * page, the forms page, after Back and after refresh, where the answer key has $3,000).
@@ -22,7 +28,13 @@
  * Run: npm run test:amount-one-owner
  */
 import fs from "node:fs";
-import { amountBreakdownOf, claimsOf, claimsOfStory, AMOUNT_AGAINST_LABEL } from "../../src/lib/case-system/caseFile/amounts";
+import { amountBreakdownOf, claimsOf, claimsOfStory, AMOUNT_AGAINST_LABEL, AMOUNT_PART_QUESTION_PREFIX, amountPartQuestionId, claimPartsOf, claimPartsChangeOf, heldClaimPartsOf } from "../../src/lib/case-system/caseFile/amounts";
+import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
+import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
+import { AMOUNT_PART_QUESTION } from "../../src/lib/case-system/copy/flowCopy";
+import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
+import { claimReasonsOf } from "../../src/lib/case-system/forms/claimReasons";
+import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { offeredAmount } from "../../src/lib/case-system/caseFile/storyOffers";
 import { storyReadOf } from "../../src/lib/case-system/flow/storyStated";
 import { journeysOf, DOC } from "../../tests/browser/acceptance/rules";
@@ -110,6 +122,84 @@ const ownWay = rows.filter((state) => state === "OWN-WAY").length;
 const OWN_WAY_CEILING = 2; // shrink-only: lower it when a place moves.
 console.log(`OWN-WAY PLACES: ${ownWay} of ${rows.length}`);
 check(`the own-way count may only shrink (ceiling ${OWN_WAY_CEILING}; lower it when it drops)`, ownWay === OWN_WAY_CEILING, `the table holds ${ownWay}`);
+
+// 6. A part named without a figure (site owner, 29 Dec 2026, item 1 of the live Chrome test): Priya's own claim sentence.
+{
+  const PRIYA = "On October 2 I bought the same model of TV to replace the broken one. On November 2, 2026, I sent the company a demand letter by registered mail. I want back the $640 overcharge, the $420 dresser repair, and what I paid to replace my TV, plus interest.";
+  const TV = amountPartQuestionId("what I paid to replace my TV");
+  const caseWith = (answers: Record<string, string>, held: Record<string, unknown> = {}, where: "starting" | "served" = "starting") => caseFileOf({
+    version: 1, flowId: "amount-parts", courtPath: "small-claims", revision: "amount-parts",
+    sections: {
+      situation: { record: where === "starting" ? { where: "starting", court: "small-claims", courtFrom: "choice" } : { where: "served", court: "small-claims", papers: "small-claims-7A", receivedOn: "2026-11-10", courtFrom: "choice" } },
+      story: { text: PRIYA },
+      builder: { initialAnswers: { "sc-orient-dispute-category": "sc-claim-moving-company-damage-or-loss", ...answers }, storyHeld: held },
+    },
+  } as unknown as Checkpoint);
+  const parts = claimPartsOf({ storyText: PRIYA });
+  check("6. Priya's claim sentence: three parts, the TV without a figure; interest is not a part", parts.length === 3 && parts[2].amount === null && parts[2].words === "what I paid to replace my TV" && parts.every((part) => !/interest/i.test(part.words)), JSON.stringify(parts));
+  check("6. the question is the owner's: \"How much did you pay to replace your TV?\"", AMOUNT_PART_QUESTION("what I paid to replace my TV") === "How much did you pay to replace your TV?", AMOUNT_PART_QUESTION("what I paid to replace my TV"));
+  const before = missingFacts(caseWith({}), "questions");
+  check("6. page 1 asks the TV's figure, in the owner's words, and does not ask a total", before.some((item) => item.field === TV && item.words === "How much did you pay to replace your TV?") && !before.some((item) => item.field === "sc-amount-claimed"), before.map((item) => item.field).join(", "));
+  check("6. the person being sued is never asked a part", !missingFacts(caseWith({}, {}, "served"), "questions").some((item) => item.field.startsWith(AMOUNT_PART_QUESTION_PREFIX)));
+  // The reading held $640 (the live run of 29 Dec): with the TV's figure given, the total is the sum, $1,959.99.
+  const read640 = caseWith({ "sc-amount-claimed": "640", [TV]: "$899.99" }, { "sc-amount-claimed": { value: "640", quote: "I want back the $640 overcharge" } });
+  check("6. the reading's $640 is replaced by the sum of the parts, $1,959.99, still waiting for \"Yes, this is right\"", read640.amount?.value === 1959.99 && Boolean(read640.amount?.storyPending), JSON.stringify(read640.amount));
+  check("6. the parts are kept: $640, $420 and $899.99", amountBreakdownOf(read640).map((part) => part.amount).join(",") === "640,420,899.99", JSON.stringify(amountBreakdownOf(read640)));
+  check("6. once answered the TV is not asked again", !missingFacts(read640, "questions").some((item) => item.field === TV));
+  // No total read at all: the total is the sum, held from the story's claim sentence.
+  const noRead = caseWith({ [TV]: "899.99" });
+  check("6. no total read: the sum is held, from the claim sentence", noRead.amount?.state === "answered" && noRead.amount.value === 1959.99 && noRead.amount.source?.kind === "story", JSON.stringify(noRead.amount));
+  // Form 7A: "worked out as follows", with the three parts, once confirmed.
+  const confirmed = caseWith({ "sc-amount-claimed": "640", [TV]: "$899.99" });
+  const reasons = claimReasonsOf(formContextOfFile(confirmed, []));
+  check("6. Form 7A: \"I claim $1,959.99, worked out as follows\" with the TV's $899.99", /I claim \$1,959\.99, worked out as follows:.*\$899\.99/.test(reasons), reasons.slice(0, 300));
+  // A total the person changed with Change is left as typed, and the parts no longer add up to it: none is printed under it.
+  const changedFile = caseFileOf({ version: 1, flowId: "amount-parts", courtPath: "small-claims", revision: "amount-parts",
+    sections: {
+      situation: { record: { where: "starting", court: "small-claims", courtFrom: "choice" } },
+      story: { text: PRIYA },
+      builder: { initialAnswers: { "sc-orient-dispute-category": "sc-claim-moving-company-damage-or-loss", "sc-amount-claimed": "640", [TV]: "$899.99" } },
+      caseFile: { changes: { amount: { state: "answered", value: "2000", at: "2026-12-29T15:00:00.000Z", seq: 1 } } },
+    },
+  } as unknown as Checkpoint);
+  check("6. a total changed with Change stays as typed, and no part list that does not add up is printed under it", changedFile.amount?.value !== 1959.99 && amountBreakdownOf(changedFile).length === 0, `${JSON.stringify(changedFile.amount)} ${JSON.stringify(amountBreakdownOf(changedFile))}`);
+  const unanswered = caseWith({ "sc-amount-claimed": "640" });
+  check("6. with the TV not yet answered, nothing is summed and no parts are made up", unanswered.amount?.value === 640 && amountBreakdownOf(unanswered).length === 0, JSON.stringify(unanswered.amount));
+}
+
+// 7. Changing the total when parts exist asks which part changed (site owner, 29 Dec 2026, item 1, step 2).
+{
+  const PRIYA = "On October 2 I bought the same model of TV to replace the broken one. I want back the $640 overcharge, the $420 dresser repair, and what I paid to replace my TV, plus interest.";
+  const TV = amountPartQuestionId("what I paid to replace my TV");
+  const OVER = amountPartQuestionId("overcharge");
+  const fileWith = (answers: Record<string, string>, change?: string) => caseFileOf({
+    version: 1, flowId: "amount-change", courtPath: "small-claims", revision: "amount-change",
+    sections: {
+      situation: { record: { where: "starting", court: "small-claims", courtFrom: "choice" } },
+      story: { text: PRIYA },
+      builder: { initialAnswers: { "sc-orient-dispute-category": "sc-claim-moving-company-damage-or-loss", "sc-amount-claimed": "640", ...answers } },
+      ...(change ? { caseFile: { changes: { amount: { state: "answered", value: change, at: "2026-12-29T16:00:00.000Z", seq: 1 } } } } : {}),
+    },
+  } as unknown as Checkpoint);
+  const held = heldClaimPartsOf(fileWith({ [TV]: "$899.99" }));
+  check("7. Change on the amount has the three parts to ask about, each with its own id", held?.map((part) => part.id).join(",") === [OVER, amountPartQuestionId("dresser repair"), TV].join(","), JSON.stringify(held));
+  if (held) {
+    const unchanged = claimPartsChangeOf(held, {});
+    check("7. every box left as it opened: nothing to save, the total still $1,959.99", !unchanged.changed && unchanged.total === 1959.99 && !unchanged.unreadable.length, JSON.stringify(unchanged));
+    const tv = claimPartsChangeOf(held, { [TV]: "$950" });
+    check("7. the TV changed to $950: only the TV is saved, the total is the sum, $2,010", JSON.stringify(tv.answers) === JSON.stringify({ [TV]: "$950" }) && tv.total === 2010, JSON.stringify(tv));
+    check("7. a box without a figure saves nothing and names its part", claimPartsChangeOf(held, { [TV]: "about a thousand" }).unreadable.join() === "what I paid to replace my TV");
+    // Saved as ChangeAnswer saves it: the parts' answers, then the total as their sum through the change path.
+    const over = claimPartsChangeOf(held, { [OVER]: "$700" });
+    const after = fileWith({ [TV]: "$899.99", ...over.answers }, String(over.total));
+    check("7. the story's $640 overcharge changed to $700: the total is $2,019.99 and the three parts stay, the overcharge at $700", after.amount?.value === 2019.99 && amountBreakdownOf(after).map((part) => part.amount).join(",") === "700,420,899.99", `${JSON.stringify(after.amount)} ${JSON.stringify(amountBreakdownOf(after))}`);
+    check("7. and Form 7A says so", /I claim \$2,019\.99, worked out as follows:.*\$700/.test(claimReasonsOf(formContextOfFile(after, []))));
+  }
+  check("7. with the TV not answered there are no parts to ask about: Change keeps its one box", heldClaimPartsOf(fileWith({})) === null);
+  // The one Change control asks it, on every screen that changes the amount (page 2, the case page's review, the Case file).
+  const control = fs.readFileSync("app/_components/ChangeAnswer.tsx", "utf8");
+  check("7. ChangeAnswer.tsx, the one Change control, reads the parts from amounts.ts and saves their sum", /heldClaimPartsOf\(file\)/.test(control) && /claimPartsChangeOf\(parts, partTyped\)/.test(control) && /AMOUNT_PART_CHANGE_ASK/.test(control));
+}
 
 console.log(failures ? `\n${failures} check(s) failed.` : "\nAll amount one-owner checks passed.");
 process.exit(failures ? 1 : 0);

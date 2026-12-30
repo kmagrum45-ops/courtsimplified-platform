@@ -26,7 +26,8 @@ import { slotStatus } from "./factStatus";
 import { choosesOfficeToFile, contextOfFile, factApplies } from "./factRegistry";
 import { STATED_EXTRAS, STATED_FACTS, storyReadOf } from "../flow/storyStated";
 import type { CaseFact } from "./factsOfQuestion";
-import { COURT_OFFICE_TO_FILE, PUBLICATION_PARTS, SERVED_DAY_QUESTION } from "../copy/flowCopy";
+import { AMOUNT_PART_QUESTION, COURT_OFFICE_TO_FILE, PUBLICATION_PARTS, SERVED_DAY_QUESTION } from "../copy/flowCopy";
+import { amountPartQuestionsOf, claimPartsOf } from "./amounts";
 import { NEWSPAPER_QUESTION } from "./readingStated";
 import { ESTIMATE_QUESTION } from "./estimateExceeded";
 import { LETTER_CANCELLED_QUESTION, START_IN_WRITING_QUESTION, asksLetterCancelled, asksStartInWriting, letterCancelledWords, startInWritingWords } from "./cpaQuestions";
@@ -288,13 +289,18 @@ function publicationWords(record: CaseFile): string {
 function flowQuestions(record: CaseFile | null | undefined): MissingFact[] {
   if (!record) return [];
   const context = contextOfFile(record);
-  return FLOW_QUESTIONS.flatMap(({ fact, question: asked, bringing, responding }) => {
+  // A part of the claim the story names without a figure: its figure asked once, after the amount (site owner, 29 Dec 2026,
+  // item 1; amounts.ts amountPartQuestionsOf), only where the amount itself is asked of this person (factRegistry.ts).
+  const partQuestions: MissingFact[] = factApplies("amount", context) ? amountPartQuestionsOf(record).map((part) => ({ field: part.id, facts: [], status: "ask" as const, words: AMOUNT_PART_QUESTION(part.words) })) : [];
+  return [...FLOW_QUESTIONS.flatMap(({ fact, question: asked, bringing, responding }) => {
     const question = bringing && context.side === "bringing" ? bringing : responding && context.side === "responding" ? responding : asked;
     if (!factApplies(fact, context)) return [];
     // The day the papers reached the person is asked of the person who got them: the person responding (situation.ts
     // receivedPapers, the side the start questions asked it of). The person bringing the case served their papers; their
     // date questions are the step's (caseFile.ts keeps a plaintiff's service day off servedDate).
     if (fact === "servedDate" && context.side !== "responding") return [];
+    // The total is never asked when the claim sentence names its parts: it is their sum (item 1 of 29 Dec 2026; caseFile.ts).
+    if (fact === "amount" && claimPartsOf(record).length) return [];
     // The s. 10 estimate question only when the checked reading kept the other side's own estimate or quote from the story
     // (readingStated.ts estimateFromOtherSide; site owner, 20 Dec 2026, BIG TEST 1 item 7): never asked on a guess.
     // Or when the reading kept the answer itself, the other side's estimate and a charge over it (fix list of 22 Dec 2026,
@@ -317,5 +323,5 @@ function flowQuestions(record: CaseFile | null | undefined): MissingFact[] {
     if (status === "known" || status === "settled") return [];
     if (status === "offer" && !slot?.declined) return [];
     return [{ field: question, facts: [slotFact], status: "ask" as const, ...(fact === "servedDate" ? { words: SERVED_DAY_QUESTION } : {}) }];
-  });
+  }), ...partQuestions];
 }

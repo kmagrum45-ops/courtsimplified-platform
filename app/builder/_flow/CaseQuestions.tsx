@@ -46,6 +46,9 @@ import { elementMapForKind } from "../../../src/lib/case-system/flow/elementMapF
 import { KIND_QUESTION, storyAnswers, storyHeldOf } from "../../../src/lib/case-system/flow/storyAnswers";
 import { pageTwoHref, questionAnchor } from "../../../src/lib/case-system/flow/pageAddress";
 import { OWN_CLAIM_ANSWER, ownClaimOf } from "../../../src/lib/case-system/results/scResults";
+import { isAmountPartQuestion } from "../../../src/lib/case-system/caseFile/amounts";
+/** The amount question, whose box and place a part question shares. */
+const AMOUNT_QUESTION = "sc-amount-claimed";
 import { inputRevision, remainingEssentialQuestions } from "../../../src/lib/case-system/intakeReview";
 import { nextSituationQuestion, servedDayNote, situationFromRaw, SITUATION_FIELD, SITUATION_SECTION, withKnownCourt } from "../../../src/lib/case-system/situation/situation";
 import { todayInOntario } from "../../../src/lib/case-system/dates";
@@ -70,7 +73,8 @@ const listOf = (value: unknown): string[] => (Array.isArray(value) ? value.filte
 const TYPING_PAUSE_MS = 700;
 /** Where the own-claim question sits: just before its own facts. */
 const ORDER = [...FLOW_QUESTIONS.flatMap((item) => (item.fact === "ownClaimAmount" ? [OWN_CLAIM_ANSWER, item.question] : [item.question, ...(item.bringing ? [item.bringing] : []), ...(item.responding ? [item.responding] : [])]))];
-const orderOf = (field: string) => { const at = ORDER.indexOf(field); return at < 0 ? ORDER.length : at; };
+// A part of the claim named without a figure is asked right after the amount (amounts.ts amountPartQuestionsOf; item 1 of 29 Dec 2026).
+const orderOf = (field: string) => { const id = isAmountPartQuestion(field) ? AMOUNT_QUESTION : field; const at = ORDER.indexOf(id); return (at < 0 ? ORDER.length : at) + (id === field ? 0 : 0.5); };
 /** The situation, as a question label, for the button's "Still needed". */
 const SITUATION_LABEL = "Where you are with this";
 /** The questions a yes to "your own claim" opens (FLOW_QUESTIONS' ownClaim* facts). */
@@ -354,7 +358,8 @@ export function CaseQuestions() {
               </li>
             );
           }
-          const bank = QUESTION_BANK.find((question) => question.id === field);
+          // A part question is an amount box, as the amount question is (its words are the part's own: item?.words).
+          const bank = QUESTION_BANK.find((question) => question.id === (isAmountPartQuestion(field) ? AMOUNT_QUESTION : field));
           if (!bank) return null;
           // A drop-down answered "I'm not sure" says so in its own box, never a blank one (full review of 3 Dec 2026, I). Once
           // a choice is made it is shown once, in full, with Change (page 2's way): a long choice was cut off inside the box
@@ -395,7 +400,7 @@ export function CaseQuestions() {
               ) : (
               <label className="block text-sm">
                 <span className="font-semibold text-[#16302b]">{item?.words ?? wordsRef.current[field] ?? bank.text}</span>
-                {bank.whyAsked ? <span className="mt-1 block text-xs text-[#4d675f]">{bank.whyAsked}</span> : null}
+                {bank.whyAsked && !isAmountPartQuestion(field) ? <span className="mt-1 block text-xs text-[#4d675f]">{bank.whyAsked}</span> : null}
                 {field === KIND_QUESTION ? choose(kinds.map((kind) => ({ value: kind.id, label: kind.name })))
                   : bank.answerType === "yes-no" ? choose(FLOW_YES_NO.map((choice) => ({ value: choice, label: choice })))
                   : bank.answerType === "choice" && bank.choices?.length ? choose(bank.choices.map((choice) => ({ value: choice, label: choice })))

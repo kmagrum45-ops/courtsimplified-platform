@@ -155,6 +155,33 @@ export const INTEREST_SUGGESTED = {
  */
 export const KIND_ITEM_WORDS: Readonly<Record<string, string>> = { "sc-claim-used-vehicle-private-sale": "the car" };
 /** The amount paid's plain label with the kind's item (flowAnswers.ts amountPaidLabel). */
+/**
+ * Page 1's question for a part of the claim the story names without a figure (site owner, 29 Dec 2026, item 1: "what I paid to
+ * replace my TV" is asked "How much did you pay to replace your TV?", the owner's own words for that shape). The part's words
+ * in the person's own voice turned to "you": "what I paid ..." asks "How much did you pay ...?", "what I spent ..." and "what
+ * I lost ..." likewise, "what it cost ..." asks "How much did it cost ...?". Any other shape ("the cost of ...") asks "How much
+ * was <the part>?" -- NOT YET APPROVED by the owner (listed in the PR); no saved story has one.
+ */
+export function AMOUNT_PART_QUESTION(part: string): string {
+  const you = (words: string) => words.replace(/\bmy\b/gi, "your").replace(/\bmine\b/gi, "yours").replace(/\bme\b/gi, "you").replace(/\bI\b/g, "you").replace(/\bwe\b/gi, "you").replace(/\bour\b/gi, "your").replace(/\bus\b/gi, "you");
+  const trimmed = part.trim().replace(/[.?!]+$/, "");
+  const verbs: Record<string, string> = { paid: "pay", spent: "spend", lost: "lose" };
+  const paid = /^what\s+(?:I|we)\s+(paid|spent|lost)\b\s*(.*)$/i.exec(trimmed);
+  if (paid) return `How much did you ${verbs[paid[1].toLowerCase()]}${paid[2] ? ` ${you(paid[2])}` : ""}?`;
+  const hadTo = /^what\s+(?:I|we)\s+had\s+to\s+pay\b\s*(.*)$/i.exec(trimmed);
+  if (hadTo) return `How much did you have to pay${hadTo[1] ? ` ${you(hadTo[1])}` : ""}?`;
+  const cost = /^what\s+it\s+cost\b\s*(.*)$/i.exec(trimmed);
+  if (cost) return `How much did it cost${cost[1] ? ` ${you(cost[1])}` : ""}?`;
+  return `How much was ${you(trimmed.charAt(0).toLowerCase() + trimmed.slice(1))}?`;
+}
+/**
+ * "Change" on an amount made of parts (site owner, 29 Dec 2026, item 1: "if parts exist, editing the total asks which part
+ * changed"; ChangeAnswer.tsx). The ask is the owner's own words; the total line and the note are ours -- NOT YET APPROVED
+ * (listed in the PR).
+ */
+export const AMOUNT_PART_CHANGE_ASK = "Which part changed?";
+export const AMOUNT_PART_CHANGE_TOTAL = (total: string) => `The total is the parts added up: ${total}.`;
+export const AMOUNT_PART_CHANGE_UNREADABLE = (parts: string) => `This was not saved: write an amount in numbers for ${parts}, for example $420.`;
 export const AMOUNT_PAID_FOR = (item: string) => `Amount paid for ${item}`;
 export const AMOUNT_PAID_BY = (who: string) => `Paid by ${who}`;
 /** The other side paid the person (story b0), and the person paid (story 26): site owner's decision of 9 Dec 2026, #715. */
