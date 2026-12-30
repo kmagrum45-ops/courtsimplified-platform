@@ -1078,3 +1078,9 @@ Real readings (no recordings exist for T4, S3 or M-1). Desktop tmp.IhfAXOw4I1, p
 - Not judged yet: Timeline/Case file parts (now fixed in the runner), L-1 steps 068-074, R82 on a phone. R83 the owner's.
 - Spend today: $0.79 (39 AI calls on the test account, Vercel log sum).
 - Lane A's fix order: R57, R79, R74, deadline R9/R23/R97, page-1 asks, reasons, strategy, R11/R27, forms, fees, the rest. After each merge: rerun the named lines only, then one full run when all pass, then R83 to the owner.
+
+## 30 Dec, evening: L-1 rerun on b89b24738 (#1041) and a spend correction
+
+- **Spend correction.** The $0.79 above was wrong. Each Vercel log line is one request, and one request can log many model calls (strategy logs about 82). Recounted from every call line: 18:36-21:25 UTC = 681 calls, **$12.66** (run 1 $5.56, run 2 $3.57, run 2b $1.61, L-1 reruns $0.29 + $1.63). A full 96-line run is about $10.7. Under the $25 stop. Proposed to Lane A: reruns skip strategy unless a strategy line is named.
+- **L-1 rerun (reg4-L1, all 25 steps, Form 1A downloaded).** Named lines: PASS R59, R61 (dashboard not shown), R63, R64, R65, R66, R90, R91; FAIL R57 (PDF "Also known as" and defendant province blank; no "I don't know" incorporated), R84 (no "I don't know"), R85 (no "Same address" seen). Others: FAIL R7, R19, R47/R95, R71, R88 (letter question not asked; cancellation items still shown), R94 (Case file $108), R96; NOT SHOWN R68. New: defendant province lost between page 1 and 7A; the stage label changes by itself; two 7A box counts. Sent to Lane A with screenshot numbers.
+- #1043 (runner: Form 1A button inside 7A's panel) in CI.
