@@ -20,7 +20,8 @@
  * on <weekday, date>." (the map's count and words, the engine's day), then the link's quoted rules (stillPossible), each a
  * citation of its own; the running step's "Where things stand" is left out of the full answer; at the step the time leads
  * to, the running step's deadline stays on the Overview, the Timeline and the Case file (stepLimits); and the AI is given
- * each counted deadline with its day and whether it has passed. Live case B said "already passed" beside "have not run out",
+ * each counted deadline with its day and whether it has passed. And (R23, R97, 30 Dec 2026) the step reached still asks the
+ * date that counts that deadline, so "Count my deadline" stays, and its working shows open, without a press. Live case B said "already passed" beside "have not run out",
  * and listed no deadline after "Open this step".
  *
  * Failure it exists to catch: the #465 re-test, where Small Claims, civil and
@@ -34,7 +35,8 @@ import { ALL_STAGES, findStage } from "../../src/lib/case-system/stage-map/stage
 import { NOT_COVERED, stageAfterTimeRanOut } from "../../app/builder/_components/StageAnswerPanel";
 import { passedOn, stageLineWords, stepWordsWithoutDates, timeEndedLine, timeRanOutFacts, timeRanOutLine } from "../../src/lib/case-system/stage-map/timeRanOut";
 import * as CITATIONS from "../../src/lib/case-system/stage-map/citations";
-import { caseDeadlineFacts, caseDeadlinesShown, caseTimelineDeadlines } from "../../src/lib/case-system/caseFile/stepDeadlines";
+import { caseDeadlineFacts, caseDeadlinesShown, caseTimelineDeadlines, stepCountWorking } from "../../src/lib/case-system/caseFile/stepDeadlines";
+import { dateQuestionsForStep } from "../../src/lib/case-system/casePosition";
 import { caseFactsText, readCaseRecord } from "../../src/lib/case-system/caseRecord";
 import type { CaseDates } from "../../src/lib/case-system/deadlines/deadlineEvents";
 import { formatForPerson } from "../../src/lib/case-system/dates";
@@ -257,6 +259,10 @@ for (const stage of linked) {
     check(`${id}: what can still be done is the link's own quoted rules, each a citation the stage-map suite reads back from its source`, (facts?.stillPossible ?? []).every((rule) => citationValues.has(rule)) && (facts?.stillPossible ?? []).length === (link.stillPossible ?? []).length);
   }
   if (!link.stage) continue;
+  // After "Open this step", "Count my deadline" stays (R23, a REPEAT; R97; Lane B's regression of 30 Dec 2026, S3: the section
+  // was gone): the step reached asks the date the running step's deadline is counted from, as the running step does. Every link.
+  const askedAt = (id: string) => dateQuestionsForStep(id).filter((question) => question.sets.includes(deadline.what)).map((question) => question.id);
+  check(`${link.stage}: after "Open this step" the card still asks the date that counts "${deadline.what}" (Count my deadline stays)`, askedAt(stage.id).length > 0 && JSON.stringify(askedAt(link.stage)) === JSON.stringify(askedAt(stage.id)), JSON.stringify({ running: askedAt(stage.id), reached: askedAt(link.stage) }));
   // After "Open this step": the step reached lists the running step's deadline, on the same day, on every page (the three lists).
   const master = { position: { stepId: link.stage, dateAnswers: { [String(deadline.countFromEvent === "served-with-claim" ? "sc-date-claim-served" : "")]: "2026-11-02" } } };
   const court = stage.id.startsWith("civil:") ? "civil" : stage.id.startsWith("family:") ? "family" : "small-claims";
@@ -265,6 +271,8 @@ for (const stage of linked) {
   const atReached = caseDeadlinesShown(master, court, link.stage, "2026-12-27").find((entry) => entry.id === deadline.id);
   check(`${link.stage}: after "Open this step" the Overview and the Case file still list ${deadline.id}, on the same day, passed`, Boolean(atRunning && atReached && atReached.date === atRunning.date && atReached.passed), JSON.stringify({ atRunning, atReached }));
   check(`${link.stage}: so does the Timeline`, caseTimelineDeadlines(master, court, link.stage, "2026-12-27").computed.some((entry) => entry.deadlineId === deadline.id && entry.date === atRunning?.date));
+  const working = stepCountWorking(link.stage, null, master.position.dateAnswers);
+  check(`${link.stage}: Count my deadline's working names that deadline's last day there`, working.some((line) => line.lastDay?.date === atRunning?.date), JSON.stringify(working));
   const told = caseFactsText(readCaseRecord(master, court), { deadlines: (id) => caseDeadlineFacts(master, court, id, "2026-12-27") });
   check(`${link.stage}: the AI is given the counted day and that it has passed`, Boolean(atRunning) && told.includes(`${formatForPerson(atRunning!.date)} (this day has passed)`), told);
 }
@@ -272,6 +280,10 @@ check("the Small Claims defence link quotes what can still be done (the guide on
 check("the card says the ended line first and the full answer leaves out \"Where things stand\" once the time has ended", card.includes("timeEndedLine(summary.timeRanOut ?? null, passedOn(today))") && card.indexOf("data-testid=\"next-step-time-ended\"") < card.indexOf("data-testid=\"next-step-time-ran-out\"") && card.includes("withoutWhereThingsStand={Boolean(stageAfterTimeRanOut(stageId, result.nextStep.deadlines))}"));
 check("both AI routes give the counted deadlines", ["app/api/assistant/law/route.ts", "app/api/case/strategy/route.ts"].every((file) => readFileSync(file, "utf8").includes("deadlines: (id) => caseDeadlineFacts(master, owned.court_path ?? null, id)")));
 check("the route gives the card the facts", readFileSync("app/api/case/stage-answer/route.ts", "utf8").includes("timeRanOut: timeRanOutFacts(stageId, dates),"));
+// R23 (a REPEAT: 25 Dec item 9, 27 Dec items 6 and 7): "Count my deadline" shows its working open, without a press, whenever the
+// case's dates give a count (Lane B's regression of 30 Dec 2026, T5: closed until pressed). Only while counting is it hidden.
+check("Count my deadline shows its working without a press (never only after one)", /\{dateStatus !== "saving" && countWorking\.length \? <span data-testid="stage-answer-dates-working-shown"/.test(card) && !/dateStatus === "saved" && countWorking/.test(card));
+check("the count and the date questions read the one list of a step's deadlines (deadlinesAtStep)", /const all = deadlinesAtStep\(stepId\);/.test(readFileSync("src/lib/case-system/caseFile/stepDeadlines.ts", "utf8")) && /const deadlines = deadlinesAtStep\(stepId\);/.test(readFileSync("src/lib/case-system/casePosition.ts", "utf8")) && !/whenTimeRunsOut/.test(readFileSync("src/lib/case-system/caseFile/stepDeadlines.ts", "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")));
 
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }
 console.log("PASS time ran out: a running-time step's title agrees with its counted deadline, in all three areas");

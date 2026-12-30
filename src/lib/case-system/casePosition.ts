@@ -31,7 +31,7 @@ import {
   parseUserDate,
   type DeadlineEventKey,
 } from "./deadlines/deadlineEvents";
-import { findStage, isSpecialStage, pathwayOf, type StagePathway } from "./stage-map/stageMap";
+import { ALL_STAGES, findStage, isSpecialStage, pathwayOf, type StageDeadline, type StagePathway } from "./stage-map/stageMap";
 import { isInScope } from "./policy/a2iScope";
 import { situationOfCase, withSituationDates } from "./situation/situation";
 
@@ -348,19 +348,38 @@ export type DateQuestion = {
   sets: string[];
 };
 
-/** The date questions that set a deadline at this step. Empty where none is asked. */
+/**
+ * THE DEADLINES A STEP SHOWS: its own, and, at the step a running time leads to once it runs out (the map's whenTimeRunsOut,
+ * e.g. the missed defence), the running step's own deadline, so the day it ended stays on the Overview, the Timeline and the
+ * Case file after "Open this step" (owner's live test B, 27 Dec 2026, item 4), and "Count my deadline" stays with it (R23,
+ * R97: Lane B's regression of 30 Dec 2026, S3, the section was gone after "Open this step"). The one list the count
+ * (stepDeadlines.ts stepLimits) and the date questions (dateQuestionsForStep) both read.
+ */
+export function deadlinesAtStep(stepId: string | null | undefined): readonly StageDeadline[] {
+  const stage = stepId ? findStage(stepId) : undefined;
+  if (!stage) return [];
+  const ranOut = ALL_STAGES.flatMap((running) => {
+    const link = running.whenTimeRunsOut;
+    const own = link && link.stage === stage.id ? running.deadlines.find((deadline) => deadline.id === link.deadline) : undefined;
+    return own && !stage.deadlines.some((deadline) => deadline.id === own.id) ? [own] : [];
+  });
+  return [...ranOut, ...stage.deadlines];
+}
+
+/** The date questions that set a deadline at this step (deadlinesAtStep). Empty where none is asked. */
 export function dateQuestionsForStep(stepId: string | null | undefined): DateQuestion[] {
   const stage = stepId ? findStage(stepId) : undefined;
   if (!stage) return [];
+  const deadlines = deadlinesAtStep(stepId);
   const byId = new Map<string, DateQuestion>();
-  for (const deadline of stage.deadlines) {
+  for (const deadline of deadlines) {
     if (deadline.length.count === 0) continue;
     // The two-year limit is counted from an injury date under the Act's
     // presumption (computedDeadline.ts), so the injury date is asked for it.
     // An injury step (notice, slip and fall) asks the injury date once for
     // both; any other step asks for the day the claim is based on (page
     // review, 2026-10-07: a debt claimant was asked about an injury).
-    const injuryStep = stage.deadlines.some((other) => other.countFromEvent === "injury-occurred");
+    const injuryStep = deadlines.some((other) => other.countFromEvent === "injury-occurred");
     const countFrom =
       deadline.countFromEvent === "claim-discovered" && isInScope("caseSpecificDeadlines")
         ? injuryStep
