@@ -8,7 +8,7 @@
  *
  * Pure: no React, no network. States no law of its own.
  */
-import { ALL_STAGES, findStage, type StageDeadline } from "../stage-map/stageMap";
+import { findStage, type StageDeadline } from "../stage-map/stageMap";
 import { caseDatesFrom, markStoryDates } from "../deadlines/deadlineEvents";
 import { computedDeadlinesFor, countFromDate, type ComputedDeadline } from "../../content-library/computedDeadline";
 import { keptForNotices, limitPassedState } from "../../content-library/nextStepPractical";
@@ -17,7 +17,7 @@ import { fileDateAnswers, readCaseRecord } from "../caseRecord";
 import { outrightStoryDay, storyPendingFacts, withCaseFileDates, withOutrightStoryDays, type CaseFile } from "./caseFile";
 import { dayOfSlot } from "./factStatus";
 import { caseFileOfMaster } from "./caseFileOfMaster";
-import { fullDayIn, readCasePosition } from "../casePosition";
+import { deadlinesAtStep, fullDayIn, readCasePosition } from "../casePosition";
 import { stageLineWords } from "../stage-map/timeRanOut";
 import { formatForPerson, isRealIsoDate, todayInOntario } from "../dates";
 import { ISSUE_DEADLINE, ownClaimStep } from "../results/ownClaimStep";
@@ -40,21 +40,13 @@ export type CountedDeadline = { id: string; what: string; date: string; passed: 
 export type NoticeWords = { words: string; city: string };
 
 /**
- * The step's time limits a page counts: the notice filter's, over the step's own (all of them without words). At the step a
- * running time leads to once it runs out (the map's whenTimeRunsOut, e.g. the missed defence), the running step's own deadline
- * is kept too: the day it ended stays on the Overview, the Timeline and the Case file after "Open this step" (owner's live
- * test B, 27 Dec 2026, item 4). Counted the same way, from the same dates; the step reached has no link of its own, so
- * stageAfterTimeRanOut never moves it again.
+ * The step's time limits a page counts: the notice filter's, over the deadlines the step shows (casePosition.ts
+ * deadlinesAtStep: its own, and a running step's whose time ran out into it, owner's live test B, 27 Dec 2026, item 4).
+ * Counted the same way, from the same dates; the step reached has no link of its own, so stageAfterTimeRanOut never moves
+ * it again.
  */
 function stepLimits(stepId: string | null | undefined, notices?: NoticeWords | null): readonly StageDeadline[] {
-  const stage = stepId ? findStage(stepId) : null;
-  if (!stage) return [];
-  const ranOut = ALL_STAGES.flatMap((running) => {
-    const link = running.whenTimeRunsOut;
-    const own = link && link.stage === stage.id ? running.deadlines.find((deadline) => deadline.id === link.deadline) : undefined;
-    return own && !stage.deadlines.some((deadline) => deadline.id === own.id) ? [own] : [];
-  });
-  const all = [...ranOut, ...stage.deadlines];
+  const all = deadlinesAtStep(stepId);
   return notices ? keptForNotices(all, notices.words, notices.city) : all;
 }
 

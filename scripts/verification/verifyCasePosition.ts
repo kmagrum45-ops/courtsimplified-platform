@@ -56,6 +56,7 @@ import {
   applyPositionPatch,
   settledStage,
   dateQuestionsForStep,
+  deadlinesAtStep,
   isDateQuestionId,
   readCasePosition,
   storyDatesOf,
@@ -470,8 +471,10 @@ const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf
   let uncounted: string[] = [];
   for (const pathway of ["small-claims", "civil", "family"] as const) {
     for (const stage of stagesForPathway(pathway)) {
+      // The deadlines the Case file counts at the step (stepDeadlines.ts stepLimits reads deadlinesAtStep: its own, and a running
+      // step's whose time ran out into it, R23/R97 of 30 Dec 2026), the one list the card's date questions come from.
       for (const question of dateQuestionsForStep(stage.id)) {
-        const out = computedDeadlinesFor(stage.deadlines, caseDatesFrom({ [question.id]: "2026-10-01" }), "workspace");
+        const out = computedDeadlinesFor(deadlinesAtStep(stage.id), caseDatesFrom({ [question.id]: "2026-10-01" }), "workspace");
         if (out.length === 0) uncounted.push(`${stage.id} / ${question.id}`);
       }
     }
