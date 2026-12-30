@@ -117,6 +117,29 @@ function actionWords(action: Action): string {
   return `upload ${action.upload.files.length} file(s)${action.upload.button ? ` with ${describe(action.upload.button)}` : ""}`;
 }
 
+/**
+ * The site's own "still working" lines (every "…" status the pages draw: Loading…, Saving…, Counting your deadline…, a file's
+ * "uploading…", and the rest). The run of 30 Dec took pictures while they showed: the case page and Timeline as "Loading…", the
+ * Documents page with all 8 files "uploading…", Count my deadline as "Counting your deadline…", a tab as "Checking your
+ * sign-in…", so 20 lines could not be judged. A picture is taken once none is visible, or after SETTLE_SECONDS with the line
+ * still showing named in the step's note: a page stuck on one is then the site's fault, seen. A document's "Not read yet" (the
+ * Documents table's status cell) counts too: run 2b's Documents and Case file pictures came 4 and 19 s after the uploads, before
+ * the reads finished; a later look showed every one "Text read".
+ */
+const BUSY_LINE = /^(Loading|Saving|Saving intake|Saving your review|Preparing|Preparing your case file|Uploading|Updating|Opening|Opening your case|Opening your cases|Opening your intake|Counting your deadline|Working out your deadlines|Checking your sign-in|Checking your session|Reading the text|Removing)…$|\buploading…$|(^|\t)Not read yet$/i;
+const SETTLE_SECONDS = 90;
+const PART_HEIGHT = 2400;
+async function busyLines(page: Page): Promise<string[]> {
+  const text = await page.evaluate(() => document.body.innerText).catch(() => "");
+  return text.split("\n").map((line) => line.trim()).filter((line) => BUSY_LINE.test(line));
+}
+async function settle(page: Page): Promise<string> {
+  const until = Date.now() + SETTLE_SECONDS * 1000;
+  let busy = await busyLines(page);
+  while (busy.length && Date.now() < until) { await page.waitForTimeout(500); busy = await busyLines(page); }
+  return busy.length ? `still showing ${[...new Set(busy)].map((line) => `"${line}"`).join(", ")} after ${SETTLE_SECONDS} s` : "";
+}
+
 /** Does one action; a download returns the pictures it saved. */
 async function act(page: Page, action: Action, outDir: string, base: string, root: Page | Locator = page): Promise<string[]> {
   if ("click" in action) { await locate(root, action.click).click(); return []; }
@@ -169,6 +192,9 @@ async function act(page: Page, action: Action, outDir: string, base: string, roo
   }
   if ("download" in action) {
     const waiting = page.waitForEvent("download", { timeout: 120_000 });
+    // A click that fails leaves this wait running; unhandled, its time-out 120 s later failed the whole test and lost the
+    // report (run of 30 Dec: L-1's Form 1A button was not there, and the run died during M-1). The step still fails on the click.
+    waiting.catch(() => {});
     await locate(root, action.download.button).click();
     const download = await waiting;
     const saved = path.join(outDir, `${base}-${action.download.name}${path.extname(download.suggestedFilename()) || ".pdf"}`);
@@ -184,6 +210,7 @@ async function act(page: Page, action: Action, outDir: string, base: string, roo
   const paths = filesFor(action.upload.dir, action.upload.files);
   if (action.upload.button) {
     const chooser = page.waitForEvent("filechooser", { timeout: ACTION_WAIT_MS });
+    chooser.catch(() => {}); // the same as the download's wait: never left unhandled when the click fails
     await locate(root, action.upload.button).click();
     await (await chooser).setFiles(paths);
     return [];
@@ -237,12 +264,24 @@ test("regression lines, as the owner ran them", async ({ page }, info) => {
           break;
         }
       }
-      if (!step.shotNow) await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+      if (!step.shotNow) {
+        await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+        if (row.state === "TO JUDGE") { const stuck = await settle(page); if (stuck) row.note = stuck; }
+      }
       row.fullLoads = fullLoads - loadsBefore;
       row.url = new URL(page.url()).pathname;
       for (const [kind, fullPage] of [["screen", false], ["page", true]] as const) {
         const file = `${base}-${kind}.jpg`;
         await page.screenshot({ path: path.join(outDir, file), fullPage, type: "jpeg", quality: 60 }).then(() => row.shots.unshift(file), () => {});
+      }
+      // A tall page also in parts of PART_HEIGHT, top to bottom: the run of 30 Dec's strategy and case pages were 6,700 to
+      // 15,000 px tall and could not be read as one picture.
+      const { width, height } = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight })).catch(() => ({ width: 0, height: 0 }));
+      if (height > PART_HEIGHT * 1.25) {
+        for (let top = 0, k = 1; top < height; top += PART_HEIGHT, k += 1) {
+          const file = `${base}-page-part${k}.jpg`;
+          await page.screenshot({ path: path.join(outDir, file), fullPage: true, clip: { x: 0, y: top, width, height: Math.min(PART_HEIGHT, height - top) }, type: "jpeg", quality: 60 }).then(() => row.shots.push(file), () => {});
+        }
       }
       row.text = await page.evaluate(() => document.body.innerText).catch(() => "");
     }
