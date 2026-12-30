@@ -27,6 +27,8 @@ import type { CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { conditionFor, itemApplies } from "../../src/lib/case-system/applicability/itemApplies";
 import { DEADLINE_LINE_ITEMS, ELEMENT_FACTS, NEEDS_OWN_RULE } from "../../src/lib/case-system/applicability/catalogueConditions.generated";
 import { readFileSync } from "node:fs";
+import { EVENT_ITEMS, isEventItem } from "../../src/lib/case-system/applicability/eventItems";
+import type { ItemKey } from "../../src/lib/case-system/applicability/catalogueConditions";
 import { ITEM_STEPS, stepIsPast } from "../../src/lib/case-system/applicability/stagePast";
 import { ALL_STAGES } from "../../src/lib/case-system/stage-map/stageMap";
 import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
@@ -79,8 +81,11 @@ check("4c. story 7: no set-off item, and no note about going over $50,000, shows
 // hand-written list, justified by its own words.
 const elements = items.filter((item) => item.list === "element");
 const hiddenOnKindAlone = elements.filter((item) => !itemApplies(record(item.type, 1_000), item.type, item.list, item.key).shows);
-const offList = hiddenOnKindAlone.filter((item) => !ELEMENT_FACTS[`${item.type}|element|${item.key}`]);
-check(`4e. every plaintiff element (${elements.length}) shows when only its kind is confirmed, except the hand-written list`, elements.length > 600 && offList.length === 0, offList.map((item) => `${item.type}|${item.key}`).join(", "));
+// The "If ..." event items (site owner, 29 Dec 2026, decision 1; applicability/eventItems.ts) are hidden until the person
+// says so: their list is the other hand-written list, checked item by item by test:if-items.
+const offList = hiddenOnKindAlone.filter((item) => !ELEMENT_FACTS[`${item.type}|element|${item.key}`] && !isEventItem(`${item.type}|element|${item.key}` as ItemKey));
+check(`4e. every plaintiff element (${elements.length}) shows when only its kind is confirmed, except the hand-written lists`, elements.length > 600 && offList.length === 0, offList.map((item) => `${item.type}|${item.key}`).join(", "));
+check("4e. the event items are the only other plaintiff elements hidden on the kind alone, and each is hidden", hiddenOnKindAlone.filter((item) => isEventItem(`${item.type}|element|${item.key}` as ItemKey)).length === Object.keys(EVENT_ITEMS).filter((key) => key.split("|")[1] === "element").length);
 check("4f. each hand-written entry quotes its element's own name, word for word", Object.entries(ELEMENT_FACTS).every(([key, entry]) => { const [type, , id] = key.split("|"); return SC.find((t) => t.id === type)?.plaintiffElements.find((e) => e.id === id)?.name === entry.quote; }));
 const reviewed = [["sc-claim-consumer-protection-act-issue", "false-misleading-representation"], ["sc-claim-dog-bite-animal-injury", "defendant-is-owner"], ["sc-claim-damage-caused-by-a-dog", "attack-on-a-domestic-animal-dg"], ["sc-claim-promissory-note-unpaid", "payment-due-promnote"]];
 check("4g. the four elements the review found gated on the wrong fact show whenever their kind is confirmed", reviewed.every(([type, id]) => itemApplies(record(type, 1_000), type, "element", id).shows));
