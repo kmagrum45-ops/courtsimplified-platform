@@ -198,8 +198,9 @@ export function evidenceLines(record: EvidenceRecord): string[] {
   return [...record.documents.map(documentLine), ...haveWithout, ...(told.length ? [`${EVIDENCE_ITEMS_COPY.heading}:`, ...told] : [])];
 }
 
-/** Words that name a kind of document, by the type that holds it (what "the invoice" or "his texts" points at). */
-const TYPE_WORDS: Record<string, readonly string[]> = {
+/** Words that name a kind of document, by the type that holds it (what "the invoice" or "his texts" points at). Also read by
+ * evidence/uploadSuggestion.ts (which evidence item an upload may be). */
+export const TYPE_WORDS: Record<string, readonly string[]> = {
   "contract-agreement": ["contract", "agreement", "agreed", "signed", "bill of sale"],
   "invoice-receipt": ["invoice", "receipt", "bill", "charged", "cost"],
   "bank-or-transfer-record": ["e-transfer", "etransfer", "transfer", "bank", "cheque", "deposit"],

@@ -71,7 +71,9 @@ import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaste
 import { linkedNow, scResults } from "@/src/lib/case-system/results/scResults";
 import { linksForDocument } from "@/src/lib/case-system/evidence/documentLinks";
 import { documentName, documentNameOf } from "@/src/lib/case-system/evidence/evidenceRecord";
-import { DOCUMENT_LINKS, RESULTS_ELEMENT_LINK_CANCEL, RESULTS_ELEMENT_LINK_SAVE } from "@/src/lib/case-system/copy/flowCopy";
+import { DOCUMENT_LINKS, RESULTS_ELEMENT_LINK_CANCEL, RESULTS_ELEMENT_LINK_SAVE, UPLOAD_SUGGESTION } from "@/src/lib/case-system/copy/flowCopy";
+import { evidenceItemForUpload, type EvidenceItemForMatch } from "@/src/lib/case-system/evidence/uploadSuggestion";
+import { evidenceItemKey } from "@/src/lib/case-system/evidence/evidenceItemLinks";
 
 // ---------------------------------------------------------------------------
 // The left nav. Order follows the work: gather, order, produce.
@@ -220,8 +222,14 @@ export default function CaseWorkspace({
   sections,
   refreshKey = 0,
   courtPath = null,
+  uploadLinks,
 }: {
   caseId: string;
+  /**
+   * The person's evidence items (Documents, documents/page.tsx), which already have a document, and which documents are already
+   * linked: each unlinked upload is offered for the item it may be (evidence/uploadSuggestion.ts), linked only on "Use it".
+   */
+  uploadLinks?: { items: (EvidenceItemForMatch & { elementName?: string })[]; withDocuments: readonly string[]; linkedDocuments: readonly string[]; onLinked: () => void };
   /** The case's court, for the "If … is right" line's link to "Your case, together" (the Timeline's deadlines). */
   courtPath?: string | null;
   /** Which parts to show, in order; the first opens first. */
@@ -234,6 +242,16 @@ export default function CaseWorkspace({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // An upload offered for the evidence item it may be; "Use it" saves the change the item's own upload button sends.
+  const suggestionFor = (document: DocumentView): (EvidenceItemForMatch & { elementName?: string }) | null => uploadLinks ? evidenceItemForUpload({ id: document.id, name: document.name ?? document.originalName, type: document.type, notes: document.notes }, uploadLinks.items, (item) => uploadLinks.withDocuments.includes(evidenceItemKey(item)), uploadLinks.linkedDocuments.includes(document.id)) as (EvidenceItemForMatch & { elementName?: string }) | null : null;
+  const useSuggestion = async (documentId: string, item: EvidenceItemForMatch & { elementName?: string }): Promise<boolean> => {
+    const headers = await authHeaders();
+    if (!headers) return false;
+    const change = { item: item.item, documentId, ...(item.elementId && item.elementName ? { linkTo: { elementId: item.elementId, elementName: item.elementName } } : {}) };
+    const response = await fetch("/api/cases/facts", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ caseId, facts: [], evidenceItems: [change] }) }).catch(() => null);
+    if (response?.ok) uploadLinks?.onLinked();
+    return Boolean(response?.ok);
+  };
   const [dated, setDated] = useState<DocumentView[]>([]);
   const [dateNeeded, setDateNeeded] = useState<DocumentView[]>([]);
   const [decisions, setDecisions] = useState<DocumentView[]>([]);
@@ -453,6 +471,8 @@ export default function CaseWorkspace({
               selectedId={selectedId}
               onSelect={setSelectedId}
               onConfirmDate={(id, iso) => void save(id, { userDate: iso, userDatePrecision: "day" }, documentRowBlock(id))}
+              suggestionFor={suggestionFor}
+              onUse={useSuggestion}
             />
           ) : null}
 
@@ -511,12 +531,17 @@ function DocumentRow({
   selected,
   onSelect,
   onConfirmDate,
+  suggestion = null,
+  onUse,
 }: {
   document: DocumentView;
   selected: boolean;
   onSelect: (id: string) => void;
   onConfirmDate: (id: string, iso: string) => void;
+  suggestion?: (EvidenceItemForMatch & { elementName?: string }) | null;
+  onUse?: (documentId: string, item: EvidenceItemForMatch & { elementName?: string }) => Promise<boolean>;
 }) {
+  const [useFailed, setUseFailed] = useState(false);
   return (
     <>
       <tr
@@ -533,6 +558,13 @@ function DocumentRow({
           {document.name || document.originalName}
           {document.name && document.name !== document.originalName ? (
             <span className="block text-xs text-[#6b8078]">{document.originalName}</span>
+          ) : null}
+          {suggestion && onUse ? (
+            <span data-testid="upload-suggestion" className="mt-1 block text-xs text-[#16302b]">
+              {UPLOAD_SUGGESTION.lead} “{suggestion.item}”{" "}
+              <button type="button" data-testid="upload-suggestion-use" onClick={(event) => { event.stopPropagation(); void onUse(document.id, suggestion).then((ok) => setUseFailed(!ok)); }} className="font-semibold text-[#2f7d67] underline">{UPLOAD_SUGGESTION.use}</button>
+              {useFailed ? <span className="block text-[#8a4b12]">{UPLOAD_SUGGESTION.failed}</span> : null}
+            </span>
           ) : null}
         </td>
         <td className="px-3 py-2">
@@ -611,6 +643,8 @@ function DocumentsTable({
   selectedId,
   onSelect,
   onConfirmDate,
+  suggestionFor,
+  onUse,
 }: {
   dated: DocumentView[];
   dateNeeded: DocumentView[];
@@ -618,6 +652,8 @@ function DocumentsTable({
   selectedId: string | null;
   onSelect: (id: string) => void;
   onConfirmDate: (id: string, iso: string) => void;
+  suggestionFor: (document: DocumentView) => (EvidenceItemForMatch & { elementName?: string }) | null;
+  onUse: (documentId: string, item: EvidenceItemForMatch & { elementName?: string }) => Promise<boolean>;
 }) {
   return (
     <section className="rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm">
@@ -659,6 +695,8 @@ function DocumentsTable({
               selected={document.id === selectedId}
               onSelect={onSelect}
               onConfirmDate={onConfirmDate}
+              suggestion={suggestionFor(document)}
+              onUse={onUse}
             />
           ))}
 
@@ -682,6 +720,8 @@ function DocumentsTable({
               selected={document.id === selectedId}
               onSelect={onSelect}
               onConfirmDate={onConfirmDate}
+              suggestion={suggestionFor(document)}
+              onUse={onUse}
             />
           ))}
         </tbody>

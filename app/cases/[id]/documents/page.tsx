@@ -11,6 +11,7 @@ import { confirmedEvidenceItems, uploadableEvidenceOf } from "@/src/lib/case-sys
 import { scResults } from "@/src/lib/case-system/results/scResults";
 import { servedPapersOf } from "@/src/lib/case-system/flow/reviewLines";
 import { SERVED_PAPERS_HEADING, SERVED_PAPERS_NOTE } from "@/src/lib/case-system/copy/flowCopy";
+import { heldEvidenceItemLinks } from "@/src/lib/case-system/evidence/evidenceItemLinks";
 
 /**
  * Documents: add files, check what was read from them and confirm their dates,
@@ -21,18 +22,25 @@ import { SERVED_PAPERS_HEADING, SERVED_PAPERS_NOTE } from "@/src/lib/case-system
  * (reviewLines.ts servedPapersOf; site owner, decision 3 of 29 Dec 2026).
  */
 export default function CaseDocumentsSection() {
-  const { caseRecord, courtPath, stepId } = useCaseHome();
+  const { caseRecord, courtPath, stepId, reload } = useCaseHome();
   const [refreshKey, setRefreshKey] = useState(0);
   const papers = useMemo(() => servedPapersOf(caseFileOfMaster(caseRecord.master_result, courtPath)), [caseRecord.master_result, courtPath]);
-  const { items, targets } = useMemo(() => {
+  const { items, targets, uploadLinks } = useMemo(() => {
     const file = caseFileOfMaster(caseRecord.master_result, courtPath);
+    // Which items already have a document and which documents are already linked: an upload through the general card is
+    // offered for the item it may be, linked only on the person's press (site owner, decision 2 of 29 Dec 2026).
+    const links = Object.entries(heldEvidenceItemLinks(file.evidenceItemLinks));
+    const withDocuments = links.filter(([, link]) => link.documentIds?.length).map(([key]) => key);
+    const linkedDocuments = links.flatMap(([, link]) => link.documentIds ?? []);
+    const rowsOf = (rows: { item: string; elementId: string | null }[], linkTargets: { elementId: string; name: string }[]) => rows.filter((row) => uploadableEvidenceOf([row.item], file).length).map((row) => ({ ...row, elementName: linkTargets.find((each) => each.elementId === row.elementId)?.name }));
     // A witness the person listed is a person, not a file: their row offers a written statement (item 7 of 27 Dec 2026).
     const withWitness = <T extends { item: string }>(rows: T[]) => { const papers = new Set(uploadableEvidenceOf(rows.map((row) => row.item), file)); return rows.map((row) => ({ ...row, witness: !papers.has(row.item) })); };
     if (courtPath === "small-claims") {
       const results = scResults(file, undefined, undefined, stepId || undefined);
-      if (results.evidenceLinks.length) return { items: withWitness(results.evidenceLinks), targets: results.linkTargets };
+      if (results.evidenceLinks.length) return { items: withWitness(results.evidenceLinks), targets: results.linkTargets, uploadLinks: { items: rowsOf(results.evidenceLinks, results.linkTargets), withDocuments, linkedDocuments } };
     }
-    return { items: withWitness(confirmedEvidenceItems(file).map((item) => ({ item, elementId: null }))), targets: [] };
+    const rows = confirmedEvidenceItems(file).map((item) => ({ item, elementId: null }));
+    return { items: withWitness(rows), targets: [], uploadLinks: { items: rowsOf(rows, []), withDocuments, linkedDocuments } };
   }, [caseRecord.master_result, courtPath, stepId]);
   return (
     <div className="space-y-6">
@@ -63,6 +71,7 @@ export default function CaseDocumentsSection() {
         caseId={caseRecord.id}
         sections={["documents", "communications", "exhibit-book"]}
         refreshKey={refreshKey}
+        uploadLinks={{ ...uploadLinks, onLinked: () => { void reload(); setRefreshKey((key) => key + 1); } }}
       />
     </div>
   );

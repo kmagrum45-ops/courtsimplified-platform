@@ -435,6 +435,11 @@ export const FROM_COURT_PAPERS = { from: "From your documents, not yet confirmed
 export const SERVED_PAPERS_HEADING = "Court papers you were served";
 export const SERVED_PAPERS_NOTE = "These are court papers, not evidence. Add your copy with the upload button below.";
 /**
+ * Documents: an upload offered for the piece of evidence it may be, linked only on the person's press (site owner, decision 2
+ * of 29 Dec 2026; evidence/uploadSuggestion.ts). Our words, NOT YET APPROVED (listed in the PR).
+ */
+export const UPLOAD_SUGGESTION = { lead: "May be your:", use: "Use it", failed: "That was not saved. Please try again." } as const;
+/**
  * Under a question a document can answer, while the person's uploaded document is being read, and once it could not be read
  * or gave nothing for the question (site owner's own words, 18 Dec 2026). Drawn by the one component,
  * app/_components/DocumentReadingNote.tsx, on every page that offers values from documents.

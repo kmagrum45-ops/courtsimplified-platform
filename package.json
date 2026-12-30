@@ -58,6 +58,7 @@
     "test:cpa-s10-point": "node --import tsx scripts/verification/verifyCpaS10Point.ts",
     "test:if-items": "node --import tsx scripts/verification/verifyIfItems.ts",
     "test:served-papers": "node --import tsx scripts/verification/verifyServedPapers.ts",
+    "test:upload-suggestion": "node --import tsx scripts/verification/verifyUploadSuggestion.ts",
     "test:story-values-wait": "node --import tsx scripts/verification/verifyStoryValuesWait.ts",
     "test:other-party-address-shown": "node --import tsx scripts/verification/verifyOtherPartyAddressShown.ts",
     "test:story-fit": "node --import tsx scripts/verification/verifyStoryFit.ts",
