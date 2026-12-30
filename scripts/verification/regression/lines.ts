@@ -7,8 +7,9 @@
  * line with screenshot numbers, and the run's spend.
  *
  * The LINES are the owner's, read from Lane A's list (docs/status/owner-regression-list.md: one table row per line, R1, R2,
- * ...), never copied here: the run file names them by id. The story text is read from the saved fixture of the owner's case
- * (scripts/verification/fixtures/saved-readings/<id>.json) by `type.story`, never copied either.
+ * ...), never copied here: the run file names them by id. The story text is read by `type.story`, never copied either: from
+ * the saved fixture of the owner's case (scripts/verification/fixtures/saved-readings/<id>.json), or, written `list:<LABEL>`,
+ * from the owner's own text in the list (his 29 Dec Priya, Daniel and defamation stories; listStoryText).
  * The STORIES are how the runner reaches them: each story starts on one page (the runner's only page load after signing in)
  * and is a list of steps; a step is what a person does on the screen, then two numbered screenshots (the window and the whole
  * page), and names the lines whose pass condition that screenshot shows. A line may be shown by several steps (every page a
@@ -26,14 +27,17 @@ export type Target =
   | ({ text: string; exact?: boolean } & Where)
   | ({ label: string; exact?: boolean } & Where)
   | ({ placeholder: string } & Where)
-  | ({ testid: string; attr?: Record<string, string> } & Where);
+  | ({ testid: string; attr?: Record<string, string> } & Where)
+  /** A test id that starts with this, for a page that adds the question's own id (page 1's `flow-answer-<id>`). */
+  | ({ testidStart: string } & Where);
 
 export type Action =
   | { click: Target }
   /** Clicks it if it shows within `seconds` (default 5), as a person answers a notice or question only when it is there
    *  (the start questions, the first-use notice, the reading card's one Continue). Nothing shown: nothing is clicked. */
   | { clickIfShown: Target & { seconds?: number } }
-  /** `text` typed as given, or `story`: the story text of that saved fixture (e.g. "T5"), typed whole. With `ifShownSeconds`,
+  /** `text` typed as given, or `story`: the story text of that saved fixture (e.g. "T5") or of the list's bullet
+   *  ("list:PRIYA"), typed whole. With `ifShownSeconds`,
    *  typed only if the box shows within that time (a start question asked for some starts only). */
   | { type: { into: Target; text?: string; story?: string; ifShownSeconds?: number } }
   | { check: Target }
@@ -105,7 +109,7 @@ export const FILE_DIRS: Record<string, string> = {
   priya: "REGRESSION_DIR_PRIYA",
 };
 
-const TARGET_KEYS = ["role", "text", "label", "placeholder", "testid"];
+const TARGET_KEYS = ["role", "text", "label", "placeholder", "testid", "testidStart"];
 
 function targetProblems(where: string, target: unknown): string[] {
   if (!target || typeof target !== "object") return [`${where}: no target`];
@@ -121,8 +125,28 @@ function targetProblems(where: string, target: unknown): string[] {
     if (keys[0] !== "testid") problems.push(`${where}: attr goes only with a testid`);
     if (names.length !== 1 || !/^data-[a-z-]+$/.test(names[0]) || typeof attr[names[0]] !== "string" || /["\\\]]/.test(attr[names[0]] as string)) problems.push(`${where}: attr is one data- attribute with a plain value`);
   }
+  if (keys[0] === "testidStart" && !/^[a-z0-9-]+$/.test(t.testidStart as string)) problems.push(`${where}: testidStart is a plain test id start`);
   if (t.within !== undefined) problems.push(...targetProblems(`${where} within`, t.within));
   return problems;
+}
+
+/** A story typed from the owner's list, `list:<LABEL>`: the bullet `**<LABEL>...:** "<text>"` there, case as written. */
+export const LIST_STORY = "list:";
+
+/**
+ * The owner's story text from his list, word for word (29 Dec: "paste exactly"): the one bullet whose bold label starts with
+ * `label` (case as written, so "PRIYA" is not "Priya answers"), from its first `"` to the line's last `"` (the text has quotes
+ * of its own, e.g. "paid under protest"). Throws unless exactly one bullet has that label.
+ */
+export function listStoryText(markdown: string, label: string): string {
+  const found = markdown.split(/\r?\n/).filter((row) => row.trimStart().startsWith(`- **${label}`) && row.includes(':** "'));
+  if (found.length !== 1) throw new Error(`the list has ${found.length} story bullet(s) labelled ${label}, not one`);
+  const row = found[0];
+  const start = row.indexOf(':** "') + ':** "'.length;
+  const end = row.lastIndexOf('"');
+  const text = end > start ? row.slice(start, end).trim() : "";
+  if (!text) throw new Error(`the list's story ${label} has no text`);
+  return text;
 }
 
 function actionProblems(where: string, action: Record<string, unknown>): string[] {
