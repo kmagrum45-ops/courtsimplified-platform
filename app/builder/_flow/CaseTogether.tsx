@@ -157,6 +157,9 @@ export function TogetherHeading({ children }: { children: string }) {
  * else (site owner, 16 Dec 2026), quoting through this page's notes so a sentence quoted above is never quoted again
  * (rules (f) and (p): the first live run of C4, 49852803678, quoted T1's first sentence twice).
  */
+/** When "Yes, this is right" was last pressed. At module scope, so a remount of page 2 while the confirm saves keeps it (R19). */
+let confirmPressedAt = 0;
+
 export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** "Go to your next step": the case's Overview. */ onNextStep?: () => void } = {}) {
   const { record, recovery, storyFitReading } = useFlowRecord();
   // Which of the kind's evidence examples and items fit the story: asked here, once per case, story and kind, and saved with
@@ -190,6 +193,7 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
   // never chooses between them (CLAUDE.md s. 4). An event that fails to save keeps the button, with the failure said.
   const confirmStory = async () => {
     if (!recovery || !saveOpenEditsBeforeConfirm(setError)) return;
+    confirmPressedAt = Date.now();
     const held = objectOf(recovery.read("builder", "storyHeld")) as unknown as Record<string, { otherReading?: unknown }>;
     writeAnswer(recovery, "builder", "storyHeld", Object.fromEntries(Object.entries(held).filter(([, mark]) => typeof mark?.otherReading === "string")));
     // The parties' details and people the story gives, with the Parties step's own Yes on each (parties.ts withAllConfirmed).
@@ -267,9 +271,14 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
   // The owner's Chrome test of 28 Dec 2026, item J: they must be in view. What is drawn after the fold (the saved case
   // reloading, the story fit) still moved them, so they are kept in view while the page settles, as page 1's box is
   // (scrollFocus.ts keepInView), until the person moves the page themselves.
+  // R19 (the regression runs of 30 Dec 2026: 3 of 6 stories left at the folded page's bottom, the card above the window): the
+  // list folds as soon as the record is confirmed, which can come before the saves end and `storyConfirmedNow` turns true, and
+  // a remount of page 2 during the saves loses `storyConfirmedNow`. So the folded card appearing just after the press starts
+  // the same scroll and keep-in-view.
   const confirmedRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (!storyConfirmedNow) return;
+    const justPressed = Date.now() - confirmPressedAt < KEEP_IN_VIEW_MS;
+    if (!storyConfirmedNow && !(folded && justPressed)) return;
     const person = personMoves();
     const frame = requestAnimationFrame(() => confirmedRef.current?.scrollIntoView({ behavior: "auto", block: "start" }));
     const stop = keepInView(() => confirmedRef.current, KEEP_IN_VIEW_MS, person.theirs);

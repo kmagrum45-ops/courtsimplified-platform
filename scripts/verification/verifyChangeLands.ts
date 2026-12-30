@@ -88,6 +88,19 @@ check("6. page 1 reads the address's box and waits for it to be drawn", /window\
     /export function keepInView\(/.test(helper) && /"wheel", "touchstart", "pointerdown", "keydown"/.test(helper) &&
     /keepInView\([^)]*,\s*KEEP_IN_VIEW_MS,\s*person\.theirs\)/.test(questions) && /const person = personMoves\(\)/.test(questions));
   check("6. page 2's \"Confirmed\" is kept in view the same way", /keepInView\(\(\) => confirmedRef\.current,\s*KEEP_IN_VIEW_MS,\s*person\.theirs\)/.test(read("app/builder/_flow/CaseTogether.tsx")));
+  // 6b. R19 (the regression runs of 30 Dec 2026: 3 of 6 stories left at the folded page's bottom with the card above the
+  // window). The scroll must not wait on the saves: the press is noted before the first await, at module scope (a remount
+  // during the saves keeps it), and the folded card appearing just after the press starts the scroll on its own.
+  {
+    const together = read("app/builder/_flow/CaseTogether.tsx");
+    const confirm = /const confirmStory = async \(\) => \{([\s\S]*?)\n  \};/.exec(together)?.[1] ?? "";
+    const pressedAt = confirm.indexOf("confirmPressedAt = Date.now()");
+    const firstAwait = confirm.indexOf("await ");
+    check("6b. R19: the press is noted before the confirm's first save is awaited", pressedAt >= 0 && firstAwait > pressedAt, `noted at ${pressedAt}, first await at ${firstAwait}`);
+    check("6b. R19: the press time is held at module scope, outside the component (a remount keeps it)", /\nlet confirmPressedAt = 0;\n[\s\S]*export function WhatWeHave\(/.test(together));
+    check("6b. R19: the folded card just after the press starts the scroll, not only storyConfirmedNow",
+      /const justPressed = Date\.now\(\) - confirmPressedAt < KEEP_IN_VIEW_MS;\s*if \(!storyConfirmedNow && !\(folded && justPressed\)\) return;/.test(together) && /\}, \[storyConfirmedNow, folded\]\);/.test(together));
+  }
   // The owner's live Chrome test of 29 Dec 2026, item 2 (screenshots 36, 119, 120): a block scrolled to y = 0 lies under the
   // sticky header. Every scroll stops below it through one rule (globals.css scroll-padding-top), the helper measures from
   // there (headerClearance), and no element keeps its own header margin (a copy that would stack on the rule).
