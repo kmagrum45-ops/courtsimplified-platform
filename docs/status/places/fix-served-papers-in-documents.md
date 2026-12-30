@@ -21,8 +21,9 @@ Stored (each already, nothing new):
 
 Worked out:
 
-- src/lib/case-system/flow/reviewLines.ts `reviewLines` (:93): page 2's lines, each fact in the site's own words.
-  **The one owner of the words.** New in the same file: `servedPapersOf(record)`, the papers' name and their own lines
+- src/lib/case-system/flow/reviewLines.ts:95 `reviewLines`: page 2's lines, each fact in the site's own words.
+  **The one owner of the words.** New in the same file: src/lib/case-system/flow/reviewLines.ts:161 `servedPapersOf(record)` (its facts at
+  src/lib/case-system/flow/reviewLines.ts:151 and :152), the papers' name and their own lines
   (the facts above) taken from `reviewLines`, for the person responding, confirmed lines only (a line still waiting for
   "Yes, this is right" is not shown as the paper's).
 - The evidence list leaves the served papers out already (the 17 Dec rule, #841: the reading's evidence prompt; and
@@ -30,11 +31,11 @@ Worked out:
 
 Shown:
 
-- app/cases/[id]/documents/page.tsx: Documents. New block above the evidence items: "Court papers you were served", the
+- app/cases/[id]/documents/page.tsx:26 (read) and app/cases/[id]/documents/page.tsx:40 (drawn): Documents. New block above the evidence items: "Court papers you were served", the
   papers' name, then each line (label and words), then a note that it is a court paper, not evidence, with the upload
   button below for the copy. The general upload card already types a served claim as a court paper (documentSuggestions.ts
   `court-form`).
-- Words: new entries in src/lib/case-system/copy/flowCopy.ts (`SERVED_PAPERS_HEADING`, `SERVED_PAPERS_NOTE`).
+- Words: new entries in src/lib/case-system/copy/flowCopy.ts:435 (`SERVED_PAPERS_HEADING`) and :436 (`SERVED_PAPERS_NOTE`).
 - Page 2 (CaseTogether.tsx) and the Case file panel (CaseFilePanel.tsx) show the same lines under "Court" through
   reviewLines: unchanged.
 
