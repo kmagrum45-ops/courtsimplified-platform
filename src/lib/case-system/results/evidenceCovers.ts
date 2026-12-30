@@ -22,6 +22,11 @@ import { isConditionalItem } from "../applicability/eventItems";
 
 /** Words that say an agreement was cancelled ("The cancellation notice", "the agreement was cancelled"). */
 const CANCELLED_ITEM = /\bcancel(?:l?ed|l?ing|s|lation)?\b/i;
+/** A checklist item about the agreement itself ("An agreement was made and a deposit was paid"; "what was agreed about ..."). */
+const AGREEMENT_ITEM = /\bagree(?:ment|d)\b/i;
+/** An evidence item that is a demand: a letter, email, text or message that asks for, requests or demands something. */
+const DEMAND_ITEM = /\b(?:request(?:s|ed|ing)?|asking for|asked for|demand(?:s|ed|ing)?)\b/i;
+const MESSAGE_ITEM = /\b(?:letters?|e-?mail(?:ed|s)?|texts?|texted|messages?|notice)\b/i;
 
 /** The evidence the person confirmed, one entry per item, in their words; none while it is only read from the story. */
 export function confirmedEvidenceItems(file: Pick<CaseFile, "evidence"> | null | undefined): string[] {
@@ -156,6 +161,7 @@ export function evidenceLinksOf(items: readonly string[], targets: readonly Evid
     if (moved !== undefined && (moved === "" || targets.some((target) => target.elementId === moved))) { out.set(item, moved || null); continue; }
     if (cancelAt >= 0 && cancelling && sameItem(item, cancelling)) { out.set(item, targets[cancelAt].elementId); continue; }
     const words = itemWords(item, story);
+    const demand = DEMAND_ITEM.test(item) && MESSAGE_ITEM.test(item);
     let best: { at: number; score: number } = { at: -1, score: 0 };
     targets.forEach((target, at) => {
       if (at === cancelAt && !CANCELLED_ITEM.test(item)) return;
@@ -163,6 +169,11 @@ export function evidenceLinksOf(items: readonly string[], targets: readonly Evid
       // person's own move: code cannot tell that it happened (the owner's Chrome test of 28 Dec 2026, item B: M-1's own demand
       // letter was listed under it through "The demand for more money").
       if (isConditionalItem(target.name)) return;
+      // A demand (the person's letter, email or text asking for the money back) is never the proof of the agreement (the
+      // owner's R96, 29 Dec 2026: "the Nov 10 letter is evidence of the demand for the refund, never of the agreement"). L-1
+      // after "No" to the letter question: "requesting the deposit back" took "An agreement was made and a deposit was paid"
+      // through "deposit".
+      if (demand && AGREEMENT_ITEM.test(target.name) && !CANCELLED_ITEM.test(target.name)) return;
       const telling = [...words].filter((word) => bags[at].has(word) && !PAPER_WORDS.has(word));
       let score = telling.reduce((sum, word) => sum + 1 / (usedBy.get(word) ?? 1), 0);
       if (telling.length && evidenceCovering([item], target.categories.flatMap((category) => category.examples ?? []))) score += 0.5;
