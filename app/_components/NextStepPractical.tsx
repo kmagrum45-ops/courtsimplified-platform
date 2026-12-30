@@ -41,7 +41,7 @@ export function Source({ cite, open = false }: { cite: RuleCitation; open?: bool
  * One fee as a line (courtFees.ts feeLineParts, the one owner): its label, its amount, its source, and a coming change
  * ("From Friday, January 1, 2027: $117.") with its own source.
  */
-function FeeLine({ fee }: { fee: Fee }) {
+export function FeeLine({ fee }: { fee: Fee }) {
   const line = feeLineParts(fee);
   return (
     <>

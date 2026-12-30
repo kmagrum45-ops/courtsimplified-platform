@@ -16,7 +16,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { feeLineParts } from "@/src/lib/content-library/courtFees";
+import { FeeLine } from "@/app/_components/NextStepPractical";
 import { DecisionAttribution, DecisionCaution } from "@/app/cases/_components/CourtDecisionPanel";
 import { DeadlineStandingNote } from "@/app/cases/_components/CaseWorkspace";
 import type { TimelineStanding } from "@/src/lib/case-workspace/timeline";
@@ -180,9 +180,9 @@ export default function CaseFileSection() {
         {fees.length ? (
           <FileSection title={CARD_TEXT.costs}>
             <ul className="space-y-1" data-testid="case-file-fees">
-              {/* One short line each, the label and the amount (D2; site owner, 16 Dec 2026: "Filing fee: $108", not the whole
-                  "What it costs" block): a coming change is the case page's card's, with its source, never printed here. */}
-              {fees.map((fee) => { const line = feeLineParts(fee); return <li key={fee.id} data-fact="fee" data-fee={fee.id}>{line.label}<strong>{line.amount}</strong></li>; })}
+              {/* One line each, the next-step card's own (NextStepPractical.tsx FeeLine): the label, the amount and, before a fee changes,
+                  "From Friday, January 1, 2027: $117." with its source (the owner's R94, 29 Dec 2026, replacing the D2 line of 16 Dec). */}
+              {fees.map((fee) => <li key={fee.id} data-fact="fee" data-fee={fee.id}><FeeLine fee={fee} /></li>)}
             </ul>
           </FileSection>
         ) : null}
