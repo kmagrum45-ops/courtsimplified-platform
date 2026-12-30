@@ -140,16 +140,19 @@ const S3: Step[] = [
       { clickIfShown: id("situation-option", { "data-value": "served" }) },
       { clickIfShown: id("situation-option", { "data-value": "small-claims" }) },
       { clickIfShown: id("situation-paper", { "data-value": "small-claims-7A" }) },
-      // The day the claim was handed to him (the saved story's start: served 2026-11-02).
-      { type: { into: id("situation-date-input"), text: "November 2, 2026", ifShownSeconds: 5 } },
-      { clickIfShown: id("situation-date-save") },
+      // The court, if it is asked after the papers rather than before.
+      { clickIfShown: id("situation-option", { "data-value": "small-claims" }) },
       { clickIfShown: id("situation-option", { "data-value": "just-served" }) },
+      // No day here (#1023, owner's item 9): page 1 asks "What day did you get the papers?" under the story, only when the
+      // story does not give it. Daniel's does (November 2, 2026), so R56 fails if it is asked; the answer rule below still
+      // types his day so the run goes on.
     ],
     city: "Hamilton", story: "list:DANIEL",
     // The owner's answers for Daniel, 29 Dec ("answers when asked").
     answers: [
       { when: "claim of your own", do: [{ click: button("No", true) }] },
-      { when: "handed|were you served|got the papers|received the claim", do: typed("November 2, 2026") },
+      // SERVED_DAY_QUESTION (flowCopy.ts): "What day did you get the papers?"
+      { when: "get the papers|got the papers|handed|were you served|received the claim", do: typed("November 2, 2026") },
       { when: "date is on it|issued|dated", do: typed("October 26, 2026") },
       { when: "owe", do: [{ clickIfShown: { ...button("Nothing", true), seconds: 1 } }, ...typed("Nothing")] },
       { when: "evidence|proof", do: typed("Sam Patel's report of June 2, 2026, the wind warning of Aug 14, 2026, photos of the tree") },
