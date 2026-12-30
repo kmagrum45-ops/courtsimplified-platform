@@ -16,6 +16,9 @@
  * every date box is), and "Remove this answer". Side, court, stage and papers are not changed here:
  * they choose the court and its steps, so they are changed with the start questions at the top.
  *
+ * The amount, when the claim has parts that add up to it (amounts.ts heldClaimPartsOf; site owner, 29 Dec 2026, item 1):
+ * "Which part changed?" with one box per part. Each changed part is saved under its own id, and the total as their sum.
+ *
  * With `adding` it is the "Add it" of a fact not answered yet (NotAnsweredYet.tsx, site owner 31 Oct):
  * the same choices and the same write path, and nothing to remove.
  *
@@ -30,7 +33,10 @@ import { notSavedYet, readable } from "../../src/lib/case-system/caseFile/pendin
 import { factTypeOf } from "../../src/lib/case-system/caseFile/factTypes";
 import { isUnsureAnswer } from "../../src/lib/case-system/caseFile/unsureAnswer";
 import { notMarriedOf, withoutMarriedOnly } from "../../src/lib/case-system/family/marriedOnly";
-import { writeChange } from "./caseWrite";
+import { writeAnswer, writeChange } from "./caseWrite";
+import { claimPartsChangeOf, heldClaimPartsOf } from "../../src/lib/case-system/caseFile/amounts";
+import { formatRecordedAmount } from "../../src/lib/case-system/format/recordedAmount";
+import { AMOUNT_PART_CHANGE_ASK, AMOUNT_PART_CHANGE_TOTAL, AMOUNT_PART_CHANGE_UNREADABLE } from "../../src/lib/case-system/copy/flowCopy";
 import { QUESTION_BANK } from "../../src/lib/case-system/intake/questionBank";
 import { CIVIL_ISSUE_OPTIONS, FAMILY_ISSUE_OPTIONS } from "../builder/_components/guidedFields";
 import { dateAnswerCheck, formatForCourt } from "../../src/lib/case-system/dates";
@@ -100,6 +106,10 @@ export default function ChangeAnswer({ fact, court, startOpen = false, current, 
   const file = recovery ? caseFileOf(recovery.getReview().checkpoint) : null;
   const saved = Array.isArray(current) ? current.filter((item): item is string => typeof item === "string") : [];
   const choices = changeChoices(fact, court, { file, chosen: picks, saved, showAll });
+  // An amount made of parts (site owner, 29 Dec 2026, item 1: "if parts exist, editing the total asks which part changed"):
+  // one box per part, opened with its figure; the total is always their sum (amounts.ts heldClaimPartsOf, claimPartsChangeOf).
+  const parts = fact === "amount" && !adding ? heldClaimPartsOf(file) : null;
+  const [partTyped, setPartTyped] = useState<Record<string, string>>({});
   // Hidden from the story's words alone: never for good ("Show all topics"; CLAUDE.md s. 4).
   const hiddenByStory = fact === "claimKind" && court === "family" && !showAll && notMarriedOf(file) === "story" && (choices?.kind === "multi" && choices.options.length < FAMILY_ISSUE_OPTIONS.length);
   // The line's name for the person's side, read as the page reads it: with the saved case, which can hold the side alone.
@@ -122,6 +132,17 @@ export default function ChangeAnswer({ fact, court, startOpen = false, current, 
       const was = Array.isArray(current) ? current.filter((item): item is string => typeof item === "string") : [];
       if (picks.length === 0 || JSON.stringify([...picks].sort()) === JSON.stringify([...was].sort())) return "empty";
       save({ state: "answered", value: picks });
+      return "saved";
+    }
+    if (parts) {
+      const worked = claimPartsChangeOf(parts, partTyped);
+      if (worked.unreadable.length) { setNote(AMOUNT_PART_CHANGE_UNREADABLE(worked.unreadable.join(", "))); return "blocked"; }
+      if (!worked.changed) return "empty";
+      // Each changed part under its own id (page 1's answers), then the total as their sum through the one change path.
+      const answers = recovery?.read("builder", "initialAnswers");
+      if (recovery) writeAnswer(recovery, "builder", "initialAnswers", { ...(answers && typeof answers === "object" && !Array.isArray(answers) ? answers : {}), ...worked.answers });
+      save({ state: "answered", value: String(worked.total) });
+      setPartTyped({});
       return "saved";
     }
     if (choices.kind !== "text") return "empty";
@@ -151,11 +172,23 @@ export default function ChangeAnswer({ fact, court, startOpen = false, current, 
   const heldBack = notSavedYet(changes).some((waiting) => waiting.fact === fact);
   if (!recovery || !choices) return null;
   const saveTyped = () => { saveUnsent(); };
-  if (!open) return <span data-testid="change-answer" data-fact={fact}>{" "}<button type="button" data-testid="change-answer-open" onClick={() => { setTyped(held); setOpen(true); }} className="font-semibold text-[#2f7d67] underline">{openLabel ?? (adding ? ADD_IT_LATER : "Change")}</button>{heldBack ? <span role="alert" data-testid="change-answer-not-saved" className="mt-1 block text-sm text-[#8a4b12]">{CHANGE_NOT_SAVED}</span> : null}</span>;
+  if (!open) return <span data-testid="change-answer" data-fact={fact}>{" "}<button type="button" data-testid="change-answer-open" onClick={() => { setTyped(held); setPartTyped(Object.fromEntries((parts ?? []).map((part) => [part.id, part.figure]))); setOpen(true); }} className="font-semibold text-[#2f7d67] underline">{openLabel ?? (adding ? ADD_IT_LATER : "Change")}</button>{heldBack ? <span role="alert" data-testid="change-answer-not-saved" className="mt-1 block text-sm text-[#8a4b12]">{CHANGE_NOT_SAVED}</span> : null}</span>;
   return (
     <span ref={box} data-testid="change-answer" data-fact={fact} data-open="true" className="mt-2 block rounded-xl border border-[#d8e6df] p-3">
       <span className="block font-semibold">{adding ? "Add" : "Change"}: {label}</span>
-      {choices.kind === "choice" ? (
+      {parts ? (
+        <span className="mt-1 block space-y-2" role="group" aria-label={AMOUNT_PART_CHANGE_ASK} data-testid="change-amount-parts">
+          <span className="block">{AMOUNT_PART_CHANGE_ASK}</span>
+          {parts.map((part) => (
+            <label key={part.id} className="block" data-testid="change-amount-part" data-part={part.id}>
+              <span className="block text-sm">{part.words}</span>
+              <input type="text" inputMode="decimal" data-testid="change-amount-part-box" aria-label={part.words} value={partTyped[part.id] ?? part.figure} onChange={(event) => setPartTyped((now) => ({ ...now, [part.id]: event.target.value }))} className="rounded border px-2 py-1" />
+            </label>
+          ))}
+          <span className="block text-sm text-[#4d675f]" data-testid="change-amount-parts-total">{AMOUNT_PART_CHANGE_TOTAL(formatRecordedAmount(String(claimPartsChangeOf(parts, partTyped).total)))}</span>
+          <button type="button" data-testid="change-answer-save" disabled={!claimPartsChangeOf(parts, partTyped).changed} onClick={saveTyped} className="rounded border px-3 py-1 disabled:opacity-50">Save</button>
+        </span>
+      ) : choices.kind === "choice" ? (
         <span className="mt-1 flex flex-wrap gap-2">{choices.options.map((option) => <button key={option.value} type="button" data-testid="change-answer-choice" onClick={() => save({ state: "answered", value: option.value })} className="rounded border px-3 py-1">{option.label}</button>)}</span>
       ) : choices.kind === "multi" ? (
         <span className="mt-1 block" role="group" aria-label={`Change: ${label}`}>

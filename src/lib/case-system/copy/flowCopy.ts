@@ -174,6 +174,14 @@ export function AMOUNT_PART_QUESTION(part: string): string {
   if (cost) return `How much did it cost${cost[1] ? ` ${you(cost[1])}` : ""}?`;
   return `How much was ${you(trimmed.charAt(0).toLowerCase() + trimmed.slice(1))}?`;
 }
+/**
+ * "Change" on an amount made of parts (site owner, 29 Dec 2026, item 1: "if parts exist, editing the total asks which part
+ * changed"; ChangeAnswer.tsx). The ask is the owner's own words; the total line and the note are ours -- NOT YET APPROVED
+ * (listed in the PR).
+ */
+export const AMOUNT_PART_CHANGE_ASK = "Which part changed?";
+export const AMOUNT_PART_CHANGE_TOTAL = (total: string) => `The total is the parts added up: ${total}.`;
+export const AMOUNT_PART_CHANGE_UNREADABLE = (parts: string) => `This was not saved: write an amount in numbers for ${parts}, for example $420.`;
 export const AMOUNT_PAID_FOR = (item: string) => `Amount paid for ${item}`;
 export const AMOUNT_PAID_BY = (who: string) => `Paid by ${who}`;
 /** The other side paid the person (story b0), and the person paid (story 26): site owner's decision of 9 Dec 2026, #715. */

@@ -219,12 +219,49 @@ function answeredClaimPartsOf(file: Pick<CaseFile, "storyText"> & Partial<Pick<C
   if (!parts.length) return null;
   const out: AmountPart[] = [];
   for (const part of parts) {
-    if (part.amount !== null && part.figure) { out.push({ amount: part.amount, figure: part.figure, words: part.words }); continue; }
+    // The person's own figure for the part (page 1's, or one changed with "Which part changed?") beats the story's.
     const answered = answeredFigureOf(file?.answers, part);
-    if (!answered) return null;
-    out.push({ amount: answered.amount, figure: answered.figure, words: part.words });
+    if (answered) { out.push({ amount: answered.amount, figure: answered.figure, words: part.words }); continue; }
+    if (part.amount !== null && part.figure) { out.push({ amount: part.amount, figure: part.figure, words: part.words }); continue; }
+    return null;
   }
   return out;
+}
+
+/** A held part with the answer id its figure is saved under. */
+export type HeldClaimPart = AmountPart & { id: string };
+
+/**
+ * The claim's parts as held, each with its answer id, only while they add up to the total held (site owner, 29 Dec 2026,
+ * item 1, step 2): what "Change" on the amount asks about instead of one box for the total. Null when there are none.
+ */
+export function heldClaimPartsOf(file: Pick<CaseFile, "amount" | "storyText"> & Partial<Pick<CaseFile, "answers">> | null | undefined): HeldClaimPart[] | null {
+  const parts = answeredClaimPartsOf(file);
+  if (!parts) return null;
+  const slot = file?.amount;
+  const held = slot && slot.state === "answered" && !slot.removed && (typeof slot.value === "string" || typeof slot.value === "number") ? amountNumber(String(slot.value)) : null;
+  if (held === null || held === undefined) return null;
+  const cents = parts.reduce((sum, part) => sum + Math.round(part.amount * 100), 0);
+  return cents === Math.round(held * 100) ? parts.map((part) => ({ ...part, id: amountPartQuestionId(part.words) })) : null;
+}
+
+/**
+ * What "Which part changed?" saves: each part whose figure was changed, as its own answer, and the new total, always the
+ * parts' sum. `unreadable`: the parts' words whose box does not hold a figure above $0 (nothing is saved then); `changed`
+ * false when every box still holds its figure.
+ */
+export function claimPartsChangeOf(parts: readonly HeldClaimPart[], typed: Readonly<Record<string, string>>): { answers: Record<string, string>; total: number; changed: boolean; unreadable: string[] } {
+  const answers: Record<string, string> = {};
+  const unreadable: string[] = [];
+  let cents = 0;
+  for (const part of parts) {
+    const words = (typed[part.id] ?? part.figure).trim();
+    const amount = amountNumber(words);
+    if (amount === null || amount === undefined || !(amount > 0)) { unreadable.push(part.words); continue; }
+    cents += Math.round(amount * 100);
+    if (Math.round(amount * 100) !== Math.round(part.amount * 100)) answers[part.id] = words;
+  }
+  return { answers, total: cents / 100, changed: Object.keys(answers).length > 0, unreadable };
 }
 
 /** The total claimed when the parts come from the claim sentence and page 1: always their sum, to the cent; else null. */
