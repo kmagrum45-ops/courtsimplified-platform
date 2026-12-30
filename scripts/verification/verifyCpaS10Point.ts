@@ -13,6 +13,8 @@
  *      the point and an answer already given are not; the consumer sued by a contractor is;
  *   4. what shows: with no answer, or "No", the s. 10 point is in no list of the results; on "Yes" it is; T3 never shows it;
  *   5. the story fit is never offered an s. 10 point (code decides, not the fit's numbers).
+ *   6. the heading, by side (site owner, 29 Dec 2026, decision 4): the consumer suing sees it under "What you will need to
+ *      show" (a checklist line with its buttons), never "What the other side may raise"; the consumer sued, as a point to raise.
  *
  * What failure it catches: the point shown on the AI's story fit or to every case of a kind (T3 saw it because of the
  * Ridgeback estimate), the question asked because of another business's estimate or a fixed price, or a new s. 10 item
@@ -92,7 +94,7 @@ check("3. a kind without the point is not asked", !asked(caseOf("sc-claim-unpaid
 check("3. the consumer sued by a contractor is asked", Boolean(asked(caseOf("sc-defence-sued-by-a-contractor", "responding", QUOTED, READ))));
 check("3. an answer given is never asked again", !asked(caseOf(CPW, "bringing", QUOTED, READ, { [ESTIMATE_QUESTION]: "No" })));
 
-const s10Lines = (file: CaseFile) => { const results = scResults(file); return [...results.considerations, ...results.raise, ...results.notes, ...results.leading].filter((line) => /estimate-exceeded|extra-work-web|estimate-ten-per-cent-rule|home-services-not-performed\|note\|1/.test(line.key)).map((line) => line.key); };
+const s10Lines = (file: CaseFile) => { const results = scResults(file); return [...results.elements, ...results.considerations, ...results.raise, ...results.notes, ...results.leading].filter((line) => /estimate-exceeded|extra-work-web|estimate-ten-per-cent-rule|home-services-not-performed\|note\|1/.test(line.key)).map((line) => line.key); };
 check("4. no answer: the s. 10 point shows nowhere", s10Lines(caseOf(CPW, "bringing", QUOTED, READ)).length === 0, s10Lines(caseOf(CPW, "bringing", QUOTED, READ)).join());
 check("4. \"No\": the s. 10 point shows nowhere", s10Lines(caseOf(CPW, "bringing", QUOTED, READ, { [ESTIMATE_QUESTION]: "No" })).length === 0);
 check("4. T3: never shown", s10Lines(caseOf(CPW, "bringing", T3, null)).length === 0);
@@ -128,6 +130,33 @@ check("4. the consumer sued by a contractor: hidden with no answer, a point to r
 // 5. The story fit.
 const fitItems = storyFitList(caseOf(CPW, "bringing", QUOTED, READ, { [ESTIMATE_QUESTION]: "Yes" }))?.items ?? [];
 check("5. the story fit is never offered an s. 10 point", fitItems.length > 0 && !fitItems.some((item) => /estimate-exceeded|extra-work-web|estimate-ten-per-cent-rule/.test(item.key)), `${fitItems.length} items`);
+
+// 6. The heading, by side (site owner, 29 Dec 2026, decision 4; the owner's live Chrome test of 29 Dec, item 11): when the
+// consumer is the one suing, the point is a line of "What you will need to show" (results.elements, with its buttons), never
+// "What the other side may raise" (results.considerations); when the consumer is the one sued, a point they may raise
+// (results.raise); for the supplier suing, it is the other side's point (results.considerations).
+{
+  const S10 = /estimate-exceeded|extra-work-web|estimate-ten-per-cent-rule/;
+  const where = (file: CaseFile) => {
+    const results = scResults(file);
+    return { need: results.elements.filter((line) => S10.test(line.key)), otherSide: results.considerations.filter((line) => S10.test(line.key)), raise: results.raise.filter((line) => S10.test(line.key)) };
+  };
+  const MOVER = "sc-claim-moving-company-damage-or-loss";
+  const M1 = "On August 20, 2026, the mover gave me a written estimate of $1,850.00 to move me. The move was on September 12, 2026. That day they charged me $2,490.00, which is $640.00 more than the estimate.";
+  const mover = where(caseOf(MOVER, "bringing", M1, { quote: "On August 20, 2026, the mover gave me a written estimate of $1,850.00 to move me." }, { [ESTIMATE_QUESTION]: "Yes" }));
+  check("6. M-1, the consumer suing: under \"What you will need to show\", not under \"What the other side may raise\"", mover.need.some((line) => line.key.endsWith(CPA_ESTIMATE_POINT.id)) && mover.otherSide.length === 0, `need ${mover.need.length}, other side ${mover.otherSide.length}`);
+  check("6. its checklist line carries its own id, so its buttons and documents are recorded", mover.need.every((line) => line.elementId === `raise:${CPA_ESTIMATE_POINT.id}`), mover.need.map((line) => line.elementId).join());
+  const deck = where(caseOf(CPW, "bringing", QUOTED, READ, { [ESTIMATE_QUESTION]: "Yes" }));
+  check("6. the contractor kind's own s. 10 item, the consumer suing: under \"What you will need to show\"", deck.need.some((line) => line.key.endsWith("estimate-exceeded-cpw")) && deck.otherSide.length === 0, `need ${deck.need.length}, other side ${deck.otherSide.length}`);
+  const sued = where(caseOf("sc-defence-sued-by-a-contractor", "responding", QUOTED, READ, { [ESTIMATE_QUESTION]: "Yes" }));
+  check("6. the consumer sued: a point they may raise, never under their own \"What you will need to show\"", sued.raise.length > 0 && sued.need.length === 0, `raise ${sued.raise.length}, need ${sued.need.length}`);
+  // The supplier suing (the contractor owed the bill): the consumer is the other side, so it is the other side's point. The
+  // fact is never asked of the supplier (factRegistry.ts), so it is given here directly to test the heading alone.
+  const supplier = where(caseOf("sc-claim-homeowner-wont-pay-contractor", "bringing", QUOTED, READ, { [ESTIMATE_QUESTION]: "Yes" }));
+  check("6. the supplier suing: the s. 10 point is never under their own \"What you will need to show\"", supplier.need.length === 0, supplier.need.map((line) => line.key).join());
+  const none = where(caseOf(MOVER, "bringing", M1, { quote: "On August 20, 2026, the mover gave me a written estimate of $1,850.00 to move me." }));
+  check("6. no answer: not under any heading", none.need.length + none.otherSide.length + none.raise.length === 0);
+}
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nAll CPA s. 10 point checks passed");
 process.exit(failed ? 1 : 0);

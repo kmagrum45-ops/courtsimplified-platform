@@ -45,6 +45,13 @@ export const waitsOnEstimate = (condition: ItemCondition | undefined): boolean =
   return condition.kind === "fact" && condition.fact === "estimateExceeded";
 };
 
+/**
+ * Whether a kind's point is the consumer's own s. 10 point and the consumer is the one bringing the kind (site owner, 29 Dec
+ * 2026, decision 4): then it is shown under "What you will need to show", never under "What the other side may raise". When
+ * the consumer is the one sued it stays the consumer's point to raise (or, for the supplier suing, the other side's).
+ */
+export const consumerOwnsPointAsPersonSuing = (kind: string, condition: ItemCondition | undefined): boolean => waitsOnEstimate(condition) && consumerSideOf(kind) === "bringing";
+
 /** The kinds with an item that waits on the fact, read from the catalogue's own conditions (never a second list). */
 const KINDS_WITH_THE_POINT: ReadonlySet<string> = new Set(Object.entries(GENERATED_CONDITIONS).filter(([, condition]) => waitsOnEstimate(condition)).map(([key]) => key.split("|")[0]));
 
