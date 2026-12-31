@@ -43,6 +43,7 @@ import { emptyStatusRecord } from "../../src/lib/case-system/family/statusTriage
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { courtOfSavedRow, SAVED_COURT_COLUMNS } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { storyLines } from "../../src/lib/case-system/caseFile/storyLines";
+import { stageRowShowsStep } from "../../src/lib/case-system/caseFile/caseFilePanelLines";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -228,6 +229,16 @@ const checkpoint = (courtPath: Checkpoint["courtPath"], sections: Record<string,
   check("case page: with no confirmed kind, the words are what they were", caseFileKindWords(none) === (claimKindOf(none).words ?? ""));
   // The panel's lines come from its one lines function (caseFile/caseFilePanelLines.ts, review of 28 Dec 2026), which it draws.
   check("case page: the panel reads the kind through caseFileKindWords", /caseFilePanelLines\(file, court, stageLine\)/.test(readFileSync(path.join(process.cwd(), "app/cases/_components/CaseFilePanel.tsx"), "utf8")) && /caseFileKindWords\(file\)/.test(readFileSync(path.join(process.cwd(), "src/lib/case-system/caseFile/caseFilePanelLines.ts"), "utf8")));
+}
+
+// Found 2 of Lane B's regression of 30 Dec 2026 (L-1, M-1, T5): page 1's broad answer ("starting-case") was drawn as "Starting a
+// case" under a header saying the step; the row shows the header's step (stepOfCase) for a broad answer as for none.
+{
+  const step = "plaintiff:claim-drafted-not-filed";
+  check("case page: page 1's broad stage answer shows the header's step, every broad answer", ["starting-case", "responding", "already-started"].every((value) => stageRowShowsStep({ state: "answered", value }, step)));
+  check("case page: no stage answered shows the header's step, as before", stageRowShowsStep({ state: "empty" }, step));
+  check("case page: a step saved as the stage keeps its own words; no step known keeps the slot's", !stageRowShowsStep({ state: "answered", value: step }, step) && !stageRowShowsStep({ state: "answered", value: "starting-case" }, null) && !stageRowShowsStep({ state: "answered", value: "starting-case" }, "no-such-step"));
+  check("case page: the panel decides the stage row by stageRowShowsStep", /fact === "stage" && step && stageRowShowsStep\(slot, step\)/.test(readFileSync(path.join(process.cwd(), "app/cases/_components/CaseFilePanel.tsx"), "utf8")));
 }
 
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }
