@@ -274,8 +274,63 @@ export function checkedEvents(events: unknown, story: string): StoryEvent[] {
     const heir = kept.find((event) => event.date === date && same(event.quote, quote) && !event.act && !event.claimBasis);
     if (heir) Object.assign(heir, marks);
   }
+  // One fact is one event (site owner, 30 Dec 2026, R11): two kept events that are the same fact become one, both labels kept.
+  const one: StoryEvent[] = [];
+  for (const event of kept) {
+    const twin = one.findIndex((other) => sameEventFact(other, event) && !(other.act && event.act && other.act !== event.act));
+    if (twin >= 0) one[twin] = joinedEvent(one[twin], event);
+    else one.push(event);
+  }
   // In order: a month before the days in it, then by day (a stable sort keeps the story's order within a date).
-  return kept.sort((a, b) => a.date.localeCompare(b.date));
+  return one.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * ONE FACT IS ONE EVENT (site owner, 30 Dec 2026, R11: "a fact may appear once in each role ... It must never appear twice in
+ * the same list ... S3's windstorm and Environment Canada wind warning (same day, same fact) become one event").
+ *
+ * Two of the story's events are one fact when they hold the same day, the same story words, and labels naming the same thing:
+ * a word of four letters or more, written in lower case in the story's words (so never a person's or a company's name), that
+ * one label holds and the other holds or begins ("wind" and "windstorm"). Never when either label is about money (a figure,
+ * paid, charged): the work and the payment for it are two facts (T5's "Engine replacement completed" and "Paid $6,850 for
+ * replacement engine", one sentence). The same label on the same day is one fact too. Every saved reading was run through
+ * it (12 stories, 35 readings): it joins S3's windstorm and wind warning and nothing else. Pure; states no law.
+ */
+const MONEY_LABEL = /[$\d]|\b(?:paid|pay|pays|payment|charged?|cost|costs|refund\w*|deposit)\b/i;
+const NOT_A_THING = new Set(["that", "this", "with", "from", "into", "onto", "about", "after", "before", "their", "there", "they", "them", "were", "have", "been", "said", "says", "night", "morning", "afternoon", "evening", "today"]);
+/** Whether the story's words write `word` (letters a to z only) in lower case, as a whole word. */
+const writtenInLowerCase = (word: string, quote: string): boolean => /^[a-z]+$/.test(word) && new RegExp(`(?:^|[^A-Za-z])${word}(?=[^A-Za-z]|$)`).test(quote);
+function thingWordsOf(label: string, quote: string): string[] {
+  return label.toLowerCase().replace(/[^a-z\s]+/g, " ").split(/\s+/)
+    .filter((word) => word.length >= 4 && !NOT_A_THING.has(word) && writtenInLowerCase(word, quote));
+}
+export function sameEventFact(a: Pick<StoryEvent, "date" | "label" | "quote">, b: Pick<StoryEvent, "date" | "label" | "quote">): boolean {
+  if (a.date !== b.date) return false;
+  const plain = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
+  if (plain(a.label) === plain(b.label)) return true;
+  if (plain(a.quote) !== plain(b.quote) || MONEY_LABEL.test(a.label) || MONEY_LABEL.test(b.label)) return false;
+  const mine = thingWordsOf(a.label, a.quote);
+  const theirs = thingWordsOf(b.label, b.quote);
+  return mine.some((word) => theirs.some((other) => word === other || word.startsWith(other) || other.startsWith(word)));
+}
+
+/** Two events that are one fact, as one: both labels, in the order the story tells them ("Severe windstorm that night;
+ *  Environment Canada issued a wind warning"), the second starting in lower case where the story writes its first word so;
+ *  the first's quote; each limitation mark either holds. */
+function joinedEvent(a: StoryEvent, b: StoryEvent): StoryEvent {
+  const told = a.quote.toLowerCase();
+  const at = (event: StoryEvent) => Math.min(...thingWordsOf(event.label, event.quote).map((word) => told.indexOf(word)).filter((index) => index >= 0), Infinity);
+  const [first, second] = at(b) < at(a) ? [b, a] : [a, b];
+  const lead = second.label.split(/\s+/)[0] ?? "";
+  const secondWords = lead !== lead.toLowerCase() && writtenInLowerCase(lead.toLowerCase(), a.quote) ? lead.toLowerCase() + second.label.slice(lead.length) : second.label;
+  return {
+    date: a.date,
+    quote: a.quote,
+    label: `${first.label}; ${secondWords}`,
+    ...(a.act ?? b.act ? { act: a.act ?? b.act } : {}),
+    ...(a.claimBasis || b.claimBasis ? { claimBasis: true as const } : {}),
+    ...(a.approximate && b.approximate ? { approximate: true as const } : {}),
+  };
 }
 
 /**

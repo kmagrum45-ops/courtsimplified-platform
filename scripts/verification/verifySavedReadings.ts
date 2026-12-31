@@ -27,6 +27,10 @@
  *      contacts) is captured into its fact after page 2's Yes, or is on the shrink-only list of known misses
  *      (savedReadings/storyFactsMisses.json; site owner, 29 Dec 2026, step A, goal 3); 12a every story has a list;
  *      12b a planted fact is a miss.
+ *  13. No list holds the same fact twice (site owner, 30 Dec 2026, R11: once in each role is right, twice in one list never):
+ *      page 2's events and the saved events by storyEvents.ts sameEventFact (S3's windstorm and wind warning, one day and one
+ *      sentence, were two events), the evidence items, the people and the parties by their words, every story and reading;
+ *      13a plants S3's two wind events; 13b keeps the work and the payment for it (T5) two events.
  *  10. The case page draws each line once: the Overview and the Case file, built from the rows the panel draws
  *      (caseFile/caseFilePanelLines.ts), show no line twice for any story or reading; 10a plants a second copy and requires it
  *      to be named (review of 28 Dec 2026: the copy built from reviewLines and heldExtraLines counted every answer twice).
@@ -72,7 +76,9 @@ import { withObligationDates } from "../../src/lib/case-system/caseFile/obligati
 import { limitationEventOf } from "../../src/lib/case-system/caseFile/limitationStart";
 import { sentences } from "../../src/lib/case-system/sentences";
 import { eventsBySentence, opensWithPronoun, reportsWhatWasSaid, sentenceDays } from "../../src/lib/case-system/caseFile/eventSentences";
-import { eventAlreadySaved, eventsAsLeft, checkedEvents, type StoryEvent } from "../../src/lib/case-system/caseFile/storyEvents";
+import { eventAlreadySaved, eventsAsLeft, checkedEvents, sameEventFact, type StoryEvent } from "../../src/lib/case-system/caseFile/storyEvents";
+import { confirmedEvidenceItems } from "../../src/lib/case-system/results/evidenceCovers";
+import { partyName, personName } from "../../src/lib/case-system/parties/parties";
 import { eventsForStory, liveCaseEvents, type CaseEventRow } from "../../src/lib/case-system/events/caseEventAdapter";
 import { STORY_FACTS, type StoryFact } from "./savedReadings/storyFacts";
 import { missedFacts } from "./savedReadings/storyFactsFound";
@@ -493,6 +499,48 @@ function main() {
     const t1 = savedStories().find((story) => story.id === "T1");
     const planted = t1 ? missedFacts(buildSavedCase(t1, t1.readings[0], { confirm: true }).own, [], [{ what: "planted", at: "other:Pell.email", value: "nobody@planted.example" }]) : [];
     say(planted.length === 1, "12b. negative control: a planted fact the case does not hold is a miss");
+  }
+
+  // 13. No list holds the same fact twice (site owner, 30 Dec 2026, R11: "a fact may appear once in each role ... It must never
+  // appear twice in the same list ... Add a check on every fixture"). For every story with every reading and with none: page 2's
+  // "What happened, in order" (eventsAsLeft) and the case's events list after Yes, by the one test of one fact
+  // (storyEvents.ts sameEventFact: S3's windstorm and wind warning were two events, the same day and words); the evidence items
+  // (confirmedEvidenceItems), the witnesses, experts and contacts, and the parties, by the same words. 13a plants S3's two wind
+  // events as page 2 had them and requires them named.
+  {
+    const plainOf = (text: string) => text.replace(/[\s.]+$/, "").replace(/\s+/g, " ").trim().toLowerCase();
+    const twiceIn = (list: string, items: readonly string[]) => {
+      const seen = new Map<string, number>();
+      for (const item of items.map(plainOf).filter(Boolean)) seen.set(item, (seen.get(item) ?? 0) + 1);
+      return [...seen].filter(([, count]) => count > 1).map(([item, count]) => `${list}: "${item.slice(0, 100)}" x${count}`);
+    };
+    const eventsTwice = (list: string, events: readonly Pick<StoryEvent, "date" | "label" | "quote">[]) =>
+      events.flatMap((event, at) => events.slice(at + 1).filter((other) => sameEventFact(event, other)).map((other) => `${list}: ${event.date} "${event.label}" and "${other.label}"`));
+    const savedEventsOf = (rows: readonly Record<string, unknown>[]) => rows.map((row) => ({
+      date: String(row.occurredAtNormalized ?? row.occurredAtRaw ?? ""), label: String(row.title ?? ""), quote: String(row.narrativeBasis ?? ""),
+    }));
+    const repeats = (built: ReturnType<typeof buildSavedCase>) => [
+      ...eventsTwice("page 2 events", eventsAsLeft(built.pageTwo.readEvents, undefined, undefined)),
+      ...eventsTwice("saved events", savedEventsOf(built.events)),
+      ...twiceIn("evidence", confirmedEvidenceItems(built.own)),
+      ...twiceIn("people", (built.own.parties.people ?? []).map(personName)),
+      ...twiceIn("parties", built.own.parties.list.map(partyName)),
+    ];
+    const found = savedStories().flatMap((story) => [...story.readings, null].flatMap((reading) =>
+      repeats(buildSavedCase(story, reading, { confirm: true })).map((line) => `${story.id} (${reading?.reading ?? "no reading"}) ${line}`)));
+    say(found.length === 0, "13. no list holds the same fact twice (events, evidence, people, parties), for every story and reading", found.join("\n      "));
+    const s3 = savedStories().find((story) => story.id === "S3");
+    const told = "That night there was a severe windstorm; Environment Canada issued a wind warning that day.";
+    const plantedWind = [{ date: "2026-08-14", label: "Severe windstorm", quote: told }, { date: "2026-08-14", label: "Environment Canada issued a wind warning", quote: told }];
+    const keptOnce = s3 ? checkedEvents(plantedWind, s3.story).filter((event) => event.date === "2026-08-14") : [];
+    say(eventsTwice("planted", plantedWind).length === 1 && keptOnce.length === 1 && keptOnce[0].label === "Severe windstorm; Environment Canada issued a wind warning",
+      "13a. negative control: S3's windstorm and wind warning, planted as two events, are named; checkedEvents keeps them as one",
+      JSON.stringify(keptOnce.map((event) => event.label)));
+    const t5 = savedStories().find((story) => story.id === "T5");
+    const work = "They quoted $6,850 including HST to replace the engine, and I paid them that amount when the work was done on October 14, 2026.";
+    const workAndPay = [{ date: "2026-10-14", label: "Engine replacement completed", quote: work }, { date: "2026-10-14", label: "Paid $6,850 for replacement engine", quote: work }];
+    say(eventsTwice("t5", workAndPay).length === 0 && (!t5 || !t5.story.includes(work) || checkedEvents(workAndPay, t5.story).length === 2),
+      "13b. the work and the payment for it stay two events (T5's engine replacement and the $6,850 paid)");
   }
 
   if (update) {
