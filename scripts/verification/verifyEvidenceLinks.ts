@@ -316,6 +316,36 @@ const story = "They charged me $900 for the brakes. The tow cost $120.";
   check("9. a kind whose checklist does not quote s. 26 (1) (b) is not asked", !kindCarriesStartPoint("sc-claim-unpaid-loan") && kindCarriesStartPoint("sc-claim-contractor-took-deposit-and-left"));
 }
 
+// 9c. A demand is never the proof of the agreement (the owner's R96, 29 Dec 2026: "the Nov 10 letter is evidence of the demand
+// for the refund, never of the agreement"). L-1 after "No" to the letter question: the letter took "An agreement was made and a
+// deposit was paid" through "deposit".
+{
+  const l1Story = savedStories().find((story) => story.id === "L-1");
+  if (l1Story) {
+    const file = caseFileOfMaster(buildSavedCase(l1Story, l1Story.readings[0], { confirm: true }).master as never, "small-claims");
+    for (const answer of [null, "No", "Yes", "I'm not sure"]) {
+      const answered = answer ? { ...file, answers: { ...(file.answers ?? {}), [LETTER_CANCELLED_QUESTION]: answer } } : file;
+      const lines = ((scResults(answered) as { elements?: { elementId: string; covered?: string[] }[] } | null)?.elements ?? []);
+      const agreement = lines.find((line) => line.elementId === "agreement-and-deposit-dtl")?.covered ?? [];
+      check(`9c. L-1, ${answer ?? "not answered"}: the November 10 letter is never under the agreement`, !agreement.some((item) => /letter/i.test(item)), JSON.stringify(agreement));
+      check(`9c. L-1, ${answer ?? "not answered"}: the quote and the deposit record stay under the agreement`, agreement.includes("Signed written quote") && agreement.some((item) => /E-transfer/.test(item)), JSON.stringify(agreement));
+    }
+  }
+  // Every kind: a demand letter never links to an item about the agreement; the same paper without the demand still may.
+  const wrong: string[] = [];
+  for (const type of CLAIM_TYPES) {
+    const targets: EvidenceTarget[] = type.plaintiffElements.map((element) => ({ elementId: element.id, name: element.name, categories: element.evidenceCategories ?? [], ...(element.amountPart ? { amountPart: true } : {}) }));
+    for (const target of targets.filter((each) => /\bagree(?:ment|d)\b/i.test(each.name) && !/\bcancel/i.test(each.name))) {
+      const demand = `Letter requesting the money back under the ${target.name.toLowerCase()}`;
+      if (evidenceLinksOf([demand], targets, "", []).get(demand) === target.elementId) wrong.push(`${type.id}: ${target.elementId}`);
+    }
+  }
+  check("9c. no kind links a demand letter to its agreement item", wrong.length === 0, wrong.slice(0, 5).join("; "));
+  const kind = CLAIM_TYPES.find((type) => type.id === "sc-claim-contractor-took-deposit-and-left");
+  const real: EvidenceTarget[] = (kind?.plaintiffElements ?? []).map((element) => ({ elementId: element.id, name: element.name, categories: element.evidenceCategories ?? [], ...(element.amountPart ? { amountPart: true } : {}) }));
+  check("9c. control: the agreement paper itself still links to the agreement", evidenceLinksOf(["Signed agreement and deposit receipt"], real, "", []).get("Signed agreement and deposit receipt") === "agreement-and-deposit-dtl");
+}
+
 // 10. Checklist items follow the person's answers and facts (the owner's Chrome test of 28 Dec 2026, item B).
 {
   // L-1: "No" to the letter question rules out every item that says cancel, on the checklist and everything that reads it.
