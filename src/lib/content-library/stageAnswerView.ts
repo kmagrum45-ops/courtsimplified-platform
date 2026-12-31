@@ -37,7 +37,8 @@ import { findStage, isSpecialStage } from "../case-system/stage-map/stageMap";
 import { stageRulesText } from "./stageRules";
 import { SCOPE_CONFIDENCE_FLOOR } from "../case-system/stage-map/resolveCasePosition";
 import type { CaseDates } from "../case-system/deadlines/deadlineEvents";
-import { computedDeadlinesFor, computedDeadlineProse, type ComputedDeadline } from "./computedDeadline";
+import type { ComputedDeadline } from "./computedDeadline";
+import { countedDeadlineProse, countedDeadlinesOf } from "../case-system/caseFile/stepDeadlines";
 import { isLimitationDeadline } from "./periodWords";
 import { periodOpening } from "./stageAnswers";
 import { LIMITATION_NOT_COUNTED } from "../case-system/copy/caseWords";
@@ -67,6 +68,11 @@ export function withOneLimitationSentence(text: string, deadlines: readonly Stag
 export type RenderedSection = {
   heading: string;
   text: string;
+  /** "Your deadline" only: the counted days' sentences at the end of `text` (countedDeadlineProse), and the deadlines they
+   *  count. The page leaves them out where the next-step card above shows every one of those deadlines with its "Counted
+   *  from" line, so a deadline is shown once (site owner, 31 Dec 2026). */
+  countedProse?: string;
+  countedIds?: string[];
 };
 
 export type RenderedSource = {
@@ -271,8 +277,9 @@ function renderPublishedBlock(
    * would be parsing our own output.
    */
   const stage = findStage(stageId);
-  const computed = stage
-    ? computedDeadlinesFor(
+  // The one count (stepDeadlines.ts countedDeadlinesOf, site owner 31 Dec 2026).
+  const counted = stage
+    ? countedDeadlinesOf(
         // The court's own timetable is not a date the reader must meet, so it
         // gets no "the last day for this is" sentence (2026-10-01 audit).
         stage.deadlines.filter((deadline) => deadline.actor !== "court"),
@@ -280,6 +287,7 @@ function renderPublishedBlock(
         `stageAnswerView:${stageId}`,
       )
     : [];
+  const computed = counted.map((entry) => entry.computed);
 
   const sections: RenderedSection[] = [];
 
@@ -325,8 +333,8 @@ function renderPublishedBlock(
      * a date the reader gave us, which may be wrong.
      */
     if (field === "yourDeadline" && computed.length > 0) {
-      const prose = computedDeadlineProse(computed, `stageAnswerView:${stageId}`);
-      sections.push({ heading, text: prose ? `${filled}\n\n${prose}` : filled });
+      const prose = countedDeadlineProse(counted, `stageAnswerView:${stageId}`);
+      sections.push(prose ? { heading, text: `${filled}\n\n${prose}`, countedProse: prose, countedIds: counted.map((entry) => entry.id) } : { heading, text: filled });
       continue;
     }
 
@@ -426,16 +434,17 @@ export function renderStageRulesOnly(stageId: string, dates: CaseDates = {}): Re
   const text = stageRulesText(stage);
   const context = `stageRulesOnly:${stageId}`;
 
-  const computed = computedDeadlinesFor(
+  const counted = countedDeadlinesOf(
     stage.deadlines.filter((deadline) => deadline.actor !== "court"),
     dates,
     context,
   );
+  const computed = counted.map((entry) => entry.computed);
 
   const sections: RenderedSection[] = [];
   const deadlines = text.deadlines ? assertApprovedUserContent(text.deadlines, `${context}:deadlines`) : null;
   if (deadlines) {
-    const prose = computed.length > 0 ? computedDeadlineProse(computed, context) : "";
+    const prose = counted.length > 0 ? countedDeadlineProse(counted, context) : "";
     const shown = withOneLimitationSentence(deadlines, stage.deadlines, computed);
     sections.push({ heading: "Your deadline", text: prose ? `${shown}\n\n${prose}` : shown });
   }

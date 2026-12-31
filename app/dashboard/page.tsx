@@ -37,7 +37,7 @@ import { getStageLabel } from "../builder/_components/builderTypes";
 import { caseStageWords, stepOfCase } from "@/src/lib/case-system/caseStep";
 import { caseIfRightDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
-import CountedFromLine from "@/app/_components/CountedFrom";
+import { CountedDeadline } from "@/app/_components/CountedFrom";
 import type { StagePathway } from "@/src/lib/case-system/stage-map/stageMap";
 import { COURT_LABELS, caseTitle, type CaseRecord } from "../cases/_components/CaseHomeContext";
 import { nextCountedDate, ontarioToday, reminderLine, type CountedDateReminder } from "../../src/lib/case-workspace/upcomingDeadline";
@@ -126,15 +126,18 @@ function CaseCard({ record, highlighted, reminder }: { record: CaseRecord; highl
       <h3 className="mt-1 text-xl font-bold text-[#10231f]">{caseTitle(record)}</h3>
       <p className="mt-2 text-sm text-[#24463d]">{caseGuidanceReady(record.master_result, record.court_path, record.id) ? stageLine(record) : stepFromRecordOnly(record.court_path) ? QUESTIONS_NOT_FINISHED_HEADING : "Complete initial intake and review"}</p>
       {reminder && (caseGuidanceReady(record.master_result, record.court_path, record.id) || reminder.passed || reminder.daysAway <= 7) ? (
-        <p
-          data-testid="dashboard-reminder"
+        // The one deadline line, with its "Counted from" line (site owner, 31 Dec 2026).
+        <CountedDeadline
+          as="p"
+          testId="dashboard-reminder"
+          date={reminder.date}
+          found={reminder.countedFrom}
           className={`mt-3 rounded-2xl px-3 py-2 text-sm ${
             reminder.passed || reminder.daysAway <= 7 ? "bg-[#fdf3e3] text-[#7a5418]" : "bg-[#e8f6f4] text-[#1c5c55]"
           }`}
         >
           {!caseGuidanceReady(record.master_result, record.court_path, record.id) && "Urgent procedural warning — previously recorded date; verify it: "}{reminderLine(reminder)}
-          <CountedFromLine found={reminder.countedFrom} />
-        </p>
+        </CountedDeadline>
       ) : caseGuidanceReady(record.master_result, record.court_path, record.id) ? (
         // A day the story writes outright, not yet confirmed: the deadline it would give, as conditional (site owner, 9 Dec
         // 2026, decision 1 after #715). The card is itself a link, so the page name is not one here.

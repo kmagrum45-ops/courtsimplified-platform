@@ -62,7 +62,7 @@ import { EXHIBIT_BOOK_INDEX_HEADER, EXHIBIT_BOOK_PAGES_HEADER, EXHIBIT_BOOK_WORD
 import { WorkingButton, WorkingNote } from "@/app/_components/Working";
 import { saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
 import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
-import CountedFromLine from "@/app/_components/CountedFrom";
+import { CountedDeadline } from "@/app/_components/CountedFrom";
 import type { CountedFrom } from "@/src/lib/case-system/caseFile/countedFrom";
 import type { IfRightDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { togetherHref } from "@/src/lib/case-system/flow/pageAddress";
@@ -1348,21 +1348,32 @@ function DeadlinesView({ items, ifRight, loading }: { items: TimelineItem[]; ifR
 
       <ul className="mt-4 space-y-4">
         {items.map((item, index) => (
-          <li key={index} data-testid="timeline-deadline" data-deadline={item.date} data-deadline-id={item.source.kind === "computed" ? item.source.deadlineId : undefined} className="rounded-2xl bg-[#fafcfb] p-4">
+          // The one deadline line, with its "Counted from" line from the one builder for every counted deadline (site owner,
+          // 31 Dec 2026; it was only the one counted from the day it happened). The Timeline has no next-step card.
+          <CountedDeadline
+            key={index}
+            testId="timeline-deadline"
+            id={item.source.kind === "computed" ? item.source.deadlineId : undefined}
+            date={item.date}
+            found={item.countedFrom}
+            className="rounded-2xl bg-[#fafcfb] p-4 text-sm"
+            after={
+              <>
+                <div className="mt-2">
+                  <SourceTag source={item.source} />
+                </div>
+                {item.standing ? <DeadlineStandingNote standing={item.standing} /> : null}
+                <ul className="mt-2 space-y-1 text-xs leading-5 text-[#4c615b]">
+                  {notesBesideStanding(item).map((note, noteIndex) => (
+                    <li key={noteIndex}>{note}</li>
+                  ))}
+                </ul>
+              </>
+            }
+          >
             <p className="text-sm font-medium">{item.title}</p>
             <p className="mt-1 text-sm">{item.displayDate}</p>
-            {/* The story event the count starts from, when counted from the day it happened (16 Dec 2026). */}
-            {item.countedFrom ? <p className="mt-1 text-sm"><CountedFromLine found={item.countedFrom} /></p> : null}
-            <div className="mt-2">
-              <SourceTag source={item.source} />
-            </div>
-            {item.standing ? <DeadlineStandingNote standing={item.standing} /> : null}
-            <ul className="mt-2 space-y-1 text-xs leading-5 text-[#4c615b]">
-              {notesBesideStanding(item).map((note, noteIndex) => (
-                <li key={noteIndex}>{note}</li>
-              ))}
-            </ul>
-          </li>
+          </CountedDeadline>
         ))}
       </ul>
 

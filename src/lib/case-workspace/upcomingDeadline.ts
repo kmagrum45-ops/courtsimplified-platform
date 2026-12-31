@@ -18,6 +18,7 @@
 
 import type { TimelineItem } from "./timeline";
 import { isRealIsoDate, todayInOntario } from "../case-system/dates";
+import { REMINDER_COMING, REMINDER_PASSED } from "../case-system/copy/flowCopy";
 
 export type CountedDateReminder = {
   /** The stage map's name for the deadline. */
@@ -82,8 +83,8 @@ export function nextCountedDate(items: readonly TimelineItem[], today: string): 
 /** The card's one line. Names the date and the distance; says it was counted, never that it is certain. */
 export function reminderLine(reminder: CountedDateReminder): string {
   if (reminder.passed) {
-    return `${reminder.title}: the date counted from what you gave, ${reminder.displayDate}, has passed. Open the case to see what comes next.`;
+    return REMINDER_PASSED(reminder.title, reminder.displayDate);
   }
   const when = reminder.daysAway === 0 ? "today" : reminder.daysAway === 1 ? "tomorrow" : `in ${reminder.daysAway} days`;
-  return `${reminder.title}: ${reminder.displayDate}, ${when}. Counted from the dates you gave; check it against your court papers.`;
+  return REMINDER_COMING(reminder.title, reminder.displayDate, when);
 }

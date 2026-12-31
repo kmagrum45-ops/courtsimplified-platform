@@ -23,6 +23,7 @@ import { storyNotesForPage } from "@/src/lib/case-system/flow/storyNotes";
 import { asLine } from "@/src/lib/case-system/caseFile/asLine";
 import { caseFilePanelLines, shownValue, stageRowShowsStep } from "@/src/lib/case-system/caseFile/caseFilePanelLines";
 import type { CountedDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import { CountedDeadline as DeadlineLine } from "@/app/_components/CountedFrom";
 import OtherPartySuggestion, { OtherPartyAddressLine, useOtherPartyAddressSuggestion, useOtherPartySuggestion } from "@/app/_components/OtherPartySuggestion";
 import TermsExplained from "@/app/_components/TermsExplained";
 import DocumentGivesMore from "@/app/_components/DocumentGivesMore";
@@ -89,10 +90,12 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
   // The deadlines counted for the step, the same count as the next-step card (stepDeadlines.ts): drawn after the held lines and
   // before the story's own lines, as they always were.
   const deadlineRows = () => deadlines.forEach((deadline) => row("court", `deadline:${deadline.id}`, (
-          <div key={deadline.id} className="contents" data-testid="case-file-deadline" data-fact="deadline" data-deadline={deadline.date} data-deadline-id={deadline.id}>
+          // The one deadline line; its "Counted from" line is the next-step card's on this page (the case page: owner, 27 Dec 2026,
+          // night, item 2), so it is said once.
+          <DeadlineLine key={deadline.id} as="div" className="contents" testId="case-file-deadline" fact="deadline" id={deadline.id} date={deadline.date} found={deadline.countedFrom} lineOnCard>
             <dt className="font-semibold text-[#10231f]">Deadline</dt>
             <dd>{deadline.what}: {formatForPerson(deadline.date)}{deadline.passed ? ". That date has already passed." : ""}{" "}{link(<Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">See your next step</Link>)}</dd>
-          </div>
+          </DeadlineLine>
         )));
   let deadlinesDrawn = false;
   lineRows.forEach((each) => {

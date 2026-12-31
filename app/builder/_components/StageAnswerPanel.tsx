@@ -8,10 +8,11 @@ import { isLimitationDeadline, periodRest } from "../../../src/lib/content-libra
 import { limitationWhat } from "../../../src/lib/case-system/results/scResults";
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
 import { dayOfSlot, questionStatus, storyDayWaiting } from "../../../src/lib/case-system/caseFile/factStatus";
-import { ifRightDeadline, stepCountWorking } from "../../../src/lib/case-system/caseFile/stepDeadlines";
+import { countedDeadlinesOf, ifRightDeadline, stepDeadlinesWithLines } from "../../../src/lib/case-system/caseFile/stepDeadlines";
 import { togetherHref } from "../../../src/lib/case-system/flow/pageAddress";
 import IfRightDeadlineLine from "../../_components/IfRightDeadline";
-import CountedFromLine from "../../_components/CountedFrom";
+import { CountedDeadline } from "../../_components/CountedFrom";
+import type { CountedFrom } from "../../../src/lib/case-system/caseFile/countedFrom";
 import ReadingProgress from "../../_components/ReadingProgress";
 import { withTogetherLink } from "../../_components/TogetherLink";
 import { caseFileTimes, outrightStoryDay, slotText, type CaseFile, type SlotFact } from "../../../src/lib/case-system/caseFile/caseFile";
@@ -23,7 +24,7 @@ import { limitationReaderOf } from "../../../src/lib/case-system/caseFile/limita
 import { parseRecordedAmount } from "../../../src/lib/case-system/format/recordedAmount";
 import { isRealIsoDate, yearChoicesAround } from "../../../src/lib/case-system/dates";
 import { sentences as splitSentences } from "../../../src/lib/case-system/sentences";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/src/lib/supabase/client";
 
 import { dateQuestionsForStep, isServiceDateQuestion } from "@/src/lib/case-system/casePosition";
@@ -50,7 +51,6 @@ import {
 import { findStage, stagesForPathway, type StagePathway } from "@/src/lib/case-system/stage-map/stageMap";
 import { MARRIED_ONLY_FAMILY_STEPS, withoutMarriedOnlyAnswer } from "../../../src/lib/case-system/family/marriedOnly";
 import { DEADLINE_EVENTS, caseDatesFrom } from "@/src/lib/case-system/deadlines/deadlineEvents";
-import { computedDeadlinesFor } from "@/src/lib/content-library/computedDeadline";
 import type { DateQuestion, StoryHint, SuggestedDate } from "@/src/lib/case-system/casePosition";
 import NextStepPractical from "../../_components/NextStepPractical";
 import WhatComesNext from "../../_components/WhatComesNext";
@@ -107,7 +107,7 @@ import { officialUrl, sourceName, type RuleCitation } from "@/src/lib/case-syste
 type RenderedAnswer = {
   stageId: string;
   question: string;
-  sections: { heading: string; text: string }[];
+  sections: { heading: string; text: string; countedProse?: string; countedIds?: string[] }[];
   /** `checkedOn`: the day the source's text was saved and checked (walkthrough run 38525903567: no list showed one). */
   sources: { name: string; pinpoint: string; url: string; checkedOn?: string }[];
   /** The rule itself beside a sentence proved from a guide (sentenceRules.ts). */
@@ -166,7 +166,7 @@ import { ADD_EXACT_DATE, ADD_IT_LATER, DONT_KNOW_EXACT_DAY, HELD_ROUGH_DATE, HEL
 import { DATE_QUESTION_FACT, FACT_LABEL, factLabel } from "@/src/lib/case-system/copy/factLabels";
 import { useOfferChoices } from "@/app/_components/offerChoiceSave";
 import { exactDayKey } from "@/src/lib/case-system/caseFile/offerChoice";
-import { CHOOSE_ANOTHER_STEP, DATE_WAITS_FOR_CONFIRM, NOT_KNOWN_YET, STILL_POSSIBLE_HEADING, stepGroupLabel } from "@/src/lib/case-system/copy/flowCopy";
+import { ARRIVAL_COUNTED_LEAD, CHOOSE_ANOTHER_STEP, DATE_WAITS_FOR_CONFIRM, NOT_KNOWN_YET, STILL_POSSIBLE_HEADING, stepGroupLabel } from "@/src/lib/case-system/copy/flowCopy";
 import ReadMore from "@/app/_components/ReadMore";
 import { chooserGroupsOf } from "@/src/lib/case-system/stage-map/stepStages";
 import { storyNotesBelowHeldLines, storyNoteWithoutQuote } from "@/src/lib/case-system/flow/storyNotes";
@@ -394,7 +394,8 @@ export function countedFromService(stageId: string, questionId: string, serviceD
   const runsFromIt = stage.deadlines.filter(
     (deadline) => (DEADLINE_EVENTS as Record<string, { questionId?: string }>)[deadline.countFromEvent]?.questionId === questionId && !/^If\b/.test(deadline.what),
   );
-  return computedDeadlinesFor(runsFromIt, caseDatesFrom({ [questionId]: serviceDay }), `arrival:${stageId}`).map((entry) => {
+  return countedDeadlinesOf(runsFromIt, caseDatesFrom({ [questionId]: serviceDay }), `arrival:${stageId}`, today).map((counted) => {
+    const entry = counted.computed;
     const deadline = runsFromIt.find((item) => item.id === entry.deadlineId);
     return {
       id: entry.deadlineId,
@@ -403,7 +404,8 @@ export function countedFromService(stageId: string, questionId: string, serviceD
       what: deadline ? limitForSide(deadline, responding).what : "",
       date: formatForPerson(entry.date),
       iso: entry.date,
-      passed: limitPassedState({ date: entry.date, statutory: deadline?.regime === "legislation-act" }, today).passed,
+      // The one test of "passed", the owner's (stepDeadlines.ts countedDeadlinesOf).
+      passed: counted.passed,
     };
   });
 }
@@ -541,7 +543,11 @@ export function NextStepCard({
   withoutSourcesLine = false,
   sideKnown = false,
   served = null,
+  lines = {},
 }: {
+  /** Each counted deadline's "Counted from" line by its id, from the one builder (stepDeadlines.ts stepDeadlinesWithLines): drawn
+   * with the deadline itself (R9), so "Work out your dates" never says it again (R60) and a count shows it at once (R23, R80). */
+  lines?: Record<string, CountedFrom | null | undefined>;
   /** Who the papers are served on (caseFile/otherParty.ts servedPartiesOf; Part 3.3): the service lines follow it. */
   served?: ServedParties | null;
   /** The person's side is known from their own answer (the either-side step's other side's form is left out; onlyFor). */
@@ -624,7 +630,7 @@ export function NextStepCard({
     // passed box, with s. 89 (2) quoted.
     const line = deadlineLineFor(deadline, today);
     return (
-      <li key={`${deadline.what}-${deadline.date}`} data-testid="next-step-deadline" data-deadline={deadline.date} data-deadline-id={deadline.id}>
+      <CountedDeadline key={`${deadline.what}-${deadline.date}`} testId="next-step-deadline" id={deadline.id} date={deadline.date} found={deadline.id ? lines[deadline.id] : null}>
         <span className="font-semibold">{deadline.what}.</span> {line.statement ? <TermsExplained text={courtWords(line.statement, court)} court={court} /> : line.statement}
         {line.statement && line.passed ? <span className="font-semibold text-[#8a1c1c]"> That date has already passed.</span> : null}
         {/* Why the two-year limit counts from the day it happened, and when it starts later (owner's sentence, 1.6). */}
@@ -637,7 +643,7 @@ export function NextStepCard({
         ) : null}
         <LimitRule rule={deadline.rule} />
         <SideRules item={deadline} />
-      </li>
+      </CountedDeadline>
     );
   };
   const periodItem = (period: NextStepSummary["periods"][number]) => (
@@ -655,7 +661,7 @@ export function NextStepCard({
       <p className="text-xs font-semibold uppercase tracking-wide text-[#2f7d67]">Your next step</p>
       {endedLine ? (
         <div data-testid="next-step-time-ended" className="mt-1 text-sm leading-6 text-[#16302b]">
-          <p className="font-semibold text-[#8a1c1c]" data-deadline={summary.timeRanOut?.date ?? undefined}>{endedLine}</p>
+          <CountedDeadline as="p" testId="next-step-time-ended-line" date={summary.timeRanOut?.date} className="font-semibold text-[#8a1c1c]">{endedLine}</CountedDeadline>
           {stillPossible.length ? <p className="mt-2 font-semibold">{STILL_POSSIBLE_HEADING}</p> : null}
           {stillPossible.map((rule) => (
             <div key={`${rule.sourceId}:${rule.pinpoint}`} data-testid="next-step-still-possible" className="mt-1">
@@ -775,10 +781,15 @@ export function NextStepCard({
               {arrival.safest.length > 0 ? (
                 <p data-testid="next-step-arrival-safest" className="mt-1">
                   <span className="font-semibold">
-                    {arrival.firstCopy
-                      ? "The safest date to act by, counted from the first day a copy reached your home: "
-                      : "Counted from the day you gave: "}
-                    {arrival.safest.map((entry) => `${entry.what}: ${entry.date}${entry.passed ? ". That date has already passed" : ""}`).join("; ")}
+                    {ARRIVAL_COUNTED_LEAD(arrival.firstCopy)}
+                    {/* Each counted day through the one deadline line, so it is seen as a deadline (site owner, 31 Dec 2026); the
+                        lead above is its working. */}
+                    {arrival.safest.map((entry, index) => (
+                      <Fragment key={`${entry.id ?? entry.what}-${entry.iso}`}>
+                        {index ? "; " : ""}
+                        <CountedDeadline as="span" testId="next-step-arrival-deadline" id={entry.id} date={entry.iso} found={null}>{`${entry.what}: ${entry.date}${entry.passed ? ". That date has already passed" : ""}`}</CountedDeadline>
+                      </Fragment>
+                    ))}
                     {arrival.yearAssumed ? yearAssumedWords(arrival.arrivedOn) : ""}.
                   </span>{" "}
                   {arrival.company
@@ -982,6 +993,7 @@ function AnswerView({
   servedWhen = [],
   notMarried = false,
   amount = null,
+  cardDeadlineIds = [],
   cardFeesOf = null,
   withoutWhereThingsStand = false,
 }: {
@@ -1000,8 +1012,13 @@ function AnswerView({
   notMarried?: boolean;
   /** The amount the record holds: the leave sentences are left out above $50,000, as on the card (forThisPerson; change 23). */
   amount?: number | null;
+  /** The deadlines the next-step card above shows, each with its "Counted from" line (cardLimits().kept): "Your deadline"
+   *  leaves out its counted days when the card shows every one, so a deadline is shown once (site owner, 31 Dec 2026). */
+  cardDeadlineIds?: readonly string[];
 }) {
   const cardLead = underCard ? cardLeadOf(answer) : "";
+  const onCard = (section: RenderedAnswer["sections"][number]) =>
+    Boolean(section.countedProse && section.countedIds?.length && section.countedIds.every((id) => cardDeadlineIds.includes(id)));
   return (
     <div className="mt-4 space-y-4" data-testid="stage-answer">
       <h4 className="text-base font-bold text-[#10231f]">{courtWords(answer.question, court)}</h4>
@@ -1012,7 +1029,7 @@ function AnswerView({
         </p>
       ) : null}
       {answer.sections.filter((section) => !(withoutWhereThingsStand && section.heading === "Where things stand")).map((section) => {
-        const own = withoutCardLead(section.heading, section.text, cardLead);
+        const own = withoutCardLead(section.heading, onCard(section) ? section.text.replace(section.countedProse!, "").trim() : section.text, cardLead);
         const text = courtWords(section.heading === "What to do next" ? withoutFoldedFeeSentences(withoutLeaveSentencesForAmount(own, amount), cardFeesOf) : own, court);
         return (
           <div key={section.heading}>
@@ -1766,9 +1783,10 @@ export default function StageAnswerPanel({
   // from a saved case's (the review of that fix found four ways), so one shared count of them could not agree. Part 2 holds
   // each story date in the case file by its moment, and then every page says its conditional.
   const ifRight = ifRightDeadline(stageId, file, dateAnswers, undefined, { words: userWords, city });
-  // The working shown open under "Count my deadline", one line per counted deadline, the two-year limit included; the card
-  // draws no Counted from line of its own, so each shows once (site owner, 29 Dec 2026, decision 4; stepDeadlines.ts).
-  const countWorking = stepCountWorking(stageId, file, dateAnswers, { words: userWords, city });
+  // Each counted deadline's "Counted from" line, the two-year limit included, drawn once, with the deadline on the card (site
+  // owner, 31 Dec 2026: "every page shows that one"; R9). It was the working under "Count my deadline" (29 Dec, decision 4),
+  // a second place the same count was drawn; the one builder is stepDeadlines.ts.
+  const lines = Object.fromEntries(stepDeadlinesWithLines(stageId, file, dateAnswers, { words: userWords, city }).map((entry) => [entry.id, entry.countedFrom]));
   /** The person chooses a step: from "Where is your case?", or the card's "Open this step" (whenTimeRunsOut). */
   function chooseStep(id: string) {
     setStageId(id);
@@ -2070,6 +2088,7 @@ export default function StageAnswerPanel({
           courtCityBelongs={stepOfficeOf(file, stageId).belongs}
           courtCityWillFile={stepOfficeOf(file, stageId).willFile}
           served={servedPartiesOf(file)}
+          lines={lines}
           arrival={arrivalNoteFor(result.dateQuestions ?? [], arrivalOnly, dateAnswers, serviceCourt, serviceMethod, storyServiceMethod, {
             stageId,
             hints: storyHints,
@@ -2083,7 +2102,7 @@ export default function StageAnswerPanel({
         <div id="work-out-your-dates" data-testid="stage-answer-dates" className="mt-5 rounded-2xl border border-[#d8e6df] bg-[#f8fcfa] p-4">
           <p className="text-sm font-semibold text-[#16302b]">Work out your dates</p>
           <p className="mt-1 text-sm leading-6 text-[#4d675f]">
-            Give the date and we will count the deadline for you, with the working shown below.
+            Give the date and we will count the deadline for you.
             Leave it empty if you do not know. You will still see the time period.
           </p>
           <div className="mt-3 space-y-4">
@@ -2410,10 +2429,9 @@ export default function StageAnswerPanel({
             </button>
             {dateStatus === "saving" ? <span role="status" data-testid="stage-answer-dates-working" className="sr-only">Counting your deadline</span> : null}
             {dateStatus === "saved" ? <span className="text-sm text-[#2f7d67]">Saved to your case.</span> : null}
-            {/* The count's working, open without a press whenever the case's dates give a count (R23, a REPEAT: 25 Dec item 9,
-                27 Dec items 6 and 7), and again after a press: the day it is counted from and its event, and a later start if
-                the story gives one (CountedFrom.tsx; the owner's live test of T5, 24 Dec 2026, item 9; R9). */}
-            {dateStatus !== "saving" && countWorking.length ? <span data-testid="stage-answer-dates-working-shown" className="block w-full text-sm text-[#16302b]">{countWorking.map((found) => <CountedFromLine found={found} key={`${found.day}-${found.lastDay?.date ?? ""}`} />)}</span> : null}
+            {/* The count's working is drawn with each counted deadline on the card above (lines, the one builder): open without a
+                press (R23), shown at once after one (R80), with a later start where the story gives one (R9), never repeated here
+                (R60; site owner, 31 Dec 2026). */}
             {dateStatus === "not-saved" ? (
               <span className="text-sm text-[#7a4b12]">Shown here, but it could not be saved to your case.</span>
             ) : null}
@@ -2460,6 +2478,7 @@ export default function StageAnswerPanel({
             amount={parseRecordedAmount(recordedAmount)}
             cardFeesOf={stageId}
             withoutWhereThingsStand={Boolean(stageAfterTimeRanOut(stageId, result.nextStep.deadlines))}
+            cardDeadlineIds={cardLimits(result.nextStep, responding, userWords, city, stageId).kept.flatMap((item) => (item.id ? [item.id] : []))}
           />
         </details>
       ) : result?.outcome === "rendered" ? (

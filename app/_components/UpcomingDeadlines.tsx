@@ -14,6 +14,7 @@ import { upcomingCaseDeadlines } from "../../src/lib/case-system/caseFile/stepDe
 import { stepOfCase } from "../../src/lib/case-system/caseStep";
 import type { StagePathway } from "../../src/lib/case-system/stage-map/stageMap";
 import { formatForPerson } from "../../src/lib/case-system/dates";
+import { CountedDeadline } from "./CountedFrom";
 import { UPCOMING_DEADLINES_HEADING } from "../../src/lib/case-system/copy/flowCopy";
 
 export default function UpcomingDeadlines({ master, courtPath }: { master: unknown; courtPath: StagePathway | null }) {
@@ -25,9 +26,11 @@ export default function UpcomingDeadlines({ master, courtPath }: { master: unkno
       <p className="font-semibold text-[#10231f]">{UPCOMING_DEADLINES_HEADING}</p>
       <ul className="mt-2 space-y-1">
         {deadlines.map((deadline) => (
-          <li key={deadline.id} data-testid="upcoming-deadline" data-deadline={deadline.date} data-deadline-id={deadline.id}>
+          // The one deadline line. Its "Counted from" line is the next-step card's (the step's deadlines) or the own claim card's,
+          // on the same page (the case page, page 2): said once (owner, 27 Dec 2026, night, item 2; site owner, 31 Dec 2026).
+          <CountedDeadline key={deadline.id} testId="upcoming-deadline" id={deadline.id} date={deadline.date} found={deadline.countedFrom} lineOnCard>
             <strong>{formatForPerson(deadline.date)}</strong>: {deadline.what}
-          </li>
+          </CountedDeadline>
         ))}
       </ul>
     </div>

@@ -25,7 +25,7 @@
  *
  * Run: npm run test:one-deadline-source
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import * as stepDeadlines from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { countedStepDeadlines } from "../../src/lib/case-system/caseFile/stepDeadlines";
 
@@ -52,7 +52,7 @@ const master = {
 };
 const STEP = "plaintiff:claim-drafted-not-filed";
 
-type CaseDeadlines = (master: unknown, courtPath: string, stepId: string | null) => { id: string; what: string; date: string }[];
+type CaseDeadlines = (master: unknown, courtPath: string, stepId: string | null) => { id: string; what: string; date: string; countedFrom?: unknown }[];
 const caseDeadlines = (stepDeadlines as unknown as { caseDeadlines?: CaseDeadlines }).caseDeadlines;
 // What the Overview and the case file page list (Part 3.7): the step's deadlines (caseDeadlines) and the own claim's, both
 // from stepDeadlines.ts. The Forms page's step logic keeps caseDeadlines alone (another step's deadline never moves the step).
@@ -60,7 +60,7 @@ const caseDeadlinesShown = (stepDeadlines as unknown as { caseDeadlinesShown?: C
 {
   const counted = caseDeadlines ? caseDeadlines(master, "small-claims", STEP) : null;
   check("F4: one source counts the step's deadline from the chat's date, as the next-step card does (3 March 2028)", Boolean(counted?.some((item) => item.date === "2028-03-03")), JSON.stringify(counted));
-  check("the count is the card's own (countedStepDeadlines over the same dates); nothing worked out differently", JSON.stringify(counted) === JSON.stringify(countedStepDeadlines(STEP, { "case-date-act-or-omission": "2026-03-03" })), JSON.stringify(counted));
+  check("the count is the card's own (countedStepDeadlines over the same dates); nothing worked out differently (its Counted from line aside, section 4D)", JSON.stringify(counted?.map(({ countedFrom: _line, ...entry }) => entry)) === JSON.stringify(countedStepDeadlines(STEP, { "case-date-act-or-omission": "2026-03-03" })), JSON.stringify(counted));
   const none = caseDeadlines ? caseDeadlines({ ...master, intakeAnswers: [], intakeCheckpoint: { ...master.intakeCheckpoint, sections: { ...master.intakeCheckpoint.sections, guided: {} } } }, "small-claims", STEP) : null;
   check("no date given: no deadline", Array.isArray(none) && none.length === 0, JSON.stringify(none));
 }
@@ -163,7 +163,72 @@ check("1.1 T1: the unconfirmed story date counts no deadline outright, on any pa
   check("1.1 the Case file asks no other route to count its deadlines", !/\/api\/case\/stage-answer/.test(caseFile));
   check("1.1 the Case file's \"If … is right\" deadline is not hidden by counted ones", /const ifRight = caseIfRightDeadline\(/.test(caseFile));
   // Every page marks the deadline it shows with which deadline it is, so the live rule (D) compares the card's too.
-  check("1.1 the next-step card marks each counted deadline with its day and id", /data-testid="next-step-deadline" data-deadline=\{deadline\.date\} data-deadline-id=\{deadline\.id\}/.test(card));
+  check("1.1 the next-step card marks each counted deadline with its day and id", /<CountedDeadline key=\{[^\n]*?\} testId="next-step-deadline" id=\{deadline\.id\} date=\{deadline\.date\}/.test(card));
+}
+
+// ---- 4. ONE OWNER, LOCKED (site owner, 31 Dec 2026: "one owner builds the deadline and its 'counted from' line, and every
+// page shows that one"; "shrink the allowed lists to zero for that fact and lock it"). Lane B's full run reg5 on 7ed4b8cc0:
+// R9 (the Overview and the next-step card showed September 16, 2028 without the later-start line), R80 ("Count my deadline"
+// showed no date for M-1), R97 (the Timeline and the Case file showed the deadline without "Count my deadline"). Four
+// properties, each over every file in app/ and src/, with a shrink-only list (deadlineOneOwnerAllowed.json) that must be
+// empty for this fact: a listed file that no longer breaks the rule fails too, so the list is cut as the copies go.
+//   A. one count: nothing outside stepDeadlines.ts and the engine calls the counting functions;
+//   B. one look: a counted deadline is drawn only by the one deadline line (CountedFrom.tsx, IfRightDeadline.tsx), which
+//      always draws its "Counted from" line;
+//   C. one wording: the "Counted from" words are put together only in flowCopy.ts;
+//   D. one builder: every deadline the owner gives a page carries its "Counted from" line, ending on the deadline's own day;
+//   E. the own claim's deadline is counted once, by ownClaimStep.
+{
+  const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const file = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) return entry.name === "node_modules" ? [] : walk(file);
+    return /\.(ts|tsx)$/.test(entry.name) ? [file] : [];
+  });
+  const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const files = [...walk("app"), ...walk("src")].map((file) => ({ file, text: code(readFileSync(file, "utf8")) }));
+  const allowed = JSON.parse(readFileSync("scripts/verification/deadlineOneOwnerAllowed.json", "utf8")) as Record<"count" | "look" | "words", { file: string; why: string }[]>;
+  const rules: { key: "count" | "look" | "words"; what: string; owners: RegExp; breaks: RegExp }[] = [
+    {
+      key: "count",
+      what: "counts a deadline itself (computedDeadlinesFor, countFromDate, computedDeadlineProse) instead of asking stepDeadlines.ts",
+      owners: /^src\/lib\/(case-system\/caseFile\/stepDeadlines|content-library\/computedDeadline|case-system\/deadlines\/deadlineEngine)\.ts$/,
+      breaks: /\b(computedDeadlinesFor|countFromDate|computedDeadlineProse)\(/,
+    },
+    {
+      key: "look",
+      what: "draws a counted deadline itself (data-deadline, a *-deadline test id, or its Counted from line) instead of the one deadline line",
+      owners: /^app\/_components\/(CountedFrom|IfRightDeadline)\.tsx$/,
+      breaks: /data-deadline=|data-testid="[a-z-]+-deadline"|<CountedFromLine\b/,
+    },
+    {
+      key: "words",
+      what: "words a \"Counted from\" line itself instead of flowCopy.ts COUNTED_FROM",
+      owners: /^src\/lib\/case-system\/copy\/flowCopy\.ts$/,
+      breaks: /["'`>]\s*Counted from\b|\bcounted from (?:the day you gave|the first day|what you gave)/,
+    },
+  ];
+  for (const rule of rules) {
+    const breaking = files.filter(({ file, text }) => !rule.owners.test(file) && rule.breaks.test(text)).map(({ file }) => file);
+    const listed = (allowed[rule.key] ?? []).map((entry) => entry.file);
+    const unlisted = breaking.filter((file) => !listed.includes(file));
+    const stale = listed.filter((file) => !breaking.includes(file));
+    check(`4${rule.key === "count" ? "A" : rule.key === "look" ? "B" : "C"}: no file ${rule.what} (${breaking.length} today, ${listed.length} on the shrink-only list)`, unlisted.length === 0, unlisted.join(", "));
+    check(`4${rule.key === "count" ? "A" : rule.key === "look" ? "B" : "C"}: every file on the list still breaks it (delete the line once its copy is gone)`, stale.length === 0, stale.join(", "));
+  }
+  const total = Object.values(allowed).reduce((sum, list) => sum + list.length, 0);
+  check("4: the deadline's list is empty: the fact is locked (site owner, 31 Dec 2026)", total === 0, `${total} entries left in deadlineOneOwnerAllowed.json`);
+  // D. Every deadline the owner gives the pages carries its "Counted from" line, on the deadline's own last day.
+  for (const [name, record] of cases) {
+    const shown = (stepDeadlines.caseDeadlinesShown(record, "small-claims", STEP, TODAY) ?? []) as { id: string; date: string; countedFrom?: { lastDay?: { date: string } | null } | null }[];
+    const bare = shown.filter((entry) => entry.countedFrom?.lastDay?.date !== entry.date).map((entry) => entry.id);
+    check(`4D ${name}: every deadline the pages are given carries its "Counted from" line, ending on its own day`, bare.length === 0, bare.join(", "));
+  }
+  // E. The own claim's 20 days are counted once, by ownClaimStep (site owner, 31 Dec 2026: "the own-claim deadline counted
+  // in one place only"). The Overview, case file page and Timeline list take ownClaimStep's count and its line; they had
+  // recounted it with other days, so the list and the own claim's card could show two days. Fails when the list's own-claim
+  // step counts or builds a line of its own again.
+  const ownList = /function ownClaimDeadline\([\s\S]*?\n\}\n/.exec(code(readFileSync("src/lib/case-system/caseFile/stepDeadlines.ts", "utf8")))?.[0] ?? "";
+  check("4E: the deadline lists take the own claim's count from ownClaimStep and count nothing of their own", ownList.includes("ownClaimStep(") && !/\b(countedDeadlinesOf|computedDeadlinesFor|countFromDate|withLines|withDeadlineLines)\(/.test(ownList), ownList ? "" : "ownClaimDeadline not found in stepDeadlines.ts");
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : "\nThe case page and the case file page show the same deadlines, from one source.");

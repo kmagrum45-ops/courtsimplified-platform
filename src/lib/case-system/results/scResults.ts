@@ -33,7 +33,8 @@ import { DEADLINE_DECISIONS } from "./deadlineLines";
 import { SNOW_ICE_OPENING } from "../copy/flowCopy";
 import { CASE_STAGES, findStage, type StageDeadline } from "../stage-map/stageMap";
 import { officialUrl } from "../stage-map/citations";
-import { computedDeadlinesFor } from "../../content-library/computedDeadline";
+import { countedDeadlinesOf, withDeadlineLines } from "../caseFile/stepDeadlines";
+import { countedFromOf, type CountedFrom } from "../caseFile/countedFrom";
 import { isLimitationDeadline, periodLine } from "../../content-library/periodWords";
 import { caseDatesFrom } from "../deadlines/deadlineEvents";
 import { withCaseFileDates } from "../caseFile/caseFile";
@@ -137,7 +138,8 @@ export type ElementLine = SourcedLine & {
 };
 export type ScResults = {
   claimTypeId: string | null;
-  deadlines: (SourcedLine & { days: number })[];
+  /** `date` and `countedFrom`: a counted deadline's day and its "Counted from" line (the one builder, stepDeadlines.ts). */
+  deadlines: (SourcedLine & { days: number; date?: string | null; countedFrom?: CountedFrom | null })[];
   /** Each element of the kind, with what the person recorded for it ("I have this" / "I don't have this"), or null. */
   elements: ElementLine[];
   /** The items the story puts first (a child did it, Part 3.6): drawn at the top of page 2, above the checklist. */
@@ -253,14 +255,17 @@ export { confirmedKindOf } from "./kindView";
 export const LIMITATION_KEY = "deadline:basic-limitation";
 /** The stage map's own words for the two-year limitation ("The general deadline to start a court case"). */
 export const limitationWhat = (): string | null => CASE_STAGES.flatMap((stage) => stage.deadlines as readonly StageDeadline[]).find((item) => item.id === LIMITATION_KEY)?.what ?? null;
-export function limitationLine(record: CaseFile): (SourcedLine & { days: number }) | null {
+export function limitationLine(record: CaseFile): (SourcedLine & { days: number; date: string | null; countedFrom: CountedFrom | null }) | null {
   const deadline = CASE_STAGES.flatMap((stage) => stage.deadlines as readonly StageDeadline[]).find((item) => item.id === LIMITATION_KEY);
   if (!deadline) return null;
-  const counted = computedDeadlinesFor([deadline], caseDatesFrom(withCaseFileDates({}, record, fullDayIn)), "scResults")[0];
+  const answers = withCaseFileDates({}, record, fullDayIn);
+  const counted = countedDeadlinesOf([deadline], caseDatesFrom(answers), "scResults")[0];
+  // Its "Counted from" line by the one builder, naming the story event on the day as every page does (site owner, 31 Dec 2026).
+  const countedFrom = counted ? withDeadlineLines([counted], [deadline], answers, (day, entry) => countedFromOf(record, day, entry))[0]?.countedFrom ?? null : null;
   // Counted from the day it happened: the presumption sentence first, as the full answer says it (round of 10 Dec, 1.6).
   const words = counted ? `${deadline.what}. ${counted.presumption ? `${counted.presumption} ` : ""}${counted.statement}` : periodLine({ id: deadline.id, what: deadline.what, count: deadline.length.count, unit: deadline.length.unit, countFrom: deadline.countFrom });
   // Its checked date from the one source table (review of 3 Dec 2026, G3: the first source had none).
-  return { key: LIMITATION_KEY, name: words, text: words, sourceUrl: officialUrl(deadline.rule), verifiedAt: sourceDisplayFor(deadline.rule.sourceId)?.checkedOn ?? null, days: 730 };
+  return { key: LIMITATION_KEY, name: words, text: words, sourceUrl: officialUrl(deadline.rule), verifiedAt: sourceDisplayFor(deadline.rule.sourceId)?.checkedOn ?? null, days: 730, date: counted?.date ?? null, countedFrom };
 }
 
 /** The form the Forms step fills when no step is shown yet, by the person's side: never the Plaintiff's Claim for the person being

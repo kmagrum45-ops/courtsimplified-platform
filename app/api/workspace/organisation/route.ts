@@ -472,7 +472,7 @@ async function getOrganisation(req: NextRequest) {
       // The court column, as the case layout and the dashboard read it (review of #727: the record also falls back to the
       // intake's court, which could give the Timeline a step the header has none for).
       const stepId = stepOfCase(ownedCase.master_result, courtPathAsPathway(ownedCase.court_path)) || null;
-      const { computed, limits: stepLimits, ifRight, countedFrom } = caseTimelineDeadlines(ownedCase.master_result, ownedCase.court_path, stepId);
+      const { computed, limits: stepLimits, ifRight, lines } = caseTimelineDeadlines(ownedCase.master_result, ownedCase.court_path, stepId);
 
       /*
        * Where each counted date stands today, in the Overview card's words
@@ -498,7 +498,7 @@ async function getOrganisation(req: NextRequest) {
             url: deadline.rule ? officialUrl(deadline.rule) : null,
             what: deadline.what,
             // The story event a count from the day it happened starts from ("Counted from", 16 Dec 2026).
-            ...(countedFrom?.deadlineId === deadline.id ? { countedFrom: countedFrom.found } : {}),
+            ...(lines[deadline.id] ? { countedFrom: lines[deadline.id] } : {}),
           },
         ]),
       );

@@ -31,9 +31,9 @@ import { renderStageAnswerOrRefuse, renderStageRulesOnly, type RenderedStageAnsw
 import { limitationReaderFrom, limitationSentencesFor, type LimitationReader } from "../../../../src/lib/case-system/stage-map/limitationSentences";
 import { findStage, isSpecialStage } from "../../../../src/lib/case-system/stage-map/stageMap";
 import { caseDatesFrom, markStoryDates } from "../../../../src/lib/case-system/deadlines/deadlineEvents";
-import { computedDeadlinesFor } from "../../../../src/lib/content-library/computedDeadline";
-import { timeRanOutFacts } from "../../../../src/lib/case-system/stage-map/timeRanOut";
-import { dateQuestionsForStep, isDateQuestionId } from "../../../../src/lib/case-system/casePosition";
+import { countedStepDeadlines, timeRanOutFacts } from "../../../../src/lib/case-system/caseFile/stepDeadlines";
+import { todayInOntario } from "../../../../src/lib/case-system/dates";
+import { dateQuestionsForStep, deadlinesAtStep, isDateQuestionId } from "../../../../src/lib/case-system/casePosition";
 import { notABarExceptions, servedWhenLines } from "../../../../src/lib/content-library/nextStepPractical";
 import {
   STAGE_ANSWER_UNAVAILABLE_MESSAGE,
@@ -117,7 +117,7 @@ async function postGuidance(request: Request) {
       outcome: "rendered",
       answer: answerFor(outcome.answer, reader),
       dateQuestions: dateQuestionsForStep(stageId),
-      nextStep: nextStepSummary(stageId, dates, reader),
+      nextStep: nextStepSummary(stageId, answers, fromStory, dates, reader),
     });
   }
 
@@ -144,7 +144,7 @@ async function postGuidance(request: Request) {
         outcome: "rendered",
         answer: answerFor(rulesOnly, reader),
         dateQuestions: dateQuestionsForStep(stageId),
-        nextStep: nextStepSummary(stageId, dates, reader),
+        nextStep: nextStepSummary(stageId, answers, fromStory, dates, reader),
       });
     }
   }
@@ -166,10 +166,14 @@ async function postGuidance(request: Request) {
  * statement come from the stage map and the reviewed deadline templates,
  * the same sources the full answer below the card uses.
  */
-function nextStepSummary(stageId: string, dates: ReturnType<typeof caseDatesFrom>, reader: LimitationReader) {
+function nextStepSummary(stageId: string, answers: Record<string, string>, fromStory: readonly string[], dates: ReturnType<typeof caseDatesFrom>, reader: LimitationReader) {
   const stage = findStage(stageId);
   if (!stage) return null;
-  const counted = computedDeadlinesFor(stage.deadlines, dates, "nextStepCard");
+  // The one count (stepDeadlines.ts, site owner 31 Dec 2026): the deadlines every page counts at this step, its own and a
+  // running step's whose time ran out into it (casePosition.ts deadlinesAtStep), the same ones it asks the dates for
+  // (dateQuestionsForStep). The card counted only the step's own, so a day typed for the other counted nothing (R80).
+  const limits = deadlinesAtStep(stageId);
+  const counted = countedStepDeadlines(stageId, answers, todayInOntario(), null, fromStory);
   /*
    * Each limit carries the rule that sets it (2026-10-13, walkthrough: "Attend
    * the mandatory information program. 45 days after the day the case was
@@ -178,7 +182,7 @@ function nextStepSummary(stageId: string, dates: ReturnType<typeof caseDatesFrom
    * once the date has passed. Quotes from the stage map, already checked by
    * test:stage-map.
    */
-  const about = (deadline: (typeof stage.deadlines)[number]) => ({
+  const about = (deadline: (typeof limits)[number]) => ({
     id: deadline.id,
     rule: deadline.rule,
     consequence: deadline.consequence,
@@ -199,12 +203,12 @@ function nextStepSummary(stageId: string, dates: ReturnType<typeof caseDatesFrom
     // Where the person is once the step's own time has run out: the map's count and words, the engine's dates (item 3, 4 Dec 2026).
     timeRanOut: timeRanOutFacts(stageId, dates),
     deadlines: counted.flatMap((deadline) => {
-      const source = stage.deadlines.find((item) => item.id === deadline.deadlineId);
+      const source = limits.find((item) => item.id === deadline.id);
       // The presumption sentence goes with the two-year limit counted from the day it happened (round of 10 Dec, 1.6).
-      return source ? [{ what: source.what, date: deadline.date, statement: deadline.statement, presumption: deadline.presumption, ...about(source) }] : [];
+      return source ? [{ what: source.what, date: deadline.date, statement: deadline.statement ?? "", presumption: deadline.presumption, ...about(source) }] : [];
     }),
-    periods: stage.deadlines
-      .filter((deadline) => deadline.length.count > 0 && !counted.some((item) => item.deadlineId === deadline.id))
+    periods: limits
+      .filter((deadline) => deadline.length.count > 0 && !counted.some((item) => item.id === deadline.id))
       .map((deadline) => ({
         what: deadline.what,
         count: deadline.length.count,

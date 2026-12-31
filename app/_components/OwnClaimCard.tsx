@@ -10,6 +10,7 @@
  * and nextStepPractical.ts); this file is layout only.
  */
 import NextStepPractical, { Source } from "./NextStepPractical";
+import { CountedDeadline } from "./CountedFrom";
 import { feeLineParts } from "../../src/lib/content-library/courtFees";
 import { courtCityOf } from "../../src/lib/case-system/caseFile/courtCity";
 import type { CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
@@ -37,7 +38,8 @@ export default function OwnClaimCard({ record, shownStepId = null, city = "", al
   return (
     <section data-testid="results-own-claim" data-step={ownClaim.stepId} className={className}>
       <h3 className="font-bold text-[#10231f]">{OWN_CLAIM_CARD_HEADING}</h3>
-      <p data-testid="own-claim-deadline" data-date={ownClaim.deadline.date ?? ""} className="mt-2 text-sm text-[#16302b]">{ownClaim.deadline.words}</p>
+      {/* The one deadline line, with its "Counted from" line (site owner, 31 Dec 2026): the own claim's deadline is on no other card. */}
+      <CountedDeadline as="p" testId="own-claim-deadline" date={ownClaim.deadline.date} found={ownClaim.deadline.countedFrom} className="mt-2 text-sm text-[#16302b]">{ownClaim.deadline.words}</CountedDeadline>
       {ownClaim.deadline.leave ? <p data-testid="own-claim-leave" className="mt-1 text-sm text-[#8a4b12]">{OWN_CLAIM_DEADLINE_PASSED} {ownClaim.deadline.leave}</p> : null}
       <Source cite={ownClaim.deadline.rule} />
       {ownClaim.answerFee ? (

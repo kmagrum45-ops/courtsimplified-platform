@@ -64,6 +64,7 @@ import {
   forServingSide,
 } from "../../src/lib/case-system/deadlines/serviceEffectiveDate";
 import { ALL_STAGES } from "../../src/lib/case-system/stage-map/stageMap";
+import { ARRIVAL_COUNTED_LEAD } from "../../src/lib/case-system/copy/flowCopy";
 import { DEADLINE_EVENTS } from "../../src/lib/case-system/deadlines/deadlineEvents";
 import { addDays as addDaysIso } from "../../src/lib/case-system/deadlines/holidays";
 import {
@@ -305,7 +306,13 @@ console.log("\nA claim or application is not served by regular mail (legal revie
   // words say it is the first copy to reach the home; the rule for counting
   // from the first copy is always said.
   check("the card says to count from the first copy reaching the home, and from a copy left earlier", /Count from the first day a copy reached your home: signed for there, left with someone there, or arrived in the\s+mail\. If a copy was left at your home earlier than the one you got in the mail, count from the day it was left\./.test(panel) && /affidavit of service\. The court office can also tell you/.test(panel));
-  check("'safest' only when the words say first copy; otherwise 'counted from the day you gave'", /arrival\.firstCopy\s*\?\s*"The safest date to act by, counted from the first day a copy reached your home: "\s*:\s*"Counted from the day you gave: "/.test(panel));
+  // The words live in flowCopy.ts (one wording home, 31 Dec 2026); the card hands them the note's firstCopy.
+  check(
+    "'safest' only when the words say first copy; otherwise 'counted from the day you gave'",
+    /\bsafest\b/i.test(ARRIVAL_COUNTED_LEAD(true)) && /first day a copy reached your home/.test(ARRIVAL_COUNTED_LEAD(true)) &&
+      !/\bsafest\b/i.test(ARRIVAL_COUNTED_LEAD(false)) && /counted from the day you gave/i.test(ARRIVAL_COUNTED_LEAD(false)) &&
+      /ARRIVAL_COUNTED_LEAD\(arrival\.firstCopy\)/.test(panel),
+  );
   check("'got the claim in the mail' is not the first copy; signed for, left with, or 'first' is", !firstCopyQuote("i got the plaintiffs claim in the mail on september 28") && firstCopyQuote("my wife signed for it on september 28") && firstCopyQuote("they left a copy with my son on september 26") && firstCopyQuote("the first copy came on september 26"));
   // Final re-check 2026-10-14: only home-arrival words, never "first saw" / "first got".
   check("'I first saw the claim' and 'first got' are not the first copy reaching the home; 'first came to the house' and 'first arrived' are", !firstCopyQuote("I first saw the claim on october 5") && !firstCopyQuote("i first got the papers on october 5") && firstCopyQuote("it first came to the house on october 2") && firstCopyQuote("the claim first arrived on october 2"));

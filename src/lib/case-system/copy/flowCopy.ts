@@ -246,6 +246,17 @@ export const COUNTED_FROM = (day: string, label: string, confirmed: boolean, las
  * (Limitations Act, 2002, s. 4 and s. 5 (1); docs/sources/corpus/limitations-act-2002.txt lines 110-127). The day is
  * caseFile/countedFrom.ts laterStart's.
  */
+/**
+ * The other words about a counted day, kept with COUNTED_FROM so the "counted from" words have one home (site owner, 31 Dec
+ * 2026; test:one-deadline-source 4C). Unchanged from where they were written: the next-step card's arrival note
+ * (StageAnswerPanel.tsx) and the dashboard reminder (case-workspace/upcomingDeadline.ts reminderLine).
+ */
+export const ARRIVAL_COUNTED_LEAD = (firstCopy: boolean): string =>
+  firstCopy ? "The safest date to act by, counted from the first day a copy reached your home: " : "Counted from the day you gave: ";
+export const REMINDER_PASSED = (title: string, day: string): string =>
+  `${title}: the date counted from what you gave, ${day}, has passed. Open the case to see what comes next.`;
+export const REMINDER_COMING = (title: string, day: string, when: string): string =>
+  `${title}: ${day}, ${when}. Counted from the dates you gave; check it against your court papers.`;
 export const LATER_START = (day: string): string =>
   `Your story says you first saw the problem on ${day}. If you can show you could not have known before then, the two years may start that day instead (Limitations Act, s. 4 and 5(1)). We count from the earlier date so you don't miss it.`;
 /**

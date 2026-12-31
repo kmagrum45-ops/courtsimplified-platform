@@ -19,12 +19,11 @@
  * (stageMap.ts whenTimeRunsOut).
  *
  * Procedure comes only from the map (CLAUDE.md s. 2a): the count, its unit and what the time was for (`toDo`, in the
- * deadline rule's own words) are the map's; the date is the deadline engine's (computedDeadlinesFor's `from`). Nothing here
- * counts a day of its own. Checked by test:time-ran-out; on the live screen by rules.ts "(stage line)".
+ * deadline rule's own words) are the map's; the dates are the deadline owner's (stepDeadlines.ts timeRanOutFacts, from
+ * countedDeadlinesOf, site owner 31 Dec 2026: one count). Nothing here counts a day. Checked by test:time-ran-out; on the live screen by rules.ts "(stage line)".
  */
-import { ALL_STAGES, findStage, type CaseStage } from "./stageMap";
-import { computedDeadlinesFor, countFromDate } from "../../content-library/computedDeadline";
-import { DEADLINE_EVENTS, type CaseDates } from "../deadlines/deadlineEvents";
+import { ALL_STAGES, findStage, type CaseStage, type StageDeadline } from "./stageMap";
+import { DEADLINE_EVENTS } from "../deadlines/deadlineEvents";
 import { formatForPerson } from "../dates";
 import { TIME_ENDED, TIME_RAN_OUT_COUNTED, TIME_RAN_OUT_DATES, TIME_RAN_OUT_NO_DATE } from "../copy/flowCopy";
 import type { RuleCitation } from "./citations";
@@ -45,6 +44,9 @@ export type TimeRanOutFacts = {
   stillPossible?: readonly RuleCitation[];
 };
 
+/** The map's side of the facts: the step's limit, before the owner counts it (stepDeadlines.ts timeRanOutFacts). */
+export type TimeRanOutLimit = Omit<TimeRanOutFacts, "from" | "date"> & { deadline: StageDeadline };
+
 /** The running step whose time, once run out, leads to `stageId`; null when no step leads there that way. */
 function runningStepInto(stageId: string): CaseStage | null {
   return ALL_STAGES.find((stage) => stage.whenTimeRunsOut?.stage === stageId) ?? null;
@@ -53,31 +55,29 @@ function runningStepInto(stageId: string): CaseStage | null {
 /**
  * A step whose own deadline counts from the day the claim against the person was served (the stage map lists that date for the step: the
  * plaintiff served with the defendant's claim) says its dates the same way a running step does: "you were served on <date>. The N days end on <date>."
- * Read from the map's deadline and the engine's count; nothing is counted here. It has no "time ran out" words of its own, so a passed day still says the dates.
+ * Read from the map's deadline; the owner counts it (stepDeadlines.ts timeRanOutFacts). It has no "time ran out" words of its own, so a passed day still says the dates.
  */
-function servedWithClaimAgainstYou(stageId: string, own: CaseStage | undefined, dates: CaseDates): TimeRanOutFacts | null {
+function servedWithClaimAgainstYou(own: CaseStage | undefined): TimeRanOutLimit | null {
   const deadline = own?.deadlines.find((item) => item.length.count > 0 && (DEADLINE_EVENTS as Record<string, { questionId?: string } | undefined>)[item.countFromEvent as string]?.questionId === "sc-date-defendants-claim-served");
   if (!own || !deadline) return null;
-  const counted = computedDeadlinesFor([deadline], dates, "timeRanOut").find((item) => item.deadlineId === deadline.id);
-  return { kind: "running", toDo: "", count: deadline.length.count, unit: deadline.length.unit, from: counted ? countFromDate(deadline, dates).from ?? null : null, date: counted?.date ?? null };
+  return { kind: "running", toDo: "", count: deadline.length.count, unit: deadline.length.unit, deadline };
 }
 
-/** The facts for the card at `stageId`, or null when the step has nothing to do with a time running out. */
-export function timeRanOutFacts(stageId: string, dates: CaseDates): TimeRanOutFacts | null {
+/** The map's limit for the card at `stageId` (no dates: the deadline owner, stepDeadlines.ts timeRanOutFacts, counts it), or
+ *  null when the step has nothing to do with a time running out. */
+export function timeRanOutLimit(stageId: string): TimeRanOutLimit | null {
   const own = findStage(stageId);
   const running = own?.whenTimeRunsOut ? own : runningStepInto(stageId);
   const link = running?.whenTimeRunsOut;
   const deadline = link ? running!.deadlines.find((item) => item.id === link.deadline) : undefined;
-  if (!running || !link || !deadline || deadline.length.count <= 0) return servedWithClaimAgainstYou(stageId, own, dates);
-  const counted = computedDeadlinesFor([deadline], dates, "timeRanOut").find((item) => item.deadlineId === deadline.id);
+  if (!running || !link || !deadline || deadline.length.count <= 0) return servedWithClaimAgainstYou(own);
   return {
     kind: running === own ? "running" : "reached",
     toDo: link.toDo,
     count: deadline.length.count,
     unit: deadline.length.unit,
-    from: counted ? countFromDate(deadline, dates).from ?? null : null,
-    date: counted?.date ?? null,
     stillPossible: link.stillPossible ?? [],
+    deadline,
   };
 }
 
@@ -137,10 +137,5 @@ export const passedOn = (today: string) => (date: string): boolean => date < tod
 export function stepWordsWithoutDates(stageId: string): string | undefined {
   const stage = findStage(stageId);
   if (!stage) return undefined;
-  return timeRanOutFacts(stageId, {}) ? stage.userQuestion : stage.title;
-}
-
-export function stageLineWords(stageId: string, dates: CaseDates, today: string): string | null {
-  const line = timeRanOutLine(timeRanOutFacts(stageId, dates), passedOn(today));
-  return line ? line[0].toUpperCase() + line.slice(1) : null;
+  return timeRanOutLimit(stageId) ? stage.userQuestion : stage.title;
 }
