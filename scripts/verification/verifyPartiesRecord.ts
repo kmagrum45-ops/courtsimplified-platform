@@ -44,12 +44,12 @@ import { pageTwoConfirmOffers } from "../../src/lib/case-system/flow/pageTwoPart
 import { writeParties, type CaseWriteRecovery } from "../../app/_components/caseWrite";
 import { locationOf } from "../../src/lib/case-system/intakeStory";
 import { namesTogether } from "../../src/lib/case-system/caseFile/otherParty";
-import { partiesTitle } from "../../src/lib/case-system/caseTitle";
+import { caseTitleOf, partiesTitle } from "../../src/lib/case-system/caseFile/caseTitleOf";
 import { savedStories, buildSavedCase } from "./savedReadings/savedCase";
 import path from "node:path";
 import { R_5_06_BUSINESS_NAME } from "../../src/lib/case-system/stage-map/citations";
 import { partiesRecordOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 
 const ID = "00000000-0000-4000-8000-000000000611";
@@ -445,18 +445,18 @@ check("9f. the story's party is held on its one entry from the first reading, ma
 
 // The owner, 27 Dec 2026, night, item 3: live L-1's case page said "Your case with TEST Mike Doyle" (CaseHomeContext.tsx caseTitle
 // read the first name, otherPartyOfMaster), and the dashboard's saved title (factRecord.ts) took names[0]. Every title made from
-// who the case is with goes through the one rule (caseTitle.ts titleNamesOf), on every page that shows it.
-check("9d. no case title is made from the first other party alone: every caseTitleFromIntake of a party goes through titleNamesOf", () => {
-  const files = ["app/cases/_components/CaseHomeContext.tsx", "src/lib/case-system/caseFile/factRecord.ts", "app/builder/page.tsx", "src/lib/case-system/caseTitle.ts"];
-  for (const file of files) {
-    const source = readFileSync(path.join(process.cwd(), file), "utf8");
-    assert.ok(!/otherPartyOfMaster\(/.test(source) || !/caseTitleFromIntake\(/.test(source), `${file} makes a title and reads only the first other party (otherPartyOfMaster)`);
-    for (const line of source.split("\n").filter((each) => /caseTitleFromIntake\(/.test(each) && !/^\s*(?:\/\/|\*|import)/.test(each))) {
-      assert.ok(!/names\[0\]/.test(line), `${file} titles a case from the first name alone: ${line.trim().slice(0, 160)}`);
-    }
-  }
-  // The negative control: the first name alone is caught.
-  assert.ok(/names\[0\]/.test("caseTitleFromIntake(owner.names[0] ?? \"\", court)"));
+// who the case is with goes through the one rule (titleNamesOf), on every page that shows it. Since 31 Dec 2026 the one
+// title builder (caseFile/caseTitleOf.ts caseTitleOf) takes the owner's answer itself, never a name in words, so it applies
+// that rule to every title; no other file words a title.
+check("9d. no case title is made from the first other party alone: the one title builder names every other party that fits", () => {
+  const two = { settled: false, names: ["TEST Mike Doyle", "TEST Brightline Renovations"], together: "TEST Mike Doyle and TEST Brightline Renovations" };
+  assert.equal(caseTitleOf(two, "small-claims"), "Your case with TEST Mike Doyle and TEST Brightline Renovations");
+  const builders = (dir: string): string[] => readdirSync(path.join(process.cwd(), dir), { withFileTypes: true }).flatMap((entry) => {
+    const file = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) return entry.name === "node_modules" ? [] : builders(file);
+    return /\.(ts|tsx)$/.test(entry.name) && /`Your case with \$\{/.test(readFileSync(path.join(process.cwd(), file), "utf8")) ? [file] : [];
+  });
+  assert.deepEqual([...builders("app"), ...builders("src")], ["src/lib/case-system/caseFile/caseTitleOf.ts"], "a second place words the case title");
 });
 
 // The owner's Chrome test of 28 Dec 2026, item E: M-1's company address block, written inside the sentence that tells the

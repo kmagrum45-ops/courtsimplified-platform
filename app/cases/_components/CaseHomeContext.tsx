@@ -5,7 +5,8 @@ import { createContext, useContext } from "react";
 
 import type { CasePosition } from "@/src/lib/case-system/casePosition";
 import type { CaseCheck, CaseCheckFix } from "@/src/lib/case-system/caseReview/caseCheck";
-import { caseTitleFromIntake, isGeneratedTitle, titleNamesOf } from "@/src/lib/case-system/caseTitle";
+import { isGeneratedTitle } from "@/src/lib/case-system/caseTitle";
+import { caseTitleOf } from "@/src/lib/case-system/caseFile/caseTitleOf";
 import { caseFileOfMaster, otherPartyHeldOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { storyLines } from "@/src/lib/case-system/caseFile/storyLines";
 import { respondingFromRecord } from "@/src/lib/case-system/caseFile/caseFile";
@@ -86,15 +87,15 @@ export function caseTitle(record: CaseRecord): string {
   // restart the copy had no name while the case file did, and the heading went back to "Small Claims case" (F15).
   // Every other party (the owner, 27 Dec 2026, night, item 3: "Your case with TEST Mike Doyle and TEST Brightline Renovations",
   // everywhere the title appears), by the one rule (caseTitle.ts titleNamesOf).
-  const held = titleNamesOf(otherPartyHeldOfMaster(record.master_result, record.court_path));
-  if (held) return caseTitleFromIntake(held, record.court_path);
+  const owner = otherPartyHeldOfMaster(record.master_result, record.court_path);
+  if (owner.names.length && !owner.settled) return caseTitleOf(owner, record.court_path);
   // None held: the other party the story names, the same line "What we have so far" shows (storyLines.ts; Chrome
   // milestone test of #550, S6: "Small Claims case" when the story said who was suing). Never a witness.
   // Small Claims names only a party the record holds, by name (3 Dec 2026, review cause B2: "Your ex" for Sam Testlender).
-  if (record.court_path === "small-claims") return caseTitleFromIntake("", record.court_path);
+  if (record.court_path === "small-claims") return caseTitleOf(owner, record.court_path);
   const file = caseFileOfMaster(record.master_result, record.court_path);
   const told = storyLines(file.storyText ?? "", file, respondingFromRecord(file)).find((line) => line.fact === "otherParty")?.value ?? "";
-  return caseTitleFromIntake(told.replace(/^The /, "the "), record.court_path);
+  return caseTitleOf(owner, record.court_path, told.replace(/^The /, "the "));
 }
 
 /**

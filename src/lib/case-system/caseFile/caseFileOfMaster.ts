@@ -84,6 +84,12 @@ export function otherPartyHeldOfMaster(master: unknown, courtPath?: string | nul
 }
 
 /** The first other party's name of a saved case, the one a single box or a form takes ("" when none). */
+/** The same for an intake not yet saved in a case (the builder's own, a draft's): the case file, else the older copy the intake
+ *  kept, read here only, so no screen or draft reads `intake.otherParty` itself (site owner, 31 Dec 2026). */
+export function otherPartyHeldOfIntake(intake: unknown, courtPath?: string | null, file?: CaseFile): HeldOtherParty {
+  return otherPartyHeldOfMaster({ intakeData: intake }, courtPath, file ?? caseFileOfMaster({ intakeData: intake }, courtPath));
+}
+
 export function otherPartyOfMaster(master: unknown, courtPath?: string | null, file: CaseFile = caseFileOfMaster(master, courtPath)): string {
   return otherPartyHeldOfMaster(master, courtPath, file).names[0] ?? "";
 }

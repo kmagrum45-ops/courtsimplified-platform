@@ -62,7 +62,8 @@ import {
   storyDatesOf,
   suggestedDatesFromEvents,
 } from "../../src/lib/case-system/casePosition";
-import { caseTitleFromIntake, isGeneratedTitle } from "../../src/lib/case-system/caseTitle";
+import { isGeneratedTitle } from "../../src/lib/case-system/caseTitle";
+import { caseTitleOf } from "../../src/lib/case-system/caseFile/caseTitleOf";
 import { ALL_STAGES, stagesForPathway } from "../../src/lib/case-system/stage-map/stageMap";
 import { computedDeadlinesFor, countFromDate } from "../../src/lib/content-library/computedDeadline";
 import { caseStepFor, noticeStepForCase } from "../../src/lib/case-system/caseStep";
@@ -344,7 +345,7 @@ const familyStep = stagesForPathway("family")[0]?.id ?? "";
   );
   check(
     "a case is named for the other party the user typed",
-    caseTitleFromIntake("  Rapid   Tow ", "small-claims") === "Your case with Rapid Tow" && caseTitleFromIntake("", "family") === "Family case",
+    caseTitleOf({ settled: false, names: ["  Rapid   Tow "], together: "  Rapid   Tow " }, "small-claims") === "Your case with Rapid Tow" && caseTitleOf({ settled: false, names: [], together: "" }, "family") === "Family case",
   );
 }
 

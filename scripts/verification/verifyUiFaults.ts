@@ -41,7 +41,8 @@ import { civilGuidedFields } from "../../app/builder/_components/guidedFields";
 import { storyNames } from "../../src/lib/security/requestNames";
 import { showsNoLawEntry } from "../../src/lib/case-system/results/lawAdvice";
 import { storyPartyOffers } from "../../src/lib/case-system/parties/parties";
-import { isGeneratedTitle, caseTitleFromIntake } from "../../src/lib/case-system/caseTitle";
+import { isGeneratedTitle } from "../../src/lib/case-system/caseTitle";
+import { caseTitleOf } from "../../src/lib/case-system/caseFile/caseTitleOf";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import * as flowCopy from "../../src/lib/case-system/copy/flowCopy";
 import { ANSWER_UNSURE_SAVED_CHOICE, SHOW_MY_CASE_WAITS } from "../../src/lib/case-system/copy/flowCopy";
@@ -253,7 +254,7 @@ check("(d) S8: the company is among the names kept from the model (requestNames 
 check("(d) no period is added where none was written", otherPartyFromUnderstanding([{ label: "Other party", value: "Testgoods Ltd" }], "Synthetic: I sold equipment to Testgoods Ltd and it never paid.") === "Testgoods Ltd");
 
 // (e)
-check("(e) \"Unfinished intake\" is a placeholder, never the title shown", isGeneratedTitle("Unfinished intake") && caseTitleFromIntake("Testgoods Ltd.", "civil") === "Your case with Testgoods Ltd.");
+check("(e) \"Unfinished intake\" is a placeholder, never the title shown", isGeneratedTitle("Unfinished intake") && caseTitleOf({ settled: false, names: ["Testgoods Ltd."], together: "Testgoods Ltd." }, "civil") === "Your case with Testgoods Ltd.");
 
 // (f) The full review of 3 Dec 2026, section I (the Small Claims pages read by eye on desktop and phone).
 const home = read("app/_components/HomeLocationGate.tsx");

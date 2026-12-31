@@ -7,14 +7,9 @@
  * walkthrough). A title should tell the user which case this is at a glance;
  * the other party's name does that, and it is something they typed.
  */
-import { readParties } from "./parties/parties";
-import { otherPartyOf } from "./caseFile/otherParty";
+import { COURT_NAMES } from "./caseFile/caseTitleOf";
 
-const COURT_NAMES: Record<string, string> = {
-  "small-claims": "Small Claims case",
-  civil: "Civil case",
-  family: "Family case",
-};
+// The title itself is made in one place, from the one owner of the other party: caseFile/caseTitleOf.ts caseTitleOf.
 
 /** A stored title that is really engine output (or the placeholder), not a name. */
 export function isGeneratedTitle(title: string | null | undefined): boolean {
@@ -34,27 +29,3 @@ export function isGeneratedTitle(title: string | null | undefined): boolean {
     value.length > 70
   );
 }
-
-export function caseTitleFromIntake(otherParty: unknown, courtPath: string | null | undefined): string {
-  const other = typeof otherParty === "string" ? otherParty.trim().replace(/\s+/g, " ") : "";
-  if (other && other.length <= 60) return `Your case with ${other}`;
-  return (courtPath && COURT_NAMES[courtPath]) || "Your case";
-}
-
-/**
- * The case's title from a saved Parties record ("Your case with <name>"), the name of its first other party; null when the
- * record names no other party, so a save that names no one never takes a good title away. The one rule, read by the
- * server's Parties save (factSave.ts) and by the tab's whole save (intakeCheckpoint.ts), so the title follows the record
- * whichever saves it (the record is the name's home: rule 1, 14 Nov 2026).
- */
-export function partiesTitle(raw: unknown, court: string | null | undefined): string | null {
-  const record = readParties(raw);
-  // The first other party, read from the one owner (caseFile/otherParty.ts) over the record this save writes.
-  const other = otherPartyOf({ parties: { list: record?.list ?? [], recorded: true }, otherParty: { state: "not-asked", confirmed: false } });
-  // Every other party ("Your case with TEST Mike Doyle and TEST Brightline Renovations"; item 4 of L-1, 27 Dec 2026); the first
-  // alone when all of them would not fit the title.
-  return other.held ? caseTitleFromIntake(titleNamesOf(other), court) : null;
-}
-
-/** Who the title names: every other party when they fit, else the first (the one rule for every title made from the parties). */
-export const titleNamesOf = (other: { names: readonly string[]; together: string }): string => (other.together.length <= 60 ? other.together : other.names[0] ?? "");
