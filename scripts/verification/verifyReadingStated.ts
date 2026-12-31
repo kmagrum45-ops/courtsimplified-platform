@@ -1327,6 +1327,14 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("29. T4: the witness TEST Ravi Mehta is kept with his address and phone", ravi?.role === "witness" && ravi.details.street === "29 TEST Cedar Lane" && ravi.details.postalCode === "L4N 2K9" && ravi.details.phone === "705-555-0162" && Boolean(ravi.did), JSON.stringify(ravi));
   check("29. T4: the expert TEST Laura Chen is kept with her organisation", laura?.role === "expert" && laura.details.organisation === "TEST Simcoe Fence & Deck Ltd.", JSON.stringify(laura));
   check("29. T4: a party is never a witness, and a person is kept once (the second, wrong phone never replaces the first)", people.length === 2, JSON.stringify(people.map((person) => person.details.fullName)));
+  // Kovac (Lane B's regression of 30 Dec 2026, reg2b 028-032): the story's bare "Daniel Kovac" is the defendant TEST Daniel
+  // Kovac, never "Also involved"; a different person who shares one name with a party is still kept.
+  const QUOTE_WITH = "On April 6, 2026, I signed a written quote with Daniel Kovac to build a 120-foot cedar fence around my backyard at 27 TEST Cedar Lane for $8,400 including HST.";
+  const bare = checkedPeople([{ role: "witness", name: "Daniel Kovac", did: "signed the quote", quote: QUOTE_WITH }], `${T4} ${QUOTE_WITH}`, ["TEST Marcus Bell", "TEST Daniel Kovac"]);
+  check("29. Kovac: a party named in the story without its label (\"Daniel Kovac\") is never also involved", bare.length === 0, JSON.stringify(bare));
+  const SISTER = "His sister TEST Maria Kovac saw the posts being set.";
+  const sister = checkedPeople([{ role: "witness", name: "TEST Maria Kovac", did: "saw the posts being set", quote: SISTER }], `${T4} ${SISTER}`, ["TEST Marcus Bell", "TEST Daniel Kovac"]);
+  check("29. Kovac: a different person who shares the party's surname is still kept", sister.length === 1 && sister[0].role === "witness", JSON.stringify(sister));
   // A named person's details attach to that person (owner's fix list of 22 Dec 2026, item 6a; T5's run 50957001914: her
   // address and phone, in the story's last sentence, were dropped because her quote is another sentence).
   const NATALIE_SAW = "My friend TEST Natalie Gagnon was in the car with me and saw it happen.";

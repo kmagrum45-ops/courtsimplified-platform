@@ -1006,7 +1006,10 @@ export function checkedPeople(people: unknown, story: string, parties: readonly 
     const name = text("name");
     const quote = text("quote");
     if (!(PERSON_ROLES as readonly string[]).includes(role) || !quote || !whole.includes(normal(quote))) continue;
-    if (!valueInQuote("name", name, quote) || parties.some((party) => normal(party) === normal(name))) continue;
+    // A party is never a person here, named in full or by the last two words of its name, the match its details use (coreOf):
+    // T4's "a written quote with Daniel Kovac" is the defendant TEST Daniel Kovac, never "Also involved" (Lane B's regression
+    // of 30 Dec 2026, reg2b 028-032).
+    if (!valueInQuote("name", name, quote) || parties.some((party) => normal(party) === normal(name) || (coreOf(name).length > 2 && coreOf(party) === coreOf(name)))) continue;
     if (kept.some((person) => normal(person.details.fullName ?? "") === normal(name))) continue;
     const details: ReadPerson["details"] = { fullName: name };
     // Where a detail may be written: the person's quote, or a sentence naming this person only (item 6a, above).
