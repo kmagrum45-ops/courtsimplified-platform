@@ -13,10 +13,13 @@
  *   (b) an allowed entry no longer matches anything: the place was moved into the case file, so the
  *       entry is stale and must be deleted (the list only says true things);
  *   (c) the allowed list has an entry that origin/main's list does not: the list may only SHRINK.
- *       Until the list exists on main (the pull request that adds it), it is compared with the
- *       seeded baseline committed with it (caseFileGuardBaseline.json, the inventory as found).
- * Also: every allowed entry names a known pattern and an inventory row with a reason; every
- * inventory row is covered by an entry or listed in ROWS_NOT_PATTERNS with how it is tracked.
+ * Also: every allowed entry names a known pattern and an inventory row with a reason.
+ *
+ * The seeded baseline (caseFileGuardBaseline.json, the inventory as found on 29 Oct) is deleted (site owner, 31 Dec 2026:
+ * "every entry in every allowed/baseline list is an old copy ... target zero"). It held the allowed list's entries a second
+ * time, plus 127 copies already gone; it was the ceiling only until main had its own list (#536) and the record of which
+ * rows were retired. Neither is needed now: main's list is the ceiling, a row leaves the list only when its copy is gone
+ * (b), and a retired row's copy coming back is a new copy (a), its pattern still scanned. Its history is in git.
  *
  * Failure it exists to catch: a screen, card or AI prompt that keeps its own copy of a case fact
  * (a React state seeded from the intake, a key under master_result.intakeData.extra, a "confirmed"
@@ -38,7 +41,6 @@ export type Found = { pattern: string; file: string; line: number };
 
 const ROOT = path.resolve(__dirname, "../..");
 const ALLOWED_PATH = "scripts/verification/caseFileGuardAllowed.json";
-const BASELINE_PATH = "scripts/verification/caseFileGuardBaseline.json";
 /** The case file module: the one place a fact may be kept and read. */
 const CASE_FILE_DIR = "src/lib/case-system/caseFile/";
 const SCAN_DIRS = ["app", "src"];
@@ -75,14 +77,11 @@ const key = (entry: { pattern: string; file: string }) => `${entry.pattern} @ ${
 const entryKey = (entry: AllowedEntry) => `${entry.row} | ${entry.pattern} @ ${entry.file}`;
 
 /**
- * The guard's verdict, pure: the matches, the allowed list, the list it may not grow beyond (`base`: origin/main's
- * list, else the seeded baseline), and the inventory as first found (`seed`: caseFileGuardBaseline.json).
- * A row is RETIRED when the seeded baseline has it and the allowed list no longer does: always from the seed,
- * never from main's list (founder, 1 Nov). Main's list is used only for "may only shrink". Before, retired came
- * from `base`; once main had its own list (#536 merged), rows retired before that list (3-8, 10) had no entry
- * in either list and counted as uncovered, on every OS: main's CI 41374353387 failed on it.
+ * The guard's verdict, pure: the matches, the allowed list, and the list it may not grow beyond (`base`: origin/main's
+ * list). A retired row (its copy gone, its entry deleted) needs no record: its pattern is still scanned, so its copy
+ * coming back is a new copy (founder, 1 Nov: "a retired row that reappears fails").
  */
-export function judge(found: Found[], allowed: AllowedEntry[], base: AllowedEntry[], seed: AllowedEntry[] = base): { newCopies: Found[]; stale: AllowedEntry[]; added: AllowedEntry[]; malformed: string[]; uncoveredRows: number[] } {
+export function judge(found: Found[], allowed: AllowedEntry[], base: AllowedEntry[]): { newCopies: Found[]; stale: AllowedEntry[]; added: AllowedEntry[]; malformed: string[] } {
   const allowedKeys = new Set(allowed.map(key));
   const foundKeys = new Set(found.map(key));
   const baseKeys = new Set(base.map(entryKey));
@@ -94,34 +93,25 @@ export function judge(found: Found[], allowed: AllowedEntry[], base: AllowedEntr
     if (!entry.reason || entry.reason.trim().length < 20) problems.push(`${key(entry)}: no reason in words`);
     return problems;
   });
-  const rows = new Set<number>([...allowed.flatMap(rowsOf), ...ROWS_NOT_PATTERNS.map((entry) => entry.row)]);
-  // A row converted into the case file has no entry left: it is covered by having been retired.
-  const retired = new Set<number>(seed.flatMap(rowsOf).filter((row) => !rows.has(row)));
-  const uncoveredRows = Array.from({ length: 147 }, (_, index) => index + 1).filter((row) => !rows.has(row) && !retired.has(row));
   return {
     newCopies: found.filter((item) => !allowedKeys.has(key(item))),
     stale: allowed.filter((entry) => !foundKeys.has(key(entry))),
     added: allowed.filter((entry) => !baseKeys.has(entryKey(entry))),
     malformed,
-    uncoveredRows,
   };
 }
 
-/** origin/main's allowed list, or the seeded baseline while main has none; and which it was. */
-function baseList(): { list: AllowedEntry[]; from: string } {
+/** origin/main's allowed list, the ceiling this list may not grow beyond; and where it came from. */
+function baseList(allowed: AllowedEntry[]): { list: AllowedEntry[]; from: string } {
   try {
     const text = execFileSync("git", ["show", `origin/main:${ALLOWED_PATH}`], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
     return { list: JSON.parse(text) as AllowedEntry[], from: `origin/main:${ALLOWED_PATH}` };
   } catch (error) {
     const message = String((error as { stderr?: unknown }).stderr ?? error);
-    // The list is not on main yet (this pull request adds it): the seeded baseline is the ceiling.
-    if (/exists on disk, but not in|does not exist in|path .* does not exist/i.test(message)) {
-      return { list: JSON.parse(readFileSync(path.join(ROOT, BASELINE_PATH), "utf8")) as AllowedEntry[], from: `${BASELINE_PATH} (the list is not on origin/main yet)` };
-    }
-    // origin/main itself is missing (a shallow checkout that did not fetch it): never pass silently in CI.
+    // origin/main is missing (a shallow checkout that did not fetch it): never pass silently in CI.
     if (process.env.CI) throw new Error(`origin/main is not available to compare the allowed list with (fetch it first): ${message.trim()}`);
-    console.log(`note  origin/main not available locally; comparing with the seeded baseline (${message.trim().split("\n")[0]})`);
-    return { list: JSON.parse(readFileSync(path.join(ROOT, BASELINE_PATH), "utf8")) as AllowedEntry[], from: BASELINE_PATH };
+    console.log(`note  origin/main not available locally; "may only shrink" is not checked on this run (${message.trim().split("\n")[0]})`);
+    return { list: allowed, from: "this checkout's own list (origin/main not available)" };
   }
 }
 
@@ -131,7 +121,7 @@ const check = (name: string, ok: boolean, detail = "") => {
   if (!ok) failures += 1;
 };
 
-function selfTest(allowed: AllowedEntry[], found: Found[], base: AllowedEntry[], seed: AllowedEntry[]) {
+function selfTest(allowed: AllowedEntry[], found: Found[], base: AllowedEntry[]) {
   // A planted new copy: a screen that keeps the claim type in its own state.
   const planted = scanGuard(ROOT, { "app/__case_file_guard_self_test__/PlantedCopy.tsx": "const [draftClaimTypeId, setDraftClaimTypeId] = useState(null);" });
   const withPlant = judge([...found, ...planted], allowed, allowed);
@@ -143,25 +133,21 @@ function selfTest(allowed: AllowedEntry[], found: Found[], base: AllowedEntry[],
   // A stale entry: a place moved into the case file still listed.
   const ghost: AllowedEntry = { row: 1, fact: "claim type", pattern: "ct.matchedClaimType", file: "app/NoSuchFile.tsx", reason: "Planted by the self-test: an entry that matches nothing." };
   check("self-test: an entry that matches nothing fails as stale", judge(found, [...allowed, ghost], [...allowed, ghost]).stale.some((entry) => entry.file === "app/NoSuchFile.tsx"));
-  // A RETIRED row coming back in code (founder, 1 Nov): a planted copy for a row the seed has and the allowed
-  // list no longer does is a new copy, with retired rows taken from the seed and main's list as the ceiling.
-  const allowedRows = new Set(allowed.flatMap(rowsOf));
-  const retiredRow = seed.flatMap(rowsOf).find((row) => !allowedRows.has(row));
-  const retiredPlant = retiredRow === undefined ? [] : planted.map((item) => ({ ...item, row: retiredRow }));
-  const back = judge([...found, ...retiredPlant], allowed, base, seed);
-  check(`self-test: a retired row (row ${retiredRow ?? "none"}) that reappears in code fails as a new copy`, retiredRow !== undefined && back.newCopies.some((item) => item.file === "app/__case_file_guard_self_test__/PlantedCopy.tsx"));
-  // The allowed list grown compared with origin/main's (the real ceiling of this run), retired rows from the seed.
-  const grown = judge([...found, ...planted], [...allowed, addedEntry], base, seed);
-  check("self-test: an allowed list grown compared with origin/main fails (may only shrink), with retired rows from the seed", grown.added.some((entry) => entry.file === "app/__case_file_guard_self_test__/PlantedCopy.tsx"));
+  // A RETIRED copy coming back in code (founder, 1 Nov): its entry is gone from the list, its pattern is still scanned,
+  // so the copy is a new copy. Planted as the last entry of the list taken away, with its copy still found.
+  const last = allowed[allowed.length - 1];
+  const back = last ? judge([...found, { pattern: last.pattern, file: last.file, line: 1 }], allowed.slice(0, -1), base) : null;
+  check("self-test: a copy whose entry was deleted (retired) that reappears in code fails as a new copy", Boolean(back?.newCopies.some((item) => item.file === last.file && item.pattern === last.pattern)));
+  // The allowed list grown compared with origin/main's (the real ceiling of this run).
+  const grown = judge([...found, ...planted], [...allowed, addedEntry], base);
+  check("self-test: an allowed list grown compared with origin/main fails (may only shrink)", grown.added.some((entry) => entry.file === "app/__case_file_guard_self_test__/PlantedCopy.tsx"));
 }
 
 function main() {
   const allowed = JSON.parse(readFileSync(path.join(ROOT, ALLOWED_PATH), "utf8")) as AllowedEntry[];
   const found = scanGuard();
-  const { list: base, from } = baseList();
-  // Retired rows always come from the seeded baseline; main's list only for "may only shrink" (founder, 1 Nov).
-  const seed = JSON.parse(readFileSync(path.join(ROOT, BASELINE_PATH), "utf8")) as AllowedEntry[];
-  const verdict = judge(found, allowed, base, seed);
+  const { list: base, from } = baseList(allowed);
+  const verdict = judge(found, allowed, base);
   const rowsWithEntries = new Set(allowed.flatMap(rowsOf));
   console.log(`The case file guard: ${found.length} places found by ${GUARD_PATTERNS.length} patterns; ${allowed.length} allowed entries (${allowed.filter((entry) => !entry.scanFound).length} in files the inventory named, ${allowed.filter((entry) => entry.scanFound).length} found by the scan beside a row); ${rowsWithEntries.size} inventory rows still open; compared with ${from} (${base.length} entries).`);
   for (const row of ROWS_NOT_PATTERNS) console.log(`note  row ${row.row} is not a pattern: ${row.why} Tracked by: ${row.trackedBy}`);
@@ -169,8 +155,7 @@ function main() {
   check("every allowed entry still matches something (delete stale entries)", verdict.stale.length === 0, verdict.stale.map((entry) => `${key(entry)} (row ${entry.row}) matches nothing: delete it`).join("\n      "));
   check(`the allowed list adds no entry to ${from}: it may only shrink`, verdict.added.length === 0, verdict.added.map((entry) => entryKey(entry)).join("\n      "));
   check("every allowed entry names a pattern, an inventory row and a reason", verdict.malformed.length === 0, verdict.malformed.join("\n      "));
-  check("every inventory row is covered by an entry, retired, or listed with how it is tracked", verdict.uncoveredRows.length === 0, `rows: ${verdict.uncoveredRows.join(", ")}`);
-  selfTest(allowed, found, base, seed);
+  selfTest(allowed, found, base);
   if (failures) {
     console.log(`\n${failures} check(s) failed.`);
     process.exit(1);
