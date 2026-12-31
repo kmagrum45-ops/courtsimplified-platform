@@ -5,7 +5,7 @@
 Each entry is the suite's own header comment. There is one description, in
 the file, so this index cannot drift away from what the suites actually do.
 
-423 documented, 27 without a header.
+424 documented, 27 without a header.
 
 | Command | What it checks |
 |---|---|
@@ -385,6 +385,7 @@ the file, so this index cannot drift away from what the suites actually do.
 | `npm run test:story-pack` | **Runs the story pack (tests/browser/story-pack.spec.ts) and prints its findings,**<br>grouped by what failed. Exits non-zero when there are any, so it can gate a PR. |
 | `npm run test:story-pack-records` | **EACH STORY-PACK RUN KEEPS ITS OWN RECORDS (site owner, 2026-10-27).**<br>Checks, as properties: - two runs with different run ids write to different folders, and neither touches the other; - the folder is outside test-results/, which Playwright empties at the start of every run; - the story pack writes its ask-once, claim-kind and  |
 | `npm run test:story-pack-shards` | **THE STORY PACK'S PARTS RUN EXACTLY THE WHOLE PACK, EACH TEST ONCE (site owner, 2026-10-29).**<br>CI shares the story pack across machines (courtsimplified-story-pack.yml: a matrix of parts, each `--fully-parallel --shard=<part>/<parts>`). Checks, as properties: - the parts the workflow lists are 1..N, and every part runs `--shard=<part>/N` with that N; -  |
+| `npm run test:story-proof` | **EVERY FACT READ FROM THE STORY IS PROVEN BY THE STORY, OR IT IS NOT SHOWN (site owner, 31 Dec 2026, rule 1 of the**<br>story-proof design: "the AI must show its proof"; reg6 live run on b293ccc39, items A, R12, R24, R27). |
 | `npm run test:story-values-wait` | **A PARTY DETAIL THE STORY GIVES, NOT YET CONFIRMED, WAITS IN EVERY FORM BOX AND DRAFT LINE IN THE AMOUNT BOX'S WORDS (owner,**<br>14 Dec 2026; places list docs/status/places/fix-story-values-wait-in-boxes.md). |
 | `npm run test:strategy` | **Case strategy follows its one switch, is sourced, and never grades a case.**<br>WHAT IT CATCHES (retrieval/strategy.ts, /api/case/strategy, 2026-10-08): - the strategy switch (policy/switches.ts; one switch since 11 Dec 2026 for the route, the panel and "What the other side may raise") not turning strategy off, or strategy staying on with |
 | `npm run test:suggestions-offered` | **A SUGGESTION IS OFFERED, NEVER PRE-TICKED, WITH THE ONE CONTROL (owner's Chrome check, 31 Oct).**<br>The owner's rule: a suggestion read from the person's story, or made by the site, is OFFERED, never pre-ticked, pre-selected or pre-filled, in all three courts. Everywhere it is offered with the same control, three choices since 14 Nov 2026 (Chrome check of #5 |
