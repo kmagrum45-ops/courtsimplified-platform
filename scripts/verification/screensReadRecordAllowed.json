@@ -38,7 +38,7 @@
     },
     {
       "file": "src/lib/case-system/caseRecord.ts",
-      "reads": 7,
+      "reads": 6,
       "reason": "sweep A7-A11, A31: readCaseRecord reads the analysis copy and the saved chat answers (amount, city, story, side, dates); storedIntakeValues still reads the copies for boxes with no fact, and since 6 Nov takes amount, what you want and urgent from the record (F1 root cause)"
     },
     {

@@ -78,10 +78,10 @@ check("nothing recorded", recordedAmountOf({ facts: "Court path: Civil" }) === "
 
 const root = path.resolve(__dirname, "../..");
 for (const file of ["app/builder/page.tsx", "app/cases/[id]/page.tsx"]) {
-  // Either read directly, or from the one case record, whose `amount` is
-  // recordedAmountOf(intake) (caseRecord.ts; Step 2A, 2026-10-12).
+  // From the one case record, whose `amount` is the case file's, else recordedAmountOf(intake) (caseRecord.ts; Step 2A,
+  // 2026-10-12), or the case file's words over recordedAmountOf (caseFileOfMaster.ts heldWordsOr; Lane B, reg2b M-1).
   const source = readFileSync(path.join(root, file), "utf8");
-  check(`${file} passes the recorded amount`, source.includes("recordedAmount={recordedAmountOf(") || source.includes("recordedAmount={record.amount}"));
+  check(`${file} passes the recorded amount`, /recordedAmount=\{heldWordsOr\([^\n]*recordedAmountOf\(/.test(source) || source.includes("recordedAmount={record.amount}"));
 }
 
 if (failures > 0) {
