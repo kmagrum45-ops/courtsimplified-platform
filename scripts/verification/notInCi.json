@@ -177,11 +177,6 @@
       "reason": "no reason recorded; passed locally (6 Nov 2026) with no model or database: candidate to add to CI (owner to decide)"
     },
     {
-      "file": "scripts/verification/verifyNoFilenamesToModel.ts",
-      "script": "test:no-filenames",
-      "reason": "no reason recorded; fails locally (6 Nov 2026) with no model or database: FAIL a second FileList reader exists; route it through readSelectedFiles instead. Fix or delete (owner to decide)"
-    },
-    {
       "file": "scripts/verification/verifyNoModelProseInDocuments.ts",
       "script": "test:no-model-prose",
       "reason": "no reason recorded; passed locally (6 Nov 2026) with no model or database: candidate to add to CI (owner to decide)"
