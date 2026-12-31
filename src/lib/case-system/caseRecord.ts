@@ -21,9 +21,9 @@
  */
 
 import { FROM_STORY_NOT_CONFIRMED } from "./copy/flowCopy";
-import { caseFileOfMaster, claimKindOfMaster, heldWordsOf, otherPartyOfMaster } from "./caseFile/caseFileOfMaster";
+import { caseFileOfMaster, claimKindOfMaster, heldWordsOr, otherPartyOfMaster } from "./caseFile/caseFileOfMaster";
 import { partyNames } from "./parties/parties";
-import { bringsTheCase, caseFileTimes, changedWords, oneMoment, respondsToTheCase, sameMomentAs, sideSourceOf, storyWordsOfFile, withCaseFileDates, type CaseFile, type ClaimKindHeld } from "./caseFile/caseFile";
+import { bringsTheCase, caseFileTimes, oneMoment, respondsToTheCase, sameMomentAs, sideSourceOf, storyWordsOfFile, withCaseFileDates, type CaseFile, type ClaimKindHeld } from "./caseFile/caseFile";
 import type { Side } from "./caseFile/side";
 import { nameRecorded } from "./privacy/modelPayloadNames";
 import { fullDayIn, readCasePosition, settledStage, suggestedDatesFromAnswers, type CasePosition } from "./casePosition";
@@ -119,9 +119,9 @@ export function readCaseRecord(masterResult: unknown, courtPathColumn?: string |
   const courtPath = courtPathOf(courtPathColumn) ?? courtPathOf(intake.courtPath);
   const position = readCasePosition(master, courtPath);
   const claimKind = claimKindOfMaster(master, courtPath);
-  // A fact the person changed or removed with "Change" is the case file's, never the analysis copy's (rule 6, 31 Oct).
+  // A fact the case file holds (an answer from any place, the sum of the claim's parts, a removal) is the case file's, never
+  // the analysis copy's (rule 6, 31 Oct; the strategy missed M-1's page-1 TV figure while only "Change" counted, reg2b).
   const changedFile = caseFileOfMaster(master, courtPath);
-  const latest = (fact: "amount", copy: string) => { const said = changedWords(changedFile, fact); return said === undefined ? copy : said ?? ""; };
 
   // Guided answers the person confirmed (saved as intakeAnswers since
   // 2026-10-07), then their own dates on the case page, which win.
@@ -153,7 +153,7 @@ export function readCaseRecord(masterResult: unknown, courtPathColumn?: string |
     position,
     startStepId: startStepOf(master, courtPath, position),
     dates,
-    amount: latest("amount", recordedAmountOf(intake)),
+    amount: heldWordsOr(changedFile, "amount", recordedAmountOf(intake)),
     amountAgainst: claimsOf(changedFile).against?.value ?? "",
     amountAgainstConfirmed: claimsOf(changedFile).against?.confirmed ?? false,
     amountFromStory: Boolean(changedFile.amount.storyPending),
@@ -235,7 +235,7 @@ export function storedIntakeValues(masterResult: unknown): Record<string, string
   // The record's newest answer from any place (the review, the whole form, the chat, "Change"), a removal included; the
   // analysis copy only when the record holds none (Chrome check of #544, 6 Nov, F1: after "Update my next steps" the
   // whole form opened on the analysis copy's older amount, because only an answer given with "Change" counted here).
-  const latestOf = (fact: "amount" | "wants" | "urgent", copy: string) => { const held = heldWordsOf(file, fact); return held.held ? held.words : copy; };
+  const latestOf = (fact: "amount" | "wants" | "urgent", copy: string) => heldWordsOr(file, fact, copy);
   const out: Record<string, string | string[]> = {
     facts: storyWordsOfFile(file),
     yourName: partyNames(file.parties.recorded ? file.parties.list : []).you || pick(intake.yourName, extra.yourName, civil.yourName),

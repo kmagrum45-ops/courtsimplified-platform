@@ -18,6 +18,8 @@
  *  6. A part named without a figure (site owner, 29 Dec 2026, item 1): Priya's "what I paid to replace my TV" is asked on page 1
  *     in the owner's words, never of the person sued; the total is the sum ($1,959.99, replacing the reading's $640) and is
  *     never asked; Form 7A says "worked out as follows" with the three parts; nothing is summed before the figure is given.
+ *  6b. The saved case's record (caseRecord.ts readCaseRecord: the strategy's and the law assistant's facts, the case page's
+ *     recorded amount) reads the case file's sum through heldWordsOr, never the intake's older copy (Lane B, reg2b M-1).
  *  7. Changing the total when parts exist asks which part changed (step 2): ChangeAnswer.tsx asks with one box per part
  *     (amounts.ts heldClaimPartsOf); a changed part, the story's own figure included, is saved under its id and the total
  *     is their sum (claimPartsChangeOf); the parts and Form 7A follow; a box without a figure saves nothing.
@@ -30,6 +32,7 @@
 import fs from "node:fs";
 import { amountBreakdownOf, claimsOf, claimsOfStory, AMOUNT_AGAINST_LABEL, AMOUNT_PART_QUESTION_PREFIX, amountPartQuestionId, claimPartsOf, claimPartsChangeOf, heldClaimPartsOf } from "../../src/lib/case-system/caseFile/amounts";
 import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
+import { caseFactsText, readCaseRecord } from "../../src/lib/case-system/caseRecord";
 import { missingFacts } from "../../src/lib/case-system/caseFile/missingFacts";
 import { AMOUNT_PART_QUESTION } from "../../src/lib/case-system/copy/flowCopy";
 import { formContextOfFile } from "../../src/lib/case-system/forms/formContext";
@@ -163,6 +166,32 @@ check(`the own-way count may only shrink (ceiling ${OWN_WAY_CEILING}; lower it w
     },
   } as unknown as Checkpoint);
   check("6. a total changed with Change stays as typed, and no part list that does not add up is printed under it", changedFile.amount?.value !== 1959.99 && amountBreakdownOf(changedFile).length === 0, `${JSON.stringify(changedFile.amount)} ${JSON.stringify(amountBreakdownOf(changedFile))}`);
+  // 6b. The saved case's record (the strategy's and the law assistant's facts, the case page's recorded amount) reads the
+  // case file's sum, never the intake's older copy (Lane B, reg2b M-1: "$1,060 plus what you paid to replace your TV").
+  {
+    // A saved checkpoint's ids are UUIDs (intakeCheckpoint.ts readCheckpoint).
+    const ID = "00000000-0000-4000-8000-000000000b2b";
+    const checkpoint = { version: 1, flowId: ID, courtPath: "small-claims", revision: ID,
+      sections: {
+        situation: { record: { where: "starting", court: "small-claims", courtFrom: "choice" } },
+        story: { text: PRIYA },
+        builder: { initialAnswers: { "sc-orient-dispute-category": "sc-claim-moving-company-damage-or-loss", "sc-amount-claimed": "640", [TV]: "$899.99" } },
+      } };
+    const master = { intakeCheckpoint: checkpoint, intakeData: { courtPath: "small-claims", extra: { amountClaimed: "$640" } } };
+    const saved = readCaseRecord(master, "small-claims");
+    check("6b. the saved case's record holds the case file's sum, $1,959.99, not the intake's $640", saved.amount === "$1,959.99", saved.amount);
+    check("6b. the AI's facts text (strategy, law assistant) says $1,959.99", /Amount: \$1,959\.99/.test(caseFactsText(saved)), caseFactsText(saved));
+    // A case file holding no amount: the intake copy still serves.
+    const bare = readCaseRecord({ intakeData: { courtPath: "small-claims", extra: { amountClaimed: "$640" } } }, "small-claims");
+    check("6b. with no amount in the case file, the intake copy serves", bare.amount === "$640", bare.amount);
+    // Every reader that takes the intake copy gives way to the case file through the one helper.
+    for (const file of ["src/lib/case-system/caseRecord.ts", "app/builder/page.tsx"]) {
+      const source = read(file);
+      const calls = source.match(/recordedAmountOf\(/g)?.length ?? 0;
+      const wrapped = source.match(/heldWordsOr\([^;\n]*recordedAmountOf\(/g)?.length ?? 0;
+      check(`6b. ${file}: every recordedAmountOf call sits inside heldWordsOr`, calls === wrapped, `${wrapped} of ${calls}`);
+    }
+  }
   const unanswered = caseWith({ "sc-amount-claimed": "640" });
   check("6. with the TV not yet answered, nothing is summed and no parts are made up", unanswered.amount?.value === 640 && amountBreakdownOf(unanswered).length === 0, JSON.stringify(unanswered.amount));
 }

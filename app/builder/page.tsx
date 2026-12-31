@@ -107,7 +107,7 @@ import { savedStepOf } from "../../src/lib/case-system/savedStep";
 import { readCasePosition, storyDatesOf } from "../../src/lib/case-system/casePosition";
 import { suggestedNoticeStep } from "../../src/lib/case-system/claim-types/noticeStep";
 import { caseTitleFromIntake, isGeneratedTitle, titleNamesOf } from "../../src/lib/case-system/caseTitle";
-import { otherPartyHeldOfMaster, withConfirmedStage } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
+import { heldWordsOr, otherPartyHeldOfMaster, withConfirmedStage } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { userWordsOf } from "../../src/lib/content-library/forms/formsInText";
 import { type CaseDraft } from "../../src/lib/case-system/drafts/caseDrafts";
 import { startingDocumentDraft } from "../../src/lib/case-system/drafts/startingDocumentDraft";
@@ -2260,7 +2260,8 @@ function BuilderPageContent() {
                 storyHints={storyDatesOf(userStory(caseData), caseData?.timeline)}
                 storyText={[userStory(caseData), caseData?.goal, caseData?.urgent].filter(Boolean).join("\n")}
                 userWords={userWordsOf(caseData)}
-                recordedAmount={recordedAmountOf(caseData)}
+                // The case file's amount (the sum of the claim's parts included), the intake copy only when it holds none.
+                recordedAmount={heldWordsOr(caseFileOf(reviewView?.checkpoint ?? null, existingMasterResult), "amount", recordedAmountOf(caseData))}
                 city={confirmedLocation?.city ?? ""}
                 picture={casePicture}
                 motionToChange={motionLead && motionChoice ? { answer: motionChoice, readingKind: motionLead.kind } : null}
