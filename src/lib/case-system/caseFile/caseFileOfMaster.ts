@@ -59,6 +59,17 @@ export function heldWordsOf(file: CaseFile, fact: SlotFact): HeldWords {
 }
 
 /**
+ * The case file's words for a fact whenever it holds any (heldWordsOf: an answer, a removal, "not sure"), else an older copy.
+ * The one way a reader with its own copy (the intake's amount) gives way to the case file. The case record took the
+ * amount from the intake copy unless "Change" was used, so the strategy never saw the total the case file holds as the sum
+ * of the parts (Lane B, run reg2b, M-1: "$1,060 plus what you paid to replace your TV", where the case holds $1,959.99).
+ */
+export function heldWordsOr(file: CaseFile, fact: SlotFact, copy: string): string {
+  const held = heldWordsOf(file, fact);
+  return held.held ? held.words : copy;
+}
+
+/**
  * THE OTHER PARTY OF A SAVED CASE: the case file's words when it holds any (a removal included), else
  * -- only then -- the analysis copy an older saved case kept (intakeData.otherParty, its extra and
  * civilInput copies). The legacy copies are read here only (CASE_CORE_DESIGN.md §3), so no reader
