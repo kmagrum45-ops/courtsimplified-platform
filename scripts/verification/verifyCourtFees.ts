@@ -288,6 +288,16 @@ function filesUnder(dir: string): string[] {
   check("6c. no screen writes a fee's label, amount or change itself (each reads courtFees.ts feeLineParts)", copies.length === 0, copies.join(", "));
   // Negative control: the Case file's old line is caught.
   check("6d. negative control: the Case file's old copy is caught", COPY.test("{fee.label}: <strong>${fee.amount}</strong>{feeChangeWords(fee)}"));
+  // 6e. The owner's R94 (29 Dec 2026): "fees show today's amount plus 'From Friday, January 1, 2027: $X.' before that day",
+  // on every fee line, the Case file's too (the full run of 30 Dec showed it "$108" alone). Every screen's fee line in the
+  // card and the Case file is NextStepPractical.tsx FeeLine, which draws the change with its source; none draws only the
+  // label and the amount from feeLineParts.
+  const card = fs.readFileSync("app/_components/NextStepPractical.tsx", "utf8");
+  const caseFile = fs.readFileSync("app/cases/[id]/case-file/page.tsx", "utf8");
+  const SHORT = /\{line\.label\}\s*<strong>\{line\.amount\}<\/strong>\s*<\/li>/;
+  check("6e. the card's FeeLine draws the coming change with its source", /export function FeeLine\b[\s\S]{0,600}\{line\.change\}[\s\S]{0,80}<Source cite=\{fee\.changes\.cite\}/.test(card));
+  check("6e. the Case file draws each fee with the card's FeeLine (the change shows there too)", /data-fact="fee"[^>]*>\s*<FeeLine fee=\{fee\} \/>/.test(caseFile) && !SHORT.test(caseFile));
+  check("6e. negative control: the Case file's label-and-amount line is caught", SHORT.test("{line.label}<strong>{line.amount}</strong></li>"));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
