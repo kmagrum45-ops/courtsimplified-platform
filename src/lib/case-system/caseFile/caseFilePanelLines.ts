@@ -33,6 +33,18 @@ import { asLine } from "./asLine";
 const COURT: Record<string, string> = { "small-claims": "Small Claims Court", civil: "Superior Court of Justice", family: "Family court" };
 const BROAD: Record<string, string> = { "starting-case": "Starting a case", responding: "Served and responding", "already-started": "The case has started" };
 
+/**
+ * Whether the Case file's stage row shows the step the header and the next-step card stand on (caseStep.ts stepOfCase,
+ * marked "suggested") instead of the stage slot's own words: when the slot is not answered, or holds only page 1's broad
+ * answer ("starting-case", "responding", "already-started"), and a step is known. Found 2 of Lane B's regression of 30 Dec
+ * 2026 (L-1, M-1, T5): the first page after confirming said "Where the case is: Starting a case" under a header saying
+ * "Where you are: Starting your claim, not filed yet"; every later page said the step. One value on every page.
+ */
+export function stageRowShowsStep(slot: { state: string; value?: unknown }, step: string | null | undefined): boolean {
+  if (!step || !findStage(step)) return false;
+  return slot.state !== "answered" || (typeof slot.value === "string" && Object.hasOwn(BROAD, slot.value));
+}
+
 /** A rough time the person gave for a day ("July 2026"): kept and shown, the day still to add. */
 export const roughTime = (value: unknown) => typeof value === "string" && Boolean(value.trim()) && !isUnsureAnswer(value);
 

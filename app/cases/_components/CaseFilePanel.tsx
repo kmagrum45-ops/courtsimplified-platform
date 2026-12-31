@@ -21,7 +21,7 @@ import { NOT_KNOWN_YET } from "@/src/lib/case-system/copy/flowCopy";
 import { LABELS_TOGETHER, MONEY_ASKED_FOR, TOGETHER_GROUPS, type TogetherGroup } from "@/src/lib/case-system/copy/flowCopy";
 import { storyNotesForPage } from "@/src/lib/case-system/flow/storyNotes";
 import { asLine } from "@/src/lib/case-system/caseFile/asLine";
-import { caseFilePanelLines, shownValue } from "@/src/lib/case-system/caseFile/caseFilePanelLines";
+import { caseFilePanelLines, shownValue, stageRowShowsStep } from "@/src/lib/case-system/caseFile/caseFilePanelLines";
 import type { CountedDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import OtherPartySuggestion, { OtherPartyAddressLine, useOtherPartyAddressSuggestion, useOtherPartySuggestion } from "@/app/_components/OtherPartySuggestion";
 import TermsExplained from "@/app/_components/TermsExplained";
@@ -113,8 +113,8 @@ export default function CaseFilePanel({ file, court, changeHref, situationHref, 
             <div className="contents" data-testid="case-file-line" data-fact={group.join(" ")} data-claim={group.includes("amount") ? "own" : undefined} data-state={slot.state} data-question={fact} data-source={question}>
               <dt className="font-semibold text-[#10231f]">{each.labels.join(LABELS_TOGETHER)}</dt>
               <dd>
-                {fact === "stage" && slot.state !== "answered" && step && findStage(step) ? (
-                  // No step chosen yet: the step the header and the next-step card stand on (stepOfCase), worded as they word it, marked a suggestion.
+                {fact === "stage" && step && stageRowShowsStep(slot, step) ? (
+                  // No step chosen yet (or only page 1's broad answer; stageRowShowsStep, found 2 of 30 Dec 2026): the step the header and the next-step card stand on (stepOfCase), worded as they word it, marked a suggestion.
                   <>
                     <span data-fact="step">{printed ? (stageLine?.(step) ?? stepWordsWithoutDates(step) ?? findStage(step)!.title) : <TermsExplained text={stageLine?.(step) ?? stepWordsWithoutDates(step) ?? findStage(step)!.title} court={court} />}</span>{" "}<span data-testid="step-suggested" className="text-[#4d675f]">(suggested; not right? choose another step)</span>{" "}
                     {link(<Link data-testid="case-file-change" href={stepHref} className="font-semibold text-[#2f7d67] underline">Change</Link>)}
