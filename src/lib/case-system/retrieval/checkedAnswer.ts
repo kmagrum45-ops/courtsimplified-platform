@@ -225,7 +225,9 @@ export function parseCheck(raw: string): CheckResult[] | null {
         passage2: str(value.passage2, 200) || undefined,
         quote2: str(value.quote2, 1200) || undefined,
         corrected: whole(value.corrected, STATEMENT_MAX) || undefined,
-        topic: whole(value.topic, 120).replace(/[\s.,!?]+$/, ""),
+        // A topic with no letter in it ("1", "2": the checker gave the point's number) is no topic, so the point's own first
+        // sentence is used (topicOf). R95, the full regression run of 30 Dec 2026: M-1's list read "1; 2; 3; ... 10".
+        topic: ((topic) => (/\p{L}/u.test(topic) ? topic : ""))(whole(value.topic, 120).replace(/[\s.,!?]+$/, "")),
       } as CheckResult;
     })
     .filter((result) => Number.isInteger(result.n));

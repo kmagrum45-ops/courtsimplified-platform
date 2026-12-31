@@ -502,6 +502,10 @@ async function main() {
     check("item 6: no statement text or topic is sliced for the screen", !/(?:statement\.text|text\)\[0\] \?\? text\)[^\n]*)\.slice\(0, \d+\)/.test(source) && !/topic: str\(/.test(source) && !/(?:text|corrected): str\(value/.test(source));
   }
   check("parseCheck treats an unknown verdict as unsupported", parseCheck(JSON.stringify({ results: [{ n: 1, verdict: "maybe" }] }))?.[0].verdict === "unsupported");
+  // R95 (the full regression run of 30 Dec 2026): M-1's "could not confirm" list read "1; 2; 3; ... 10" because the checker
+  // gave the point's number as its topic. A topic with no letter is no topic: the point's own first sentence is used.
+  const numbered = parseCheck(JSON.stringify({ results: [{ n: 1, verdict: "unsupported", topic: "1" }, { n: 2, verdict: "unsupported", topic: 2 }, { n: 3, verdict: "unsupported", topic: "3." }, { n: 4, verdict: "unsupported", topic: "Limitation period" }] })) ?? [];
+  check("R95: a topic that is only a number is no topic (the point's own words are used)", numbered.slice(0, 3).every((result) => result.topic === "") && numbered[3]?.topic === "Limitation period", JSON.stringify(numbered.map((result) => result.topic)));
   const fakePassage = { id: "p", sourceId: "s", text: "A tenant may terminate a tenancy by giving at least 60 days notice.", pinpoint: "s. 44", heading: "", source: { id: "s", title: "Some Act", url: "", readableUrl: "", tier: "legislation", file: "" } } as unknown as Passage;
   check("a number from the person's own words is allowed", statementRejection("You were served on September 20 and must give 60 days notice.", [{ passage: fakePassage, quote: "giving at least 60 days notice" }], "I was served on September 20") === null);
   check("a number in neither the law nor their words is refused", /number/.test(statementRejection("You must give 90 days notice.", [{ passage: fakePassage, quote: "giving at least 60 days notice" }], "") ?? ""));
