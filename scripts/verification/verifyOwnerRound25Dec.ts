@@ -26,13 +26,13 @@ import path from "node:path";
 import { savedStories, buildSavedCase } from "./savedReadings/savedCase";
 import { caseFileGroupOf } from "../../src/lib/case-system/flow/reviewLines";
 import { heldExtraLines } from "../../src/lib/case-system/caseFile/storyLines";
-import { TOGETHER_GROUPS, ALSO_KNOWN_AS_LABEL, REASONS_DRAFT } from "../../src/lib/case-system/copy/flowCopy";
+import { TOGETHER_GROUPS, ALSO_KNOWN_AS_LABEL, REASONS_DRAFT, FORMS_STEPS } from "../../src/lib/case-system/copy/flowCopy";
 import { FORM_BOX_WHY } from "../../src/lib/case-system/copy/formBoxCopy";
 import { formContextOf } from "../../src/lib/case-system/forms/formContext";
 import { readCheckpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { fillForm } from "../../src/lib/case-system/forms/formMap";
 import { FORM_7A } from "../../src/lib/case-system/forms/maps/form7A";
-import { boxCounts } from "../../src/lib/case-system/forms/boxCounts";
+import { boxCounts, listedBoxes } from "../../src/lib/case-system/forms/boxCounts";
 import { storyGivesOwnDetail } from "../../src/lib/case-system/caseFile/storyOwnDetail";
 import { flowCaseFileOf } from "../../src/lib/case-system/flow/flowCaseFile";
 import { storySentences } from "../../src/lib/case-system/parties/parties";
@@ -133,6 +133,23 @@ if (!t5) { console.log("FAIL  T5 is not in the saved readings"); process.exit(1)
     const office = boxes.filter((box) => { const entry = FORM_7A.boxes[box.box]; return entry?.kind === "fill" && entry.courtOffice; });
     const all = boxes.filter((box) => box.state === "filled").length;
     check(`12. T5 r${index + 1}: Form 7A's box counts leave out its court office boxes (${office.length} on the form)`, office.length > 0 && counts.filled === all - office.filter((box) => box.state === "filled").length, JSON.stringify({ counts, all, office: office.map((box) => `${box.box}:${box.state}`) }));
+  }
+  // R16 and found 3 (Lane B's regression of 30 Dec 2026): a company's person-only box is never listed, and the opened form
+  // shows the Forms list's own counts, from the one counter.
+  {
+    const built = buildSavedCase(t5, t5.readings[0]);
+    const ctx = formContextOf(readCheckpoint(built.master.intakeCheckpoint, "small-claims"), built.master);
+    // T5's defendant as a company (M-1's TEST Rideau Movers Inc. on the live site), the way form7A.ts reads the defendant.
+    const withCompany = { ...ctx, defendants: ctx.defendants.map((party, at) => (at === 0 ? { ...party, kind: "company" } : party)) } as typeof ctx;
+    const all = fillForm(FORM_7A, withCompany);
+    const notUsed = all.filter((box) => box.state === "blank" && box.why === FORM_BOX_WHY.notForCompany);
+    const listed = listedBoxes(FORM_7A, withCompany);
+    check("12. R16: a company defendant's under-18 box (and its other person-only boxes) is not listed on the opened Form 7A", notUsed.some((box) => box.box === "Defendant under 18 years of age") && !listed.some((box) => notUsed.some((gone) => gone.box === box.box)) && listed.length === all.length - notUsed.length, JSON.stringify({ notUsed: notUsed.map((box) => box.box), listed: listed.length, all: all.length }));
+    check("12. R16: a person defendant's under-18 box is still listed, with its by-hand note", listedBoxes(FORM_7A, { ...ctx, defendants: ctx.defendants.map((party, at) => (at === 0 ? { ...party, kind: "person" } : party)) } as typeof ctx).some((box) => box.box === "Defendant under 18 years of age" && box.state === "blank" && box.why === FORM_BOX_WHY.underEighteenByHand));
+    const counts = boxCounts(FORM_7A, withCompany);
+    check("12. found 3: the Forms list line ends with the opened form's own counts, in the owner's words", FORMS_STEPS.line("7A", "Plaintiff's Claim", counts).endsWith(`, ${FORMS_STEPS.counts(counts)}`) && /^\d+ box(es)? filled, \d+ to fill by hand$/.test(FORMS_STEPS.counts(counts)), FORMS_STEPS.counts(counts));
+    const filledForm = readFileSync(path.join(ROOT, "app/_components/FilledForm.tsx"), "utf8");
+    check("12. found 3: the opened form draws listedBoxes and says boxCounts in FORMS_STEPS.counts, with no count of its own", /listedBoxes\(map, ctx\)/.test(filledForm) && /FORMS_STEPS\.counts\(counts\)/.test(filledForm) && /boxCounts\(map, ctx\)/.test(filledForm) && !/fillForm\(/.test(filledForm) && !/something from you/.test(filledForm));
   }
   check("12. the note's words are the owner's, word for word", FORM_BOX_WHY.saidOver18 === "Not ticked: you said you are over 18.");
 }

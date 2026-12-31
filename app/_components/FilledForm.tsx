@@ -23,10 +23,11 @@ import SideNeeded, { startQuestionHref } from "./SideNeeded";
 import { withTogetherLink } from "./TogetherLink";
 import { togetherHref } from "../../src/lib/case-system/flow/pageAddress";
 import { useIntakeRecovery } from "./IntakeRecovery";
-import { fillForm, type AddPlace, type BoxResult, type FormContext, type FormMapDefinition } from "../../src/lib/case-system/forms/formMap";
+import { type AddPlace, type BoxResult, type FormContext, type FormMapDefinition } from "../../src/lib/case-system/forms/formMap";
 import { FormNeedsReview } from "./FormNeedsReview";
 import { boxLabel } from "../../src/lib/case-system/forms/boxLabel";
-import { ALL_BOXES_FILLED, OPTIONAL_BOXES_EMPTY, OPTIONAL_BOXES_INTRO } from "../../src/lib/case-system/copy/flowCopy";
+import { FORMS_STEPS, OPTIONAL_BOXES_EMPTY, OPTIONAL_BOXES_INTRO } from "../../src/lib/case-system/copy/flowCopy";
+import { boxCounts, listedBoxes } from "../../src/lib/case-system/forms/boxCounts";
 import { FILE_DOWNLOAD_FAILED, saveFile } from "../../src/lib/case-workspace/fileFetch";
 import { FORM_1A, form1AFor } from "../../src/lib/case-system/forms/maps/form1A";
 import { partyName } from "../../src/lib/case-system/parties/parties";
@@ -108,9 +109,10 @@ export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, t
   // The side is not known: no form is filled, and nobody is put in the plaintiff's box (round 11, row 111). The person
   // is asked the start question first.
   if (!ctx.sideKnown) return <SideNeeded href={startQuestionHref(caseId, ctx.file.area)} />;
-  const results = fillForm(map, ctx);
+  // The boxes listed and their counts, one owner for this form and the Forms list line (forms/boxCounts.ts; R16, found 3).
+  const results = listedBoxes(map, ctx);
+  const counts = boxCounts(map, ctx);
   const extra = form1ADownloads(map, ctx);
-  const missing = results.filter((result) => result.state === "missing");
   const optional = results.filter((result) => result.state === "not-given");
 
   const row = (result: BoxResult) => (
@@ -129,7 +131,7 @@ export default function FilledForm({ map, ctx, caseId, flowId = null, addHref, t
     <section data-testid={testId ?? "filled-form"} data-form={map.id} className="space-y-3 rounded-xl border border-[#d8e6df] bg-white p-4">
       {reviewNote ? <FormNeedsReview map={map} /> : null}
       <h2 className="text-lg font-semibold text-[#16302b]">Form {map.number}, {map.title}, filled from your case</h2>
-      <p className="text-sm">{missing.length ? `${missing.length} box${missing.length === 1 ? "" : "es"} still need${missing.length === 1 ? "s" : ""} something from you (listed below).` : ALL_BOXES_FILLED}{" "}Check every box before you file it.</p>
+      <p data-testid="filled-form-counts" className="text-sm">{FORMS_STEPS.counts(counts)}.{" "}Check every box before you file it.</p>
       {beforeDownload ? <p data-testid="filled-form-before-download" className="text-sm font-semibold text-[#8a4b12]">{beforeDownload}</p> : null}
       <div className="flex flex-wrap gap-2">
         {/* The site's own held button (Working.tsx): while the PDF is made it says so and is held (test:working-states). */}
