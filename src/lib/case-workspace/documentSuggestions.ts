@@ -249,6 +249,27 @@ export function suggestFromPicture(): DocumentSuggestion {
 }
 
 /**
+ * A picture is suggested a photo unless its own words name another type (item G of 28 Dec 2026: "photos = 'Photo'"; Lane B's
+ * regression of 30 Dec 2026, R74, production 53f99672c: M-1's "07 Photo TV screen cracked Sep 13 2026.jpg" had a date read
+ * from it, so it went the text's way, its text named no type, and it was suggested none). A scan whose words name what it
+ * is ("RECEIPT", "DEMAND LETTER") keeps that type. Its date and other words read from it stay as read. Pure.
+ */
+export function withPictureType(found: DocumentSuggestion | null, mime: string | null | undefined): DocumentSuggestion | null {
+  if (!/^image\//i.test(mime ?? "") || found?.type) return found;
+  return found ? { ...found, type: suggestFromPicture().type } : suggestFromPicture();
+}
+
+/**
+ * The type the Documents list shows for one document (R74): the type the person confirmed; else the type its own words
+ * suggest, marked as a suggestion (SUGGESTION_WORDS.listSuggested) until the person confirms it in the panel (CLAUDE.md s. 4:
+ * nothing is saved without their press); else none ("Not set").
+ */
+export function shownTypeOf(confirmed: string | null, suggested: { label: string } | null | undefined, labelOf: (id: string) => string): { label: string; suggested: boolean } | null {
+  if (confirmed) return { label: labelOf(confirmed), suggested: false };
+  return suggested?.label ? { label: suggested.label, suggested: true } : null;
+}
+
+/**
  * The description Confirm saves where the document has none (and the Edit form starts from): the line where the document
  * names itself, then the time and proof of service the suggestion shows, each in SUGGESTION_WORDS (D2, round of 18 Dec
  * 2026). The documents table has no time column, so a time is kept in the description the person sees and can edit.
@@ -266,6 +287,8 @@ export function suggestedNotes(suggestion: Pick<DocumentSuggestion, "description
 /** The panel's words for the suggestions (CaseWorkspace.tsx), kept here with the reader they describe. */
 export const SUGGESTION_WORDS = {
   heading: "From the document, not yet confirmed",
+  /** Under a suggested type in the Documents list (shownTypeOf; R74, 30 Dec 2026). Approved by the site owner, 31 Dec 2026. */
+  listSuggested: "from the document, not yet confirmed",
   readFrom: "it says",
   type: "What it is",
   date: "Date",

@@ -22,6 +22,8 @@
  *     a court paper giving a claim number, emails named as such), the range a titled thread runs, both parties' names (the
  *     route passes the person's own with the other party's), and several amounts each offered to pick, Confirm saving the one
  *     picked.
+ * 11. (R74, Lane B's regression of 30 Dec 2026) A picture is offered as a photo unless its own words name another type, even
+ *     when a date was read from it; the Documents list shows each document's type, confirmed, or suggested and marked so.
  *
  * Failure it exists to catch: a suggestion saved without the person's Confirm, a name or a date the document does not
  * support, or a document's text sent to a model to make suggestions.
@@ -32,7 +34,7 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { SUGGESTION_SCAN_CHARS, SUGGESTION_WORDS, pictureWithNoWriting, suggestFromPicture, suggestFromText as suggestWith, suggestedNotes, suggestionsWanted } from "../../src/lib/case-workspace/documentSuggestions";
+import { SUGGESTION_SCAN_CHARS, SUGGESTION_WORDS, pictureWithNoWriting, shownTypeOf, suggestFromPicture, suggestFromText as suggestWith, withPictureType, suggestedNotes, suggestionsWanted } from "../../src/lib/case-workspace/documentSuggestions";
 import { OCR_FAILED_NOTICE } from "../../src/lib/case-workspace/readStatus";
 import { findDates } from "../../src/lib/case-system/dates";
 import { amountNumber } from "../../src/lib/case-system/format/dollarFigures";
@@ -230,6 +232,29 @@ check(/"you:alsoKnownAs"/.test(route) && /heldOwnClaimPartyName\(file\)/.test(ro
   const nothingSaved = { user_type: null, user_date: null, user_label: null, parties: [], amount: null, notes: null };
   check(/suggestionsWanted\(row, fileWasRead\(row\.extraction_status\) \|\| pictureWithNoWriting\(row\)\)/.test(route) && /\?\? \(pictureWithNoWriting\(row\) \? suggestFromPicture\(\) : null\)/.test(route) && suggestionsWanted(nothingSaved, true) && !suggestionsWanted({ ...nothingSaved, user_type: "photo-or-video" }, true), "the route offers it until the person saves a type");
   check(/const said = \(words: string\) => \(words \?/.test(panel), "the panel quotes nothing when the suggestion has no words");
+}
+
+// A picture with words read from it is still a photo unless they name another type, and the list shows each document's type,
+// confirmed or suggested and marked so (Lane B's regression of 30 Dec 2026, R74, production 53f99672c, M-1: every row "Not
+// set" although the panel suggested a type; "07 Photo TV screen cracked Sep 13 2026.jpg", whose read text gave only its date,
+// suggested no type at all).
+{
+  const dateOnly = "September 13, 2026";
+  const read = suggestWith(dateOnly, { names: [], dates: findDates(dateOnly) });
+  const photo = withPictureType(read, "image/jpeg");
+  check(photo?.type?.id === "photo-or-video" && photo.date?.start === "2026-09-13", "a picture whose words name no type is offered as a photo, keeping the date read from it", JSON.stringify(photo));
+  check(withPictureType(null, "image/png")?.type?.id === "photo-or-video", "a picture with nothing read from it is offered as a photo");
+  const receiptText = "RECEIPT\nTEST Best Store\nOctober 2, 2026\nTotal $899.99";
+  const receipt = withPictureType(suggestWith(receiptText, { names: [], dates: findDates(receiptText) }), "image/jpeg");
+  check(Boolean(receipt?.type) && receipt?.type?.id !== "photo-or-video", "control: a photographed receipt whose words name what it is keeps that type", JSON.stringify(receipt?.type));
+  check(withPictureType(read, "application/pdf")?.type == null && withPictureType(null, "application/pdf") === null, "control: a PDF is never called a photo");
+  const labelOf = (id: string) => `label of ${id}`;
+  check(JSON.stringify(shownTypeOf("estimate-quote", { label: "Letter" }, labelOf)) === JSON.stringify({ label: "label of estimate-quote", suggested: false }), "the list shows the confirmed type, unmarked, over any suggestion");
+  check(JSON.stringify(shownTypeOf(null, { label: "Photo or video" }, labelOf)) === JSON.stringify({ label: "Photo or video", suggested: true }), "with none confirmed, the list shows the suggested type, marked as a suggestion");
+  check(shownTypeOf(null, null, labelOf) === null, "with neither, the list shows \"Not set\"");
+  const workspace = readFileSync(path.join(process.cwd(), "app/cases/_components/CaseWorkspace.tsx"), "utf8");
+  check(/const found = withPictureType\(suggestFromText\(/.test(route), "the route builds each suggestion through withPictureType");
+  check(/const shown = shownTypeOf\(document\.type, document\.suggestion\?\.type,/.test(workspace) && /shown\?\.suggested \? <span[^>]*>\{SUGGESTION_WORDS\.listSuggested\}/.test(workspace) && /\{shown \? \(\s*<span[^>]*>\s*\{shown\.label\}\s*<\/span>\s*\) : \(\s*<span[^>]*>Not set<\/span>/.test(workspace) && !/\{document\.type \? \(\s*<span[^>]*>\s*\{typeLabel\(document\.type\)\}/.test(workspace), "the list's TYPE cell shows shownTypeOf, marks a suggestion with SUGGESTION_WORDS.listSuggested, and says \"Not set\" only when neither");
 }
 
 console.log(failures ? `\n${failures} failed` : "\nAll passed");

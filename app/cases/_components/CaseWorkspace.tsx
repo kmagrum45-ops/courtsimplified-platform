@@ -51,7 +51,7 @@ import { DOCUMENT_DATE_END_LABEL } from "../../../src/lib/case-workspace/documen
 import { COMMUNICATION_LOG_NAME, CONTACT_WORDS, communicationWhen, type CommunicationEntry } from "../../../src/lib/case-workspace/communicationLog";
 import { todayInOntario, type DatePrecision, formatForPerson } from "../../../src/lib/case-system/dates";
 import { EXHIBIT_NUMBERING_WORDS, exhibitLabel, placeDocumentAt, renumberWarning } from "../../../src/lib/case-workspace/exhibitNumbering";
-import { DETAIL_EDIT_WORDS, SUGGESTION_WORDS, suggestedNotes } from "../../../src/lib/case-workspace/documentSuggestions";
+import { DETAIL_EDIT_WORDS, SUGGESTION_WORDS, shownTypeOf, suggestedNotes } from "../../../src/lib/case-workspace/documentSuggestions";
 import { amountNumber } from "../../../src/lib/case-system/format/dollarFigures";
 import { formatRecordedAmount } from "../../../src/lib/case-system/format/recordedAmount";
 import { COURT_DECISION_TYPE, type DecisionDetails } from "../../../src/lib/case-workspace/courtDecision";
@@ -542,6 +542,8 @@ function DocumentRow({
   onUse?: (documentId: string, item: EvidenceItemForMatch & { elementName?: string }) => Promise<boolean>;
 }) {
   const [useFailed, setUseFailed] = useState(false);
+  // Its type: confirmed, or suggested from its own words and marked so (shownTypeOf; R74, 30 Dec 2026).
+  const shown = shownTypeOf(document.type, document.suggestion?.type, (id) => typeLabel(id) ?? id);
   return (
     <>
       <tr
@@ -568,13 +570,14 @@ function DocumentRow({
           ) : null}
         </td>
         <td className="px-3 py-2">
-          {document.type ? (
+          {shown ? (
             <span className="rounded-full bg-[#eef2f1] px-2 py-0.5 text-xs text-[#4c615b]">
-              {typeLabel(document.type)}
+              {shown.label}
             </span>
           ) : (
             <span className="text-xs text-[#6b8078]">Not set</span>
           )}
+          {shown?.suggested ? <span className="mt-0.5 block text-xs text-[#6b8078]">{SUGGESTION_WORDS.listSuggested}</span> : null}
         </td>
         <td className="px-3 py-2 text-sm">
           {document.displayDate ?? <span className="text-[#6b8078]">—</span>}
