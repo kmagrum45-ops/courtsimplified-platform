@@ -48,7 +48,7 @@ import { supabase } from "../../../src/lib/supabase/client";
 import { VerifiedServingPanel } from "../../../src/components/case-workspace/VerifiedServingPanel";
 import { DOCUMENT_TYPES } from "../../../src/lib/case-workspace/documentTypes";
 import { DOCUMENT_DATE_END_LABEL } from "../../../src/lib/case-workspace/documentDate";
-import { COMMUNICATION_LOG_NAME, CONTACT_WORDS, communicationWhen, type CommunicationEntry } from "../../../src/lib/case-workspace/communicationLog";
+import { COMMUNICATION_LOG_NAME, CONTACT_WORDS, communicationWhen, trackingLineOf, type CommunicationEntry } from "../../../src/lib/case-workspace/communicationLog";
 import { todayInOntario, type DatePrecision, formatForPerson } from "../../../src/lib/case-system/dates";
 import { EXHIBIT_NUMBERING_WORDS, exhibitLabel, placeDocumentAt, renumberWarning } from "../../../src/lib/case-workspace/exhibitNumbering";
 import { DETAIL_EDIT_WORDS, SUGGESTION_WORDS, shownTypeOf, suggestedNotes } from "../../../src/lib/case-workspace/documentSuggestions";
@@ -1410,7 +1410,7 @@ function CommunicationsView({
             <p className="text-xs text-[#6b8078]">{communicationWhen(entry)}</p>
             <p className="text-sm font-medium">{entry.headline}</p>
             {entry.summary ? <p className="text-sm">{entry.summary}</p> : null}
-            {entry.trackingNumber ? <p className="mt-1 text-sm text-[#16302b]">{CONTACT_WORDS.trackingNumber.replace(/ \(if any\)$/, "")}: {entry.trackingNumber}</p> : null}
+            {trackingLineOf(entry.trackingNumber) ? <p data-testid="communication-entry-tracking" className="mt-1 text-sm text-[#16302b]">{trackingLineOf(entry.trackingNumber)}</p> : null}
             {entry.documentLine ? <p data-testid="communication-entry-document" className="mt-1 text-sm text-[#16302b]">{entry.documentLine}</p> : null}
             {entry.noDocumentNote ? (
               <p className="mt-1 text-xs text-[#6b8078]">{entry.noDocumentNote}</p>
