@@ -6,8 +6,9 @@
  * sentence (story 4: what was agreed, what was paid, the contract price and "Paid by you" all from "In May 2026 I paid
  * Testfix Appliance Repair Ltd. $1,850 to fix my fridge."), and on 41db6cb6 every line quoted it again: 120 pages failed
  * the full run's rules (f) and (p). So a page makes one of these per render and calls it in the page's order: the first
- * note on a sentence quotes it; a later one quotes only the sentences not yet quoted, or none, and still says "from your
- * story, not yet confirmed" (or "worked out from your story").
+ * note on a sentence quotes it; a later one quotes only the sentences not yet quoted, or, when all are quoted above, the
+ * words of the sentence that hold its own fact (pieceHolding: R27, "a read fact never shows without its quote", site owner,
+ * 24 Dec 2026), and still says "from your story, not yet confirmed" (or "worked out from your story").
  */
 import { sentences } from "../sentences";
 import { STORY_NOT_CONFIRMED, STORY_OFFERED, STORY_SAYS, WORKED_OUT_FROM, WORKED_OUT_NOT_CONFIRMED } from "../copy/flowCopy";
@@ -49,6 +50,38 @@ export type StoryNotes = {
   offered: (quote: string, shown?: string) => string;
 };
 
+/**
+ * THE WORDS OF A QUOTED SENTENCE THAT HOLD ONE FACT (R27; site owner, 24 Dec 2026: "a read fact never shows without its
+ * quote"). A fact whose sentence a line above already quoted shows the piece of it that holds the fact, never the whole
+ * sentence again (rule (f): no sentence of 60+ characters twice on a screen): the clause sharing the most words with the
+ * line's own words ("phone 905-555-0162" of "... Ontario L8S 2B7, phone 905-555-0162"), cut around its first shared word to
+ * under MOST_PIECE characters, an "…" where it is cut. "" when the line's own words already hold the piece (a line showing
+ * the story's sentence is never quoted beside itself: judge on 61c9dce6). Pure.
+ */
+const MOST_PIECE = 55;
+const CLAUSE_BREAK = /[,;:](?=\s)|\s+[-–—]\s+/;
+export function pieceHolding(quote: string, shown = ""): string {
+  const wordsOf = (text: string) => comparable(text).split(" ").filter((word) => word.length >= 3 || /\d/.test(word));
+  const wanted = new Set(wordsOf(shown));
+  const score = (text: string) => wordsOf(text).filter((word) => wanted.has(word)).length;
+  const best = (pieces: string[]) => pieces.reduce((top, piece) => (score(piece) > score(top) ? piece : top), pieces[0] ?? "");
+  const sentence = best(sentences(quote).map((part) => part.trim()).filter(Boolean));
+  const clause = best(sentence.split(CLAUSE_BREAK).map((part) => part.trim()).filter(Boolean)).replace(/[.!?]+$/, "");
+  if (!clause) return "";
+  const tokens = clause.split(/\s+/);
+  const first = Math.max(0, tokens.findIndex((token) => wanted.has(comparable(token))));
+  let [start, end] = [first, first + 1];
+  const fits = (from: number, to: number) => tokens.slice(from, to).join(" ").length < MOST_PIECE;
+  for (let grew = true; grew;) {
+    grew = false;
+    if (end < tokens.length && fits(start, end + 1)) { end += 1; grew = true; }
+    if (start > 0 && fits(start - 1, end)) { start -= 1; grew = true; }
+  }
+  const piece = `${start > 0 ? "… " : ""}${tokens.slice(start, end).join(" ")}${end < tokens.length ? " …" : ""}`;
+  const core = comparable(tokens.slice(start, end).join(" "));
+  return core && !holdsWords(comparable(shown), core) ? piece : "";
+}
+
 /** One page's story notes. Make it once per render; call it in the order the page shows its lines. */
 export function storyNotesForPage(): StoryNotes {
   const quoted: string[] = [];
@@ -81,7 +114,8 @@ export function storyNotesForPage(): StoryNotes {
       // "Whether the contractor was told first: Yes" lost "I texted Daniel the same day with photos." to the line above).
       const bare = /^(?:yes|no)$/i.test(shown.trim());
       const fresh = notYetQuoted(mark.quote);
-      const quote = bare ? mark.quote.trim() : fresh;
+      // Its sentence quoted above already: the words of it that hold this fact (pieceHolding; R27).
+      const quote = bare ? mark.quote.trim() : fresh || pieceHolding(mark.quote, shown);
       if (mark.workedOut && mark.quote.trim()) return quote ? WORKED_OUT_FROM(quote) : WORKED_OUT_NOT_CONFIRMED;
       return STORY_NOT_CONFIRMED(quote);
     },
@@ -96,7 +130,7 @@ export function storyNotesForPage(): StoryNotes {
     quote: (text) => notYetQuoted(text),
     offered: (quote, shown = "") => {
       notYetQuoted(shown);
-      return STORY_OFFERED(notYetQuoted(quote));
+      return STORY_OFFERED(notYetQuoted(quote) || pieceHolding(quote, shown));
     },
   };
 }

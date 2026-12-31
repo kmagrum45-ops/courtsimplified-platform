@@ -31,6 +31,9 @@
  *      page 2's events and the saved events by storyEvents.ts sameEventFact (S3's windstorm and wind warning, one day and one
  *      sentence, were two events), the evidence items, the people and the parties by their words, every story and reading;
  *      13a plants S3's two wind events; 13b keeps the work and the payment for it (T5) two events.
+ *  14. Every page 2 fact read from the story shows its quote (R27, site owner 24 Dec 2026), and no note quotes a 60+ character
+ *      sentence another quoted (rule (f)): a fact whose sentence is quoted above quotes the words holding it (storyNotes.ts
+ *      pieceHolding); 14a S3's phone after its address sentence.
  *  10. The case page draws each line once: the Overview and the Case file, built from the rows the panel draws
  *      (caseFile/caseFilePanelLines.ts), show no line twice for any story or reading; 10a plants a second copy and requires it
  *      to be named (review of 28 Dec 2026: the copy built from reviewLines and heldExtraLines counted every answer twice).
@@ -81,6 +84,8 @@ import { confirmedEvidenceItems } from "../../src/lib/case-system/results/eviden
 import { partyName, personName } from "../../src/lib/case-system/parties/parties";
 import { eventsForStory, liveCaseEvents, type CaseEventRow } from "../../src/lib/case-system/events/caseEventAdapter";
 import { STORY_FACTS, type StoryFact } from "./savedReadings/storyFacts";
+import { pieceHolding, storyNotesForPage } from "../../src/lib/case-system/flow/storyNotes";
+import { reviewLineFact, reviewLines } from "../../src/lib/case-system/flow/reviewLines";
 import { missedFacts } from "./savedReadings/storyFactsFound";
 
 /**
@@ -541,6 +546,41 @@ function main() {
     const workAndPay = [{ date: "2026-10-14", label: "Engine replacement completed", quote: work }, { date: "2026-10-14", label: "Paid $6,850 for replacement engine", quote: work }];
     say(eventsTwice("t5", workAndPay).length === 0 && (!t5 || !t5.story.includes(work) || checkedEvents(workAndPay, t5.story).length === 2),
       "13b. the work and the payment for it stay two events (T5's engine replacement and the $6,850 paid)");
+  }
+
+  // 14. Every read fact shows its quote (R27; site owner, 24 Dec 2026: "a read fact never shows without its quote"), and no
+  // sentence is quoted twice (rule (f), the shown-once rule). Page 2's review lines held from the story, in the page's order,
+  // through the one note maker (flow/storyNotes.ts, as CaseTogether.tsx calls it), for every story with every reading: each
+  // note quotes something, unless the line's own words already hold its sentence; no note quotes a 60+ character sentence
+  // another note on the page quoted. 14a: S3's phone after its address sentence quotes "phone 905-555-0162".
+  {
+    const QUOTED = /“([^”]*)”/;
+    const bare: string[] = [];
+    const twice: string[] = [];
+    let notesSeen = 0;
+    for (const story of savedStories()) for (const reading of story.readings) {
+      const notes = storyNotesForPage();
+      const shownQuotes = new Map<string, number>();
+      for (const line of reviewLines(buildSavedCase(story, reading, { confirm: false }).pageTwo)) {
+        if (!line.pending?.quote?.trim()) continue;
+        const shown = line.kind === "slot" && line.notAnswered ? "" : line.words;
+        const note = notes.pending(line.pending, shown);
+        notesSeen += 1;
+        const quoted = QUOTED.exec(note)?.[1] ?? "";
+        const sayItself = pieceHolding(line.pending.quote, shown) === "" && shown.trim() !== "";
+        if (!quoted && !sayItself) bare.push(`${story.id} (${reading.reading}) ${reviewLineFact(line)}: "${shown.slice(0, 60)}" ${note}`);
+        if (quoted.length >= 60) shownQuotes.set(quoted, (shownQuotes.get(quoted) ?? 0) + 1);
+      }
+      for (const [quote, count] of shownQuotes) if (count > 1) twice.push(`${story.id} (${reading.reading}) x${count}: "${quote.slice(0, 80)}"`);
+    }
+    say(bare.length === 0 && notesSeen > 0, `14. every page 2 fact read from the story shows its quote, every story and reading (${notesSeen} notes)`, bare.join("\n      "));
+    say(twice.length === 0, "14. no page 2 note quotes a sentence of 60+ characters another note quoted", twice.join("\n      "));
+    const address = "The plaintiff is my neighbour, TEST Paula Grant, of 11 TEST Oak Crescent, Hamilton, Ontario L8S 2B7, phone 905-555-0162.";
+    const page = storyNotesForPage();
+    const first = page.pending({ quote: address }, "11 TEST Oak Crescent, Hamilton, ON, L8S 2B7");
+    const phone = page.pending({ quote: address }, "905-555-0162");
+    say(first.includes(address.replace(/\.$/, "")) && /“phone 905-555-0162”/.test(phone) && !phone.includes("Paula"),
+      "14a. S3: the address line quotes its sentence; the phone line after it quotes only \"phone 905-555-0162\"", `${first} | ${phone}`);
   }
 
   if (update) {
