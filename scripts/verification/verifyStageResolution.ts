@@ -33,7 +33,7 @@ import {
   stageCatalogueForPrompt,
   STAGE_RESOLVER_SYSTEM,
 } from "../../src/lib/case-system/stage-map/resolveStage";
-import { CASE_STAGES, findStage, isSpecialStage } from "../../src/lib/case-system/stage-map/stageMap";
+import { CASE_STAGES, findStage, isSpecialStage, pathwayOf } from "../../src/lib/case-system/stage-map/stageMap";
 import {
   renderStageAnswer,
   renderStageAnswerOrRefuse,
@@ -240,6 +240,10 @@ check(
  * CLAUDE.md §5: a check that pins yesterday's assumptions calls today's work a
  * regression. So the gates are SATISFIED here, deliberately and visibly, and the
  * gates themselves are checked in their own section below.
+ *
+ * FIXED 2026-12-28: the scope here was always "small-claims". Since 2026-10-01 the forum gate asks for the block's OWN
+ * court (stage.pathway), so every Civil and Family block was refused and this failed 90 times on main, the gate working
+ * as designed. The scope is now the block's own court, from the map (pathwayOf).
  */
 function satisfyingInputs(stageId: string): {
   facts: Record<string, string>;
@@ -250,7 +254,7 @@ function satisfyingInputs(stageId: string): {
   if (stage?.requiresConfirmedFact) {
     facts[stage.requiresConfirmedFact.key] = "a confirmed answer from the reader";
   }
-  return { facts, scope: { primaryPath: "small-claims", confidence: 0.9 } };
+  return { facts, scope: { primaryPath: stage ? pathwayOf(stage) : "small-claims", confidence: 0.9 } };
 }
 
 for (const block of PUBLISHED_BLOCKS) {
@@ -264,7 +268,8 @@ for (const block of PUBLISHED_BLOCKS) {
   if (rendered) {
     check(
       `rendered block carries its provenance: ${block.stageId}`,
-      Boolean(rendered.release.runId) && rendered.sources.length >= 0,
+      // `> 0`, not `>= 0`, which was always true (2026-12-28: all 126 rendered blocks carry a source).
+      Boolean(rendered.release.runId) && rendered.sources.length > 0,
       "a user who wants to check us needs to know what they are checking",
     );
   }
@@ -314,12 +319,24 @@ console.log(`  ${passed} check(s) passed`);
   );
 
   for (const stage of gated) {
+    // Every other court, at 0.9 (above the floor), so what refuses is the court and not the confidence. Until 2026-12-28
+    // this was "civil" at 0.8, below the 0.85 floor: a Civil block passed it on the floor alone, and a Small Claims block
+    // never met a confident wrong court. (The criminal-complaint story was classified civil at 0.8.)
+    const own = pathwayOf(stage);
+    for (const other of (["small-claims", "civil", "family"] as const).filter((court) => court !== own)) {
+      check(
+        `${stage.id} (${own}) refuses to render on a confident "${other}" verdict`,
+        renderStageAnswerOrRefuse(stage.id, {}, {}, { primaryPath: other, confidence: 0.9 }).kind === "refused",
+        `the case is in ${other}; this block describes ${own} procedure`,
+      );
+    }
     check(
-      `${stage.id} refuses to render on a "civil" verdict`,
-      renderStageAnswerOrRefuse(stage.id, {}, {}, { primaryPath: "civil", confidence: 0.8 })
-        .kind === "refused",
-      "civil is affirmative and is not small-claims; the criminal-complaint story " +
-        "was classified civil at 0.8",
+      `${stage.id} renders past the forum gate on its own court`,
+      (() => {
+        const outcome = renderStageAnswerOrRefuse(stage.id, satisfyingInputs(stage.id).facts, {}, { primaryPath: own, confidence: 0.9 });
+        return outcome.kind !== "refused" || outcome.refusal.reason !== "scope-not-established";
+      })(),
+      "the gate must let the block's own court through, or it is a way of never rendering anything",
     );
     check(
       `${stage.id} refuses to render with no scope call at all`,
@@ -327,9 +344,9 @@ console.log(`  ${passed} check(s) passed`);
       "a caller that cannot say whether the matter is in scope has not established it",
     );
     check(
-      `${stage.id} refuses on small-claims BELOW the floor`,
+      `${stage.id} refuses on its own court BELOW the floor`,
       renderStageAnswerOrRefuse(stage.id, {}, {}, {
-        primaryPath: "small-claims",
+        primaryPath: own,
         confidence: 0.3,
       }).kind === "refused",
       "0.3 is the classifier saying it could not resolve the boundary",
