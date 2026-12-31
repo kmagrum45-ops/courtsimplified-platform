@@ -32,7 +32,7 @@ import { createStrategyPost } from "../../app/api/case/strategy/route";
 import { ANSWER_TIME_MS, statementRejection, type CheckedAnswer } from "../../src/lib/case-system/retrieval/checkedAnswer";
 import { STRATEGY_WORKING } from "../../app/_components/StrategyPanel";
 import type { Passage } from "../../src/lib/case-system/retrieval/corpusIndex";
-import { buildStrategy, strategyQuestions } from "../../src/lib/case-system/retrieval/strategy";
+import { buildStrategy, strategyQuestions, withoutRepeatedPoints } from "../../src/lib/case-system/retrieval/strategy";
 import { numberedSourcesAcross } from "../../app/_components/CheckedAnswerPanel";
 import { strategyEnabled } from "../../src/lib/content-library/phaseScope";
 import { ALL_EVERYONE } from "./switchStatesForTests";
@@ -198,6 +198,32 @@ async function main() {
     check("item 6: a citation keeps its number in every part, each statement's numbers in order", JSON.stringify(numbersFor) === JSON.stringify([[[1, 2]], [[1, 3], [2]], [[3, 4]]]), JSON.stringify(numbersFor));
     const panel = readFileSync(path.join(ROOT, "app/_components/StrategyPanel.tsx"), "utf8");
     check("item 6: the strategy passes one numbering to each part and draws the references once", /numberedSourcesAcross\(sections\.map/.test(panel) && /numbering=\{\{ numbersFor: numbering\.numbersFor\[index\] \}\}/.test(panel) && (panel.match(/<ReferencesList /g) ?? []).length === 1);
+  }
+
+  // R47/R95 (the regression runs of 30 Dec 2026, Lane B's saved page text): the same point made again in another part, or
+  // twice in one. The runs' own statements, word for word; each repeat goes, each pair of different points stays.
+  {
+    const s = (text: string, ...citations: string[]) => ({ text, sources: citations.map((citation) => ({ citation })) });
+    const LIM4 = "Limitations Act, 2002, S.O. 2002, c. 24, Sched. B, s. 4";
+    const CJA27 = "Courts of Justice Act, R.S.O. 1990, c. C.43, s. 27 (1)";
+    const SOUTHCOTT = "Southcott Estates Inc. v. Toronto Catholic District School Board, 2012 SCC 51, paras. 23-24";
+    const CPA9 = "Consumer Protection Act, 2002, S.O. 2002, c. 30, Sched. A, s. 9 (1)";
+    const MUSTAPHA = "Mustapha v. Culligan of Canada Ltd., 2008 SCC 27, paras. 3-4";
+    const l1Limit = s("The ordinary limitation period is two years after you discovered, or reasonably should have discovered, the loss, its connection to the contractor’s act or omission, and that a court proceeding would be an appropriate way to seek a remedy. If the contractor raises a limitation defence, the Act presumes that you knew these matters on the day of the relevant act or omission unless you prove otherwise. Preserve the October 8 promise and all subsequent communications relevant to when you understood the non-performance and that a court proceeding would be appropriate.", LIM4, "Limitations Act, 2002, S.O. 2002, c. 24, Sched. B, s. 5 (1)-(2)");
+    const l1Limit2 = s("Generally, you must start the claim within two years after discovering the loss, its connection to the other party's act or omission, and that a proceeding would be an appropriate remedy. Discovery is assessed using the earlier of your actual knowledge and when a reasonable person with your abilities and in your circumstances ought to have known those matters. Preserve the October and November communications because they bear on when you knew those matters.", "Limitations Act, 2002, S.O. 2002, c. 24, Sched. B, s. 5 (1)", LIM4);
+    const l1Evidence = s("Your signed $11,000 quote, messages about the October 1 start, $4,500 e-transfer confirmation identifying its recipient, and testimony can be used as relevant evidence of who contracted with you, the agreed work and price, the start date, and your deposit payment. The Small Claims Court may admit and act on this evidence, subject to privilege and statutory restrictions.", CJA27);
+    const l1Refund = s("Cancellation of the consumer agreement requires the contractor to refund the $4,500 you paid, rather than the entire $11,000 contract price. Keep your bank records showing the payment and evidence that no work or materials were provided; relevant documents and testimony may be admitted as evidence in Small Claims Court.", "Consumer Protection Act, 2002, S.O. 2002, c. 30, Sched. A, s. 96 (1)", CJA27);
+    const t5Mitigate = s("The law gives a defendant the defence that reasonable steps could have avoided claimed losses. A defendant alleging failure to mitigate must prove both that the plaintiff failed to make reasonable efforts to mitigate and that mitigation was possible (Southcott, paragraphs 23–24). The plaintiff must prove their losses on a balance of probabilities (Red Deer College). Retain proof of payment for the $6,850 engine replacement, $165 tow and $420 rental, and explain why replacement and that rental period were reasonably necessary.", SOUTHCOTT, "Red Deer College v. Michaels, [1976] 2 S.C.R. 324");
+    const t5Contrib = s("The law gives the defendant a contributory-negligence defence if your own lack of reasonable care contributed to the damage, and a mitigation defence if reasonable steps would have avoided some loss; the defendant must prove the alleged failure to mitigate and resulting avoidable loss. Record exactly when the oil warning appeared, when you stopped driving and arranged towing, and why the replacement engine, repair price and rental period were reasonably necessary, with invoices and evidence of the vehicle’s previous condition.", "Negligence Act, R.S.O. 1990, c. N.1, s. 3", SOUTHCOTT);
+    const t5Ask = s("Did the shop breach its warranty of reasonably acceptable-quality repair services or negligently perform the oil change? The court must decide whether the repair services met that quality requirement. For negligence, you must prove that the shop owed you a duty of care, breached the standard of care, and caused your damage in fact and in law. The diagnosis that the oil drain plug was left loose addresses the alleged deficient work and its connection to the engine damage, rather than merely the fact that the engine subsequently failed.", CPA9, MUSTAPHA);
+    const t5Must = s("The court must decide whether the shop breached the deemed warranty that services supplied under a consumer agreement are of reasonably acceptable quality. It must also decide whether the shop performed the oil change negligently. For negligence, you must prove that the shop owed you a duty of care, breached the standard of care, and caused your damage in fact and in law. This requires deciding whether the alleged loose drain plug amounted to deficient workmanship and caused the engine damage.", CPA9, MUSTAPHA);
+    const [prove, other, judge] = withoutRepeatedPoints([[l1Limit, l1Evidence, l1Refund], [l1Limit2, t5Mitigate, t5Contrib], [t5Ask, t5Must]]);
+    check("R47/R95: L-1's limitation period said again in a later part is left out; the first stays", prove.includes(l1Limit) && !other.includes(l1Limit2));
+    check("R47/R95: T5's court question said twice in one part (a question, then \"The court must decide whether\") is kept once", judge.length === 1 && judge[0] === t5Ask);
+    check("R47/R95: different points that share a source both stay (L-1 evidence and refund; T5 mitigation and contributory negligence)", prove.includes(l1Evidence) && prove.includes(l1Refund) && other.includes(t5Mitigate) && other.includes(t5Contrib));
+    check("R47/R95: the same words with no source in common are not judged the same point", withoutRepeatedPoints([[l1Limit], [s(l1Limit2.text, "Some other source")]])[1].length === 1);
+    const source = readFileSync(path.join(ROOT, "src/lib/case-system/retrieval/strategy.ts"), "utf8");
+    check("R47/R95: buildStrategy passes every part through withoutRepeatedPoints", /withoutRepeatedPoints\(parts\.map/.test(source) && /statements: once\[i\]/.test(source));
   }
 
   const rules = readFileSync(path.join(ROOT, "CLAUDE.md"), "utf8");
