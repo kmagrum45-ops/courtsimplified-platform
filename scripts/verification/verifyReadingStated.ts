@@ -80,7 +80,7 @@ import { COURT_OFFICE_QUESTION, courtOfficeOf } from "../../src/lib/case-system/
 import { fullDayIn } from "../../src/lib/case-system/casePosition";
 import { storyAnswerKey, storyHeldOf } from "../../src/lib/case-system/flow/storyAnswers";
 import { dateWorkedOut, dateWrittenIn, EVIDENCE_JOIN, MAX_EVIDENCE_ITEMS, PARTY_IS_MINOR_ANSWER, PARTY_IS_MINOR_OFFER } from "../../src/lib/case-system/caseFile/readingStated";
-import { storyNotesBelowHeldLines, storyNotesForPage, storyNoteWithoutQuote } from "../../src/lib/case-system/flow/storyNotes";
+import { pieceHolding, storyNotesBelowHeldLines, storyNotesForPage, storyNoteWithoutQuote } from "../../src/lib/case-system/flow/storyNotes";
 import { storyDayWaiting } from "../../src/lib/case-system/caseFile/factStatus";
 import { storyReadOf } from "../../src/lib/case-system/caseFile/missingFacts";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
@@ -630,7 +630,10 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     const FRIDGE = "In May 2026 I paid Testfix Appliance Repair Ltd. $1,850 to fix my fridge.";
     const page = storyNotesForPage();
     const shown = [page.pending({ quote: FRIDGE }), page.pending({ quote: FRIDGE }), page.pending({ quote: FRIDGE }), page.pending({ quote: FRIDGE })];
-    check("21. four lines read from one sentence quote it once on the page; the others still say \"from your story, not yet confirmed\"", shown.join(" ").split("Testfix Appliance").length - 1 === 1 && shown.every((note) => note.includes("from your story, not yet confirmed")), JSON.stringify(shown));
+    // Since R27 (site owner, 24 Dec 2026: "a read fact never shows without its quote") each later line quotes the words of
+    // the sentence that hold its own fact (pieceHolding), under 60 characters: never the whole sentence again (rule (f)).
+    const quotedIn = (note: string) => /“([^”]*)”/.exec(note)?.[1] ?? "";
+    check("21. four lines read from one sentence quote it whole once on the page; the others quote only a piece of it, and still say \"from your story, not yet confirmed\"", shown.filter((note) => note.includes(FRIDGE.replace(/\.$/, ""))).length === 1 && shown.every((note) => note.includes("from your story, not yet confirmed") && quotedIn(note) !== "") && shown.slice(1).every((note) => quotedIn(note).length < 60), JSON.stringify(shown));
     // A line showing only "Yes" or "No" always quotes its sentence (site owner, 24 Dec 2026; paid run 51633902872, T4: "Whether
     // the contractor was told first: Yes" showed no quote, the line above having quoted "I texted Daniel the same day with photos.").
     const TEXTED = "I texted Daniel the same day with photos.";
@@ -640,10 +643,10 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     check("21. a bare \"Yes\" line quotes its sentence even when a line above quoted it (T4's \"told first\")", settle.includes(TEXTED) && told.includes(TEXTED), JSON.stringify([settle, told]));
     const later = storyNotesForPage();
     const parts = [later.pending({ quote: "I paid $1,850. I want my $1,850 back." }), later.pending({ quote: "I want my $1,850 back." }), later.pending({ quote: "I paid $1,850. She never came." })];
-    check("21. a sentence already quoted is dropped from a longer quote, and a new one is still quoted", !parts[1].includes("want my") && parts[2].includes("She never came") && !parts[2].includes("I paid $1,850"), JSON.stringify(parts));
+    check("21. a sentence already quoted is dropped from a longer quote, and a new one is still quoted; a fact whose sentences are all quoted quotes the words holding it", parts[1] === STORY_NOT_CONFIRMED(pieceHolding("I want my $1,850 back.")) && parts[2].includes("She never came") && !parts[2].includes("I paid $1,850"), JSON.stringify(parts));
     const worked = storyNotesForPage();
     const dated = [worked.pending({ quote: "we signed a contract the day before." }), worked.pending({ quote: "we signed a contract the day before.", workedOut: true })];
-    check("21. a worked-out date whose sentence is already quoted still says \"worked out\"", dated[1].includes("worked out from your story, not yet confirmed"), JSON.stringify(dated));
+    check("21. a worked-out date whose sentence is already quoted still says \"worked out\", quoting the words holding it", dated[1].startsWith("(worked out from:") && dated[1].includes("not yet confirmed"), JSON.stringify(dated));
     const says = storyNotesForPage();
     check("21. the story's sentence beside a confirmed figure is quoted once too", says.says("She gave me 2000.") !== null && says.says("She gave me 2000.") === null);
     check("21. each page starts fresh: a second page quotes the sentence again", storyNotesForPage().pending({ quote: FRIDGE }).includes("Testfix"));
@@ -663,7 +666,7 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     pieces.pending({ quote: "i started work on november3 2026" }, "November 3, 2026");
     pieces.pending({ quote: "we signed a contract the day before for the amount of 6000 to complete bathroom renovations." }, "A signed contract");
     const whole = pieces.pending({ quote: "i started work on november3 2026 and we signed a contract the day before for the amount of 6000 to complete bathroom renovations.", workedOut: true }, "A contract signed on November 2, 2026, for $6,000");
-    check("21. a sentence made of two pieces already quoted is not quoted again", whole === storyNoteWithoutQuote({ quote: "x", workedOut: true }), whole);
+    check("21. a sentence made of two pieces already quoted is not quoted again whole: only the words holding the fact, still \"worked out\"", whole.startsWith("(worked out from:") && quotedIn(whole).length < 60 && !whole.includes("bathroom renovations and"), whole);
     const partly = storyNotesForPage();
     partly.pending({ quote: "i started work on november3 2026" });
     const more = partly.pending({ quote: "i started work on november3 2026 and the client paid me a deposit of 2000." });
@@ -675,13 +678,13 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     check("21. \"He refused.\" is quoted after \"She refused to pay.\"", vanish("She refused to pay.", "He refused.").includes("He refused."));
     check("21. a sentence adding a word of its own (\"late\") is quoted", vanish("The contractor finished the work.", "The contractor finished the work late.").includes("work late"));
     check("21. \"I paid $500.\" is quoted after \"I paid $500,000 for the house.\" (a comma inside a number is no word break)", vanish("I paid $500,000 for the house.", "I paid $500.", "$500").includes("I paid $500."));
-    check("21. \"$4,000\" and \"$4000\" are one figure: the same sentence is not quoted twice", vanish("She owes me $4,000 for the work.", "She owes me $4000 for the work.") === storyNoteWithoutQuote({ quote: "x" }));
+    check("21. \"$4,000\" and \"$4000\" are one figure: the same sentence counts as quoted (its note gives only the words holding the fact)", vanish("She owes me $4,000 for the work.", "She owes me $4000 for the work.") === STORY_NOT_CONFIRMED(pieceHolding("She owes me $4000 for the work.")));
     // The claim against the person, which "Yes, this is right" does not confirm, keeps the site's "(the story says …; not
     // confirmed yet)" and never promises the Yes path (second review of 13ee1dde).
     const offeredPage = storyNotesForPage();
     const offeredNote = offeredPage.offered("She says I owe her $1,000.", "$1,000");
-    check("21. a figure Yes does not confirm is noted \"the story says … not confirmed yet\", quoted once", offeredNote === STORY_OFFERED("She says I owe her $1,000.") && offeredPage.offered("She says I owe her $1,000.") === STORY_OFFERED("") && !offeredNote.includes(STORY_NOT_CONFIRMED("").slice(1, -1)), offeredNote);
-    check("21. the same sentence with a comma or not is still the one sentence", vanish("On March 3, 2026 my neighbour borrowed $4,000.", "On March 3 2026 my neighbour borrowed $4,000.") === storyNoteWithoutQuote({ quote: "x" }));
+    check("21. a figure Yes does not confirm is noted \"the story says … not confirmed yet\", quoted once", offeredNote === STORY_OFFERED("She says I owe her $1,000.") && offeredPage.offered("She says I owe her $1,000.") === STORY_OFFERED(pieceHolding("She says I owe her $1,000.")) && !offeredNote.includes(STORY_NOT_CONFIRMED("").slice(1, -1)), offeredNote);
+    check("21. the same sentence with a comma or not is still the one sentence (counted as quoted)", vanish("On March 3, 2026 my neighbour borrowed $4,000.", "On March 3 2026 my neighbour borrowed $4,000.") === STORY_NOT_CONFIRMED(pieceHolding("On March 3 2026 my neighbour borrowed $4,000.")));
     // The step card under the held lines (judge on 3d153062, story 11): a sentence a held line quotes is not quoted again.
     const REBECCA = "Rebecca did not file a defence; she has been noted in default.";
     check("21. the step card does not quote a sentence a held line above quotes", storyNotesBelowHeldLines({ storyPendingAnswers: { q: { quote: REBECCA } } }).quote(REBECCA) === "" && storyNotesBelowHeldLines({ defendantFiled: { storyPending: { quote: REBECCA } } }).quote(REBECCA) === "");

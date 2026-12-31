@@ -33,7 +33,7 @@
  *      13a plants S3's two wind events; 13b keeps the work and the payment for it (T5) two events.
  *  14. Every page 2 fact read from the story shows its quote (R27, site owner 24 Dec 2026), and no note quotes a 60+ character
  *      sentence another quoted (rule (f)): a fact whose sentence is quoted above quotes the words holding it (storyNotes.ts
- *      pieceHolding); 14a S3's phone after its address sentence.
+ *      pieceHolding), and one held with no quote (the kind of claim) says it is worked out; 14a S3's phone after its address sentence.
  *  10. The case page draws each line once: the Overview and the Case file, built from the rows the panel draws
  *      (caseFile/caseFilePanelLines.ts), show no line twice for any story or reading; 10a plants a second copy and requires it
  *      to be named (review of 28 Dec 2026: the copy built from reviewLines and heldExtraLines counted every answer twice).
@@ -85,6 +85,7 @@ import { partyName, personName } from "../../src/lib/case-system/parties/parties
 import { eventsForStory, liveCaseEvents, type CaseEventRow } from "../../src/lib/case-system/events/caseEventAdapter";
 import { STORY_FACTS, type StoryFact } from "./savedReadings/storyFacts";
 import { pieceHolding, storyNotesForPage } from "../../src/lib/case-system/flow/storyNotes";
+import { WORKED_OUT_NOT_CONFIRMED } from "../../src/lib/case-system/copy/flowCopy";
 import { reviewLineFact, reviewLines } from "../../src/lib/case-system/flow/reviewLines";
 import { missedFacts } from "./savedReadings/storyFactsFound";
 
@@ -562,10 +563,12 @@ function main() {
       const notes = storyNotesForPage();
       const shownQuotes = new Map<string, number>();
       for (const line of reviewLines(buildSavedCase(story, reading, { confirm: false }).pageTwo)) {
-        if (!line.pending?.quote?.trim()) continue;
+        if (!line.pending) continue;
         const shown = line.kind === "slot" && line.notAnswered ? "" : line.words;
         const note = notes.pending(line.pending, shown);
         notesSeen += 1;
+        // Held with no words of the story to quote (the kind of claim): said to be worked out, never "from your story" bare.
+        if (!line.pending.quote?.trim()) { if (note !== WORKED_OUT_NOT_CONFIRMED) bare.push(`${story.id} (${reading.reading}) ${reviewLineFact(line)}: no quote held, note ${note}`); continue; }
         const quoted = QUOTED.exec(note)?.[1] ?? "";
         const sayItself = pieceHolding(line.pending.quote, shown) === "" && shown.trim() !== "";
         if (!quoted && !sayItself) bare.push(`${story.id} (${reading.reading}) ${reviewLineFact(line)}: "${shown.slice(0, 60)}" ${note}`);

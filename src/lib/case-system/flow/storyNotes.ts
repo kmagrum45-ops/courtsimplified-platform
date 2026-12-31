@@ -117,6 +117,9 @@ export function storyNotesForPage(): StoryNotes {
       // Its sentence quoted above already: the words of it that hold this fact (pieceHolding; R27).
       const quote = bare ? mark.quote.trim() : fresh || pieceHolding(mark.quote, shown);
       if (mark.workedOut && mark.quote.trim()) return quote ? WORKED_OUT_FROM(quote) : WORKED_OUT_NOT_CONFIRMED;
+      // Held from the story with no words of it to quote (the kind of claim: the site's reading of the whole story, which no
+      // sentence states; every saved reading): worked out from the story, never shown as if a sentence said it (R27).
+      if (!mark.quote.trim()) return WORKED_OUT_NOT_CONFIRMED;
       return STORY_NOT_CONFIRMED(quote);
     },
     says: (sentence, shown = "") => {

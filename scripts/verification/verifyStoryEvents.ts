@@ -205,9 +205,12 @@ const notes = storyNotesForPage();
 notes.pending({ quote: keptT1[0].quote });
 const quoted = keptT1.map((event) => notes.pending({ quote: event.quote }, event.label));
 const towed = notes.pending({ quote: T1_EVENTS[1].quote }, T1_EVENTS[1].label);
+// Since R27 (site owner, 24 Dec 2026: "a read fact never shows without its quote") a note whose sentence is quoted above
+// quotes the words of it that hold its own fact (storyNotes.ts pieceHolding), never the whole sentence again.
 const NO_QUOTE = "(from your story, not yet confirmed)";
-check("8. an event's sentence already quoted above is not quoted again", quoted[0] === NO_QUOTE, JSON.stringify(quoted[0]));
-check("8. a sentence not yet quoted is quoted once: a second event from it is not", quoted[1] !== NO_QUOTE && quoted[1].includes("September 5") && towed === NO_QUOTE, JSON.stringify([quoted[1], towed]));
+const wholeOf = (quote: string) => quote.trim().replace(/[.!?]+$/, "");
+check("8. an event's sentence already quoted above is not quoted again whole, and its note still quotes the words holding it", quoted[0] !== NO_QUOTE && quoted[0].includes("“") && !quoted[0].includes(wholeOf(keptT1[0].quote)), JSON.stringify(quoted[0]));
+check("8. a sentence not yet quoted is quoted once: a second event from it quotes only the words holding it", quoted[1].includes("September 5") && towed !== NO_QUOTE && towed.includes("“") && !towed.includes(wholeOf(T1_EVENTS[1].quote)), JSON.stringify([quoted[1], towed]));
 check("8. the rows quote only what the page's notes give them", /notes\[index\]/.test(surface) && !/event\.quote\}/.test(surface) && /notes\.pending\(\{ quote: event\.quote \}, event\.label\)/.test(together));
 // D1 (round of 15 Dec 2026): "After confirmation no line says 'story says' or 'not confirmed'": a saved event carries no note.
 check("8. a saved (confirmed) event carries no story note", /storyEvents\.isSaved\(event\) \? "" :/.test(together) && /!confirmed && notes\[index\]/.test(surface) && !/notes\.says\(/.test(together));

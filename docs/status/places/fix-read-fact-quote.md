@@ -13,6 +13,12 @@ The fix keeps both rules: such a fact quotes the words of its sentence that hold
 cut to under 55 characters with "…"), never the whole sentence again. A line whose own words are the story's sentence
 ("I want the claim dismissed") still quotes nothing beside itself (judge on 61c9dce6).
 
+A fact held from the story with no words of it at all (the kind of claim, the site's reading of the whole story: no
+quote in any of the 26 saved readings that hold one; its signal phrases appear in 1 story of 12) says "(worked out from your
+story, not yet confirmed)" (flowCopy.ts WORKED_OUT_NOT_CONFIRMED, the existing words for a worked-out fact), never
+"(from your story, not yet confirmed)" as if a sentence said it. No quote is made up for it: a sentence picked by shared
+words quoted T4's "My name is TEST Marcus Bell" for "A contractor's work".
+
 ## Every place
 
 Worked out (one owner): src/lib/case-system/flow/storyNotes.ts `storyNotesForPage` (`pending`, `offered`): 1 place. New:
@@ -27,6 +33,10 @@ Shown (each calls the one note maker; none builds a note of its own):
   quotes only what is not yet quoted; unchanged, it is not a read fact's note).
 - `storyNoteWithoutQuote` (the dates box under "When it happened", a fact shown a second time beside its own line):
   unchanged.
+
+Checks restated as properties (they pinned "no quote"): scripts/verification/verifyStoryEvents.ts 8 (an event whose
+sentence is quoted above quotes only a piece of it), scripts/verification/verifyReadingStated.ts 21 (seven checks: a
+sentence quoted whole once, later notes quote the piece pieceHolding gives).
 
 Checked (new): scripts/verification/verifySavedReadings.ts 14: every page 2 review line held from the story, for every
 story with every reading, has a quote in its note (or shows the story's own words itself), and no note repeats a
