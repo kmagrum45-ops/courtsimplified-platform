@@ -866,6 +866,12 @@ function whyNotOtherSide(value: string, quote: string, otherNames: ReadonlySet<s
       return null;
     }
     if (OWNABLE_WORD.test(bareWord(nearest)) && isPossessive(before[index + 1])) continue;
+    // "<their name>, of <address>": "of" gives the address to the name just before it, whoever the clause names earlier ("my
+    // former friend TEST Carla Benoit, of 234 TEST Uplands Drive, Ottawa, Ontario K1V 2A1, sent ...": Lane B's regression of
+    // 30 Dec 2026, DEF, R86, where "my" before "former friend" made all four of her address facts the person's own). Only
+    // right after one of their name's own words that a comma ends, with nothing but the block's words up to the value.
+    const ofBlock = before.slice(0, index).reverse();
+    if (otherNames.has(bareWord(nearest)) && /,$/.test(nearest) && /^of$/i.test(ofBlock[0] ?? "") && ofBlock.slice(1).every(inAddressBlock)) return null;
     // The rest of the clause, read back past the other side's word ("my" just before it is "my landlord", not the person).
     // The person who sues them is not at their address: "We are suing TEST Northwood Pools Ltd., a corporation at 400 ..."
     // (S1, paid run 51358604576), so the clause is read back only to "suing" or "against".
