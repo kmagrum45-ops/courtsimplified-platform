@@ -138,15 +138,15 @@ export function elementLinksOf(flow: unknown, changes: readonly EvidenceItemChan
       continue;
     }
     if (change.element === undefined || change.documentId) continue;
-    const files = [...new Set([...(items[key]?.documentIds ?? []), ...(uploaded.get(key) ?? [])])];
-    if (!files.length) continue;
+    const documents = [...new Set([...(items[key]?.documentIds ?? []), ...(uploaded.get(key) ?? [])])];
+    if (!documents.length) continue;
     if (change.from && change.from.elementId !== change.linkTo?.elementId) {
       const old = listOf(change.from);
-      old.documentIds = old.documentIds.filter((id) => !files.includes(id));
+      old.documentIds = old.documentIds.filter((id) => !documents.includes(id));
     }
     if (change.linkTo) {
       const next = listOf(change.linkTo);
-      next.documentIds = [...new Set([...next.documentIds, ...files])].slice(0, MAX_DOCUMENTS);
+      next.documentIds = [...new Set([...next.documentIds, ...documents])].slice(0, MAX_DOCUMENTS);
     }
   }
   return [...out.values()];
