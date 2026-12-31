@@ -1676,6 +1676,35 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("38. the upload list never asks to upload a person the case holds, whatever their role", uploadableEvidenceOf(["Crew lead TEST Kevin Marsh.", "Photos of the cracked TV."], { parties: { people: [{ id: "k", role: "contact", details: { fullName: "TEST Kevin Marsh", title: "Crew lead" } }] } } as never).join("|") === "Photos of the cracked TV.");
 }
 
+// 38b. R11 (Lane B's regression of 30 Dec 2026, reg1 page text): a piece naming a witness or expert and no paper is that
+// person (personNotAPaper, the rule every upload list reads), never also "Evidence you have". T5's Natalie and S3's arborist;
+// the arborist's written assessment stays evidence.
+{
+  const T5_BITS = "My friend TEST Natalie Gagnon was in the car with me and saw it happen. I have the tow receipt for $165.";
+  const S3_BITS = "An arborist, TEST Sam Patel of TEST Hamilton Tree Care, inspected the tree on June 2, 2026 and wrote that it was healthy.";
+  const STORY = `${T5_BITS} ${S3_BITS}`;
+  const sections = {
+    story: { text: STORY },
+    home: { readFrom: STORY, understood: { understanding: { kinds: [],
+      stated: [
+        { fact: "evidence", value: "Passenger witness TEST Natalie Gagnon, who saw the engine seize", quote: "My friend TEST Natalie Gagnon was in the car with me and saw it happen." },
+        { fact: "evidence", value: "Tow receipt for $165", quote: "I have the tow receipt for $165." },
+        { fact: "evidence", value: "Arborist TEST Sam Patel of TEST Hamilton Tree Care, who inspected the tree", quote: S3_BITS },
+        { fact: "evidence", value: "Arborist's written assessment dated June 2, 2026 stating that the tree was healthy", quote: S3_BITS },
+      ],
+      people: [
+        { role: "witness", name: "TEST Natalie Gagnon", did: "Was in the car and saw it happen.", quote: "My friend TEST Natalie Gagnon was in the car with me and saw it happen." },
+        { role: "expert", name: "TEST Sam Patel", organisation: "TEST Hamilton Tree Care", title: "Arborist", did: "inspected the tree and wrote that it was healthy", quote: S3_BITS },
+      ] } } },
+  };
+  const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000639", courtPath: "small-claims", revision: "r", sections } as unknown as Checkpoint);
+  const record = withStoryStated(base, { story: STORY, reading: readingOfSections(sections, STORY), signedIn: true });
+  const evidence = String(record.readStated?.evidence?.value ?? "");
+  check("38b. R11 T5: the witness Natalie is never also \"Evidence you have\"", !/Natalie/.test(evidence) && /tow receipt/i.test(evidence), evidence);
+  check("38b. R11 S3: the arborist is never also evidence; his written assessment is", !/who inspected the tree/.test(evidence) && /written assessment/i.test(evidence), evidence);
+  check("38b. both stay people, in their own roles", record.readPeople?.find((person) => person.details.fullName === "TEST Natalie Gagnon")?.role === "witness" && record.readPeople?.find((person) => person.details.fullName === "TEST Sam Patel")?.role === "expert", JSON.stringify(record.readPeople?.map((person) => [person.details.fullName, person.role])));
+}
+
 // 39. "<person> OF <Business>" is read by code when the reading gives no business name (Lane B's 96-line regression of
 // 30 Dec 2026, R57: two readings of L-1 on production 53f99672c, one with "TEST Brightline Renovations" as Mike's business
 // name and one without, so page 1 asked whom the claim is against in one run only). Synthetic sentences of the same shape.

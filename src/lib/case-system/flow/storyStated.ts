@@ -36,7 +36,7 @@ import { endsWithCompanyAbbreviation, sentences } from "../sentences";
 import { PARTY_READ_FACTS } from "../caseFile/partyReadFacts";
 import { EVIDENCE_JOIN, PARTY_IS_MINOR_OFFER, checkedPeople, checkedStated, heldValueOf, namedAsBusiness, readFactIds, statesAnOutcome, type StatedEntry } from "../caseFile/readingStated";
 import { isAdviceId } from "../results/lawAdvice";
-import { onlyAPerson } from "../results/evidenceCovers";
+import { onlyAPerson, personNotAPaper } from "../results/evidenceCovers";
 import { contextOfFile, factApplies, wantsFactOf } from "../caseFile/factRegistry";
 import { checkedEvents, withStoryDates } from "../caseFile/storyEvents";
 import { earlierClaimEvent, limitationEventOf, heldWordsOfEvent } from "../caseFile/limitationStart";
@@ -279,7 +279,9 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   // person the reading kept, with no paper, picture or recording (results/evidenceCovers.ts onlyAPerson; M-1's "Crew lead
   // TEST Kevin Marsh."), is that person, not a document. The reading gave them as evidence of what happened, so a contact
   // or someone involved is held as a witness; a witness or an expert keeps their role.
-  const personPieces = pieces.filter((entry) => onlyAPerson(heldValueOf(entry, story), named.map((person) => person.details)));
+  // And a piece naming a witness or expert with no paper, picture or recording (personNotAPaper, the rule every upload list
+  // reads): T5's "Passenger witness TEST Natalie Gagnon, who saw the engine seize" is Natalie, never also evidence (R11).
+  const personPieces = pieces.filter((entry) => personNotAPaper(heldValueOf(entry, story), named));
   const people = named.map((person) => (personPieces.some((entry) => onlyAPerson(heldValueOf(entry, story), [person.details])) && (person.role === "contact" || person.role === "involved") ? { ...person, role: "witness" as const } : person));
   if (people.length) next.readPeople = people;
   const documents = pieces.filter((entry) => !personPieces.includes(entry));

@@ -16,7 +16,7 @@ import type { CaseFile } from "../caseFile/caseFile";
 import { dollarFiguresIn } from "../format/dollarFigures";
 import { sentences } from "../sentences";
 import { sentenceDays } from "../caseFile/eventSentences";
-import { PERSON_ROLES, peopleOf, personName } from "../parties/parties";
+import { PERSON_ROLES, peopleOf } from "../parties/parties";
 import { evidenceItemKey, type EvidenceItemLinks } from "../evidence/evidenceItemLinks";
 import { isConditionalItem } from "../applicability/eventItems";
 
@@ -81,10 +81,23 @@ const UPLOADABLE = new Set(["receipt", "invoice", "record", "letter", "email", "
  * as a document (the owner's round of 25 Dec 2026, items 5 and 8; live test of S3, 27 Dec 2026, items 5 (d) and 7). Pure.
  */
 export function uploadableEvidenceOf(items: readonly string[], file: Pick<CaseFile, "parties"> | null | undefined): string[] {
-  const witnesses = peopleOf(file?.parties?.people, ["witness", "expert"]).map((person) => personName(person).toLowerCase()).filter(Boolean);
-  // And an item that is nothing but a person the case holds, whatever their role (onlyAPerson; item F, 28 Dec 2026).
-  const people = peopleOf(file?.parties?.people, PERSON_ROLES).map((person) => person.details);
-  return items.filter((item) => !(witnesses.some((name) => item.toLowerCase().includes(name)) && !wordsOf(item).some((word) => UPLOADABLE.has(word))) && !onlyAPerson(item, people));
+  const people = peopleOf(file?.parties?.people, PERSON_ROLES);
+  return items.filter((item) => !personNotAPaper(item, people));
+}
+
+/**
+ * Whether a piece of evidence is a person, not a thing to upload: nothing but a person the case holds, whatever their role
+ * (onlyAPerson; item F of 28 Dec 2026), or naming a witness or expert the case holds and no paper, picture or recording
+ * ("Passenger witness TEST Natalie Gagnon, who saw the engine seize"; S3's "Arborist TEST Sam Patel of TEST Hamilton Tree Care,
+ * who inspected the tree"). The one rule for page 2's evidence (flow/storyStated.ts) and every upload list (uploadableEvidenceOf):
+ * Lane B's regression of 30 Dec 2026 found Natalie and the arborist under both "Witnesses and others" and "Evidence you have"
+ * (R11: each fact once). Pure.
+ */
+export function personNotAPaper(item: string, people: readonly { role: string; details: { fullName?: string; title?: string; organisation?: string } }[]): boolean {
+  if (onlyAPerson(item, people.map((person) => person.details))) return true;
+  if (wordsOf(item).some((word) => UPLOADABLE.has(word))) return false;
+  const said = item.toLowerCase();
+  return people.some((person) => (person.role === "witness" || person.role === "expert") && Boolean(person.details.fullName?.trim()) && said.includes(person.details.fullName!.trim().toLowerCase()));
 }
 
 /**
