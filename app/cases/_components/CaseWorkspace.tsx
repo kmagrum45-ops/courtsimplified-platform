@@ -72,7 +72,7 @@ import { linkedNow, scResults } from "@/src/lib/case-system/results/scResults";
 import { linksForDocument } from "@/src/lib/case-system/evidence/documentLinks";
 import { documentName, documentNameOf } from "@/src/lib/case-system/evidence/evidenceRecord";
 import { DOCUMENT_LINKS, RESULTS_ELEMENT_LINK_CANCEL, RESULTS_ELEMENT_LINK_SAVE, UPLOAD_SUGGESTION } from "@/src/lib/case-system/copy/flowCopy";
-import { evidenceItemForUpload, type EvidenceItemForMatch } from "@/src/lib/case-system/evidence/uploadSuggestion";
+import { evidenceItemForUpload, uploadForMatchOf, type EvidenceItemForMatch } from "@/src/lib/case-system/evidence/uploadSuggestion";
 import { evidenceItemKey } from "@/src/lib/case-system/evidence/evidenceItemLinks";
 
 // ---------------------------------------------------------------------------
@@ -243,7 +243,7 @@ export default function CaseWorkspace({
   const [error, setError] = useState<string | null>(null);
 
   // An upload offered for the evidence item it may be; "Use it" saves the change the item's own upload button sends.
-  const suggestionFor = (document: DocumentView): (EvidenceItemForMatch & { elementName?: string }) | null => uploadLinks ? evidenceItemForUpload({ id: document.id, name: document.name ?? document.originalName, type: document.type, notes: document.notes }, uploadLinks.items, (item) => uploadLinks.withDocuments.includes(evidenceItemKey(item)), uploadLinks.linkedDocuments.includes(document.id)) as (EvidenceItemForMatch & { elementName?: string }) | null : null;
+  const suggestionFor = (document: DocumentView): (EvidenceItemForMatch & { elementName?: string }) | null => uploadLinks ? evidenceItemForUpload(uploadForMatchOf(document), uploadLinks.items, (item) => uploadLinks.withDocuments.includes(evidenceItemKey(item)), uploadLinks.linkedDocuments.includes(document.id)) as (EvidenceItemForMatch & { elementName?: string }) | null : null;
   const useSuggestion = async (documentId: string, item: EvidenceItemForMatch & { elementName?: string }): Promise<boolean> => {
     const headers = await authHeaders();
     if (!headers) return false;

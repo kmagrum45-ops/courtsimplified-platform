@@ -12,13 +12,15 @@
  *   3. a document already linked, a court paper or a decision the person uploaded is offered nothing;
  *   4. an item that already has a document is not offered again, unless it names more than one ("Photos ...");
  *   5. the page: CaseWorkspace calls the save only from the "Use it" press (never on load), through POST /api/cases/facts
- *      `evidenceItems`; the Documents page passes the evidence items and the links it holds; the words are flowCopy's.
+ *      `evidenceItems`; the Documents page passes the evidence items and the links it holds; the words are flowCopy's;
+ *   6. a document is matched by its own label and file name, never the shown placeholder "Needs a name" (R79, 30 Dec 2026).
  *
  * What failure it catches: an upload linked to an evidence item without the person's press (CLAUDE.md s. 4), a suggestion
  * that guesses between two items, a court paper offered as evidence (#841), or a suggestion for a document already linked.
  */
 import fs from "node:fs";
-import { evidenceItemForUpload, type EvidenceItemForMatch } from "../../src/lib/case-system/evidence/uploadSuggestion";
+import { evidenceItemForUpload, uploadForMatchOf, type EvidenceItemForMatch } from "../../src/lib/case-system/evidence/uploadSuggestion";
+import { NEEDS_A_NAME } from "../../src/lib/case-system/evidence/evidenceRecord";
 import { evidenceItemKey } from "../../src/lib/case-system/evidence/evidenceItemLinks";
 import { scResults } from "../../src/lib/case-system/results/scResults";
 import { UPLOAD_SUGGESTION } from "../../src/lib/case-system/copy/flowCopy";
@@ -80,6 +82,22 @@ check((workspace.match(/useSuggestion/g) ?? []).length === 2 && workspace.includ
 check(/fetch\("\/api\/cases\/facts"[^]*?evidenceItems: \[change\]/.test(workspace), "5c. the press saves through POST /api/cases/facts evidenceItems (the item's own upload button's change)");
 check(/uploadLinks=\{\{ \.\.\.uploadLinks, onLinked:/.test(page) && /heldEvidenceItemLinks\(file\.evidenceItemLinks\)/.test(page), "5d. the Documents page passes the evidence items and the links the case file holds");
 check(workspace.includes("UPLOAD_SUGGESTION.lead") && workspace.includes("UPLOAD_SUGGESTION.use") && UPLOAD_SUGGESTION.use.length > 0, "5e. the words are flowCopy's UPLOAD_SUGGESTION");
+
+// 6. A document as the Documents page holds it (Lane B's regression of 30 Dec 2026, R79, production 53f99672c): no label
+// of the person's own, so its shown name is the placeholder "Needs a name", no type yet, and the run's own M-1 file names.
+// The suggestion reads the file name, never the placeholder: none of M-1's 8 uploads was offered an item on the live site.
+{
+  const asHeld = (originalName: string) => ({ id: "00000000-0000-4000-8000-000000000006", name: NEEDS_A_NAME, label: null, originalName, type: null, notes: null });
+  const m1Offered = (originalName: string) => evidenceItemForUpload(uploadForMatchOf(asHeld(originalName)), m1, none, false)?.item ?? null;
+  const files = ["01 Written estimate Aug 20 2026.pdf", "02 Final invoice Sep 12 2026.pdf", "03 Emails Sep 14 to Sep 22 2026.pdf", "04 Repair quote Sep 25 2026.pdf", "05 TV replacement receipt Oct 2 2026.pdf", "06 Demand letter and registered mail receipt Nov 2 2026.pdf", "07 Photo TV screen cracked Sep 13 2026.jpg", "08 Photo dresser leg and top Sep 13 2026.jpg"];
+  check(files.every((file) => !(uploadForMatchOf(asHeld(file)).name ?? "").includes(NEEDS_A_NAME)), "6a. what a document is matched by never holds the shown placeholder \"Needs a name\"");
+  check(startsWith(m1Offered(files[5]), "November 2 demand letter"), `6b. M-1: "06 Demand letter and registered mail receipt" with no name of its own goes to the demand letter (got ${m1Offered(files[5])})`);
+  check(startsWith(m1Offered(files[0]), "Written estimate E-4471") && startsWith(m1Offered(files[3]), "September 25 dresser repair quote") && startsWith(m1Offered(files[4]), "Receipt for the same-model replacement TV") && startsWith(m1Offered(files[7]), "Photos of the damaged TV"), `6c. M-1: the estimate, the repair quote, the TV receipt and the dresser photos are offered by their file names (got ${[0, 3, 4, 7].map((at) => m1Offered(files[at])).join(" | ")})`);
+  const labelled = evidenceItemForUpload(uploadForMatchOf({ ...asHeld("scan_0042.pdf"), label: "Demand letter, registered mail" }), m1, none, false)?.item ?? null;
+  check(startsWith(labelled, "November 2 demand letter"), `6d. the person's own name for a document is read too ("scan_0042.pdf" named "Demand letter, registered mail"; got ${labelled})`);
+  const calls = workspace.match(/evidenceItemForUpload\(/g) ?? [];
+  check(calls.length === 1 && workspace.includes("evidenceItemForUpload(uploadForMatchOf(document), "), "6e. the Documents list matches each row through uploadForMatchOf, its one call");
+}
 
 console.log(failures ? `\n${failures} check(s) failed.` : "\nAll upload-suggestion checks passed.");
 process.exit(failures ? 1 : 0);
