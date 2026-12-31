@@ -35,6 +35,8 @@ import { remainingEssentialQuestions } from "../../src/lib/case-system/intakeRev
 import { storyAnswers } from "../../src/lib/case-system/flow/storyAnswers";
 import { SERVED_WORDS } from "../../src/lib/case-system/servedWords";
 import { servedDateFromStory } from "../../app/builder/_components/storyAnswers";
+import { servedPaperUploadLabel } from "../../src/lib/case-system/copy/flowCopy";
+import { FIRST_PAGES } from "../../src/lib/case-system/situation/situation";
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -110,6 +112,13 @@ for (const id of ["S3", "T2"]) {
 const personServed = ["On November 2, 2026, I was handed a Plaintiff's Claim, claim number SC-26-00412.", "I was handed a plaintiff's claim in person on November 13 2026.", "On May 3, 2026 I was served with the papers.", "We were given the court papers on May 3, 2026.", "A process server handed me the claim on May 3, 2026.", "I received a Plaintiff’s Claim on May 3, 2026.", "I've been served on May 3, 2026."];
 for (const sentence of personServed) check(`5. the person served: "${sentence}" is heard by the general served words, and read as the person's served day`, SERVED_WORDS.test(sentence) && servedDateFromStory(sentence) !== null);
 for (const sentence of ["He was served on May 5, 2026.", "I served my ex on September 3, 2026.", "I handed the papers to the clerk on May 3, 2026."]) check(`5. control: "${sentence}" is never the person's served day`, servedDateFromStory(sentence) === null);
+
+// 6. R53 (the owner, 27 Dec 2026, S3): the served paper has its own upload button, in the owner's words, typed a court form.
+const titles = FIRST_PAGES.map((first) => first.title);
+check("6. R53: S3's button reads \"Upload the Plaintiff's Claim you were served with\", word for word", servedPaperUploadLabel("Plaintiff’s Claim", titles) === "Upload the Plaintiff's Claim you were served with", String(servedPaperUploadLabel("Plaintiff’s Claim", titles)));
+check("6. every official paper served (all three courts) gets its own button; another answer (\"other\") none", titles.every((title) => servedPaperUploadLabel(title, titles)?.startsWith("Upload the ")) && servedPaperUploadLabel("other", titles) === null);
+const upload = fs.readFileSync("app/cases/_components/ServedPaperUpload.tsx", "utf8");
+check("6. the Documents page draws the button in the served papers section, through the one upload path, typed a court form", /servedPaperUploadLabel\(papers\.title/.test(page) && /<ServedPaperUpload /.test(page) && /addCaseFile\(caseId, file/.test(upload) && /SERVED_PAPER_TYPE = "court-form"/.test(upload));
 
 console.log(failures ? `\n${failures} check(s) failed.` : "\nThe court papers a person was served are kept in Documents as a court paper, never as evidence: every check passed.");
 process.exit(failures ? 1 : 0);

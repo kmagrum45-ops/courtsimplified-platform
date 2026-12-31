@@ -435,6 +435,16 @@ export const FROM_COURT_PAPERS = { from: "From your documents, not yet confirmed
 export const SERVED_PAPERS_HEADING = "Court papers you were served";
 export const SERVED_PAPERS_NOTE = "These are court papers, not evidence. Add your copy with the upload button below.";
 /**
+ * The button under that note (app/cases/_components/ServedPaperUpload.tsx): the owner's words, R53 (27 Dec 2026, S3): "Upload
+ * the Plaintiff's Claim you were served with", with the official title of the paper served (situation.ts FIRST_PAGES). Null
+ * for any other answer ("other"): no button; the upload card below takes the file.
+ */
+export function servedPaperUploadLabel(title: string, officialTitles: readonly string[]): string | null {
+  const official = officialTitles.find((one) => one === title.trim());
+  // The owner's words write "Plaintiff's" with a straight apostrophe; the official titles carry a curly one.
+  return official ? `Upload the ${official.replace(/’/g, "'")} you were served with` : null;
+}
+/**
  * Documents: an upload offered for the piece of evidence it may be, linked only on the person's press (site owner, decision 2
  * of 29 Dec 2026; evidence/uploadSuggestion.ts). Our words, NOT YET APPROVED (listed in the PR).
  */
