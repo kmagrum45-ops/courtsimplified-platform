@@ -163,12 +163,28 @@ const whole = (value: unknown, max: number) => {
 };
 
 /**
- * What a statement is about, as the "could not confirm" line lists it: its first sentence (the shared splitter: "Under s. 4"
- * is not cut at "s."), to its first ; or :, whole, never cut mid-word (item 6 of 27 Dec 2026: "each required elem."), without
- * its closing punctuation (the line adds its own). The one owner of a topic the checker did not name.
+ * A held-back statement's first sentence (the shared splitter: "Under s. 4" is not cut at "s."), to its first ; or :, whole,
+ * never cut mid-word (item 6 of 27 Dec 2026), without its closing punctuation. For the law exam's internal report of why a
+ * point was not confirmed (notConfirmedWhy) only: never shown, because the sentence is the unconfirmed legal claim itself.
  */
 export function topicOf(text: string): string {
   return (sharedSentences(text)[0] ?? text).split(/[;:]/)[0].trim().replace(/[\s.,!?]+$/, "");
+}
+
+/** The most words a topic shown on the "could not confirm" line may have: a name of a subject, not a sentence. */
+const MOST_TOPIC_WORDS = 10;
+
+/**
+ * THE TOPIC THE "COULD NOT CONFIRM" LINE SHOWS (CLAUDE.md s. 2; Lane B, full run reg5 on 7ed4b8cc0): only the checker's own
+ * few-word name of what a held-back point is about, never the point's own words. The line printed whole unconfirmed legal
+ * sentences ("the ordinary maximum charge is 110% of the estimate", "the ordinary statutory ceiling on costs … is 15%") and
+ * bare numbers ("1; 9; 5; 6; 7", R47) from the point's first sentence. "" when the topic is no name of a subject: no letter,
+ * over MOST_TOPIC_WORDS words, a $ or % figure, or more than one sentence. A point with no topic is not listed.
+ */
+export function shownTopic(topic: string | undefined): string {
+  const words = (topic ?? "").trim().replace(/[\s.,!?;:]+$/, "");
+  if (!/\p{L}/u.test(words) || /[$%]/.test(words) || words.split(/\s+/).length > MOST_TOPIC_WORDS) return "";
+  return sharedSentences(words).length > 1 ? "" : words;
 }
 
 export function parseDraft(raw: string): Draft | null {
@@ -225,8 +241,8 @@ export function parseCheck(raw: string): CheckResult[] | null {
         passage2: str(value.passage2, 200) || undefined,
         quote2: str(value.quote2, 1200) || undefined,
         corrected: whole(value.corrected, STATEMENT_MAX) || undefined,
-        // A topic with no letter in it ("1", "2": the checker gave the point's number) is no topic, so the point's own first
-        // sentence is used (topicOf). R95, the full regression run of 30 Dec 2026: M-1's list read "1; 2; 3; ... 10".
+        // A topic with no letter in it ("1", "2": the checker gave the point's number) is no topic, and the point is then not
+        // listed: never named by its own words (shownTopic). R95, the full regression run of 30 Dec 2026: "1; 2; 3; ... 10".
         topic: ((topic) => (/\p{L}/u.test(topic) ? topic : ""))(whole(value.topic, 120).replace(/[\s.,!?]+$/, "")),
       } as CheckResult;
     })
@@ -496,14 +512,14 @@ export async function checkedAnswer(input: CheckedAnswerInput, deps: CheckedAnsw
       const texts = drafted.statements.map((statement) => statement.text);
       const judge = async (i: number, searchCount: number, hint?: string): Promise<Judged> => {
         const text = texts[i];
-        const fallbackTopic = topicOf(text);
         const passages = passagesFor(i, searchCount);
-        const failed = (why: string, topic = fallbackTopic): Judged => ({ why, topic, text });
+        // A point is named only by the checker's topic (shownTopic), never by its own words: "" until the checker names one.
+        const failed = (why: string, topic = ""): Judged => ({ why, topic, text });
         if (!passages.length) return failed("no passage found");
         const reply = await byDeadline(checkOne([text], passages, input, hint), deadline, "");
         if (!reply) return failed("the check did not finish");
         const result = parseCheck(reply)?.find((item) => item.n === 1) ?? null;
-        const topic = result?.topic || fallbackTopic;
+        const topic = shownTopic(result?.topic);
         if (!result) return failed("the check gave no result", topic);
         if (result.verdict === "unsupported") return failed("the checker found no passage that supports it", topic);
         const byId = new Map(passages.map((passage) => [passage.id, passage]));
@@ -591,7 +607,7 @@ export async function checkedAnswer(input: CheckedAnswerInput, deps: CheckedAnsw
           });
         }
       }
-      const already = new Set(judged.map((item) => ("statement" in item ? item.statement.text : item.topic).toLowerCase()));
+      const already = new Set(judged.map((item) => ("statement" in item ? item.statement.text : (item.text ?? item.topic)).toLowerCase()));
       const fresh = (additions?.statements ?? []).filter((statement) => !already.has(statement.text.toLowerCase())).slice(0, MAX_REVIEW_ADDITIONS);
       if (fresh.length) {
         const secondRound = await checkAll({ ...draft, statements: fresh });
@@ -605,14 +621,18 @@ export async function checkedAnswer(input: CheckedAnswerInput, deps: CheckedAnsw
     const statements: AnswerStatement[] = [];
     const notConfirmed: string[] = [];
     const notConfirmedWhy: { topic: string; why: string }[] = [];
+    // A held-back point is listed by the checker's topic only (shownTopic); the exam's report may name it by its sentence.
+    const holdBack = (topic: string, text: string, why: string) => {
+      notConfirmed.push(topic);
+      notConfirmedWhy.push({ topic: topic || topicOf(text), why });
+    };
     for (const item of judged) {
       if (!("statement" in item)) continue;
       // A past version of a law supports only a statement about the past
       // (historicalLaw.ts). Said in the present tense it would state old law
       // as today's, so it is held back and listed as not confirmed.
       if (item.statement.sources.some((source) => isHistoricalId(source.passageId)) && !historicalStatementOk(item.statement.text)) {
-        notConfirmed.push(item.topic);
-        notConfirmedWhy.push({ topic: item.topic, why: "It relied on a past version of the law without saying it was about the past." });
+        holdBack(item.topic, item.statement.text, "It relied on a past version of the law without saying it was about the past.");
         continue;
       }
       statements.push(item.statement);
@@ -625,25 +645,23 @@ export async function checkedAnswer(input: CheckedAnswerInput, deps: CheckedAnsw
       if ("statement" in item) continue;
       // A point confirmed in other words is not listed as unconfirmed.
       if (item.text && kept.some((statement) => overlap(statement.text, item.text!) >= COVERED)) continue;
-      notConfirmed.push(item.topic);
-      notConfirmedWhy.push({ topic: item.topic, why: item.why });
+      holdBack(item.topic, item.text ?? "", item.why);
     }
     statements.splice(0, statements.length, ...kept);
+    const topicByText = new Map(judged.flatMap((item) => ("statement" in item ? [[item.statement.text, item.topic] as const] : [])));
 
     // A decision cited only for words an Act we hold also says is not a source for them
     // (statuteEcho.ts: R. v. Morales beside Charter ss. 8 and 9, Charter re-test).
     const echoes = withoutStatuteEchoes(statements);
     for (const statement of echoes.dropped) {
-      notConfirmed.push(topicOf(statement.text));
-      notConfirmedWhy.push({ topic: topicOf(statement.text), why: "Its only source was a decision quoting an Act's own words, not what the court decided." });
+      holdBack(topicByText.get(statement.text) ?? "", statement.text, "Its only source was a decision quoting an Act's own words, not what the court decided.");
     }
     // A statement giving a reason its rules do not give is not shown (citationCheck.ts: "Ottawa is
     // an appropriate location because the events occurred there" beside r. 13.1.01, Charter re-test 27 Oct).
     const reasoned = echoes.kept.filter((statement) => {
       const reason = addsReason(statement.text, statement.sources.map((source) => source.quote));
       if (!reason) return true;
-      notConfirmed.push(topicOf(statement.text));
-      notConfirmedWhy.push({ topic: topicOf(statement.text), why: `It gave a reason its sources do not give: "${reason.slice(0, 80)}".` });
+      holdBack(topicByText.get(statement.text) ?? "", statement.text, `It gave a reason its sources do not give: "${reason.slice(0, 80)}".`);
       return false;
     });
     // The topics the library owns are said in its own words, as on the pages (libraryOwned.ts).
@@ -654,7 +672,7 @@ export async function checkedAnswer(input: CheckedAnswerInput, deps: CheckedAnsw
     return {
       status: statements.length ? "answered" : "not-confirmed",
       statements,
-      notConfirmed: [...new Set(notConfirmed)],
+      notConfirmed: [...new Set(notConfirmed.filter(Boolean))],
       declinedToJudge: draft.asksForPrediction,
       missingLaw: [...new Set(missingLaw)],
       notConfirmedWhy,
