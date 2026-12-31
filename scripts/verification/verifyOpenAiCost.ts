@@ -115,6 +115,14 @@ async function main() {
     keyFiles.join(", "),
   );
   check("the when-it-happened key hashes every listed file (none missing)", /^[0-9a-f]{64}$/.test(whenKey.whenHappenedKey()));
+  // MANUAL ONLY (site owner, 30 Dec 2026): about $8 a run (six stories x 10 readings x 5 calls), and it ran by itself five
+  // times in one day. Every step that names the ten-run's step ids runs only when the workflow is started by hand.
+  const whenSteps = ci.split(/\n(?=\s+- (?:name:|if:|uses:))/).filter((step) => /steps\.when-|id: when-/.test(step) && /\bif:/.test(step));
+  check(
+    "the ten-run when-it-happened check runs only when CI is started by hand (never on a pull request or a push)",
+    whenSteps.length >= 5 && whenSteps.every((step) => /if: github\.event_name == 'workflow_dispatch' && /.test(step)),
+    `${whenSteps.length} steps; not manual-only: ${whenSteps.filter((step) => !/github\.event_name == 'workflow_dispatch'/.test(step)).map((step) => step.trim().slice(0, 80)).join(" | ")}`,
+  );
   check("CI keys the ten-run check on that list", /whenHappenedKey\.mjs/.test(ci) && /ai-passed-when-happened-\$\{\{ steps\.when-code\.outputs\.hash \}\}/.test(ci) && /When it happened check postponed/.test(ci));
   // Cast: Next.js types require NODE_ENV on every env object; this run deliberately passes PATH only (no keys).
   const noKey = spawnSync(process.execPath, [path.join(ROOT, "scripts/ai/spendGuard.mjs")], { env: { PATH: process.env.PATH ?? "" } as unknown as NodeJS.ProcessEnv, encoding: "utf8" });
