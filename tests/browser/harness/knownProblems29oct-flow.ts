@@ -68,12 +68,6 @@ export const KNOWN_PROBLEMS_29OCT_FLOW: readonly KnownProblem[] = [
 
   // The owner's Chrome test of #501's preview (29 Oct, second round). Each was also there before #501.
   {
-    id: "OWNER-3-topic-cut-mid-word",
-    reason:
-      "A chat answer ended \"...Ottawa Small Claims Co.\": a statement that is not confirmed is listed by its first 80 characters (checkedAnswer.ts:478, 616-617, 624-625, statement.text.slice(0, 80)) and the list is closed with a full stop (CheckedAnswerPanel.tsx:129).",
-    test: "OWNER-3: a topic listed as not confirmed is never cut mid-word",
-  },
-  {
     id: "OWNER-4-chat-no-close-no-way-back",
     reason:
       "The follow-up chat has no close (app/builder/page.tsx:374 showFollowUp is only ever set true, line 2767), and after a reload nothing on the case page opens it; the only way back is \"Update your story\" and \"Show my next step\", which runs the analysis again (OWNER-5).",
