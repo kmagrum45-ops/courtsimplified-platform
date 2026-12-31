@@ -283,7 +283,27 @@ const story = "They charged me $900 for the brakes. The tow cost $120.";
     check("9. \"No\": still nothing under the cancellation", (coveredBy("No")["work-not-started-cancelled-dtl"] ?? []).length === 0);
     const yes = coveredBy("Yes");
     check("9. \"Yes\": the letter is the proof of the cancellation, and never of the agreement", (yes["work-not-started-cancelled-dtl"] ?? []).some((item) => /November 10, 2026 emailed letter/.test(item)) && !(yes["agreement-and-deposit-dtl"] ?? []).some((item) => /letter/i.test(item)), JSON.stringify(yes));
+
+    // 9b. R88/R71, the full regression run of 30 Dec 2026 (reg4-L1): the reading's evidence lines carried no year ("November
+    // 10 emailed letter requesting the deposit back within 14 days"), page 1 never asked, and both cancellation items showed
+    // with no answer. The letter is read from the person's own story sentence too, so the question no longer rides on the
+    // AI's wording of the evidence.
+    // reg4-L1's lines word for word, each kept with the fixture's own quote for it.
+    const YEARLESS = ["Signed written quote", "E-transfer record for the $4,500 deposit", "Texts sent October 2, October 8 and October 15", "October 8 reply promising to start next week", "November 10 emailed letter requesting the deposit back within 14 days"];
+    let at = 0;
+    const reg4 = { ...l1Story.readings[0], stated: l1Story.readings[0].stated.map((fact: { fact: string; value: unknown }) => (fact.fact === "evidence" ? { ...fact, value: YEARLESS[at++] } : fact)) };
+    const asked4 = (buildSavedCase(l1Story, reg4 as never, { confirm: false }).pageOneAsked ?? []) as { field: string; words?: string }[];
+    check("9b. evidence with no year: page 1 still asks the letter question, with the story's own day", asked4.find((item) => item.field === LETTER_CANCELLED_QUESTION)?.words === "Did your November 10, 2026 letter say you were cancelling the agreement?", JSON.stringify(asked4.map((item) => item.field)));
+    const file4 = caseFileOfMaster(buildSavedCase(l1Story, reg4 as never, { confirm: true }).master as never, "small-claims");
+    const lines4 = (answer: string) => Object.fromEntries(((scResults({ ...file4, answers: { ...(file4.answers ?? {}), [LETTER_CANCELLED_QUESTION]: answer } }) as { elements?: { elementId: string; covered?: string[] }[] } | null)?.elements ?? []).map((line) => [line.elementId, line.covered ?? []]));
+    check("9b. evidence with no year, \"No\": the cancelled and refund-after-cancellation items are hidden", !("work-not-started-cancelled-dtl" in lines4("No")) && !("refund-not-made-dtl" in lines4("No")), JSON.stringify(Object.keys(lines4("No"))));
+    check("9b. evidence with no year, \"Yes\": the yearless letter line is the cancellation's proof", (lines4("Yes")["work-not-started-cancelled-dtl"] ?? []).some((item) => /^November 10 emailed letter/.test(item)), JSON.stringify(lines4("Yes")));
   }
+  // The story's letter must be the person's own and dated: the other side's letter, or one with no day, asks nothing.
+  const storyOnly = (storyText: string) => ({ evidence: { state: "answered", confirmed: true, value: ["Signed written quote"] }, storyText, readEvents: [] }) as never;
+  check("9b. the person's own dated letter in the story is asked about", asksLetterCancelled(storyOnly("On November 10, 2026, I emailed him a letter asking for my $4,500 back."), "sc-claim-contractor-took-deposit-and-left"));
+  check("9b. the other side's letter in the story asks nothing", !asksLetterCancelled(storyOnly("On November 10, 2026, he emailed me a letter saying he was busy."), "sc-claim-contractor-took-deposit-and-left"));
+  check("9b. a letter with no day asks nothing", !asksLetterCancelled(storyOnly("In November I emailed him a letter asking for my money back."), "sc-claim-contractor-took-deposit-and-left"));
   // The rule, apart from L-1: an item whose own words say cancel still proves the cancellation; the story saying cancel asks nothing.
   const kind = CLAIM_TYPES.find((type) => type.id === "sc-claim-contractor-took-deposit-and-left");
   const real: EvidenceTarget[] = (kind?.plaintiffElements ?? []).map((element) => ({ elementId: element.id, name: element.name, categories: element.evidenceCategories ?? [], ...(element.amountPart ? { amountPart: true } : {}) }));
