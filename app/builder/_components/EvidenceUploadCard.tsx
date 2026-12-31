@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { readUpload } from "@/src/lib/case-workspace/readUpload";
+import { chosenFiles } from "../../../src/lib/case-system/evidence/evidenceReference";
 
 import { supabase } from "../../../src/lib/supabase/client";
 import { COURT_DECISION_TYPE, DECISION_CAUTION, DECISION_SEARCH_HELP } from "../../../src/lib/case-workspace/courtDecision";
@@ -154,7 +155,7 @@ export default function EvidenceUploadCard({
 
   /** One decision at a time, from a file the person downloaded for their own case. */
   async function handleDecision(files: FileList | null) {
-    const file = files?.[0];
+    const [file] = chosenFiles(files);
     if (!caseId || !file) return;
     setBusy(true);
     setRows((current) => [{ name: file.name, state: "uploading" as const }, ...current]);
@@ -182,9 +183,9 @@ export default function EvidenceUploadCard({
   }
 
   async function handleFiles(files: FileList | null) {
-    if (!caseId || !files || files.length === 0) return;
+    const list = chosenFiles(files);
+    if (!caseId || list.length === 0) return;
     setBusy(true);
-    const list = Array.from(files);
     const saved: { documentId: string; file: File }[] = [];
     setRows((current) => [...list.map((file) => ({ name: file.name, state: "uploading" as const })), ...current]);
     for (const file of list) {

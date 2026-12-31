@@ -70,6 +70,16 @@ export function readSelectedFiles(files: FileList | null): SelectedFileFacts[] {
 }
 
 /**
+ * The chosen files themselves, for an upload to the person's own case (EvidenceUploadCard.tsx): the one other reading of a
+ * FileList, kept here so this module stays the only reader (test:no-filenames). It reads no name: the upload route stores
+ * the file's name with the document, and the AI payload never carries it (case-workspace/aiAnalysis.ts
+ * FORBIDDEN_IN_PAYLOAD).
+ */
+export function chosenFiles(files: FileList | null | undefined): File[] {
+  return files ? Array.from(files) : [];
+}
+
+/**
  * The stable id for a chosen file.
  *
  * Used only to stop the same file being added twice. It was

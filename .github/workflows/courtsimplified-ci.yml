@@ -873,6 +873,9 @@ jobs:
       - name: Court decisions from CanLII follow CanLII's terms (attribution, isolation, no scraping, rate limit, works with no key)
         run: npm run test:canlii
 
+      - name: One module reads the files a person chooses, and never their names (test:no-filenames; not run in CI until 31 Dec 2026, failing unseen since 7 Oct)
+        run: npm run test:no-filenames
+
       - name: The Case Law Map (batch 1) is stored word for word, checked, and shown to no one
         run: npm run test:case-law-batch1
 
