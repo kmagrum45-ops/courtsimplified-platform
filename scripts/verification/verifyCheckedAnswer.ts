@@ -17,7 +17,9 @@ import { readFileSync } from "node:fs";
  *   - "will I win?" is declined in fixed words; a question outside the law the
  *     site covers gets fixed words and no law;
  *   - a law the library does not hold is reported as missing, not stated;
- *   - any failure answers "unavailable" so callers fall back, never throws.
+ *   - any failure answers "unavailable" so callers fall back, never throws;
+ *   - the "could not confirm" line names a held-back point only by the checker's short topic, never by the point's own
+ *     words: no unconfirmed legal sentence and no bare number reaches a person (CLAUDE.md s. 2; Lane B reg5, R47).
  *
  * COSTS NOTHING. No model, no network: the drafter, checker and embedder are
  * fakes; the library is the committed index under docs/sources/retrieval/.
@@ -33,6 +35,7 @@ import {
   parseCheck,
   parseDraft,
   topicOf,
+  shownTopic,
   statementRejection,
   withoutTalkAboutPassages,
   numberNotStatedOrWorkedOut,
@@ -279,7 +282,8 @@ async function main() {
   check("each statement goes to its own check", checkCalls.length === 2 && checkCalls.every((call) => call.length === 1));
   check(
     "a slow check does not hold back the statements already checked",
-    partial.statements.length === 1 && partial.statements[0].text === partialTexts[0] && partial.notConfirmed.length === 1,
+    // The held-back point had no checker topic, so it is not named at all: never by its own unconfirmed words.
+    partial.statements.length === 1 && partial.statements[0].text === partialTexts[0] && !partial.notConfirmed.some((topic) => partialTexts[1].includes(topic)),
     JSON.stringify(partial),
   );
 
@@ -503,9 +507,34 @@ async function main() {
   }
   check("parseCheck treats an unknown verdict as unsupported", parseCheck(JSON.stringify({ results: [{ n: 1, verdict: "maybe" }] }))?.[0].verdict === "unsupported");
   // R95 (the full regression run of 30 Dec 2026): M-1's "could not confirm" list read "1; 2; 3; ... 10" because the checker
-  // gave the point's number as its topic. A topic with no letter is no topic: the point's own first sentence is used.
+  // gave the point's number as its topic. A topic with no letter is no topic, and the point is not listed by its own words.
   const numbered = parseCheck(JSON.stringify({ results: [{ n: 1, verdict: "unsupported", topic: "1" }, { n: 2, verdict: "unsupported", topic: 2 }, { n: 3, verdict: "unsupported", topic: "3." }, { n: 4, verdict: "unsupported", topic: "Limitation period" }] })) ?? [];
-  check("R95: a topic that is only a number is no topic (the point's own words are used)", numbered.slice(0, 3).every((result) => result.topic === "") && numbered[3]?.topic === "Limitation period", JSON.stringify(numbered.map((result) => result.topic)));
+  check("R95: a topic that is only a number is no topic", numbered.slice(0, 3).every((result) => result.topic === "") && numbered[3]?.topic === "Limitation period", JSON.stringify(numbered.map((result) => result.topic)));
+
+  // The "could not confirm" line never prints a held-back point's own words (CLAUDE.md s. 2; Lane B, full run reg5 on
+  // 7ed4b8cc0: M-1 "For a consumer agreement containing an estimate, the ordinary maximum charge is 110% of the estimate.",
+  // S3 "… is 15% of the amount claimed—$480 …", and R47's "1; 9; 5; 6; 7" from points the model numbered "1. …").
+  {
+    const LEGAL = "For a consumer agreement containing an estimate, the ordinary maximum charge is 110% of the estimate";
+    check("shownTopic: the checker's short name of a subject is shown", shownTopic("Repair authorization and estimate limits") === "Repair authorization and estimate limits" && shownTopic("a 90-day notice.") === "a 90-day notice");
+    check("shownTopic: a bare number, a legal sentence, a $ or % figure, an over-long or two-sentence topic is not shown",
+      [" 1 ", "9.", LEGAL, "Your $1,959.99 claim is within the limit", "Costs ceiling of 15%", "one two three four five six seven eight nine ten eleven", "Limitation. It runs two years"].every((topic) => shownTopic(topic) === ""),
+      JSON.stringify([LEGAL, "Costs ceiling of 15%"].map(shownTopic)));
+    const NUMBERED = `1. ${LEGAL}.`;
+    const listed = async (topic: unknown) => (await checkedAnswer(
+      { question: "What can the mover charge?", courtPath: "small-claims" },
+      {
+        index,
+        embed: noSearch,
+        draft: async () => JSON.stringify({ scope: "ontario", asksForPrediction: false, statements: [{ text: NUMBERED, cites: ["Consumer Protection Act, 2002, s. 43 (1)"] }] }),
+        check: async () => JSON.stringify({ results: [{ n: 1, verdict: "unsupported", passage: "", quote: "", ...(topic === undefined ? {} : { topic }) }] }),
+      },
+    )).notConfirmed;
+    const lists = { none: await listed(undefined), number: await listed("1"), legal: await listed(LEGAL), named: await listed("Estimate limits") };
+    const leaks = Object.entries(lists).flatMap(([how, list]) => list.filter((topic) => topic === "1" || NUMBERED.includes(topic) || /110%/.test(topic)).map((topic) => `${how}: ${topic}`));
+    check("a held-back point the checker names by nothing, a number or a legal sentence is never listed by its own words or a number", leaks.length === 0, leaks.join(" | "));
+    check("a held-back point the checker names by a short topic is listed by that topic", lists.named.length === 1 && lists.named[0] === "Estimate limits", JSON.stringify(lists.named));
+  }
   const fakePassage = { id: "p", sourceId: "s", text: "A tenant may terminate a tenancy by giving at least 60 days notice.", pinpoint: "s. 44", heading: "", source: { id: "s", title: "Some Act", url: "", readableUrl: "", tier: "legislation", file: "" } } as unknown as Passage;
   check("a number from the person's own words is allowed", statementRejection("You were served on September 20 and must give 60 days notice.", [{ passage: fakePassage, quote: "giving at least 60 days notice" }], "I was served on September 20") === null);
   check("a number in neither the law nor their words is refused", /number/.test(statementRejection("You must give 90 days notice.", [{ passage: fakePassage, quote: "giving at least 60 days notice" }], "") ?? ""));
