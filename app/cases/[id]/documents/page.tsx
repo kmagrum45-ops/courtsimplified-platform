@@ -10,7 +10,9 @@ import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaste
 import { confirmedEvidenceItems, uploadableEvidenceOf } from "@/src/lib/case-system/results/evidenceCovers";
 import { scResults } from "@/src/lib/case-system/results/scResults";
 import { servedPapersOf } from "@/src/lib/case-system/flow/reviewLines";
-import { SERVED_PAPERS_HEADING, SERVED_PAPERS_NOTE } from "@/src/lib/case-system/copy/flowCopy";
+import { SERVED_PAPERS_HEADING, SERVED_PAPERS_NOTE, servedPaperUploadLabel } from "@/src/lib/case-system/copy/flowCopy";
+import { FIRST_PAGES } from "@/src/lib/case-system/situation/situation";
+import ServedPaperUpload from "../../_components/ServedPaperUpload";
 import { heldEvidenceItemLinks } from "@/src/lib/case-system/evidence/evidenceItemLinks";
 
 /**
@@ -59,6 +61,8 @@ export default function CaseDocumentsSection() {
             </dl>
           ) : null}
           <p className="mt-2 text-sm text-[#4d675f]">{SERVED_PAPERS_NOTE}</p>
+          {/* The paper's own upload (R53, the owner's words; servedPaperUploadLabel), typed a court form, never evidence. */}
+          {servedPaperUploadLabel(papers.title, FIRST_PAGES.map((page) => page.title)) ? <ServedPaperUpload caseId={caseRecord.id} label={servedPaperUploadLabel(papers.title, FIRST_PAGES.map((page) => page.title))!} onUploaded={() => setRefreshKey((key) => key + 1)} /> : null}
         </section>
       ) : null}
       <EvidenceItems caseId={caseRecord.id} items={items} targets={targets} onUploaded={() => setRefreshKey((key) => key + 1)} />
