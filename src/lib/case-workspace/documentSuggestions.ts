@@ -287,7 +287,7 @@ export function suggestedNotes(suggestion: Pick<DocumentSuggestion, "description
 /** The panel's words for the suggestions (CaseWorkspace.tsx), kept here with the reader they describe. */
 export const SUGGESTION_WORDS = {
   heading: "From the document, not yet confirmed",
-  /** Under a suggested type in the Documents list (shownTypeOf; R74, 30 Dec 2026). Needs the owner's approval. */
+  /** Under a suggested type in the Documents list (shownTypeOf; R74, 30 Dec 2026). Approved by the site owner, 31 Dec 2026. */
   listSuggested: "from the document, not yet confirmed",
   readFrom: "it says",
   type: "What it is",
