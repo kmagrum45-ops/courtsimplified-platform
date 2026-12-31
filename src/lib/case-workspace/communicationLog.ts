@@ -279,6 +279,16 @@ export const CONTACT_WORDS = {
   failed: "That could not be saved. Please try again.",
 } as const;
 
+/**
+ * A contact's tracking number as every Communication log shows it (the Case file's, the workspace's, the Timeline's), or
+ * null: "Tracking number: RN 123 456 789 CA". The owner's line R81 (29 Dec 2026): "The Communication log's registered-mail
+ * row shows 'RN 123 456 789 CA'"; Lane B's regression of 30 Dec 2026 found the Case file's row without it.
+ */
+export function trackingLineOf(number: string | null | undefined): string | null {
+  const written = number?.trim();
+  return written ? `${CONTACT_WORDS.trackingNumber.replace(/ \(if any\)$/, "")}: ${written}` : null;
+}
+
 export const MAX_COMMUNICATION_SUMMARY = 2000;
 export const MAX_COMMUNICATION_PARTY = 200;
 /** The number, address or tracking number as the person wrote it. */

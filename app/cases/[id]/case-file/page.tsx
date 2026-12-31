@@ -36,7 +36,7 @@ import type { DecisionDetails } from "@/src/lib/case-workspace/courtDecision";
 
 import { readCaseDrafts } from "@/src/lib/case-system/drafts/caseDrafts";
 import { COURT_LABELS, authHeaders, caseTitle, useCaseHome } from "../../_components/CaseHomeContext";
-import { communicationWhen, type CommunicationEntry, COMMUNICATION_LOG_NAME } from "@/src/lib/case-workspace/communicationLog";
+import { communicationWhen, trackingLineOf, type CommunicationEntry, COMMUNICATION_LOG_NAME } from "@/src/lib/case-workspace/communicationLog";
 import { WHEN_IN_YOUR_WORDS_LABEL, whenInYourWords } from "@/src/lib/case-system/events/caseEventAdapter";
 import { evidenceRecordOf, type EvidenceDocumentIn } from "@/src/lib/case-system/evidence/evidenceRecord";
 
@@ -266,6 +266,7 @@ export default function CaseFileSection() {
               {communications.map((entry) => (
                 <li key={entry.id} data-testid="case-file-communication">
                   <strong>{communicationWhen(entry)}</strong>: {entry.headline}{entry.summary ? ` — ${entry.summary}` : ""}
+                  {trackingLineOf(entry.trackingNumber) ? <span data-testid="communication-entry-tracking">. {trackingLineOf(entry.trackingNumber)}</span> : null}
                   {entry.documentLine ? <span data-testid="communication-entry-document"> ({entry.documentLine})</span> : null}
                 </li>
               ))}

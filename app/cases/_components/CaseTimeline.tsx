@@ -28,7 +28,7 @@
 
 import TermsExplained from "@/app/_components/TermsExplained";
 import { formatForPerson, isRealIsoDate } from "@/src/lib/case-system/dates";
-import { COMMUNICATION_LOG_NAME, COMMUNICATION_METHODS, CONTACT_WORDS, MAX_COMMUNICATION_PARTY, MAX_CONTACT_DETAIL, communicationTime, type CommunicationEntry, type CommunicationMethod } from "@/src/lib/case-workspace/communicationLog";
+import { COMMUNICATION_LOG_NAME, COMMUNICATION_METHODS, CONTACT_WORDS, MAX_COMMUNICATION_PARTY, MAX_CONTACT_DETAIL, communicationTime, trackingLineOf, type CommunicationEntry, type CommunicationMethod } from "@/src/lib/case-workspace/communicationLog";
 import { WHEN_IN_YOUR_WORDS_LABEL, whenInYourWords } from "@/src/lib/case-system/events/caseEventAdapter";
 import { documentName, documentNameOf } from "@/src/lib/case-system/evidence/evidenceRecord";
 import { exhibitLabel } from "@/src/lib/case-workspace/exhibitNumbering";
@@ -736,8 +736,8 @@ export default function CaseTimeline({
                   </p>
                 ) : null}
 
-                {event.contact_tracking_number ? (
-                  <p className="mt-1 text-sm text-[#16302b]">{CONTACT_WORDS.trackingNumber.replace(/ \(if any\)$/, "")}: {event.contact_tracking_number}</p>
+                {trackingLineOf(event.contact_tracking_number) ? (
+                  <p data-testid="event-contact-tracking-line" className="mt-1 text-sm text-[#16302b]">{trackingLineOf(event.contact_tracking_number)}</p>
                 ) : null}
                 {logged?.documentLine ? <p data-testid="communication-entry-document" className="mt-1 text-sm text-[#16302b]">{logged.documentLine}</p> : null}
                 {logged ? <p className="mt-2 text-xs text-[#4f685f]">{COMMUNICATION_LOG_NAME}</p> : null}

@@ -36,7 +36,7 @@ import { savedStories, buildSavedCase } from "./savedReadings/savedCase";
 import { contactRequestOf, contactSaveOf, storyContactOf, storyEventSaveBody, trackingNumberIn } from "../../src/lib/case-system/caseFile/storyContacts";
 import { savedEventRequest } from "../../src/lib/case-system/caseFile/storyEvents";
 import { parseEventRequest } from "../../src/lib/case-system/events/caseEventRequest";
-import { communicationTimeline, contactHeadline, contactRowOf, toEntry } from "../../src/lib/case-workspace/communicationLog";
+import { communicationTimeline, contactHeadline, contactRowOf, toEntry, trackingLineOf } from "../../src/lib/case-workspace/communicationLog";
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -188,6 +188,11 @@ check("5. the reader calls no model and fetches nothing", !/openai|fetch\(|aiMod
   check("6. negative control: a number with no \"tracking\" word, or a phone number, is never read", trackingNumberIn("I sent a letter by registered mail, RN 123 456 789 CA.") === null && trackingNumberIn("tracking number: call 613-555-0151") === null);
   const phoned = storyContactOf({ date: "2026-11-02", label: "Letter by registered mail from them", quote: "On November 2, 2026, they sent me a letter by registered mail, tracking number RN 123 456 789 CA." });
   check("6. a letter received carries no tracking number (only the person's own sent letter is theirs to log)", !phoned?.trackingNumber, JSON.stringify(phoned));
+  // R81 (Lane B's regression of 30 Dec 2026, M-1): the Case file's own Communication log row drew no number. Every log draws
+  // the one line (trackingLineOf); no log writes its own.
+  check("6b. R81: the tracking line reads \"Tracking number: RN 123 456 789 CA\", and none for no number", trackingLineOf("RN 123 456 789 CA") === "Tracking number: RN 123 456 789 CA" && trackingLineOf(null) === null && trackingLineOf("  ") === null);
+  const logs = ["app/cases/[id]/case-file/page.tsx", "app/cases/_components/CaseWorkspace.tsx", "app/cases/_components/CaseTimeline.tsx"].map((file) => [file, readFileSync(file, "utf8")] as const);
+  check("6b. R81: the Case file's, the workspace's and the Timeline's logs each draw trackingLineOf, and none builds its own line", logs.every(([, text]) => /trackingLineOf\((?:entry\.trackingNumber|event\.contact_tracking_number)\)/.test(text) && !/CONTACT_WORDS\.trackingNumber\.replace/.test(text)), logs.filter(([, text]) => !/trackingLineOf\(/.test(text)).map(([file]) => file).join(", "));
 }
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nAll story-contact checks pass");
