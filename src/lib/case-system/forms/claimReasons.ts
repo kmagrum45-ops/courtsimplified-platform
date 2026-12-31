@@ -391,8 +391,8 @@ export function defenceParagraphsOf(ctx: FormContext): string[] {
 /**
  * FORM 9A'S "WHY I/WE DISAGREE" BOX WITHOUT WHAT THE REASONS ALREADY SAY (the owner, 28 Dec 2026, item 2: live S3's box
  * repeated paragraphs 3 and 4 word for word). The person's confirmed answer (`answer`), sentence by sentence: a sentence is
- * left out when each part of it (split at ";", "," and "and") is told in one of the reasons' numbered paragraphs (80% of its
- * words longer than three letters in that paragraph). What is left prints in their words; when nothing is left, the box points
+ * left out when each part of it (split at ";", "," and "and") is told in one of the reasons' numbered paragraphs, or in two
+ * next to each other (80% of its words longer than three letters in them; R55, 30 Dec 2026). What is left prints in their words; when nothing is left, the box points
  * to the paragraphs that tell it ("See paragraphs 3 and 4 above."). Nothing is reworded and nothing added.
  */
 export function whyDisagreeOf(ctx: FormContext, answer: string): string {
@@ -405,9 +405,18 @@ export function whyDisagreeOf(ctx: FormContext, answer: string): string {
   const untold = storySentences(words).filter((sentence) => {
     const parts = sentence.split(/;|,\s*(?:and\s+)?|\s+and\s+/i).map(contentWordsOf).filter((part) => part.length >= 2);
     if (!parts.length) return true;
-    const homes = parts.map((part) => paragraphs.findIndex((held, at) => at > 0 && part.filter((word) => held.has(word)).length / part.length >= 0.8));
-    if (homes.some((home) => home < 0)) return true;
-    homes.forEach((home) => where.add(home + 1));
+    const tells = (held: (word: string) => boolean, part: string[]) => part.filter(held).length / part.length >= 0.8;
+    // Told in one paragraph, or in two next to each other that tell it together (Lane B's regression of 30 Dec 2026, S3, R55:
+    // "an Environment Canada wind warning on the night the branch fell" is paragraph 5's warning that night and paragraph 4's
+    // branch that fell, so the sentence printed again). Never two paragraphs apart, never three.
+    const homes = parts.map((part): number[] => {
+      const one = paragraphs.findIndex((held, at) => at > 0 && tells((word) => held.has(word), part));
+      if (one >= 0) return [one];
+      const pair = paragraphs.findIndex((held, at) => at > 1 && tells((word) => held.has(word) || paragraphs[at - 1].has(word), part));
+      return pair >= 0 ? [pair - 1, pair] : [];
+    });
+    if (homes.some((home) => !home.length)) return true;
+    homes.flat().forEach((home) => where.add(home + 1));
     return false;
   });
   if (untold.length) return untold.map((sentence) => asSentence(sentence)).join(" ");
