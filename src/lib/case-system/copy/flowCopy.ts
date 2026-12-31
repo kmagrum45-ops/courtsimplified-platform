@@ -740,6 +740,9 @@ export const COURT_PAGE_START = {
   family: "Start or respond to a Family case",
 } as const;
 /** The Forms tab's steps in order (stage-map/stepsInOrder.ts; round of 10 Dec 2026, Part 4.2, the heading in the owner's words). */
+/** A filled form's two counts, in the owner's words of 22 Dec 2026 ("25 boxes filled, 3 to fill by hand"). */
+const FORMS_STEPS_COUNTS = (counts: { filled: number; byHand: number }): string =>
+  `${counts.filled} box${counts.filled === 1 ? "" : "es"} filled, ${counts.byHand} to fill by hand`;
 export const FORMS_STEPS = {
   heading: "Your forms, step by step",
   intro: "The court's steps for your side, in order, with the forms for each. Your step now is marked.",
@@ -757,7 +760,9 @@ export const FORMS_STEPS = {
   /** One line per form (site owner, fix list of 22 Dec 2026, item 3: "Form 7A: Plaintiff's Claim, 25 boxes filled, 3 to fill
    *  by hand"), the counts only for a form the case fills (forms/boxCounts.ts). */
   line: (number: string, title: string, counts: { filled: number; byHand: number } | null) =>
-    `Form ${number}${title ? `: ${title}` : ""}${counts ? `, ${counts.filled} box${counts.filled === 1 ? "" : "es"} filled, ${counts.byHand} to fill by hand` : ""}`,
+    `Form ${number}${title ? `: ${title}` : ""}${counts ? `, ${FORMS_STEPS_COUNTS(counts)}` : ""}`,
+  /** The same counts in the same words at the top of the opened form (FilledForm.tsx; found 3 of 30 Dec 2026: one count). */
+  counts: (counts: { filled: number; byHand: number }) => FORMS_STEPS_COUNTS(counts),
   open: "Open",
   close: "Close",
   /** The whole court catalogue, folded at the bottom of the Forms tab (owner's answer of 22 Dec 2026). */
