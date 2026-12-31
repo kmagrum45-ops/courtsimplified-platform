@@ -32,7 +32,7 @@ import { storyDatesOf } from "../case-system/casePosition";
 import type { RuleCitation } from "../case-system/stage-map/citations";
 import { S_TORONTO_42_6_NOTICE } from "../case-system/stage-map/citations";
 import { findStage, type StageDeadline } from "../case-system/stage-map/stageMap";
-import { computedDeadlinesFor } from "./computedDeadline";
+import { countedDeadlinesOf } from "../case-system/caseFile/stepDeadlines";
 import {
   deadlineStandingFor,
   municipalPlaceOf,
@@ -108,7 +108,7 @@ export function municipalNoticeFirst(
   const injury = hint?.value ? { date: hint.value, quote: hint.quote, yearAssumed: Boolean(hint.yearAssumed) } : null;
   let counted: MunicipalNoticeFirst["counted"] = null;
   if (injury) {
-    const entry = computedDeadlinesFor([deadline], { "injury-occurred": injury.date }, "intakeNoticeFirst")[0];
+    const entry = countedDeadlinesOf([deadline], { "injury-occurred": injury.date }, "intakeNoticeFirst", today)[0];
     if (entry) {
       counted = {
         date: entry.date,

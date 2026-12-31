@@ -33,7 +33,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { ALL_STAGES, findStage } from "../../src/lib/case-system/stage-map/stageMap";
 import { NOT_COVERED, stageAfterTimeRanOut } from "../../app/builder/_components/StageAnswerPanel";
-import { passedOn, stageLineWords, stepWordsWithoutDates, timeEndedLine, timeRanOutFacts, timeRanOutLine } from "../../src/lib/case-system/stage-map/timeRanOut";
+import { passedOn, stepWordsWithoutDates, timeEndedLine, timeRanOutLine } from "../../src/lib/case-system/stage-map/timeRanOut";
+import { stageLineWords, timeRanOutFacts } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import * as CITATIONS from "../../src/lib/case-system/stage-map/citations";
 import { caseDeadlineFacts, caseDeadlinesShown, caseTimelineDeadlines, stepCountWorking } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { dateQuestionsForStep } from "../../src/lib/case-system/casePosition";
@@ -282,7 +283,10 @@ check("both AI routes give the counted deadlines", ["app/api/assistant/law/route
 check("the route gives the card the facts", readFileSync("app/api/case/stage-answer/route.ts", "utf8").includes("timeRanOut: timeRanOutFacts(stageId, dates),"));
 // R23 (a REPEAT: 25 Dec item 9, 27 Dec items 6 and 7): "Count my deadline" shows its working open, without a press, whenever the
 // case's dates give a count (Lane B's regression of 30 Dec 2026, T5: closed until pressed). Only while counting is it hidden.
-check("Count my deadline shows its working without a press (never only after one)", /\{dateStatus !== "saving" && countWorking\.length \? <span data-testid="stage-answer-dates-working-shown"/.test(card) && !/dateStatus === "saved" && countWorking/.test(card));
+// Since the site owner's order of 31 Dec 2026 ("one owner builds the deadline and its 'counted from' line, and every page shows
+// that one"): the working is drawn with each counted deadline on the card, from the one builder, never behind a press or a save.
+check("Count my deadline's working shows without a press (never only after one): each counted deadline on the card carries its line",
+  /const lines = Object\.fromEntries\(stepDeadlinesWithLines\(stageId, file, dateAnswers/.test(card) && /found=\{deadline\.id \? lines\[deadline\.id\] : null\}/.test(card) && !/dateStatus[^\n]*lines\[/.test(card));
 check("the count and the date questions read the one list of a step's deadlines (deadlinesAtStep)", /const all = deadlinesAtStep\(stepId\);/.test(readFileSync("src/lib/case-system/caseFile/stepDeadlines.ts", "utf8")) && /const deadlines = deadlinesAtStep\(stepId\);/.test(readFileSync("src/lib/case-system/casePosition.ts", "utf8")) && !/whenTimeRunsOut/.test(readFileSync("src/lib/case-system/caseFile/stepDeadlines.ts", "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")));
 
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }

@@ -23,7 +23,7 @@ import type { TimelineStanding } from "@/src/lib/case-workspace/timeline";
 import { caseDeadlinesShown, caseIfRightDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { togetherHref } from "@/src/lib/case-system/flow/pageAddress";
 import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
-import CountedFromLine from "@/app/_components/CountedFrom";
+import { CountedDeadline } from "@/app/_components/CountedFrom";
 import { shownCaseFileOfMaster } from "@/src/lib/case-system/flow/flowCaseFile";
 import { storyWordsOfFile } from "@/src/lib/case-system/caseFile/caseFile";
 import { CARD_TEXT } from "@/src/lib/content-library/nextStepPractical";
@@ -203,13 +203,11 @@ export default function CaseFileSection() {
               {counted.map((counted) => {
                 const item = deadlines.find((entry) => entry.date === counted.date);
                 return (
-                  <li key={counted.id} data-testid="case-file-deadline" data-deadline={counted.date} data-deadline-id={counted.id}>
+                  // The one deadline line, with its "Counted from" line from the one builder (site owner, 31 Dec 2026); the
+                  // standing note below it, in the same words as the Overview card and the Timeline (walkthrough 2026-10-14, SW).
+                  <CountedDeadline key={counted.id} testId="case-file-deadline" id={counted.id} date={counted.date} found={counted.countedFrom} after={item?.standing ? <DeadlineStandingNote standing={item.standing} /> : null}>
                     <strong>{formatForPerson(counted.date)}</strong>: {counted.what}
-                    {/* The story event the count starts from, when counted from the day it happened (16 Dec 2026). */}
-                    <CountedFromLine found={counted.countedFrom} />
-                    {/* The same words as the Overview card and the Timeline (walkthrough 2026-10-14, SW). */}
-                    {item?.standing ? <DeadlineStandingNote standing={item.standing} /> : null}
-                  </li>
+                  </CountedDeadline>
                 );
               })}
             </ul>

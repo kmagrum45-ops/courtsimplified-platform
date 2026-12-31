@@ -27,7 +27,8 @@ import { ownClaimOf } from "./scResults";
 import { findStage, type StageDeadline } from "../stage-map/stageMap";
 import { R_10_03_DEFENCE_TO_DEFENDANTS_CLAIM, type RuleCitation } from "../stage-map/citations";
 import { limitPassedState, practicalFor, practicalKeys, type Fee } from "../../content-library/nextStepPractical";
-import { computedDeadlinesFor } from "../../content-library/computedDeadline";
+import { countedDeadlinesOf, withDeadlineLines, type CountedEntry } from "../caseFile/stepDeadlines";
+import type { CountedFrom } from "../caseFile/countedFrom";
 import { caseDatesFrom } from "../deadlines/deadlineEvents";
 import { fullDayIn } from "../casePosition";
 
@@ -54,6 +55,10 @@ export type OwnClaimView = {
     rule: RuleCitation;
     /** The stage's limit, for the pages that list deadlines (stepDeadlines.ts counts it from those pages' days, Part 3.7). */
     limit: StageDeadline;
+    /** Its "Counted from" line, by the one builder (stepDeadlines.ts). */
+    countedFrom: CountedFrom | null;
+    /** The one count of the own claim's deadline (site owner, 31 Dec 2026): the Overview, Case file and Timeline list this one. */
+    counted: CountedEntry | null;
   };
   /** What the plaintiff pays to answer it: the defence fee, beside the rule that their answer is a defence (r. 10.03). */
   answerFee: { fee: Fee; form: string; rule: RuleCitation } | null;
@@ -66,7 +71,11 @@ export type OwnClaimView = {
 /** The plaintiff's step on being served with a defendant's claim: its form and fee are what answering the own claim takes. */
 const ANSWER_TO_OWN_CLAIM_STEP = "plaintiff:served-with-defendants-claim";
 
-export function ownClaimStep(record: CaseFile | null | undefined, today: string, shownStepId: string | null = null, city = ""): OwnClaimView | null {
+/** `caseDays`: the case's days as the deadline lists hold them (stepDeadlines.caseDateAnswers, the one place that adds the
+ *  step page's days to the case file's). Given, the own claim's 20 days are counted from them, so the Overview, case file page
+ *  and Timeline show the day this function counts, never a recount of their own (site owner, 31 Dec 2026). Without them (the
+ *  results card, which holds the case file alone), the case file's confirmed days. */
+export function ownClaimStep(record: CaseFile | null | undefined, today: string, shownStepId: string | null = null, city = "", caseDays?: Record<string, string>): OwnClaimView | null {
   if (!record || ownClaimOf(record) !== "yes" || shownStepId === OWN_CLAIM_STEP) return null;
   const stage = findStage(OWN_CLAIM_STEP);
   const deadline = (stage?.deadlines as readonly StageDeadline[] | undefined)?.find((item) => item.id === ISSUE_DEADLINE);
@@ -74,7 +83,10 @@ export function ownClaimStep(record: CaseFile | null | undefined, today: string,
   // What the plaintiff files to answer the defendant's claim, and its fee: the plaintiff's own step (practicalFor), never picked by id here.
   const answer = practicalFor(ANSWER_TO_OWN_CLAIM_STEP, "small-claims", "", false, "", "", { sideKnown: true, today });
   if (!stage || !deadline || !card) return null;
-  const counted = computedDeadlinesFor([deadline], caseDatesFrom(withCaseFileDates({}, record, fullDayIn)), "ownClaimStep")[0];
+  const answers = caseDays ?? withCaseFileDates({}, record, fullDayIn);
+  const counted = countedDeadlinesOf([deadline], caseDatesFrom(answers), "ownClaimStep", today)[0];
+  // Its "Counted from" line by the one builder (site owner, 31 Dec 2026): the day the defence was filed, in the map's words.
+  const countedFrom = counted ? withDeadlineLines([counted], [deadline], answers, () => null)[0]?.countedFrom ?? null : null;
   const date = counted?.date ?? null;
   const passed = Boolean(date && limitPassedState({ date, statutory: counted?.statutory }, today).passed);
   return {
@@ -90,6 +102,8 @@ export function ownClaimStep(record: CaseFile | null | undefined, today: string,
       words: [`“${deadline.rule.quote}”`, counted?.statement ?? ""].filter(Boolean).join(" "),
       rule: deadline.rule,
       limit: deadline,
+      countedFrom,
+      counted: counted ?? null,
     },
     answerFee: answer?.fees[0] && answer.forms[0] ? { fee: answer.fees[0], form: answer.forms[0].number, rule: R_10_03_DEFENCE_TO_DEFENDANTS_CLAIM } : null,
     serving: card.serving.map((line) => line.say),

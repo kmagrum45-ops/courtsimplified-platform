@@ -178,15 +178,21 @@ check("5. T1's \"If ... is right\" deadline carries the sale as its Counted from
 const deadlineOwner = readFileSync("src/lib/case-system/caseFile/stepDeadlines.ts", "utf8");
 const labelUses = deadlineOwner.split("\n").filter((line) => /caseCountedFromOf\(/.test(line) && !/^\s*(\*|\/\/)/.test(line));
 check("5. stepDeadlines.ts reaches the shown file only for the label (caseCountedFromOf, setting countedFrom), never to count",
-  !/flowCaseFile|shownCaseFileOfMaster/.test(deadlineOwner) && labelUses.length >= 2 && labelUses.every((line) => /countedFrom: caseCountedFromOf\(|withCountedFrom\(.*caseCountedFromOf\(/.test(line)), labelUses.join(" | "));
+  !/flowCaseFile|shownCaseFileOfMaster/.test(deadlineOwner) && labelUses.length >= 2 && labelUses.every((line) => /countedFrom: caseCountedFromOf\(|withLines\(.*caseCountedFromOf\(/.test(line)), labelUses.join(" | "));
 // Every page that shows a deadline counted from the day it happened draws the one line; none words it itself.
 const RENDERERS = ["app/_components/IfRightDeadline.tsx", "app/builder/_components/StageAnswerPanel.tsx", "app/cases/[id]/case-file/page.tsx", "app/cases/_components/CaseWorkspace.tsx", "app/dashboard/page.tsx"];
-const missing = RENDERERS.filter((file) => !/<CountedFromLine found=\{/.test(readFileSync(file, "utf8")));
+// The one line, drawn by CountedFromLine itself or by the one deadline line (CountedDeadline, which draws it; 31 Dec 2026).
+const missing = RENDERERS.filter((file) => !/<CountedFromLine found=\{|<CountedDeadline\b[\s\S]{0,400}?found=\{/.test(readFileSync(file, "utf8")));
 check("5. every deadline list draws the one Counted from line (CountedFrom.tsx)", missing.length === 0, missing.join(", "));
 // Once a page: the case page shows the counted deadline in the Overview's Deadline row and "Your next step"'s list as well
 // as in the next-step card, so the line is the card's there (live runs 49972401373 and 49972404928 of #838: rule (f), the
 // same sentence twice on the case page). Those two lists never draw it.
-const samePage = ["app/cases/_components/CaseFilePanel.tsx", "app/_components/UpcomingDeadlines.tsx"].filter((file) => /CountedFromLine|countedFrom/.test(readFileSync(file, "utf8")));
+// Each draws its deadlines through the one deadline line with lineOnCard (31 Dec 2026), and never the line itself.
+const samePage = ["app/cases/_components/CaseFilePanel.tsx", "app/_components/UpcomingDeadlines.tsx"].filter((file) => {
+  const text = readFileSync(file, "utf8");
+  const drawn = [...text.matchAll(/<(?:CountedDeadline|DeadlineLine)\b[^>]*>/g)].map((match) => match[0]);
+  return /<CountedFromLine\b/.test(text) || !drawn.length || drawn.some((tag) => !/\blineOnCard\b/.test(tag));
+});
 check("5. the lists that share the next-step card's page leave the line to the card (once a page, rule (f))", samePage.length === 0, samePage.join(", "));
 // Code only: a doc comment may quote the words.
 const codeOnly = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
@@ -264,14 +270,16 @@ check("6. T1 by the act marks holds the sale, August 15, 2026", t1Acts.slot?.val
 const t2Acts = held(T2, "London", { where: "served", started: "them", court: "small-claims", papers: "small-claims-7A", receivedOn: "2026-11-13" }, [{ fact: "whenHappened", value: "July 2026", quote: PATIO }], [{ date: "2026-07", label: "Patio built", quote: PATIO, act: "work-done" }]);
 check("6. T2 by the act marks stays July 2026", typeof t2Acts.slot?.value === "string" && /July 2026|2026-07/.test(String(t2Acts.slot.value)), JSON.stringify(t2Acts.slot));
 
-// 7. The counted line once, under "Count my deadline" (decision 4, 29 Dec 2026).
+// 7. The counted line once (decision 4, 29 Dec 2026), drawn with each counted deadline on the card since the site owner's order
+// of 31 Dec 2026 ("every page shows that one"; R9): stepCountWorking is the same builder's lines.
 const t4Working = stepCountWorking("plaintiff:claim-drafted-not-filed", t4File, null);
 check("7. T4: \"Count my deadline\" shows the two-year limit's line (the finished fence, May 14, 2026; last day May 15, 2028)", t4Working.length === 1 && t4Working[0].day === "2026-05-14" && t4Working[0].label === "He finished the fence" && t4Working[0].lastDay?.date === "2028-05-15", JSON.stringify(t4Working));
 check("7. it is the same line the card used to show (the same day, event and later start)", t4Counted !== null && t4Working[0] !== undefined && JSON.stringify(t4Working[0]) === JSON.stringify(t4Counted));
 {
   const card = readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8");
   const cardBody = card.slice(card.indexOf("export function NextStepCard("), card.indexOf("\nexport", card.indexOf("export function NextStepCard(") + 10));
-  check("7. the next-step card draws no Counted from line of its own (it shows once, under \"Count my deadline\")", cardBody.length > 1000 && !/<CountedFromLine\b/.test(cardBody) && /countWorking\.map\(/.test(card));
+  check("7. the line shows once on the card: with each counted deadline, from the one builder, and never again in the dates box",
+    cardBody.length > 1000 && /found=\{deadline\.id \? lines\[deadline\.id\] : null\}/.test(cardBody) && /stepDeadlinesWithLines\(stageId, file, dateAnswers/.test(card) && !/<CountedFromLine\b/.test(card));
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : "\nAll checks passed.");

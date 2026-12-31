@@ -14,6 +14,7 @@
  */
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { CountedDeadline } from "../../_components/CountedFrom";
 import type { CaseFile } from "../../../src/lib/case-system/caseFile/caseFile";
 import { formatForPerson } from "../../../src/lib/case-system/dates";
 import { authHeaders } from "../../cases/_components/CaseHomeContext";
@@ -176,7 +177,7 @@ export function ResultsBlocks({ record, caseId, shownStepId = null, documentsHre
           <h3 className="font-bold text-[#10231f]">{headings.deadlines}</h3>
           <ul className="mt-2 space-y-2">
             {results.deadlines.map((line) => (
-              <li key={line.key} data-testid="results-deadline" data-key={line.key} className="text-sm text-[#16302b]"><ReadMore text={line.text || line.name} lead={line.name} sourceUrl={line.sourceUrl} court={RESULTS_COURT} testId="results-read-more" /></li>
+              <CountedDeadline key={line.key} testId="results-deadline" id={line.key} date={line.date} found={line.countedFrom} className="text-sm text-[#16302b]"><ReadMore text={line.text || line.name} lead={line.name} sourceUrl={line.sourceUrl} court={RESULTS_COURT} testId="results-read-more" /></CountedDeadline>
             ))}
           </ul>
         </section>

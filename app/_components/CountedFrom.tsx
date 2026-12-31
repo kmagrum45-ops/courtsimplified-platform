@@ -5,6 +5,7 @@
  * Timeline and the dashboard. The event is caseFile/countedFrom.ts countedFromOf's; the words are flowCopy.ts COUNTED_FROM.
  * Nothing when there is no event to name, except a later start (owner, 24 Dec 2026, item 2): then that line alone.
  */
+import type { ReactNode } from "react";
 import { formatForPerson } from "../../src/lib/case-system/dates";
 import type { CountedFrom } from "../../src/lib/case-system/caseFile/countedFrom";
 import { COUNTED_FROM, LATER_START } from "../../src/lib/case-system/copy/flowCopy";
@@ -25,6 +26,38 @@ export function laterStartWords(found: CountedFrom): string {
   if (!found.laterStart) return "";
   const day = found.laterStart.day;
   return LATER_START(/^\d{4}-\d{2}$/.test(day) ? formatForPerson(`${day}-01`, "month") : formatForPerson(day));
+}
+
+/**
+ * THE ONE DEADLINE LINE (site owner, 31 Dec 2026: "one owner builds the deadline and its 'counted from' line, and every page
+ * shows that one"). Every counted deadline a page draws is drawn here: the page's own words for it (`children`), then its
+ * "Counted from" line from the one builder (stepDeadlines.ts), except where the page's next-step card already says it
+ * (`lineOnCard`: the case page and page 2; owner's decision of 27 Dec 2026, night, item 2: "the limitation sentence once on
+ * the case page: the next-step card keeps it"; rule (f), no sentence twice on a screen). The deadline's test hooks
+ * (data-deadline, data-deadline-id) are set here only (test:one-deadline-source 4B).
+ */
+export function CountedDeadline({ id, date, found, testId, as = "li", lineOnCard = false, fact, className, children, after }: {
+  id?: string;
+  date: string | null | undefined;
+  found?: CountedFrom | null;
+  testId: string;
+  as?: "li" | "div" | "p" | "span";
+  lineOnCard?: boolean;
+  /** The page's fact key, where the page marks its rows (CaseFilePanel: data-fact="deadline"). */
+  fact?: string;
+  className?: string;
+  children: ReactNode;
+  /** What the page draws below the line (the Case file's standing note). */
+  after?: ReactNode;
+}) {
+  const Tag = as;
+  return (
+    <Tag data-testid={testId} data-deadline={date ?? undefined} data-deadline-id={id} data-fact={fact} className={className}>
+      {children}
+      {lineOnCard ? null : <CountedFromLine found={found} />}
+      {after}
+    </Tag>
+  );
 }
 
 export default function CountedFromLine({ found, className }: { found: CountedFrom | null | undefined; className?: string }) {

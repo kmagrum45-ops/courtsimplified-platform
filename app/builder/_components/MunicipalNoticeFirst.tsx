@@ -8,6 +8,7 @@ import { officialUrl, sourceName, type RuleCitation } from "@/src/lib/case-syste
 import { injuryDateWords, municipalNoticeFirst, noticeAnswerKey, showsFullNotice, turnsOnJudge, type NoticeAnswer } from "@/src/lib/content-library/municipalNoticeFirst";
 import { SOURCE_SAVED_ON } from "@/src/lib/content-library/nextStepPractical";
 import { IF_STORY_INJURY_DAY_RIGHT } from "@/src/lib/case-system/copy/flowCopy";
+import { CountedDeadline } from "../../_components/CountedFrom";
 
 /**
  * The 10-day notice to a municipality, shown in the intake BEFORE the
@@ -120,10 +121,12 @@ export default function MunicipalNoticeFirst({ story, city = "" }: { story: stri
           {/* Check 21 (site owner, 11 Dec 2026): the injury day is read from the story and not confirmed, so the count is said
               as conditional; the warning itself stays as urgent as before. */}
           <p data-testid="municipal-notice-if-right">{IF_STORY_INJURY_DAY_RIGHT(injuryDateWords(notice.injury), notice.injury.quote)}</p>
-          <p className={`mt-1 font-semibold ${passed || notice.counted.urgent ? "text-[#8a1c1c]" : ""}`}>
+          {/* The one deadline line (site owner, 31 Dec 2026); its "counted from" is the if-right line above (the story's
+              injury day, not confirmed), so the line is not drawn twice. */}
+          <CountedDeadline as="p" testId="municipal-notice-deadline" date={notice.counted.date} lineOnCard className={`mt-1 font-semibold ${passed || notice.counted.urgent ? "text-[#8a1c1c]" : ""}`}>
             {notice.counted.statement}
             {notice.counted.passedLine ? ` ${notice.counted.passedLine}` : ""}
-          </p>
+          </CountedDeadline>
           {notice.counted.cite ? <Rule rule={notice.counted.cite} /> : null}
           {notice.counted.barWarning ? <p className="mt-1 font-semibold">{notice.counted.barWarning}</p> : null}
         </div>
