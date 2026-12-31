@@ -105,7 +105,7 @@ const SCREENS: [string, boolean][] = [
 ];
 for (const [screen, marks] of SCREENS) {
   const text = read(screen);
-  check(`${screen} reads the owner (otherPartyOf)`, text.includes("otherPartyOf("));
+  check(`${screen} reads the owner (otherPartyOf, or its saved-case or intake reader)`, /\botherPartyOf\(|\botherPartyHeldOf(?:Master|Intake)\(/.test(text));
   if (marks) check(`${screen} marks the other party it renders with data-fact`, /data-fact=(?:"otherParty"|\{label === "Parties recorded" \? "otherParty")/.test(text) || (screen.endsWith("CaseFilePanel.tsx") && text.includes("data-fact={group.join")));
 }
 // The case file's line names live in copy/factLabels.ts (Part 1.7), the table the Change dialog reads through factLabel.
@@ -136,7 +136,7 @@ const moved = SCREENS.map(([f]) => f).filter((f) => readers.includes(f));
 check("none of the screens moved to the owner reads the record's names itself", moved.length === 0, moved.join(", "));
 
 // Part 2 (7 Dec 2026): the readers moved to the owner, and Form 10A's Defendant boxes read it.
-for (const [file, needle] of [["src/lib/case-system/forms/formContext.ts", "otherPartyOf(file)"], ["src/lib/case-system/forms/maps/form10A.ts", "otherPartyOf(ctx.file)"], ["src/lib/case-system/parties/partiesHeld.ts", "otherPartyOf(file)"], ["src/lib/case-system/caseTitle.ts", "otherPartyOf("], ["src/lib/case-system/caseReview/caseReview.ts", "otherPartyOfMaster("], ["src/lib/case-system/drafts/startingDocumentDraft.ts", "otherPartyOf(file"]] as const) {
+for (const [file, needle] of [["src/lib/case-system/forms/formContext.ts", "otherPartyOf(file)"], ["src/lib/case-system/forms/maps/form10A.ts", "otherPartyOf(ctx.file)"], ["src/lib/case-system/parties/partiesHeld.ts", "otherPartyOf(file)"], ["src/lib/case-system/caseFile/caseTitleOf.ts", "otherPartyOf("], ["src/lib/case-system/caseReview/caseReview.ts", "otherPartyOfMaster("], ["src/lib/case-system/drafts/startingDocumentDraft.ts", "otherPartyHeldOfIntake(intake"]] as const) {
   check(`${file} reads the owner`, read(file).includes(needle));
 }
 check("Form 10A's Defendant boxes are no longer blank by default (they read the other party)", !read("src/lib/case-system/forms/maps/form10A.ts").includes("], againstWhomBox),"));

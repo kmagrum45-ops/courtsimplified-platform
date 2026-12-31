@@ -1044,14 +1044,6 @@
     "reason": "Inventory row 94: side :: IntelligenceOverviewPanel.tsx:117,426"
   },
   {
-    "row": 102,
-    "fact": "other party",
-    "pattern": "op.otherParty",
-    "file": "app/builder/_components/IntelligenceOverviewPanel.tsx",
-    "reason": "Found by the guard's scan beside inventory row 102 (the same store or reader, in a file the inventory did not name): other party :: checkpoint small-claims.input.otherParty, civil.input.otherParty, family.otherParty (FamilyIntake.tsx:312)",
-    "scanFound": true
-  },
-  {
     "row": 111,
     "fact": "story",
     "pattern": "sy.userStory",
@@ -1521,13 +1513,6 @@
     "scanFound": true
   },
   {
-    "row": 104,
-    "fact": "other party",
-    "pattern": "op.caseTitleFromIntake",
-    "file": "app/builder/page.tsx",
-    "reason": "Inventory row 104: other party :: cases.title column via caseTitleFromIntake(caseData.otherParty) (builder/page.tsx:1121)"
-  },
-  {
     "row": 108,
     "fact": "children / married",
     "pattern": "ch.familyStatus",
@@ -1599,14 +1584,6 @@
     "pattern": "st.current_stage",
     "file": "app/cases/_components/CaseHomeContext.tsx",
     "reason": "Found by the guard's scan beside inventory row 16 (the same store or reader, in a file the inventory did not name): stage/status :: cases.current_stage column — written app/builder/page.tsx:867,1124, intakeCheckpoint.ts:122 (\"not-sure\"), app/api/cases/route.ts:172 (no caller found, unsure)",
-    "scanFound": true
-  },
-  {
-    "row": 104,
-    "fact": "other party",
-    "pattern": "op.caseTitleFromIntake",
-    "file": "app/cases/_components/CaseHomeContext.tsx",
-    "reason": "Found by the guard's scan beside inventory row 104 (the same store or reader, in a file the inventory did not name): other party :: cases.title column via caseTitleFromIntake(caseData.otherParty) (builder/page.tsx:1121)",
     "scanFound": true
   },
   {
@@ -2226,14 +2203,6 @@
     "scanFound": true
   },
   {
-    "row": 104,
-    "fact": "other party",
-    "pattern": "op.caseTitleFromIntake",
-    "file": "src/lib/case-system/caseTitle.ts",
-    "reason": "Found by the guard's scan beside inventory row 104 (the same store or reader, in a file the inventory did not name): other party :: cases.title column via caseTitleFromIntake(caseData.otherParty) (builder/page.tsx:1121)",
-    "scanFound": true
-  },
-  {
     "row": 85,
     "fact": "evidence",
     "pattern": "ev.evidenceText",
@@ -2391,14 +2360,6 @@
     "scanFound": true
   },
   {
-    "row": 102,
-    "fact": "other party",
-    "pattern": "op.otherParty",
-    "file": "src/lib/case-system/drafts/respondingDocumentDraft.ts",
-    "reason": "Found by the guard's scan beside inventory row 102 (the same store or reader, in a file the inventory did not name): other party :: checkpoint small-claims.input.otherParty, civil.input.otherParty, family.otherParty (FamilyIntake.tsx:312)",
-    "scanFound": true
-  },
-  {
     "row": 111,
     "fact": "story",
     "pattern": "sy.userStory",
@@ -2419,14 +2380,6 @@
     "pattern": "am.amountClaimed",
     "file": "src/lib/case-system/drafts/startingDocumentDraft.ts",
     "reason": "Found by the guard's scan beside inventory row 73 (the same store or reader, in a file the inventory did not name): amount :: checkpoint small-claims.input.amountClaimed, civil.input.amountClaimed, guided.facts.amountClaimedText",
-    "scanFound": true
-  },
-  {
-    "row": 102,
-    "fact": "other party",
-    "pattern": "op.otherParty",
-    "file": "src/lib/case-system/drafts/startingDocumentDraft.ts",
-    "reason": "Found by the guard's scan beside inventory row 102 (the same store or reader, in a file the inventory did not name): other party :: checkpoint small-claims.input.otherParty, civil.input.otherParty, family.otherParty (FamilyIntake.tsx:312)",
     "scanFound": true
   },
   {

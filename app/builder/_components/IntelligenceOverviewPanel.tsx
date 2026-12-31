@@ -52,7 +52,7 @@ import { quotesOf, statedInStory } from "../../../src/lib/case-system/intakeRevi
 import { storyReadOf } from "../../../src/lib/case-system/flow/storyStated";
 import { AMOUNT_AGAINST_LABEL, amountWordsOf, claimsOf } from "../../../src/lib/case-system/caseFile/amounts";
 import { partyNames } from "../../../src/lib/case-system/parties/parties";
-import { otherPartyOf } from "../../../src/lib/case-system/caseFile/otherParty";
+import { otherPartyHeldOfIntake } from "../../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { hidesMarriedOnly, withoutMarriedOnlyLaw } from "../../../src/lib/case-system/family/marriedOnly";
 import TermsExplained from "@/app/_components/TermsExplained";
 
@@ -157,7 +157,8 @@ export default function IntelligenceOverviewPanel({ analysis: analysisGiven, int
   // second defendant was missing here); the form's copies only for a case with no record.
   const named = partyNames(caseFile?.parties.recorded ? caseFile.parties.list.filter((party) => party.you) : [], { you: intake?.yourName });
   // With no name given, who they are in the story's words, as every page shows it (B0 answer 3, 8 Dec 2026).
-  const other = otherPartyOf(caseFile, intake?.otherParty);
+  // The one owner (caseFileOfMaster.ts otherPartyHeldOfIntake): the case file, else the older copy an intake kept, read there only.
+  const other = otherPartyHeldOfIntake(intake, null, caseFile ?? undefined);
   const parties = [named.you, ...(other.names.length ? other.names : [other.described])].filter(Boolean).join("; ");
   const rawIssueSignals = Array.from(new Set([...(analysis.detectedIssues || []), ...(analysis.legalIssues || []), ...(analysis.detectedClaimTypes || []), ...listField(intake, "issueLabels")].filter(Boolean)));
   // "unknown" is the engines' unclassified domain, not an issue. Dropping it

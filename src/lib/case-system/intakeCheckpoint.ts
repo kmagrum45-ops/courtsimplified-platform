@@ -6,7 +6,7 @@ import { CASE_REQUEST_TIMEOUT_MS, runCaseWrite } from "../../../app/builder/_com
 import { GUEST_INTAKE_SESSION_KEY } from "./storage/intakeStorageKeys";
 import { withStoredFacts } from "./caseFile/serverFacts";
 import { loadOwnedCase } from "./loadCase";
-import { partiesTitle } from "./caseTitle";
+import { partiesTitle } from "./caseFile/caseTitleOf";
 
 export type IntakeCourt = "small-claims" | "family" | "civil";
 export type Checkpoint = {

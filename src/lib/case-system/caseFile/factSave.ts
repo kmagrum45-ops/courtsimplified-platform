@@ -19,7 +19,7 @@ import { CASE_FILE_SECTION } from "./caseFile";
 import { OFFER_UNSURE_PLACE, sectionWithOfferChoices, type OfferChoice } from "./offerChoice";
 import { PARTIES_SEQ, sectionWithSavedParties } from "./serverFacts";
 import type { PartiesRecord } from "../parties/parties";
-import { partiesTitle } from "../caseTitle";
+import { partiesTitle } from "./caseTitleOf";
 import { flowWithDocumentLinks, type DocumentLink } from "../evidence/documentLinks";
 import { flowWithElementAnswers, type ElementAnswer } from "../evidence/elementAnswers";
 import { flowWithOfferedDraft, flowWithReasonsDraft, type ReasonsDraft } from "../forms/reasonsDraft";

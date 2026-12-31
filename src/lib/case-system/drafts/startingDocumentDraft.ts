@@ -14,7 +14,7 @@
  * what they have not given yet.
  */
 
-import { otherPartyOf } from "../caseFile/otherParty";
+import { otherPartyHeldOfIntake } from "../caseFile/caseFileOfMaster";
 import { userStory } from "../userStory";
 import { draftSmallClaimsPlaintiffClaim, type ClaimDraftInput } from "../claimDraftEngine";
 import { storyWordsOfFile, type CaseFile } from "../caseFile/caseFile";
@@ -81,7 +81,7 @@ export function startingDocumentDraft(
     createdAt: stamp,
     updatedAt: stamp,
     sections: [
-      part("Parties", [`Applicant/Plaintiff: ${intake.yourName || "Not entered"}`, `Other party: ${(file ? otherPartyOf(file, intake.otherParty).words : intake.otherParty) || "Not entered"}`]),
+      part("Parties", [`Applicant/Plaintiff: ${intake.yourName || "Not entered"}`, `Other party: ${otherPartyHeldOfIntake(intake, courtPath, file ?? undefined).words || "Not entered"}`]),
       // The story from the case file's one owner when given (caseFile.ts storyWordsOfFile; Part 1.4), else the intake's words.
       part(spec.factsHeading, [(file ? storyWordsOfFile(file).trim() : "") || userStory(intake) || "No facts entered yet."]),
       part("Requested outcome", [intake.goal || "No requested outcome entered yet."]),
