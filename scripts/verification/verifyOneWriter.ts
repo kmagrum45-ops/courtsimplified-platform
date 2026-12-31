@@ -23,10 +23,11 @@
  *   (b) an entry allows more than is found: the save point moved or was deleted, so the entry must be
  *       lowered or deleted (the list says only true things, and so it shrinks);
  *   (c) the list allows anything origin/main's list does not (a new entry or a higher count): it may
- *       only SHRINK. Until the list is on main, it is compared with oneWriterBaseline.json, the seeded
- *       inventory committed with it. The one way past (c) is OWNER_APPROVED_GROWTH: growth the site owner
+ *       only SHRINK. The one way past (c) is OWNER_APPROVED_GROWTH: growth the site owner
  *       approved, recorded with the owner's words and date, up to the approved count and no further;
  *   (d) an owner approval names no entry on the list (stale: delete it).
+ * The seeded baseline (oneWriterBaseline.json) is deleted (site owner, 31 Dec 2026: every allowed/baseline list to zero):
+ * it was the ceiling only until main had its own list, and held the list's entries again plus 50 save points already gone.
  * Entries are counted per (kind, file, target), not per line, so moving code within a file is not a
  * change. The one writer's own files (WRITER_FILES) are exempt, and must exist.
  *
@@ -50,7 +51,6 @@ export type OneWriterEntry = { kind: SaveKind; file: string; target: string; cou
 
 const ROOT = path.resolve(__dirname, "../..");
 export const ALLOWED_PATH = "scripts/verification/oneWriterAllowed.json";
-const BASELINE_PATH = "scripts/verification/oneWriterBaseline.json";
 const SCAN_DIRS = ["app", "src"];
 /** The one writer: exempt, because it IS the writer. Each must exist. */
 export const WRITER_FILES = ["app/api/cases/facts/route.ts", "src/lib/case-system/caseFile/factRecord.ts", "src/lib/case-system/caseFile/factSave.ts", "app/_components/caseWrite.ts", "app/_components/useCaseField.ts"];
@@ -191,19 +191,16 @@ export function judgeOneWriter(found: SavePoint[], allowed: OneWriterEntry[], ba
   return { newWriters, stale, grown, staleApprovals, duplicates, malformed };
 }
 
-/** origin/main's list, or the seeded baseline while main has none; and which it was. */
-function baseList(): { list: OneWriterEntry[]; from: string } {
+/** origin/main's list, the ceiling this list may not grow beyond; and where it came from. */
+function baseList(allowed: OneWriterEntry[]): { list: OneWriterEntry[]; from: string } {
   try {
     const text = execFileSync("git", ["show", `origin/main:${ALLOWED_PATH}`], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
     return { list: JSON.parse(text) as OneWriterEntry[], from: `origin/main:${ALLOWED_PATH}` };
   } catch (error) {
     const message = String((error as { stderr?: unknown }).stderr ?? error);
-    if (/exists on disk, but not in|does not exist in|path .* does not exist/i.test(message)) {
-      return { list: JSON.parse(readFileSync(path.join(ROOT, BASELINE_PATH), "utf8")) as OneWriterEntry[], from: `${BASELINE_PATH} (the list is not on origin/main yet)` };
-    }
     if (process.env.CI) throw new Error(`origin/main is not available to compare the allowed list with (fetch it first): ${message.trim()}`);
-    console.log(`note  origin/main not available locally; comparing with the seeded baseline (${message.trim().split("\n")[0]})`);
-    return { list: JSON.parse(readFileSync(path.join(ROOT, BASELINE_PATH), "utf8")) as OneWriterEntry[], from: BASELINE_PATH };
+    console.log(`note  origin/main not available locally; "may only shrink" is not checked on this run (${message.trim().split("\n")[0]})`);
+    return { list: allowed, from: "this checkout's own list (origin/main not available)" };
   }
 }
 
@@ -290,7 +287,7 @@ async function main() {
   await factStates();
   const allowed = JSON.parse(readFileSync(path.join(ROOT, ALLOWED_PATH), "utf8")) as OneWriterEntry[];
   const found = scanSavePoints();
-  const { list: base, from } = baseList();
+  const { list: base, from } = baseList(allowed);
   const verdict = judgeOneWriter(found, allowed, base);
   const byKind = new Map<string, number>();
   for (const point of found) byKind.set(point.kind, (byKind.get(point.kind) ?? 0) + 1);
