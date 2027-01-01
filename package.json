@@ -366,6 +366,7 @@
     "test:married-only-topics": "node --import tsx scripts/verification/verifyMarriedOnlyTopics.ts",
     "test:triage-no-leftover-text": "node --import tsx scripts/verification/verifyTriageNoLeftoverText.ts",
     "test:one-deadline-source": "node --import tsx scripts/verification/verifyOneDeadlineSource.ts",
+    "test:auth-listener": "node --import tsx scripts/verification/verifyAuthListener.ts",
     "test:no-next-step-unconfirmed": "node --import tsx scripts/verification/verifyNoNextStepUnconfirmed.ts",
     "test:screens-read-record": "node --import tsx scripts/verification/verifyScreensReadRecord.ts",
     "test:sc-asker": "node --import tsx scripts/verification/verifyScAsker.ts",

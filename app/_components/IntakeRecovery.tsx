@@ -13,6 +13,7 @@ import { resetIntakeInBrowser } from "../../src/lib/case-system/storage/resetInt
 import { usePathname, useSearchParams } from "next/navigation";
 import { addressWithoutACase, boundaryView, courtFromCaseAddress, openCaseFromAddress, withoutACase } from "../../src/lib/case-system/openCase";
 import { supabase } from "../../src/lib/supabase/client";
+import { onAuthChange } from "../../src/lib/supabase/authChange";
 import { COURT_PATH_FINDER_KEY } from "../../src/lib/case-system/storage/intakeStorageKeys";
 import { keepFinderHandoff, takeFinderHandoff, withoutStarted } from "../../src/lib/case-system/storage/finderHandoff";
 import { onSideChange } from "../../src/lib/case-system/sideChange";
@@ -688,14 +689,14 @@ function RecoveryProvider({ court, selectedId, requestedFlow, children }: { cour
       identity = data.session?.user.id ?? null;
       void initialize(identity);
     }).catch(() => { if (active && identity === undefined) { setFailed(true); setNotice("Your account could not be checked. Reconnect and retry before continuing."); } });
-    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+    const stopListening = onAuthChange((event, session) => {
       if (event === "INITIAL_SESSION") return;
       const next = session?.user.id ?? null;
       if (identity === next) return; // Token refresh and tab focus must not reset answers.
       identity = next;
       void initialize(next);
     });
-    return () => { active = false; disposeStore(); listener.subscription.unsubscribe(); };
+    return () => { active = false; disposeStore(); stopListening(); };
   }, [court, selectedId, requestedFlow, attempt]);
 
   const here = typeof window === "undefined" ? "/builder" : `${window.location.pathname}${window.location.search}`;

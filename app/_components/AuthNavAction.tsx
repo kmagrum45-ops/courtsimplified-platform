@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "../../src/lib/supabase/client";
+import { onAuthChange } from "../../src/lib/supabase/authChange";
 import { resetIntakeInBrowser } from "../../src/lib/case-system/storage/resetIntake";
 import { WorkingButton } from "./Working";
 
@@ -31,14 +32,14 @@ export default function AuthNavAction({ className, account = false, emailClassNa
       setEmail(data.user?.email ?? null);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const stopListening = onAuthChange((_event, session) => {
       setSignedIn(Boolean(session?.user));
       setEmail(session?.user?.email ?? null);
     });
 
     return () => {
       active = false;
-      listener.subscription.unsubscribe();
+      stopListening();
     };
   }, []);
 
