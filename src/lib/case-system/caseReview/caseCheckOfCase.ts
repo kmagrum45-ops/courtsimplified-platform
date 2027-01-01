@@ -8,7 +8,7 @@
  * The step's forms are filled from the case exactly as the Forms tab fills them (FillFromCase.tsx useCaseFill: formContextOf
  * over the saved checkpoint), so a blank box here is the blank box on the filled form.
  */
-import { confirmedEvidenceItems, uploadableEvidenceOf } from "../results/evidenceCovers";
+import { confirmedEvidenceItems, storySaysHeld, uploadableEvidenceOf } from "../results/evidenceCovers";
 import { evidenceItemKey, heldEvidenceItemLinks } from "../evidence/evidenceItemLinks";
 import { createClient } from "@supabase/supabase-js";
 import { evidenceDocumentOfRow, evidenceRecordOf, type EvidenceDocumentIn } from "../evidence/evidenceRecord";
@@ -80,7 +80,10 @@ export function caseCheckOfCase(caseId: string, master: unknown, courtPath: stri
   const linkedItems = new Set(linked.map(({ item }) => item));
   const pieces: { item: string; elementId: string | null }[] = [...linked, ...confirmedEvidenceItems(file).filter((item) => !linkedItems.has(item)).map((item) => ({ item, elementId: null }))];
   const papers = new Set(uploadableEvidenceOf(pieces.map(({ item }) => item), file));
-  const evidenceItems = pieces.filter(({ item }) => papers.has(item)).map(({ item, elementId }) => ({ item, elementId, documentIds: (uploads[evidenceItemKey(item)]?.documentIds ?? []).filter((id) => existing.has(id)) }));
+  // Whether the person has each piece (evidenceCovers.ts storySaysHeld; site owner, 31 Dec 2026, story-proof rule 1): only then
+  // "you said you have this"; a piece the story only names is still to gather, in the words for that.
+  const story = file.storyText || file.savedStory || "";
+  const evidenceItems = pieces.filter(({ item }) => papers.has(item)).map(({ item, elementId }) => ({ item, elementId, held: storySaysHeld(item, story), documentIds: (uploads[evidenceItemKey(item)]?.documentIds ?? []).filter((id) => existing.has(id)) }));
   return caseCheckOf({
     file,
     evidence: evidenceRecordOf(file, documents),

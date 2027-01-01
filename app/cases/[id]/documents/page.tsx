@@ -7,13 +7,13 @@ import CaseWorkspace from "../../_components/CaseWorkspace";
 import { useCaseHome } from "../../_components/CaseHomeContext";
 import EvidenceItems from "../../_components/EvidenceItems";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
-import { confirmedEvidenceItems, uploadableEvidenceOf } from "@/src/lib/case-system/results/evidenceCovers";
+import { confirmedEvidenceItems, storySaysHeld, uploadableEvidenceOf } from "@/src/lib/case-system/results/evidenceCovers";
 import { scResults } from "@/src/lib/case-system/results/scResults";
 import { servedPapersOf } from "@/src/lib/case-system/flow/reviewLines";
 import { SERVED_PAPERS_HEADING, SERVED_PAPERS_NOTE, servedPaperUploadLabel } from "@/src/lib/case-system/copy/flowCopy";
 import { FIRST_PAGES } from "@/src/lib/case-system/situation/situation";
 import ServedPaperUpload from "../../_components/ServedPaperUpload";
-import { heldEvidenceItemLinks } from "@/src/lib/case-system/evidence/evidenceItemLinks";
+import { evidenceItemKey, heldEvidenceItemLinks } from "@/src/lib/case-system/evidence/evidenceItemLinks";
 
 /**
  * Documents: add files, check what was read from them and confirm their dates,
@@ -36,7 +36,11 @@ export default function CaseDocumentsSection() {
     const linkedDocuments = links.flatMap(([, link]) => link.documentIds ?? []);
     const rowsOf = (rows: { item: string; elementId: string | null }[], linkTargets: { elementId: string; name: string }[]) => rows.filter((row) => uploadableEvidenceOf([row.item], file).length).map((row) => ({ ...row, elementName: linkTargets.find((each) => each.elementId === row.elementId)?.name }));
     // A witness the person listed is a person, not a file: their row offers a written statement (item 7 of 27 Dec 2026).
-    const withWitness = <T extends { item: string }>(rows: T[]) => { const papers = new Set(uploadableEvidenceOf(rows.map((row) => row.item), file)); return rows.map((row) => ({ ...row, witness: !papers.has(row.item) })); };
+    // Whether the person has each piece: the story says so (evidenceCovers.ts storySaysHeld), or a file is uploaded for it
+    // (site owner, 31 Dec 2026, story-proof rule 1). Every piece keeps its upload button; only these are "you said you have".
+    const story = file.storyText || file.savedStory || "";
+    const heldOf = (item: string) => storySaysHeld(item, story) || withDocuments.includes(evidenceItemKey(item));
+    const withWitness = <T extends { item: string }>(rows: T[]) => { const papers = new Set(uploadableEvidenceOf(rows.map((row) => row.item), file)); return rows.map((row) => ({ ...row, witness: !papers.has(row.item), held: heldOf(row.item) })); };
     if (courtPath === "small-claims") {
       const results = scResults(file, undefined, undefined, stepId || undefined);
       if (results.evidenceLinks.length) return { items: withWitness(results.evidenceLinks), targets: results.linkTargets, uploadLinks: { items: rowsOf(results.evidenceLinks, results.linkTargets), withDocuments, linkedDocuments } };

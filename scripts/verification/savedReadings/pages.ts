@@ -21,7 +21,8 @@
  *             (draftsOffered.ts draftTimelineOf, a copy of the page's), as plain text, each line "<draft>: <line>".
  *   documents the evidence checklist's items as the results draw them (results/scResults.ts, each with what is recorded and the
  *             listed evidence that answers it, evidenceCovers.ts) and the Documents page's list of the evidence the person said
- *             they have (app/cases/[id]/documents/page.tsx, confirmedEvidenceItems), each line "evidence you said you have: <item>".
+ *             they have (app/cases/[id]/documents/page.tsx, confirmedEvidenceItems), each line "evidence you said you have: <item>" when the story
+ *             says they have it (evidenceCovers.ts storySaysHeld), else "evidence you listed: <item>" (the page's two groups).
  * Stand-in: the events route's row for each saved event (eventRowOf, the route's own insert, camel case to its columns).
  */
 import { buildSavedCase, type BuiltCase, type SavedReading, type SavedStory } from "./savedCase";
@@ -53,7 +54,7 @@ import { respondsToTheCase } from "../../../src/lib/case-system/caseFile/caseFil
 import { caseFileOfMaster } from "../../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { draftAsPlainText } from "../../../src/lib/case-system/drafts/caseDrafts";
 import { scResults } from "../../../src/lib/case-system/results/scResults";
-import { confirmedEvidenceItems } from "../../../src/lib/case-system/results/evidenceCovers";
+import { confirmedEvidenceItems, storySaysHeld } from "../../../src/lib/case-system/results/evidenceCovers";
 import { MONEY_ASKED_FOR } from "../../../src/lib/case-system/copy/flowCopy";
 import { pageOneStoryLines } from "../../../src/lib/case-system/caseFile/flowAnswers";
 
@@ -207,7 +208,7 @@ export function pageViews(story: SavedStory, reading: SavedReading | null): { bu
       ...(line.amountsClaimed ?? []).map((part) => `checklist ${line.elementId} amount claimed: ${part.words ? `${part.words}: ` : ""}${part.figure}`),
     ]),
     // The Documents page's list, each with the checklist item it shows (scResults evidenceLinks; item 4 of 25 Dec 2026).
-    (() => { const results = scResults(caseFileOfMaster(built.master, "small-claims")); return results.evidenceLinks.length ? results.evidenceLinks.flatMap(({ item, elementId }) => [`evidence you said you have: ${item}`, `evidence link: ${item} -> ${elementId ?? "not linked"}`]) : confirmedEvidenceItems(caseFileOfMaster(built.master, "small-claims")).map((item) => `evidence you said you have: ${item}`); })(),
+    (() => { const own = caseFileOfMaster(built.master, "small-claims"); const results = scResults(own); const said = (item: string) => `${storySaysHeld(item, own.storyText || own.savedStory || "") ? "evidence you said you have" : "evidence you listed"}: ${item}`; return results.evidenceLinks.length ? results.evidenceLinks.flatMap(({ item, elementId }) => [said(item), `evidence link: ${item} -> ${elementId ?? "not linked"}`]) : confirmedEvidenceItems(own).map(said); })(),
   );
   return { built, views: { page1, page2, overview, forms, events, deadline, caseFile, drafts, documents, step, asked: built.pageOneAsked.map((item) => item.field), refused: built.refused } };
 }

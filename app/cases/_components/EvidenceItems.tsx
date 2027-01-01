@@ -4,11 +4,11 @@ import { useContext, useRef, useState } from "react";
 
 import { ACCEPT, addCaseFile } from "../../builder/_components/EvidenceUploadCard";
 import { WorkingButton } from "../../_components/Working";
-import { EVIDENCE_ITEMS_COPY, RESULTS_ELEMENT_LINK_CANCEL, RESULTS_ELEMENT_LINK_SAVE } from "@/src/lib/case-system/copy/flowCopy";
+import { EVIDENCE_ITEMS_COPY, RESULTS_ELEMENT_COVERED_BY, RESULTS_ELEMENT_LINK_CANCEL, RESULTS_ELEMENT_LINK_SAVE } from "@/src/lib/case-system/copy/flowCopy";
 import type { EvidenceItemChange } from "@/src/lib/case-system/evidence/evidenceItemLinks";
 import { CaseHomeContext, authHeaders } from "./CaseHomeContext";
 
-export type EvidenceItemRow = { item: string; elementId: string | null; witness?: boolean };
+export type EvidenceItemRow = { item: string; elementId: string | null; witness?: boolean; held?: boolean };
 export type EvidenceLinkTarget = { elementId: string; name: string };
 
 /**
@@ -26,13 +26,20 @@ export type EvidenceLinkTarget = { elementId: string; name: string };
  */
 export default function EvidenceItems({ caseId, items, targets, onUploaded }: { caseId: string; items: EvidenceItemRow[]; targets: EvidenceLinkTarget[]; onUploaded: () => void }) {
   if (!items.length) return null;
+  // The pieces the person has under "The evidence you said you have"; the pieces the story only names under "From the evidence
+  // you listed:" (site owner, 31 Dec 2026, story-proof rule 1: never "you said you have" for those). Each keeps its upload.
+  const groups = [{ key: "held", heading: EVIDENCE_ITEMS_COPY.heading, rows: items.filter((row) => row.held) }, { key: "listed", heading: RESULTS_ELEMENT_COVERED_BY, rows: items.filter((row) => !row.held) }].filter((group) => group.rows.length);
   return (
     <section data-testid="evidence-items" className="rounded-3xl border border-[#d8e6df] bg-white p-6">
-      <h2 className="text-xl font-bold text-[#10231f]">{EVIDENCE_ITEMS_COPY.heading}</h2>
-      <p className="mt-2 text-sm text-[#4d675f]">{EVIDENCE_ITEMS_COPY.intro}</p>
-      <ul className="mt-4 space-y-3">
-        {items.map((row) => <EvidenceItem key={row.item} caseId={caseId} row={row} targets={targets} onUploaded={onUploaded} />)}
-      </ul>
+      {groups.map((group, at) => (
+        <div key={group.key} data-testid={`evidence-items-${group.key}`} className={at ? "mt-6" : undefined}>
+          <h2 className="text-xl font-bold text-[#10231f]">{group.heading}</h2>
+          <p className="mt-2 text-sm text-[#4d675f]">{EVIDENCE_ITEMS_COPY.intro}</p>
+          <ul className="mt-4 space-y-3">
+            {group.rows.map((row) => <EvidenceItem key={row.item} caseId={caseId} row={row} targets={targets} onUploaded={onUploaded} />)}
+          </ul>
+        </div>
+      ))}
     </section>
   );
 }
