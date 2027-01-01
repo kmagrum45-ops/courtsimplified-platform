@@ -19,7 +19,7 @@
  * useKeepConfirmed, was deleted with round 0.3's leftovers, 10 Dec 2026). A save that fails says what failed. Layout only:
  * what to show comes from the record.
  */
-import { KEEP_IN_VIEW_MS, keepInView, personMoves } from "../../_components/scrollFocus";
+import { keepInView, personMoves } from "../../_components/scrollFocus";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useFlowRecord } from "./useFlowRecord";
 import StoryEvents, { useStoryEvents } from "./StoryEvents";
@@ -157,8 +157,11 @@ export function TogetherHeading({ children }: { children: string }) {
  * else (site owner, 16 Dec 2026), quoting through this page's notes so a sentence quoted above is never quoted again
  * (rules (f) and (p): the first live run of C4, 49852803678, quoted T1's first sentence twice).
  */
-/** When "Yes, this is right" was last pressed. At module scope, so a remount of page 2 while the confirm saves keeps it (R19). */
-let confirmPressedAt = 0;
+/**
+ * Whether the person has moved the page since "Yes, this is right" was last pressed (null: not pressed on this visit). At
+ * module scope, so a remount of page 2 while the confirm saves keeps it (R19).
+ */
+let sincePress: { theirs: () => boolean; stop: () => void } | null = null;
 
 export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** "Go to your next step": the case's Overview. */ onNextStep?: () => void } = {}) {
   const { record, recovery, storyFitReading } = useFlowRecord();
@@ -192,7 +195,8 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
   // An edit still open is saved first, so its new value is the one confirmed. A day with two readings keeps its mark: "Yes"
   // never chooses between them (CLAUDE.md s. 4). An event that fails to save keeps the button, with the failure said.
   const confirmStory = async () => {
-    confirmPressedAt = Date.now();
+    sincePress?.stop();
+    sincePress = personMoves();
     if (!recovery || !saveOpenEditsBeforeConfirm(setError)) return;
     const held = objectOf(recovery.read("builder", "storyHeld")) as unknown as Record<string, { otherReading?: unknown }>;
     writeAnswer(recovery, "builder", "storyHeld", Object.fromEntries(Object.entries(held).filter(([, mark]) => typeof mark?.otherReading === "string")));
@@ -275,14 +279,16 @@ export function WhatWeHave({ courtPath, onNextStep }: { courtPath?: string; /** 
   // list folds as soon as the record is confirmed, which can come before the saves end and `storyConfirmedNow` turns true, and
   // a remount of page 2 during the saves loses `storyConfirmedNow`. So the folded card appearing just after the press starts
   // the same scroll and keep-in-view.
+  // R19 again (regression run reg7 of 1 Jan 2027): the keeping ended 8 s after the press, and T5 and T4, pictured at 10.3 s
+  // and 8.9 s, showed the footer with the card above the window. It is kept from the press until the person moves the page
+  // themselves, with no time limit, and a fold or remount at any time after the press starts it again.
   const confirmedRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    const justPressed = Date.now() - confirmPressedAt < KEEP_IN_VIEW_MS;
-    if (!storyConfirmedNow && !(folded && justPressed)) return;
-    const person = personMoves();
-    const frame = requestAnimationFrame(() => confirmedRef.current?.scrollIntoView({ behavior: "auto", block: "start" }));
-    const stop = keepInView(() => confirmedRef.current, KEEP_IN_VIEW_MS, person.theirs);
-    return () => { cancelAnimationFrame(frame); stop(); person.stop(); };
+    const press = sincePress;
+    if (!(storyConfirmedNow || folded) || !press || press.theirs()) return;
+    const frame = requestAnimationFrame(() => confirmedRef.current?.scrollIntoView({ behavior: "instant", block: "start" }));
+    const stop = keepInView(() => confirmedRef.current, press.theirs);
+    return () => { cancelAnimationFrame(frame); stop(); };
   }, [storyConfirmedNow, folded]);
   // "Confirmed" and the next button, one block, folded or not (item 10: before the fold, "Confirmed" showed with no button).
   const confirmedNext = (
