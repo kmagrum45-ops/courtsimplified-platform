@@ -14,16 +14,16 @@ No new wording.
 
 ## Every place
 
-Decided (1 owner): src/lib/case-workspace/documentSuggestions.ts pictureWithNoWriting: CHANGED (no notice condition).
-Callers (unchanged): app/api/workspace/organisation/route.ts wantsSuggestions (:146) and suggestionFor (:154), the
+Decided (1 owner): src/lib/case-workspace/documentSuggestions.ts:247 pictureWithNoWriting: CHANGED (no notice condition).
+Callers (unchanged): app/api/workspace/organisation/route.ts:144 wantsSuggestions and app/api/workspace/organisation/route.ts:150 suggestionFor, the
 Documents list and panel's suggestions.
-Shown by (unchanged): app/cases/_components/CaseWorkspace.tsx (the Documents list's type column, shownTypeOf; the panel's
+Shown by (unchanged): app/cases/_components/CaseWorkspace.tsx:545 (the Documents list's type column, shownTypeOf; the panel's
 suggestion, Confirm).
 Stored: nothing until the person confirms (the one documents PATCH).
 
 Not changed: the labels. Item G's words ("Emails or messages", "Quote or estimate", "Photo") name the catalogue's types
 "Email or text message", "Estimate or quote", "Photo or video" (documentTypes.ts, held by a CHECK constraint on the ids);
-reg6 087 shows the thread and the quote typed as those. Renaming a label is the owner's call (asked, not changed).
+reg6 087 shows the thread and the quote typed as those. The owner decided on 1 Jan 2027: keep the site's type names.
 
 ## How searched
 
