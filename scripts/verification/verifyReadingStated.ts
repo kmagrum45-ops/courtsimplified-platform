@@ -1505,7 +1505,8 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   const many = checkedStated(Array.from({ length: MAX_EVIDENCE_ITEMS + 3 }, (_, index) => ({ fact: "evidence", value: `the ${index + 1}th receipt of $165`, quote: TOW })), STORY_T5);
   check(`33. at most ${MAX_EVIDENCE_ITEMS} pieces are kept`, many.kept.length === MAX_EVIDENCE_ITEMS, String(many.kept.length));
   // Through the page's record (withStoryStated, signed in): the one "Evidence you have" slot holds every piece, in the
-  // story's order, with the first piece's sentence as its source.
+  // story's order, with every piece's sentence as its source (story-proof rule 1, 31 Dec 2026: the first piece's alone left
+  // the other pieces' figures and days with no words of the story holding them).
   const sections = { story: { text: STORY_T5 }, home: { readFrom: STORY_T5, understood: { understanding: { stated: PIECES, kinds: [] } } } };
   const base = caseFileOf({ version: 1, flowId: "00000000-0000-4000-8000-000000000633", courtPath: "small-claims", revision: "r", sections } as unknown as Checkpoint);
   const record = withStoryStated(base, { story: STORY_T5, reading: readingOfSections(sections, STORY_T5), signedIn: true });
@@ -1515,7 +1516,7 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
   check("33. T5: \"Evidence you have\" holds every piece", at.every((index) => index >= 0), held);
   check("33. T5: ... in the story's order", at.every((index, n) => n === 0 || index > at[n - 1]), held);
   check("33. T5: ... one piece apart from the next", held.split(EVIDENCE_JOIN).length === 9, held);
-  check("33. T5: ... from the story, not yet confirmed, with the first piece's sentence as its source", record.evidence?.confirmed === false && record.evidence?.source?.kind === "story" && (record.evidence.source as { quote?: string }).quote === ESTIMATE, JSON.stringify(record.evidence));
+  check("33. T5: ... from the story, not yet confirmed, with every piece's sentence as its source", record.evidence?.confirmed === false && record.evidence?.source?.kind === "story" && PIECES.every((piece) => String((record.evidence?.source as { quote?: string }).quote ?? "").includes(piece.quote)), JSON.stringify(record.evidence));
 }
 
 // 34. Form 7A's interest (site owner, 21 Dec 2026: "Yes, fill from the story"): the day the interest runs from only as the
