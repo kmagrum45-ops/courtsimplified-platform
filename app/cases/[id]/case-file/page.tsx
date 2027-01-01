@@ -23,7 +23,7 @@ import type { TimelineStanding } from "@/src/lib/case-workspace/timeline";
 import { caseDeadlinesShown, caseIfRightDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { togetherHref } from "@/src/lib/case-system/flow/pageAddress";
 import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
-import { CountedDeadline } from "@/app/_components/CountedFrom";
+import { CountedDeadline, countMyDeadlineHref } from "@/app/_components/CountedFrom";
 import { shownCaseFileOfMaster } from "@/src/lib/case-system/flow/flowCaseFile";
 import { storyWordsOfFile } from "@/src/lib/case-system/caseFile/caseFile";
 import { CARD_TEXT } from "@/src/lib/content-library/nextStepPractical";
@@ -205,7 +205,7 @@ export default function CaseFileSection() {
                 return (
                   // The one deadline line, with its "Counted from" line from the one builder (site owner, 31 Dec 2026); the
                   // standing note below it, in the same words as the Overview card and the Timeline (walkthrough 2026-10-14, SW).
-                  <CountedDeadline key={counted.id} testId="case-file-deadline" id={counted.id} date={counted.date} found={counted.countedFrom} after={item?.standing ? <DeadlineStandingNote standing={item.standing} /> : null}>
+                  <CountedDeadline key={counted.id} testId="case-file-deadline" id={counted.id} date={counted.date} found={counted.countedFrom} countHref={countMyDeadlineHref(caseRecord.id)} after={item?.standing ? <DeadlineStandingNote standing={item.standing} /> : null}>
                     <strong>{formatForPerson(counted.date)}</strong>: {counted.what}
                   </CountedDeadline>
                 );

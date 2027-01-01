@@ -6,9 +6,10 @@
  * Nothing when there is no event to name, except a later start (owner, 24 Dec 2026, item 2): then that line alone.
  */
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { formatForPerson } from "../../src/lib/case-system/dates";
 import type { CountedFrom } from "../../src/lib/case-system/caseFile/countedFrom";
-import { COUNTED_FROM, LATER_START } from "../../src/lib/case-system/copy/flowCopy";
+import { COUNTED_FROM, COUNT_MY_DEADLINE, LATER_START } from "../../src/lib/case-system/copy/flowCopy";
 import { nextWeekdayOpen } from "../../src/lib/content-library/nextStepPractical";
 
 /**
@@ -36,7 +37,12 @@ export function laterStartWords(found: CountedFrom): string {
  * the case page: the next-step card keeps it"; rule (f), no sentence twice on a screen). The deadline's test hooks
  * (data-deadline, data-deadline-id) are set here only (test:one-deadline-source 4B).
  */
-export function CountedDeadline({ id, date, found, testId, as = "li", lineOnCard = false, fact, className, children, after }: {
+/** The next-step card's dates box (StageAnswerPanel), where "Count my deadline" is pressed: one id, for the box and every link to it. */
+export const DATES_BOX_ID = "work-out-your-dates";
+/** The dates box on the case page (its hash is scrolled to once the card has drawn: app/cases/[id]/page.tsx). */
+export const countMyDeadlineHref = (caseId: string): string => `/cases/${caseId}#${DATES_BOX_ID}`;
+
+export function CountedDeadline({ id, date, found, testId, as = "li", lineOnCard = false, fact, className, children, after, countHref }: {
   id?: string;
   date: string | null | undefined;
   found?: CountedFrom | null;
@@ -49,12 +55,23 @@ export function CountedDeadline({ id, date, found, testId, as = "li", lineOnCard
   children: ReactNode;
   /** What the page draws below the line (the Case file's standing note). */
   after?: ReactNode;
+  /**
+   * A page with no next-step card (the Timeline, the Case file tab): the link to the card's dates box on the case page, in the
+   * button's own words (R97, owner 29 Dec 2026: "the deadline and \"Count my deadline\" still show on Overview, Timeline and
+   * Case file"). Never printed. A page with the card has the button itself and passes none.
+   */
+  countHref?: string;
 }) {
   const Tag = as;
   return (
     <Tag data-testid={testId} data-deadline={date ?? undefined} data-deadline-id={id} data-fact={fact} className={className}>
       {children}
       {lineOnCard ? null : <CountedFromLine found={found} />}
+      {countHref ? (
+        <Link data-testid="count-my-deadline-link" href={countHref} className="mt-1 block font-semibold text-[#2f7d67] underline print:hidden">
+          {COUNT_MY_DEADLINE}
+        </Link>
+      ) : null}
       {after}
     </Tag>
   );

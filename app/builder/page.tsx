@@ -25,6 +25,7 @@ import { recordedAmountOf } from "@/src/lib/case-system/amountNotes";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
 import { documentsOf, storedIntakeValues } from "@/src/lib/case-system/caseRecord";
 import GetHelp from "../_components/GetHelp";
+import { DATES_BOX_ID } from "../_components/CountedFrom";
 import { readStoredPicture, storedPictureFor, stepFromPicture, type CasePicture } from "../../src/lib/case-system/intake/caseReader";
 import { stepNamedInStory } from "../../src/lib/case-system/stage-map/suggestedStep";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -2404,7 +2405,7 @@ function BuilderPageContent() {
                    seeing when their response is due. */
                 <p className="mt-3 text-sm leading-6 text-[#4d675f]" data-testid="responding-draft-deadline-note">
                   Your response has a deadline. Before you draft, check it under{" "}
-                  <a href="#work-out-your-dates" className="font-semibold text-[#2f7d67] underline">
+                  <a href={`#${DATES_BOX_ID}`} className="font-semibold text-[#2f7d67] underline">
                     Work out your dates
                   </a>{" "}
                   above: give the date you were served and it is counted for you.
