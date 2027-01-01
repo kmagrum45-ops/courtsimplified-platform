@@ -37,7 +37,7 @@ page fills in; unchanged.
 
 `app/_components/scrollFocus.ts keepInView`. Guard: `npm run test:change-lands` checks 6, 6b and 6c (no time limit in the
 helper's signature, the size watch, instant scrolls, the press at module scope before the first await, no clock in page 2's
-effect).
+effect), and `npm run test:case-check` (d): page 2's first scroll is instant.
 
 ## How searched
 
