@@ -25,7 +25,7 @@ import { test, type Locator, type Page } from "@playwright/test";
 
 import { refuseCanliiContent } from "../../../src/lib/canlii/canliiCore";
 import { readPdf } from "../../../tests/browser/harness/pdfPages";
-import { FILE_DIRS, LIST_STORY, listStoryText, parseLineList, runFileProblems, stepCount, type Action, type RunFile, type Target } from "./lines";
+import { FILE_DIRS, LIST_STORY, filterRun, isWholeRun, listStoryText, parseLineList, runFileProblems, runFilterFromEnv, stepCount, type Action, type RunFile, type Target } from "./lines";
 import { OWNER_RUN } from "./ownerRun";
 
 /** The owner (29 Dec 2026): never the bare domain, which redirects and drops the site-access cookie. */
@@ -231,7 +231,10 @@ interface StepRow { n: number; story: string; id: string; shows: string[]; look:
 
 const runPath = process.env.REGRESSION_RUN || "";
 // The owner's run (ownerRun.ts), unless REGRESSION_RUN names another run file (JSON).
-const runFile: RunFile = runPath && fs.existsSync(runPath) ? JSON.parse(fs.readFileSync(runPath, "utf8")) : OWNER_RUN;
+const wholeRun: RunFile = runPath && fs.existsSync(runPath) ? JSON.parse(fs.readFileSync(runPath, "utf8")) : OWNER_RUN;
+// A shorter run (REGRESSION_STORIES, REGRESSION_NO_STRATEGY): the lines it leaves out are reported as NOT RUN with the reason.
+const runFilter = runFilterFromEnv(process.env);
+const runFile: RunFile = filterRun(wholeRun, runFilter);
 const lines = runFile.list && fs.existsSync(path.resolve(runFile.list)) ? parseLineList(fs.readFileSync(path.resolve(runFile.list), "utf8")) : {};
 
 test("regression lines, as the owner ran them", async ({ page }, info) => {
@@ -314,6 +317,7 @@ test("regression lines, as the owner ran them", async ({ page }, info) => {
     `- Run file: ${path.basename(runPath)} (lines from ${runFile.list})`,
     `- Lines: ${lineIds.length} (${Object.keys(runFile.notRun ?? {}).length} not run); steps: ${rows.length}`,
     `- Stories typed: ${runFile.stories.map((story) => `${story.name} (${story.textFrom})`).join("; ")}`,
+    `- Filter: ${isWholeRun(runFilter) ? "none (the whole run)" : `stories ${runFilter.stories?.length ? runFilter.stories.join(", ") : "all"}; no case strategy for ${runFilter.noStrategy?.length ? runFilter.noStrategy.join(", ") : "none"}`}`,
     `- Spend: ${process.env.REGRESSION_SPEND || "not measured"}`,
     ``,
     `Every verdict is Lane B's, by eye, from the screenshots. "TO JUDGE" means the runner reached the line; it is not a pass.`,

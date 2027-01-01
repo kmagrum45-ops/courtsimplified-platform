@@ -7,6 +7,8 @@
 #   PROD_TEST_ENV overrides), read here and never printed; the account's email and password are read by the spec itself.
 #   REGRESSION_DIR_PRIYA is the folder of the owner's 8 Priya test documents (default: Downloads\CS test Priya documents).
 #   REGRESSION_SPEND, when given, is written into the report; without it the report says "not measured".
+#   A shorter run (1 Jan 2027): REGRESSION_STORIES=T5,S3 runs only those stories; REGRESSION_NO_STRATEGY=T5 leaves out those
+#   stories' case-strategy steps (the dearest AI call). The lines left out are reported as NOT RUN with the reason.
 # One live run at a time: it takes the same lock as scripts/browser/prodRun.sh and liveRun.sh.
 set -u
 OUT_DIR="${1:-}"; VIEW="${2:-desktop}"; RUN_FILE="${3:-}"
@@ -33,7 +35,7 @@ export REGRESSION_OUT="$(cd "$OUT_DIR" && pwd)"
 [ -n "$RUN_FILE" ] && export REGRESSION_RUN="$(cd "$(dirname "$RUN_FILE")" && pwd)/$(basename "$RUN_FILE")" || unset REGRESSION_RUN
 # The commit production serves, from GitHub's Production deployment (never guessed from main).
 export REGRESSION_COMMIT="$(gh api "repos/kmagrum45-ops/courtsimplified-platform/deployments?environment=Production&per_page=1" --jq '.[0].sha[0:9]' 2>/dev/null || echo unknown)"
-echo "regression run: $VIEW, production commit $REGRESSION_COMMIT, run file ${RUN_FILE:-ownerRun.ts}"
+echo "regression run: $VIEW, production commit $REGRESSION_COMMIT, run file ${RUN_FILE:-ownerRun.ts}, stories ${REGRESSION_STORIES:-all}, no strategy for ${REGRESSION_NO_STRATEGY:-none}"
 START=$(date +%s)
 npx playwright test --config scripts/verification/regression/playwright.config.ts > "$REGRESSION_OUT/playwright.log" 2>&1
 echo "playwright exit $? in $(( $(date +%s) - START ))s; report: $REGRESSION_OUT/report.md"
