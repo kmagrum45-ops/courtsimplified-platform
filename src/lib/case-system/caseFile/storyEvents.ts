@@ -21,6 +21,7 @@ import { findDates, findDayMonthWithoutYear, formatForCourt, formatForPerson, is
 import { dateWrittenIn, eventDateRead, quoteInStory, sharesWordWith } from "./readingStated";
 import { EVENT_ACTS, type EventAct } from "./limitationStart";
 import { sentences } from "../sentences";
+import { dollarFiguresIn } from "../format/dollarFigures";
 
 export type StoryEvent = {
   /** YYYY-MM-DD, or YYYY-MM when the story gives the month only. */
@@ -441,7 +442,7 @@ function sameDayLabel(sentence: string): string {
   const words = clause.replace(SAME_DAY_WORDS, " ").replace(/^\s*(?:and|but|so|then|which|that|because|when|after|while)\s+/i, "").replace(/^\s*I\s+/, "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean).slice(0, MOST_LABEL_WORDS);
   let label = words.join(" ");
   while (OPEN_END.test(label)) label = label.replace(OPEN_END, "");
-  const figure = /\$\s?\d{1,3}(?:,\d{3})*(?:\.\d{2})?(?!\d)|\$\s?\d+(?:\.\d{2})?/.exec(sentence)?.[0];
+  const figure = dollarFiguresIn(sentence)[0]?.text.trim();
   if (label && label.split(" ").length < 2 && figure) label = `${label} ${figure}`;
   return label ? label.charAt(0).toUpperCase() + label.slice(1) : "";
 }
