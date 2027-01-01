@@ -158,9 +158,14 @@ function withLines<T extends CountedDeadline>(list: T[], limits: readonly StageD
 function lineOf<T extends CountedDeadline>(entry: T, limit: StageDeadline | undefined, dates: ReturnType<typeof caseDatesFrom>, eventOn: (day: string, deadline: T) => CountedFrom | null): CountedFrom | null {
   const lastDay = { date: entry.date, statutory: Boolean(entry.statutory) };
   const event = entry.fromDay ? eventOn(entry.fromDay, entry) : null;
-  if (event) return event;
+  if (event?.label) return event;
   const from = entry.fromDay ?? (limit ? countFromDate(limit, dates).from : undefined);
-  return from && limit?.countFrom ? { day: from, label: limit.countFrom, confirmed: true, lastDay } : null;
+  const mapLine = from && limit?.countFrom ? { day: from, label: limit.countFrom, confirmed: true, lastDay } : null;
+  // No event to name on the day (countedFrom.ts gives label "" when the day holds several events and none is the act, M-1's
+  // September 12): the map's words name it, with the story's later start kept under it. Before, the line was the later start
+  // alone, with no day counted from and no last day (reg6 R80: "Count my deadline" showed only "Saved to your case.").
+  if (mapLine) return event?.laterStart ? { ...mapLine, laterStart: event.laterStart } : mapLine;
+  return event;
 }
 
 /**
