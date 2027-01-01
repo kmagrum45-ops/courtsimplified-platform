@@ -43,7 +43,7 @@ const TRACED: Record<string, string> = {
   "O. Reg. 303/24":
     "Revoked Schedule I of O. Reg. 391/97 (Ontario's child support table) and " +
     "rewrote s. 2 (1) so that 'table' means the federal table. Recorded in " +
-    "docs/OUTSTANDING_ISSUES.md section 0 and in the file header.",
+    "the header of docs/sources/ontario-child-support-guidelines.txt.",
 };
 
 let failures = 0;

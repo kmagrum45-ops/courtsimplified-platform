@@ -8,9 +8,9 @@ until that branch's places list exists. CI enforces it too (`test:places-list`).
 
 ## 1. Read before deciding anything
 
-- [ ] `docs/PLAN.md` (the one current plan and the order of facts), the job in progress and the owner's decisions in `docs/status/lane-a.md`, which lives ONLY on branch `status/lane-a`
-      (`git show origin/status/lane-a:docs/status/lane-a.md`), and the decision log in
-      `docs/MASTER_PLAN.md`. Is this change on the plan? If not, it goes on the list, not into code.
+- [ ] `docs/spec/BUILD-SPEC.md` (how the site must work, and its section 14, the owner's decisions in force) and the
+      owner's regression list, `docs/status/owner-regression-list.md`. Is this change in the spec or on the list? If not,
+      ask the owner before building it.
 - [ ] `CLAUDE.md`, `SITE_MAP.md` (how the site works, who reads what) and, for law, `docs/SOURCING_NOTES.md`.
 - [ ] The open PRs and what they change, so nothing is done twice or conflicts.
 
@@ -63,10 +63,8 @@ the same step. Story 17's case page kept saying "time to defend still running" 3
 
 ## 7. Proof, once, at the end
 
-- [ ] The proof (9 Dec 2026, `docs/PLAN.md` G2 to G2d; replaces "one live run per change"): the judge (the calibrated
-      page readers, a separate agent, story b0 plus the ten Chrome stories; three readings per story when the AI reading
-      changes) on the PR's preview, then one full run on GitHub's machines before merge. The owner's Chrome run is the final
-      test. The tag-based agreement check is never proof. Not a loop of runs.
+- [ ] The proof is BUILD-SPEC section 12: the free regression check on every change; a paid live run only when the AI
+      reading changes, once per batch; the owner's own test is the final check. Not a loop of runs.
 - [ ] Every place on the places list is looked at on screen, or listed as "not reached by the live run".
 - [ ] The report gives: the places list with its count, what was fixed, and what was found but not fixed and why. It
       also says which pages were read by eye and which were not. Every claim is PROVEN, with the run, or NOT PROVEN.

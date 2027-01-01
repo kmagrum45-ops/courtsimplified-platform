@@ -21,15 +21,13 @@ import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 
-/** The standing set. docs/PLAN.md, DESIGN.md and ENVIRONMENT.md replace the old plans and ARCHITECTURE.md. */
+/** The standing set. The rule book is CLAUDE.md and docs/spec/BUILD-SPEC.md (owner, 1 Jan 2027); ENVIRONMENT.md holds the environments. */
 const ALLOWED_FILES = new Set<string>([
   "CLAUDE.md",
   "AGENTS.md",
   "README.md",
   "SITE_MAP.md",
   ".github/pull_request_template.md",
-  "docs/PLAN.md",
-  "docs/DESIGN.md",
   "docs/ENVIRONMENT.md",
   "docs/BEFORE_ANY_CHANGE.md",
   "docs/VERIFICATION_SUITES.md",
@@ -39,16 +37,8 @@ const ALLOWED_FILES = new Set<string>([
   "docs/PRACTICAL_GUIDANCE_DESIGN.md",
   "docs/REGULATORY_POSITION.md",
   "docs/SMALL_CLAIMS_RULES_MAP.md",
-  // The clean-up table and the one-engine-per-job list (site owner, Round 21, Job 4e steps 3 and 5, 7 Dec 2026).
-  "docs/status/engine-inventory.md",
-  "docs/status/engine-owners.md",
-  "docs/SMALL_CLAIMS_TAXONOMY_ROADMAP.md",
-  "docs/PROCEDURAL_RULES_INVENTORY.md",
-  "docs/SCENARIOS.md",
-  "docs/spot-check-guide.md",
   "docs/data-map.md",
   "docs/ONTARIO_COMPLETE_FORM_ROUTING_REPORT.md",
-  "docs/journeys/SMALL_CLAIMS_JOURNEYS.md",
   "docs/infra/human-list.md",
   "docs/security/README.md",
   "docs/security/DATA_FLOW_INVENTORY.md",
@@ -56,14 +46,6 @@ const ALLOWED_FILES = new Set<string>([
   "docs/statement-checks/README.md",
   "docs/law-exam/holdout-2026-10-08.md",
   "docs/reference/doctrine-needs-source.md",
-  "docs/status/library-gaps.md",
-  "docs/status/docs-cleanup.md",
-  "docs/status/code-inventory.md",
-  // The cleanup audit table the site owner ordered posted on 12 Dec 2026 (dead code and second copies; report only).
-  "docs/status/cleanup-audit.md",
-  "docs/status/ci-audit.md",
-  "docs/status/memory-map.md",
-  "docs/status/reader-findings.md",
   "docs/status/needs-review-wording.md",
   // The owner's permanent regression list (owner's gate, 29 Dec 2026): every failure he reported live, run by Lane B after every batch.
   "docs/status/owner-regression-list.md",
@@ -71,13 +53,8 @@ const ALLOWED_FILES = new Set<string>([
   "scripts/content/MORE_CASE_TYPES_BRIEF.md",
   "scripts/eval/lawExam/AUDIT_BRIEF.md",
   "scripts/eval/lawExam/WRITING_BRIEF.md",
-  // Transitional: each is merged into docs/DESIGN.md or docs/PLAN.md and then deleted (docs/status/docs-cleanup.md says which).
-  "docs/ARCHITECTURE.md",
+  // Transitional: merged into the rule book or deleted when it conflicts with it.
   "docs/ACCURACY_ENGINE.md",
-  "docs/CLAIM_TYPE_INTAKE_DEPTH_DESIGN.md",
-  "docs/TEST_BATTERY_DESIGN.md",
-  "docs/MASTER_PLAN.md",
-  "docs/OUTSTANDING_ISSUES.md",
   // The site owner's build specification of 22 Dec 2026: every change this round is built against it (owner's instruction).
   "docs/spec/BUILD-SPEC.md",
 ]);
@@ -90,10 +67,7 @@ const ALLOWED_FOLDERS = [
   "docs/acceptance/",
   "docs/reference/civil-annual-practice/",
   "docs/status/places/",
-  "docs/status/live-run/",
   "scripts/verification/fixtures/",
-  // Replaced rules, kept word for word with what replaced them; nothing there is in force (site owner, 9 Dec 2026).
-  "docs/archive/",
   // The box map: every form box and page line with its one source, written by buildBoxMap.ts and verifyBoxMapStories.ts
   // (site owner's standing job for Lane B, 27 Dec 2026: "Write only under docs/spec/box-map/ and scripts/verification/").
   "docs/spec/box-map/",
@@ -115,7 +89,7 @@ const check = (name: string, ok: boolean, detail = "") => {
 check("self-test: a new unlisted plan is refused", notAllowed("docs/NEW_MASTER_PLAN.md"));
 check("self-test: a new report in docs/status is refused", notAllowed("docs/status/some-report.md"));
 check("self-test: a branch places list is allowed", !notAllowed("docs/status/places/fix-side-one-owner.md"));
-check("self-test: the plan is allowed", !notAllowed("docs/PLAN.md"));
+check("self-test: the rule book is allowed", !notAllowed("docs/spec/BUILD-SPEC.md") && !notAllowed("CLAUDE.md"));
 
 const tracked = execFileSync("git", ["ls-files", "*.md"], { cwd: ROOT, encoding: "utf8" })
   .split("\n")

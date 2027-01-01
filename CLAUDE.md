@@ -2,8 +2,8 @@
 
 Every change is built against docs/spec/BUILD-SPEC.md. If a request conflicts with it, stop and ask the owner.
 
-These rules apply to every task and every session. Read order: this file, `docs/PLAN.md`, then `docs/BEFORE_ANY_CHANGE.md`
-before touching code. Where the plan or the checklist and this file disagree, this file wins. This file holds standing rules
+These rules apply to every task and every session. Read order: this file, `docs/spec/BUILD-SPEC.md`, then `docs/BEFORE_ANY_CHANGE.md`
+before touching code. Where the spec or the checklist and this file disagree, this file wins. This file holds standing rules
 only: no history, no status. Changes to it go through a PR that edits it.
 
 ## 0. How the work is divided
@@ -116,10 +116,10 @@ never decide for the user.
 - **Before any change, follow `docs/BEFORE_ANY_CHANGE.md`:** the places list first (a hook blocks edits to `app/` and `src/`
   until it exists; CI enforces it). One owner per fact; the fix removes copies, it does not add checks.
 - **Look the fact up in `npm run docs:system-map` first:** change every writer and reader it lists; the PR names the entries.
-- **Merging (owner's authority, 5 Dec 2026).** Open the PR into `main` with auto-merge off. You may push branches and merge a PR
-  yourself only when gates G1 to G8 in `docs/PLAN.md` are all shown in the PR; the owner's review is for legal wording and
-  library entries, which you never merge (G7). Never push to `main`, never force-push, never `--admin`, never skip a hook or
-  check. Do not start long-running dev servers. Start every session from `git fetch origin main`.
+- **Merging (owner's decision, 1 Jan 2027, confirming 5 Dec 2026).** Claude pushes its branch, opens the PR into `main` and
+  squash-merges it itself once every required check passes; one PR in CI at a time. A PR that adds or changes legal wording
+  (or a library entry) stays open for the owner's review and is never merged by Claude. Never push to `main`, never
+  force-push `main`, never `--admin`, never skip a hook or check. No long-running dev servers. Start from `git fetch origin main`.
 - Do not run `npm run build` while a dev server is running (it breaks the server's `.next`). Verify with `tsc --noEmit` and the
   suites; CI on Linux is the truth for suites that fail on a Windows checkout.
 - **A check must assert a property, not a current value.** Ask what would make it fail; if the answer is "someone doing the
@@ -129,7 +129,7 @@ never decide for the user.
 - **Finish a job completely before the next.** Every change to a job is made for all of it, in every court it is for: find
   every user by search; move each to the owner or delete it; delete the old versions (the search comes back empty); add a
   check that blocks a copy; pass the full live run. Civil and Family follow Small Claims once it passes the owner's Chrome
-  run (9 Dec 2026; the order is in `docs/PLAN.md`).
+  run (9 Dec 2026; the build order is BUILD-SPEC s. 1).
 - **Where several files do the same job, keep the best, delete the rest,** and add a check that blocks a second one.
 - **Decide by how the site should work, in the court's own terms.** Ask the owner only for a legal-risk choice or a library
   approval.
@@ -141,8 +141,7 @@ never decide for the user.
   `npm run docs:suites` (it generates `docs/VERIFICATION_SUITES.md`, never edited by hand; the count of suites without a
   header only goes down). Any PR that changes a shared piece updates the written part of `SITE_MAP.md` (its generated part is
   not committed); a fixed bypass is deleted from its list and a new screen gets a row.
-- Read `docs/ACCURACY_ENGINE.md` before touching `stage-map/`, `deadlines/` or `scripts/content/` (until `docs/DESIGN.md`
-  replaces it). When something takes real effort to establish (a source that does not exist, a technique that works, a rule
+- Read `docs/ACCURACY_ENGINE.md` before touching `stage-map/`, `deadlines/` or `scripts/content/` . When something takes real effort to establish (a source that does not exist, a technique that works, a rule
   that is not what it looks like), write it down in `docs/SOURCING_NOTES.md` or that file in the same session.
 - Intake or content changes run `npm run test:fixtures` before shipping; a behaviour change it produces is explained in the
   relevant `*.expected.md`, never absorbed silently.
