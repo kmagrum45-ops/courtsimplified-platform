@@ -177,7 +177,8 @@ check("1.1 T1: the unconfirmed story date counts no deadline outright, on any pa
 //      always draws its "Counted from" line;
 //   C. one wording: the "Counted from" words are put together only in flowCopy.ts;
 //   D. one builder: every deadline the owner gives a page carries its "Counted from" line, ending on the deadline's own day;
-//   E. the own claim's deadline is counted once, by ownClaimStep.
+//   E. the own claim's deadline is counted once, by ownClaimStep;
+//   G. every component listing the Timeline's items draws a counted one through the one deadline line (R9, reg6 012).
 {
   const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const file = `${dir}/${entry.name}`;
@@ -233,6 +234,20 @@ check("1.1 T1: the unconfirmed story date counts no deadline outright, on any pa
     const named = stepDeadlines.withDeadlineLines([entry], [limit], {}, () => ({ day: "2026-09-12", label: "Move completed", confirmed: true }))[0]?.countedFrom;
     check("4F: a day with no event to name is named by the map's words, ends on the deadline's day, and keeps the later start", unnamed?.label === limit.countFrom && unnamed?.lastDay?.date === entry.date && unnamed?.laterStart?.day === "2026-09-13", JSON.stringify(unnamed));
     check("4F: a day with an event to name still names the event", named?.label === "Move completed", JSON.stringify(named));
+  }
+  // G. Every list of the Timeline's items draws a counted one through the one deadline line (R9: reg6 012-T5-timeline, the
+  // Timeline tab's list drew the September 16, 2028 deadline itself, with its date, title and notes but no "Counted from"
+  // line and no later start, while the Deadlines tab, over the same items, drew both). B could not see it: that list drew
+  // no test id or data-deadline of its own. Fails when a component that is given TimelineItems and draws their titles
+  // does not use CountedDeadline.
+  {
+    const lists = files.filter(({ file }) => file.endsWith(".tsx")).flatMap(({ file, text }) =>
+      [...text.matchAll(/\nfunction (\w+)\(\{[^)]*?\}: \{[^}]*?\bTimelineItem\[\][\s\S]*?\n\}\n/g)]
+        .filter((found) => /\bitem\.title\b/.test(found[0]))
+        .map((found) => ({ name: `${file} ${found[1]}`, drawsLine: found[0].includes("<CountedDeadline") })));
+    check(`4G: the Timeline's item lists are found (${lists.map((list) => list.name).join(", ")})`, lists.length >= 2, `${lists.length} found`);
+    const bare = lists.filter((list) => !list.drawsLine).map((list) => list.name);
+    check("4G: every list of Timeline items draws a counted deadline through the one deadline line (CountedDeadline)", bare.length === 0, bare.join(", "));
   }
   // E. The own claim's 20 days are counted once, by ownClaimStep (site owner, 31 Dec 2026: "the own-claim deadline counted
   // in one place only"). The Overview, case file page and Timeline list take ownClaimStep's count and its line; they had
