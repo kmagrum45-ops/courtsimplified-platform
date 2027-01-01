@@ -35,7 +35,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { SUGGESTION_SCAN_CHARS, SUGGESTION_WORDS, pictureWithNoWriting, shownTypeOf, suggestFromPicture, suggestFromText as suggestWith, withPictureType, suggestedNotes, suggestionsWanted } from "../../src/lib/case-workspace/documentSuggestions";
-import { OCR_FAILED_NOTICE } from "../../src/lib/case-workspace/readStatus";
+import { NEEDS_OCR_REASON, OCR_FAILED_NOTICE } from "../../src/lib/case-workspace/readStatus";
 import { findDates } from "../../src/lib/case-system/dates";
 import { amountNumber } from "../../src/lib/case-system/format/dollarFigures";
 import { formatRecordedAmount } from "../../src/lib/case-system/format/recordedAmount";
@@ -223,12 +223,16 @@ check(/data-testid="suggested-time"/.test(panel) && /data-testid="suggested-proo
 check(/"you:alsoKnownAs"/.test(route) && /heldOwnClaimPartyName\(file\)/.test(route) && /time: row\.notes \? null : found\.time/.test(route), "the route passes the business name and the own claim's party, and the time only while there is no description");
 
 // A picture with no writing in it is a photo (the owner's Chrome test of M-1, 28 Dec 2026, item G: "photos are 'Photo'"):
-// an image the in-browser reader found no text in is offered as a photo, quoting nothing; never a PDF or a file not tried.
+// an image the server found no text in is offered as a photo, quoting nothing, whatever the in-browser reader's state; never a
+// PDF, and never a picture whose words were read (their own type wins: withPictureType, below).
 {
   const picture = { mime: "image/jpeg", extraction_status: "skipped", extraction_notice: OCR_FAILED_NOTICE };
   check(pictureWithNoWriting(picture) && suggestFromPicture().type?.id === "photo-or-video" && suggestFromPicture().type?.words === "", "a picture the reader found no writing in is offered as a photo, quoting nothing");
   check(!pictureWithNoWriting({ ...picture, mime: "application/pdf" }), "a scanned PDF with no text is not called a photo");
-  check(!pictureWithNoWriting({ ...picture, extraction_notice: null }) && !pictureWithNoWriting({ ...picture, extraction_status: "done" }), "a picture not yet tried, or one whose text was read, is not offered as a photo this way");
+  check(!pictureWithNoWriting({ ...picture, extraction_status: "done" }) && !pictureWithNoWriting({ ...picture, extraction_status: "needs-details" }), "a picture whose text was read is not offered as a photo this way");
+  // reg6 R74 (31 Dec 2026, M-1): Documents opened while photo 07 was still "getting ready to read this document…"; the row
+  // kept the server's NEEDS_OCR_REASON (the browser had not reported), and both photos showed "Not set".
+  check(pictureWithNoWriting({ ...picture, extraction_notice: NEEDS_OCR_REASON }) && pictureWithNoWriting({ ...picture, extraction_notice: null }), "a picture still waiting for the browser's reader, or whose reader never reported, is offered as a photo");
   const nothingSaved = { user_type: null, user_date: null, user_label: null, parties: [], amount: null, notes: null };
   check(/suggestionsWanted\(row, fileWasRead\(row\.extraction_status\) \|\| pictureWithNoWriting\(row\)\)/.test(route) && /\?\? \(pictureWithNoWriting\(row\) \? suggestFromPicture\(\) : null\)/.test(route) && suggestionsWanted(nothingSaved, true) && !suggestionsWanted({ ...nothingSaved, user_type: "photo-or-video" }, true), "the route offers it until the person saves a type");
   check(/const said = \(words: string\) => \(words \?/.test(panel), "the panel quotes nothing when the suggestion has no words");
