@@ -222,7 +222,9 @@ export function amountOfferFromStory(story: string, options: { oneClick?: boolea
   if (!digits) return null;
   const value = Number(digits);
   const shown = formatAmount(value);
-  const quote = sentences(story).find((sentence) => sentence.replace(/[$,\s]/g, "").includes(digits.replace(/\.00$/, ""))) ?? story;
+  // The sentence that writes the figure, read as figures: never one whose digits hold it once spaces and commas are gone
+  // (story-proof replay, 31 Dec 2026: M-1's $420 was quoted from "On September 14, 2026, ...", whose "142026" holds "420").
+  const quote = sentences(story).find((sentence) => dollarFiguresIn(sentence, { bare: true }).some((figure) => figure.value === value)) ?? story;
   return { value: shown, quote: quote.trim() };
 }
 
