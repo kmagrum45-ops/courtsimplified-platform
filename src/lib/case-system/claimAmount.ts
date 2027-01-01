@@ -66,7 +66,7 @@ const CLAIMABLE: Kind[] = ["claim", "owed", "damage"];
  */
 const WANTED = /\b(?:I|we)\s+(?:(?:still|just|only)\s+)?want\s+(?:back\s+)?(?:(?:my|our|the)\s+)?\$\s?(\d[\d,]*(?:\.\d{2})?)(?![\d.,]*\d)(?!\s+(?:for|in)\b)/i;
 /** "I want back what it costs me beyond the $10,000 I didn't pay, which is $9,700": the figure after "which is". */
-const WANTED_WHICH_IS = /\b(?:I|we)\s+want\b[^.!?]*?\bwhich is\s+\$\s?(\d[\d,]*(?:\.\d{2})?)/i;
+const WANTED_WHICH_IS = /\b(?:I|we)\s+want\b.*?\bwhich is\s+\$\s?(\d[\d,]*(?:\.\d{2})?)/i;
 
 const BOUNDARY = /[,;:]|\b(?:and|but|while|although|though|then|so|which|because)\b/gi;
 
