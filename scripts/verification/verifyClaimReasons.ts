@@ -786,6 +786,13 @@ check("15e. Form 9A's \"Why I/we disagree\" box never repeats the reasons (the o
   const live30 = "There was a severe windstorm and an Environment Canada wind warning on the night the branch fell.";
   assert.equal(whyDisagreeOf(drafted, live30), "See paragraphs 4 and 5 above.", claimReasonsOf(drafted));
   assert.match(whyDisagreeOf(s3.ctx, live30), /^See paragraphs? [\d, and]+ above\.$/, claimReasonsOf(s3.ctx));
+  // Live S3's answer of 1 Jan 2027 (reg7, R55): "written" where paragraph 3 says "wrote", so the part "written that it was
+  // healthy" is 2 of 3 words there; the whole sentence is 7 of 8, told by paragraph 3.
+  const reg7 = "An arborist had inspected the tree on June 2, 2026 and written that it was healthy.";
+  assert.equal(whyDisagreeOf(drafted, reg7), "See paragraph 3 above.", claimReasonsOf(drafted));
+  // NEGATIVE CONTROL: the same sentence saying something paragraph 3 does not ("dying") still prints, whole.
+  const changed = "An arborist had inspected the tree on June 2, 2026 and written that it was dying.";
+  assert.equal(whyDisagreeOf(drafted, changed), changed);
   // NEGATIVE CONTROL: a part told only by two paragraphs NOT next to each other (3's arborist and 5's night) still prints.
   assert.equal(whyDisagreeOf(drafted, "The arborist was there on the night of the windstorm."), "The arborist was there on the night of the windstorm.");
   // NEGATIVE CONTROLS: what the reasons do not say stays, in the person's words, and nothing else.
