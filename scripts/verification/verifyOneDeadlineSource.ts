@@ -223,6 +223,17 @@ check("1.1 T1: the unconfirmed story date counts no deadline outright, on any pa
     const bare = shown.filter((entry) => entry.countedFrom?.lastDay?.date !== entry.date).map((entry) => entry.id);
     check(`4D ${name}: every deadline the pages are given carries its "Counted from" line, ending on its own day`, bare.length === 0, bare.join(", "));
   }
+  // F. A day with no story event to name (countedFrom.ts gives label "" when the day holds several events and none is the
+  // act: reg6 R80, M-1's September 12) still gets its line from the one builder: the map's words for the day, ending on the
+  // deadline's own day, the story's later start kept under it. It was the later start alone, with no day counted from.
+  {
+    const entry = { id: "deadline:f", date: "2028-09-12", statutory: true, fromDay: "2026-09-12" } as unknown as Parameters<typeof stepDeadlines.withDeadlineLines>[0][number];
+    const limit = { id: "deadline:f", countFrom: "the day the claim was discovered" } as unknown as Parameters<typeof stepDeadlines.withDeadlineLines>[1][number];
+    const unnamed = stepDeadlines.withDeadlineLines([entry], [limit], {}, () => ({ day: "2026-09-12", label: "", confirmed: false, laterStart: { day: "2026-09-13", label: "Found the damage" } }))[0]?.countedFrom;
+    const named = stepDeadlines.withDeadlineLines([entry], [limit], {}, () => ({ day: "2026-09-12", label: "Move completed", confirmed: true }))[0]?.countedFrom;
+    check("4F: a day with no event to name is named by the map's words, ends on the deadline's day, and keeps the later start", unnamed?.label === limit.countFrom && unnamed?.lastDay?.date === entry.date && unnamed?.laterStart?.day === "2026-09-13", JSON.stringify(unnamed));
+    check("4F: a day with an event to name still names the event", named?.label === "Move completed", JSON.stringify(named));
+  }
   // E. The own claim's 20 days are counted once, by ownClaimStep (site owner, 31 Dec 2026: "the own-claim deadline counted
   // in one place only"). The Overview, case file page and Timeline list take ownClaimStep's count and its line; they had
   // recounted it with other days, so the list and the own claim's card could show two days. Fails when the list's own-claim
