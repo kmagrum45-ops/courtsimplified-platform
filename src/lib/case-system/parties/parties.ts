@@ -831,6 +831,26 @@ function nameHeld(party: Party, detail: PartyDetail): boolean {
 }
 
 /**
+ * A STORY OFFER QUOTES ITS SENTENCE, NEVER ONLY ITS OWN VALUE (R27, regression run reg7 of 1 Jan 2027: T4's page 2 showed
+ * "THE OTHER PARTY TEST Daniel Kovac (from your story, not yet confirmed)" with no words of the story, and quoted the sentence
+ * that names him, "I am suing TEST Daniel Kovac, who runs a fencing business …", only on the business-name line below). Some
+ * offers carry only the value as their quote (the name read from the reading's facts, caseFile/storyOffers.ts
+ * offeredOtherParty; the names, phones and emails the story's own sentences give, above), and a quote that holds nothing
+ * beyond the value the line already shows is no quote (flow/storyNotes.ts pending: "a read fact never shows without its
+ * quote", site owner, 24 Dec 2026). Such an offer quotes the story's sentence that holds it. An offer from the start or an
+ * answer (`from`) keeps its own words. Pure.
+ */
+const bareWords = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+export function withSentenceQuote(offer: PartyOffer, story: string): PartyOffer {
+  if (offer.from && offer.from !== "story") return offer;
+  const quote = offer.quote.trim();
+  const words = bareWords(quote);
+  if (!words || !` ${bareWords(offer.value)} `.includes(` ${words} `)) return offer;
+  const sentence = wholeSentences(story).find((line) => line.includes(quote)) ?? wholeSentences(story).find((line) => ` ${bareWords(line)} `.includes(` ${words} `));
+  return sentence ? { ...offer, quote: sentence } : offer;
+}
+
+/**
  * The party details the story gives that are still to offer: each once, never one the person turned down, never one
  * the record already holds (given or "I'm not sure").
  */
@@ -931,7 +951,7 @@ export function storyPartyOffers(story: string, record: PartiesRecord, named?: {
     // party, owner 28 Dec 2026): the same "From your story" line, Yes / No / I'm not sure, until it is answered.
     if (storyMarked(party, offer.detail)) return clean(party.details[offer.detail]) === clean(offer.value);
     return detailStatus(party, offer.detail) === "ask" && !nameHeld(party, offer.detail);
-  });
+  }).map((offer) => withSentenceQuote(offer, story));
 }
 
 /**
