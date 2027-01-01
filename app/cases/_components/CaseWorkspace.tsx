@@ -1301,28 +1301,55 @@ function TimelineView({ items }: { items: TimelineItem[] }) {
       </p>
 
       <ol className="mt-4 space-y-4">
-        {items.map((item, index) => (
-          <li key={`${item.date}-${index}`} className="border-l-2 border-[#d8e6df] pl-4">
-            <p className="text-xs text-[#6b8078]">{item.displayDate}</p>
-            <p className="text-sm font-medium">{item.title}</p>
-            <div className="mt-1">
-              <SourceTag source={item.source} />
-              {item.source.kind === "document" && item.source.exhibitLabel ? (
-                <span className="ml-2 text-xs text-[#6b8078]">
-                  Exhibit {item.source.exhibitLabel}
-                </span>
+        {items.map((item, index) => {
+          const heading = (
+            <>
+              <p className="text-xs text-[#6b8078]">{item.displayDate}</p>
+              <p className="text-sm font-medium">{item.title}</p>
+            </>
+          );
+          const below = (
+            <>
+              <div className="mt-1">
+                <SourceTag source={item.source} />
+                {item.source.kind === "document" && item.source.exhibitLabel ? (
+                  <span className="ml-2 text-xs text-[#6b8078]">
+                    Exhibit {item.source.exhibitLabel}
+                  </span>
+                ) : null}
+              </div>
+              {item.standing ? <DeadlineStandingNote standing={item.standing} /> : null}
+              {notesBesideStanding(item).length > 0 ? (
+                <ul className="mt-2 space-y-1 text-xs leading-5 text-[#4c615b]">
+                  {notesBesideStanding(item).map((note, noteIndex) => (
+                    <li key={noteIndex}>{note}</li>
+                  ))}
+                </ul>
               ) : null}
-            </div>
-            {item.standing ? <DeadlineStandingNote standing={item.standing} /> : null}
-            {notesBesideStanding(item).length > 0 ? (
-              <ul className="mt-2 space-y-1 text-xs leading-5 text-[#4c615b]">
-                {notesBesideStanding(item).map((note, noteIndex) => (
-                  <li key={noteIndex}>{note}</li>
-                ))}
-              </ul>
-            ) : null}
-          </li>
-        ))}
+            </>
+          );
+          // A counted deadline is drawn by the one deadline line, with its "Counted from" line and the story's later start
+          // (R9, owner 25 Dec 2026: "wherever the deadline appears"; reg6 012-T5-timeline showed neither here, while the
+          // Deadlines tab did). The Timeline has no next-step card, so nothing says it twice.
+          return item.source.kind === "computed" ? (
+            <CountedDeadline
+              key={`${item.date}-${index}`}
+              testId="timeline-deadline"
+              id={item.source.deadlineId}
+              date={item.date}
+              found={item.countedFrom}
+              className="border-l-2 border-[#d8e6df] pl-4"
+              after={below}
+            >
+              {heading}
+            </CountedDeadline>
+          ) : (
+            <li key={`${item.date}-${index}`} className="border-l-2 border-[#d8e6df] pl-4">
+              {heading}
+              {below}
+            </li>
+          );
+        })}
       </ol>
 
       {items.length === 0 ? (
