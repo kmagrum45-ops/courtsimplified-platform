@@ -43,7 +43,6 @@ import { sentences } from "../../src/lib/case-system/sentences";
  * check not on it fails as any check does. Never add an entry: a new failure is fixed, not listed.
  */
 const OPEN: Record<string, string> = {
-  "4-quotes": "step 4, quotes: every figure and day a fact shows is in its quote",
 };
 let failures = 0;
 const openSeen = new Set<string>();
@@ -128,6 +127,31 @@ function unprovenValues(shown: string, quote: string): string[] {
   return [...figures, ...days];
 }
 
+/**
+ * Check 4 over one page's lines, in the page's order. Each figure and day a line shows is in its held quote; and it is in
+ * story words the person sees at that line or above. Each line's note quotes only what the page has not quoted yet (the
+ * site owner's rule that a sentence is quoted once on a page, storyNotes.ts; 120 pages failed rules (f) and (p) when lines
+ * repeated it), so the words may be the line's own note or an earlier line's. Words quoted only below the line, or nowhere,
+ * do not prove it (check 4p plants both orders).
+ */
+function lineFaults(lines: Shown["lines"]): { counted: number; faults: string[] } {
+  const faults: string[] = [];
+  let counted = 0;
+  let above = "";
+  for (const line of lines) {
+    const piece = (/“([^”]*)”/.exec(line.note)?.[1] ?? "").replace(/…/g, " ");
+    const onPage = `${above} ${piece}`;
+    above = onPage;
+    if (!line.shown || !line.quote) continue;
+    counted += 1;
+    const missing = unprovenValues(line.shown, line.quote);
+    if (missing.length) { faults.push(`${line.fact}: shows ${missing.join(", ")} not in its quote`); continue; }
+    const pieceMissing = piece && plain(piece) !== plain(line.quote) ? unprovenValues(line.shown, onPage) : [];
+    if (pieceMissing.length) faults.push(`${line.fact}: its note quotes "${piece.slice(0, 60)}", without ${pieceMissing.join(", ")}, and no note above quotes it`);
+  }
+  return { counted, faults };
+}
+
 type Shown = { events: StoryEvent[]; saved: string[]; had: string[]; lines: { fact: string; shown: string; quote: string; note: string }[] };
 function shownOf(story: SavedStory, reading: SavedReading): Shown {
   const unconfirmed = buildSavedCase(story, reading, { confirm: false });
@@ -199,20 +223,14 @@ const SAME_DAY_I = /\bI\b[^.]*\b(?:that|the same) day\b|\b(?:that|the same) day\
       if (!shown.events.some((event) => event.date === day && plain(event.quote).includes(sentence))) sameDayMissing.push(`${at} ${day}: "${sentence}"`);
     }
     for (const item of new Set(shown.had)) if (!possessionProof(item, story.story)) unprovenHad.push(`${at} "${item}"`);
-    for (const line of shown.lines) {
-      if (!line.shown || !line.quote) continue;
-      lines += 1;
-      const missing = unprovenValues(line.shown, line.quote);
-      if (missing.length) { unprovenLines.push(`${at} ${line.fact}: shows ${missing.join(", ")} not in its quote`); continue; }
-      const piece = /“([^”]*)”/.exec(line.note)?.[1] ?? "";
-      const pieceMissing = piece && plain(piece) !== plain(line.quote) ? unprovenValues(line.shown, piece.replace(/…/g, " ")) : [];
-      if (pieceMissing.length) unprovenLines.push(`${at} ${line.fact}: its note quotes "${piece.slice(0, 60)}", without ${pieceMissing.join(", ")}`);
-    }
+    const page = lineFaults(shown.lines);
+    lines += page.counted;
+    unprovenLines.push(...page.faults.map((fault) => `${at} ${fault}`));
   }
   check(`1. every event shown is proven by the sentence that writes its day (${events} events, every story and reading)`, events > 0 && eventFaults.length === 0, eventFaults);
   check("2. every first-person sentence dated by \"that day\" / \"the same day\" is an event on that day", sameDayMissing.length === 0, sameDayMissing);
   check("3. no piece of evidence is said to be held unless a story sentence naming it says the person has it", unprovenHad.length === 0, unprovenHad, "3-evidence");
-  check(`4. every figure and day a page 2 fact shows is in its quote, and in the piece its note quotes (${lines} lines)`, lines > 0 && unprovenLines.length === 0, unprovenLines, "4-quotes");
+  check(`4. every figure and day a page 2 fact shows is in its quote, and in the piece its note quotes (${lines} lines)`, lines > 0 && unprovenLines.length === 0, unprovenLines);
 }
 
 // 5. Planted inventions. Each plant has a twin: the same kind of fact, proven by the story, put in the same way, which must
@@ -299,6 +317,16 @@ const SAME_DAY_I = /\bI\b[^.]*\b(?:that|the same) day\b|\b(?:that|the same) day\
     !possessionProof("Signed written quote", "I signed a written quote with him.") && !possessionProof("Tow receipt", "I had it towed, that was $150.") &&
     eventFault({ date: "2026-09-30", label: "Deadline passed, not paid", quote: "I sent a demand letter asking for $4,500 by September 30 and he never paid." }, "I sent a demand letter asking for $4,500 by September 30 and he never paid.") === null &&
     eventFault({ date: "2026-11-06", label: "Date requested for payment", quote: "I sent a demand letter asking them to pay me $8,895 by November 6, 2026." }, "I sent a demand letter asking them to pay me $8,895 by November 6, 2026.") !== null);
+  // Check 4's page rule, both orders: a figure whose sentence a note ABOVE quotes is proven; the same figure whose sentence
+  // is quoted only by a note BELOW, or by none, is not (the rule does not pass everything).
+  const paid = "I paid $4,200 on May 15, 2026.";
+  const total = "I paid $8,400 in total.";
+  const amountLine = { fact: "amountPaid", shown: "$4,200", quote: paid, note: `(from your story, not yet confirmed: “${paid}”)` };
+  const historyLine = { fact: "paymentHistory", shown: "Paid $4,200 on May 15, 2026; $8,400 in total", quote: `${paid} ${total}`, note: `(from your story, not yet confirmed: “${total}”)` };
+  const quotedAbove = lineFaults([amountLine, historyLine]).faults;
+  const quotedBelow = lineFaults([historyLine, amountLine]).faults;
+  const quotedNowhere = lineFaults([historyLine]).faults;
+  check("4p. a line's figure is proven by a note above it, never by one below it or by none", quotedAbove.length === 0 && quotedBelow.length === 1 && quotedNowhere.length === 1, [JSON.stringify({ quotedAbove, quotedBelow, quotedNowhere })]);
 }
 
 // The open list names only checks that exist: an entry no check uses is stale.
