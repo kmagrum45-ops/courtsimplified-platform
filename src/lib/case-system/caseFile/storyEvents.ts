@@ -17,10 +17,11 @@
  *
  * Pure: no React, no network, no AI call. States no law.
  */
-import { findDates, findDayMonthWithoutYear, formatForCourt, formatForPerson, isRealIsoDate, namesMonthWithoutYear } from "../dates";
+import { findDates, findDayMonthWithoutYear, formatForCourt, formatForPerson, isRealIsoDate, MONTH_WORDS_EN, namesMonthWithoutYear } from "../dates";
 import { dateWrittenIn, eventDateRead, quoteInStory, sharesWordWith } from "./readingStated";
 import { EVENT_ACTS, type EventAct } from "./limitationStart";
 import { sentences } from "../sentences";
+import { dollarFiguresIn } from "../format/dollarFigures";
 
 export type StoryEvent = {
   /** YYYY-MM-DD, or YYYY-MM when the story gives the month only. */
@@ -233,6 +234,35 @@ export function sameDayOf(quote: string, story: string): string | null {
 }
 
 /**
+ * THE SENTENCE THAT WRITES AN EVENT'S DAY (site owner, 31 Dec 2026, story-proof rule 1). A quote may be up to three sentences
+ * (understandCase.ts withSentenceQuotes); an event is judged on the one that writes its day, or dates it by "that day" /
+ * "the same day" (sameDayOf), never on its neighbours: reg6's T4 "Deadline to pay passed without reply" on September 18 took
+ * its "never" from "He never replied", two sentences after the demand's "by September 18, 2026". The whole quote when no one
+ * sentence writes the day. Pure.
+ */
+export function daySentenceOf(day: string, quote: string, story: string): string {
+  const parts = sentences(quote).map((each) => each.trim()).filter(Boolean);
+  return parts.find((part) => (isRealIsoDate(day) && (dateWrittenIn(part, day) || sameDayOf(part, story) === day)) || monthAndDayWritten(day, part, story)) ?? quote;
+}
+
+/** Words of the person's own demand, and words saying it was not met (with "no later than" taken out first). */
+const OWN_DEMAND = /\b(?:demand(?:ed|s|ing)?|asking|asked|requesting|requested|requests?)\b/i;
+const SAYS_NOT_MET = /\b(?:never|not|nothing|none|no)\b|n['’]t\b|\bunpaid\b/i;
+/**
+ * Whether the day is only the day the person's own demand asked to be paid by, in the sentence that writes it ("asking them to
+ * pay me $8,895 by November 6, 2026"): not an event (site owner, 31 Dec 2026; reg6 R12, T5's "Nov 6 ... asking them to pay"
+ * and T4's "Requested deadline to pay $7,150" on September 18). Unless that same sentence says it was not met: T1's "asking
+ * for $4,500 by September 30 and he never paid" is an event (round of 18 Dec 2026, E5). A due day the other side promised
+ * ("promising to repay ... by July 31") is not a demand (obligationDates.ts marks it). Pure.
+ */
+export function demandPayByDay(day: string, sentence: string): boolean {
+  if (!isRealIsoDate(day) || !OWN_DEMAND.test(sentence) || SAYS_NOT_MET.test(sentence.replace(/\bno later than\b/gi, ""))) return false;
+  const [, month, date] = day.split("-").map(Number);
+  const name = MONTH_WORDS_EN[month - 1];
+  return new RegExp(`\\b(?:by|before|no later than|until)\\s+(?:\\p{L}+day,?\\s+)?(?:${name}|${name.slice(0, 3)}\\.?)\\s+${date}\\b`, "iu").test(sentence);
+}
+
+/**
  * The reading's events kept against the story, in date order, once each (same date and label). Pure.
  *
  * Only what the story states (the owner's live test of T5, 24 Dec 2026, item 5): the event's day is written in its quote, or
@@ -266,6 +296,10 @@ export function checkedEvents(events: unknown, story: string): StoryEvent[] {
     const written = monthAndDayWritten(day, said, text) || (isRealIsoDate(day) && (dateWrittenIn(said, day) || sameDayOf(said, text) === day));
     if (!written) continue;
     if (dateWorkedOut(day, words, said, written)) { drop(); continue; }
+    // Judged on the one sentence that writes the day (daySentenceOf): never the day the person's own demand asked to be paid
+    // by (demandPayByDay), and no "not", "never" or "passed" its sentence does not say (site owner, 31 Dec 2026).
+    const daySentence = daySentenceOf(day, said, text);
+    if (demandPayByDay(day, daySentence) || labelStatesMoreThanQuote(words, daySentence)) { drop(); continue; }
     if (kept.some((event) => event.date === day && event.label.toLowerCase() === words.toLowerCase())) continue;
     kept.push({ date: day, label: words.charAt(0).toUpperCase() + words.slice(1), quote: said, ...marks });
   }
@@ -368,13 +402,49 @@ export function withStoryDates(events: readonly StoryEvent[], story: string): St
     days.forEach((date, at) => written.set(date.iso, [...(written.get(date.iso) ?? []), { sentence, source: date.source, first: at === 0 }]));
   }
   const added: StoryEvent[] = [];
-  for (const [day, places] of written) {
+  for (const [day, all] of written) {
     if (events.some((event) => event.date === day)) continue;
+    // Never a day only the person's own demand asked to be paid by (demandPayByDay; site owner, 31 Dec 2026: reg6's T5 "Nov 6:
+    // By email and by registered mail asking them to pay me $8,895" was this code's label for the demand's pay-by day).
+    const places = all.filter((each) => !demandPayByDay(day, each.sentence));
+    if (!places.length) continue;
     const place = places.find((each) => each.first) ?? places[0];
     const label = labelBesideDay(place.sentence, place.source);
     if (label) added.push({ date: day, label, quote: place.sentence });
   }
-  return [...events, ...added].sort((a, b) => a.date.localeCompare(b.date));
+  return withSameDayEvents([...events, ...added], story).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * A FIRST-PERSON SENTENCE DATED BY "THAT DAY" OR "THE SAME DAY" IS AN EVENT ON THAT DAY, dated by code (sameDayOf), when the
+ * reading gave none for it (site owner, 31 Dec 2026, story-proof rule 1; reg6 R24: T4's "I texted Daniel the same day with
+ * photos." had no event; T5's "... for $165, which I paid that day."). Its label is the sentence's own words: the clause the
+ * person is in, without "that day" / "the same day" and its "I" ("Texted Daniel with photos"); when that leaves one word, the
+ * sentence's figure is added ("Paid $165"). A sentence some event already quotes on that day is left as it is. Pure.
+ */
+const FIRST_PERSON = /\bI\b/;
+export function withSameDayEvents(events: readonly StoryEvent[], story: string): StoryEvent[] {
+  const added: StoryEvent[] = [];
+  for (const sentence of sentences(story ?? "").map((each) => each.trim())) {
+    if (!SAME_DAY_WORDS.test(sentence) || !FIRST_PERSON.test(sentence)) continue;
+    const day = sameDayOf(sentence, story);
+    if (!day) continue;
+    const said = plainWords(sentence);
+    if ([...events, ...added].some((event) => event.date === day && plainWords(event.quote).includes(said))) continue;
+    const label = sameDayLabel(sentence);
+    if (label.split(" ").length >= 2) added.push({ date: day, label, quote: sentence });
+  }
+  return [...events, ...added];
+}
+function sameDayLabel(sentence: string): string {
+  const clauses = sentence.replace(/[.!?'"‘’“”]+$/g, "").split(CLAUSE_END).map((each) => each.trim()).filter(Boolean);
+  const clause = clauses.find((each) => FIRST_PERSON.test(each) && SAME_DAY_WORDS.test(each)) ?? clauses.find((each) => FIRST_PERSON.test(each)) ?? "";
+  const words = clause.replace(SAME_DAY_WORDS, " ").replace(/^\s*(?:and|but|so|then|which|that|because|when|after|while)\s+/i, "").replace(/^\s*I\s+/, "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean).slice(0, MOST_LABEL_WORDS);
+  let label = words.join(" ");
+  while (OPEN_END.test(label)) label = label.replace(OPEN_END, "");
+  const figure = dollarFiguresIn(sentence)[0]?.text.trim();
+  if (label && label.split(" ").length < 2 && figure) label = `${label} ${figure}`;
+  return label ? label.charAt(0).toUpperCase() + label.slice(1) : "";
 }
 
 /** The words the quote writes the event's day in ("September 5", "August 15 2026"), else the day in the court's words. */
