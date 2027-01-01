@@ -14,7 +14,7 @@ resolves by ref (`supabase/environments.json`).
 | `fddlpnibovkkkgboabqb` | `courtsimplified-prod` | `ca-central-1` | **PRODUCTION, the live database.** Vercel Production points here |
 | `icpvzwxyjsdgyqfkwycw` | `courtsimplified-staging` | `ca-central-1` | **STAGING.** Vercel Preview points here. Holds no real user data and must never hold any |
 
-Both are in `ca-central-1` (Canadian data residency, see `docs/ARCHITECTURE.md`); nothing of ours is in the United States.
+Both are in `ca-central-1` (Canadian data residency); nothing of ours is in the United States.
 Both are on the free plan, which allows two active projects (a third needs a pause or an upgrade).
 
 **Wording written before 2026-09-26 that says "dev" may mean PRODUCTION.** Production was called `courtsimplified-dev` from
@@ -76,9 +76,9 @@ A ref found anywhere else as staging is stale.
 
 ## GitHub and CI
 
-- **Merging (owner's authority, 5 Dec 2026):** open the PR into `main` with auto-merge OFF; never push to `main`, never
-  force-push, never `--admin`. Claude may push branches and merge a PR itself only when gates G1 to G8 in `docs/PLAN.md` are
-  shown in the PR; legal wording and library entries are never merged by Claude. Merge with
+- **Merging (owner's decision, 1 Jan 2027; the rule is `CLAUDE.md` section 6):** never push to `main`, never `--admin`.
+  Claude squash-merges its own PR once every required check passes; legal wording and library entries are never merged by
+  Claude. Merge with
   `gh pr merge <n> --squash --delete-branch`. Start every session from `git fetch origin main` and branch from `origin/main`.
 - A live run needs a Preview (staging data), never the production URL. `case-workspace` holds a merge commit, so it cannot be
   fast-forwarded without a force-push; for a preview of main's tree push a new branch whose only commit is an empty

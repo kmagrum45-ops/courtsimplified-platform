@@ -11,8 +11,8 @@ map and the code disagree, the code is right: fix the map in the same pull reque
 
 Other maps go deeper on one area: `docs/ACCURACY_ENGINE.md` (the stage map, deadlines and
 content pipeline in detail), `docs/VERIFICATION_SUITES.md` (every test suite),
-`docs/SOURCING_NOTES.md` (how official sources are found). `docs/ARCHITECTURE.md` is from
-August 2026 and older than the situation record and the case file.
+`docs/SOURCING_NOTES.md` (how official sources are found). `docs/ENVIRONMENT.md` holds the
+projects, hosting and CI.
 
 ## The whole flow in one page
 

@@ -148,6 +148,41 @@ T5 (car repair, corporation, other name, witness, six documents) · F-1 (loan, t
 S1 (two plaintiffs, company and its owner) · S2 (a business suing) · S3 (person being sued, with claim number) · S4 (company kept a deposit) ·
 plus a fresh story for every paid run. Family stories F-family-1 and F-family-2 are added when Family starts.
 
+## 14. Decisions in force
+
+Moved here from `docs/PLAN.md` on 1 Jan 2027 (owner's order: one rule book, this file and `CLAUDE.md`), word for word in
+substance, with the date each was made.
+
+- **Side unknown (5 Dec 2026):** never assume a side and never default to plaintiff. Page 1 asks. Page 2 shows only
+  side-neutral material until the side is known.
+- **Form 10A is the Defendant's Claim (5 Dec 2026).** It belongs among the papers of "I was served" only when what was served
+  is a defendant's claim. A defendant served with a plaintiff's claim was served Form 7A and files a Defence, Form 9A; Form
+  10A appears for them only as the optional "make your own claim" step.
+- **Sign-in only (6 Dec 2026):** a person signs in before any case; only the public content and the one story description
+  are open without signing in. No guest cases.
+- **Safety first, the halt kept with the case (8 Dec 2026):** the safety check runs before the reading; when it halts the
+  intake, the halt stays with the case and the page offers no way on past it.
+- **Dates are never assumed (8 Dec 2026):** a date with no year is held as "November 3 (year not given)"; the year is taken
+  only when the story gives it for the same events, otherwise it is asked once, on the review page. A numeric date where both
+  numbers could be the month is asked once ("Did you mean November 3, 2026 or March 11, 2026?") unless the story makes one
+  impossible. A date held to the month reads "March 2026 (day not given yet)" on every page and the day is asked once, on
+  page 2.
+- **What the AI fills is not the person's fact until they confirm it (9 Dec 2026):** what the AI reads from the story is shown
+  as "from your story, not yet confirmed" and becomes the person's answer only when they confirm it on the one review page
+  ("Your case, together"). Until then it fills no form box and counts no deadline; a value the person typed or confirmed is
+  never overwritten by the reading. A date the reading works out ("the day before") is shown as worked out, with its quote,
+  and no deadline is counted from it until confirmed.
+- **"Amount paid" (9 Dec 2026):** the amount the person paid is labelled "Amount paid" and shown with the story's sentence it
+  comes from.
+- **The AI is a reader of the same case file as every page (9 Dec 2026):** what the AI is told (its facts, prompt and chat
+  context) is one of the places in every places list; a fact is not done while the AI can say something different from the
+  page.
+- **Each story is its own visitor in a full run (11 Dec 2026):** the site allows 30 readings per visitor per clock hour, so the
+  journeys spec gives each story its own test address (`ownVisitor`). A story that stalls at the reading only in a full run
+  points here first.
+- **CI is the truth for suites:** some suites fail on a Windows checkout and on `main` alike (environment); a local red is not
+  a regression until the same suite is run on `main`.
+
 ---
 
 ## Appendix A: story texts and expected values (F-1, S1–S4)

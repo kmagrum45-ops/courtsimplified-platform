@@ -2521,3 +2521,12 @@ permission" (line 99). The same section notes a represented party may file Form 
   top of `scj-filing-for-small-claims` under "Case Information" (the site's navigation), and the re-fetched ontario.ca
   page's "Overview" now reads "--> Overview" (a stray comment end in the page). The published answer now cites both
   pages itself, with "Filing for Small Claims Court" and "Overview", so the generated list does not add them.
+
+## Amendments not yet traced (moved from OUTSTANDING_ISSUES.md when it was deleted, 1 Jan 2027)
+
+`test:amendment-trails` lists only O. Reg. 303/24 as traced. Nobody has yet recorded what these in-force amendments
+changed: O. Reg. 3/25 (cited 18 times in the Small Claims Rules), O. Reg. 222/25, S.O. 2025 c. 6 (Children's Law Reform
+Act and Family Law Act) and four Family Law Rules regulations. The quoted text comes from current consolidations, which
+already include them, and one O. Reg. 3/25 change was noticed earlier in this file. No wrong statement was found, but
+whether any wording rests on the pre-amendment meaning has not been checked. To trace one: read the amending instrument
+on ontario.ca, record what it did in the source file's header, and add it to `TRACED` in verifyAmendmentTrails.ts.
