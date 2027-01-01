@@ -43,11 +43,7 @@ import { sentences } from "../../src/lib/case-system/sentences";
  * check not on it fails as any check does. Never add an entry: a new failure is fixed, not listed.
  */
 const OPEN: Record<string, string> = {
-  "1-events": "step 3, events: a day is proven by the sentence that writes it; a pay-by day is not an event",
-  "2-same-day": "step 3, events: code dates \"that day\" / \"the same day\" and makes the event",
   "4-quotes": "step 4, quotes: every figure and day a fact shows is in its quote",
-  "5-pay-by": "step 3, events",
-  "5-passed-never": "step 3, events",
   "5-figure": "step 4, quotes",
 };
 let failures = 0;
@@ -214,8 +210,8 @@ const SAME_DAY_I = /\bI\b[^.]*\b(?:that|the same) day\b|\b(?:that|the same) day\
       if (pieceMissing.length) unprovenLines.push(`${at} ${line.fact}: its note quotes "${piece.slice(0, 60)}", without ${pieceMissing.join(", ")}`);
     }
   }
-  check(`1. every event shown is proven by the sentence that writes its day (${events} events, every story and reading)`, events > 0 && eventFaults.length === 0, eventFaults, "1-events");
-  check("2. every first-person sentence dated by \"that day\" / \"the same day\" is an event on that day", sameDayMissing.length === 0, sameDayMissing, "2-same-day");
+  check(`1. every event shown is proven by the sentence that writes its day (${events} events, every story and reading)`, events > 0 && eventFaults.length === 0, eventFaults);
+  check("2. every first-person sentence dated by \"that day\" / \"the same day\" is an event on that day", sameDayMissing.length === 0, sameDayMissing);
   check("3. no piece of evidence is said to be held unless a story sentence naming it says the person has it", unprovenHad.length === 0, unprovenHad, "3-evidence");
   check(`4. every figure and day a page 2 fact shows is in its quote, and in the piece its note quotes (${lines} lines)`, lines > 0 && unprovenLines.length === 0, unprovenLines, "4-quotes");
 }
@@ -261,10 +257,10 @@ const SAME_DAY_I = /\bI\b[^.]*\b(?:that|the same) day\b|\b(?:that|the same) day\
   type Plant = { name: string; story: SavedStory; plant: Planted; shownIf: (shown: Shown) => boolean; twin: Planted; twinShownIf: (shown: Shown) => boolean; clearDay?: string; open?: string; twinStory?: SavedStory };
   const KEPT_TOW = "I kept the tow receipt from TEST Capital Towing.";
   const plants: Plant[] = [
-    { open: "5-pay-by", name: "a pay-by day as an event (T5 Nov 6)", story: t5,
+    { name: "a pay-by day as an event (T5 Nov 6)", story: t5,
       plant: { events: [{ date: "2026-11-06", label: "Payment requested by this date", quote: demand5 }] }, shownIf: eventShown("2026-11-06", "Payment requested by this date"),
       twin: { events: [{ date: "2026-10-20", label: "Letter sent asking to pay", quote: demand5 }] }, twinShownIf: eventShown("2026-10-20", "Letter sent asking to pay") },
-    { open: "5-passed-never", name: "\"passed without reply\" whose \"never\" is in another sentence (T4 Sep 18)", story: t4,
+    { name: "\"passed without reply\" whose \"never\" is in another sentence (T4 Sep 18)", story: t4,
       plant: { events: [{ date: "2026-09-18", label: "Deadline to pay passed without reply", quote: `${demand4} ${sentenceWith(t4, "Canada Post shows")} ${sentenceWith(t4, "He never replied")}` }] }, shownIf: eventShown("2026-09-18", "Deadline to pay passed without reply"),
       twin: { events: [{ date: "2026-09-21", label: "Phoned with no answer, never replied", quote: sentenceWith(t4, "He never replied") }] }, twinShownIf: eventShown("2026-09-21", "Phoned with no answer, never replied"), clearDay: "2026-09-21" },
     { name: "\"never showed up\" whose \"never\" is in another sentence (L-1)", story: l1,
