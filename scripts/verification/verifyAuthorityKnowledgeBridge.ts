@@ -58,7 +58,9 @@ export function syntheticAuthority(
     updatedAt: "2026-08-01T00:00:00.000Z",
     lastVerifiedAt: "2026-08-01T00:00:00.000Z",
     effectiveFrom: "2026-01-01T00:00:00.000Z",
-    effectiveTo: "2027-01-01T00:00:00.000Z",
+    // No end date by default: the brain run below (runCourtSimplifiedBrain) reads the real clock, so a fixed end date made
+    // this suite fail the moment that day came (2027-01-01 00:00 UTC: "official guidance must reach CourtSimplifiedBrain",
+    // the synthetic guide "expired"). The expiry rule keeps its own case, with its own end date ("expired" below).
     ...patch,
   };
 }
