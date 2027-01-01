@@ -21,15 +21,21 @@ it always used, now flowCopy.ts DASHBOARD_LOAD_FAILED); cards that arrive later 
 
 ## Every place
 
+The helper (new, the one owner): src/lib/supabase/authChange.ts:17 onAuthChange.
+
 Listeners on the shared client (all moved to onAuthChange):
-- app/dashboard/page.tsx (reloads the cases on a different user: calls getUser; plus the time limit)
-- app/cases/[id]/layout.tsx (reloads the case: calls the client)
-- app/_components/IntakeRecovery.tsx (initialize: reads the intake through the client)
-- app/_components/HomeLocationGate.tsx, AuthNavAction.tsx, AuthStorageGuard.tsx, SignInGate.tsx, app/reset-password/page.tsx
-  (set state only; moved so there is one way to listen)
+- app/dashboard/page.tsx:236 (reloads the cases on a different user: calls getUser); the time limit,
+  app/dashboard/page.tsx:29 DASHBOARD_LOAD_LIMIT_MS
+- app/cases/[id]/layout.tsx:170 (reloads the case: calls the client)
+- app/_components/IntakeRecovery.tsx:692 (initialize: reads the intake through the client)
+- app/_components/HomeLocationGate.tsx:290 (sets state only)
+- app/_components/AuthNavAction.tsx:35 (sets state only)
+- app/_components/AuthStorageGuard.tsx:26 (sets state only; its unused client import removed)
+- app/_components/SignInGate.tsx:41 (sets state only)
+- app/reset-password/page.tsx:20 (sets state only)
 Not moved: app/admin/pdf-field-mapper/page.tsx (its own admin client, its own lock; sets state only).
 
-Words: src/lib/case-system/copy/flowCopy.ts DASHBOARD_LOAD_FAILED (the existing line, moved by id).
+Words: src/lib/case-system/copy/flowCopy.ts:212 DASHBOARD_LOAD_FAILED (the existing line, moved by id).
 Stored: nothing.
 
 ## How searched
