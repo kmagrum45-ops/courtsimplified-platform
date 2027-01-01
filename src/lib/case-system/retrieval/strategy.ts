@@ -81,8 +81,21 @@ export type StrategyDeps = { answer?: (input: CheckedAnswerInput, deps: { timeou
  * All four seats, side by side, each a thorough checked answer. Never throws:
  * a seat that cannot be answered comes back "unavailable", and the page says so.
  */
-/** A statement without the list number it was written with ("2. ", "(b) ", "iii) "): never a section number ("s. 10"). */
-export const withoutListNumber = (text: string): string => text.replace(/^\s*(?:\(?(?:\d{1,2}|[a-h]|i{1,3}|iv|v)[.)])\s+/i, "").trim();
+/**
+ * A statement without the list number or counting word it was written with ("2. ", "(b) ", "iii) ", "Second, ", "Finally, "):
+ * never a section number ("s. 10"). Each statement is checked and shown on its own, and one left unconfirmed or to the step
+ * card leaves a gap, so a count carried over from the model's list means nothing on the page (R47 and R95, regression run
+ * reg7 of 1 Jan 2027: S3's "What the court must decide" showed "Second, the court must decide …" and "Fourth, …" with no
+ * First or Third). The rest of the checked words are unchanged; where a counting word is left off, the next letter is made
+ * a capital.
+ */
+const LIST_NUMBER = /^\s*(?:\(?(?:\d{1,2}|[a-h]|i{1,3}|iv|v)[.)])\s+/i;
+const COUNTING_WORD = /^(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|firstly|secondly|thirdly|fourthly|fifthly|finally|lastly)\s*,\s+/i;
+export const withoutListNumber = (text: string): string => {
+  const numberless = text.replace(LIST_NUMBER, "").trim();
+  const left = numberless.replace(COUNTING_WORD, "");
+  return left === numberless ? left : left.charAt(0).toUpperCase() + left.slice(1);
+};
 
 /**
  * EACH POINT ONCE ACROSS THE STRATEGY (the owner's R47 "no repeated question" and R95 "repeats no question"; the regression

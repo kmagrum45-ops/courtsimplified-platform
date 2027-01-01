@@ -32,7 +32,7 @@ import { createStrategyPost } from "../../app/api/case/strategy/route";
 import { ANSWER_TIME_MS, statementRejection, type CheckedAnswer } from "../../src/lib/case-system/retrieval/checkedAnswer";
 import { STRATEGY_WORKING } from "../../app/_components/StrategyPanel";
 import type { Passage } from "../../src/lib/case-system/retrieval/corpusIndex";
-import { buildStrategy, strategyQuestions, withoutRepeatedPoints } from "../../src/lib/case-system/retrieval/strategy";
+import { buildStrategy, strategyQuestions, withoutListNumber, withoutRepeatedPoints } from "../../src/lib/case-system/retrieval/strategy";
 import { numberedSourcesAcross } from "../../app/_components/CheckedAnswerPanel";
 import { strategyEnabled } from "../../src/lib/content-library/phaseScope";
 import { ALL_EVERYONE } from "./switchStatesForTests";
@@ -127,6 +127,18 @@ async function main() {
     const numbered = async (): Promise<CheckedAnswer> => ({ status: "answered", notConfirmed: [], declinedToJudge: false, missingLaw: [], statements: ["3. The law gives a defendant the defence that the claim was not brought within two years.", "What must the court decide?", "s. 4 of the Limitations Act, 2002 sets a basic limitation period of two years."].map((text) => ({ text, sources: [{ passageId: "p", citation: "Limitations Act, 2002, s. 4", sourceUrl: "", quote: "two years", kind: "legislation" as const }] })) });
     const tidy = (await buildStrategy({ story: STORY, courtPath: "small-claims", side: "defendant" }, { answer: numbered })).sections[0].answer.statements.map((statement) => statement.text);
     check("no stray numbers: a statement's own list number is left off, a section number kept, a question dropped", JSON.stringify(tidy) === JSON.stringify(["The law gives a defendant the defence that the claim was not brought within two years.", "s. 4 of the Limitations Act, 2002 sets a basic limitation period of two years."]), JSON.stringify(tidy));
+    // R47 and R95 (reg7, 1 Jan 2027): S3's "Second, the court must decide …" and "Fourth, …" with no First or Third. No
+    // statement the strategy shows starts with a count; the same word inside a sentence, or not used as a count, stays.
+    {
+      const counted = ["Second, the court must decide whether your conduct was reasonable.", "Fourth, the court must decide causation.", "FINALLY, costs are separate.", "Firstly , the law provides a defence.", "2. Third, the rules allow a motion."];
+      const uncounted = ["For the set-aside motion, first obtain a hearing date from the clerk.", "First Nations bands may sue in their own name.", "Second-hand goods carry the same warranty.", "s. 4 of the Limitations Act, 2002 sets two years."];
+      const countWord = /^(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|firstly|secondly|thirdly|fourthly|fifthly|finally|lastly)\s*,/i;
+      const shown = counted.map(withoutListNumber);
+      check("R47/R95: no statement starts with a count (Second, Fourth, Finally …), and what is left starts with a capital", shown.every((text) => !countWord.test(text) && /^[A-Z]/.test(text)), JSON.stringify(shown));
+      check("R47/R95: a counting word inside a sentence, or not used as a count, is kept word for word", uncounted.every((text) => withoutListNumber(text) === text), JSON.stringify(uncounted.map(withoutListNumber)));
+      const bySite = (await buildStrategy({ story: STORY, courtPath: "small-claims", side: "defendant" }, { answer: async () => ({ status: "answered", notConfirmed: [], declinedToJudge: false, missingLaw: [], statements: counted.map((text, i) => ({ text, sources: [{ passageId: `p${i}`, citation: `Source ${i}`, sourceUrl: "", quote: "q", kind: "legislation" as const }] })) }) })).sections.flatMap((section) => section.answer.statements.map((statement) => statement.text));
+      check("R47/R95: the strategy the page draws carries no count at a statement's start", bySite.length > 0 && bySite.every((text) => !countWord.test(text)), JSON.stringify(bySite.slice(0, 5)));
+    }
     // The wait the page states covers the parts' own time (item H: "make it fit or show the true time").
     const minutes = { one: 1, two: 2, three: 3, four: 4, five: 5 } as Record<string, number>;
     const said = /up to (\w+) minutes/.exec(STRATEGY_WORKING)?.[1] ?? "";
