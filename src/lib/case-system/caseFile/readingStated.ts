@@ -18,7 +18,7 @@
  * The first kept entry of a fact is the fact's. Every entry not kept is listed with its reason, for the run's table, never
  * shown to the person. Pure. States no law. No model call.
  */
-import { amountNumber } from "../format/dollarFigures";
+import { amountNumber, dollarFiguresIn } from "../format/dollarFigures";
 import { rateOf } from "../format/interestRate";
 import { formatAmount } from "../format/recordedAmount";
 import { addDays } from "../deadlines/holidays";
@@ -1212,7 +1212,11 @@ export function checkedStated(stated: unknown, story: string): StatedCheck {
       if (same.some((item) => normal(item.value) === normal(words) && (id === "otherParty" || normal(item.quote).includes(normal(quoted)) || normal(quoted).includes(normal(item.quote)))) || same.length >= MAX_EACH_OTHER_PARTY) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     } else if (kept.some((item) => item.fact === id)) { rejected.push({ fact: id, why: "fact already read" }); continue; }
     // A sentence denying owing any of it is "Nothing" accepted, its words kept as the quote (deniesOwing; site owner, 24 Dec 2026).
-    kept.push({ fact: id as ReadFact, value: id === "admission" && deniesOwing(quoted) ? ADMISSION_NONE : words, quote: shownQuote(id as ReadFact, quoted, story, (narrower) => refusal(narrower) === null) });
+    const narrowed = shownQuote(id as ReadFact, quoted, story, (narrower) => refusal(narrower) === null);
+    // A words fact's quote holds every figure and day the value shows, or the fact is not kept (quoteHoldingValues).
+    const holding = READ_FACTS[id as ReadFact].type === "words" ? quoteHoldingValues(words, narrowed, story) : narrowed;
+    if (holding === null) { rejected.push({ fact: id, why: "value not in the quote" }); continue; }
+    kept.push({ fact: id as ReadFact, value: id === "admission" && deniesOwing(quoted) ? ADMISSION_NONE : words, quote: holding });
   }
   // "<person> OF <Business>" read by code when the reading gives no business name (businessNamesAfterOf).
   if (!kept.some((entry) => entry.fact === "otherPartyBusinessName")) {
@@ -1282,6 +1286,44 @@ function shownQuote(fact: ReadFact, quote: string, story: string, passes: (quote
     if (pick.length && passes(joined)) return joined;
   }
   return quote;
+}
+
+/**
+ * EVERY FIGURE AND FULL DAY A WORDS FACT SHOWS IS IN ITS QUOTE (site owner, 31 Dec 2026, story-proof rule 1: the AI shows
+ * its proof, code verifies it, and a fact that fails is never shown). A words fact may gather what several sentences say
+ * (T5's "What was paid": $2,140 on September 16, $165 for the tow, $420 for the rental, $6,850 for the engine), while its
+ * quote kept one stretch (understandCase.ts withSentenceQuotes), so page 2 showed figures and days its quote did not hold
+ * (test:story-proof check 4, 68 lines). Each figure (moneyFigures, in cents) its quote does not write, nor make as the sum
+ * or difference of two it writes, and each full day its quote does not write, brings in the story sentence that writes it,
+ * the one nearest the quote; the quote is then those whole sentences in the story's order. Null when the story writes one
+ * nowhere: the value shows what the story does not say, so the fact is not kept. Pure.
+ */
+export function quoteHoldingValues(value: string, quote: string, story: string): string | null {
+  const told = sentences(story).map((sentence) => sentence.trim()).filter(Boolean);
+  const own = sentencesTouched(quote, story);
+  const chosen = new Set(own);
+  const text = () => (own.length ? told.filter((sentence) => chosen.has(sentence)).join(" ") : [quote, ...chosen].join(" "));
+  const near = own.length ? told.indexOf(own[0]) : 0;
+  const nearest = (writes: (sentence: string) => boolean): string | undefined =>
+    told.map((sentence, at) => ({ sentence, away: Math.abs(at - near) })).filter((each) => writes(each.sentence)).sort((a, b) => a.away - b.away)[0]?.sentence;
+  const follows = (figure: number, figures: number[]) => figures.includes(figure) || figures.some((a, i) => figures.some((b, j) => i !== j && (a - b === figure || (j > i && a + b === figure))));
+  // The value's figures are those it writes with a dollar sign (the one dollar reader): never an ordinal or a count in its
+  // words ("the 10th receipt"). Its days are those it writes with their year: a day with none ("September 21 reply from
+  // Dana") is given a year by the date reader, not by the value, and is dated by the story's own sentence where it is told.
+  for (const figure of dollarFiguresIn(value).map((each) => Math.round(each.value * 100))) {
+    if (follows(figure, moneyFigures(text()))) continue;
+    const writes = nearest((sentence) => moneyFigures(sentence).includes(figure));
+    if (!writes) return null;
+    chosen.add(writes);
+  }
+  for (const day of findDates(value).filter((date) => date.precision === "day" && isRealIsoDate(date.iso) && /\b\d{4}\b/.test(date.source)).map((date) => date.iso)) {
+    const written = (words: string) => dateWrittenIn(words, day) || monthAndDayWritten(day, words, story);
+    if (written(text())) continue;
+    const writes = nearest(written);
+    if (!writes) return null;
+    chosen.add(writes);
+  }
+  return chosen.size === own.length ? quote : text();
 }
 
 /** Whether a sentence names a line's act as a word ("paid", "payment"); whether it was done is saysTheOpposite's. */

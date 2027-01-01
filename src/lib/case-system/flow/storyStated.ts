@@ -186,6 +186,15 @@ function evidenceInStoryOrder(pieces: readonly StatedEntry[], story: string): St
 
 function storyWords(story: string, quote: string, value: string): string {
   if (quote && story.includes(quote)) return quote;
+  // The story's words with its line breaks read as spaces: a quote over two paragraphs is still the story's (F-1's settlement
+  // quote runs from one line to the next, and the year rule below put the March 2 sentence in its place: test:story-proof).
+  // And a quote of whole story sentences from several places (a words fact's figures and days, readingStated.ts
+  // quoteHoldingValues; every piece of evidence): the story's words, each sentence in it.
+  const spaced = (text: string) => text.replace(/\s+/g, " ").trim();
+  const flat = spaced(story);
+  if (quote.trim() && flat.includes(spaced(quote))) return quote;
+  const parts = sentences(quote).map(spaced).filter(Boolean);
+  if (parts.length > 1 && parts.every((part) => flat.includes(part))) return quote;
   const year = /(?:^|\D)(\d{4})(?:\D|$)/.exec(value)?.[1];
   const all = sentences(story).map((item) => item.trim()).filter(Boolean);
   if (year) { const held = all.find((sentence) => sentence.includes(year)); if (held) return held; }
@@ -289,7 +298,13 @@ export function withStoryStated(record: CaseFile, input: { story: string; readin
   // (paid run 51358604576, T1, T3 and others). A company's abbreviation keeps its period ("Capital Towing Inc."), by the
   // sentence splitter's own list.
   const evidence = documents.map((entry) => heldValueOf(entry, story));
-  if (documents.length) kept.evidence = { value: evidence.map((value, index) => (index < evidence.length - 1 && !endsWithCompanyAbbreviation(value) ? value.replace(/\s*\.+\s*$/, "") : value)).join(EVIDENCE_JOIN), quote: documents[0].quote };
+  // Its quote is every piece's sentences, once each, in the story's order (site owner, 31 Dec 2026, story-proof rule 1): with
+  // the first piece's quote alone, the line showed the other pieces' figures and days with no words of the story holding them
+  // (test:story-proof check 4, every story's evidence line).
+  const told = sentences(story).map((sentence) => sentence.trim());
+  const pieceSentences = new Set(documents.flatMap((entry) => sentences(entry.quote).map((sentence) => sentence.trim())).filter(Boolean));
+  const inOrder = [...told.filter((sentence) => pieceSentences.has(sentence)), ...[...pieceSentences].filter((sentence) => !told.includes(sentence))];
+  if (documents.length) kept.evidence = { value: evidence.map((value, index) => (index < evidence.length - 1 && !endsWithCompanyAbbreviation(value) ? value.replace(/\s*\.+\s*$/, "") : value)).join(EVIDENCE_JOIN), quote: inOrder.join(" ") || documents[0].quote };
   // The story's dated events the reading gave, kept only when checkedEvents finds each quote in the story, its date in or
   // worked out from the quote, and its label in the quote's words (C4; caseFile/storyEvents.ts). Page 2 offers them once.
   // Then every other full day the story writes, read by code (storyEvents.ts withStoryDates; build spec s. 3, F-1's July 31

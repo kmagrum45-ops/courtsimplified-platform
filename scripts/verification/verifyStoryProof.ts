@@ -44,7 +44,6 @@ import { sentences } from "../../src/lib/case-system/sentences";
  */
 const OPEN: Record<string, string> = {
   "4-quotes": "step 4, quotes: every figure and day a fact shows is in its quote",
-  "5-figure": "step 4, quotes",
 };
 let failures = 0;
 const openSeen = new Set<string>();
@@ -276,7 +275,7 @@ const SAME_DAY_I = /\bI\b[^.]*\b(?:that|the same) day\b|\b(?:that|the same) day\
       plant: { stated: [{ fact: "evidence", value: "Tow receipt for $165 (planted)", quote: tow }] }, shownIf: heldShown(/planted/i),
       // The twin's story says the piece is kept (one added sentence), so it is held before and after the evidence rule.
       twin: { stated: [{ fact: "evidence", value: "Tow receipt from TEST Capital Towing (twin)", quote: KEPT_TOW }] }, twinStory: { ...t5, story: `${t5.story}\n${KEPT_TOW}` }, twinShownIf: heldShown(/twin/i) },
-    { open: "5-figure", name: "a figure its quote does not hold (T5 \"What was paid\": $500 when the car was picked up)", story: t5,
+    { name: "a figure its quote does not hold (T5 \"What was paid\": $500 when the car was picked up)", story: t5,
       plant: { stated: [{ fact: "paymentHistory", value: "Paid $500 when I picked up the car", quote: pickedUp }] }, shownIf: lineShows("paymentHistory", /\$500/),
       twin: { stated: [{ fact: "paymentHistory", value: "Charged $2,140 when I picked up the car", quote: pickedUp }] }, twinShownIf: lineShows("paymentHistory", /\$2,140/) },
     { name: "a date three days off its quote (T4 when it happened: May 17)", story: t4,
