@@ -29,6 +29,8 @@
  *      "Who are you making the claim against?" is asked once, each answer ends in its own rows, and a business's "I don't
  *      know" whether it is incorporated is kept on its row, with no full legal name asked; and the question is asked even
  *      when the reading gives no business name (9g; Lane B's regression of 30 Dec 2026, R57).
+ *  10. every offer from the story quotes the sentence that holds it, never only its own value (R27, reg7 of 1 Jan 2027:
+ *      T4's other party shown with no words of the story).
  *
  * WHAT FAILURE THIS CATCHES: a second copy of a party, a merged party, a detail asked after "I'm not sure", or a party
  * detail left in the story's facts.
@@ -38,7 +40,7 @@
 import assert from "node:assert/strict";
 import { otherPartyOf } from "../../src/lib/case-system/caseFile/otherParty";
 import { answeredInIntake, caseFileOf, followAnswer, heldOtherName, CASE_FILE_SECTION, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
-import { withoutContactBlocks, againstQuestionOf, withAgainstChosen, asksIncorporated, businessNameOnly, type AgainstQuestion, type AgainstChoice, readParties, detailStatus, detailsToAsk, partyName, peopleOf, personAbout, personAddress, personName, personTitleLine, storyPartyOffers, storyWithoutPartyDetails, startConflicts, withoutStartHeld, nameBoxesOfOffer, offersOfParty, withAllConfirmed, withHeldOtherName, withHeldYourName, withNameParts, withSameAddressAs, withStartLocation, type CasePerson, type PartiesRecord, type PartyOffer, withOfferDeclined, withStoryPartiesHeld, withTypedUnmarked } from "../../src/lib/case-system/parties/parties";
+import { withoutContactBlocks, againstQuestionOf, withAgainstChosen, asksIncorporated, businessNameOnly, type AgainstQuestion, type AgainstChoice, readParties, detailStatus, detailsToAsk, partyName, peopleOf, personAbout, personAddress, personName, personTitleLine, storyPartyOffers, storyWithoutPartyDetails, startConflicts, withoutStartHeld, nameBoxesOfOffer, offersOfParty, withAllConfirmed, withHeldOtherName, withHeldYourName, withNameParts, withSameAddressAs, withStartLocation, type CasePerson, type PartiesRecord, type PartyOffer, withOfferDeclined, withSentenceQuote, withStoryPartiesHeld, withTypedUnmarked } from "../../src/lib/case-system/parties/parties";
 import { partiesToConfirmOf, storyPartyOffersOf } from "../../src/lib/case-system/parties/otherPartySuggestion";
 import { pageTwoConfirmOffers } from "../../src/lib/case-system/flow/pageTwoParties";
 import { writeParties, type CaseWriteRecovery } from "../../app/_components/caseWrite";
@@ -471,6 +473,30 @@ check("9e. a party's address block inside a sentence is taken out of the reasons
   const moved = "On June 1, 2026, I moved from 12 TEST Elm Street, Ottawa, to Kingston.";
   assert.equal(withoutContactBlocks(moved), moved);
   assert.ok(!/K1G 3T4|bookings@/.test(storyWithoutPartyDetails("On August 20, 2026, TEST Rideau Movers Inc., 2250 TEST Walkley Road, Ottawa, Ontario K1G 3T4, email bookings@rideaumovers-test.example, gave me a quote for $1,850.")), "the reasons' one reader keeps the block");
+});
+
+// 10. R27 (regression run reg7, 1 Jan 2027): T4's page 2 showed "THE OTHER PARTY TEST Daniel Kovac (from your story, not yet
+// confirmed)" with no words of the story: the name's offer carried only the name as its quote, which page 2 counts as already
+// on the line. Every offer from the story quotes the sentence that holds it, never only its own value; an offer from the
+// start or an answer keeps its own words.
+check("10. R27: every story offer quotes its sentence, never only its own value (names, phones, emails, the reading's name)", () => {
+  const bare = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const onlyValue = (offer: PartyOffer) => (!offer.from || offer.from === "story") && ` ${bare(offer.value)} `.includes(` ${bare(offer.quote)} `);
+  const chrome = storyPartyOffers(CHROME_FORMS_STORY, { version: 1, list: [], declined: [] });
+  assert.ok(chrome.length > 0, "the Chrome story gives offers");
+  assert.deepEqual(chrome.filter(onlyValue).map((offer) => `${offer.detail}: ${offer.quote}`), []);
+  const T4_LINE = "I am suing TEST Daniel Kovac, who runs a fencing business under the name TEST Kovac Fencing.";
+  const named = storyPartyOffers(`The fence fell down in July. ${T4_LINE}`, { version: 1, list: [], declined: [] }, { value: "TEST Daniel Kovac", quote: "TEST Daniel Kovac" });
+  const name = named.find((offer) => offer.party === "other:1" && offer.detail === "fullName");
+  assert.ok(name, "the reading's name is offered");
+  assert.equal(name!.quote, T4_LINE, "the name quotes the sentence that names him");
+  // Negative controls: a quote that is already a sentence is kept as it is; an answer's own words are kept.
+  const withSentence: PartyOffer = { key: "k", party: "other:1", detail: "fullName", value: "TEST Daniel Kovac", quote: "Daniel built the fence in May." };
+  assert.equal(withSentenceQuote(withSentence, `Daniel built the fence in May. ${T4_LINE}`).quote, withSentence.quote, "a quote that is a sentence is kept");
+  const typed: PartyOffer = { key: "k", party: "other:1", detail: "city", value: "Barrie", quote: "Barrie", from: "answer" };
+  assert.equal(withSentenceQuote(typed, "He lives in Barrie.").quote, "Barrie", "an answer's own words are kept");
+  assert.ok(onlyValue({ key: "k", party: "other:1", detail: "phone", value: "613-555-0100", quote: "613-555-0100" }), "the check sees a bare quote");
+  assert.ok(!onlyValue({ key: "k", party: "other:1", detail: "city", value: "Ottawa", quote: "Ottawa", from: "answer" }), "an answer's own words are not a story quote");
 });
 
 if (failed) { console.log(`\n${failed} check(s) failed`); process.exit(1); }
