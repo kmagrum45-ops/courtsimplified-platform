@@ -26,6 +26,10 @@
  * Run: npm run test:one-deadline-source
  */
 import { readdirSync, readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { CountedDeadline, countMyDeadlineHref, DATES_BOX_ID } from "../../app/_components/CountedFrom";
+import { COUNT_MY_DEADLINE } from "../../src/lib/case-system/copy/flowCopy";
 import * as stepDeadlines from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { countedStepDeadlines } from "../../src/lib/case-system/caseFile/stepDeadlines";
 
@@ -178,7 +182,8 @@ check("1.1 T1: the unconfirmed story date counts no deadline outright, on any pa
 //   C. one wording: the "Counted from" words are put together only in flowCopy.ts;
 //   D. one builder: every deadline the owner gives a page carries its "Counted from" line, ending on the deadline's own day;
 //   E. the own claim's deadline is counted once, by ownClaimStep;
-//   G. every component listing the Timeline's items draws a counted one through the one deadline line (R9, reg6 012).
+//   G. every component listing the Timeline's items draws a counted one through the one deadline line (R9, reg6 012);
+//   H. every counted deadline on a case tab with no next-step card has "Count my deadline", to the card's dates box (R97).
 {
   const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const file = `${dir}/${entry.name}`;
@@ -248,6 +253,26 @@ check("1.1 T1: the unconfirmed story date counts no deadline outright, on any pa
     check(`4G: the Timeline's item lists are found (${lists.map((list) => list.name).join(", ")})`, lists.length >= 2, `${lists.length} found`);
     const bare = lists.filter((list) => !list.drawsLine).map((list) => list.name);
     check("4G: every list of Timeline items draws a counted deadline through the one deadline line (CountedDeadline)", bare.length === 0, bare.join(", "));
+  }
+  // H. "Count my deadline" beside every counted deadline on a case tab with no next-step card (R97, owner 29 Dec 2026: "the
+  // deadline and \"Count my deadline\" still show on Overview, Timeline and Case file"; reg6 036 and 045 showed the deadline
+  // with no way to it). The link is the one deadline line's, to the card's dates box on the case page, in the button's own
+  // words (flowCopy.ts COUNT_MY_DEADLINE). Fails when a case tab draws a counted deadline with neither the link nor the card's
+  // own line (lineOnCard), when the words are typed anywhere but flowCopy.ts, or when the link stops reaching the box.
+  {
+    const markup = (countHref?: string) => renderToStaticMarkup(createElement(CountedDeadline, { testId: "t", date: "2028-09-16", found: null, countHref, children: "x" }));
+    const linked = markup(countMyDeadlineHref("case-1"));
+    check("4H: the one deadline line draws \"Count my deadline\" to the card's dates box when given the case", linked.includes(`href="/cases/case-1#${DATES_BOX_ID}"`) && linked.includes(`>${COUNT_MY_DEADLINE}</a>`), linked);
+    check("4H: and no link when not given one (the case page and page 2 have the button itself)", !markup().includes("count-my-deadline-link"), markup());
+    check("4H: the card's dates box carries the id the link goes to", /id=\{DATES_BOX_ID\} data-testid="stage-answer-dates"/.test(readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8")));
+    const typed = files.filter(({ file, text }) => file !== "src/lib/case-system/copy/flowCopy.ts" && /["'`>]\s*Count my deadline\b/.test(text)).map(({ file }) => file);
+    check("4H: the words \"Count my deadline\" are typed only in flowCopy.ts", typed.length === 0, typed.join(", "));
+    const tabs = files.filter(({ file }) => file.startsWith("app/cases/") && file.endsWith(".tsx")).flatMap(({ file, text }) => {
+      const drawn = (text.match(/<(?:CountedDeadline|DeadlineLine)\b/g) ?? []).length;
+      const reached = (text.match(/\bcountHref=/g) ?? []).length + (text.match(/\blineOnCard\b/g) ?? []).length;
+      return drawn > reached ? [`${file} (${drawn} drawn, ${reached} with the link or the card)`] : [];
+    });
+    check("4H: every counted deadline on a case tab has \"Count my deadline\" or sits under the card that has it", tabs.length === 0, tabs.join("; "));
   }
   // E. The own claim's 20 days are counted once, by ownClaimStep (site owner, 31 Dec 2026: "the own-claim deadline counted
   // in one place only"). The Overview, case file page and Timeline list take ownClaimStep's count and its line; they had

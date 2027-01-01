@@ -259,6 +259,9 @@ export const REMINDER_PASSED = (title: string, day: string): string =>
   `${title}: the date counted from what you gave, ${day}, has passed. Open the case to see what comes next.`;
 export const REMINDER_COMING = (title: string, day: string, when: string): string =>
   `${title}: ${day}, ${when}. Counted from the dates you gave; check it against your court papers.`;
+/** The next-step card's button that counts the step's deadline from the days typed in its dates box, and the link to that box
+ * beside a counted deadline on the Timeline and the Case file (R97, owner 29 Dec 2026). */
+export const COUNT_MY_DEADLINE = "Count my deadline";
 export const LATER_START = (day: string): string =>
   `Your story says you first saw the problem on ${day}. If you can show you could not have known before then, the two years may start that day instead (Limitations Act, s. 4 and 5(1)). We count from the earlier date so you don't miss it.`;
 /**

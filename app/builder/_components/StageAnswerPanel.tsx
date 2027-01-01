@@ -11,7 +11,7 @@ import { dayOfSlot, questionStatus, storyDayWaiting } from "../../../src/lib/cas
 import { countedDeadlinesOf, ifRightDeadline, stepDeadlinesWithLines } from "../../../src/lib/case-system/caseFile/stepDeadlines";
 import { togetherHref } from "../../../src/lib/case-system/flow/pageAddress";
 import IfRightDeadlineLine from "../../_components/IfRightDeadline";
-import { CountedDeadline } from "../../_components/CountedFrom";
+import { CountedDeadline, DATES_BOX_ID } from "../../_components/CountedFrom";
 import type { CountedFrom } from "../../../src/lib/case-system/caseFile/countedFrom";
 import ReadingProgress from "../../_components/ReadingProgress";
 import { withTogetherLink } from "../../_components/TogetherLink";
@@ -166,7 +166,7 @@ import { ADD_EXACT_DATE, ADD_IT_LATER, DONT_KNOW_EXACT_DAY, HELD_ROUGH_DATE, HEL
 import { DATE_QUESTION_FACT, FACT_LABEL, factLabel } from "@/src/lib/case-system/copy/factLabels";
 import { useOfferChoices } from "@/app/_components/offerChoiceSave";
 import { exactDayKey } from "@/src/lib/case-system/caseFile/offerChoice";
-import { ARRIVAL_COUNTED_LEAD, CHOOSE_ANOTHER_STEP, DATE_WAITS_FOR_CONFIRM, NOT_KNOWN_YET, STILL_POSSIBLE_HEADING, stepGroupLabel } from "@/src/lib/case-system/copy/flowCopy";
+import { ARRIVAL_COUNTED_LEAD, CHOOSE_ANOTHER_STEP, COUNT_MY_DEADLINE, DATE_WAITS_FOR_CONFIRM, NOT_KNOWN_YET, STILL_POSSIBLE_HEADING, stepGroupLabel } from "@/src/lib/case-system/copy/flowCopy";
 import ReadMore from "@/app/_components/ReadMore";
 import { chooserGroupsOf } from "@/src/lib/case-system/stage-map/stepStages";
 import { storyNotesBelowHeldLines, storyNoteWithoutQuote } from "@/src/lib/case-system/flow/storyNotes";
@@ -2099,7 +2099,7 @@ export default function StageAnswerPanel({
       ) : null}
 
       {result?.outcome === "rendered" && (result.dateQuestions?.length ?? 0) > 0 && (
-        <div id="work-out-your-dates" data-testid="stage-answer-dates" className="mt-5 rounded-2xl border border-[#d8e6df] bg-[#f8fcfa] p-4">
+        <div id={DATES_BOX_ID} data-testid="stage-answer-dates" className="mt-5 rounded-2xl border border-[#d8e6df] bg-[#f8fcfa] p-4">
           <p className="text-sm font-semibold text-[#16302b]">Work out your dates</p>
           <p className="mt-1 text-sm leading-6 text-[#4d675f]">
             Give the date and we will count the deadline for you.
@@ -2425,7 +2425,7 @@ export default function StageAnswerPanel({
               className="rounded-xl border border-[#2f7d67] bg-white text-[#2f7d67] px-5 py-2 text-sm font-semibold disabled:opacity-60"
             >
               {/* It says it is working, not only greys out (Charter re-test 27 Oct). */}
-              {dateStatus === "saving" ? "Counting your deadline…" : "Count my deadline"}
+              {dateStatus === "saving" ? "Counting your deadline…" : COUNT_MY_DEADLINE}
             </button>
             {dateStatus === "saving" ? <span role="status" data-testid="stage-answer-dates-working" className="sr-only">Counting your deadline</span> : null}
             {dateStatus === "saved" ? <span className="text-sm text-[#2f7d67]">Saved to your case.</span> : null}

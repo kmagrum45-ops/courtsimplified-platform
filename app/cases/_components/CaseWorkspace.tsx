@@ -62,7 +62,7 @@ import { EXHIBIT_BOOK_INDEX_HEADER, EXHIBIT_BOOK_PAGES_HEADER, EXHIBIT_BOOK_WORD
 import { WorkingButton, WorkingNote } from "@/app/_components/Working";
 import { saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
 import IfRightDeadlineLine from "@/app/_components/IfRightDeadline";
-import { CountedDeadline } from "@/app/_components/CountedFrom";
+import { CountedDeadline, countMyDeadlineHref } from "@/app/_components/CountedFrom";
 import type { CountedFrom } from "@/src/lib/case-system/caseFile/countedFrom";
 import type { IfRightDeadline } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { togetherHref } from "@/src/lib/case-system/flow/pageAddress";
@@ -483,7 +483,7 @@ export default function CaseWorkspace({
             <IfRightDeadlineLine found={ifRight} href={togetherHref({ caseId, flowId: null }, courtPath)} className="mb-4 text-sm font-semibold text-[#8a4b12]" />
           ) : null}
 
-          {section === "timeline" ? <TimelineView items={timeline} /> : null}
+          {section === "timeline" ? <TimelineView items={timeline} caseId={caseId} /> : null}
 
           {section === "communications" ? (
             <CommunicationsView caseId={caseId} entries={communications} />
@@ -494,7 +494,7 @@ export default function CaseWorkspace({
           ) : null}
 
           {section === "deadlines" ? (
-            <DeadlinesView items={timeline.filter((item) => item.source.kind === "computed")} ifRight={ifRight} loading={loading} />
+            <DeadlinesView items={timeline.filter((item) => item.source.kind === "computed")} ifRight={ifRight} loading={loading} caseId={caseId} />
           ) : null}
         </div>
 
@@ -1292,7 +1292,7 @@ function SourceTag({ source }: { source: TimelineItem["source"] }) {
   );
 }
 
-function TimelineView({ items }: { items: TimelineItem[] }) {
+function TimelineView({ items, caseId }: { items: TimelineItem[]; caseId: string }) {
   return (
     <section className="rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm">
       <h2 className="font-semibold text-[#10231f]">Timeline</h2>
@@ -1338,6 +1338,7 @@ function TimelineView({ items }: { items: TimelineItem[] }) {
               id={item.source.deadlineId}
               date={item.date}
               found={item.countedFrom}
+              countHref={countMyDeadlineHref(caseId)}
               className="border-l-2 border-[#d8e6df] pl-4"
               after={below}
             >
@@ -1365,7 +1366,7 @@ function TimelineView({ items }: { items: TimelineItem[] }) {
 // Deadlines — the same computed items, on their own
 // ---------------------------------------------------------------------------
 
-function DeadlinesView({ items, ifRight, loading }: { items: TimelineItem[]; ifRight: IfRightDeadline | null; loading: boolean }) {
+function DeadlinesView({ items, ifRight, loading, caseId }: { items: TimelineItem[]; ifRight: IfRightDeadline | null; loading: boolean; caseId: string }) {
   return (
     <section className="rounded-3xl border border-[#d8e6df] bg-white p-5 shadow-sm">
       <h2 className="font-semibold text-[#10231f]">Deadlines</h2>
@@ -1383,6 +1384,7 @@ function DeadlinesView({ items, ifRight, loading }: { items: TimelineItem[]; ifR
             id={item.source.kind === "computed" ? item.source.deadlineId : undefined}
             date={item.date}
             found={item.countedFrom}
+            countHref={countMyDeadlineHref(caseId)}
             className="rounded-2xl bg-[#fafcfb] p-4 text-sm"
             after={
               <>
