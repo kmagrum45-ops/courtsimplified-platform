@@ -16,6 +16,7 @@ import { understandingInputError } from "../../src/lib/case-system/understanding
 import { understandRequestBody } from "../../src/lib/case-system/understanding/understandRequest";
 import { keptAcknowledgement, withoutAcknowledgement } from "../../src/lib/case-system/understanding/acknowledgement";
 import { supabase } from "../../src/lib/supabase/client";
+import { onAuthChange } from "../../src/lib/supabase/authChange";
 import {
   type BuilderDraftCourtPath,
 } from "../../src/lib/case-system/builderDraftStorage";
@@ -286,7 +287,7 @@ function HomeLocationGateContent() {
       setHydrated(true);
     }
     void hydrate();
-    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+    const stopListening = onAuthChange((event, session) => {
       if (recovery && (session?.user.id ?? null) === recovery.ownerId) return;
       if (event === "INITIAL_SESSION") return;
       requestRef.current.cancel();
@@ -306,7 +307,7 @@ function HomeLocationGateContent() {
        */
       if (!id) resetIntakeInBrowser();
     });
-    return () => { active = false; listener.subscription.unsubscribe(); };
+    return () => { active = false; stopListening(); };
   }, [draftAnswersRef, recovery, setCity, setFacts, setSuggestion, setUnderstood, setUnderstoodAnswers]);
 
   // The start page opens at its top, with no box given the cursor by itself (the owner's retest of test B and live test of L-1,

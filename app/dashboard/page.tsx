@@ -21,15 +21,18 @@ import { formatMomentForPerson } from "@/src/lib/case-system/dates";
 import Link from "next/link";
 import { caseGuidanceReady } from "@/src/lib/case-system/intakeReview";
 import { stepFromRecordOnly } from "@/src/lib/case-system/flow/stepFromRecord";
-import { QUESTIONS_NOT_FINISHED_HEADING } from "@/src/lib/case-system/copy/flowCopy";
+import { DASHBOARD_LOAD_FAILED, QUESTIONS_NOT_FINISHED_HEADING } from "@/src/lib/case-system/copy/flowCopy";
 import { dashboardRecordOf } from "./dashboardCases";
 
 /** What My cases reads of each case: only the parts the cards show, the whole intake checkpoint among them (dashboardCases.ts). */
+/** How long the dashboard waits for the person's cases before it says they could not be loaded (reg6 R68). */
+const DASHBOARD_LOAD_LIMIT_MS = 20_000;
 const DASHBOARD_CASE_COLUMNS = "id,title,court_path,status,current_stage,created_at,updated_at,position:master_result->position,drafts:master_result->drafts,caseTitle:master_result->>caseTitle,lifecycleStage:master_result->>lifecycleStage,workflowStatus:master_result->workflowStatus,guidanceInputRevision:master_result->>guidanceInputRevision,guidanceFactsRevision:master_result->>guidanceFactsRevision,intakeCheckpoint:master_result->intakeCheckpoint";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { supabase } from "../../src/lib/supabase/client";
+import { onAuthChange } from "../../src/lib/supabase/authChange";
 import { resetIntakeInBrowser } from "../../src/lib/case-system/storage/resetIntake";
 import { readCasePosition, settledStage } from "../../src/lib/case-system/casePosition";
 import { readCaseDrafts } from "../../src/lib/case-system/drafts/caseDrafts";
@@ -171,6 +174,21 @@ export default function DashboardPage() {
     const version = ++loadVersion.current;
     setLoading(true);
     setError("");
+    // Never held on "Loading your cases…" (reg6 R68, 31 Dec 2026: over a minute, L-1): past the limit the page says the cases
+    // could not be loaded, in the words it always used; cards that arrive later still show, and the line goes.
+    const limit = setTimeout(() => {
+      if (version !== loadVersion.current) return;
+      setError(DASHBOARD_LOAD_FAILED);
+      setLoading(false);
+    }, DASHBOARD_LOAD_LIMIT_MS);
+    try {
+      await loadCases(version);
+    } finally {
+      clearTimeout(limit);
+    }
+  }
+
+  async function loadCases(version: number) {
     const {
       data: { user },
       error: userError,
@@ -189,9 +207,10 @@ export default function DashboardPage() {
       .order("updated_at", { ascending: false });
     if (version !== loadVersion.current) return;
     if (loadError) {
-      setError("Your cases could not be loaded. Please refresh the page.");
+      setError(DASHBOARD_LOAD_FAILED);
       setCases([]);
     } else {
+      setError("");
       const records = ((data || []) as unknown as Record<string, unknown>[]).map((row) => dashboardRecordOf(row, DASHBOARD_CASE_COLUMNS));
       setCases(records);
       // After the cards show, not before: a slow count never holds up the page.
@@ -214,14 +233,14 @@ export default function DashboardPage() {
   useEffect(() => {
     void loadDashboard();
     const invalidateLoads = () => { loadVersion.current++; };
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+    const stopListening = onAuthChange((event, session) => {
       if (event === "INITIAL_SESSION" || ownerRef.current === (session?.user.id ?? null)) return;
       ownerRef.current = session?.user.id ?? null;
       loadVersion.current++;
       setCases([]); setReminders({});
       void loadDashboard();
     });
-    return () => { invalidateLoads(); data.subscription.unsubscribe(); };
+    return () => { invalidateLoads(); stopListening(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

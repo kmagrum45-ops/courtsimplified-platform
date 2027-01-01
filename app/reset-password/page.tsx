@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { supabase } from "../../src/lib/supabase/client";
+import { onAuthChange } from "../../src/lib/supabase/authChange";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -16,14 +17,14 @@ export default function ResetPasswordPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+    const stopListening = onAuthChange((event, session) => {
       if (event === "PASSWORD_RECOVERY" && session) setRecoveryReady(true);
       setCheckingLink(false);
     });
     const timeout = window.setTimeout(() => setCheckingLink(false), 1_000);
     return () => {
       window.clearTimeout(timeout);
-      data.subscription.unsubscribe();
+      stopListening();
     };
   }, []);
 

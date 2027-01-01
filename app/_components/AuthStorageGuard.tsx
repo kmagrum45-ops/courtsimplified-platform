@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { supabase } from "../../src/lib/supabase/client";
+import { onAuthChange } from "../../src/lib/supabase/authChange";
 import { removeLegacyBrowserKeys, resetIntakeInBrowser } from "../../src/lib/case-system/storage/resetIntake";
 
 /**
@@ -23,10 +23,10 @@ export default function AuthStorageGuard() {
     // Keys nothing writes any more (the registry marks them "legacy") are removed
     // on every page load, signed in or not (Part 3).
     removeLegacyBrowserKeys();
-    const { data: listener } = supabase.auth.onAuthStateChange((event) => {
+    const stopListening = onAuthChange((event) => {
       if (event === "SIGNED_OUT") resetIntakeInBrowser();
     });
-    return () => listener.subscription.unsubscribe();
+    return () => stopListening();
   }, []);
   return null;
 }

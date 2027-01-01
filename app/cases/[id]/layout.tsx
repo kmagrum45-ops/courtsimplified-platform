@@ -165,16 +165,15 @@ function CaseLayoutBody({ children }: { children: React.ReactNode }) {
     let active = true;
     let unsubscribe = () => {};
     const invalidateLoads = () => { loadVersion.current++; };
-    void import("@/src/lib/supabase/client").then(({ supabase }) => {
+    void import("@/src/lib/supabase/authChange").then(({ onAuthChange }) => {
       if (!active) return;
-      const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      unsubscribe = onAuthChange((event, session) => {
         if (event === "INITIAL_SESSION" || ownerRef.current === (session?.user.id ?? null)) return;
         ownerRef.current = session?.user.id ?? null;
         loadVersion.current++;
         setCaseRecord(null); setState("loading");
         void load();
       });
-      unsubscribe = () => data.subscription.unsubscribe();
     });
     return () => { active = false; invalidateLoads(); unsubscribe(); };
   }, [load]);

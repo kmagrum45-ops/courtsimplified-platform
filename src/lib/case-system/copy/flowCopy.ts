@@ -208,6 +208,8 @@ export const STORY_CONFIRMED = "Confirmed. These are now your answers.";
 export const CONFIRM_ON_TOGETHER_FIRST = `Check your case on “Your case, together” first, and press “${STORY_CONFIRM_YES}” if it asks you to.`;
 /** A guidance route's refusal when the Small Claims answers changed while it ran, or are not saved yet in this tab: never "confirm again" (round 0.3). */
 export const ANSWERS_CHANGED_TRY_AGAIN = "Your answers changed while this was loading. Please try again.";
+/** The dashboard's line when the person's cases did not load, or did not load in time (reg6 R68). */
+export const DASHBOARD_LOAD_FAILED = "Your cases could not be loaded. Please refresh the page.";
 /** The case pages of a Small Claims case whose questions (page 1) are not finished: no review to confirm, the questions to finish (round 0.3). */
 export const QUESTIONS_NOT_FINISHED_HEADING = "Finish your questions first";
 export const QUESTIONS_NOT_FINISHED = "Some of your questions are not answered yet. Answer them, and your case pages open again.";

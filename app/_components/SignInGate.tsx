@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "../../src/lib/supabase/client";
+import { onAuthChange } from "../../src/lib/supabase/authChange";
 import { isPublicPage } from "../../src/lib/auth/publicRoutes";
 
 /**
@@ -37,8 +38,8 @@ export default function SignInGate({ children }: { children: ReactNode }) {
       if (!real) router.replace(`/login?next=${encodeURIComponent(here)}`);
     };
     void supabase.auth.getSession().then(({ data }) => decide(data.session));
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => decide(session));
-    return () => { live = false; listener.subscription.unsubscribe(); };
+    const stopListening = onAuthChange((_event, session) => decide(session));
+    return () => { live = false; stopListening(); };
   }, [pathname, router]);
 
   // The server and the first browser render cannot know the query: a public pathname shows its page at once.
