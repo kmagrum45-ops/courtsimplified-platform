@@ -133,7 +133,8 @@ export type CaseCheckInput = {
    * the item it is linked to, done only when a file was uploaded for it (owner's item 5 of 25 Dec 2026, spec s. 8: "an
    * evidence item counts as done only when a document is uploaded and linked; 'I have this' alone does not count").
    */
-  evidenceItems?: readonly { item: string; elementId: string | null; documentIds: readonly string[] }[];
+  /** held: the story says the person has the piece (evidenceCovers.ts storySaysHeld); only then "you said you have this". */
+  evidenceItems?: readonly { item: string; elementId: string | null; documentIds: readonly string[]; held?: boolean }[];
 };
 
 const held = (file: CaseFile, fact: SlotFact) => file[fact]?.state === "answered" && !file[fact]?.removed;
@@ -173,10 +174,10 @@ export function caseCheckOf({ file, evidence, forms, findings = [], events = [],
   // file uploaded for it (item 5 of 25 Dec 2026); one linked to no item on this checklist counts too. An item with none linked
   // counts on its own, as before.
   const itemsFor = (elementId: string | null) => evidenceItems.filter((each) => (elementId === null ? !each.elementId || !onChecklist.has(each.elementId) : each.elementId === elementId));
-  const evidencePiece = (each: { item: string; documentIds: readonly string[] }) => {
+  const evidencePiece = (each: { item: string; documentIds: readonly string[]; held?: boolean }) => {
     const done = each.documentIds.length > 0;
     counted.push({ part: "evidence", name: each.item, done });
-    if (!done) onBar.add(add({ kind: "evidence-without-document", what: each.item, upload: each.item, text: CASE_CHECK_WORDS.evidenceWithoutDocument(each.item), fix: { place: "documents" } }));
+    if (!done) onBar.add(add({ kind: "evidence-without-document", what: each.item, upload: each.item, text: each.held ? CASE_CHECK_WORDS.evidenceWithoutDocument(each.item) : CASE_CHECK_WORDS.evidenceToGather(each.item), fix: { place: "documents" } }));
   };
   for (const item of checklistLines) {
     const pieces = itemsFor(item.elementId);

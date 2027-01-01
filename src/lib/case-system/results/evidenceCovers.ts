@@ -28,6 +28,35 @@ const AGREEMENT_ITEM = /\bagree(?:ment|d)\b/i;
 const DEMAND_ITEM = /\b(?:request(?:s|ed|ing)?|asking for|asked for|demand(?:s|ed|ing)?)\b/i;
 const MESSAGE_ITEM = /\b(?:letters?|e-?mail(?:ed|s)?|texts?|texted|messages?|notice)\b/i;
 
+/**
+ * WHETHER THE PERSON HAS A PIECE: THE ONE OWNER (site owner, 31 Dec 2026, story-proof rule 1; reg6 item A, "Tow receipt for
+ * $165: you said you have this" from "towed the car ... for $165, which I paid that day"). The evidence list keeps every piece
+ * the story names (E2, owner 15 Dec 2026: the receipt for a cost paid included); the site says the person HAS one only when:
+ *   - a story sentence that names it says they have it ("I kept the receipt", "I still have the texts", "I took photos of
+ *     the damage", "a copy is attached"), or
+ *   - no story sentence names it at all: it is the person's own answer to "What evidence do you have?".
+ * A piece the story names with no such words is listed, unmarked, under the checklist's "From the evidence you listed:" (its
+ * buttons unpressed), never "you said you have this". Paying for something is not having its receipt. Judged from the story
+ * every time (the mark page 1 held is cleared by "Yes, this is right", so which pieces were read from the story is not kept):
+ * it can only under-claim, never claim a piece the story does not say they have. Pure: no AI.
+ */
+const HAS_IT = /\bI(?:'ve| have)?\s+(?:still\s+)?(?:have|has|kept|keep|saved|photographed|filmed|recorded|screenshotted)\b(?!\s+(?:not|never|no|been|to|had|a lot)\b)|\bI\s+took\s+(?:\w+\s+){0,3}(?:photos?|pictures?|videos?|screenshots?)\b|\b(?:I have|I've got|I got)\s+(?:a|the|my)\s+cop(?:y|ies)\b|\b(?:attached|enclosed)\b/i;
+const NOT_NAMING = new Set(["the", "and", "for", "with", "from", "that", "this", "your", "their", "our", "his", "her", "its", "was", "were", "has", "had", "have", "paid", "sent", "said", "saying", "says", "about", "into", "over", "dated", "including", "included", "on", "in", "of", "to", "or", "a", "an", "by", "at"]);
+const namingWords = (text: string): string[] => text.toLowerCase().replace(/\$[\d,.]+/g, " ").replace(/[^a-z\s-]+/g, " ").split(/[\s-]+/).filter((word) => word.length >= 3 && !NOT_NAMING.has(word));
+const sameWord = (a: string, b: string): boolean => (a.length >= 5 && b.length >= 5 ? a.slice(0, 5) === b.slice(0, 5) : b.startsWith(a) || a.startsWith(b));
+/** Whether a story sentence names the piece: a word or a dollar figure of the piece is in it. */
+function sentenceNames(piece: string, sentence: string): boolean {
+  const figures = dollarFiguresIn(sentence).map((figure) => figure.value);
+  if (dollarFiguresIn(piece).some((figure) => figures.includes(figure.value))) return true;
+  const words = namingWords(sentence);
+  return namingWords(piece).some((word) => words.some((said) => sameWord(word, said)));
+}
+/** Whether the story says the person has this piece, or never names it (their own answer). */
+export function storySaysHeld(piece: string, story: string): boolean {
+  const naming = sentences(story ?? "").map((each) => each.trim()).filter((each) => each && sentenceNames(piece, each));
+  return naming.length === 0 || naming.some((sentence) => HAS_IT.test(sentence));
+}
+
 /** The evidence the person confirmed, one entry per item, in their words; none while it is only read from the story. */
 export function confirmedEvidenceItems(file: Pick<CaseFile, "evidence"> | null | undefined): string[] {
   const slot = file?.evidence;

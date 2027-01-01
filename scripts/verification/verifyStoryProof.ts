@@ -13,9 +13,8 @@
  *         does not (storyEvents.ts labelStatesMoreThanQuote, judged on that one sentence, never on its neighbours).
  *   2. Every first-person sentence dated by "that day" / "the same day" (T4: "I texted Daniel the same day with photos.")
  *      is an event on that day.
- *   3. Evidence: no place says the person has a piece of evidence (page 2's "Evidence you have"; after Yes: "you said you
- *      have this", the Documents page, the affidavit, the checklist, all read from evidenceCovers.ts
- *      confirmedEvidenceItems) unless a story sentence naming it says they have it ("I kept the receipt", "I took photos").
+ *   3. Evidence: no place says "you said you have" a piece (Still to do, the Documents page's group, the drafts' list;
+ *      evidenceCovers.ts storySaysHeld) unless a story sentence naming it says they have it ("I kept the receipt", "I took photos").
  *      Paying for something ("I had it towed, that was $150") is not having its receipt (reg6 item A, "Tow receipt for
  *      $165: you said you have this").
  *   4. Page 2's facts: every dollar figure and full date a line shows is in the story words it holds (its quote), or is the
@@ -30,7 +29,8 @@
  */
 import { savedStories, buildSavedCase, type SavedReading, type SavedStory } from "./savedReadings/savedCase";
 import { eventsAsLeft, labelStatesMoreThanQuote, sameDayOf, type StoryEvent } from "../../src/lib/case-system/caseFile/storyEvents";
-import { confirmedEvidenceItems } from "../../src/lib/case-system/results/evidenceCovers";
+import { caseCheckOfCase } from "../../src/lib/case-system/caseReview/caseCheckOfCase";
+import { pageViews } from "./savedReadings/pages";
 import { reviewLineFact, reviewLines } from "../../src/lib/case-system/flow/reviewLines";
 import { storyNotesForPage } from "../../src/lib/case-system/flow/storyNotes";
 import { dollarFiguresIn } from "../../src/lib/case-system/format/dollarFigures";
@@ -45,11 +45,9 @@ import { sentences } from "../../src/lib/case-system/sentences";
 const OPEN: Record<string, string> = {
   "1-events": "step 3, events: a day is proven by the sentence that writes it; a pay-by day is not an event",
   "2-same-day": "step 3, events: code dates \"that day\" / \"the same day\" and makes the event",
-  "3-evidence": "step 2, evidence: held only when the story says so, else listed unmarked",
   "4-quotes": "step 4, quotes: every figure and day a fact shows is in its quote",
   "5-pay-by": "step 3, events",
   "5-passed-never": "step 3, events",
-  "5-receipt": "step 2, evidence",
   "5-figure": "step 4, quotes",
 };
 let failures = 0;
@@ -135,27 +133,51 @@ function unprovenValues(shown: string, quote: string): string[] {
   return [...figures, ...days];
 }
 
-type Shown = { events: StoryEvent[]; saved: string[]; had: string[]; pageTwoHad: string[]; lines: { fact: string; shown: string; quote: string; note: string }[] };
+type Shown = { events: StoryEvent[]; saved: string[]; had: string[]; lines: { fact: string; shown: string; quote: string; note: string }[] };
 function shownOf(story: SavedStory, reading: SavedReading): Shown {
   const unconfirmed = buildSavedCase(story, reading, { confirm: false });
   const built = buildSavedCase(story, reading);
   const notes = storyNotesForPage();
   const lines: Shown["lines"] = [];
-  let pageTwoHad: string[] = [];
   for (const line of reviewLines(unconfirmed.pageTwo)) {
     if (!line.pending) continue;
     const shown = line.kind === "slot" && line.notAnswered ? "" : line.words;
     const fact = reviewLineFact(line);
-    if (fact === "evidence" && shown) pageTwoHad = shown.split(/;\s*/).filter(Boolean);
     lines.push({ fact, shown, quote: line.pending.quote ?? "", note: notes.pending(line.pending, shown) });
   }
   return {
     events: eventsAsLeft(unconfirmed.pageTwo.readEvents, undefined, undefined),
     saved: built.events.map((event) => `${String(event.occurredAtNormalized ?? event.occurredAtRaw ?? "")}: ${String(event.title ?? "")}`),
-    had: confirmedEvidenceItems(built.shown),
-    pageTwoHad,
+    had: heldClaimsOf(story, reading, built),
     lines,
   };
+}
+
+/**
+ * Every piece a page says the person HAS ("you said you have"), as the pages draw it after Yes: the Documents page's group
+ * "The evidence you said you have" ("evidence you said you have: ..."), the drafts' "The evidence you said you have:" list,
+ * and Still to do's "... you said you have this" (caseCheckOfCase). Not the affidavit's "DOCUMENTS YOU REFER TO": it lists
+ * each piece "(not uploaded yet)" until a file is added (owner's round item 8), which says nothing of having it.
+ * Not read here: the one evidence list itself, which keeps every piece the story names (E2, site owner 15 Dec 2026: "'Evidence
+ * you have' lists every document the story names"); page 2, the Overview and the Case file show it whole under that label,
+ * and the checklist under "From the evidence you listed:". The label is the owner's to change (reported 1 Jan 2027).
+ */
+function heldClaimsOf(story: SavedStory, reading: SavedReading, built: ReturnType<typeof buildSavedCase>): string[] {
+  const { views } = pageViews(story, reading);
+  const out: string[] = [];
+  for (const line of views.documents.split("\n")) if (line.startsWith("evidence you said you have: ")) out.push(line.slice(28));
+  // A draft's line is "<draft>: <text>"; a list runs from its heading to the next heading (capitals) or an empty text.
+  const draftLines = views.drafts.split("\n").map((line) => ({ draft: line.slice(0, line.indexOf(": ")), text: line.slice(line.indexOf(": ") + 2) }));
+  draftLines.forEach(({ draft, text }, at) => {
+    if (text !== "The evidence you said you have:") return;
+    for (const next of draftLines.slice(at + 1)) {
+      if (next.draft !== draft || !next.text.trim() || (/^[A-Z0-9 ,'()-]+$/.test(next.text) && /[A-Z]{3}/.test(next.text)) || next.text.endsWith(":")) break;
+      out.push(next.text.replace(/^[-•*\d.\s]+/, ""));
+    }
+  });
+  const check = caseCheckOfCase("00000000-0000-4000-8000-0000000005a1", built.master, "small-claims", [], [], []);
+  for (const item of check.items) { const said = /^(.*): you said you have this/.exec(item.text ?? ""); if (said) out.push(said[1]); }
+  return [...new Set(out.map((item) => item.trim().replace(/[.]$/, "")).filter(Boolean))];
 }
 
 const stories = savedStories();
@@ -181,7 +203,7 @@ const SAME_DAY_I = /\bI\b[^.]*\b(?:that|the same) day\b|\b(?:that|the same) day\
       if (!day) continue;
       if (!shown.events.some((event) => event.date === day && plain(event.quote).includes(sentence))) sameDayMissing.push(`${at} ${day}: "${sentence}"`);
     }
-    for (const item of new Set([...shown.pageTwoHad, ...shown.had])) if (!possessionProof(item, story.story)) unprovenHad.push(`${at} "${item}"`);
+    for (const item of new Set(shown.had)) if (!possessionProof(item, story.story)) unprovenHad.push(`${at} "${item}"`);
     for (const line of shown.lines) {
       if (!line.shown || !line.quote) continue;
       lines += 1;
@@ -234,7 +256,7 @@ const SAME_DAY_I = /\bI\b[^.]*\b(?:that|the same) day\b|\b(?:that|the same) day\
   const pickedUp = sentenceWith(t5, "When I picked up the car");
   const finished = sentenceWith(t4, "He finished the fence");
   const eventShown = (date: string, label: string) => (shown: Shown) => shown.events.some((event) => event.date === date && event.label.toLowerCase() === label.toLowerCase());
-  const heldShown = (words: RegExp) => (shown: Shown) => [...shown.had, ...shown.pageTwoHad].some((item) => words.test(item));
+  const heldShown = (words: RegExp) => (shown: Shown) => shown.had.some((item) => words.test(item));
   const lineShows = (fact: string, words: RegExp) => (shown: Shown) => shown.lines.some((line) => line.fact === fact && words.test(line.shown));
   type Plant = { name: string; story: SavedStory; plant: Planted; shownIf: (shown: Shown) => boolean; twin: Planted; twinShownIf: (shown: Shown) => boolean; clearDay?: string; open?: string; twinStory?: SavedStory };
   const KEPT_TOW = "I kept the tow receipt from TEST Capital Towing.";

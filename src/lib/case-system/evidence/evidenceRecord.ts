@@ -15,6 +15,7 @@
  * table row on the server, `evidenceDocumentOfRow`); a deleted document is not in that list, so it links nothing.
  */
 import type { CaseFile } from "../caseFile/caseFile";
+import { storySaysHeld } from "../results/evidenceCovers";
 import { sentences } from "../sentences";
 import { slotText } from "../caseFile/caseFile";
 import { formatForCourt, MONTH_WORDS_EN, namesMonthWithoutYear, type DatePrecision } from "../dates";
@@ -22,7 +23,7 @@ import { documentDateWords, type DayFormat } from "../../case-workspace/document
 import { documentTypeById } from "../../case-workspace/documentTypes";
 import { exhibitLabel } from "../../case-workspace/exhibitNumbering";
 import { dollarFiguresIn } from "../format/dollarFigures";
-import { EVIDENCE_ITEMS_COPY } from "../copy/flowCopy";
+import { EVIDENCE_ITEMS_COPY, RESULTS_ELEMENT_COVERED_BY } from "../copy/flowCopy";
 
 /** One saved document, as the documents list gives it (organisation route `shape`). Only what the record needs. */
 export type EvidenceDocumentIn = {
@@ -77,8 +78,12 @@ export type EvidenceItem = {
 export type EvidenceRecord = {
   documents: EvidenceDocument[];
   items: EvidenceItem[];
-  /** What the person told us they have, in their own words (the "Evidence you have" fact), when answered. */
+  /** What the person told us they have, in their own words (the "Evidence you have" fact), when answered: only the pieces
+   *  they have (evidenceCovers.ts storySaysHeld). */
   told: string;
+  /** The pieces of that fact the story only names (no words saying the person has them; site owner, 31 Dec 2026): listed
+   *  under "From the evidence you listed:", never as held. */
+  listed: string;
 };
 
 const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
@@ -171,13 +176,18 @@ export function evidenceRecordOf(file: CaseFile | null | undefined, documents: r
   const plain = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
   shaped.sort((a, b) => plain(exhibitKey(a), exhibitKey(b)) || plain(a.date ?? "~", b.date ?? "~"));
   const evidence = file?.evidence;
-  const told = evidence && evidence.state === "answered" ? slotText(evidence, (iso) => format(iso)) : "";
-  return { documents: shaped, items, told };
+  // Only the pieces the person has (results/evidenceCovers.ts storySaysHeld; site owner, 31 Dec 2026, story-proof rule 1) are
+  // listed under "The evidence you said you have"; a piece the story only names is listed under "From the evidence you listed:".
+  const pieces = evidence && evidence.state === "answered" ? slotText(evidence, (iso) => format(iso)).split(/;\s+/).filter(Boolean) : [];
+  const story = file?.storyText || file?.savedStory || "";
+  const told = pieces.filter((piece) => storySaysHeld(piece, story)).join("; ");
+  const listed = pieces.filter((piece) => !storySaysHeld(piece, story)).join("; ");
+  return { documents: shaped, items, told, listed };
 }
 
 /** Whether the case holds any evidence the person recorded: a document, an item they have, or their own words. */
 export function hasRecordedEvidence(record: EvidenceRecord): boolean {
-  return record.documents.length > 0 || record.items.some((item) => item.answer === "have") || Boolean(record.told);
+  return record.documents.length > 0 || record.items.some((item) => item.answer === "have") || Boolean(record.told) || Boolean(record.listed);
 }
 
 /** One line per document ("Exhibit 1: Bill of sale (Contract or agreement), August 15, 2026; linked to: ..."). */
@@ -195,7 +205,8 @@ export function evidenceLines(record: EvidenceRecord): string[] {
   // What they said they have, one item a line, under the Documents page's own heading: never "In your words:", since the list is
   // often the story reading's (the owner's live tests of 27 Dec 2026, item 7), confirmed by the person on "Your case, together".
   const told = record.told.split(/;\s+/).map((item) => item.trim()).filter(Boolean).map((item) => `${item.charAt(0).toUpperCase()}${item.slice(1)}`);
-  return [...record.documents.map(documentLine), ...haveWithout, ...(told.length ? [`${EVIDENCE_ITEMS_COPY.heading}:`, ...told] : [])];
+  const listed = record.listed.split(/;\s+/).map((item) => item.trim()).filter(Boolean).map((item) => `${item.charAt(0).toUpperCase()}${item.slice(1)}`);
+  return [...record.documents.map(documentLine), ...haveWithout, ...(told.length ? [`${EVIDENCE_ITEMS_COPY.heading}:`, ...told] : []), ...(listed.length ? [RESULTS_ELEMENT_COVERED_BY, ...listed] : [])];
 }
 
 /** Words that name a kind of document, by the type that holds it (what "the invoice" or "his texts" points at). Also read by

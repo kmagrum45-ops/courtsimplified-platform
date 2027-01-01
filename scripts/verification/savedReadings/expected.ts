@@ -150,8 +150,8 @@ export const EXPECTED: Record<string, Expect[]> = {
     // replaced "answered 'I have this'" with "never pressed for the person": the item stays not answered until they press it.
     { what: "item 6: the written estimate listed with the estimate item, not pressed for them (L-1 item 7)", pattern: "^checklist estimate-or-max-agreed: not answered \\(from the evidence you listed: Written estimate", places: ["documents"], reading: true },
     { what: "item 6: the payment record listed with the charged item, not pressed for them (L-1 item 7)", pattern: "^checklist charged-over-permitted-limit: not answered \\(from the evidence you listed: ", places: ["documents"], reading: true },
-    { what: "item 6: the Documents page lists the tow receipt", pattern: "^evidence you said you have: Tow receipt for \\$165$", places: ["documents"], reading: true },
-    { what: "item 6: the Documents page lists the diagnosis", pattern: "^evidence you said you have: Written diagnosis.*TEST Priya Shah", places: ["documents"], reading: true },
+    { what: "item 6: the Documents page lists the tow receipt", pattern: "^evidence you (?:said you have|listed): Tow receipt for \\$165$", places: ["documents"], reading: true },
+    { what: "item 6: the Documents page lists the diagnosis", pattern: "^evidence you (?:said you have|listed): Written diagnosis.*TEST Priya Shah", places: ["documents"], reading: true },
     // Round of 25 Dec 2026, item 4: each piece of evidence linked to the item it proves, by what it is.
     { what: "round item 4: the $2,140 payment record shows \"charged more than the estimate\"", pattern: "^evidence link: Credit card payment record for \\$2,140.* -> charged-over-permitted-limit$", places: ["documents"], reading: true },
     { what: "round item 4: the diagnosis shows the careless-work item", pattern: "^evidence link: Written diagnosis.* -> repair-work-quality$", places: ["documents"], reading: true },

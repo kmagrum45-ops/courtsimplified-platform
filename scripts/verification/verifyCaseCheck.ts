@@ -89,7 +89,7 @@ function fileWith(slots: Record<string, unknown>, extra: Partial<CaseFile> = {})
 function doc(id: string, date: string | null): EvidenceDocument {
   return { id, label: `Document ${id}`, named: true, typeLabel: "Invoice or receipt", dateWords: date, date, precision: "day", exhibit: null, amount: null, linkedTo: [] } as unknown as EvidenceDocument;
 }
-const evidence = (documents: EvidenceDocument[], items: EvidenceRecord["items"] = []): EvidenceRecord => ({ documents, items, told: "" });
+const evidence = (documents: EvidenceDocument[], items: EvidenceRecord["items"] = []): EvidenceRecord => ({ documents, items, told: "", listed: "" });
 const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
 
 // 1. (a) The step forms' blank boxes: exactly the filler's own (the person sued, Form 9A, with only their own name).
