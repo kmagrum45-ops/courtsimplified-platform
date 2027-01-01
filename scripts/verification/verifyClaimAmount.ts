@@ -16,7 +16,8 @@
  * Run: npm run test:claim-amount
  */
 import { claimAmountFromStory, moneyMentions } from "../../src/lib/case-system/claimAmount";
-import { amountFromStory } from "../../app/builder/_components/storyAnswers";
+import { amountFromStory, amountOfferFromStory } from "../../app/builder/_components/storyAnswers";
+import { amountNumber, dollarFiguresIn } from "../../src/lib/case-system/format/dollarFigures";
 import { extractNarrativePrefill } from "../../src/lib/case-system/intelligence/narrativePrefill";
 
 let failures = 0;
@@ -58,6 +59,15 @@ const CASES: [string, string, string | null][] = [
   ["amounts claimed as a list, each for something: the total", "On October 4, 2026 I slipped on a wet floor at the Circle K on Sample Road in Ottawa and fell. I want to claim $5,000 for pain and suffering, $450 in lost wages and $18.45 for medicine.", "$5,468.45"],
   ["two amounts claimed, each for something: the total", "The mover broke my table. I am claiming $1,200 for the table and $300 for the delivery.", "$1,500"],
   ["a list of prices, not claimed, is not added", "I paid $1,200 for the table and $300 for the delivery.", null],
+  // What the person says they want names the amount claimed, over a total paid, a repair or a rental (story-proof replay,
+  // 31 Dec 2026: with no AI reading, T4 offered "I paid $8,400 in total", T1 a $4,350 repair, T5 a $420 rental).
+  ["what they want, over a total paid (T4)", "I paid $8,400 in total. The fence fell. I want $7,150: $6,900 to rebuild the fence and $250 for the removal.", "$7,150"],
+  ["what they want, over a repair (T1)", "Bayview Auto replaced the transmission for $4,350 on September 9. I want my $4,500.", "$4,500"],
+  ["what they want, over a rental (T5)", "I rented a car for $420 in total. I want $8,895: $6,850 for the engine, $165 for the tow and $420 for the rental car.", "$8,895"],
+  ["what they want, after \"which is\" (T3)", "I want back what it costs me beyond the $10,000 I didn't pay, which is $9,700, plus interest and my court costs.", "$9,700"],
+  ["what they want for one item, beside other amounts claimed, is not the total", "I missed 3 days of work at $150 a day, $450 in all, and paid $18.45 for medicine. I want $5,000 for pain and suffering.", null],
+  ["what they want, with interest after it (F-1)", "On March 2 I sent them $4,000 and later $2,500, $6,500 in total. I want $5,500 plus interest at 5% per year.", "$5,500"],
+  ["what someone else wants is not the person's claim (only \"I\" or \"we\")", "My landlord wants $300 for cleaning. I want my $1,800 deposit back.", "$1,800"],
 ];
 for (const [name, story, want] of CASES) {
   const got = claimAmountFromStory(story);
@@ -79,6 +89,11 @@ for (const [name, story, want] of CASES) {
   check("what she claims is the claim against the person", moneyMentions(theirs).every((mention) => mention.kind === "against") && moneyMentions(theirs).length === 1, JSON.stringify(moneyMentions(theirs)));
   check("what she claims is never offered as the person's own amount", claimAmountFromStory(`${reference} ${theirs}`) === null, JSON.stringify(claimAmountFromStory(`${reference} ${theirs}`)));
   check("the person's own claim beside it still reads", claimAmountFromStory("I am suing for $9,000.")?.value === "$9,000");
+  // The offer's quote is the sentence that writes its figure, never one whose digits hold it once spaces and commas are gone
+  // (M-1: $420 quoted from "On September 14, 2026, ..."). A date's digits hold 420; the figure is in the last sentence (a payment, so the strict reader leaves it to the offer's own finder).
+  const dated = "On September 14, 2026, I emailed the company. I paid $420 for the dresser.";
+  const offer = amountOfferFromStory(dated);
+  check("an offered amount is quoted from the sentence that writes it, not from digits inside a date", offer !== null && dollarFiguresIn(offer.quote, { bare: true }).some((figure) => figure.value === amountNumber(offer.value)), JSON.stringify(offer));
 }
 
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }

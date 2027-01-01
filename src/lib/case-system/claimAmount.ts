@@ -59,6 +59,15 @@ const HARMED = /\b(?:broke|broken|break|damag\w*|destroy\w*|ruin\w*|smash\w*|cra
 // $1,800 back"), then what is owed, then the damage.
 const CLAIMABLE: Kind[] = ["claim", "owed", "damage"];
 
+/**
+ * "I want $7,150", "I want my $4,500", "we want our $9,000 back", "I still want the $500": the figure right after "want".
+ * Never one followed by "for" or "in": "I want $5,000 for pain and suffering" names one item of the claim, not its total
+ * (test:offers-one-source S1, where $450 of wages and $18.45 of medicine are claimed too).
+ */
+const WANTED = /\b(?:I|we)\s+(?:(?:still|just|only)\s+)?want\s+(?:back\s+)?(?:(?:my|our|the)\s+)?\$\s?(\d[\d,]*(?:\.\d{2})?)(?![\d.,]*\d)(?!\s+(?:for|in)\b)/i;
+/** "I want back what it costs me beyond the $10,000 I didn't pay, which is $9,700": the figure after "which is". */
+const WANTED_WHICH_IS = /\b(?:I|we)\s+want\b[^.!?]*?\bwhich is\s+\$\s?(\d[\d,]*(?:\.\d{2})?)/i;
+
 const BOUNDARY = /[,;:]|\b(?:and|but|while|although|though|then|so|which|because)\b/gi;
 
 function sentences(story: string): string[] {
@@ -118,6 +127,16 @@ export function claimAmountFromStory(story: string): ClaimAmount | null {
     if (!sum) continue;
     const total = Number(sum[1].replace(/,/g, "")) + Number(sum[2].replace(/,/g, ""));
     if (Number.isFinite(total) && total > 0) return { value: formatAmount(total), quote: sentence };
+  }
+  // What the person says they want, in their own words: "I want $7,150: $6,900 to rebuild the fence and $250 for the
+  // removal", "I want my $4,500", "We want our $9,000 back", "I want back what it costs me beyond the $10,000 I didn't
+  // pay, which is $9,700" (story-proof replay, 31 Dec 2026: with no AI reading, code offered T4's "I paid $8,400 in
+  // total", T1's $4,350 repair and T5's $420 rental as the amount claimed). Only "I" or "we": what someone else wants is
+  // not the person's claim. After the "plus" sum above, so "I want $450 plus the $1,200 ..." is still the total.
+  for (const sentence of sentences(story)) {
+    const wanted = WANTED.exec(sentence) ?? WANTED_WHICH_IS.exec(sentence);
+    const number = wanted ? Number(wanted[1].replace(/,/g, "")) : Number.NaN;
+    if (Number.isFinite(number) && number > 0) return { value: formatAmount(number), quote: sentence };
   }
   // What they claim as a list, each amount with what it is for ("I want to claim $5,000 for pain and suffering, $450 in
   // lost wages and $18.45 for medicine"): the total, offered with their words (Chrome's forms test on #550, 14 Nov 2026;
