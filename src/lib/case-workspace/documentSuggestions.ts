@@ -39,7 +39,6 @@ import { claimNumberIn } from "../case-system/caseFile/claimNumber";
 import { timeBesideDay, type ParsedDate } from "../case-system/dates";
 import { dollarFiguresIn } from "../case-system/format/dollarFigures";
 import type { DocumentTypeId } from "./documentTypes";
-import { OCR_FAILED_NOTICE } from "./readStatus";
 
 /** How much of a document's text the suggestions read: a title, a date and an amount sit near the start. */
 export const SUGGESTION_SCAN_CHARS = 20_000;
@@ -235,12 +234,18 @@ export function suggestFromText(text: string | null | undefined, known: { names:
 }
 
 /**
- * A picture the reader found no writing in: an image the in-browser reader ran over and found no text (OCR_FAILED_NOTICE).
- * Its type is suggested as a photo (the owner's Chrome test of M-1, 28 Dec 2026, item G: "photos are 'Photo'"); with no
- * text there is nothing else to suggest, and nothing is quoted. A suggestion the person confirms or changes (CLAUDE.md s. 4).
+ * A picture with no writing read from it: an image the server found no text in (status "skipped"), whether the in-browser
+ * reader has not finished, never reported, or found nothing (OCR_FAILED_NOTICE). Its type is suggested as a photo (the
+ * owner's Chrome test of M-1, 28 Dec 2026, item G: "photos = 'Photo' (a photo with no readable words still gets 'Photo')");
+ * with no text there is nothing else to suggest, and nothing is quoted. A suggestion the person confirms or changes
+ * (CLAUDE.md s. 4). If the browser then reads words, the row is "done" and the words' own type wins (withPictureType).
+ *
+ * It waited for OCR_FAILED_NOTICE, which only the browser's "found nothing" report writes (extract route,
+ * "browser-found-nothing"): reg6 (31 Dec 2026, M-1) opened Documents while photo 07 was still "getting ready to read this
+ * document…", and both photos showed "Not set" (the row kept NEEDS_OCR_REASON); a person who leaves the page first would too.
  */
-export function pictureWithNoWriting(row: { mime: string | null; extraction_status: string; extraction_notice: string | null }): boolean {
-  return /^image\//i.test(row.mime ?? "") && row.extraction_status === "skipped" && row.extraction_notice === OCR_FAILED_NOTICE;
+export function pictureWithNoWriting(row: { mime: string | null; extraction_status: string; extraction_notice?: string | null }): boolean {
+  return /^image\//i.test(row.mime ?? "") && row.extraction_status === "skipped";
 }
 
 /** The suggestion for a picture with no writing in it (pictureWithNoWriting): a photo, nothing else. */
