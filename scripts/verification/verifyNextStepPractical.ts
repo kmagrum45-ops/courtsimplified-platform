@@ -831,8 +831,11 @@ console.log("\n8. Walkthrough fixes, 2026-10-13 (each a property, not today's li
     check("every notice step, and only those, names the form that starts the court case and its fee", wrong.length === 0, wrong.join(", "));
     check("the civil start line names Form 14A from r. 14.03 (1)", /Form 14A/.test(CLAIM_AFTER_NOTICE.civil.start.say) && /^r\. 14\.03 \(1\)/.test(CLAIM_AFTER_NOTICE.civil.start.cite.pinpoint) && /Form 14A/.test(CLAIM_AFTER_NOTICE.civil.start.cite.quote));
     const view = practicalFor("civil:before-filing:notice-required-before-suing", "civil", "Toronto", false, STORIES[1]);
-    check("the Toronto notice card shows it, with the $243 issuing fee", Boolean(view?.afterNotice.some((line) => /\$243/.test(line.say))));
-    check("a Small Claims notice shows both claim fees, $108 and $228", ["$108", "$228"].every((fee) => claimAfterNotice("before-filing:notice-toronto", "small-claims").some((line) => line.say.includes(fee))));
+    // A card is drawn as of today: the amounts it must show are the fee list's amounts today (courtFees.ts), so a new fee
+    // period moves the card and this check together.
+    const todays = (id: string) => `$${feeOn(id)?.amount}`;
+    check(`the Toronto notice card shows it, with the ${todays("civ-claim")} issuing fee`, Boolean(view?.afterNotice.some((line) => line.say.includes(todays("civ-claim")))));
+    check(`a Small Claims notice shows both claim fees, ${todays("sc-claim")} and ${todays("sc-claim-frequent")}`, [todays("sc-claim"), todays("sc-claim-frequent")].every((fee) => claimAfterNotice("before-filing:notice-toronto", "small-claims").some((line) => line.say.includes(fee))));
     // Review 2026-10-13 (7): the Crown's notice is 60 days BEFORE the claim (CLPA s. 18 (1)).
     const crownLines = claimAfterNotice("civil:before-filing:notice-required-before-suing", "civil", STORIES[4]);
     check("a claim against the Crown: the line says to wait 60 days after the notice, from s. 18 (1)", crownLines.some((line) => /60 days after/.test(line.say) && line.cite.pinpoint === "s. 18 (1)" && /at least 60 days before/.test(line.cite.quote)));

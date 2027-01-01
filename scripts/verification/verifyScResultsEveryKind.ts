@@ -43,6 +43,7 @@ import { OWN_CLAIM_STEP, ownClaimStep } from "../../src/lib/case-system/results/
 import { caseDeadlines, caseDeadlinesShown, caseTimelineDeadlines, upcomingCaseDeadlines } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { OWN_CLAIM_CHECK_WITH_COURT } from "../../src/lib/case-system/copy/flowCopy";
+import { FEE_ITEM_BY_ID, feeOn } from "../../src/lib/content-library/courtFees";
 import { ALL_EVERYONE, withSwitchStatesSync } from "./switchStatesForTests";
 import type { SwitchStates } from "../../src/lib/case-system/policy/switches";
 
@@ -143,7 +144,7 @@ for (const [side, situation] of Object.entries(SIDES)) {
     const yes = view(recordOf(type.id, SIDES["being sued"], { defendantsClaim: "Yes" }));
     if (!yes) { for (const list of [bad.shown, bad.form, bad.fee, bad.period, bad.serve, bad.proof]) list.push(type.id); }
     if (yes && !yes.forms.includes("10A")) bad.form.push(type.id);
-    if (yes && JSON.stringify(yes.fees.map((fee) => [fee.id, fee.amount])) !== JSON.stringify([["sc-defendants-claim", 108]])) bad.fee.push(`${type.id}: ${JSON.stringify(yes.fees)}`);
+    if (yes && JSON.stringify(yes.fees.map((fee) => [fee.id, fee.amount])) !== JSON.stringify([["sc-defendants-claim", feeOn("sc-defendants-claim", TODAY)?.amount]])) bad.fee.push(`${type.id}: ${JSON.stringify(yes.fees)}`);
     if (yes && (yes.deadline.date !== null || !/\b20\b/.test(yes.deadline.words) || !/Form 10A/.test(yes.deadline.what))) bad.period.push(`${type.id}: ${JSON.stringify(yes.deadline)}`);
     if (yes && !yes.serving.some((line) => /six months/.test(line))) bad.serve.push(type.id);
     if (yes && !yes.serving.some((line) => /Form 8A/.test(line))) bad.proof.push(type.id);
@@ -166,16 +167,17 @@ for (const [side, situation] of Object.entries(SIDES)) {
   check(`own claim: proof of service, Form 8A (${n} kinds)`, bad.proof.length === 0, first(bad.proof));
   check(`own claim: never shown to the person suing (${n} kinds)`, bad.suing.length === 0, first(bad.suing));
   check(`own claim: never shown before a yes, nor after a no (${n} kinds)`, bad.noYes.length === 0, first(bad.noYes));
-  // The defence step's own card keeps the $77 defence fee (the two fees are two lines).
+  // The defence step's own card keeps the defence fee (the two fees are two lines). A card is drawn as of today, so its
+  // amount is the fee list's amount today (courtFees.ts, the one owner): a new fee period moves both together.
   const defenceCard = practicalFor("defendant:served-defence-period-running", "small-claims", "", true, "", "", { sideKnown: true });
-  check("own claim: the defence step's card keeps the $77 defence fee", Boolean(defenceCard?.fees.some((fee) => fee.id === "sc-defence" && fee.amount === 77)), JSON.stringify(defenceCard?.fees.map((fee) => fee.id)));
+  check("own claim: the defence step's card keeps the defence fee, at the fee list's amount today", Boolean(defenceCard?.fees.some((fee) => fee.id === "sc-defence" && fee.amount === feeOn("sc-defence")?.amount)), JSON.stringify(defenceCard?.fees.map((fee) => fee.id)));
   // The person suing served with a defendant's claim keeps Form 9A, within 20 days after service (r. 10.03).
   const served = practicalFor("plaintiff:served-with-defendants-claim", "small-claims", "", false, "", "", { sideKnown: true });
   const servedDeadline = findStage("plaintiff:served-with-defendants-claim")?.deadlines.find((item) => item.id === "deadline:defence-to-defendants-claim-20-days");
   // The plaintiff's answer to a defendant's claim is a defence: the fee is the defence fee, cited to the fee item that
   // says "a defence" (site owner, 3 Dec 2026, superseding "on the court's fee list"). Asserted by the fee's own quote, not
   // by an amount, so a change to the fee list moves both together.
-  const isDefenceFee = (fee: { cite: { sourceId: string; quote: string } }) => fee.cite.sourceId === "oreg-332-16-small-claims-fees" && /^On the filing of a defence, \$\d+\.$/.test(fee.cite.quote);
+  const isDefenceFee = (fee: { cite: { sourceId: string; quote: string } }) => FEE_ITEM_BY_ID["sc-defence"].periods.some((period) => period.cite.sourceId === fee.cite.sourceId && period.cite.quote === fee.cite.quote) && /^On the filing of a defence, \$\d+\.$/.test(fee.cite.quote);
   check("served with a defendant's claim: the person suing keeps Form 9A, and its fee is the fee list's defence fee", Boolean(served?.forms.some((form) => form.number === "9A") && served.fees.length > 0 && served.fees.every(isDefenceFee) && !served.feeNotes.some((line) => /check with the court|fee list/i.test(line.say))), JSON.stringify({ forms: served?.forms.map((form) => form.number), fees: served?.fees.map((fee) => fee.id), notes: served?.feeNotes.map((line) => line.say) }));
   // The own claim (Dana's key, 2 Dec 2026, narrowed 3 Dec 2026): whether the $50,000 limit applies to it is UNVERIFIED: its
   // card states no limit, and page 2 says to check with the court on that point, and on no fee.
@@ -203,6 +205,8 @@ for (const [side, situation] of Object.entries(SIDES)) {
   const record = recordOf(kinds[0].id, SIDES["being sued"], { defendantsClaim: "Yes" });
   const steps = stagesForPathway("small-claims").filter((stage) => stage.side === "defendant" || stage.side === "both");
   const twice: string[] = [], lost: string[] = [], hidden: string[] = [];
+  // The defendant's claim fee as the cards draw it, today (courtFees.ts), not a fixed figure.
+  const ownFee = `$${feeOn("sc-defendants-claim")?.amount}`;
   for (const stage of steps) {
     const own = ownClaimStep(record, TODAY, stage.id);
     if (stage.id === OWN_CLAIM_STEP) { if (own) hidden.push(stage.id); continue; }
@@ -219,10 +223,10 @@ for (const [side, situation] of Object.entries(SIDES)) {
     }
     const ownCard = practicalFor(OWN_CLAIM_STEP, "small-claims", "", true, "", "", { sideKnown: true });
     const page = `${cardText(practicalFor(stage.id, "small-claims", "", true, "", "", { sideKnown: true }))}\n${cardText(ownCard ? withoutLines(ownCard, own.leaveOut) : null)}`;
-    for (const [what, re] of [["$108", /\$108\b/], ["Form 10A", /Form 10A/], ["six months", /six months/], ["Form 8A", /Form 8A/]] as const) if (!re.test(page)) lost.push(`${stage.id}: ${what}`);
+    for (const [what, re] of [[ownFee, new RegExp(`\\${ownFee}\\b`)], ["Form 10A", /Form 10A/], ["six months", /six months/], ["Form 8A", /Form 8A/]] as const) if (!re.test(page)) lost.push(`${stage.id}: ${what}`);
   }
   check(`own claim: no line twice on one page, with each step card above it (${steps.length} steps)`, twice.length === 0, twice.slice(0, 4).join(" | "));
-  check(`own claim: the page still shows $108, Form 10A, six months and Form 8A (${steps.length} steps)`, lost.length === 0, lost.slice(0, 4).join(" | "));
+  check(`own claim: the page still shows the defendant's claim fee (${ownFee}), Form 10A, six months and Form 8A (${steps.length} steps)`, lost.length === 0, lost.slice(0, 4).join(" | "));
   check("own claim: on the defendant's claim step itself, the step card above says it all, and no second card shows", hidden.length === 0, hidden.join(", "));
   // The page draws it that way: the panel tells the step it shows, the results blocks read it with the city, and the own
   // claim's card is given what to leave out.
