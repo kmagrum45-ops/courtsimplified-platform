@@ -38,6 +38,12 @@ for url in $URLS; do
   if [ "$type" = "application/pdf" ]; then
     pdftotext -layout "$raw" "$txt" 2>/dev/null || true
   else
+    # ontariocourts.ca .htm pages are Word exports in windows-1252 with no charset declared. Read as UTF-8, every
+    # quote, apostrophe and dash became U+FFFD in the saved text (TMS Lighting, Merrifield; re-saved 1 Jan 2027).
+    # A page that is not valid UTF-8 is converted from windows-1252 before its text is taken.
+    if ! iconv -f UTF-8 -t UTF-8 "$raw" > /dev/null 2>&1; then
+      iconv -f WINDOWS-1252 -t UTF-8 "$raw" > "$raw.utf8" && mv "$raw.utf8" "$raw"
+    fi
     # Keep links visible (decision ids live in hrefs), then strip tags.
     sed -E 's#<a [^>]*href="([^"]*)"[^>]*>#[LINK \1] #g; s#<[^>]*>##g' "$raw" \
       | sed -E 's/&nbsp;/ /g; s/&amp;/\&/g; s/&#39;/'"'"'/g; s/&quot;/"/g' \

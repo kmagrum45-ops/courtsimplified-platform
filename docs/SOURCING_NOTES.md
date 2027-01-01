@@ -1865,6 +1865,13 @@ block tags). The SCC `?iframe=true` pages did not have this problem. A decision 
 `docs/sources/decisions/` is searched by the library only once it is listed in
 `scripts/retrieval/decisionSources.ts` and the index is rebuilt.
 
+The same pages are windows-1252 and declare no charset (bytes 0x92, 0x93, 0x94, 0x96, 0x85, 0xA0). Read as UTF-8, every
+apostrophe, quote and dash became U+FFFD: 387 lines of TMS Lighting and 187 of Merrifield (found 1 Jan 2027). Each
+character was put back from the page fetched again, in page order, checked by the letters on both sides.
+`fetchDecisionPages.sh` now converts a page that is not valid UTF-8 from windows-1252 first, and
+`test:decision-saves` fails on any U+FFFD in `docs/sources/decisions/*.txt`. The statute texts under
+`docs/sources/corpus/` still hold U+FFFD, almost all in French terms ("Français", ("réclamation")).
+
 ## Official pages that state an old figure (2026-10-08)
 
 The Superior Court's "Steps in a civil case" guide (ontariocourts.ca, saved as
