@@ -395,6 +395,7 @@ export function defenceParagraphsOf(ctx: FormContext): string[] {
  * next to each other (80% of its words longer than three letters in them; R55, 30 Dec 2026). What is left prints in their words; when nothing is left, the box points
  * to the paragraphs that tell it ("See paragraphs 3 and 4 above."). Nothing is reworded and nothing added.
  */
+const WHOLE_SENTENCE_WORDS = 5;
 export function whyDisagreeOf(ctx: FormContext, answer: string): string {
   const words = answer.trim();
   if (!words || !respondsToTheCase(ctx.file)) return words;
@@ -415,7 +416,18 @@ export function whyDisagreeOf(ctx: FormContext, answer: string): string {
       const pair = paragraphs.findIndex((held, at) => at > 1 && tells((word) => held.has(word) || paragraphs[at - 1].has(word), part));
       return pair >= 0 ? [pair - 1, pair] : [];
     });
-    if (homes.some((home) => !home.length)) return true;
+    if (homes.some((home) => !home.length)) {
+      // The whole sentence told in one paragraph, though a short part of it is said another way (R55, regression run reg7 of
+      // 1 Jan 2027, S3: "An arborist had inspected the tree on June 2, 2026 and written that it was healthy." printed again
+      // under paragraph 3's "... inspected my maple tree and wrote that it was healthy": the part "written that it was
+      // healthy" is 2 of 3 words there, the whole sentence 7 of 8). Only a sentence of WHOLE_SENTENCE_WORDS words or more, at
+      // the same 80%, so a short one is never taken as told by a loose match.
+      const whole = contentWordsOf(sentence);
+      const one = whole.length >= WHOLE_SENTENCE_WORDS ? paragraphs.findIndex((held, at) => at > 0 && tells((word) => held.has(word), whole)) : -1;
+      if (one < 0) return true;
+      where.add(one + 1);
+      return false;
+    }
     homes.flat().forEach((home) => where.add(home + 1));
     return false;
   });
