@@ -36,7 +36,7 @@ import { partiesRecordOf, storyPartyOffersOf } from "../../../src/lib/case-syste
 import { withStoryPartiesHeld, type PartiesRecord } from "../../../src/lib/case-system/parties/parties";
 import { WorkingButton } from "../../_components/Working";
 import { afterPointer } from "../../_components/afterPointer";
-import { KEEP_IN_VIEW_MS, keepInView, personMoves } from "../../_components/scrollFocus";
+import { keepInView, personMoves } from "../../_components/scrollFocus";
 import { saveOpenEditsBeforeConfirm } from "../../_components/openEdits";
 import { NOTHING_ASKED_HEADING } from "../../../src/lib/case-system/copy/askCopy";
 import { FLOW_QUESTIONS, missingFacts } from "../../../src/lib/case-system/caseFile/missingFacts";
@@ -89,8 +89,8 @@ function choiceQuestion(field: string): boolean {
 
 /** How long page 1 waits for the box an address names to be drawn before it goes to the questions' heading instead. */
 const LAND_WAIT_MS = 5_000;
-// The box stays in view after it is reached, while what is drawn above it settles (scrollFocus.ts keepInView,
-// KEEP_IN_VIEW_MS). Branch runs 50448531629 and 50448533552: the box was reached, then the page grew above it and it ended
+// The box stays in view after it is reached, while what is drawn above it settles (scrollFocus.ts keepInView, with no
+// time limit since R19 of 1 Jan 2027). Branch runs 50448531629 and 50448533552: the box was reached, then the page grew above it and it ended
 // 1,600 px below the screen. The person's own scroll, touch, click or key ends it at once.
 
 export function CaseQuestions() {
@@ -125,9 +125,9 @@ export function CaseQuestions() {
     // what is drawn after the first scroll, such as the story's reading and the boxes it fills, moved page 1 down). Looked up
     // again each time: the box can be drawn anew as the page fills in. Page 1's own top when no box is named.
     const target = () => (anchor ? document.getElementById(anchor) : pageRef.current);
-    const keep = () => { stopKeeping = keepInView(target, KEEP_IN_VIEW_MS, person.theirs); };
+    const keep = () => { stopKeeping = keepInView(target, person.theirs); };
     const toHeading = () => {
-      pageRef.current?.scrollIntoView({ block: "start", behavior: "auto" });
+      pageRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
       headingRef.current?.focus({ preventScroll: true });
       keep();
     };

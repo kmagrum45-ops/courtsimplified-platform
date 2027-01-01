@@ -86,20 +86,32 @@ check("6. page 1 reads the address's box and waits for it to be drawn", /window\
   const helper = read("app/_components/scrollFocus.ts");
   check("6. page 1 keeps the box in view while the page settles, and the person's own scroll, touch, click or key ends that",
     /export function keepInView\(/.test(helper) && /"wheel", "touchstart", "pointerdown", "keydown"/.test(helper) &&
-    /keepInView\([^)]*,\s*KEEP_IN_VIEW_MS,\s*person\.theirs\)/.test(questions) && /const person = personMoves\(\)/.test(questions));
-  check("6. page 2's \"Confirmed\" is kept in view the same way", /keepInView\(\(\) => confirmedRef\.current,\s*KEEP_IN_VIEW_MS,\s*person\.theirs\)/.test(read("app/builder/_flow/CaseTogether.tsx")));
+    /keepInView\([^)]*,\s*person\.theirs\)/.test(questions) && /const person = personMoves\(\)/.test(questions));
+  check("6. page 2's \"Confirmed\" is kept in view the same way, until the person moves the page after the press", /keepInView\(\(\) => confirmedRef\.current,\s*press\.theirs\)/.test(read("app/builder/_flow/CaseTogether.tsx")));
+  // 6c. R19 again (regression run reg7 of 1 Jan 2027): the keeping ended at 8 s, and the two stories pictured after 8 s (T5 at
+  // 10.3 s, T4 at 8.9 s) showed the footer. The helper takes no time limit from its callers, and after its close watch it
+  // still brings the block back each time the page changes size (a ResizeObserver on the body), until the person moves the
+  // page or the caller stops it. Its scroll is instant: the html element's scroll-smooth turns "auto" into a smooth scroll.
+  {
+    const signature = /export function keepInView\(([^)]*)\)/.exec(helper)?.[1] ?? "";
+    check("6c. R19: keepInView takes no time limit from its callers (only the block and the person's move)", signature !== "" && !/\bms\b|number/.test(signature), signature);
+    check("6c. R19: after its close watch it brings the block back whenever the page changes size", /new ResizeObserver\(/.test(helper) && /\.observe\(document\.body\)/.test(helper));
+    check("6c. R19: the keeping's scrolls are instant, never the page's smooth scroll", /scrollIntoView\(\{ behavior: "instant", block: "start" \}\)/.test(helper) && !/scrollIntoView\(\{ block: "start" \}\)/.test(helper));
+  }
   // 6b. R19 (the regression runs of 30 Dec 2026: 3 of 6 stories left at the folded page's bottom with the card above the
   // window). The scroll must not wait on the saves: the press is noted before the first await, at module scope (a remount
-  // during the saves keeps it), and the folded card appearing just after the press starts the scroll on its own.
+  // during the saves keeps it), and the folded card appearing at any time after the press, before the person moves the page,
+  // starts the scroll on its own.
   {
     const together = read("app/builder/_flow/CaseTogether.tsx");
     const confirm = /const confirmStory = async \(\) => \{([\s\S]*?)\n  \};/.exec(together)?.[1] ?? "";
-    const pressedAt = confirm.indexOf("confirmPressedAt = Date.now()");
+    const pressedAt = confirm.indexOf("sincePress = personMoves()");
     const firstAwait = confirm.indexOf("await ");
     check("6b. R19: the press is noted before the confirm's first save is awaited", pressedAt >= 0 && firstAwait > pressedAt, `noted at ${pressedAt}, first await at ${firstAwait}`);
-    check("6b. R19: the press time is held at module scope, outside the component (a remount keeps it)", /\nlet confirmPressedAt = 0;\n[\s\S]*export function WhatWeHave\(/.test(together));
-    check("6b. R19: the folded card just after the press starts the scroll, not only storyConfirmedNow",
-      /const justPressed = Date\.now\(\) - confirmPressedAt < KEEP_IN_VIEW_MS;\s*if \(!storyConfirmedNow && !\(folded && justPressed\)\) return;/.test(together) && /\}, \[storyConfirmedNow, folded\]\);/.test(together));
+    check("6b. R19: the press is held at module scope, outside the component (a remount keeps it)", /\nlet sincePress\b[^\n]*= null;\n[\s\S]*export function WhatWeHave\(/.test(together));
+    const effect = /const press = sincePress;([\s\S]*?)\}, \[storyConfirmedNow, folded\]\);/.exec(together)?.[1] ?? "";
+    check("6b. R19: the folded card after the press starts the scroll, not only storyConfirmedNow, and no clock ends it",
+      /if \(!\(storyConfirmedNow \|\| folded\) \|\| !press \|\| press\.theirs\(\)\) return;/.test(effect) && !/Date\.now\(\)/.test(effect));
   }
   // The owner's live Chrome test of 29 Dec 2026, item 2 (screenshots 36, 119, 120): a block scrolled to y = 0 lies under the
   // sticky header. Every scroll stops below it through one rule (globals.css scroll-padding-top), the helper measures from

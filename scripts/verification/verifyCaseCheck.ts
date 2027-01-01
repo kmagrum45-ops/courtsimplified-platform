@@ -504,7 +504,8 @@ const kinds = (check: CaseCheck) => check.items.map((item) => item.kind);
   const caseFilePage = read("app/cases/[id]/case-file/page.tsx");
   check("(c) the Case file prints the fees under their own heading, the next-step card's \"What it costs\", never under the fact lines' last group", /<FileSection title=\{CARD_TEXT\.costs\}>\s*<ul className="space-y-1" data-testid="case-file-fees">/.test(caseFilePage) && /\{CARD_TEXT\.costs\}/.test(read("app/_components/NextStepPractical.tsx")));
   const together = read("app/builder/_flow/CaseTogether.tsx");
-  check("(d) after \"Yes, this is right\", \"Confirmed\" always comes with the next button (one block, folded or not), scrolled to at once", (together.match(/\{confirmedNext\}/g) ?? []).length === 2 && (together.match(/data-testid="story-confirmed"/g) ?? []).length === 1 && /scrollIntoView\(\{ behavior: "auto", block: "start" \}\)/.test(together));
+  check("(d) after \"Yes, this is right\", \"Confirmed\" always comes with the next button (one block, folded or not), scrolled to at once", (together.match(/\{confirmedNext\}/g) ?? []).length === 2 && (together.match(/data-testid="story-confirmed"/g) ?? []).length === 1 && /scrollIntoView\(\{ behavior: "instant", block: "start" \}\)/.test(together));
+  // "At once" is "instant": the html element's scroll-smooth turns "auto" into a smooth scroll (R19, reg7 of 1 Jan 2027).
 }
 
 console.log(failed ? `\n${failed} check(s) FAILED.` : "\nAll case-check checks passed.");
