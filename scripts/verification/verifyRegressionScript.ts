@@ -8,13 +8,15 @@
  *      line that no step shows and that is not listed as NOT RUN with a reason (the report must always count every line);
  *   2. the runner (regression.spec.ts) loads a page anywhere but the sign-in and each story's one start page, goes Back, or
  *      reloads outside the run file's reload action;
- *   3. a run file committed under scripts/verification/regression/ (run-*.json) cannot be run.
+ *   3. a run file committed under scripts/verification/regression/ (run-*.json) cannot be run;
+ *   4. a shorter run (REGRESSION_STORIES, REGRESSION_NO_STRATEGY) drops a line without reporting it as NOT RUN with the
+ *      reason, keeps a story it was not asked for or a no-strategy story's strategy steps, or guesses an unknown story name.
  * Run: node --import tsx scripts/verification/verifyRegressionScript.ts (REGRESSION_LIST=<path> checks against a list not yet merged)
  */
 import fs from "node:fs";
 import path from "node:path";
 
-import { LIST_STORY, listStoryText, parseLineList, runFileProblems, type RunFile } from "./regression/lines";
+import { LIST_STORY, filterRun, listStoryText, parseLineList, runFileProblems, runFilterFromEnv, type RunFile } from "./regression/lines";
 import { OWNER_RUN } from "./regression/ownerRun";
 
 const failures: string[] = [];
@@ -125,6 +127,31 @@ check("2. the runner never goes Back or Forward", !/\.go(Back|Forward)\(/.test(s
 const reloads = [...spec.matchAll(/\.reload\(/g)].map((m) => m.index ?? 0);
 check("2. the runner reloads only in the reload action", reloads.length === 1 && spec.slice(reloads[0] - 60, reloads[0]).includes('"reload" in action'), `${reloads.length} reload call(s)`);
 check("2. the runner registers no locator handler or stand-in script", !/addLocatorHandler|addInitScript/.test(spec));
+
+// 4. A shorter run (1 Jan 2027: rerun the failing lines only). It must still count every line: a line it leaves out is
+// NOT RUN with the reason, never silently dropped; a story name it does not know is refused, never guessed.
+{
+  const listPath = process.env.REGRESSION_LIST || path.join(__dirname, "..", "..", OWNER_RUN.list);
+  const ownerLines = fs.existsSync(listPath) ? parseLineList(fs.readFileSync(listPath, "utf8")) : {};
+  check("4. no filter leaves the run as it is", filterRun(OWNER_RUN, runFilterFromEnv({})) === OWNER_RUN);
+  const names = OWNER_RUN.stories.map((story) => story.name);
+  const keep = names.filter((name) => name !== "DEF");
+  const short = filterRun(OWNER_RUN, runFilterFromEnv({ REGRESSION_STORIES: keep.join(","), REGRESSION_NO_STRATEGY: ` ${keep[0]} ` }));
+  check("4. the filter keeps only the named stories, in order", short.stories.map((story) => story.name).join(",") === keep.join(","));
+  const first = short.stories[0];
+  check("4. no strategy steps for a no-strategy story", !first.steps.some((step) => step.id === `${first.name}-strat` || step.id === `${first.name}-strat-wait`));
+  check("4. the other steps of a no-strategy story stay", first.steps.length > 0 && first.steps.length === OWNER_RUN.stories[0].steps.filter((step) => !/-strat(-wait)?$/.test(step.id)).length);
+  check("4. other stories keep their strategy", short.stories.slice(1).some((story) => story.steps.some((step) => step.id === `${story.name}-strat`)));
+  const problems = Object.keys(ownerLines).length ? runFileProblems(short, ownerLines) : ["the owner's list is missing"];
+  check("4. a shorter run can be run: every left-out line is NOT RUN with a reason", problems.length === 0, problems.slice(0, 5).join("; "));
+  const shown = new Set(short.stories.flatMap((story) => story.steps.flatMap((step) => step.shows)));
+  const leftOut = Object.keys(short.notRun ?? {}).filter((id) => !OWNER_RUN.notRun?.[id]);
+  check("4. a left-out line says why", leftOut.every((id) => /left out of this shorter run/.test(short.notRun?.[id] ?? "") && !shown.has(id)));
+  const refused = (filter: Record<string, string>) => { try { filterRun(OWNER_RUN, runFilterFromEnv(filter)); return false; } catch { return true; } };
+  check("4. an unknown story name is refused", refused({ REGRESSION_STORIES: "T5,NOPE" }));
+  check("4. an unknown no-strategy name is refused", refused({ REGRESSION_NO_STRATEGY: "t5" }));
+  check("4. the runner applies the filter", /filterRun\(wholeRun, runFilter\)/.test(fs.readFileSync(path.join(__dirname, "regression", "regression.spec.ts"), "utf8")));
+}
 
 // 3. The owner's run (ownerRun.ts) and any committed run file: against the owner's list they name (it must be there; the
 // REGRESSION_LIST path stands in for it before the list is merged), and every saved story they type.

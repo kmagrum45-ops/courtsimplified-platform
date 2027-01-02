@@ -270,3 +270,49 @@ export function runFileProblems(file: unknown, lines: Record<string, Line>): str
 export function stepCount(file: RunFile): number {
   return file.stories.reduce((sum, story) => sum + story.steps.length, 0);
 }
+
+/** What a shorter run keeps (Lane A and the site owner, 1 Jan 2027: rerun the failing lines only, spending less). */
+export interface RunFilter {
+  /** The stories to run, by name, in the run file's own order. Empty or absent: every story. */
+  stories?: string[];
+  /** Stories whose case-strategy steps (`<story>-strat-wait` and `<story>-strat`) are left out: the dearest AI call. */
+  noStrategy?: string[];
+}
+
+/** A filter from the environment: REGRESSION_STORIES and REGRESSION_NO_STRATEGY, each a comma-separated list of story names. */
+export function runFilterFromEnv(env: Record<string, string | undefined>): RunFilter {
+  const names = (value: string | undefined) => (value ?? "").split(",").map((name) => name.trim()).filter(Boolean);
+  return { stories: names(env.REGRESSION_STORIES), noStrategy: names(env.REGRESSION_NO_STRATEGY) };
+}
+
+/** True when the filter leaves the run as it is. */
+export function isWholeRun(filter: RunFilter): boolean {
+  return !filter.stories?.length && !filter.noStrategy?.length;
+}
+
+/**
+ * The run file cut down to the filter. A story name the file does not hold is refused (never guessed). Every line no kept step
+ * shows any more goes to notRun with the reason, so the report still counts every line and says which ones this run left out.
+ */
+export function filterRun(file: RunFile, filter: RunFilter): RunFile {
+  if (isWholeRun(filter)) return file;
+  const known = new Set(file.stories.map((story) => story.name));
+  const unknown = [...(filter.stories ?? []), ...(filter.noStrategy ?? [])].filter((name) => !known.has(name));
+  if (unknown.length) throw new Error(`the run filter names stories the run file does not hold: ${unknown.join(", ")} (it holds ${[...known].join(", ")})`);
+  const keep = new Set(filter.stories?.length ? filter.stories : known);
+  const noStrategy = new Set(filter.noStrategy ?? []);
+  const stories = file.stories
+    .filter((story) => keep.has(story.name))
+    .map((story) => noStrategy.has(story.name)
+      ? { ...story, steps: story.steps.filter((step) => step.id !== `${story.name}-strat-wait` && step.id !== `${story.name}-strat`) }
+      : story);
+  const stillShown = new Set(stories.flatMap((story) => story.steps.flatMap((step) => step.shows)));
+  const before = new Set(file.stories.flatMap((story) => story.steps.flatMap((step) => step.shows)));
+  const words = [
+    filter.stories?.length ? `stories ${filter.stories.join(", ")}` : "",
+    noStrategy.size ? `no case strategy for ${[...noStrategy].join(", ")}` : "",
+  ].filter(Boolean).join("; ");
+  const notRun = { ...(file.notRun ?? {}) };
+  for (const id of before) if (!stillShown.has(id) && !notRun[id]) notRun[id] = `left out of this shorter run (${words})`;
+  return { ...file, notRun, stories };
+}
