@@ -135,6 +135,17 @@ export function stepDeadlinesWithLines(stepId: string | null | undefined, file: 
 }
 
 /**
+ * THE DAY "COUNT MY DEADLINE" CONFIRMS (R80, site owner, 1 Jan 2027: "the confirmation shows the counted date ('Your last day
+ * is <date>'), not only 'Saved to your case.'"): of the step's counted deadlines, the earliest not yet passed, the one to act
+ * by; when every one has passed, the latest of them. The counted day itself, never a closed-office day after it (earlier is
+ * safer). Null when nothing was counted.
+ */
+export function lastDayOf(list: readonly CountedDeadline[]): CountedDeadline | null {
+  const dated = list.filter((entry) => /^\d{4}-\d{2}-\d{2}$/.test(entry.date)).slice().sort((a, b) => a.date.localeCompare(b.date));
+  return dated.find((entry) => !entry.passed) ?? dated[dated.length - 1] ?? null;
+}
+
+/**
  * THE ONE BUILDER OF A DEADLINE'S "COUNTED FROM" LINE (site owner, 31 Dec 2026: "one owner builds the deadline and its 'counted
  * from' line"). Every counted deadline gets one, ending on its own last day: counted from the day it happened (the two-year
  * limit), the story event on that day (`eventOn`: countedFrom.ts, with a later start where the story gives one), else the stage

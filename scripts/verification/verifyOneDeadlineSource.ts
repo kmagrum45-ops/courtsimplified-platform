@@ -20,6 +20,8 @@
  * goes through the card's one notice filter (a Toronto sidewalk fall); the organisation route counts nothing of its own;
  * and each page draws its deadline from stepDeadlines.ts.
  *
+ * Since 1 Jan 2027 (R80, 4G): "Count my deadline" confirms the counted day, "Your last day is <date>", from the same list.
+ *
  * WHAT FAILURE THIS CATCHES: one page showing a deadline and another saying there is none, or a different one, for the same
  * case (T1: the header said August 15, 2028; the Timeline "No deadlines can be worked out yet").
  *
@@ -29,7 +31,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CountedDeadline, countMyDeadlineHref, DATES_BOX_ID } from "../../app/_components/CountedFrom";
-import { COUNT_MY_DEADLINE } from "../../src/lib/case-system/copy/flowCopy";
+import { COUNT_MY_DEADLINE, YOUR_LAST_DAY } from "../../src/lib/case-system/copy/flowCopy";
 import * as stepDeadlines from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { countedStepDeadlines } from "../../src/lib/case-system/caseFile/stepDeadlines";
 
@@ -280,6 +282,24 @@ check("1.1 T1: the unconfirmed story date counts no deadline outright, on any pa
   // step counts or builds a line of its own again.
   const ownList = /function ownClaimDeadline\([\s\S]*?\n\}\n/.exec(code(readFileSync("src/lib/case-system/caseFile/stepDeadlines.ts", "utf8")))?.[0] ?? "";
   check("4E: the deadline lists take the own claim's count from ownClaimStep and count nothing of their own", ownList.includes("ownClaimStep(") && !/\b(countedDeadlinesOf|computedDeadlinesFor|countFromDate|withLines|withDeadlineLines)\(/.test(ownList), ownList ? "" : "ownClaimDeadline not found in stepDeadlines.ts");
+}
+
+// 4G. R80 (reg6/reg7: "Count my deadline" showed only "Saved to your case."; site owner, 1 Jan 2027: "the confirmation shows the
+// counted date ('Your last day is <date>')"). The confirmation beside the button reads lastDayOf over the one builder's list, the
+// list the card draws, and lastDayOf gives the day to act by.
+{
+  const panel = readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8");
+  const confirm = panel.slice(panel.indexOf('dateStatus === "saved" ?'), panel.indexOf('dateStatus === "saved" ?') + 400);
+  check("4G: the confirmation after \"Count my deadline\" names the counted day (YOUR_LAST_DAY of lastDay), not only \"Saved to your case.\"",
+    /YOUR_LAST_DAY\(formatForPerson\(lastDay\.date\), lastDay\.passed\)/.test(confirm) && !/^[^?]*\? <span[^>]*>Saved to your case\.<\/span>/.test(confirm), confirm);
+  check("4G: lastDay is lastDayOf over the builder's list the card's lines come from",
+    /const stepCounted = stepDeadlinesWithLines\(/.test(panel) && /lastDayOf\(stepCounted\)/.test(panel) && /stepCounted\.map\(/.test(panel));
+  const d = (id: string, date: string, passed: boolean) => ({ id, what: id, date, passed });
+  const { lastDayOf } = stepDeadlines;
+  check("4G: lastDayOf gives the earliest day not yet passed", lastDayOf([d("b", "2027-03-01", false), d("a", "2026-12-01", true), d("c", "2027-02-01", false)])?.id === "c");
+  check("4G: lastDayOf gives the latest passed day when all have passed", lastDayOf([d("a", "2026-10-01", true), d("b", "2026-12-01", true)])?.id === "b");
+  check("4G: lastDayOf gives none when nothing was counted", lastDayOf([]) === null && lastDayOf([d("x", "not a date", false)]) === null);
+  check("4G: the words say the day", YOUR_LAST_DAY("Monday, March 1, 2027", false) === "Your last day is Monday, March 1, 2027." && YOUR_LAST_DAY("Tuesday, December 1, 2026", true) === "Your last day was Tuesday, December 1, 2026.");
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : "\nThe case page and the case file page show the same deadlines, from one source.");
