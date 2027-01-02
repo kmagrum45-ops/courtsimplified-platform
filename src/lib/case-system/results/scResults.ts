@@ -453,7 +453,7 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   // each amount claimed under it, are listed with it.
   const targets: EvidenceTarget[] = [
     ...type.plaintiffElements.filter((element) => shows("element", element.id)).map((element) => ({ elementId: element.id, name: element.name, categories: element.evidenceCategories ?? [], ...(element.amountPart ? { amountPart: true } : {}) })),
-    ...ownPoints.map(({ line, id }) => ({ elementId: raiseElementId(id), name: line.name, categories: [] })),
+    ...ownPoints.map(({ line, id }) => ({ elementId: raiseElementId(id), name: line.name, categories: [], byMoveOnly: true as const })),
   ];
   const parts = amountBreakdownOf(record);
   const evidenceLinks = evidenceLinksOf(evidenceItems, targets, record.storyText ?? "", parts.map((part) => part.amount), heldEvidenceItemLinks(record.evidenceItemLinks), cancellingLetterOf(record));

@@ -38,6 +38,8 @@ import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { renderToStaticMarkup } from "react-dom/server";
 import ClaimTypePage from "../../app/claims/[id]/page";
 import { consumerSideOf } from "../../src/lib/case-system/caseFile/estimateExceeded";
+import { evidenceLinksOf } from "../../src/lib/case-system/results/evidenceCovers";
+import { evidenceItemKey } from "../../src/lib/case-system/evidence/evidenceItemLinks";
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -178,6 +180,12 @@ check("5. the story fit is never offered an s. 10 point", fitItems.length > 0 &&
   const unlinkable = files.flatMap((file) => { const results = scResults(file); const targets = new Set(results.linkTargets.map((target) => target.elementId)); return results.elements.filter((line) => !targets.has(line.elementId)).map((line) => line.key); });
   check("7. every line of \"What you will need to show\" is a place the Documents page can file evidence under", unlinkable.length === 0, unlinkable.join(", "));
   check("7. M-1's own s. 10 point is among them", scResults(files[0]).linkTargets.some((target) => target.elementId === `raise:${CPA_ESTIMATE_POINT.id}`));
+  // Only the person's own move files evidence under it: code never picks it, so the kind's own items keep their evidence and the
+  // amounts that follow it (T5: the $1,460 overcharge stays under "charged more than the estimate").
+  const targets = [{ elementId: "charged-over", name: "The shop charged more than the estimate", categories: [] }, { elementId: `raise:${CPA_ESTIMATE_POINT.id}`, name: CPA_ESTIMATE_POINT.name, categories: [], byMoveOnly: true as const }];
+  const invoice = "Invoice charging more than the estimate";
+  check("7. code never files evidence under her own point; the kind's own item keeps it", evidenceLinksOf([invoice], targets, "").get(invoice) === "charged-over");
+  check("7. her own move on the Documents page files it under her own point", evidenceLinksOf([invoice], targets, "", [], { [evidenceItemKey(invoice)]: { element: `raise:${CPA_ESTIMATE_POINT.id}` } } as never).get(invoice) === `raise:${CPA_ESTIMATE_POINT.id}`);
 }
 async function libraryPages(): Promise<void> {
   const kinds = CLAIM_TYPES.filter((kind) => kind.defendantConsiderations.some((item) => waitsOnEstimate(conditionFor(kind.id, "consideration", item.id))));

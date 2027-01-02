@@ -89,7 +89,7 @@ export function evidenceCovering(items: readonly string[], examples: readonly st
 }
 
 /** A checklist item as the matcher reads it: its id, its name, and its evidence groups (claimTypes.ts evidenceCategories). */
-export type EvidenceTarget = { elementId: string; name: string; categories: readonly { name: string; why?: string; examples?: readonly string[] }[]; /** The kind's part for the amount claimed (claimTypes.ts PlaintiffElement.amountPart). */ amountPart?: boolean };
+export type EvidenceTarget = { elementId: string; name: string; categories: readonly { name: string; why?: string; examples?: readonly string[] }[]; /** The kind's part for the amount claimed (claimTypes.ts PlaintiffElement.amountPart). */ amountPart?: boolean; /** Taken only by the person's own move on the Documents page, never picked by code (the consumer's own s. 10 point, item B7: the kind's own items keep their evidence and amounts). */ byMoveOnly?: true };
 
 /** Words that say what kind of paper a thing is, never what it proves: they never link an item by themselves. */
 const PAPER_WORDS = new Set(["receipt", "invoice", "record", "payment", "written", "copy", "document", "letter", "email", "text", "photo", "statement", "dated", "signed", "including", "hst", "test"]);
@@ -214,6 +214,7 @@ export function evidenceLinksOf(items: readonly string[], targets: readonly Evid
     let best: { at: number; score: number } = { at: -1, score: 0 };
     targets.forEach((target, at) => {
       if (at === cancelAt && !CANCELLED_ITEM.test(item)) return;
+      if (target.byMoveOnly) return;
       // An item that applies only if something happened ("If the mover held belongings back to get more money") takes only the
       // person's own move: code cannot tell that it happened (the owner's Chrome test of 28 Dec 2026, item B: M-1's own demand
       // letter was listed under it through "The demand for more money").
