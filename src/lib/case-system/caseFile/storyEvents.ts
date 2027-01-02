@@ -210,27 +210,69 @@ const plainWords = (text: string): string => text.replace(/[‘’‛]/g, "'").r
  */
 export function sameDayOf(quote: string, story: string): string | null {
   const said = plainWords(quote);
-  if (!SAME_DAY_WORDS.test(said)) return null;
   for (const paragraph of story.split(/\n+/)) {
     const lines = sentences(paragraph).map((each) => each.trim()).filter(Boolean);
     for (let at = 0; at < lines.length; at += 1) {
-      const words = SAME_DAY_WORDS.exec(lines[at]);
-      if (!words) continue;
       const line = plainWords(lines[at]);
       if (!said.includes(line) && !line.includes(said)) continue;
-      const before = [lines[at].slice(0, words.index), ...lines.slice(0, at).reverse()];
-      for (const text of before) {
-        const days = findDates(text).filter((date) => date.precision === "day" && isRealIsoDate(date.iso));
-        const noYear = findDayMonthWithoutYear(text).filter((found) => !days.some((day) => day.source.includes(found.source)));
-        if (!days.length && !noYear.length) continue;
-        const last = days.map((date) => ({ iso: date.iso, index: text.lastIndexOf(date.source) })).sort((a, b) => b.index - a.index)[0];
-        const lastNoYear = noYear.reduce((most, found) => Math.max(most, found.index), -1);
-        return last && last.index > lastNoYear ? last.iso : null;
-      }
-      return null;
+      const day = relativeDayAt(lines, at) ?? ownActDayAt(lines, at);
+      if (day) return day;
     }
   }
   return null;
+}
+
+/**
+ * Since 1 Jan 2027 (site owner, items 5 and B3: "'that day'/'the same day'/'the next day' take the date from the previous
+ * dated sentence in the story"; "'I took photos' ... get their dates and become events"), sameDayOf also gives:
+ *   - "the next day" / "the following day" / "the day after": the day after the last day written before the words;
+ *   - the person's own act in a sentence that writes no day ("I paid by credit card and wrote on the invoice ...", "I took
+ *     photos."), straight after a sentence in the same paragraph that has a day (written, or stood for by "that day" / "the next
+ *     day"): that sentence's day. M-1: "That day they charged me $2,490.00 ..." (September 12), then "I paid by credit card ...";
+ *     "On September 13, 2026, I unpacked ...", then "I took photos.". Never an act the sentence says did not happen or happened
+ *     again and again ("I never heard back", "I asked him many times"), and never a sentence that writes a day of its own.
+ */
+const NEXT_DAY_WORDS = /\b(?:the next|the following) (?:day|morning|afternoon|evening|night)\b|\bthe day after\b(?!\s+(?:the|that|my|his|her|their|our|we|he|she|they|I)\b)/i;
+const OWN_ACT = /^\s*(?:(?:then|and|so|also),?\s+)?I\s+(?:\w+ly\s+)?(?:\w+ed|took|paid|wrote|sent|bought|went|gave|made|saw|told|got|found|called|met|left|kept|put|said|spoke|brought|came|drove|ran|heard|lost|sold|spent|tore|broke|fell|hit|hurt|felt|began|showed|threw|caught|chose|rode|won|woke)\b/i;
+const NOT_ONE_ACT = /\b(?:not|never|no longer|many times|several times|repeatedly|every|always|often|again)\b|n['’]t\b/i;
+/** Words placing the act at another time than the sentence before ("the day after the move", "two weeks later"). */
+const OTHER_TIME = /\b(?:the day (?:after|before)|later|earlier|afterwards|after|before|since|until|ago|days?|weeks?|months?|years?|tomorrow|yesterday|tonight|morning|afternoon|evening|night)\b/i;
+
+/** The last full day (with its year) the text writes; null when it writes none, or a day without its year comes after it. */
+function lastFullDayIn(text: string): { iso: string | null; writes: boolean } {
+  const days = findDates(text).filter((date) => date.precision === "day" && isRealIsoDate(date.iso));
+  const noYear = findDayMonthWithoutYear(text).filter((found) => !days.some((day) => day.source.includes(found.source)));
+  if (!days.length && !noYear.length) return { iso: null, writes: false };
+  const last = days.map((date) => ({ iso: date.iso, index: text.lastIndexOf(date.source) })).sort((a, b) => b.index - a.index)[0];
+  const lastNoYear = noYear.reduce((most, found) => Math.max(most, found.index), -1);
+  return { iso: last && last.index > lastNoYear ? last.iso : null, writes: true };
+}
+
+function dayAfter(iso: string): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+}
+
+/** "That day" / "the same day" / "the next day" in the sentence at `at`: the day it stands for, or null. */
+function relativeDayAt(lines: readonly string[], at: number): string | null {
+  const same = SAME_DAY_WORDS.exec(lines[at]);
+  const next = NEXT_DAY_WORDS.exec(lines[at]);
+  const words = same && next ? (same.index <= next.index ? same : next) : same ?? next;
+  if (!words) return null;
+  for (const text of [lines[at].slice(0, words.index), ...lines.slice(0, at).reverse()]) {
+    const found = lastFullDayIn(text);
+    if (!found.writes) continue;
+    return found.iso ? (words === next ? dayAfter(found.iso) : found.iso) : null;
+  }
+  return null;
+}
+
+/** The person's own act in a sentence writing no day, straight after a sentence with a day: that day, or null. */
+function ownActDayAt(lines: readonly string[], at: number): string | null {
+  const line = lines[at];
+  if (at === 0 || !OWN_ACT.test(line) || NOT_ONE_ACT.test(line) || OTHER_TIME.test(line) || lastFullDayIn(line).writes || findDates(line).length) return null;
+  const before = lastFullDayIn(lines[at - 1]);
+  return before.writes ? before.iso : relativeDayAt(lines, at - 1);
 }
 
 /**
@@ -426,7 +468,7 @@ const FIRST_PERSON = /\bI\b/;
 export function withSameDayEvents(events: readonly StoryEvent[], story: string): StoryEvent[] {
   const added: StoryEvent[] = [];
   for (const sentence of sentences(story ?? "").map((each) => each.trim())) {
-    if (!SAME_DAY_WORDS.test(sentence) || !FIRST_PERSON.test(sentence)) continue;
+    if (!FIRST_PERSON.test(sentence)) continue;
     const day = sameDayOf(sentence, story);
     if (!day) continue;
     const said = plainWords(sentence);
@@ -438,9 +480,12 @@ export function withSameDayEvents(events: readonly StoryEvent[], story: string):
 }
 function sameDayLabel(sentence: string): string {
   const clauses = sentence.replace(/[.!?'"‘’“”]+$/g, "").split(CLAUSE_END).map((each) => each.trim()).filter(Boolean);
-  const clause = clauses.find((each) => FIRST_PERSON.test(each) && SAME_DAY_WORDS.test(each)) ?? clauses.find((each) => FIRST_PERSON.test(each)) ?? "";
-  const words = clause.replace(SAME_DAY_WORDS, " ").replace(/^\s*(?:and|but|so|then|which|that|because|when|after|while)\s+/i, "").replace(/^\s*I\s+/, "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean).slice(0, MOST_LABEL_WORDS);
-  let label = words.join(" ");
+  const clause = clauses.find((each) => FIRST_PERSON.test(each) && (SAME_DAY_WORDS.test(each) || NEXT_DAY_WORDS.test(each))) ?? clauses.find((each) => FIRST_PERSON.test(each)) ?? "";
+  const words = clause.replace(SAME_DAY_WORDS, " ").replace(NEXT_DAY_WORDS, " ").replace(/^\s*(?:and|but|so|then|which|that|because|when|after|while)\s+/i, "").replace(/^\s*I\s+/, "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean).slice(0, MOST_LABEL_WORDS);
+  // A long clause of two acts is named by its first ("I paid by credit card and wrote on the invoice that I paid under
+  // protest." is "Paid by credit card"), within the eight words a reading's label may have (checkedEvents).
+  const and = words.findIndex((word, at) => at >= 2 && word.toLowerCase() === "and");
+  let label = (words.length > 8 && and > 0 ? words.slice(0, and) : words).join(" ");
   while (OPEN_END.test(label)) label = label.replace(OPEN_END, "");
   const figure = dollarFiguresIn(sentence)[0]?.text.trim();
   if (label && label.split(" ").length < 2 && figure) label = `${label} ${figure}`;

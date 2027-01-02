@@ -30,6 +30,8 @@
  *      is the last full day the story writes before the words, in the same sentence or back through sentences that write
  *      no day, never past a paragraph break; none when the nearest day written has no year (never a guessed year). T5's
  *      "which I paid that day" is September 30, 2026, so "Paid $165 for tow" is kept on that day, and refused on any other.
+ *      Since 1 Jan 2027 (R24, M-1): "the next day" is the day after, and the person's own act in a sentence writing no day,
+ *      straight after a dated sentence, takes its day ("I took photos."), kept and added as an event; never "never"/"many times".
  *   9. The list as the person left it (storyEvents.ts eventsAsLeft): removals dropped, changes applied (a bad date or
  *      empty words ignored), date order; a changed day is saved in the court's words.
  *
@@ -42,7 +44,7 @@
 import { readFileSync } from "node:fs";
 import { eventsOldestFirst } from "../../src/lib/case-system/events/caseEventAdapter";
 import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
-import { checkedEvents, dateWorkedOut, sameDayOf, eventAlreadySaved, eventDateShown, eventsAsLeft, savedEventRequest, storyEventKey } from "../../src/lib/case-system/caseFile/storyEvents";
+import { checkedEvents, dateWorkedOut, sameDayOf, withSameDayEvents, eventAlreadySaved, eventDateShown, eventsAsLeft, savedEventRequest, storyEventKey } from "../../src/lib/case-system/caseFile/storyEvents";
 import { readingOfSections, withStoryStated } from "../../src/lib/case-system/flow/storyStated";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { parseEventRequest } from "../../src/lib/case-system/events/caseEventRequest";
@@ -255,7 +257,22 @@ check("10. the same sentence's day comes first (\"the same day\", \"that afterno
 check("10. never past a paragraph break", sameDayOf("I paid him that day.", "On March 3, 2026, he finished.\nI paid him that day.") === null);
 check("10. the nearest day written has no year: no day (never a guessed year)", sameDayOf("I paid him that day.", "On March 3, 2026, he started. He finished on March 9. I paid him that day.") === null);
 check("10. the last day before the words, not an earlier one", sameDayOf("I paid that day.", "On March 3, 2026, he started, and on March 9, 2026, he finished. I paid that day.") === "2026-03-09");
-check("10. no \"that day\" words: no day", sameDayOf("I paid him in cash.", "On March 3, 2026, he finished. I paid him in cash.") === null);
+// Since 1 Jan 2027 (site owner, items 5 and B3; reg7 R24, M-1): "the next day" is the day after, and the person's own act in a
+// sentence that writes no day, straight after a dated sentence, is that sentence's day; the reading's event is kept on it, and
+// added when the reading missed it. This replaces the check "no 'that day' words: no day", the rule the owner changed.
+const M1 = (JSON.parse(readFileSync("scripts/verification/fixtures/saved-readings/M-1.json", "utf8")) as { story: string }).story;
+const PAID_CARD = "I paid by credit card and wrote on the invoice that I paid under protest.";
+check("10. M-1: \"I paid by credit card ...\" after \"That day they charged me\" is September 12, 2026", sameDayOf(PAID_CARD, M1) === "2026-09-12", String(sameDayOf(PAID_CARD, M1)));
+check("10. M-1: \"I took photos.\" after \"On September 13, 2026, I unpacked ...\" is September 13, 2026", sameDayOf("I took photos.", M1) === "2026-09-13", String(sameDayOf("I took photos.", M1)));
+const m1Added = withSameDayEvents([], M1);
+check("10. M-1: both become events when the reading missed them, labelled by the sentence's own words", m1Added.some((e) => e.date === "2026-09-12" && e.label === "Paid by credit card" && e.quote === PAID_CARD) && m1Added.some((e) => e.date === "2026-09-13" && e.label === "Took photos"), JSON.stringify(m1Added));
+check("10. M-1: a reading's event for the card payment on September 12 is kept", checkedEvents([{ date: "2026-09-12", label: "Paid by credit card under protest", quote: PAID_CARD }], M1).length === 1);
+check("10. M-1: not a wish or a state (\"I want ...\", \"I am over 18 ...\")", sameDayOf("I want $1,959.99: $640.00 for the overcharge, $420.00 for the dresser and $899.99 for the TV.", M1) === null && sameDayOf("I am over 18 and have no lawyer.", M1) === null);
+check("10. the person's own act straight after a dated sentence takes its day", sameDayOf("I paid him in cash.", "On March 3, 2026, he finished. I paid him in cash.") === "2026-03-03");
+check("10. only straight after: a sentence between that writes no day gives none", sameDayOf("I paid him in cash.", "On March 3, 2026, he finished. It took a while. I paid him in cash.") === null);
+check("10. never an act that did not happen or happened again and again", sameDayOf("I never heard back.", "On March 3, 2026, I emailed him. I never heard back.") === null && sameDayOf("I asked him many times.", "On March 3, 2026, he left. I asked him many times.") === null);
+check("10. \"the next day\" is the day after the last day written before it", sameDayOf("I went back the next day.", "On March 3, 2026, it broke. I went back the next day.") === "2026-03-04" && sameDayOf("The following day I called.", "On December 31, 2026, it broke. The following day I called.") === "2027-01-01");
+check("10. \"the day after\" a named thing is not a day (\"the day after the move\")", sameDayOf("I called the day after the move.", "On March 3, 2026, I moved. I called the day after the move.") === null);
 
 // 11. A date worked out, never written (the owner's live Chrome test of 29 Dec 2026, item 7): "November 2026: Requested
 // payment period passed without payment", placed before November 2, from a story giving "within 15 days" and two November
