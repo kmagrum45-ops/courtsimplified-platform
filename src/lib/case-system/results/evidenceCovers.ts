@@ -27,6 +27,8 @@ const AGREEMENT_ITEM = /\bagree(?:ment|d)\b/i;
 /** An evidence item that is a demand: a letter, email, text or message that asks for, requests or demands something. */
 const DEMAND_ITEM = /\b(?:request(?:s|ed|ing)?|asking for|asked for|demand(?:s|ed|ing)?)\b/i;
 const MESSAGE_ITEM = /\b(?:letters?|e-?mail(?:ed|s)?|texts?|texted|messages?|notice)\b/i;
+/** A checklist item about money asked for back and not paid or refunded: the one kind of item a demand may link to (B5). */
+const ASKED_BACK_ITEM = /\b(?:refund(?:s|ed|ing)?|repa(?:y|id|yment)|returned|demand(?:s|ed)?|request(?:s|ed)?|asked for)\b/i;
 
 /**
  * WHETHER THE PERSON HAS A PIECE: THE ONE OWNER (site owner, 31 Dec 2026, story-proof rule 1; reg6 item A, "Tow receipt for
@@ -204,6 +206,11 @@ export function evidenceLinksOf(items: readonly string[], targets: readonly Evid
     if (cancelAt >= 0 && cancelling && sameItem(item, cancelling)) { out.set(item, targets[cancelAt].elementId); continue; }
     const words = itemWords(item, story);
     const demand = DEMAND_ITEM.test(item) && MESSAGE_ITEM.test(item);
+    // A demand links only to an item about the money being asked for back (L-1's deposit kind: "The deposit was not refunded
+    // ..."), else to none, never the amount or another item (site owner, 1 Jan 2027, item B5: "Until approved, the demand letter
+    // links to no item rather than the wrong one"). reg7 R96: L-1's "emailed letter requesting the deposit back" showed "Shows:
+    // The amount claimed and how it is calculated"; R79: M-1's "demand letter sent by registered mail" sat under the mover's
+    // care. The person's own link (above) still stands.
     let best: { at: number; score: number } = { at: -1, score: 0 };
     targets.forEach((target, at) => {
       if (at === cancelAt && !CANCELLED_ITEM.test(item)) return;
@@ -216,12 +223,14 @@ export function evidenceLinksOf(items: readonly string[], targets: readonly Evid
       // after "No" to the letter question: "requesting the deposit back" took "An agreement was made and a deposit was paid"
       // through "deposit".
       if (demand && AGREEMENT_ITEM.test(target.name) && !CANCELLED_ITEM.test(target.name)) return;
+      if (demand && !ASKED_BACK_ITEM.test(target.name)) return;
       const telling = [...words].filter((word) => bags[at].has(word) && !PAPER_WORDS.has(word));
       let score = telling.reduce((sum, word) => sum + 1 / (usedBy.get(word) ?? 1), 0);
       if (telling.length && evidenceCovering([item], target.categories.flatMap((category) => category.examples ?? []))) score += 0.5;
       if (score > best.score) best = { at, score };
     });
     if (best.at >= 0) { out.set(item, targets[best.at].elementId); continue; }
+    if (demand) { out.set(item, null); continue; }
     const forClaimed = amountTarget && figuresOf(item).some((value) => claimedCents.includes(value));
     out.set(item, forClaimed ? amountTarget.elementId : null);
   }
