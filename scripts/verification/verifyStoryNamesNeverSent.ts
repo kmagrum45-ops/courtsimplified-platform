@@ -40,6 +40,8 @@
  * Claims chat, and their request bodies with them.
  *
  * Run: npm run test:story-names-never-sent
+ * Every AI route is called with every switch on (1 Jan 2027, item A1: the strategy is off on production): a route held off
+ * today is still proven for the day it is turned on, never passed because it answered "switched off".
  */
 
 // The stand-in environment, set before anything is imported. None of these is a real key.
@@ -373,6 +375,10 @@ async function callRoute(route: string, handler: Handler, story: string, court: 
 }
 
 (async () => {
+  // Every switch on, so a route held off today (the strategy, off on production since 1 Jan 2027, item A1) is still proven
+  // to send no name for the day the owner turns it on: each route is tested, none passed by answering "switched off".
+  const { FEATURE_SWITCHES, FEATURE_NAMES } = await import("../../src/lib/case-system/policy/switches");
+  for (const name of FEATURE_NAMES) (FEATURE_SWITCHES[name] as { state: string }).state = "everyone";
   const { withAiAskerForTests } = await import("../../src/lib/security/aiSpendLimit");
   const { stagesForPathway, isSpecialStage } = await import("../../src/lib/case-system/stage-map/stageMap");
   FAMILY_STAGE = stagesForPathway("family").find((stage) => !isSpecialStage(stage.id))!.id;
