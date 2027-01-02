@@ -76,7 +76,7 @@ src/lib/content-library/nextStepPractical.ts (the file that already owned notice
 noticesOfFacts(facts, where) decides which notices apply from checked yes-no facts only; noticeStepOf(notices, courtPath,
 kindId) gives the notice step; municipalPlaceOf(notices) gives Toronto or elsewhere. src/lib/case-system/caseFile/stepDeadlines.ts
 (the file that already owned the case's notice input, caseNoticeWords) reads the case file's checked reading for it:
-caseNoticesOf(file) and, for a saved case, savedCaseNoticesOf(master, courtPath) through shownCaseFileOfMaster. Every place
+caseNoticesOf(file) and, for a saved case, savedCaseNoticesOf(master, courtPath) over caseFileOfMaster with the saved reading (never the shown file). Every place
 above reads these; the regexes and kind lists in 1, 2, 4, 5, 7, 8 are deleted, and no new file holds the decision.
 
 ## How searched

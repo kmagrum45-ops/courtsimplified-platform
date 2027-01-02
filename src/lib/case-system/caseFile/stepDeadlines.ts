@@ -14,12 +14,12 @@ import { computedDeadlineProse, computedDeadlinesFor, countFromDate, type Comput
 import type { CaseDates } from "../deadlines/deadlineEvents";
 import { keptForNotices, limitPassedState, NO_NOTICES, noticesOfFacts, type CaseNotices } from "../../content-library/nextStepPractical";
 import { readingAnswersOf } from "./readingStated";
-import { storyReadOf } from "../flow/storyStated";
-import { shownCaseFileOfMaster } from "../flow/flowCaseFile";
+import { readingOfSections, storyReadOf, withStoryStated } from "../flow/storyStated";
+import { readCheckpoint } from "../intakeCheckpoint";
 import { fileDateAnswers, readCaseRecord } from "../caseRecord";
 import { outrightStoryDay, storyPendingFacts, withCaseFileDates, withOutrightStoryDays, type CaseFile } from "./caseFile";
 import { dayOfSlot } from "./factStatus";
-import { caseFileOfMaster } from "./caseFileOfMaster";
+import { areaOfMaster, caseFileOfMaster } from "./caseFileOfMaster";
 import { deadlinesAtStep, fullDayIn, readCasePosition } from "../casePosition";
 import { passedOn, timeRanOutLimit, timeRanOutLine, type TimeRanOutFacts } from "../stage-map/timeRanOut";
 import { formatForPerson, isRealIsoDate, todayInOntario } from "../dates";
@@ -43,10 +43,20 @@ export function caseNoticesOf(file: CaseFile | null | undefined): CaseNotices {
   const where = storyReadOf(file).whereHappened?.value;
   return noticesOfFacts(readingAnswersOf(file), typeof where === "string" ? where : null);
 }
-/** The same for a saved case: its case file as every screen shows it (flow/flowCaseFile.ts shownCaseFileOfMaster). */
+/**
+ * The same for a saved case: its own case file (caseFileOfMaster) with the saved reading's checked facts laid on it
+ * (storyStated.ts withStoryStated over readingOfSections, as forms/mapHelpers.ts formStoryReadOf reads the story's facts),
+ * never the file as shown with its offers (test:one-case-record check 4). Which notices apply only picks the deadlines and
+ * step suggested; no day is counted from the reading.
+ */
 export function savedCaseNoticesOf(master: unknown, courtPath: string | null | undefined): CaseNotices {
   if (!master || typeof master !== "object") return NO_NOTICES;
-  return caseNoticesOf(shownCaseFileOfMaster(master, courtPath ?? null));
+  const file = caseFileOfMaster(master, courtPath ?? null);
+  const story = file.storyText ?? "";
+  if (!story.trim()) return NO_NOTICES;
+  const area = areaOfMaster(master, courtPath ?? null);
+  const sections = area ? readCheckpoint((master as Record<string, unknown>).intakeCheckpoint, area)?.sections : undefined;
+  return caseNoticesOf(withStoryStated(file, { story, reading: readingOfSections(sections as Record<string, unknown> | undefined, story), signedIn: true }));
 }
 
 export type CountedDeadline = { id: string; what: string; date: string; passed: boolean; statutory?: boolean; presumption?: string | null; fromDay?: string; countedFrom?: CountedFrom | null; statement?: string };
