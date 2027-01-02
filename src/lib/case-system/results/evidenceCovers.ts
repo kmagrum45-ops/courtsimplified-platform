@@ -89,7 +89,7 @@ export function evidenceCovering(items: readonly string[], examples: readonly st
 }
 
 /** A checklist item as the matcher reads it: its id, its name, and its evidence groups (claimTypes.ts evidenceCategories). */
-export type EvidenceTarget = { elementId: string; name: string; categories: readonly { name: string; why?: string; examples?: readonly string[] }[]; /** The kind's part for the amount claimed (claimTypes.ts PlaintiffElement.amountPart). */ amountPart?: boolean };
+export type EvidenceTarget = { elementId: string; name: string; categories: readonly { name: string; why?: string; examples?: readonly string[] }[]; /** The kind's part for the amount claimed (claimTypes.ts PlaintiffElement.amountPart). */ amountPart?: boolean; /** Taken only by the person's own move on the Documents page, never picked by code (the consumer's own s. 10 point, item B7: the kind's own items keep their evidence and amounts). */ byMoveOnly?: true };
 
 /** Words that say what kind of paper a thing is, never what it proves: they never link an item by themselves. */
 const PAPER_WORDS = new Set(["receipt", "invoice", "record", "payment", "written", "copy", "document", "letter", "email", "text", "photo", "statement", "dated", "signed", "including", "hst", "test"]);
@@ -188,7 +188,9 @@ export const amountTargetOf = (targets: readonly EvidenceTarget[]): EvidenceTarg
  * A suggestion the person can change (CLAUDE.md s. 4); it says nothing about whether the evidence is enough (s. 3). Pure.
  */
 export function evidenceLinksOf(items: readonly string[], targets: readonly EvidenceTarget[], story: string, claimed: readonly number[] = [], moves: EvidenceItemLinks = {}, cancelling: string | null = null): Map<string, string | null> {
-  const bags = targets.map((target) => new Set([target.name, ...target.categories.flatMap((category) => [category.name, ...(category.examples ?? [])])].flatMap(keyWordsOf)));
+  // An item taken only by the person's own move gives no words: it must not weaken the words the kind's own items share with it
+  // (item B7: T5's "$2,140 repair bill" and its $1,460 stay under "charged more than the estimate").
+  const bags = targets.map((target) => target.byMoveOnly ? new Set<string>() : new Set([target.name,...target.categories.flatMap((category) => [category.name, ...(category.examples ?? [])])].flatMap(keyWordsOf)));
   // The item saying the agreement was cancelled takes only evidence whose own words say cancel, or the letter the person said
   // cancelled it (caseFile/cpaQuestions.ts cancellingLetterOf, their Yes): L-1's October texts were shown as the proof of a
   // cancellation the story never makes (the owner's live test of L-1, 27 Dec 2026, item 6: "the proof for cancelling is that

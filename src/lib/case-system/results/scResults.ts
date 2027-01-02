@@ -397,13 +397,7 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
     return "cut";
   };
   const evidenceItems = confirmedEvidenceItems(record);
-  // Each piece of confirmed evidence linked to the item it proves, and each amount claimed under an item (items 3 and 4 of
-  // 25 Dec 2026): over the kind's items as the Overview shows them (shows(): an item behind the person's step is not offered).
-  const targets: EvidenceTarget[] = type.plaintiffElements.filter((element) => shows("element", element.id)).map((element) => ({ elementId: element.id, name: element.name, categories: element.evidenceCategories ?? [], ...(element.amountPart ? { amountPart: true } : {}) }));
-  const parts = amountBreakdownOf(record);
-  const evidenceLinks = evidenceLinksOf(evidenceItems, targets, record.storyText ?? "", parts.map((part) => part.amount), heldEvidenceItemLinks(record.evidenceItemLinks), cancellingLetterOf(record));
-  const partsUnder = partsUnderOf(parts, evidenceLinks, targets);
-  const elements = type.plaintiffElements.flatMap((element) => {
+  const elements: ElementLine[] = type.plaintiffElements.flatMap((element) => {
     const key = itemKey(type.id, "element", element.id);
     if (!shows("element", element.id)) return [];
     const line = lineOf(key, element.name, element.plainExplanation, element.sourceUrl, element.verifiedAt, element.alsoCites);
@@ -411,9 +405,7 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
     // Only the person's own press says "I have this" (owner's L-1 round, 27 Dec 2026, item 7: "don't pre-select 'I have this'";
     // this replaces the T5 item 6 pre-selection of 24 Dec 2026). The evidence that names one of its examples is listed with it.
     const pressed = recordedFor(record, element.id);
-    const covered = evidenceItems.filter((item) => evidenceLinks.get(item) === element.id);
-    const amountsClaimed = partsUnder.filter((part) => part.elementId === element.id).map(({ figure, words }) => ({ figure, words }));
-    return route(key, line) === "deadline" ? [] : [{ ...line, elementId: element.id, recorded: pressed ?? null, documentIds: linkedFor(record, element.id), haveByLink: haveByLinkFor(record, element.id), ...(isConditionalItem(element.name) ? { conditional: true as const } : {}), ...(covered.length ? { covered } : {}), ...(amountsClaimed.length ? { amountsClaimed } : {}) }];
+    return route(key, line) === "deadline" ? [] : [{ ...line, elementId: element.id, recorded: pressed ?? null, documentIds: linkedFor(record, element.id), haveByLink: haveByLinkFor(record, element.id), ...(isConditionalItem(element.name) ? { conditional: true as const } : {}) }];
   });
   // Opposing argument is not drawn (nor asked about) for the person suing while the strategy switch is off; a kept notice
   // or time limit filed under it is still drawn, in the deadlines block (the 10-day municipal notice, deadlineLines.ts).
@@ -454,6 +446,24 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   };
   const raise: ElementLine[] = responding ? sideConsiderations.map(pointLine) : [];
   elements.push(...ownPoints.map(pointLine));
+  // Each piece of confirmed evidence linked to the item it proves, and each amount claimed under an item (items 3 and 4 of
+  // 25 Dec 2026): over the items of "What you will need to show" as the Overview shows them (shows(): an item behind the
+  // person's step is not offered), the consumer's own s. 10 point among them (site owner, 1 Jan 2027, item B7: it is her
+  // own point everywhere, so the Documents page can file her evidence under it too). The evidence linked to an item, and
+  // each amount claimed under it, are listed with it.
+  const targets: EvidenceTarget[] = [
+    ...type.plaintiffElements.filter((element) => shows("element", element.id)).map((element) => ({ elementId: element.id, name: element.name, categories: element.evidenceCategories ?? [], ...(element.amountPart ? { amountPart: true } : {}) })),
+    ...ownPoints.map(({ line, id }) => ({ elementId: raiseElementId(id), name: line.name, categories: [], byMoveOnly: true as const })),
+  ];
+  const parts = amountBreakdownOf(record);
+  const evidenceLinks = evidenceLinksOf(evidenceItems, targets, record.storyText ?? "", parts.map((part) => part.amount), heldEvidenceItemLinks(record.evidenceItemLinks), cancellingLetterOf(record));
+  const partsUnder = partsUnderOf(parts, evidenceLinks, targets);
+  for (const element of elements) {
+    const covered = evidenceItems.filter((item) => evidenceLinks.get(item) === element.elementId);
+    const amountsClaimed = partsUnder.filter((part) => part.elementId === element.elementId).map(({ figure, words }) => ({ figure, words }));
+    if (covered.length) element.covered = covered;
+    if (amountsClaimed.length) element.amountsClaimed = amountsClaimed;
+  }
   const considerations = responding ? [] : sideConsiderations.map(({ line }) => line);
   const notes = type.proceduralNotes.flatMap((note, index) => {
     const key = itemKey(type.id, "note", index);

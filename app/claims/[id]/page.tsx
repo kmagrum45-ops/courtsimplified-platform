@@ -14,6 +14,8 @@ import { assertApprovedUserContent } from "../../../src/lib/content-library/outp
 import { groundsGroups } from "../../../src/lib/case-system/intake/claimGrounds";
 import { GROUNDS_PART_OF } from "../../../src/lib/case-system/copy/flowCopy";
 import { courtFitClaimType, defenceFitsCourt } from "../../../src/lib/case-system/intake/courtFitSources";
+import { consumerOwnsPointAsPersonSuing } from "../../../src/lib/case-system/caseFile/estimateExceeded";
+import { conditionFor } from "../../../src/lib/case-system/applicability/itemApplies";
 import { sourceFitsCourt } from "../../../src/lib/content-library/sourceCourt";
 import { publicSourceUrl } from "../../../src/lib/content-library/publicSourceUrl";
 
@@ -52,6 +54,10 @@ export default async function ClaimTypePage({ params }: { params: Promise<{ id: 
   // A legal term in a line's text opens its glossary opening beside it, in this page's court (F7; owner, 17 Dec 2026).
   // The bold names stay plain, as on page 2.
   const court = entry.courtArea;
+  // The consumer's own Consumer Protection Act s. 10 point, in a kind the consumer brings, is listed with what the person
+  // bringing it shows, never under "For the person responding" (site owner, 1 Jan 2027, item B7; estimateExceeded.ts).
+  const ownPoints = entry.defendantConsiderations.filter((item) => consumerOwnsPointAsPersonSuing(entry.id, conditionFor(entry.id, "consideration", item.id)));
+  const responding = entry.defendantConsiderations.filter((item) => !ownPoints.includes(item));
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
@@ -97,13 +103,25 @@ export default async function ClaimTypePage({ params }: { params: Promise<{ id: 
             </ol>
           </div>
         ))}
+        {ownPoints.length > 0 ? (
+          <ol start={entry.plaintiffElements.length + 1} className="mt-4 space-y-4" data-testid="kind-own-points">
+            {ownPoints.map((item) => (
+              <li key={item.id} className="rounded-2xl border border-[#d8e6df] bg-white p-5 text-sm leading-6">
+                <h3 className="font-bold text-[#10231f]">{ok(item.name, "defendant")}</h3>
+                <p className="mt-1 text-[#24463d]"><TermsExplained text={ok(item.plainExplanation, "defendant")} court={court} /></p>
+                <p className="mt-1 text-[#4d675f]"><TermsExplained text={ok(item.whenThisComesUp, "defendant")} court={court} /></p>
+                <Source url={item.sourceUrl} />
+              </li>
+            ))}
+          </ol>
+        ) : null}
       </section>
 
-      {entry.defendantConsiderations.length > 0 ? (
+      {responding.length > 0 ? (
         <section className="mt-8">
           <h2 className="text-2xl font-bold text-[#10231f]">For the person responding</h2>
-          <ul className="mt-4 space-y-3">
-            {entry.defendantConsiderations.map((item) => (
+          <ul className="mt-4 space-y-3" data-testid="kind-responding-points">
+            {responding.map((item) => (
               <li key={item.id} className="rounded-2xl border border-[#d8e6df] bg-white p-5 text-sm leading-6">
                 <h3 className="font-bold text-[#10231f]">{ok(item.name, "defendant")}</h3>
                 <p className="mt-1 text-[#24463d]"><TermsExplained text={ok(item.plainExplanation, "defendant")} court={court} /></p>

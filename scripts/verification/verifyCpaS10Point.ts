@@ -15,6 +15,10 @@
  *   5. the story fit is never offered an s. 10 point (code decides, not the fit's numbers).
  *   6. the heading, by side (site owner, 29 Dec 2026, decision 4): the consumer suing sees it under "What you will need to
  *      show" (a checklist line with its buttons), never "What the other side may raise"; the consumer sued, as a point to raise.
+ *   7. her own point everywhere (site owner, 1 Jan 2027, item B7): every line of "What you will need to show" is a place the
+ *      Documents page can file evidence under (results.linkTargets), her s. 10 point among them; and the public library page
+ *      lists the point of a kind the consumer brings with what the person bringing it shows, never "For the person responding",
+ *      while a kind the supplier brings keeps it there, for every kind that carries the point.
  *
  * What failure it catches: the point shown on the AI's story fit or to every case of a kind (T3 saw it because of the
  * Ridgeback estimate), the question asked because of another business's estimate or a fixed price, or a new s. 10 item
@@ -31,6 +35,11 @@ import { conditionFor } from "../../src/lib/case-system/applicability/itemApplie
 import { scResults } from "../../src/lib/case-system/results/scResults";
 import { storyFitList } from "../../src/lib/case-system/results/storyFit";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
+import { renderToStaticMarkup } from "react-dom/server";
+import ClaimTypePage from "../../app/claims/[id]/page";
+import { consumerSideOf } from "../../src/lib/case-system/caseFile/estimateExceeded";
+import { evidenceLinksOf } from "../../src/lib/case-system/results/evidenceCovers";
+import { evidenceItemKey } from "../../src/lib/case-system/evidence/evidenceItemLinks";
 
 let failed = 0;
 function check(name: string, ok: boolean, detail = "") {
@@ -158,5 +167,47 @@ check("5. the story fit is never offered an s. 10 point", fitItems.length > 0 &&
   check("6. no answer: not under any heading", none.need.length + none.otherSide.length + none.raise.length === 0);
 }
 
-console.log(failed ? `\n${failed} check(s) failed` : "\nAll CPA s. 10 point checks passed");
-process.exit(failed ? 1 : 0);
+// 7. Her own point everywhere (site owner, 1 Jan 2027, item B7). The Documents page files evidence only under
+// results.linkTargets; a line of "What you will need to show" missing from them cannot hold her evidence.
+{
+  const MOVER = "sc-claim-moving-company-damage-or-loss";
+  const M1 = "On August 20, 2026, the mover gave me a written estimate of $1,850.00 to move me. The move was on September 12, 2026. That day they charged me $2,490.00, which is $640.00 more than the estimate.";
+  const files = [
+    caseOf(MOVER, "bringing", M1, { quote: "On August 20, 2026, the mover gave me a written estimate of $1,850.00 to move me." }, { [ESTIMATE_QUESTION]: "Yes" }),
+    caseOf(CPW, "bringing", QUOTED, READ, { [ESTIMATE_QUESTION]: "Yes" }),
+    caseOf(CPW, "bringing", QUOTED, READ),
+  ];
+  const unlinkable = files.flatMap((file) => { const results = scResults(file); const targets = new Set(results.linkTargets.map((target) => target.elementId)); return results.elements.filter((line) => !targets.has(line.elementId)).map((line) => line.key); });
+  check("7. every line of \"What you will need to show\" is a place the Documents page can file evidence under", unlinkable.length === 0, unlinkable.join(", "));
+  check("7. M-1's own s. 10 point is among them", scResults(files[0]).linkTargets.some((target) => target.elementId === `raise:${CPA_ESTIMATE_POINT.id}`));
+  // Only the person's own move files evidence under it: code never picks it, so the kind's own items keep their evidence and the
+  // amounts that follow it (T5: the $1,460 overcharge stays under "charged more than the estimate").
+  const targets = [{ elementId: "charged-over", name: "The shop charged more than the estimate", categories: [] }, { elementId: `raise:${CPA_ESTIMATE_POINT.id}`, name: CPA_ESTIMATE_POINT.name, categories: [], byMoveOnly: true as const }];
+  const invoice = "Invoice charging more than the estimate";
+  check("7. code never files evidence under her own point; the kind's own item keeps it", evidenceLinksOf([invoice], targets, "").get(invoice) === "charged-over");
+  check("7. her own move on the Documents page files it under her own point", evidenceLinksOf([invoice], targets, "", [], { [evidenceItemKey(invoice)]: { element: `raise:${CPA_ESTIMATE_POINT.id}` } } as never).get(invoice) === `raise:${CPA_ESTIMATE_POINT.id}`);
+}
+async function libraryPages(): Promise<void> {
+  const kinds = CLAIM_TYPES.filter((kind) => kind.defendantConsiderations.some((item) => waitsOnEstimate(conditionFor(kind.id, "consideration", item.id))));
+  const wrong: string[] = [];
+  let bringing = 0;
+  for (const kind of kinds) {
+    const html = renderToStaticMarkup(await ClaimTypePage({ params: Promise.resolve({ id: kind.id }) }));
+    const own = html.split('data-testid="kind-own-points"')[1]?.split("</ol>")[0] ?? "";
+    const responding = html.split('data-testid="kind-responding-points"')[1]?.split("</ul>")[0] ?? "";
+    const points = kind.defendantConsiderations.filter((item) => waitsOnEstimate(conditionFor(kind.id, "consideration", item.id)));
+    const heading = (name: string) => `>${name.replace(/&/g, "&amp;").replace(/'/g, "&#x27;").replace(/"/g, "&quot;")}</h3>`;
+    for (const item of points) {
+      const mine = consumerSideOf(kind.id) === "bringing";
+      if (mine) bringing++;
+      const inOwn = own.includes(heading(item.name));
+      const inResponding = responding.includes(heading(item.name));
+      if (mine ? !inOwn || inResponding : inOwn || !inResponding) wrong.push(`${kind.id}: ${item.id} ${inOwn ? "with the person bringing it" : ""}${inResponding ? "for the person responding" : ""}`);
+    }
+  }
+  check(`7. the public library page: the s. 10 point of a kind the consumer brings is listed with what she shows, else for the person responding (${kinds.length} kinds, ${bringing} brought by the consumer)`, kinds.length > 6 && bringing > 0 && wrong.length === 0, wrong.join("; "));
+}
+void libraryPages().then(() => {
+  console.log(failed ? `\n${failed} check(s) failed` : "\nAll CPA s. 10 point checks passed");
+  process.exit(failed ? 1 : 0);
+});
