@@ -14,7 +14,7 @@ when she is the one suing (decision 4 of 29 Dec 2026, R70), never only on the Ov
   a kind the consumer brings among them. Now that point is listed in "What someone bringing this kind of claim generally
   has to show", and left out of the responding list.
 - `src/lib/case-system/caseFile/estimateExceeded.ts`: the one owner of "is this the consumer's own point when suing"
-  (consumerOwnsPointAsPersonSuing); a new helper splits a kind's considerations by it for the library page.
+  (consumerOwnsPointAsPersonSuing), read with the item's own condition (itemApplies.ts conditionFor); unchanged.
 - `src/lib/case-system/results/storyFit.ts`: leaves s. 10 items out of the fit question (waitsOnEstimate); no side; no change.
 - Not changed, reported: the SC analyze AI source pack (intelligence/groundedCognition.ts buildSourcePack) has no caller on
   the site; the strategy is off (switch, item A1); the preparation bar's upload example reads element evidence categories,

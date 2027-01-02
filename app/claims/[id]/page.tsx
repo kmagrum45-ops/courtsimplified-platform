@@ -14,7 +14,8 @@ import { assertApprovedUserContent } from "../../../src/lib/content-library/outp
 import { groundsGroups } from "../../../src/lib/case-system/intake/claimGrounds";
 import { GROUNDS_PART_OF } from "../../../src/lib/case-system/copy/flowCopy";
 import { courtFitClaimType, defenceFitsCourt } from "../../../src/lib/case-system/intake/courtFitSources";
-import { isConsumersOwnPoint } from "../../../src/lib/case-system/caseFile/estimateExceeded";
+import { consumerOwnsPointAsPersonSuing } from "../../../src/lib/case-system/caseFile/estimateExceeded";
+import { conditionFor } from "../../../src/lib/case-system/applicability/itemApplies";
 import { sourceFitsCourt } from "../../../src/lib/content-library/sourceCourt";
 import { publicSourceUrl } from "../../../src/lib/content-library/publicSourceUrl";
 
@@ -55,7 +56,7 @@ export default async function ClaimTypePage({ params }: { params: Promise<{ id: 
   const court = entry.courtArea;
   // The consumer's own Consumer Protection Act s. 10 point, in a kind the consumer brings, is listed with what the person
   // bringing it shows, never under "For the person responding" (site owner, 1 Jan 2027, item B7; estimateExceeded.ts).
-  const ownPoints = entry.defendantConsiderations.filter((item) => isConsumersOwnPoint(entry.id, item.id));
+  const ownPoints = entry.defendantConsiderations.filter((item) => consumerOwnsPointAsPersonSuing(entry.id, conditionFor(entry.id, "consideration", item.id)));
   const responding = entry.defendantConsiderations.filter((item) => !ownPoints.includes(item));
 
   return (

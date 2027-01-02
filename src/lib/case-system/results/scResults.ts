@@ -24,8 +24,8 @@ import type { CaseFile } from "../caseFile/caseFile";
 import { CLAIM_TYPES, type EvidenceCategory } from "../intake/claimTypes";
 import { cancellingLetterOf } from "../caseFile/cpaQuestions";
 import { itemKey, type ApplicabilityAnswers, type ApplicabilityFact } from "../applicability/catalogueConditions";
-import { itemApplies } from "../applicability/itemApplies";
-import { isConsumersOwnPoint } from "../caseFile/estimateExceeded";
+import { conditionFor, itemApplies } from "../applicability/itemApplies";
+import { consumerOwnsPointAsPersonSuing } from "../caseFile/estimateExceeded";
 import { isConditionalItem } from "../applicability/eventItems";
 import { PARTY_IS_MINOR_ANSWER, readingAnswersOf } from "../caseFile/readingStated";
 import { DEADLINE_LINE_ITEMS } from "../applicability/catalogueConditions.generated";
@@ -429,7 +429,7 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
     // The consumer's own s. 10 estimate point when the consumer is the one suing (site owner, 29 Dec 2026, decision 4): a line
     // under "What you will need to show", with its buttons and documents, never "What the other side may raise". It is the
     // person's own point, like the child item above, so the strategy switch does not hold it back.
-    if (!responding && !ofKind && isConsumersOwnPoint(kindId, item.id)) {
+    if (!responding && !ofKind && consumerOwnsPointAsPersonSuing(kindId, conditionFor(kindId, "consideration", item.id))) {
       if (shows("consideration", item.id)) ownPoints.push({ line: lineOf(key, item.name, `${item.plainExplanation} ${item.whenThisComesUp}`.trim(), item.sourceUrl, item.verifiedAt, item.alsoCites), id: item.id });
       return [];
     }
