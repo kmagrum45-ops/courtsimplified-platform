@@ -130,6 +130,28 @@ export function loadCorpusIndex(root: string = process.cwd()): LoadedIndex | nul
   return index;
 }
 
+/** A link as written, for comparing: no scheme, no "www.", no trailing slash, lower case. */
+const linkKey = (link: string): string => link.trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "").toLowerCase();
+
+/**
+ * The indexed sources a set of links names: a catalogue entry's `sourceUrl` or `alsoCites` link, matched to a source by the
+ * page it was retrieved from (`url`), the page a person opens (`readableUrl`) or its saved file under docs/sources/ (a
+ * decision's `path`, a vendored text's `file`). A link that names no indexed source adds nothing. Pure.
+ */
+export function corpusSourceIdsOf(index: Pick<LoadedIndex, "meta">, links: Iterable<string>): Set<string> {
+  const byLink = new Map<string, string>();
+  for (const source of Object.values(index.meta.sources)) {
+    const saved = [source.path, source.file].filter((file): file is string => Boolean(file)).map((file) => `docs/sources/${file}`);
+    for (const link of [source.url, source.readableUrl, ...saved]) if (link) byLink.set(linkKey(link), source.id);
+  }
+  const ids = new Set<string>();
+  for (const link of links) {
+    const id = byLink.get(linkKey(link));
+    if (id) ids.add(id);
+  }
+  return ids;
+}
+
 /** For tests: an index held in memory. */
 export function setCorpusIndexForTesting(index: LoadedIndex | null, root = "__test__"): void {
   cached = { root, index };
