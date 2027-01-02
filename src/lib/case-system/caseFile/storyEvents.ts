@@ -21,6 +21,7 @@ import { findDates, findDayMonthWithoutYear, formatForCourt, formatForPerson, is
 import { dateWrittenIn, eventDateRead, quoteInStory, sharesWordWith } from "./readingStated";
 import { EVENT_ACTS, type EventAct } from "./limitationStart";
 import { sentences } from "../sentences";
+import { addDays } from "../deadlines/holidays";
 import { dollarFiguresIn } from "../format/dollarFigures";
 
 export type StoryEvent = {
@@ -248,10 +249,7 @@ function lastFullDayIn(text: string): { iso: string | null; writes: boolean } {
   return { iso: last && last.index > lastNoYear ? last.iso : null, writes: true };
 }
 
-function dayAfter(iso: string): string {
-  const [year, month, day] = iso.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
-}
+const dayAfter = (iso: string): string => addDays(iso, 1);
 
 /** "That day" / "the same day" / "the next day" in the sentence at `at`: the day it stands for, or null. */
 function relativeDayAt(lines: readonly string[], at: number): string | null {
