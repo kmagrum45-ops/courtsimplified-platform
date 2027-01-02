@@ -320,6 +320,7 @@ recorded in full. Those 6 are flagged individually below.
 - **Neutral citation:** 2007 SCC 17, [2007] 1 S.C.R. 795
 - **Retrieved from:** decisions.scc-csc.ca (id=2355)
 - **Downloaded:** 2026-09-11
+- **Characters restored:** 2027-01-01, in the derived `decisions/pecore-v-pecore-2007-SCC-17.english.txt`: two runs of U+FFFD after "597" and "44" in the two citation lists were glyphs with no text in the PDF (pdf.js reads "597, aff’g (2004), 13 E.T.R. (3d) 44;"), so they were removed.
 
 ### `machtinger-v-hoj-industries-1992-1-SCR-986.pdf`
 
@@ -947,6 +948,7 @@ what it decides; nothing is said about any of them except in its own words.
 - **Retrieved from:** https://www.ontariocourts.ca/decisions/2019/2019ONCA0205.htm
 - **Downloaded:** 2026-10-07 (Fetch Decisions run 37702811464)
 - **Noted up:** no
+- **Characters restored:** 2027-01-01. The page is windows-1252 with no charset declared; read as UTF-8, its quotes, apostrophes, dashes and non-breaking spaces had become U+FFFD. Each was put back from the same page, fetched again that day, and checked by the letters on both sides; no other text changed.
 
 ### `decisions/tms-lighting-v-kjs-transport-2014-ONCA-1.txt`
 
@@ -956,6 +958,7 @@ what it decides; nothing is said about any of them except in its own words.
 - **Retrieved from:** https://www.ontariocourts.ca/decisions/2014/2014ONCA0001.htm
 - **Downloaded:** 2026-10-07 (Fetch Decisions run 37710019914)
 - **Noted up:** no
+- **Characters restored:** 2027-01-01. The page is windows-1252 with no charset declared; read as UTF-8, its quotes, apostrophes, dashes and non-breaking spaces had become U+FFFD. Each was put back from the same page, fetched again that day, and checked by the letters on both sides; no other text changed.
 
 ## Claims against the Crown and the police, and bail (2026-10-09)
 
