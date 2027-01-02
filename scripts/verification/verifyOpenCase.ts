@@ -63,6 +63,7 @@
  */
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import path from "node:path";
+import { withoutComments } from "./verifyOneWriter";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const RESOLVER = path.join(ROOT, "src/lib/case-system/openCase.ts");
@@ -72,7 +73,6 @@ function check(label: string, ok: boolean, detail = "") {
   if (!ok) failures += 1;
 }
 const read = (rel: string) => (existsSync(path.join(ROOT, rel)) ? readFileSync(path.join(ROOT, rel), "utf8") : "");
-const strip = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const full = path.join(dir, name);
@@ -126,7 +126,7 @@ async function main() {
     delete g.sessionStorage; delete g.localStorage; delete g.document;
     check("a remembered last case in tab storage, local storage or a cookie changes no answer", clean.every((value, i) => value === withMemory[i]), addresses.filter((_, i) => clean[i] !== withMemory[i]).join(" | "));
     check("no answer ever names the remembered case", !withMemory.some((value) => value.includes(LAST)));
-    const source = strip(readFileSync(RESOLVER, "utf8"));
+    const source = withoutComments(readFileSync(RESOLVER, "utf8"));
     check("the resolver's code touches no storage, cookie or account", !/sessionStorage|localStorage|document\.cookie|cookies\(|supabase|fetch\(/.test(source));
 
     const o = (search: string) => openCaseFromAddress(new URLSearchParams(search));
@@ -148,30 +148,30 @@ async function main() {
   const sources = [...walk(path.join(ROOT, "app")), ...walk(path.join(ROOT, "src"))];
   const lastCase = sources
     .filter((file) => !file.endsWith(path.join("storage", "intakeStorageKeys.ts")))
-    .filter((file) => /BUILDER_LAST_CASE_KEY|courtSimplifiedBuilderLastCase/.test(strip(readFileSync(file, "utf8"))))
+    .filter((file) => /BUILDER_LAST_CASE_KEY|courtSimplifiedBuilderLastCase/.test(withoutComments(readFileSync(file, "utf8"))))
     .map(rel);
   check("no source file reads or writes a remembered last case", lastCase.length === 0, lastCase.join(", "));
 
   // ---------- 4. One way to read the case from an address ----------
   const direct = sources
     .filter((file) => !rel(file).startsWith("app/api/") && (rel(file).startsWith("app/") || rel(file).startsWith("src/lib/case-system/")) && file !== RESOLVER)
-    .filter((file) => /\.get\(\s*["'](?:caseId|intake)["']\s*\)/.test(strip(readFileSync(file, "utf8"))))
+    .filter((file) => /\.get\(\s*["'](?:caseId|intake)["']\s*\)/.test(withoutComments(readFileSync(file, "utf8"))))
     .map(rel);
   check("no page reads caseId or intake from its address except through the resolver", direct.length === 0, direct.join(", "));
 
   // ---------- 5. The places that open a case use it ----------
-  const recovery = strip(read("app/_components/IntakeRecovery.tsx"));
+  const recovery = withoutComments(read("app/_components/IntakeRecovery.tsx"));
   const boundary = recovery.match(/export function IntakeRecoveryBoundary[\s\S]*?\n\}/)?.[0] ?? "";
   check("the intake boundary keys its provider by the resolver's answer", /openCaseFromAddress\(useSearchParams\(\)\)/.test(boundary) && /key=\{`\$\{path\}:\$\{caseId \?\? ""\}:\$\{flow \?\? ""\}`\}/.test(boundary));
   check("the intake boundary sends a builder with no court and no id to the chooser", /NoCaseInAddress/.test(boundary) && boundary.includes("boundaryView(open, pathname)"));
   const noId = recovery.match(/if \(!requestedFlow && !selectedId\) \{[\s\S]*?writeIntakeSession\(/)?.[0] ?? "";
   check("with no id, the chooser is decided before any new intake is created", /withoutACase\(openCaseFromAddress\(/.test(noId) && /window\.location\.replace\(elsewhere\)/.test(noId));
   for (const [file, label] of [["app/builder/page.tsx", "the builder"], ["app/forms/FormsWorkspace.tsx", "/forms"], ["app/legal-principles/page.tsx", "/legal-principles"], ["app/login/page.tsx", "sign-in's return"]] as const) {
-    check(`${label} reads its case through the resolver`, /openCaseFromAddress\(/.test(strip(read(file))));
+    check(`${label} reads its case through the resolver`, /openCaseFromAddress\(/.test(withoutComments(read(file))));
   }
 
   // ---------- 6. Creating an intake, and "Continue with <court>", put its id in the address ----------
-  const gate = strip(read("app/_components/HomeLocationGate.tsx"));
+  const gate = withoutComments(read("app/_components/HomeLocationGate.tsx"));
   check("\"Continue with <court>\" opens the intake just created, with its own court", /router\.push\(`\/builder\?path=\$\{chosenPath\}&intake=\$\{flowId\}`\)/.test(gate) && /router\.push\(`\/builder\?path=\$\{chosenPath\}&intake=\$\{recovery\.flowId\}`\)/.test(gate));
   check("a new intake's id goes into the address the moment it starts", /if \(!requestedFlow && !selectedId\) \{[\s\S]*?writeIntakeSession\([\s\S]{0,400}?url\.searchParams\.set\("intake", flowId\)/.test(recovery));
 
@@ -190,7 +190,7 @@ async function main() {
   } catch (error) {
     check("builderHref can be checked", false, error instanceof Error ? error.message.split("\n")[0] : String(error));
   }
-  const builderSource = strip(read("app/builder/page.tsx"));
+  const builderSource = withoutComments(read("app/builder/page.tsx"));
   check("the builder has no default court", !/initialPath\s*(?:\|\||\?\?)\s*["'](?:family|civil|small-claims)["']/.test(builderSource) && !/const courtPath\s*=\s*[^;]*(?:\|\||\?\?)\s*["'](?:family|civil|small-claims)["']/.test(builderSource));
   check("the intake boundary never shows the builder without a court: the case's own court, else the chooser", (() => {
     // The boundary renders what boundaryView decides (check 9 runs that decision), before anything else.
@@ -220,13 +220,13 @@ async function main() {
   // still no case the save stops with its visible error and "Try saving again".
   const creators = sources
     .filter((file) => !rel(file).startsWith("app/api/") && rel(file) !== "src/lib/case-system/intakeCheckpoint.ts")
-    .filter((file) => /\.from\(\s*["']cases["']\s*\)\s*\.(?:insert|upsert)\(/.test(strip(readFileSync(file, "utf8"))))
+    .filter((file) => /\.from\(\s*["']cases["']\s*\)\s*\.(?:insert|upsert)\(/.test(withoutComments(readFileSync(file, "utf8"))))
     .map(rel);
   check("no page creates a case row except the intake store (createCheckpointCase, under the address's id)", creators.length === 0, creators.join(", "));
-  const store = strip(read("src/lib/case-system/intakeCheckpoint.ts"));
+  const store = withoutComments(read("src/lib/case-system/intakeCheckpoint.ts"));
   check("the intake store creates a case under the flow id (the ?intake= id in the address)", /export async function createCheckpointCase[\s\S]{0,600}?\.from\("cases"\)\.insert\(\{[\s\S]{0,200}?id: (?:snapshot|checkpoint)\.flowId/.test(store));
   // POST /api/cases can create a case under a server-made id; no page calls it.
-  const apiCallers = sources.filter((file) => !rel(file).startsWith("app/api/") && /["'`]\/api\/cases["'`?]/.test(strip(readFileSync(file, "utf8")))).map(rel);
+  const apiCallers = sources.filter((file) => !rel(file).startsWith("app/api/") && /["'`]\/api\/cases["'`?]/.test(withoutComments(readFileSync(file, "utf8")))).map(rel);
   check("no page calls POST /api/cases (the server route that could create a case the address does not name)", apiCallers.length === 0, apiCallers.join(", "));
   const save = builderSource.match(/async function saveMasterCase\(\) \{[\s\S]*?finalCaseId = recovery\?\.getCaseId\(\) \|\| "";[\s\S]{0,300}?return;/)?.[0] ?? "";
   check("with no case yet, the builder has the store save, then stops with its visible save error (no case of its own)", /await recovery\?\.flush\(\)/.test(save) && /setSaveError\(/.test(save) && /data-testid="save-retry"/.test(builderSource));
