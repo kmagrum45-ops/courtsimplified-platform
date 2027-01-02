@@ -50,7 +50,8 @@ import { LIBRARY_MATTER_TYPES } from "../../src/lib/content-library/claimLibrary
 import { CLAIM_TYPES, type ClaimType } from "../../src/lib/case-system/intake/claimTypes";
 import { claimTypeForSide } from "../../src/lib/case-system/intake/roleView";
 import { answersRuleOut, LETTER_CANCELLED_QUESTION } from "../../src/lib/case-system/caseFile/cpaQuestions";
-import { consumerSideOf, isConsumersOwnPoint } from "../../src/lib/case-system/caseFile/estimateExceeded";
+import { consumerSideOf, consumerOwnsPointAsPersonSuing } from "../../src/lib/case-system/caseFile/estimateExceeded";
+import { conditionFor } from "../../src/lib/case-system/applicability/itemApplies";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 let failures = 0;
@@ -378,7 +379,7 @@ async function caseOwnChecks() {
         });
         const where = (text: string) => result.sections.filter((section) => section.answer.statements.some((shown) => shown.text === text)).map((section) => section.seat);
         // Hers when she brings the kind (B7's own test); otherwise the law puts it with the other side, where it stays.
-        const hers = side === "plaintiff" && type.defendantConsiderations.some((item) => isConsumersOwnPoint(type.id, item.id));
+        const hers = side === "plaintiff" && type.defendantConsiderations.some((item) => consumerOwnsPointAsPersonSuing(type.id, conditionFor(type.id, "consideration", item.id)));
         const expected = hers ? "prove" : "other-side";
         if (JSON.stringify(where(s10)) !== JSON.stringify([expected])) misplaced.push(`${type.id}/${side}: s. 10 in ${JSON.stringify(where(s10))}, expected ${expected} (consumer ${consumerSideOf(type.id)})`);
         if (JSON.stringify(where(s96)) !== JSON.stringify(["other-side"])) misplaced.push(`${type.id}/${side}: s. 96 moved to ${JSON.stringify(where(s96))}`);

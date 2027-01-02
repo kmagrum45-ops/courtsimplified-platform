@@ -32,7 +32,7 @@ Worked out:
 - `src/lib/case-system/retrieval/strategy.ts buildStrategy`: the one place the four parts' statements are put together
   (list number, question, step card, each point once). Changed: each statement is kept only if every source it cites is the
   case's own (fix 1), its words are not ruled out by the person's answers (fix 2, `answersRuleOut`, the one test), and the
-  consumer's own s. 10 point is moved from the other side's part to what has to be proven (fix 4, `isConsumersOwnPoint`).
+  consumer's own s. 10 point is moved from the other side's part to what has to be proven (fix 4, `consumerOwnsPointAsPersonSuing`).
 - `src/lib/case-system/retrieval/storyRetrieval.ts excludedForCourt`: the court lists; a new `ownCourtSource` reads the
   same lists (no second copy).
 - `app/api/case/strategy/route.ts loadCase`: the saved case now gives the strategy its case file (the answers, the story and
@@ -45,7 +45,7 @@ Shown:
 - `app/_components/StrategyPanel.tsx`: draws the four parts from the route (no change; it draws what the route returns).
 - `app/_components/CaseStrategySection.tsx`: the section's "What the other side may raise" list is `scResults.considerations`
   (Small Claims only): the catalogue's own words and sources (so the kind's own), B6's `itemApplies` (a "No" hides a ruled-out
-  point) and B7's `isConsumersOwnPoint` (her own point is under "What you will need to show"). No change.
+  point) and B7's `consumerOwnsPointAsPersonSuing` (her own point is under "What you will need to show"). No change.
 - Prompts to the AI: the four part questions (`strategyQuestions`) unchanged; the case facts text (`caseRecord.ts
   caseFactsText`) unchanged.
 - Found, not changed: `civilStrategyEngine.ts`, `familyStrategyEngine.ts` (old engines; no authority, no answer, no estimate;
@@ -78,7 +78,7 @@ Carried from the two branches this one is built on, each with its own places lis
 - Which sources a strategy may cite: `retrieval/strategy.ts strategySources` (the confirmed kind's catalogue sources and the
   court's own, `storyRetrieval.ts ownCourtSource`).
 - What a "No" rules out: `caseFile/cpaQuestions.ts answersRuleOut` (B6).
-- Whose point the s. 10 estimate rule is: `caseFile/estimateExceeded.ts isConsumersOwnPoint` (B7).
+- Whose point the s. 10 estimate rule is: `caseFile/estimateExceeded.ts consumerOwnsPointAsPersonSuing` (B7).
 
 ## How searched
 

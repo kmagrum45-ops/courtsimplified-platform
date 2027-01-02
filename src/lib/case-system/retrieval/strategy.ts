@@ -20,7 +20,8 @@
 import { sideWordsOf } from "../caseFile/sideWords";
 import { bringsTheCase, respondingFromRecord, type CaseFile } from "../caseFile/caseFile";
 import { answersRuleOut } from "../caseFile/cpaQuestions";
-import { isConsumersOwnPoint } from "../caseFile/estimateExceeded";
+import { consumerOwnsPointAsPersonSuing } from "../caseFile/estimateExceeded";
+import { conditionFor } from "../applicability/itemApplies";
 import { confirmedKind } from "../applicability/catalogueConditions";
 import { libraryMatterType } from "../../content-library/claimLibrary";
 import type { ClaimType } from "../intake/claimTypes";
@@ -128,7 +129,7 @@ const sectionsNamed = (text: string): Set<string> => new Set([...text.matchAll(/
 /**
  * THE CONSUMER'S OWN POINT, IN THE STRATEGY (R70; site owner, 1 Jan 2027, after reg7, item 1: "CPA s. 10 estimate rule is the
  * consumer's own point when she sues (M-1): under her side in the strategy, never 'What the law gives the other side'"). Whose
- * point it is stays estimateExceeded.ts isConsumersOwnPoint's (B7), for the person bringing the kind; a statement is that
+ * point it is stays estimateExceeded.ts consumerOwnsPointAsPersonSuing's (B7), for the person bringing the kind; a statement is that
  * point when it cites the point's own source at a section the point's own words name (the s. 10 item: the Consumer
  * Protection Act, 2002, s. 10). Pure.
  */
@@ -137,7 +138,7 @@ function ownPointTest(kinds: readonly ClaimType[], file: CaseFile | null | undef
   if (!file?.side || !bringsTheCase(file) || !index) return () => false;
   const points = kinds.flatMap((type) =>
     type.defendantConsiderations
-      .filter((item) => isConsumersOwnPoint(type.id, item.id))
+      .filter((item) => consumerOwnsPointAsPersonSuing(type.id, conditionFor(type.id, "consideration", item.id)))
       .map((item) => ({ sources: corpusSourceIdsOf(index, [item.sourceUrl, ...(item.alsoCites ?? []).map((ref) => ref.sourceUrl)]), sections: sectionsNamed(item.plainExplanation) })),
   );
   return (statement) =>
