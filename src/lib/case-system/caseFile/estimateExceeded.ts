@@ -18,7 +18,7 @@
  */
 import { isDefendantSideKind } from "../intake/roleView";
 import { GENERATED_CONDITIONS } from "../applicability/catalogueConditions.generated";
-import type { ItemCondition } from "../applicability/catalogueConditions";
+import { itemKey, type ItemCondition } from "../applicability/catalogueConditions";
 
 /** The question that records the fact (page 1). Its answer is the person's own ("Yes" / "No"), kept in the case's answers. */
 export const ESTIMATE_QUESTION = "sc-estimate-exceeded";
@@ -51,6 +51,12 @@ export const waitsOnEstimate = (condition: ItemCondition | undefined): boolean =
  * the consumer is the one sued it stays the consumer's point to raise (or, for the supplier suing, the other side's).
  */
 export const consumerOwnsPointAsPersonSuing = (kind: string, condition: ItemCondition | undefined): boolean => waitsOnEstimate(condition) && consumerSideOf(kind) === "bringing";
+
+/**
+ * The same, for one of a kind's considerations by its id: the one test every place uses (the Overview and the Documents page,
+ * scResults.ts; the public library page, app/claims/[id]/page.tsx; site owner, 1 Jan 2027, item B7: her own point everywhere).
+ */
+export const isConsumersOwnPoint = (kind: string, considerationId: string): boolean => consumerOwnsPointAsPersonSuing(kind, GENERATED_CONDITIONS[itemKey(kind, "consideration", considerationId)]);
 
 /** The kinds with an item that waits on the fact, read from the catalogue's own conditions (never a second list). */
 const KINDS_WITH_THE_POINT: ReadonlySet<string> = new Set(Object.entries(GENERATED_CONDITIONS).filter(([, condition]) => waitsOnEstimate(condition)).map(([key]) => key.split("|")[0]));
