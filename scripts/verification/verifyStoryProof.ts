@@ -91,12 +91,14 @@ const PAY_BY = (iso: string) => {
 };
 const SAYS_NOT_MET = /\b(?:never|not|didn't|did not|nothing|no)\b[^.]*\b(?:paid|pay|payment|replied|respond(?:ed)?|answer(?:ed)?)\b|\bunpaid\b/i;
 
-/** The one sentence that holds an event's day: a sentence of its quote that writes the day, else one code dates "that day". */
+/** The one sentence that holds an event's day: a sentence of its quote that writes the day, else one sameDayOf dates. */
 function sentenceOfDay(event: Pick<StoryEvent, "date" | "quote">, story: string): string | null {
   const parts = quoteSentences(event.quote);
   const written = parts.find((part) => dayWritten(event.date, part));
   if (written) return written;
-  return parts.find((part) => /\b(?:that|the same) (?:day|morning|afternoon|evening|night)\b/i.test(part) && sameDayOf(part, story) === event.date) ?? null;
+  // The day the one owner gives a sentence that writes none (storyEvents.ts sameDayOf: "that day", "the next day", the person's
+  // own act straight after a dated sentence; site owner, 1 Jan 2027, items 5 and B3).
+  return parts.find((part) => sameDayOf(part, story) === event.date) ?? null;
 }
 
 /** What is wrong with one shown event, or null when the story proves it. */
