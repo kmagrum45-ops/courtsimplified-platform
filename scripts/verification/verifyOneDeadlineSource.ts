@@ -119,7 +119,7 @@ check("1.1 T1: the header's deadline is August 15, 2028, counted from the story'
 check("1.1 T1: the unconfirmed story date counts no deadline outright, on any page", (caseDeadlines?.(t1, "small-claims", STEP) ?? [1]).length === 0 && (caseTimelineDeadlines?.(t1, "small-claims", STEP, TODAY).computed ?? [1]).length === 0);
 // 2. One notice filter. The next-step card leaves out notices for other kinds of claim once one applies to the case
 // (keptForNotices, 2026-10-13); the case page, Case file and Forms lists (caseDeadlines) listed every notice on the step.
-// Which notice applies is the case file's checked reading's (caseFile/caseNotices.ts; site owner, 1 Jan 2027, item B2): the
+// Which notice applies is the case file's checked reading's (nextStepPractical.ts noticesOfFacts; site owner, 1 Jan 2027, item B2): the
 // saved case carries the reading's stand-in facts, each with the story's own words.
 {
   const NOTICE_STEP = "civil:before-filing:notice-required-before-suing";

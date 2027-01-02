@@ -106,7 +106,8 @@ import { sideWordOf } from "../../src/lib/case-system/caseFile/side";
 import { movingOnMotionToChange, originatingDocumentRecorded, respondingDocumentStillDue } from "./_components/respondingSide";
 import { savedStepOf } from "../../src/lib/case-system/savedStep";
 import { readCasePosition, storyDatesOf } from "../../src/lib/case-system/casePosition";
-import { caseNoticesOf, noticeStepOf } from "../../src/lib/case-system/caseFile/caseNotices";
+import { caseNoticesOf } from "../../src/lib/case-system/caseFile/stepDeadlines";
+import { noticeStepOf } from "../../src/lib/content-library/nextStepPractical";
 import { isGeneratedTitle } from "../../src/lib/case-system/caseTitle";
 import { caseTitleOf } from "../../src/lib/case-system/caseFile/caseTitleOf";
 import { heldWordsOr, otherPartyHeldOfMaster, withConfirmedStage } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
@@ -2267,7 +2268,7 @@ function BuilderPageContent() {
                 city={confirmedLocation?.city ?? ""}
                 picture={casePicture}
                 motionToChange={motionLead && motionChoice ? { answer: motionChoice, readingKind: motionLead.kind } : null}
-                // The notices the case file's checked facts give (caseFile/caseNotices.ts, item B2); the kind only for the
+                // The notices the case file's checked facts give (nextStepPractical.ts noticesOfFacts, item B2); the kind only for the
                 // vehicle notice. The notice step is a suggestion.
                 noticeStepId={noticeStepOf(caseNoticesOf(builderCaseFile), courtPath, kindForAnalysis(heldClaimKind))}
               />

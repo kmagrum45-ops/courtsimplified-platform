@@ -174,7 +174,7 @@ export const READ_FACTS = {
   // THE NOTICE FACTS (site owner, 1 Jan 2027, item B2: "Notice deadlines fact-triggered everywhere: Municipal Act s. 44 (10
   // days) = municipality + road/sidewalk/bridge; OLA s. 6.1 (60 days) = injury from snow or ice on private or business
   // property"). Read here, each Yes or No kept only when its quote shows it (YES_NO_SHOWN); which notice applies is decided
-  // from them by the one owner, caseFile/caseNotices.ts, never by a story pattern or a list of kinds.
+  // from them by the one owner, nextStepPractical.ts noticesOfFacts, never by a story pattern or a list of kinds.
   injuryOnPublicWay: { type: "yes-no", means: "whether the person was hurt, or their property damaged, on a road, street, sidewalk, highway or bridge because of its state (a pothole, broken or uneven pavement, or snow or ice on it): Yes only when the story's own words put the injury or damage there; No only when the story puts it on private or business property (inside or outside a store, restaurant or other business, a home, a building, a parking lot, a driveway or a plaza)" },
   municipalityKeepsWay: { type: "yes-no", means: "whether the road, street, sidewalk, highway or bridge where it happened is one a city, town or other municipality keeps, or the case is against a city, town or other municipality: Yes only when the story's own words say so (\"a city sidewalk\", \"the City of Guelph never fixed it\", \"I want to sue the town\"); No only when the story says the place belongs to or is kept by someone else (a store, a business, a landlord, a private owner, the province)" },
   snowOrIceInjury: { type: "yes-no", means: "whether the person was hurt (a personal injury) because of snow or ice: Yes only when the story's own words say they slipped or fell on, or were hurt by, snow or ice; No only when the story says there was no snow or ice where it happened" },
@@ -217,7 +217,7 @@ export function readFactIds(ids: unknown): ReadFact[] {
   return Array.isArray(ids) ? [...new Set(ids.filter((id): id is ReadFact => typeof id === "string" && id in READ_FACTS))] : [];
 }
 
-/** The reading's facts that decide a notice before suing (item B2), read by caseFile/caseNotices.ts through readingAnswersOf. */
+/** The reading's facts that decide a notice before suing (item B2), read by nextStepPractical.ts noticesOfFacts through readingAnswersOf. */
 export const NOTICE_READ_FACTS = ["injuryOnPublicWay", "municipalityKeepsWay", "snowOrIceInjury", "againstOntarioGovernment"] as const;
 export type NoticeReadFact = (typeof NOTICE_READ_FACTS)[number];
 
@@ -243,7 +243,7 @@ export function readingAnswersOf(record: { readStated?: Partial<Record<string, {
   else fromStory("partyIsMinor");
   // A bankruptcy in the story (F4): the checked reading's words only; nothing asks it.
   fromStory("bankruptcy");
-  // The notice facts (item B2): the checked reading's words only, for the one notice owner (caseFile/caseNotices.ts).
+  // The notice facts (item B2): the checked reading's words only, for the one notice owner (nextStepPractical.ts noticesOfFacts).
   for (const fact of NOTICE_READ_FACTS) fromStory(fact);
   // The other side charged more than its own estimate (BIG TEST 1, item 7): the person's own answer only, never the story's
   // (site owner, 20 Dec 2026: "until the case holds a confirmed fact"); an answer still waiting on its confirm is not theirs.
@@ -355,7 +355,7 @@ const NOT_SERVED = /\b(?:not|haven't|hasn't|have not|has not|never)\s+(?:yet\s+)
 const BANKRUPTCY_DENIED = /\b(?:not|never|no|isn't|wasn't|hasn't|didn't|hadn't)\b[^.]{0,30}\b(?:bankrupt\w*|insolven\w*)/i;
 /*
  * THE NOTICE FACTS' QUOTE CHECKS (item B2). Each checks that the AI's quote shows the answer it gave; none reads the story
- * on its own, and none decides a notice (the owner, caseFile/caseNotices.ts, reads only what these kept).
+ * on its own, and none decides a notice (the owner, nextStepPractical.ts noticesOfFacts, reads only what these kept).
  */
 /** A road, street, sidewalk, highway or bridge named, or a pothole, curb or crosswalk in one. */
 const PUBLIC_WAY_WORD = /\b(?:sidewalks?|side walks?|roads?|roadway|streets?|highways?|bridges?|potholes?|crosswalks?|curbs?|kerbs?)\b/i;

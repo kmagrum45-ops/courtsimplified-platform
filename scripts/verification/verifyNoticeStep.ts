@@ -20,7 +20,7 @@
  *   3. the story's words and the kind of claim decide no notice: the same words with no notice fact, or the same kind with
  *      other facts, change what is shown; no reader holds the old story patterns or kind lists, noticeStep.ts is gone,
  *      claimBarringProfiles.ts carries no notice list, deadlineLines.ts no snow-and-ice mark, and each reader reads the
- *      one owner (caseFile/caseNotices.ts).
+ *      one owner (nextStepPractical.ts noticesOfFacts).
  *
  * FAILURE IT EXISTS TO CATCH: a notice deadline (10 days, 60 days) shown or hidden because a word list matched the story
  * ("sidewalk", "ice", "Toronto") or because of the kind of claim, rather than the facts the AI read and code checked: a
@@ -35,11 +35,10 @@ import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { checkedStated, quoteShowsAnswer, NOTICE_READ_FACTS, READ_FACTS } from "../../src/lib/case-system/caseFile/readingStated";
-import { caseNoticesOf, CIVIL_NOTICE_STEP, NO_NOTICES, noticeStepOf, savedCaseNoticesOf, type CaseNotices } from "../../src/lib/case-system/caseFile/caseNotices";
 import { shownCaseFileOfMaster } from "../../src/lib/case-system/flow/flowCaseFile";
 import { noticeStepForCase } from "../../src/lib/case-system/caseStep";
-import { caseTimelineDeadlines } from "../../src/lib/case-system/caseFile/stepDeadlines";
-import { claimAfterNotice, keptForNotices, practicalFor, rulesForWords } from "../../src/lib/content-library/nextStepPractical";
+import { caseNoticesOf, caseTimelineDeadlines, savedCaseNoticesOf } from "../../src/lib/case-system/caseFile/stepDeadlines";
+import { CIVIL_NOTICE_STEP, claimAfterNotice, keptForNotices, NO_NOTICES, noticeStepOf, practicalFor, rulesForWords, type CaseNotices } from "../../src/lib/content-library/nextStepPractical";
 import { municipalNoticeFirst } from "../../src/lib/content-library/municipalNoticeFirst";
 import { scResults } from "../../src/lib/case-system/results/scResults";
 import { deadlineNoticeOf } from "../../src/lib/case-system/results/deadlineLines";
@@ -262,10 +261,11 @@ console.log("\n3. The story's words and the kind of claim decide no notice");
 
   // No reader holds the old story patterns or kind lists.
   check("noticeStep.ts (the kind lists and story patterns) is gone", !existsSync(path.join(ROOT, "src/lib/case-system/claim-types/noticeStep.ts")));
+  check("no second owner file: caseNotices.ts is gone (the decision is nextStepPractical.ts noticesOfFacts)", !existsSync(path.join(ROOT, "src/lib/case-system/caseFile/caseNotices.ts")));
   const profiles = read("src/lib/case-system/claim-types/claimBarringProfiles.ts");
   check("claimBarringProfiles.ts holds no notice list and no list of kinds it applies to", !/^\s*notices:\s*\[/m.test(profiles) && !/^\s*alsoRelevantTo:/m.test(profiles));
   check("deadlineLines.ts marks no item snow-and-ice by hand: which notice an item is comes from the statute it cites", !/snowIce/.test(read("src/lib/case-system/results/deadlineLines.ts")));
-  const OLD = [/\bsuggestedNoticeStep\b/, /\bmunicipalWayInjury\b/, /\bmunicipalPlaceOf\b/, /\btorontoInWords\b/, /\bNOTICE_FITS\b/, /\bcaseNoticeWords\b/, /\bNoticeWords\b/, /\bPOINTS_TO\b/, /\bSNOW_OR_ICE\b/, /\bPUBLIC_SURFACE\b/, /\bfallOnWay\b/, /\bTORONTO_PLACE\b/, /\bsnowIce\b/];
+  const OLD = [/\bsuggestedNoticeStep\b/, /\bmunicipalWayInjury\b/, /\bmunicipalPlaceOf\((?:story|words|text)\b/, /\bPUBLIC_WAY\b/, /\bTORONTO_NAMES\b/, /\bNOT_A_PLACE\b/, /\bOTHER_PLACE\b/, /\bplaceProse\b/, /\bmunicipalPlaceOfNotices\b/, /caseFile\/caseNotices/, /\btorontoInWords\b/, /\bNOTICE_FITS\b/, /\bcaseNoticeWords\b/, /\bNoticeWords\b/, /\bPOINTS_TO\b/, /\bSNOW_OR_ICE\b/, /\bPUBLIC_SURFACE\b/, /\bfallOnWay\b/, /\bTORONTO_PLACE\b/, /\bsnowIce\b/];
   const walk = (dir: string): string[] => readdirSync(path.join(ROOT, dir)).flatMap((name) => {
     const rel = `${dir}/${name}`;
     if (name === "node_modules" || name.startsWith(".")) return [];
@@ -275,17 +275,17 @@ console.log("\n3. The story's words and the kind of claim decide no notice");
     .filter((file) => file !== "scripts/verification/verifyNoticeStep.ts")
     .flatMap((file) => { const text = read(file); return OLD.filter((pattern) => pattern.test(text)).map((pattern) => `${file}: ${pattern.source}`); });
   check("no file in app/, src/ or scripts/ holds an old notice pattern or its name", oldFound.length === 0, oldFound.join(" | "));
-  // Each reader reads the one owner (caseFile/caseNotices.ts), Small Claims and Civil.
+  // Each reader reads the one owner (nextStepPractical.ts noticesOfFacts), Small Claims and Civil.
   const READERS: [string, RegExp][] = [
     ["src/lib/content-library/nextStepPractical.ts", /notices\?\.kinds\.includes\(kind\)/],
-    ["src/lib/content-library/municipalNoticeFirst.ts", /CaseNotices/],
+    ["src/lib/content-library/municipalNoticeFirst.ts", /municipalPlaceOf\(notices\)/],
     ["src/lib/case-system/caseFile/stepDeadlines.ts", /savedCaseNoticesOf\(/],
     ["src/lib/case-system/caseStep.ts", /noticeStepOf\(savedCaseNoticesOf\(/],
     ["src/lib/case-system/results/scResults.ts", /caseNoticesOf\(record\)/],
     ["src/lib/case-system/intelligence/groundedCognition.ts", /noticeStepOf\(/],
     ["src/lib/case-system/intelligence/courtSimplifiedBrain.ts", /savedCaseNoticesOf\(/],
-    ["src/lib/case-system/retrieval/passagesForStory.ts", /municipalPlaceOfNotices\(notices\)/],
-    ["src/lib/case-system/retrieval/sourcedQuestions.ts", /municipalPlaceOfNotices\(notices\)/],
+    ["src/lib/case-system/retrieval/passagesForStory.ts", /municipalPlaceOf\(notices\)/],
+    ["src/lib/case-system/retrieval/sourcedQuestions.ts", /municipalPlaceOf\(notices\)/],
     ["src/lib/case-system/retrieval/storyRetrieval.ts", /input\.notices/],
     ["src/lib/case-system/retrieval/researchStory.ts", /input\.notices/],
     ["app/builder/page.tsx", /noticeStepOf\(caseNoticesOf\(builderCaseFile\)/],
@@ -298,8 +298,12 @@ console.log("\n3. The story's words and the kind of claim decide no notice");
   ];
   const unread = READERS.filter(([file, pattern]) => !pattern.test(read(file))).map(([file]) => file);
   check(`each of ${READERS.length} readers reads the one owner's notices`, unread.length === 0, unread.join(", "));
-  const owner = read("src/lib/case-system/caseFile/caseNotices.ts");
-  check("the owner reads only the checked reading: no story text, no kind, no pattern of its own", /readingAnswersOf\(file\)/.test(owner) && !/\.test\(|new RegExp|storyText|userWords|claimKind/.test(owner.replace(/\/\*\*[\s\S]*?\*\//g, "")));
+  // The one decision reads only checked yes-no facts (and the checked place, for Toronto): no story text, kind or pattern.
+  const practical = read("src/lib/content-library/nextStepPractical.ts");
+  const start = practical.indexOf("export function noticesOfFacts(");
+  const decision = start < 0 ? "" : practical.slice(start, practical.indexOf("\n}\n", start));
+  check("the owner (nextStepPractical.ts noticesOfFacts) decides from checked facts only: no story text, no kind, no pattern", decision.length > 0 && /facts\.injuryOnPublicWay === true/.test(decision) && !/\.test\(|new RegExp|\.match\(|story|words|claimKind|kindId/.test(decision), decision.slice(0, 80));
+  check("the case's notices are the owner's decision on the case file's checked reading (stepDeadlines.ts caseNoticesOf)", /noticesOfFacts\(readingAnswersOf\(file\)/.test(read("src/lib/case-system/caseFile/stepDeadlines.ts")));
 }
 
 // ---------------------------------------------------------------- 4. dates offered on the panel (unchanged)

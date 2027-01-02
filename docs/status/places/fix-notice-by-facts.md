@@ -72,10 +72,12 @@ notice (Insurance Act s. 258.3, noticeProfiles.ts), which no story regex decided
 
 ## Owner
 
-src/lib/case-system/caseFile/caseNotices.ts (new): caseNoticesOf(file) decides, from the case file's checked reading only
-(readingAnswersOf), which notices apply; savedCaseNoticesOf(master, courtPath) does the same for a saved case (through
-shownCaseFileOfMaster); noticeStepOf(notices, courtPath, kindId) gives the notice step. Every place above reads it; the
-regexes and kind lists in 1, 2, 4, 5, 7, 8 are deleted.
+src/lib/content-library/nextStepPractical.ts (the file that already owned noticeFit, keptForNotices and the notice kinds):
+noticesOfFacts(facts, where) decides which notices apply from checked yes-no facts only; noticeStepOf(notices, courtPath,
+kindId) gives the notice step; municipalPlaceOf(notices) gives Toronto or elsewhere. src/lib/case-system/caseFile/stepDeadlines.ts
+(the file that already owned the case's notice input, caseNoticeWords) reads the case file's checked reading for it:
+caseNoticesOf(file) and, for a saved case, savedCaseNoticesOf(master, courtPath) through shownCaseFileOfMaster. Every place
+above reads these; the regexes and kind lists in 1, 2, 4, 5, 7, 8 are deleted, and no new file holds the decision.
 
 ## How searched
 

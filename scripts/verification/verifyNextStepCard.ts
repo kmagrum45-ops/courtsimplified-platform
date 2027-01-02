@@ -98,10 +98,9 @@ import {
   withoutCardLead,
 } from "../../app/builder/_components/StageAnswerPanel";
 import { movesForWords } from "../../app/_components/WhatComesNext";
-import { NO_NOTICES, type CaseNotices } from "../../src/lib/case-system/caseFile/caseNotices";
-import type { NoticeKind } from "../../src/lib/content-library/nextStepPractical";
+import { NO_NOTICES, type CaseNotices, type NoticeKind } from "../../src/lib/content-library/nextStepPractical";
 
-// The notices a case file's checked facts give (caseFile/caseNotices.ts; site owner, 1 Jan 2027, item B2): the card's
+// The notices a case file's checked facts give (nextStepPractical.ts noticesOfFacts; site owner, 1 Jan 2027, item B2): the card's
 // notice filter reads these, never the story's words or the saved city.
 const TORONTO_NOTICE: CaseNotices = { kinds: ["toronto"] };
 import { nextStepsFor } from "../../src/lib/case-system/stage-map/stageSequence";

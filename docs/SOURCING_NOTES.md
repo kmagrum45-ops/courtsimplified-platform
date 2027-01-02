@@ -1727,7 +1727,7 @@ fall was asked a question from Municipal Act s. 44 (9). Read in the saved text
   2026-10-14). Since the site owner's item B2 (1 Jan 2027) nothing reads the
   story's words for this: the AI reading's checked facts `injuryOnPublicWay`
   and `municipalityKeepsWay` (readingStated.ts, each kept only when its quote
-  shows it) decide it, through the one owner `caseFile/caseNotices.ts`.
+  shows it) decide it, through the one owner `nextStepPractical.ts` (`noticesOfFacts`, read for a case by `stepDeadlines.ts` `caseNoticesOf`).
 
 - The stage map's quote of Municipal Act s. 44 (10) (`S_MUNICIPAL_44_10_NOTICE`)
   stops at "(a) the clerk of the municipality": the saved text goes on "; or

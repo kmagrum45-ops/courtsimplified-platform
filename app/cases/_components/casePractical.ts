@@ -17,7 +17,8 @@ import { stageAfterTimeRanOut } from "../../builder/_components/StageAnswerPanel
 import { caseDeadlines } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { todayInOntario } from "@/src/lib/case-system/dates";
 import { noticeStepForCase } from "@/src/lib/case-system/caseStep";
-import { savedCaseNoticesOf, type CaseNotices } from "@/src/lib/case-system/caseFile/caseNotices";
+import { savedCaseNoticesOf } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import type { CaseNotices } from "@/src/lib/content-library/nextStepPractical";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { hidesMarriedOnly } from "@/src/lib/case-system/family/marriedOnly";
 import { stepOfficeOf } from "@/src/lib/case-system/caseFile/courtCity";
@@ -31,7 +32,7 @@ export type CasePractical = {
   userWords: string;
   city: string;
   noticeStepId: string;
-  /** The notices the case file's checked facts give (caseFile/caseNotices.ts, item B2). */
+  /** The notices the case file's checked facts give (nextStepPractical.ts noticesOfFacts, item B2). */
   notices: CaseNotices;
   caseFile: CaseFile;
   notMarried: boolean;
@@ -46,7 +47,7 @@ export function casePracticalOf(input: { master: unknown; courtPath: StagePathwa
   const { master, courtPath, stepId, city, responding } = input;
   const userWords = userWordsOf((((master ?? {}) as Record<string, unknown>).intakeData) as never);
   // With the case's notices and notice step, as the Overview card passes them (review 2026-10-13: without them the Forms tab
-  // showed the forms, fee notes and service lines for every kind of case on the step). The one owner: caseNotices.ts.
+  // showed the forms, fee notes and service lines for every kind of case on the step). The one owner: nextStepPractical.ts noticesOfFacts.
   const notices = savedCaseNoticesOf(master, courtPath);
   const noticeStepId = noticeStepForCase(master as never, courtPath) ?? "";
   // Never married, as the person recorded it (the Family card): no Form 8A (B4; the same rule as the Overview card).

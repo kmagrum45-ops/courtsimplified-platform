@@ -1969,7 +1969,7 @@ ESA s. 54) were accurate.
 
 Which written notice before suing applies (Municipal Act, 2001 s. 44 (10); City
 of Toronto Act, 2006 s. 42 (6); Occupiers' Liability Act s. 6.1 (1); the Crown's
-and the libel notices) is decided in one place, `caseFile/caseNotices.ts`, from
+and the libel notices) is decided in one place, `nextStepPractical.ts` (`noticesOfFacts`, read for a case by `stepDeadlines.ts` `caseNoticesOf`), from
 the AI reading's checked facts (`injuryOnPublicWay`, `municipalityKeepsWay`,
 `snowOrIceInjury`, `againstOntarioGovernment`, `publishedInNewspaperOrBroadcast`,
 and `whereHappened` for Toronto), each kept only when its quote shows it. The

@@ -1,4 +1,4 @@
-import type { CaseNotices } from "@/src/lib/case-system/caseFile/caseNotices";
+import type { CaseNotices } from "@/src/lib/content-library/nextStepPractical";
 import TermsExplained from "./TermsExplained";
 import { courtOfSource } from "@/src/lib/content-library/glossary/termExplanations";
 import { officialFormFor } from "@/src/lib/content-library/forms/officialFormLink";
@@ -148,7 +148,7 @@ export default function NextStepPractical({
   story?: string;
   /** The written-notice step the case's facts point to (a municipal one keeps the municipal service line). */
   noticeStepId?: string;
-  /** The notices the case file's checked facts give (caseFile/caseNotices.ts): the step's notice rules follow them. */
+  /** The notices the case file's checked facts give (nextStepPractical.ts noticesOfFacts): the step's notice rules follow them. */
   notices?: CaseNotices | null;
   /** The step's counted last day and Ontario's today: a deadline too close to file online, and mail timing (walkthrough run 38525903567, SD). */
   deadline?: string;

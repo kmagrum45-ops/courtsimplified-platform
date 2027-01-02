@@ -28,7 +28,7 @@
  *   E. Self-tests: a planted duplicate deadline, a planted missing one, a planted duplicate stage deadline and a planted
  *      uncountable one are each caught.
  *   A notice before suing (the 10 days to a municipality, the 60 days for snow or ice) is drawn only when the case file's
- *   checked facts give it (caseFile/caseNotices.ts; site owner, 1 Jan 2027, item B2), so each kind and side is read three
+ *   checked facts give it (nextStepPractical.ts noticesOfFacts; site owner, 1 Jan 2027, item B2), so each kind and side is read three
  *   ways: with no notice facts, with a stand-in reading giving the municipal notice, and one giving the snow-and-ice notice;
  *   "applies" counts the notice as one more condition, read from the statute the item cites (deadlineLines.ts
  *   deadlineNoticeOf).
@@ -45,7 +45,7 @@ import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { caseFileOf, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { LIMITATION_KEY, limitationWhat, scResults, type ScResults } from "../../src/lib/case-system/results/scResults";
-import { DEADLINE_DECISIONS } from "../../src/lib/case-system/results/deadlineLines";
+import { DEADLINE_DECISIONS, deadlineNoticeOfKey } from "../../src/lib/case-system/results/deadlineLines";
 import { DEADLINE_LINE_ITEMS } from "../../src/lib/case-system/applicability/catalogueConditions.generated";
 import { APPLICABILITY_FACTS, type ApplicabilityAnswers } from "../../src/lib/case-system/applicability/catalogueConditions";
 import { itemApplies } from "../../src/lib/case-system/applicability/itemApplies";
@@ -56,8 +56,7 @@ import { computedDeadlinesFor } from "../../src/lib/content-library/computedDead
 import { isInScope } from "../../src/lib/case-system/policy/a2iScope";
 import { sentences } from "../../src/lib/case-system/sentences";
 import { checkedStated } from "../../src/lib/case-system/caseFile/readingStated";
-import { caseNoticesOf } from "../../src/lib/case-system/caseFile/caseNotices";
-import { deadlineNoticeOf } from "../../src/lib/case-system/results/deadlineLines";
+import { caseNoticesOf } from "../../src/lib/case-system/caseFile/stepDeadlines";
 
 const started = Date.now();
 let failures = 0;
@@ -101,13 +100,6 @@ function recordFor(kind: string, side: SideName, notice: NoticeReading = "none")
   if (!reading) return file;
   const kept = checkedStated(reading.stated, reading.story).kept;
   return { ...file, readStated: Object.fromEntries(kept.map((entry) => [entry.fact, { value: entry.value, quote: entry.quote }])) } as CaseFile;
-}
-/** Which notice before suing a catalogue item is, from the statute it cites (deadlineLines.ts deadlineNoticeOf). */
-function noticeOfKey(key: string): ReturnType<typeof deadlineNoticeOf> {
-  const [kind, listName, id] = key.split("|");
-  const type = CLAIM_TYPES.find((each) => each.id === kind);
-  const item = listName === "element" ? type?.plaintiffElements.find((each) => each.id === id) : listName === "consideration" ? type?.defendantConsiderations.find((each) => each.id === id) : type?.proceduralNotes[Number(id)];
-  return item ? deadlineNoticeOf({ sourceUrl: item.sourceUrl ?? null, alsoCites: (item.alsoCites ?? []).map((ref) => ref.sourceUrl) }) : null;
 }
 /** The record the side's view is read against: scResults reads a defence view's conditions against that view's kind. */
 const againstFor = (record: CaseFile, shownId: string): CaseFile => ({ ...record, claimKind: { ...record.claimKind, value: shownId } } as CaseFile);
@@ -162,7 +154,7 @@ function missingFrom(result: ScResults, record: CaseFile, answers: Applicability
   return DEADLINE_LINE_ITEMS.filter((key) => key.startsWith(`${shownId}|`)).filter((key) => {
     if (!DEADLINE_DECISIONS[key]?.keep) return false;
     // A notice the case's facts do not give does not apply (item B2).
-    const notice = noticeOfKey(key);
+    const notice = deadlineNoticeOfKey(key);
     if (notice && !notices.includes(notice)) return false;
     const [, listName, id] = key.split("|");
     const idOrIndex = listName === "note" ? Number(id) : id;

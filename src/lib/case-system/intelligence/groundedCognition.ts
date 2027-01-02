@@ -44,8 +44,7 @@ import { CIVIL_CLAIM_TYPES } from "../intake/civilClaimTypes";
 import { FAMILY_MATTER_TYPES } from "../intake/familyMatterTypes";
 import { renderableProfiles } from "../claim-types/catalogue";
 import { CASE_STAGES, findStage, type CaseStage } from "../stage-map/stageMap";
-import { noticeStepOf, type CaseNotices } from "../caseFile/caseNotices";
-import { noticeKindOfSource } from "../../content-library/nextStepPractical";
+import { noticeKindOfSource, noticeStepOf, type CaseNotices } from "../../content-library/nextStepPractical";
 import { officialUrl, sourceName, type RuleCitation } from "../stage-map/citations";
 import { factOfAskedText } from "../caseFile/factsOfQuestion";
 
@@ -191,7 +190,7 @@ export function buildSourcePack(args: {
    * as citable material; element restoration still keys on claimTypeId only.
    */
   extraClaimTypeIds?: string[];
-  /** The notices before suing the case file's checked facts give (caseFile/caseNotices.ts; item B2). Not given: none. */
+  /** The notices before suing the case file's checked facts give (nextStepPractical.ts noticesOfFacts; item B2). Not given: none. */
   notices?: CaseNotices | null;
 }): SourcePack {
   const items: SourceItem[] = [];
@@ -260,7 +259,7 @@ export function buildSourcePack(args: {
     }
   }
 
-  // The notices before suing that the case file's checked facts give (caseFile/caseNotices.ts; site owner, 1 Jan 2027,
+  // The notices before suing that the case file's checked facts give (nextStepPractical.ts noticesOfFacts; site owner, 1 Jan 2027,
   // item B2: never a list of kinds): each notice's step, with its rule and deadline, and no other notice's. These are the
   // rules a person most needs and least expects (before 2026-09-30 the analysis never saw them). The model must still cite
   // them; the pack is what it may cite.

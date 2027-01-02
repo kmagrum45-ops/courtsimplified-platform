@@ -77,7 +77,7 @@ check(
   claimType.applicableDefenceConceptIds.every((id) => pack.byId.has(`defence:${id}`)),
 );
 // Since the owner's item B2 (1 Jan 2027) a notice before suing joins the pack by the case file's checked facts
-// (caseFile/caseNotices.ts), never by the kind of claim: each notice the facts give brings its step's rules, verbatim, and
+// (nextStepPractical.ts noticesOfFacts), never by the kind of claim: each notice the facts give brings its step's rules, verbatim, and
 // no other notice's; a kind alone brings none. test:notice-step checks the three stories on every reader.
 const fallPack = buildSourcePack({ stage: "starting-case", side: "plaintiff", claimTypeId: "sc-claim-slip-and-fall-occupier-liability" });
 const iceFallPack = buildSourcePack({ stage: "starting-case", side: "plaintiff", claimTypeId: "sc-claim-slip-and-fall-occupier-liability", notices: { kinds: ["occupier"] } });

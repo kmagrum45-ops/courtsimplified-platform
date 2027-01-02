@@ -1,6 +1,6 @@
 /**
  * The notice to a municipality, shown FIRST in the intake when the case file's
- * checked facts give the municipal notice (caseFile/caseNotices.ts; site owner,
+ * checked facts give the municipal notice (nextStepPractical.ts noticesOfFacts; site owner,
  * 1 Jan 2027, item B2: never a word list over the story).
  *
  * WHY (senior-lawyer review, round 4, 2026-10-14; persona
@@ -34,11 +34,7 @@ import type { RuleCitation } from "../case-system/stage-map/citations";
 import { S_TORONTO_42_6_NOTICE } from "../case-system/stage-map/citations";
 import { findStage, type StageDeadline } from "../case-system/stage-map/stageMap";
 import { countedDeadlinesOf } from "../case-system/caseFile/stepDeadlines";
-import { deadlineStandingFor, notABarExceptions, todayInOntario, type DeadlineStanding } from "./nextStepPractical";
-import type { CaseNotices } from "../case-system/caseFile/caseNotices";
-
-/** Where the municipality is, from the notices the case file's facts give: both Acts when the place is not known. */
-export type MunicipalPlace = "toronto" | "elsewhere" | "unknown";
+import { deadlineStandingFor, municipalPlaceOf, notABarExceptions, todayInOntario, type CaseNotices, type DeadlineStanding, type MunicipalPlace } from "./nextStepPractical";
 
 export const NOTICE_STEP_ID = "civil:before-filing:notice-required-before-suing";
 export const TORONTO_DEADLINE_ID = "deadline:civil:toronto-notice-10-days";
@@ -84,7 +80,7 @@ export function showsFullNotice(answer: NoticeAnswer): boolean {
 }
 
 /**
- * The notice line for the case, or null when its facts give no municipal notice (caseNotices.ts: an injury on a public way
+ * The notice line for the case, or null when its facts give no municipal notice (nextStepPractical.ts noticesOfFacts: an injury on a public way
  * that a municipality keeps). `words` is the story, for the injury date only; `now` and `today` are for the suite.
  */
 export function municipalNoticeFirst(
@@ -92,10 +88,8 @@ export function municipalNoticeFirst(
   words: string,
   options: { now?: Date; today?: string } = {},
 ): MunicipalNoticeFirst | null {
-  const toronto = Boolean(notices?.kinds.includes("toronto"));
-  const elsewhere = Boolean(notices?.kinds.includes("municipality"));
-  if (!toronto && !elsewhere) return null;
-  const place: MunicipalPlace = toronto && elsewhere ? "unknown" : toronto ? "toronto" : "elsewhere";
+  if (!notices?.kinds.some((kind) => kind === "toronto" || kind === "municipality")) return null;
+  const place = municipalPlaceOf(notices);
   const deadline = deadlineFor(place === "toronto" ? TORONTO_DEADLINE_ID : MUNICIPAL_DEADLINE_ID);
   if (!deadline) return null;
   const now = options.now ?? new Date();

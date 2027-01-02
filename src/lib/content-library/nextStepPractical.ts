@@ -30,7 +30,7 @@ import { stepIsRespondingStep } from "../case-system/caseFile/sideOfStep";
 import type { ServedParties } from "../case-system/caseFile/otherParty";
 import { sentences as sharedSentences } from "../case-system/sentences";
 import { isRealIsoDate, todayInOntario } from "../case-system/dates";
-import type { CaseNotices } from "../case-system/caseFile/caseNotices";
+import { renderableProfiles } from "../case-system/claim-types/catalogue";
 import type { RuleCitation } from "../case-system/stage-map/citations";
 import { FEE_ITEM_BY_ID, everyAmountOf, feeChangeWords, feeOn, type Fee } from "./courtFees";
 import { R_15_01_MOTION_FORM, R_6_01_JUDGE_MAY_MOVE, R_6_01_PLACE, R_6_01_TRIED_ELSEWHERE, S_CLPA_18_1_NOTICE } from "../case-system/stage-map/citations";
@@ -1517,7 +1517,7 @@ export const CROWN_WAIT: { only: PlainLine; among: PlainLine } = {
   only: { say: "Start the court case at least 60 days after you served the notice on the Crown, not sooner.", cite: S_CLPA_18_1_NOTICE },
   among: { say: "If your claim is against the Ontario Crown, the court case can be started only at least 60 days after the notice was served on the Crown.", cite: S_CLPA_18_1_NOTICE },
 };
-/** The lines for starting the case after a notice step, keyed to the notices that apply to the case (caseNotices.ts); none for a step that is not a notice before suing. */
+/** The lines for starting the case after a notice step, keyed to the notices that apply to the case (nextStepPractical.ts noticesOfFacts); none for a step that is not a notice before suing. */
 export function claimAfterNotice(stepId: string, court: PracticalCourt, notices: CaseNotices | null = null, city = "", courtCity = "", today?: string): PlainLine[] {
   const step = STEP_PRACTICAL[stepId];
   if (!step || court === "family" || step.forms.length > 0) return [];
@@ -2626,10 +2626,11 @@ const MOVING_PARTY_FORMS: Record<PracticalCourt, ReadonlySet<string>> = {
 
 /*
  * WHICH NOTICE A RULE OR A TIME LIMIT IS ABOUT, AND WHETHER IT APPLIES (site owner, 1 Jan 2027, item B2: notice deadlines
- * fact-triggered everywhere). Which notices apply to a case is decided once, from the case file's checked facts, by
- * caseFile/caseNotices.ts (caseNoticesOf); this file only says which notice each of its rules and limits is about (by the
- * rule's own source, library data) and filters by that decision. The word lists over the person's story that decided it
- * here before are deleted.
+ * fact-triggered everywhere). Which notices apply to a case is decided here once (noticesOfFacts), from the case file's
+ * checked facts only (the reading's Yes/No facts, each kept only when its quote shows it: readingStated.ts YES_NO_SHOWN,
+ * read for a case by stepDeadlines.ts caseNoticesOf); each rule and limit says which notice it is about by its own source
+ * (library data), and the filters below use that decision. The word lists over the person's story and the lists of kinds
+ * that decided it before are deleted.
  */
 /** The notices before suing this library holds a step for. */
 export type NoticeKind = "toronto" | "municipality" | "occupier" | "crown" | "libel";
@@ -2648,6 +2649,76 @@ export function noticeKindOfSource(sourceId: string): NoticeKind | null {
   return NOTICE_KIND_OF_SOURCE[sourceId] ?? null;
 }
 
+/** The notices that apply to a case, in a fixed order; empty when none does or nothing is read yet. */
+export type CaseNotices = { readonly kinds: readonly NoticeKind[] };
+export const NO_NOTICES: CaseNotices = { kinds: [] };
+
+/**
+ * WHICH WRITTEN NOTICE BEFORE SUING APPLIES, from the case file's checked facts (`facts`: readingStated.ts
+ * readingAnswersOf; `where`: the checked whereHappened). States no law; reads no story words and no kind of claim.
+ *   municipality  injuryOnPublicWay Yes and municipalityKeepsWay Yes (Municipal Act, 2001 s. 44 (1), (2), (10)). The City
+ *                 of Toronto has its own (City of Toronto Act, 2006 s. 42 (6); Municipal Act s. 7.1 (1)): a place in
+ *                 Toronto gives "toronto", a place outside it "municipality", no place both (the Toronto step still asks
+ *                 "Which city or town was this in?" before it shows anything: stageMap.ts requiresConfirmedFact).
+ *   occupier      snowOrIceInjury Yes and injuryOnPublicWay No (Occupiers' Liability Act s. 6.1 (1)).
+ *   crown         againstOntarioGovernment Yes (Crown Liability and Proceedings Act, 2019 s. 18 (1)).
+ *   libel         publishedInNewspaperOrBroadcast Yes (Libel and Slander Act s. 5 (1), newspapers and broadcasts only).
+ */
+export function noticesOfFacts(facts: Readonly<Record<string, boolean>>, where?: string | null): CaseNotices {
+  const kinds: NoticeKind[] = [];
+  if (facts.injuryOnPublicWay === true && facts.municipalityKeepsWay === true) {
+    const toronto = where ? inTorontoRegion(where) : null;
+    if (toronto !== false) kinds.push("toronto");
+    if (toronto !== true) kinds.push("municipality");
+  }
+  if (facts.snowOrIceInjury === true && facts.injuryOnPublicWay === false) kinds.push("occupier");
+  if (facts.againstOntarioGovernment === true) kinds.push("crown");
+  if (facts.publishedInNewspaperOrBroadcast === true) kinds.push("libel");
+  return { kinds };
+}
+
+/** Where the municipality is, from the case's notices: Toronto, elsewhere, or not known (both or neither). */
+export type MunicipalPlace = "toronto" | "elsewhere" | "unknown";
+export function municipalPlaceOf(notices: CaseNotices | null | undefined): MunicipalPlace {
+  const toronto = Boolean(notices?.kinds.includes("toronto"));
+  const elsewhere = Boolean(notices?.kinds.includes("municipality"));
+  return toronto && !elsewhere ? "toronto" : elsewhere && !toronto ? "elsewhere" : "unknown";
+}
+
+/** The Civil step that covers every written notice before suing (Crown, municipality, occupier, libel). */
+export const CIVIL_NOTICE_STEP = "civil:before-filing:notice-required-before-suing";
+/** The Small Claims step each notice is explained on; the Crown's and the libel notice are on the step for deciding to sue. */
+const SMALL_CLAIMS_NOTICE_STEP: Record<NoticeKind, string> = {
+  toronto: "before-filing:notice-toronto",
+  municipality: "before-filing:notice-municipality",
+  occupier: "before-filing:notice-snow-ice-private",
+  crown: "before-filing:deciding-whether-to-sue",
+  libel: "before-filing:deciding-whether-to-sue",
+};
+
+/**
+ * The notice step to suggest first for a person starting a case, or null. Small Claims: the one step the notices point to
+ * (a municipal notice with no place known is the general Municipal Act step, true whichever the city; the Toronto step
+ * only when the place is Toronto); more than one step, none. Civil: its one notice step when any notice applies. Family:
+ * none. A SUGGESTION: the card says so and the person can choose another step. With no notice from the facts, the
+ * Insurance Act notice for an injury from a vehicle (noticeProfiles.ts, the one notice that is not claim-barring; not part
+ * of item B2) still follows the kind the case holds: `kindId`.
+ */
+export function noticeStepOf(notices: CaseNotices | null | undefined, courtPath: string | null | undefined, kindId?: string | null): string | null {
+  const kinds = notices?.kinds ?? [];
+  if (courtPath === "family" || !courtPath) return null;
+  if (courtPath === "civil") return kinds.length ? CIVIL_NOTICE_STEP : null;
+  const municipal = kinds.includes("municipality") ? ["municipality" as const] : kinds.includes("toronto") ? ["toronto" as const] : [];
+  const steps = new Set([...municipal, ...kinds.filter((kind) => kind !== "municipality" && kind !== "toronto")].map((kind) => SMALL_CLAIMS_NOTICE_STEP[kind]));
+  if (steps.size === 1) return [...steps][0];
+  if (steps.size > 1 || !kindId) return null;
+  for (const profile of renderableProfiles()) {
+    const notice = (profile.notices ?? []).find((each) => !each.claimBarring);
+    if (notice && (profile.id === kindId || profile.existingClaimTypeId === kindId || (profile.alsoRelevantTo ?? []).includes(kindId))) return notice.stageId;
+  }
+  return null;
+}
+
 /**
  * The person's words without the field names of saved answers ("city":,
  * "province":), so a field's name never counts as something they said.
@@ -2658,7 +2729,7 @@ function proseOf(words: string): string {
 
 /**
  * Whether a time limit about a notice applies to the case, read from the limit's own "If ..." line (noticeKindOf) and the
- * notices the case file's facts give (caseNotices.ts): "fits", "not", or null when the line is not about a notice.
+ * notices the case file's facts give (nextStepPractical.ts noticesOfFacts): "fits", "not", or null when the line is not about a notice.
  */
 export function noticeFit(what: string, notices: CaseNotices | null | undefined): "fits" | "not" | null {
   const kind = noticeKindOf(what);
@@ -2883,7 +2954,7 @@ export function practicalFor(
   city = "",
   responding = false,
   story = "",
-  /** The written-notice step the case's facts point to (caseFile/caseNotices.ts noticeStepOf), if any. */
+  /** The written-notice step the case's facts point to (nextStepPractical.ts noticeStepOf), if any. */
   noticeStepId = "",
   /**
    * The step's counted last day and Ontario's today, when the card knows them
@@ -2902,7 +2973,7 @@ export function practicalFor(
     courtCity?: string;
     /** Who the papers are served on (caseFile/otherParty.ts servedPartiesOf; Part 3.3): the service lines follow it. Not given: every line. */
     served?: ServedParties | null;
-    /** The notices that apply to the case (caseFile/caseNotices.ts caseNoticesOf): the step's notice rules follow them. Not given: every rule. */
+    /** The notices that apply to the case (nextStepPractical.ts noticesOfFacts caseNoticesOf): the step's notice rules follow them. Not given: every rule. */
     notices?: CaseNotices | null;
   } = {},
 ): PracticalView | null {

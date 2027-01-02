@@ -4,7 +4,7 @@ Written by `scripts/content/writeDeadlineItems.ts` from `src/lib/case-system/res
 Owner's test (27 Nov 2026): cut anything that has no stated period, or no notice to be given by a date. A kept item is
 one line in the one deadlines block, in its own stored words, each distinct deadline once, soonest first; it shows
 whenever the case's kind of claim is confirmed as its claim type; a notice before suing (the Municipal Act's or the
-Occupiers' Liability Act's) only when the case file's checked facts give it (caseFile/caseNotices.ts; owner, 1 Jan 2027,
+Occupiers' Liability Act's) only when the case file's checked facts give it (nextStepPractical.ts noticesOfFacts; owner, 1 Jan 2027,
 item B2). The reasons below are for review, never shown.
 
 ## Kept (23)

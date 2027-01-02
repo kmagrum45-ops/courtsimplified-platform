@@ -41,7 +41,7 @@ import { findProvision, parsePinpoint, referencedProvisions } from "./crossRefer
 import { readableUrl } from "./corpusChunker";
 import { ownTitleFor } from "../../content-library/sourceDisplay";
 import { withoutWrongForStory } from "./passagesForStory";
-import type { CaseNotices } from "../caseFile/caseNotices";
+import type { CaseNotices } from "../../content-library/nextStepPractical";
 import { researchContextLines, type ResearchCaseContext } from "../caseFile/aiCaseContext";
 
 export type RetrievalCourt = "small-claims" | "civil" | "family";
@@ -57,7 +57,7 @@ export type RetrievalInput = {
    * the shared builder caseFile/aiCaseContext.ts (rule 8). Told to the model; it decides nothing here.
    */
   caseContext?: ResearchCaseContext;
-  /** The notices before suing the case file's checked facts give (caseFile/caseNotices.ts, item B2): which municipal Act applies. */
+  /** The notices before suing the case file's checked facts give (nextStepPractical.ts noticesOfFacts, item B2): which municipal Act applies. */
   notices?: CaseNotices;
 };
 

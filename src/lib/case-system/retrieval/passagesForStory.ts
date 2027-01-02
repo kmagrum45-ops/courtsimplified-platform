@@ -36,22 +36,14 @@
  * (answeringPassages, and phase 2 again, since the route takes passage ids
  * from the browser). Which municipality's Act, and whether the story is an
  * injury on a municipal way at all, come from the notices the case file's
- * checked facts give (caseFile/caseNotices.ts; site owner, 1 Jan 2027, item
- * B2), never from the story's words. An unknown place changes nothing.
+ * checked facts give (nextStepPractical.ts noticesOfFacts; site owner, 1 Jan
+ * 2027, item B2), never from the story's words. An unknown place changes nothing.
  *
  * Server-only (reads the corpus). Asserted by `npm run test:municipal-notice-first`.
  */
 
 import { readPassage, sourcePassages, type LoadedIndex, type Passage } from "./corpusIndex";
-import type { CaseNotices } from "../caseFile/caseNotices";
-
-/** Where the municipality is, from the case's notices: Toronto, elsewhere, or not known (both or neither). */
-export type MunicipalPlace = "toronto" | "elsewhere" | "unknown";
-export function municipalPlaceOfNotices(notices: CaseNotices | null | undefined): MunicipalPlace {
-  const toronto = Boolean(notices?.kinds.includes("toronto"));
-  const elsewhere = Boolean(notices?.kinds.includes("municipality"));
-  return toronto && !elsewhere ? "toronto" : elsewhere && !toronto ? "elsewhere" : "unknown";
-}
+import { municipalPlaceOf, type CaseNotices, type MunicipalPlace } from "../../content-library/nextStepPractical";
 
 const MUNICIPAL_ACT = "municipal-act-2001";
 const TORONTO_ACT = "city-of-toronto-act-2006";
@@ -131,7 +123,7 @@ export function wrongForStory(passage: Pick<Passage, "id" | "pinpoint">, story: 
 
 /** The passages without those that cannot apply to this story. Pure. */
 export function withoutWrongForStory<T extends Pick<Passage, "id" | "pinpoint">>(passages: readonly T[], story: string, notices?: CaseNotices | null): T[] {
-  const place = municipalPlaceOfNotices(notices);
+  const place = municipalPlaceOf(notices);
   return passages.filter((passage) => !wrongForStory(passage, story, place));
 }
 
@@ -139,10 +131,10 @@ export function withoutWrongForStory<T extends Pick<Passage, "id" | "pinpoint">>
  * The right municipality's sections for an injury on a municipal way, read
  * from the index (hash-checked): City of Toronto Act s. 42 for Toronto,
  * Municipal Act s. 44 elsewhere; none when the place is unknown or the case's
- * facts give no municipal notice (caseNotices.ts).
+ * facts give no municipal notice (nextStepPractical.ts noticesOfFacts).
  */
 export function rightMunicipalPassages(index: LoadedIndex, notices: CaseNotices | null | undefined): Passage[] {
-  const place = municipalPlaceOfNotices(notices);
+  const place = municipalPlaceOf(notices);
   if (place === "unknown") return [];
   const [sourceId, pinpoint] = place === "toronto" ? [TORONTO_ACT, /^s\. 42(?![.\d])/] : [MUNICIPAL_ACT, MA_44];
   return sourcePassages(index, sourceId)

@@ -30,7 +30,7 @@ import { isConditionalItem } from "../applicability/eventItems";
 import { PARTY_IS_MINOR_ANSWER, readingAnswersOf } from "../caseFile/readingStated";
 import { DEADLINE_LINE_ITEMS } from "../applicability/catalogueConditions.generated";
 import { DEADLINE_DECISIONS, deadlineNoticeOf } from "./deadlineLines";
-import { caseNoticesOf } from "../caseFile/caseNotices";
+import { caseNoticesOf } from "../caseFile/stepDeadlines";
 import { SNOW_ICE_OPENING } from "../copy/flowCopy";
 import { CASE_STAGES, findStage, type StageDeadline } from "../stage-map/stageMap";
 import { officialUrl } from "../stage-map/citations";
@@ -391,7 +391,7 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   // Every line in the part of the kind the story names, when it names one (storyFitWording; round 3.5 wording, 14 Dec 2026).
   const say = storyFitWording(record, type.id);
   const lineOf = (key: string, name: string, text: string, sourceUrl?: string, verifiedAt?: string, alsoCites?: { sourceUrl: string }[]): SourcedLine => ({ key, name: say(name), text: say(text), sourceUrl: sourceUrl ?? null, verifiedAt: verifiedAt ?? null, alsoCites: (alsoCites ?? []).map((ref) => ref.sourceUrl) });
-  // A notice before suing is drawn only when the case file's checked facts give it (caseFile/caseNotices.ts; site owner,
+  // A notice before suing is drawn only when the case file's checked facts give it (nextStepPractical.ts noticesOfFacts; site owner,
   // 1 Jan 2027, item B2), never for every case of a kind: which notice an item is, is read from the statute it cites.
   const notices = caseNoticesOf(record);
   // "none": a notice the facts do not give, drawn nowhere (not in the deadlines block, not as a point to show).

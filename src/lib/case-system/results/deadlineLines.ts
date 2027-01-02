@@ -10,6 +10,8 @@
  * Listed in docs/acceptance/sc-deadline-items.md (scripts/content/writeDeadlineItems.ts), for the owner's review.
  * test:sc-results checks that every DEADLINE_LINE_ITEMS key is decided here exactly once.
  */
+import { CLAIM_TYPES } from "../intake/claimTypes";
+
 export type DeadlineDecision =
   | { keep: true; days: number; why: string }
   | { keep: false; why: string; sameAs?: string };
@@ -18,7 +20,7 @@ export type DeadlineDecision =
  * WHICH NOTICE BEFORE SUING A DEADLINE ITEM IS (site owner, 1 Jan 2027, item B2), read from the statute the item itself
  * cites (library data), never from its kind of claim: an item citing the Municipal Act, 2001 is the 10-day notice to the
  * municipality (s. 44 (10)); one citing only the Occupiers' Liability Act is the 60-day snow-and-ice notice (s. 6.1 (1)).
- * scResults.ts draws such an item only when the case file's facts give that notice (caseFile/caseNotices.ts), and opens the
+ * scResults.ts draws such an item only when the case file's facts give that notice (nextStepPractical.ts noticesOfFacts), and opens the
  * snow-and-ice line with SNOW_ICE_OPENING (owner, 27 Nov 2026). Null for an item that is neither.
  */
 const MUNICIPAL_ACT_DOC = "/laws/docs/01m25_e.doc";
@@ -28,6 +30,13 @@ export function deadlineNoticeOf(line: { sourceUrl: string | null; alsoCites?: r
   if (cited.some((url) => url.endsWith(MUNICIPAL_ACT_DOC))) return "municipality";
   if (cited.some((url) => url.endsWith(OCCUPIERS_LIABILITY_ACT_DOC))) return "occupier";
   return null;
+}
+/** The same for a DEADLINE_DECISIONS key ("kind|element|id", "kind|consideration|id" or "kind|note|index"). */
+export function deadlineNoticeOfKey(key: string): ReturnType<typeof deadlineNoticeOf> {
+  const [kind, list, id] = key.split("|");
+  const type = CLAIM_TYPES.find((each) => each.id === kind);
+  const item = list === "element" ? type?.plaintiffElements.find((each) => each.id === id) : list === "consideration" ? type?.defendantConsiderations.find((each) => each.id === id) : type?.proceduralNotes[Number(id)];
+  return item ? deadlineNoticeOf({ sourceUrl: item.sourceUrl ?? null, alsoCites: (item.alsoCites ?? []).map((ref) => ref.sourceUrl) }) : null;
 }
 
 export const DEADLINE_DECISIONS: Record<string, DeadlineDecision> = {

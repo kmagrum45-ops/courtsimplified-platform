@@ -43,7 +43,7 @@ import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
 import { CASE_CHECK_WORDS } from "../../src/lib/case-system/copy/caseWords";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { DEADLINE_LINE_ITEMS } from "../../src/lib/case-system/applicability/catalogueConditions.generated";
-import { DEADLINE_DECISIONS, deadlineNoticeOf } from "../../src/lib/case-system/results/deadlineLines";
+import { DEADLINE_DECISIONS, deadlineNoticeOf, deadlineNoticeOfKey } from "../../src/lib/case-system/results/deadlineLines";
 import { LIMITATION_KEY, limitationLine, linkedCount, linkedNow, raiseElementId, recordedNow, scResults } from "../../src/lib/case-system/results/scResults";
 import { RESULTS_ELEMENT_LINK, RESULTS_ELEMENT_LINKED, RESULTS_ELEMENT_NO_DOCUMENTS, RESULTS_ELEMENT_UNSURE, SNOW_ICE_OPENING } from "../../src/lib/case-system/copy/flowCopy";
 import { recordCannotProvide, recordDepthAnswer, recordLinkedDocuments, recordUnsure, withElements } from "../../src/lib/case-system/intake/depth/elementStateMap";
@@ -103,14 +103,8 @@ check("2 kinds with a kept deadline draw it (some do)", withDeadlines > 0, Strin
 check("4 a cut deadline item never shows in the deadlines", cutShown.length === 0, cutShown.join(", "));
 check("6 the two-year limitation period shows once, for every confirmed kind", noLimitation.length === 0, noLimitation.join(", "));
 check("6 every snow-and-ice notice line opens with \"If snow or ice was involved:\", and no other line does", snowUnopened.length === 0, snowUnopened.join(", "));
-// Which items are the snow-and-ice notice is read from the statute each cites (deadlineNoticeOf; owner's item B2, 1 Jan 2027).
-const catalogueLineOf = (key: string): { sourceUrl: string | null; alsoCites: string[] } | null => {
-  const [kind, list, id] = key.split("|");
-  const type = CLAIM_TYPES.find((each) => each.id === kind);
-  const item = list === "element" ? type?.plaintiffElements.find((each) => each.id === id) : list === "consideration" ? type?.defendantConsiderations.find((each) => each.id === id) : type?.proceduralNotes[Number(id)];
-  return item ? { sourceUrl: item.sourceUrl ?? null, alsoCites: (item.alsoCites ?? []).map((ref) => ref.sourceUrl) } : null;
-};
-const snowIceKept = Object.entries(DEADLINE_DECISIONS).filter(([key, d]) => { const line = d.keep ? catalogueLineOf(key) : null; return Boolean(line && deadlineNoticeOf(line) === "occupier"); });
+// Which items are the snow-and-ice notice is read from the statute each cites (deadlineLines.ts deadlineNoticeOfKey; owner's item B2, 1 Jan 2027).
+const snowIceKept = Object.entries(DEADLINE_DECISIONS).filter(([key, d]) => d.keep && deadlineNoticeOfKey(key) === "occupier");
 check("6 eight kept items are snow-and-ice notices", snowIceKept.length === 8, snowIceKept.map(([key]) => key).join(", "));
 const limitationOnly = limitationLine(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" }));
 // The owner's fix list of 22 Dec 2026, item 4: never the period from discovery; the owner's "isn't counted yet" sentence.

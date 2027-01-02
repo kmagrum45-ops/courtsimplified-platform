@@ -21,7 +21,8 @@ import { stepOfficeOf } from "../../../src/lib/case-system/caseFile/courtCity";
 import { servedPartiesOf, type ServedParties } from "../../../src/lib/case-system/caseFile/otherParty";
 import { factsOfQuestion } from "../../../src/lib/case-system/caseFile/factsOfQuestion";
 import { limitationReaderOf } from "../../../src/lib/case-system/caseFile/limitationReader";
-import { caseNoticesOf, type CaseNotices } from "../../../src/lib/case-system/caseFile/caseNotices";
+import { caseNoticesOf } from "../../../src/lib/case-system/caseFile/stepDeadlines";
+import type { CaseNotices } from "../../../src/lib/content-library/nextStepPractical";
 import { parseRecordedAmount } from "../../../src/lib/case-system/format/recordedAmount";
 import { isRealIsoDate, yearChoicesAround } from "../../../src/lib/case-system/dates";
 import { sentences as splitSentences } from "../../../src/lib/case-system/sentences";
@@ -583,7 +584,7 @@ export function NextStepCard({
   arrival?: ArrivalNote | null;
   /** The written-notice step the case's claim points to, so a municipal one keeps the line on serving a municipality. */
   noticeStepId?: string;
-  /** The notices the case file's checked facts give (caseFile/caseNotices.ts caseNoticesOf, item B2): the notice filter. */
+  /** The notices the case file's checked facts give (nextStepPractical.ts noticesOfFacts caseNoticesOf, item B2): the notice filter. */
   notices?: CaseNotices | null;
 }) {
   // Limits written from the moving party's side read as the person's own when they respond
@@ -958,7 +959,7 @@ export function cardShowsLead(summary: Pick<NextStepSummary, "deadlines" | "peri
   return !noticesNarrowed([...summary.deadlines, ...summary.periods], notices);
 }
 
-/** The step's title fitted to the one notice the case's facts keep (caseNotices.ts), or null to use the step's own question. */
+/** The step's title fitted to the one notice the case's facts keep (nextStepPractical.ts noticesOfFacts), or null to use the step's own question. */
 export function stepTitleFor(summary: Pick<NextStepSummary, "deadlines" | "periods">, notices: CaseNotices | null): string | null {
   return noticeStepTitle([...summary.deadlines, ...summary.periods], notices);
 }
@@ -1179,7 +1180,7 @@ export function cardLimits(summary: Pick<NextStepSummary, "deadlines" | "periods
     periods = neutralDeadlines.length ? [] : neutralPeriods.slice(0, 1);
   }
   /*
-   * Notices the case's facts give lead (caseFile/caseNotices.ts, item B2); notices for other kinds of
+   * Notices the case's facts give lead (nextStepPractical.ts noticesOfFacts, item B2); notices for other kinds of
    * claim are left out once one applies (2026-10-13, walkthrough: a Toronto
    * sidewalk fall led with the general two years, its 10-day City notice
    * folded beside Crown and libel notices). When none applies, nothing changes.
@@ -1496,7 +1497,7 @@ export default function StageAnswerPanel({
   storyHints?: Record<string, StoryHint>;
   /**
    * A written-notice step the case file's checked facts point to
-   * (caseFile/caseNotices.ts noticeStepOf). Suggested first when nothing is filed yet,
+   * (nextStepPractical.ts noticeStepOf). Suggested first when nothing is filed yet,
    * because its deadline runs from the incident and comes before filing.
    */
   noticeStepId?: string | null;
@@ -1626,7 +1627,7 @@ export default function StageAnswerPanel({
   // (sideOwnSentences.ts; acceptance story 6, rule (u), site owner 30 Nov 2026).
   const result = useMemo(() => withoutOtherSidesStep(withoutMarriedOnlyAnswer(serverResult, notMarried), stageId, { responding, sideKnown: sideFromRecord }), [serverResult, notMarried, stageId, responding, sideFromRecord]);
   const [municipality, setMunicipality] = useState("");
-  // The notices the case file's checked facts give (caseFile/caseNotices.ts, item B2): every notice filter on this panel.
+  // The notices the case file's checked facts give (nextStepPractical.ts noticesOfFacts, item B2): every notice filter on this panel.
   const notices = useMemo(() => caseNoticesOf(file), [file]);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -1743,7 +1744,7 @@ export default function StageAnswerPanel({
   const waitingIds = file ? storyDateCandidates.filter((id) => storyDayWaiting(file, id)) : [];
   // The deadline such a day would give, said as conditional on the dates box (stepDeadlines.ts ifRightDeadline; site owner,
   // 9 Dec 2026, decision 1 after #715): the same count as the card's, over the person's dates with the story's outright days.
-  // Through the card's own notice filter (the case's notices, caseNotices.ts), as every page (round of 10 Dec 2026, 1.1).
+  // Through the card's own notice filter (the case's notices, nextStepPractical.ts noticesOfFacts), as every page (round of 10 Dec 2026, 1.1).
   // Computed below, once the card's own story days are known (storyDates): they are said as conditional too (check 21).
   const ifRightSaid = new Set<string>();
   // "Your case, together" for this case's court: page 2 for Small Claims, the builder's own for Civil and Family (review of

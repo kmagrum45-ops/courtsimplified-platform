@@ -138,7 +138,7 @@ import { addDays, dayOfWeek, holidayFor } from "../../src/lib/case-system/deadli
 import { computedDeadlinesFor } from "../../src/lib/content-library/computedDeadline";
 import { DEADLINE_EVENTS, caseDatesFrom } from "../../src/lib/case-system/deadlines/deadlineEvents";
 import { userWordsOf } from "../../src/lib/content-library/forms/formsInText";
-import { NO_NOTICES, type CaseNotices } from "../../src/lib/case-system/caseFile/caseNotices";
+import { NO_NOTICES, type CaseNotices } from "../../src/lib/content-library/nextStepPractical";
 import { formKey, formsStageNote, leadFormsFirst } from "../../src/lib/content-library/forms/caseFormOrder";
 import { PERSONAS } from "../../tests/browser/walkthrough/personas";
 import { COURT_LOCATIONS, OCJ_COURTHOUSES } from "../../src/lib/content-library/courts/courtLocations";
@@ -419,7 +419,7 @@ console.log("\n7. A Small Claims step with no fee says so (2026-10-13)");
 console.log("\nNotices narrowed to the case's facts");
 // Property, not today's list: narrowing never leaves a step with no notice
 // rule, and a case whose facts give one public body's notice shows that body's.
-// Each story with the notices its checked reading gives (caseFile/caseNotices.ts;
+// Each story with the notices its checked reading gives (nextStepPractical.ts noticesOfFacts;
 // site owner, 1 Jan 2027, item B2): the notice comes from those facts, never
 // from the story's words.
 const STORIES = ["", "i slipped on ice on the sidewalk on queen street in toronto and want to sue the city", "my car hit a pothole on a city road in ottawa", "i fell on ice in a store parking lot", "the province's ministry was negligent", "a newspaper wrote lies about me", "something happened"];
@@ -506,7 +506,7 @@ console.log("\n8. Walkthrough fixes, 2026-10-13 (each a property, not today's li
     check("a case whose facts give no notice keeps every limit", keptForNotices(notices, NO_NOTICES).length === notices.length && keptForNotices(notices, null).length === notices.length);
     // Since the round of 10 Dec 2026, 1.1 the filter is applied once, in the deadline owner every page reads (the Timeline's
     // route, the case page, the Case file, the Forms tab, the header and dashboard): stepDeadlines.ts stepLimits, with the
-    // case's notices from the one owner (caseNotices.ts savedCaseNoticesOf; item B2). test:one-deadline-source checks the
+    // case's notices from the one owner (stepDeadlines.ts savedCaseNoticesOf; item B2). test:one-deadline-source checks the
     // lists agree on a Toronto fall.
     const owner = readFileSync(path.join(ROOT, "src", "lib", "case-system", "caseFile", "stepDeadlines.ts"), "utf8");
     const route = readFileSync(path.join(ROOT, "app", "api", "workspace", "organisation", "route.ts"), "utf8");

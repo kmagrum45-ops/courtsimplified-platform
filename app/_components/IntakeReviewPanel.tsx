@@ -8,7 +8,7 @@ import { afterPointer } from "./afterPointer";
 import { usePathname } from "next/navigation";
 import MunicipalNoticeFirst from "../builder/_components/MunicipalNoticeFirst";
 import { municipalNoticeFirst } from "../../src/lib/content-library/municipalNoticeFirst";
-import { caseNoticesOf } from "../../src/lib/case-system/caseFile/caseNotices";
+import { caseNoticesOf } from "../../src/lib/case-system/caseFile/stepDeadlines";
 import { flowCaseFileOf } from "../../src/lib/case-system/flow/flowCaseFile";
 import { useIntakeConfirmed, useIntakeRecovery } from "./IntakeRecovery";
 import { writeAnswer } from "./caseWrite";
@@ -315,7 +315,7 @@ export default function IntakeReviewPanel() {
     <button type="button" data-testid="review-offer-unsure" disabled={busy} onClick={() => chooseOffer(key, "unsure", questionId)} className="rounded border px-3 py-1">I&apos;m not sure</button>
   </span>;
   const story = storyOf(checkpoint.sections);
-  // The notices the case file's checked facts give (caseFile/caseNotices.ts, item B2): the urgent 10-day box reads them,
+  // The notices the case file's checked facts give (nextStepPractical.ts noticesOfFacts, item B2): the urgent 10-day box reads them,
   // never the story's words. Signed in: there are no guest cases (6 Dec 2026).
   const notices = caseNoticesOf(flowCaseFileOf(checkpoint, savedMaster ?? undefined, true));
   const legacy = workflowStatus.intakeCompleted === true && !workflowStatus.intakeReview;

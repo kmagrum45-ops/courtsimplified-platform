@@ -442,7 +442,7 @@ const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf
 // step counts at least one deadline the way the Case file counts them.
 {
   const story = "I slipped on ice on the sidewalk on Queen Street in Toronto on September 30 and broke my wrist. I want to sue the city.";
-  // The notice comes from the case file's checked reading (caseFile/caseNotices.ts; site owner, 1 Jan 2027, item B2): the
+  // The notice comes from the case file's checked reading (nextStepPractical.ts noticesOfFacts; site owner, 1 Jan 2027, item B2): the
   // saved case carries the reading's stand-in facts, each with the story's own words (test:notice-step checks the quotes).
   const fall = "I slipped on ice on the sidewalk on Queen Street in Toronto on September 30 and broke my wrist.";
   const reading = [

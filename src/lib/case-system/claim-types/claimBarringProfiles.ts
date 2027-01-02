@@ -26,7 +26,7 @@
  * was "also relevant to", and that list decided which notice a case was shown.
  * The site owner's item B2 ("notice deadlines fact-triggered everywhere ...
  * Replace and delete the kind lists") moved the decision to the case file's
- * checked facts: caseFile/caseNotices.ts. The notice steps and their provisions
+ * checked facts: nextStepPractical.ts noticesOfFacts. The notice steps and their provisions
  * are the stage map's (stageMap.ts, civilStages.ts).
  *
  * And no arithmetic about any user. `limitationNote.runsFrom` says what the clock
@@ -149,7 +149,7 @@ export const CLAIM_BARRING_PROFILES: ClaimTypeProfile[] = [
      * notice never reached her. Every claim type for an injury on someone's
      * premises can be a fall on snow or ice, which is why no kind of claim
      * decides the notice: since 1 Jan 2027 (item B2) it follows the case
-     * file's checked facts, whatever the kind (caseFile/caseNotices.ts).
+     * file's checked facts, whatever the kind (nextStepPractical.ts noticesOfFacts).
      */
     sides: {
       bringing: "the person who fell",

@@ -5,7 +5,7 @@ import { useIntakeState } from "../../_components/IntakeRecovery";
 
 import GetHelp from "../../_components/GetHelp";
 import { officialUrl, sourceName, type RuleCitation } from "@/src/lib/case-system/stage-map/citations";
-import type { CaseNotices } from "@/src/lib/case-system/caseFile/caseNotices";
+import type { CaseNotices } from "@/src/lib/content-library/nextStepPractical";
 import { injuryDateWords, municipalNoticeFirst, noticeAnswerKey, showsFullNotice, turnsOnJudge, type NoticeAnswer } from "@/src/lib/content-library/municipalNoticeFirst";
 import { SOURCE_SAVED_ON } from "@/src/lib/content-library/nextStepPractical";
 import { IF_STORY_INJURY_DAY_RIGHT } from "@/src/lib/case-system/copy/flowCopy";
@@ -18,7 +18,7 @@ import { CountedDeadline } from "../../_components/CountedFrom";
  * Toronto, and never told the notice date had passed). Fixed words, built by
  * src/lib/content-library/municipalNoticeFirst.ts from the stage map's
  * deadline and the deadline engine; never model text. Shown only when the
- * case file's checked facts give the municipal notice (caseFile/caseNotices.ts,
+ * case file's checked facts give the municipal notice (nextStepPractical.ts noticesOfFacts,
  * item B2 of 1 Jan 2027): `notices`. A screen that passes none (the old Civil
  * intake, which holds no case file) shows nothing.
  *

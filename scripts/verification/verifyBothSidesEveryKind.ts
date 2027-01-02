@@ -63,7 +63,7 @@ import { GENERIC_SERVED_VIEW, isDefendantSideKind, kindForSide } from "../../src
 import { RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING } from "../../src/lib/case-system/copy/flowCopy";
 import { findStage, stagesForPathway, type StagePathway } from "../../src/lib/case-system/stage-map/stageMap";
 import { suggestedStageFor } from "../../src/lib/case-system/stage-map/suggestedStep";
-import { NO_NOTICES, noticeStepOf } from "../../src/lib/case-system/caseFile/caseNotices";
+import { NO_NOTICES, noticeStepOf } from "../../src/lib/content-library/nextStepPractical";
 import { stageChoices, stageFromSituation, stepFromSituation, type Situation } from "../../src/lib/case-system/situation/situation";
 import { publishedBlockFor } from "../../src/lib/content-library/publishedLibrary";
 import { withoutOtherSidesStep } from "../../src/lib/content-library/sideOwnSentences";

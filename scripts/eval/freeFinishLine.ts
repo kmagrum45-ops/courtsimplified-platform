@@ -56,7 +56,7 @@ export function scoreCase(persona: Persona): CaseScore {
   const responding =
     sideOfParts({ situation: null, confirmedStage: persona.confirmStage, formWords: [persona.role] })?.value === "responding";
   // A written-notice step comes from the case file's checked reading
-  // (caseFile/caseNotices.ts); these offline cases have no reading, so none
+  // (nextStepPractical.ts noticesOfFacts); these offline cases have no reading, so none
   // is suggested here (owner's item B2, 1 Jan 2027).
   const step = suggestedStageFor(court, persona.confirmStage, responding, persona.story);
   const practical = step ? practicalFor(step, court as PracticalCourt, persona.city, responding) : null;

@@ -26,7 +26,7 @@
  *   - (Site owner, 1 Jan 2027, item B2) the story's words deciding the
  *     line, the place or the Act: whether it is an injury on a municipal way
  *     and where come only from the notices the case file's checked facts give
- *     (caseFile/caseNotices.ts), so any story with no municipal notice gets
+ *     (nextStepPractical.ts noticesOfFacts), so any story with no municipal notice gets
  *     no line and no Act passage, and any story with one gets them; a place
  *     not known (both notices) keeping both Acts; an agreement losing r. 15;
  *     added Act passages pushing a research passage out; the judge line under
@@ -44,8 +44,8 @@ import path from "node:path";
 import { loadCorpusIndex, readPassage, sourcePassages, type LoadedIndex, type Passage } from "../../src/lib/case-system/retrieval/corpusIndex";
 import type { ResearchResult } from "../../src/lib/case-system/retrieval/researchStory";
 import { researchStory } from "../../src/lib/case-system/retrieval/researchStory";
-import { fitPassagesToStory, isMunicipalAct44, isTorontoAct, isVariationProvision, municipalPlaceOfNotices, withoutWrongForStory } from "../../src/lib/case-system/retrieval/passagesForStory";
-import { NO_NOTICES, type CaseNotices } from "../../src/lib/case-system/caseFile/caseNotices";
+import { fitPassagesToStory, isMunicipalAct44, isTorontoAct, isVariationProvision, withoutWrongForStory } from "../../src/lib/case-system/retrieval/passagesForStory";
+import { municipalPlaceOf, NO_NOTICES, type CaseNotices } from "../../src/lib/content-library/nextStepPractical";
 import { MAX_PASSAGE_IDS, answeringPassages, questionsFromPassages, storyRejection } from "../../src/lib/case-system/retrieval/sourcedQuestions";
 import { computedDeadlinesFor } from "../../src/lib/content-library/computedDeadline";
 import { findStage } from "../../src/lib/case-system/stage-map/stageMap";
@@ -94,7 +94,7 @@ const OTTAWA = "I slipped on ice on a city sidewalk on Bank Street in Ottawa on 
 const TOWN = "I fell in a pothole on a road in the town on October 1 2026 and hurt my knee. I want to sue the town.";
 const UNKNOWN = "I slipped on a city sidewalk on October 10 2026 and hurt my knee.";
 const NOT_MUNICIPAL = "My contractor never finished the deck and kept my $5,000 deposit.";
-// The notices the case file's checked reading gives for these stories (caseFile/caseNotices.ts; item B2): the injury on a
+// The notices the case file's checked reading gives for these stories (nextStepPractical.ts noticesOfFacts; item B2): the injury on a
 // municipal way, and where, are facts the AI reads and code checks (test:notice-step), never words found here.
 const IN_TORONTO: CaseNotices = { kinds: ["toronto"] };
 const ELSEWHERE: CaseNotices = { kinds: ["municipality"] };
@@ -117,9 +117,9 @@ check("Municipal Act s. 44 (9)-(12) are in the index", MA44.some((passage) => pa
 // ---------------------------------------------------------------- 1. the place test
 
 console.log("\n1. Where the municipality is, from the case's notices");
-check("the Toronto notice -> toronto", municipalPlaceOfNotices(IN_TORONTO) === "toronto");
-check("the Municipal Act notice -> elsewhere", municipalPlaceOfNotices(ELSEWHERE) === "elsewhere");
-check("both (no place read) -> unknown; none -> unknown", municipalPlaceOfNotices(PLACE_UNKNOWN) === "unknown" && municipalPlaceOfNotices(NO_NOTICES) === "unknown" && municipalPlaceOfNotices(null) === "unknown");
+check("the Toronto notice -> toronto", municipalPlaceOf(IN_TORONTO) === "toronto");
+check("the Municipal Act notice -> elsewhere", municipalPlaceOf(ELSEWHERE) === "elsewhere");
+check("both (no place read) -> unknown; none -> unknown", municipalPlaceOf(PLACE_UNKNOWN) === "unknown" && municipalPlaceOf(NO_NOTICES) === "unknown" && municipalPlaceOf(null) === "unknown");
 
 // ---------------------------------------------------------------- 2. the passage picker
 

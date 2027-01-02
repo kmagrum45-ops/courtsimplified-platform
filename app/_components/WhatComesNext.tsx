@@ -1,5 +1,5 @@
 import { SOURCE_SAVED_ON, rulesForWords } from "@/src/lib/content-library/nextStepPractical";
-import type { CaseNotices } from "@/src/lib/case-system/caseFile/caseNotices";
+import type { CaseNotices } from "@/src/lib/content-library/nextStepPractical";
 import { officialUrl, sourceName, type RuleCitation } from "@/src/lib/case-system/stage-map/citations";
 import { nextStepsFor, type NextStepView } from "@/src/lib/case-system/stage-map/stageSequence";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
@@ -81,7 +81,7 @@ function Move({ move }: { move: NextStepView }) {
 }
 
 /**
- * The moves narrowed to the notices the case's facts give (caseFile/caseNotices.ts; walkthrough run
+ * The moves narrowed to the notices the case's facts give (nextStepPractical.ts noticesOfFacts; walkthrough run
  * 38500825561, SW: a Toronto card quoted the Crown's notice and its
  * misfeasance leave under "What can happen next"). A move keeps only the
  * notice rules that fit; a move whose rules are all notices that do not fit
@@ -114,7 +114,7 @@ export default function WhatComesNext({
   responding?: boolean;
   /** The record says not married or not sure (marriedOnly.ts hidesMarriedOnly): married-only steps are left out. */
   notMarried?: boolean;
-  /** The notices the case file's checked facts give (caseNotices.ts), used only to narrow notice rules to the ones that apply. */
+  /** The notices the case file's checked facts give (nextStepPractical.ts noticesOfFacts), used only to narrow notice rules to the ones that apply. */
   notices?: CaseNotices | null;
 }) {
   const { lead, others, final } = movesForWords(stepId, responding, notices, notMarried);

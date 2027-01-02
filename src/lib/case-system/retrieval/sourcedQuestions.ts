@@ -47,8 +47,7 @@ import { researchStory, type ResearchDeps, type ResearchResult } from "./researc
 import { passageItem, type RetrievalInput } from "./storyRetrieval";
 import { addsReason, citationForQuote } from "./citationCheck";
 import { MAX_ADDED_MUNICIPAL, fitPassagesToStory, isMunicipalAct44, isTorontoAct, withoutWrongForStory, wrongForStory } from "./passagesForStory";
-import { municipalPlaceOfNotices } from "./passagesForStory";
-import type { CaseNotices } from "../caseFile/caseNotices";
+import { municipalPlaceOf, type CaseNotices } from "../../content-library/nextStepPractical";
 
 export const MAX_SOURCED_QUESTIONS = 5;
 const MAX_PASSAGES_OFFERED = 10;
@@ -228,7 +227,7 @@ export function parseVerdicts(content: unknown): CheckVerdict[] {
  * of Toronto Act outside Toronto, the variation of an order when the story
  * shows none); and, with the index, for an injury on a municipal way, the
  * right municipality's notice sections first, by the notices the case file's
- * checked facts give (caseNotices.ts). `story` and `notices` default to none,
+ * checked facts give (nextStepPractical.ts noticesOfFacts). `story` and `notices` default to none,
  * which changes nothing. Exported for the suite.
  */
 export function answeringPassages(research: ResearchResult, story = "", index: LoadedIndex | null = null, notices: CaseNotices | null = null): Passage[] {
@@ -244,10 +243,10 @@ export function answeringPassages(research: ResearchResult, story = "", index: L
  * municipality's Act (round 4 review, 2026-10-14: "The Municipal Act, 2001
  * says a municipality is not liable ..." for a Toronto sidewalk fall). The
  * backstop after the passage picker. Which municipality: the case's notices
- * (caseNotices.ts). Pure; exported for the suite.
+ * (nextStepPractical.ts noticesOfFacts). Pure; exported for the suite.
  */
 export function storyRejection(story: string, draft: { question: string; why: string; passageId: string }, passage?: Pick<Passage, "id" | "pinpoint">, notices: CaseNotices | null = null): string | null {
-  const place = municipalPlaceOfNotices(notices);
+  const place = municipalPlaceOf(notices);
   const offered = passage ?? { id: draft.passageId, pinpoint: "" };
   const wrong = wrongForStory(offered, story, place);
   if (wrong) return `wrong law for the story: ${wrong}`;

@@ -12,8 +12,10 @@ import { findStage, type StageDeadline } from "../stage-map/stageMap";
 import { caseDatesFrom, markStoryDates } from "../deadlines/deadlineEvents";
 import { computedDeadlineProse, computedDeadlinesFor, countFromDate, type ComputedDeadline } from "../../content-library/computedDeadline";
 import type { CaseDates } from "../deadlines/deadlineEvents";
-import { keptForNotices, limitPassedState } from "../../content-library/nextStepPractical";
-import { savedCaseNoticesOf, type CaseNotices } from "./caseNotices";
+import { keptForNotices, limitPassedState, NO_NOTICES, noticesOfFacts, type CaseNotices } from "../../content-library/nextStepPractical";
+import { readingAnswersOf } from "./readingStated";
+import { storyReadOf } from "../flow/storyStated";
+import { shownCaseFileOfMaster } from "../flow/flowCaseFile";
 import { fileDateAnswers, readCaseRecord } from "../caseRecord";
 import { outrightStoryDay, storyPendingFacts, withCaseFileDates, withOutrightStoryDays, type CaseFile } from "./caseFile";
 import { dayOfSlot } from "./factStatus";
@@ -31,11 +33,27 @@ import { isLimitationDeadline } from "../../content-library/periodWords";
  * story event on that day, for the "Counted from" line (countedFrom.ts; site owner, 16 Dec 2026), on the pages that list
  * a saved case's deadlines (caseDeadlines).
  */
+/**
+ * THE NOTICES BEFORE SUING THAT APPLY TO THE CASE, for every page (site owner, 1 Jan 2027, item B2): decided by
+ * nextStepPractical.ts noticesOfFacts from the case file's checked reading only (readingAnswersOf: each Yes/No kept only
+ * when its quote shows it; whereHappened for Toronto). It no longer reads the story's words or home city.
+ */
+export function caseNoticesOf(file: CaseFile | null | undefined): CaseNotices {
+  if (!file) return NO_NOTICES;
+  const where = storyReadOf(file).whereHappened?.value;
+  return noticesOfFacts(readingAnswersOf(file), typeof where === "string" ? where : null);
+}
+/** The same for a saved case: its case file as every screen shows it (flow/flowCaseFile.ts shownCaseFileOfMaster). */
+export function savedCaseNoticesOf(master: unknown, courtPath: string | null | undefined): CaseNotices {
+  if (!master || typeof master !== "object") return NO_NOTICES;
+  return caseNoticesOf(shownCaseFileOfMaster(master, courtPath ?? null));
+}
+
 export type CountedDeadline = { id: string; what: string; date: string; passed: boolean; statutory?: boolean; presumption?: string | null; fromDay?: string; countedFrom?: CountedFrom | null; statement?: string };
 
 /**
- * The notices that apply to the case, for the one notice filter (keptForNotices, the next-step card's own): decided by the
- * one owner from the case file's checked facts (caseFile/caseNotices.ts; site owner, 1 Jan 2027, item B2), never from the
+ * The notices that apply to the case, for the one notice filter (keptForNotices, the next-step card's own): decided from the
+ * case file's checked facts (caseNoticesOf above; site owner, 1 Jan 2027, item B2), never from the
  * story's words. Once a notice applies, the notices for other kinds of claim are left out (a Toronto sidewalk fall keeps
  * the City of Toronto notice and drops the Crown, occupier and libel ones). Without them every notice on the step is counted.
  *

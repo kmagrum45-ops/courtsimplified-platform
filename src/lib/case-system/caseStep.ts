@@ -14,7 +14,7 @@
  * This is the card's own order, written once for the pages that cannot
  * render the card:
  *   1. the step the person chose (position.stepId, valid for this court);
- *   2. a notice step the case file's checked facts point to (caseFile/caseNotices.ts,
+ *   2. a notice step the case file's checked facts point to (nextStepPractical.ts noticesOfFacts,
  *      item B2 of 1 Jan 2027), for someone starting a case (not family, not
  *      responding, stage "starting-case" or none);
  *   3. the step their story's events name (the case reader's picture);
@@ -29,8 +29,8 @@ import { readCasePosition, settledStage, type CasePosition } from "./casePositio
 import { readCaseRecord } from "./caseRecord";
 import { kindForAnalysis, knownSideOf, respondsToTheCase } from "./caseFile/caseFile";
 import { caseFileOfMaster } from "./caseFile/caseFileOfMaster";
-import { caseStageLine } from "./caseFile/stepDeadlines";
-import { noticeStepOf, savedCaseNoticesOf } from "./caseFile/caseNotices";
+import { caseStageLine, savedCaseNoticesOf } from "./caseFile/stepDeadlines";
+import { noticeStepOf } from "../content-library/nextStepPractical";
 import { readStoredPicture, stepFromPicture } from "./intake/caseReader";
 import { findStage, stagesForPathway, type StagePathway } from "./stage-map/stageMap";
 import { suggestedStageFor } from "./stage-map/suggestedStep";
@@ -52,7 +52,7 @@ export function stepStoryText(masterResult: unknown, courtPath: StagePathway | n
 export function noticeStepForCase(masterResult: unknown, courtPath: StagePathway | null): string | null {
   if (!courtPath) return null;
   const record = readCaseRecord(asRecord(masterResult), courtPath);
-  // The notices the case file's checked facts give (caseNotices.ts); the kind only for the vehicle notice (noticeStepOf).
+  // The notices the case file's checked facts give (nextStepPractical.ts noticesOfFacts); the kind only for the vehicle notice (noticeStepOf).
   return noticeStepOf(savedCaseNoticesOf(asRecord(masterResult), courtPath), courtPath, kindForAnalysis(record.claimKind));
 }
 
