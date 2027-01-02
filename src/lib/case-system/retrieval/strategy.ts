@@ -18,7 +18,7 @@
  */
 
 import { sideWordsOf } from "../caseFile/sideWords";
-import type { CaseFile } from "../caseFile/caseFile";
+import { bringsTheCase, respondingFromRecord, type CaseFile } from "../caseFile/caseFile";
 import { answersRuleOut } from "../caseFile/cpaQuestions";
 import { isConsumersOwnPoint } from "../caseFile/estimateExceeded";
 import { confirmedKind } from "../applicability/catalogueConditions";
@@ -93,13 +93,13 @@ export type StrategyDeps = { answer?: (input: CheckedAnswerInput, deps: { timeou
 /**
  * THE CASE'S OWN KINDS: the kind the person confirmed (applicability/catalogueConditions.ts confirmedKind, any court's, from
  * the one library list) and, where the person being sued reads it through another kind (roleView.ts claimTypeForSide), that
- * one too. None while no kind is confirmed.
+ * one too, by the side the case file holds (caseFile.ts respondingFromRecord, the one reader). None while no kind is confirmed.
  */
-export function caseKindsOf(file: CaseFile | null | undefined, side: "plaintiff" | "defendant"): ClaimType[] {
+export function caseKindsOf(file: CaseFile | null | undefined): ClaimType[] {
   const id = confirmedKind(file ?? null);
   const type = id ? libraryMatterType(id) : null;
   if (!type) return [];
-  const view = claimTypeForSide(type, side === "defendant");
+  const view = claimTypeForSide(type, respondingFromRecord(file));
   return view.id === type.id ? [type] : [type, view];
 }
 
@@ -132,8 +132,9 @@ const sectionsNamed = (text: string): Set<string> => new Set([...text.matchAll(/
  * point when it cites the point's own source at a section the point's own words name (the s. 10 item: the Consumer
  * Protection Act, 2002, s. 10). Pure.
  */
-function ownPointTest(kinds: readonly ClaimType[], side: "plaintiff" | "defendant", index: Pick<LoadedIndex, "meta"> | null): (statement: AnswerStatement) => boolean {
-  if (side !== "plaintiff" || !index) return () => false;
+function ownPointTest(kinds: readonly ClaimType[], file: CaseFile | null | undefined, index: Pick<LoadedIndex, "meta"> | null): (statement: AnswerStatement) => boolean {
+  // The person bringing the case, as the case file holds it (caseFile.ts bringsTheCase, the one reader).
+  if (!file?.side || !bringsTheCase(file) || !index) return () => false;
   const points = kinds.flatMap((type) =>
     type.defendantConsiderations
       .filter((item) => isConsumersOwnPoint(type.id, item.id))
@@ -175,14 +176,22 @@ export const withoutListNumber = (text: string): string => {
  * of its words with it, makes the same point and is left out; the first one stays. Measured on the runs' own text: 0.28 keeps
  * L-1's evidence and cancellation-refund statements (0.25) and T5's mitigation and contributory-negligence ones (0.27), which
  * share a source but make different points. Nothing is added or reworded. Pure.
+ *
+ * A source is the same when the citation is, or when it is the same passage of the law cited at another subsection (the
+ * jurisdiction repeat, site owner, 1 Jan 2027, after reg7, item 6): each statement's citation is narrowed to the subsections
+ * its own quote is in (citationCheck.ts citationForQuote), so the court's monetary limit said in "What the court must decide"
+ * from O. Reg. 626/00, s. 1 (1) and again in "Steps, tools and timing" from s. 1 (2) (one passage) shared no citation, and
+ * both were kept though they overlap 0.32 to 0.45.
  */
 const SAME_POINT_CITED = 0.28;
-export function withoutRepeatedPoints<T extends { text: string; sources: { citation: string }[] }>(parts: readonly (readonly T[])[]): T[][] {
+export function withoutRepeatedPoints<T extends { text: string; sources: { citation: string; passageId?: string }[] }>(parts: readonly (readonly T[])[]): T[][] {
   const kept: T[] = [];
   return parts.map((part) =>
     part.filter((statement) => {
       const cites = new Set(statement.sources.map((source) => source.citation));
-      const same = kept.some((earlier) => earlier.sources.some((source) => cites.has(source.citation)) && overlap(earlier.text, statement.text) >= SAME_POINT_CITED);
+      const passages = new Set(statement.sources.map((source) => source.passageId).filter(Boolean));
+      const sameSource = (source: { citation: string; passageId?: string }) => cites.has(source.citation) || (Boolean(source.passageId) && passages.has(source.passageId));
+      const same = kept.some((earlier) => earlier.sources.some(sameSource) && overlap(earlier.text, statement.text) >= SAME_POINT_CITED);
       if (!same) kept.push(statement);
       return !same;
     }),
@@ -194,9 +203,9 @@ export async function buildStrategy(input: StrategyInput, deps: StrategyDeps = {
   const timeoutMs = deps.timeoutMs ?? ANSWER_TIME_MS;
   const seats = strategyQuestions(input.side, input.courtPath);
   const index = deps.index === undefined ? loadCorpusIndex() : deps.index;
-  const kinds = caseKindsOf(input.file, input.side);
+  const kinds = caseKindsOf(input.file);
   const citable = strategySources(kinds, input.courtPath, index);
-  const ownPoint = ownPointTest(kinds, input.side, index);
+  const ownPoint = ownPointTest(kinds, input.file, index);
   const answers = await Promise.all(
     seats.map((seat) =>
       answer({ question: seat.question, story: input.story, facts: input.facts, courtPath: input.courtPath, side: input.side }, { timeoutMs }).catch(

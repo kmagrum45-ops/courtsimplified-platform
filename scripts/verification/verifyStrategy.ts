@@ -20,7 +20,8 @@
  *   - (section 6, site owner, 1 Jan 2027, after reg7) a part citing a source that is not the case's own (its confirmed
  *     kind's catalogue links or its court's rule book: reg7's S3 cited TMS Lighting v. KJS Transport, a nuisance case no
  *     kind cites); a point the person's own "No" rules out shown in any part (R71/R88, L-1's cancellation and refund); the
- *     consumer's own s. 10 estimate point under "What the law gives the other side" when she sues (R70, M-1); the route not
+ *     consumer's own s. 10 estimate point under "What the law gives the other side" when she sues (R70, M-1); the court's
+ *     monetary limit said in two parts from one passage cited at two subsections (the jurisdiction repeat); the route not
  *     giving the strategy the saved case's file. Every kind in the library, all three courts, both sides, every part.
  *
  * COSTS NOTHING: the checked answer is a stub; no model is called.
@@ -282,9 +283,12 @@ async function caseOwnChecks() {
   const linksOf = (type: ClaimType) => [...type.plaintiffElements, ...type.defendantConsiderations, ...type.proceduralNotes].flatMap((item) => [item.sourceUrl, ...(item.alsoCites ?? []).map((ref) => ref.sourceUrl)]);
   const ownOf = (types: ClaimType[]) => new Set(types.flatMap(linksOf).map((link) => sourceOfLink.get(key(link))).filter((id): id is string => Boolean(id)));
   const RULE_BOOK: Record<string, string> = { "small-claims": "oreg-258-98-small-claims-rules", civil: "rules-of-civil-procedure", family: "family-law-rules" };
-  const fileOf = (kind: string, answers: Record<string, string> = {}, storyText = "A synthetic story for the strategy checks.") => ({ claimKind: { state: "answered", confirmed: true, value: kind }, answers, storyText }) as unknown as CaseFile;
+  // The side as the case file holds it (the strategy reads it through caseFile.ts's own readers, as the route's side is).
+  const fileOf = (kind: string, side: "plaintiff" | "defendant", answers: Record<string, string> = {}, storyText = "A synthetic story for the strategy checks.") => ({ claimKind: { state: "answered", confirmed: true, value: kind }, side: { state: "answered", value: side === "defendant" ? "responding" : "bringing" }, answers, storyText }) as unknown as CaseFile;
   const statement = (text: string, sourceId: string, citation: string, n = 0) => ({ text, sources: [{ passageId: `corpus:${sourceId}:${n}`, citation, sourceUrl: "", quote: "q", kind: "legislation" as const }] });
   const answered = (statements: ReturnType<typeof statement>[]): CheckedAnswer => ({ status: "answered", statements, notConfirmed: [], declinedToJudge: false, missingLaw: [] });
+  // A different passage in each part: the same passage with the same words in two parts is one point, said once.
+  const seatN = (seat: string) => ["prove", "other-side", "judge", "procedure"].indexOf(seat) * 10;
   const seatOf = (question: string) => strategyQuestions("plaintiff").find((seat) => seat.question === question)?.seat ?? strategyQuestions("defendant").find((seat) => seat.question === question)?.seat ?? strategyQuestions("plaintiff", "family").find((seat) => seat.question === question)?.seat ?? strategyQuestions("defendant", "family").find((seat) => seat.question === question)?.seat ?? "?";
 
   // Item 3: every kind, both sides, every part.
@@ -302,13 +306,13 @@ async function caseOwnChecks() {
         const own = ownOf(view.id === type.id ? [type] : [type, view]);
         const allowed = (id: string) => own.has(id) || id === RULE_BOOK[court];
         const ownSource = [...own][0];
-        const result = await buildStrategy({ story: STORY, courtPath: court, side, file: fileOf(type.id) }, {
+        const result = await buildStrategy({ story: STORY, courtPath: court, side, file: fileOf(type.id, side) }, {
           answer: async (input) => {
             const seat = seatOf(input.question);
             return answered([
               statement(`For ${seat}, the nuisance damages rule in that decision about interference with land.`, TMS, `TMS Lighting Ltd. v. KJS Transport Inc., 2014 ONCA 1, para. 3 (${seat})`),
-              ...(ownSource ? [statement(`For ${seat}, the point the kind's own source sets out for this matter.`, ownSource, `Own source (${seat})`, 1)] : []),
-              statement(`For ${seat}, the court's own rule on this procedure.`, RULE_BOOK[court], `Rule book (${seat})`, 2),
+              ...(ownSource ? [statement(`For ${seat}, the point the kind's own source sets out for this matter.`, ownSource, `Own source (${seat})`, 1 + seatN(seat))] : []),
+              statement(`For ${seat}, the court's own rule on this procedure.`, RULE_BOOK[court], `Rule book (${seat})`, 2 + seatN(seat)),
             ]);
           },
         });
@@ -327,7 +331,7 @@ async function caseOwnChecks() {
     // reg7's S3 itself: Daniel, sued over the branch, through the saved case as the route reads it.
     const s3 = savedStories().find((story) => story.id === "S3");
     if (s3) {
-      const saved = savedCaseOf(buildSavedCase(s3, s3.readings[0], { confirm: true }).master, "small-claims");
+      const saved = savedCaseOf({ master_result: buildSavedCase(s3, s3.readings[0], { confirm: true }).master, court_path: "small-claims" });
       const result = await buildStrategy({ story: saved.story, courtPath: "small-claims", side: saved.side ?? "defendant", file: saved.file }, {
         answer: async () => answered([statement("The law on nuisance damages for interference with land.", TMS, "TMS Lighting Ltd. v. KJS Transport Inc., 2014 ONCA 1, para. 3"), statement("The law of negligence: the harm must be reasonably foreseeable.", "decision-mustapha", "Mustapha v. Culligan of Canada Ltd., 2008 SCC 27, para. 3")]),
       });
@@ -341,14 +345,14 @@ async function caseOwnChecks() {
     const l1 = savedStories().find((story) => story.id === "L-1");
     check("R71/R88: L-1's saved reading is there", Boolean(l1));
     if (l1) {
-      const base = savedCaseOf(buildSavedCase(l1, l1.readings[0], { confirm: true }).master, "small-claims").file!;
+      const base = savedCaseOf({ master_result: buildSavedCase(l1, l1.readings[0], { confirm: true }).master, court_path: "small-claims" }).file!;
       const cancel = "Cancellation of the consumer agreement requires the contractor to refund the $4,500 you paid, rather than the entire contract price.";
       const other = "The Act applies to a consumer agreement for services made in Ontario.";
       for (const court of ["small-claims", "civil", "family"] as const) {
         for (const side of ["plaintiff", "defendant"] as const) {
           const shownWith = async (answer: string) => {
             const file = { ...base, answers: { ...(base.answers ?? {}), [LETTER_CANCELLED_QUESTION]: answer } } as CaseFile;
-            const result = await buildStrategy({ story: STORY, courtPath: court, side, file }, { answer: async (input) => { const seat = seatOf(input.question); return answered([statement(`${cancel} (${seat})`, "consumer-protection-act-2002", `Consumer Protection Act, 2002, s. 96 (1) (${seat})`, 5), statement(`${other} (${seat})`, "consumer-protection-act-2002", `Consumer Protection Act, 2002, s. 2 (1) (${seat})`, 6)]); } });
+            const result = await buildStrategy({ story: STORY, courtPath: court, side, file }, { answer: async (input) => { const seat = seatOf(input.question); return answered([statement(`${cancel} (${seat})`, "consumer-protection-act-2002", `Consumer Protection Act, 2002, s. 96 (1) (${seat})`, 5 + seatN(seat)), statement(`${other} (${seat})`, "consumer-protection-act-2002", `Consumer Protection Act, 2002, s. 2 (1) (${seat})`, 6 + seatN(seat))]); } });
             return { file, texts: result.sections.map((section) => section.answer.statements.map((shown) => shown.text)) };
           };
           const no = await shownWith("No");
@@ -369,7 +373,7 @@ async function caseOwnChecks() {
     let kinds = 0;
     for (const type of CLAIM_TYPES.filter((each) => each.defendantConsiderations.some((item) => /\bs\.\s*10\s*\(/.test(item.plainExplanation) && /estimate/.test(item.plainExplanation)))) {
       for (const side of ["plaintiff", "defendant"] as const) {
-        const result = await buildStrategy({ story: STORY, courtPath: "small-claims", side, file: fileOf(type.id) }, {
+        const result = await buildStrategy({ story: STORY, courtPath: "small-claims", side, file: fileOf(type.id, side) }, {
           answer: async (input) => (seatOf(input.question) === "other-side" ? answered([statement(s10, CPA, "Consumer Protection Act, 2002, S.O. 2002, c. 30, Sched. A, s. 10 (2)", 7), statement(s96, CPA, "Consumer Protection Act, 2002, S.O. 2002, c. 30, Sched. A, s. 96 (1)", 8)]) : answered([])),
         });
         const where = (text: string) => result.sections.filter((section) => section.answer.statements.some((shown) => shown.text === text)).map((section) => section.seat);
@@ -384,10 +388,35 @@ async function caseOwnChecks() {
     check(`R70: the consumer's own s. 10 point is under what has to be proven when she sues, never the other side's part; otherwise it stays (${kinds} kinds, both sides)`, misplaced.length === 0 && kinds > 30, misplaced.slice(0, 4).join(" | "));
     const m1 = savedStories().find((story) => story.id === "M-1");
     if (m1) {
-      const saved = savedCaseOf(buildSavedCase(m1, m1.readings[0], { confirm: true }).master, "small-claims");
+      const saved = savedCaseOf({ master_result: buildSavedCase(m1, m1.readings[0], { confirm: true }).master, court_path: "small-claims" });
       const result = await buildStrategy({ story: saved.story, courtPath: "small-claims", side: saved.side ?? "plaintiff", file: saved.file }, { answer: async (input) => (seatOf(input.question) === "other-side" ? answered([statement(s10, CPA, "Consumer Protection Act, 2002, S.O. 2002, c. 30, Sched. A, s. 10 (2)", 7)]) : answered([])) });
       check("R70: M-1 (reg7): the s. 10 point is under \"What has to be proven\", not the other side's part", result.sections.find((section) => section.seat === "prove")?.answer.statements.some((shown) => shown.text === s10) === true && !result.sections.find((section) => section.seat === "other-side")?.answer.statements.some((shown) => shown.text === s10), JSON.stringify(result.sections.map((section) => [section.seat, section.answer.statements.length])));
     } else check("R70: M-1's saved reading is there", false);
+  }
+
+  // The jurisdiction repeat (item 6, fixed with R71/R88): the court's monetary limit in "What the court must decide" and again in
+  // "Steps, tools and timing", from one passage cited at two subsections (citationForQuote narrows each to its own quote), is
+  // said once; a different point from the same passage stays. Every court (its own rule book's passage outside Small Claims,
+  // where O. Reg. 626/00 is the court's own), both sides.
+  {
+    const limitJudge = "The court must first decide whether the claim is within its monetary jurisdiction: the maximum amount of a claim in the Small Claims Court is $50,000.";
+    const limitTools = "A deputy judge may preside over this claim, because the maximum amount of a claim over which a deputy judge may preside is $50,000, the same as the maximum amount of a claim in the Small Claims Court.";
+    const apart = "An appeal lies to the Divisional Court only from a final order for more than the appeal limit.";
+    for (const court of ["small-claims", "civil", "family"] as const) {
+      const passage = court === "small-claims" ? "oreg-626-00-monetary-jurisdiction" : RULE_BOOK[court];
+      for (const side of ["plaintiff", "defendant"] as const) {
+        const result = await buildStrategy({ story: STORY, courtPath: court, side }, {
+          answer: async (input) => {
+            const seat = seatOf(input.question);
+            if (seat === "judge") return answered([statement(limitJudge, passage, "O. Reg. 626/00, s. 1 (1)", 0)]);
+            if (seat === "procedure") return answered([statement(limitTools, passage, "O. Reg. 626/00, s. 1 (2)", 0), statement(apart, passage, "O. Reg. 626/00, s. 2", 0)]);
+            return answered([]);
+          },
+        });
+        const shown = result.sections.flatMap((section) => section.answer.statements.map((each) => each.text));
+        check(`jurisdiction: ${court}, ${side}: the monetary limit is said once across the strategy, and a different point from the same passage stays`, shown.filter((text) => text === limitJudge || text === limitTools).length === 1 && shown.includes(limitJudge) && shown.includes(apart), JSON.stringify(shown));
+      }
+    }
   }
 
   // The route reads the saved case's file and gives it to the strategy.
@@ -401,12 +430,12 @@ async function caseOwnChecks() {
       authenticate: (async () => ({ id: "u" })) as never,
       build: (async (input: { file?: CaseFile | null }) => { built.push(input); return { sections: [], missingLaw: [] }; }) as never,
       fileRequests: (async () => ({ filed: [], skipped: [] })) as never,
-      loadCase: async () => savedCaseOf(master, "small-claims"),
+      loadCase: async () => savedCaseOf({ master_result: master, court_path: "small-claims" }),
     });
     await post(new NextRequest("http://localhost/api/case/strategy", { method: "POST", body: JSON.stringify({ courtPath: "small-claims", caseId: "00000000-0000-4000-8000-000000000478" }) }));
     check("the route gives the strategy the saved case's file, with its confirmed kind", confirmedKind(built[0]?.file ?? null) === "sc-claim-contractor-took-deposit-and-left", JSON.stringify(confirmedKind(built[0]?.file ?? null)));
     const route = readFileSync(path.join(ROOT, "app/api/case/strategy/route.ts"), "utf8");
-    check("the route's own reader of a saved case is savedCaseOf", /return owned \? savedCaseOf\(owned\.master_result/.test(route));
+    check("the route's own reader of a saved case is savedCaseOf", /return owned \? savedCaseOf\(owned\)/.test(route));
   }
 }
 

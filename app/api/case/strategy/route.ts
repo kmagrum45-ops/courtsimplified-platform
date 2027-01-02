@@ -58,15 +58,15 @@ type SavedCase = { story: string; side: "plaintiff" | "defendant" | null; facts:
  * case file itself (caseFileOfMaster, as every screen reads it), so the strategy keeps to the confirmed kind's own sources and
  * the person's own answers (site owner, 1 Jan 2027, after reg7, items 3 and 6: it was given no answers at all).
  */
-export function savedCaseOf(masterResult: unknown, courtPath: string | null): SavedCase {
-  const master = (masterResult && typeof masterResult === "object" ? masterResult : {}) as Record<string, unknown>;
-  const record = readCaseRecord(master, courtPath);
+export function savedCaseOf(owned: { master_result?: unknown; court_path?: string | null }): SavedCase {
+  const master = (owned.master_result && typeof owned.master_result === "object" ? owned.master_result : {}) as Record<string, unknown>;
+  const record = readCaseRecord(master, owned.court_path);
   return {
     // The case's story from its one owner (caseFile.ts storyOfFile, through the case record; Part 1.4).
     story: record.story,
     side: retrievalSideOf(record.side?.value),
-    facts: caseFactsText(record, { stepTitle: (id) => caseStageLine(master, courtPath, id) ?? findStage(id)?.title, deadlines: (id) => caseDeadlineFacts(master, courtPath, id), dateQuestion: (id) => allDateQuestions().find((question) => question.id === id)?.question }),
-    file: caseFileOfMaster(master, courtPath),
+    facts: caseFactsText(record, { stepTitle: (id) => caseStageLine(master, owned.court_path ?? null, id) ?? findStage(id)?.title, deadlines: (id) => caseDeadlineFacts(master, owned.court_path ?? null, id), dateQuestion: (id) => allDateQuestions().find((question) => question.id === id)?.question }),
+    file: caseFileOfMaster(master, owned.court_path),
   };
 }
 
@@ -89,7 +89,7 @@ export function createStrategyPost(overrides: Partial<Dependencies> = {}) {
     hasAi: hasConfiguredServerAi,
     loadCase: async (request, user, caseId) => {
       const owned = (await getAuthenticatedOwnedCase(request, user as never, caseId).catch(() => null)) as { master_result?: unknown; court_path?: string | null } | null;
-      return owned ? savedCaseOf(owned.master_result, owned.court_path ?? null) : null;
+      return owned ? savedCaseOf(owned) : null;
     },
     ...overrides,
   };
