@@ -360,6 +360,36 @@ async function caseOwnChecks() {
     }
   }
 
+  // R70: every kind whose s. 10 point is the consumer's own, both sides; the supplier's own kinds as the control.
+  {
+    const CPA = "consumer-protection-act-2002";
+    const s10 = "If the supplier charges more than 10 per cent above the estimate, the consumer may require the estimated price.";
+    const s96 = "The supplier must refund any payment within 15 days after the agreement ends.";
+    const misplaced: string[] = [];
+    let kinds = 0;
+    for (const type of CLAIM_TYPES.filter((each) => each.defendantConsiderations.some((item) => /\bs\.\s*10\s*\(/.test(item.plainExplanation) && /estimate/.test(item.plainExplanation)))) {
+      for (const side of ["plaintiff", "defendant"] as const) {
+        const result = await buildStrategy({ story: STORY, courtPath: "small-claims", side, file: fileOf(type.id) }, {
+          answer: async (input) => (seatOf(input.question) === "other-side" ? answered([statement(s10, CPA, "Consumer Protection Act, 2002, S.O. 2002, c. 30, Sched. A, s. 10 (2)", 7), statement(s96, CPA, "Consumer Protection Act, 2002, S.O. 2002, c. 30, Sched. A, s. 96 (1)", 8)]) : answered([])),
+        });
+        const where = (text: string) => result.sections.filter((section) => section.answer.statements.some((shown) => shown.text === text)).map((section) => section.seat);
+        // Hers when she brings the kind (B7's own test); otherwise the law puts it with the other side, where it stays.
+        const hers = side === "plaintiff" && type.defendantConsiderations.some((item) => isConsumersOwnPoint(type.id, item.id));
+        const expected = hers ? "prove" : "other-side";
+        if (JSON.stringify(where(s10)) !== JSON.stringify([expected])) misplaced.push(`${type.id}/${side}: s. 10 in ${JSON.stringify(where(s10))}, expected ${expected} (consumer ${consumerSideOf(type.id)})`);
+        if (JSON.stringify(where(s96)) !== JSON.stringify(["other-side"])) misplaced.push(`${type.id}/${side}: s. 96 moved to ${JSON.stringify(where(s96))}`);
+      }
+      kinds += 1;
+    }
+    check(`R70: the consumer's own s. 10 point is under what has to be proven when she sues, never the other side's part; otherwise it stays (${kinds} kinds, both sides)`, misplaced.length === 0 && kinds > 30, misplaced.slice(0, 4).join(" | "));
+    const m1 = savedStories().find((story) => story.id === "M-1");
+    if (m1) {
+      const saved = savedCaseOf(buildSavedCase(m1, m1.readings[0], { confirm: true }).master, "small-claims");
+      const result = await buildStrategy({ story: saved.story, courtPath: "small-claims", side: saved.side ?? "plaintiff", file: saved.file }, { answer: async (input) => (seatOf(input.question) === "other-side" ? answered([statement(s10, CPA, "Consumer Protection Act, 2002, S.O. 2002, c. 30, Sched. A, s. 10 (2)", 7)]) : answered([])) });
+      check("R70: M-1 (reg7): the s. 10 point is under \"What has to be proven\", not the other side's part", result.sections.find((section) => section.seat === "prove")?.answer.statements.some((shown) => shown.text === s10) === true && !result.sections.find((section) => section.seat === "other-side")?.answer.statements.some((shown) => shown.text === s10), JSON.stringify(result.sections.map((section) => [section.seat, section.answer.statements.length])));
+    } else check("R70: M-1's saved reading is there", false);
+  }
+
   // The route reads the saved case's file and gives it to the strategy.
   {
     const l1 = savedStories().find((story) => story.id === "L-1")!;

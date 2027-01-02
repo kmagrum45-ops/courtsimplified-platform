@@ -48,7 +48,26 @@ Shown:
 - Found, not changed: `civilStrategyEngine.ts`, `familyStrategyEngine.ts` (old engines; no authority, no answer, no estimate;
   not the strategy section).
 
-Checks: `scripts/verification/verifyStrategy.ts` section 6 (every court, both sides, every part), each failing on the old code.
+Changed, with lines:
+- src/lib/case-system/retrieval/strategy.ts:98 `caseKindsOf`, :120 `strategySources`, :135 `ownPointTest`, :198 and :218 (the
+  filter: the case's own sources, then `answersRuleOut`), :224 (her own point moved to "prove"), :237 (a part given a moved
+  point shows it).
+- src/lib/case-system/retrieval/storyRetrieval.ts:85 `ownCourtSource`, :89 `excludedForCourt` (reads it).
+- src/lib/case-system/retrieval/corpusIndex.ts:141 `corpusSourceIdsOf`.
+- app/api/case/strategy/route.ts:61 `savedCaseOf`, :92 (`loadCase` reads it), :113 (the file goes to the strategy).
+- SITE_MAP.md, the strategy route's entry.
+
+Checks: `scripts/verification/verifyStrategy.ts:275` section 6 (every court, both sides, every part), each failing on the
+old code.
+
+Carried from the two branches this one is built on, each with its own places list
+(docs/status/places/fix-no-answer-hides-everywhere.md, fix-s10-own-point-everywhere.md), not changed here:
+- src/lib/case-system/caseFile/cpaQuestions.ts:127, src/lib/case-system/evidence/evidenceRecord.ts:140,
+  src/lib/case-system/flow/elementMapForKind.ts:32, src/lib/case-system/intake/claimTypeOverviewContent.ts:193,
+  src/lib/case-system/results/storyFit.ts:81 (B6);
+- src/lib/case-system/caseFile/estimateExceeded.ts:59, src/lib/case-system/results/scResults.ts:432, app/claims/[id]/page.tsx:58 (B7).
+- src/lib/case-system/policy/switches.ts: not changed by this branch; it shows only because origin/main has moved on to
+  #1103 (strategy off) since B6 was cut, and goes when the branch is rebased.
 
 ## Owner
 

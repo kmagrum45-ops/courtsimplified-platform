@@ -20,12 +20,13 @@
 import { sideWordsOf } from "../caseFile/sideWords";
 import type { CaseFile } from "../caseFile/caseFile";
 import { answersRuleOut } from "../caseFile/cpaQuestions";
+import { isConsumersOwnPoint } from "../caseFile/estimateExceeded";
 import { confirmedKind } from "../applicability/catalogueConditions";
 import { libraryMatterType } from "../../content-library/claimLibrary";
 import type { ClaimType } from "../intake/claimTypes";
 import { claimTypeForSide } from "../intake/roleView";
 import { isMapOwnedInstruction } from "../procedureOwnership";
-import { ANSWER_TIME_MS, checkedAnswer, checkedAnswerView, overlap, type CheckedAnswer, type CheckedAnswerInput } from "./checkedAnswer";
+import { ANSWER_TIME_MS, checkedAnswer, checkedAnswerView, overlap, type AnswerStatement, type CheckedAnswer, type CheckedAnswerInput } from "./checkedAnswer";
 import { corpusSourceIdsOf, loadCorpusIndex, type LoadedIndex } from "./corpusIndex";
 import type { CheckedAnswerView } from "../intelligence/intelligenceTypes";
 import { ownCourtSource, type RetrievalCourt } from "./storyRetrieval";
@@ -121,6 +122,29 @@ export function strategySources(kinds: readonly ClaimType[], court: RetrievalCou
   return (sourceId) => own.has(sourceId) || ownCourtSource(court, sourceId);
 }
 
+/** The sections a text names ("s. 10(1)", "s. 10 (2)": "10"). */
+const sectionsNamed = (text: string): Set<string> => new Set([...text.matchAll(/\bs\.\s*(\d+(?:\.\d+)?)/g)].map((match) => match[1]));
+
+/**
+ * THE CONSUMER'S OWN POINT, IN THE STRATEGY (R70; site owner, 1 Jan 2027, after reg7, item 1: "CPA s. 10 estimate rule is the
+ * consumer's own point when she sues (M-1): under her side in the strategy, never 'What the law gives the other side'"). Whose
+ * point it is stays estimateExceeded.ts isConsumersOwnPoint's (B7), for the person bringing the kind; a statement is that
+ * point when it cites the point's own source at a section the point's own words name (the s. 10 item: the Consumer
+ * Protection Act, 2002, s. 10). Pure.
+ */
+function ownPointTest(kinds: readonly ClaimType[], side: "plaintiff" | "defendant", index: Pick<LoadedIndex, "meta"> | null): (statement: AnswerStatement) => boolean {
+  if (side !== "plaintiff" || !index) return () => false;
+  const points = kinds.flatMap((type) =>
+    type.defendantConsiderations
+      .filter((item) => isConsumersOwnPoint(type.id, item.id))
+      .map((item) => ({ sources: corpusSourceIdsOf(index, [item.sourceUrl, ...(item.alsoCites ?? []).map((ref) => ref.sourceUrl)]), sections: sectionsNamed(item.plainExplanation) })),
+  );
+  return (statement) =>
+    statement.sources.some((source) => {
+      const cited = [...source.citation.matchAll(/\bs\.\s*(\d+(?:\.\d+)?)/g)].pop()?.[1];
+      return Boolean(cited) && points.some((point) => point.sources.has(sourceIdOf(source)) && point.sections.has(cited!));
+    });
+}
 
 /**
  * All four seats, side by side, each a thorough checked answer. Never throws:
@@ -172,6 +196,7 @@ export async function buildStrategy(input: StrategyInput, deps: StrategyDeps = {
   const index = deps.index === undefined ? loadCorpusIndex() : deps.index;
   const kinds = caseKindsOf(input.file, input.side);
   const citable = strategySources(kinds, input.courtPath, index);
+  const ownPoint = ownPointTest(kinds, input.side, index);
   const answers = await Promise.all(
     seats.map((seat) =>
       answer({ question: seat.question, story: input.story, facts: input.facts, courtPath: input.courtPath, side: input.side }, { timeoutMs }).catch(
@@ -193,6 +218,12 @@ export async function buildStrategy(input: StrategyInput, deps: StrategyDeps = {
       .filter((statement) => statement.sources.every((source) => citable(sourceIdOf(source))) && !answersRuleOut(input.file, statement.text));
     return { kept, toStepCard: answers[i].statements.length - own.length };
   });
+  // The consumer's own s. 10 point, when she is the one suing, is hers to prove, never the other side's (R70).
+  const proveAt = seats.findIndex((seat) => seat.seat === "prove");
+  const otherAt = seats.findIndex((seat) => seat.seat === "other-side");
+  const hers = parts[otherAt].kept.filter(ownPoint);
+  parts[otherAt].kept = parts[otherAt].kept.filter((statement) => !ownPoint(statement));
+  parts[proveAt].kept = [...parts[proveAt].kept, ...hers];
   const once = withoutRepeatedPoints(parts.map((part) => part.kept));
   return {
     // The next step, its form and deadline are the stage map's (CLAUDE.md s. 2a);
@@ -202,7 +233,9 @@ export async function buildStrategy(input: StrategyInput, deps: StrategyDeps = {
     // Chrome test of 28 Dec 2026, item H: S3's "Steps, tools and timing" was missing).
     sections: seats.map((seat, i) => {
       const toStepCard = parts[i].toStepCard;
-      return { seat: seat.seat, title: seat.title, answer: checkedAnswerView({ ...answers[i], statements: once[i] }), ...(toStepCard ? { toStepCard } : {}) };
+      // A part that holds a point moved to it (R70) shows it, though its own answer confirmed nothing.
+      const status = once[i].length && (answers[i].status === "unavailable" || answers[i].status === "not-confirmed") ? "answered" : answers[i].status;
+      return { seat: seat.seat, title: seat.title, answer: checkedAnswerView({ ...answers[i], status, statements: once[i] }), ...(toStepCard ? { toStepCard } : {}) };
     }),
     missingLaw: [...new Set(answers.flatMap((item) => item.missingLaw))],
   };
