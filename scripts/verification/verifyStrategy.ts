@@ -336,6 +336,30 @@ async function caseOwnChecks() {
     } else check("item 3: S3's saved reading is there", false);
   }
 
+  // R71/R88: L-1 after "No" to the letter question, every court and both sides.
+  {
+    const l1 = savedStories().find((story) => story.id === "L-1");
+    check("R71/R88: L-1's saved reading is there", Boolean(l1));
+    if (l1) {
+      const base = savedCaseOf(buildSavedCase(l1, l1.readings[0], { confirm: true }).master, "small-claims").file!;
+      const cancel = "Cancellation of the consumer agreement requires the contractor to refund the $4,500 you paid, rather than the entire contract price.";
+      const other = "The Act applies to a consumer agreement for services made in Ontario.";
+      for (const court of ["small-claims", "civil", "family"] as const) {
+        for (const side of ["plaintiff", "defendant"] as const) {
+          const shownWith = async (answer: string) => {
+            const file = { ...base, answers: { ...(base.answers ?? {}), [LETTER_CANCELLED_QUESTION]: answer } } as CaseFile;
+            const result = await buildStrategy({ story: STORY, courtPath: court, side, file }, { answer: async (input) => { const seat = seatOf(input.question); return answered([statement(`${cancel} (${seat})`, "consumer-protection-act-2002", `Consumer Protection Act, 2002, s. 96 (1) (${seat})`, 5), statement(`${other} (${seat})`, "consumer-protection-act-2002", `Consumer Protection Act, 2002, s. 2 (1) (${seat})`, 6)]); } });
+            return { file, texts: result.sections.map((section) => section.answer.statements.map((shown) => shown.text)) };
+          };
+          const no = await shownWith("No");
+          const yes = await shownWith("Yes");
+          check(`R71/R88: ${court}, ${side}: after "No", no part shows a point the answer rules out; the rest stay`, no.texts.every((part) => !part.some((text) => answersRuleOut(no.file, text)) && part.some((text) => text.startsWith(other))), JSON.stringify(no.texts));
+          check(`R71/R88: ${court}, ${side}: after "Yes", the cancellation point shows in every part`, yes.texts.every((part) => part.some((text) => text.startsWith(cancel))), JSON.stringify(yes.texts));
+        }
+      }
+    }
+  }
+
   // The route reads the saved case's file and gives it to the strategy.
   {
     const l1 = savedStories().find((story) => story.id === "L-1")!;

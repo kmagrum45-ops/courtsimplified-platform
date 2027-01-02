@@ -19,6 +19,7 @@
 
 import { sideWordsOf } from "../caseFile/sideWords";
 import type { CaseFile } from "../caseFile/caseFile";
+import { answersRuleOut } from "../caseFile/cpaQuestions";
 import { confirmedKind } from "../applicability/catalogueConditions";
 import { libraryMatterType } from "../../content-library/claimLibrary";
 import type { ClaimType } from "../intake/claimTypes";
@@ -187,8 +188,9 @@ export async function buildStrategy(input: StrategyInput, deps: StrategyDeps = {
     const kept = own
       .map((statement) => ({ ...statement, text: withoutListNumber(statement.text) }))
       .filter((statement) => statement.text && !/\?\s*$/.test(statement.text))
-      // The case's own sources only (item 3).
-      .filter((statement) => statement.sources.every((source) => citable(sourceIdOf(source))));
+      // The case's own sources only (item 3), and nothing the person's own answers rule out (R71/R88: after "No" to the
+      // letter question, no cancellation or refund-after-cancellation point; cpaQuestions.ts answersRuleOut, the one test).
+      .filter((statement) => statement.sources.every((source) => citable(sourceIdOf(source))) && !answersRuleOut(input.file, statement.text));
     return { kept, toStepCard: answers[i].statements.length - own.length };
   });
   const once = withoutRepeatedPoints(parts.map((part) => part.kept));
