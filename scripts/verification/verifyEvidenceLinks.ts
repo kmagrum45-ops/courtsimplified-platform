@@ -3,6 +3,7 @@
  * can move it; each amount claimed sits under a checklist item (the owner's round of 25 Dec 2026, items 3, 4 and 5).
  *
  * Asserts, each as a property, never a current value:
+ *  12. (1 Jan 2027, B5; reg7 R79, R96) a demand letter links only to an item about the money asked for back, else to none.
  *   1. (item 4) a piece of evidence is linked by what it is: one that shares a word only one item uses goes to that item, a
  *      paper word alone ("receipt", "invoice") links nothing, and the story sentence that writes its dollar figure counts;
  *   2. (item 4) the person's move wins over the match, to another item or to none (""), and a move to an item the kind does
@@ -379,6 +380,20 @@ const story = "They charged me $900 for the brakes. The tow cost $120.";
   const moverTargets: EvidenceTarget[] = (mover?.plaintiffElements ?? []).map((element) => ({ elementId: element.id, name: element.name, categories: element.evidenceCategories ?? [], ...(element.amountPart ? { amountPart: true } : {}) }));
   const demand = "November 2 demand letter sent by registered mail requesting $1,959.99 within 15 days";
   check("10. M-1: the demand letter is not listed under \"If the mover held belongings back\"", evidenceLinksOf([demand], moverTargets, "", [1959.99]).get(demand) !== "goods-held-for-more-money-mcd");
+  // 12. (site owner, 1 Jan 2027, item B5; reg7 R79, R96) A demand links only to an item about the money asked for back, else to
+  // none: never the amount claimed, the mover's care, or any other item, whatever its figure or words share.
+  check("12. M-1: the demand letter sent by registered mail links to no item (the mover's kind has none for a demand)", evidenceLinksOf([demand], moverTargets, "", [1959.99]).get(demand) === null, String(evidenceLinksOf([demand], moverTargets, "", [1959.99]).get(demand)));
+  const ASKED_BACK = /\b(?:refund(?:s|ed|ing)?|repa(?:y|id|yment)|returned|demand(?:s|ed)?|request(?:s|ed)?|asked for)\b/i;
+  const astray: string[] = [];
+  for (const type of CLAIM_TYPES) {
+    const targets: EvidenceTarget[] = type.plaintiffElements.map((element) => ({ elementId: element.id, name: element.name, categories: element.evidenceCategories ?? [], ...(element.amountPart ? { amountPart: true } : {}) }));
+    for (const letter of ["November 10, 2026 emailed letter requesting the $4,500 back within 14 days", "Demand letter sent by registered mail asking for $1,959.99"]) {
+      const to = evidenceLinksOf([letter], targets, "", [4500, 1959.99]).get(letter);
+      const target = targets.find((each) => each.elementId === to);
+      if (to && !(target && ASKED_BACK.test(target.name))) astray.push(`${type.id}: "${letter.slice(0, 30)}..." -> ${to}`);
+    }
+  }
+  check("12. every kind: a demand letter links to an item about the money asked for back, or to none (never the amount claimed)", astray.length === 0, astray.slice(0, 5).join("; "));
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed.`); process.exit(1); }
