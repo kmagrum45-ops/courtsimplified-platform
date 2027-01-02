@@ -117,15 +117,27 @@ for (const [name, record] of cases) {
 // T1 gives a deadline to compare (two empty answers would agree on nothing), and counts none outright (check 21).
 check("1.1 T1: the header's deadline is August 15, 2028, counted from the story's August 15, 2026", (stepDeadlines.caseIfRightDeadline(t1, "small-claims", STEP, TODAY) as { deadline?: string } | null)?.deadline === "2028-08-15", JSON.stringify(stepDeadlines.caseIfRightDeadline(t1, "small-claims", STEP, TODAY)));
 check("1.1 T1: the unconfirmed story date counts no deadline outright, on any page", (caseDeadlines?.(t1, "small-claims", STEP) ?? [1]).length === 0 && (caseTimelineDeadlines?.(t1, "small-claims", STEP, TODAY).computed ?? [1]).length === 0);
-// 2. One notice filter. The next-step card leaves out notices for other kinds of claim once one fits the person's words
+// 2. One notice filter. The next-step card leaves out notices for other kinds of claim once one applies to the case
 // (keptForNotices, 2026-10-13); the case page, Case file and Forms lists (caseDeadlines) listed every notice on the step.
+// Which notice applies is the case file's checked reading's (nextStepPractical.ts noticesOfFacts; site owner, 1 Jan 2027, item B2): the
+// saved case carries the reading's stand-in facts, each with the story's own words.
 {
   const NOTICE_STEP = "civil:before-filing:notice-required-before-suing";
   const injury = { "sc-date-injury": "2026-12-01" };
+  const fallStory = "Synthetic: I slipped on an icy City of Toronto sidewalk on Queen Street and broke my wrist.";
+  const fallQuote = "I slipped on an icy City of Toronto sidewalk on Queen Street and broke my wrist.";
   const fall = {
     courtPath: "civil",
     position: { stepId: NOTICE_STEP, dateAnswers: injury, service: {} },
-    intakeData: { facts: "Synthetic: I slipped on an icy City of Toronto sidewalk on Queen Street and broke my wrist.", extra: { yourCity: "Toronto" } },
+    intakeData: { facts: fallStory, extra: { yourCity: "Toronto" } },
+    intakeCheckpoint: {
+      version: 1, flowId: "00000000-0000-4000-8000-0000000b2201", courtPath: "civil", revision: "00000000-0000-4000-8000-0000000b2202",
+      sections: { story: { text: fallStory }, home: { readFrom: fallStory, understood: { understanding: { stated: [
+        { fact: "injuryOnPublicWay", value: "Yes", quote: fallQuote },
+        { fact: "municipalityKeepsWay", value: "Yes", quote: fallQuote },
+        { fact: "whereHappened", value: "Toronto", quote: fallQuote },
+      ], missing: [], events: [], people: [] } } } },
+    },
   };
   const all = countedStepDeadlines(NOTICE_STEP, injury, TODAY).map((item) => item.id);
   const listed = (caseDeadlines?.(fall, "civil", NOTICE_STEP) ?? []).map((item) => item.id);
@@ -157,7 +169,7 @@ check("1.1 T1: the unconfirmed story date counts no deadline outright, on any pa
   }
   // The card's dates box says the same "If … is right" deadline, through the same notice filter.
   const card = readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8");
-  check("1.1 the next-step card's \"If … is right\" deadline uses the same notice filter (its own words and city)", /ifRightDeadline\(stageId, file, dateAnswers, undefined, \{ words: userWords, city \}(?:, \w+)?\)/.test(card));
+  check("1.1 the next-step card's \"If … is right\" deadline uses the same notice filter (the case file's notices)", /ifRightDeadline\(stageId, file, dateAnswers, undefined, notices\)/.test(card) && /const notices = useMemo\(\(\) => caseNoticesOf\(file\), \[file\]\);/.test(card));
   // The Timeline's Deadlines view shows the "If … is right" line too, and says none can be worked out only when it has neither.
   const workspace = readFileSync("app/cases/_components/CaseWorkspace.tsx", "utf8");
   check("1.1 the Timeline's Deadlines view shows the \"If … is right\" deadline with the header's own line (IfRightDeadlineLine)", /<IfRightDeadlineLine\b/.test(workspace));

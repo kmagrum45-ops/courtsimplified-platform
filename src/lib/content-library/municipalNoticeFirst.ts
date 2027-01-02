@@ -1,6 +1,7 @@
 /**
- * The notice to a municipality, shown FIRST in the intake when the person's
- * words show they were hurt on a municipal sidewalk, road or bridge.
+ * The notice to a municipality, shown FIRST in the intake when the case file's
+ * checked facts give the municipal notice (nextStepPractical.ts noticesOfFacts; site owner,
+ * 1 Jan 2027, item B2: never a word list over the story).
  *
  * WHY (senior-lawyer review, round 4, 2026-10-14; persona
  * civil-plaintiff-municipal-slip): "I slipped on ice on the sidewalk on Queen
@@ -33,15 +34,7 @@ import type { RuleCitation } from "../case-system/stage-map/citations";
 import { S_TORONTO_42_6_NOTICE } from "../case-system/stage-map/citations";
 import { findStage, type StageDeadline } from "../case-system/stage-map/stageMap";
 import { countedDeadlinesOf } from "../case-system/caseFile/stepDeadlines";
-import {
-  deadlineStandingFor,
-  municipalPlaceOf,
-  municipalWayInjury,
-  notABarExceptions,
-  todayInOntario,
-  type DeadlineStanding,
-  type MunicipalPlace,
-} from "./nextStepPractical";
+import { deadlineStandingFor, municipalPlaceOf, notABarExceptions, todayInOntario, type CaseNotices, type DeadlineStanding, type MunicipalPlace } from "./nextStepPractical";
 
 export const NOTICE_STEP_ID = "civil:before-filing:notice-required-before-suing";
 export const TORONTO_DEADLINE_ID = "deadline:civil:toronto-notice-10-days";
@@ -73,11 +66,6 @@ function deadlineFor(id: string): StageDeadline | undefined {
   return findStage(NOTICE_STEP_ID)?.deadlines.find((deadline) => deadline.id === id);
 }
 
-/**
- * The notice line for these words, or null when they do not show an injury
- * on a municipal way. `city` is the person's saved city, when known; `now`
- * and `today` are for the suite.
- */
 export type NoticeAnswer = "yes" | "no" | "not-sure" | null;
 
 /** Stable story identity within the existing owned intake checkpoint. */
@@ -91,13 +79,17 @@ export function showsFullNotice(answer: NoticeAnswer): boolean {
   return answer === "yes" || answer === "not-sure";
 }
 
+/**
+ * The notice line for the case, or null when its facts give no municipal notice (nextStepPractical.ts noticesOfFacts: an injury on a public way
+ * that a municipality keeps). `words` is the story, for the injury date only; `now` and `today` are for the suite.
+ */
 export function municipalNoticeFirst(
+  notices: CaseNotices | null | undefined,
   words: string,
-  options: { city?: string; now?: Date; today?: string } = {},
+  options: { now?: Date; today?: string } = {},
 ): MunicipalNoticeFirst | null {
-  const city = options.city ?? "";
-  if (!words || !municipalWayInjury(words, city)) return null;
-  const place = municipalPlaceOf(words, city);
+  if (!notices?.kinds.some((kind) => kind === "toronto" || kind === "municipality")) return null;
+  const place = municipalPlaceOf(notices);
   const deadline = deadlineFor(place === "toronto" ? TORONTO_DEADLINE_ID : MUNICIPAL_DEADLINE_ID);
   if (!deadline) return null;
   const now = options.now ?? new Date();
@@ -120,14 +112,14 @@ export function municipalNoticeFirst(
     }
   }
 
-  const toronto = place === "toronto";
+  const inToronto = place === "toronto";
   return {
     place,
-    heading: toronto
+    heading: inToronto
       ? "Before anything else: written notice to the City of Toronto within 10 days"
       : "Before anything else: written notice to the municipality within 10 days",
     rule: deadline.rule,
-    ruleSay: toronto
+    ruleSay: inToronto
       ? "The City of Toronto Act, 2006 says no action for damages for a highway or bridge the City did not keep in repair is brought unless written notice of the claim and the injury, with the date, time and place, is served on or sent by registered mail to the city clerk within 10 days after the injury."
       : "The Municipal Act, 2001 says no action for damages for a highway or bridge the municipality did not keep in repair is brought unless written notice of the claim and the injury, with the date, time and place, is served on or sent by registered mail to the clerk of the municipality within 10 days after the injury.",
     alsoToronto:

@@ -21,6 +21,8 @@ import { stepOfficeOf } from "../../../src/lib/case-system/caseFile/courtCity";
 import { servedPartiesOf, type ServedParties } from "../../../src/lib/case-system/caseFile/otherParty";
 import { factsOfQuestion } from "../../../src/lib/case-system/caseFile/factsOfQuestion";
 import { limitationReaderOf } from "../../../src/lib/case-system/caseFile/limitationReader";
+import { caseNoticesOf } from "../../../src/lib/case-system/caseFile/stepDeadlines";
+import type { CaseNotices } from "../../../src/lib/content-library/nextStepPractical";
 import { parseRecordedAmount } from "../../../src/lib/case-system/format/recordedAmount";
 import { isRealIsoDate, yearChoicesAround } from "../../../src/lib/case-system/dates";
 import { sentences as splitSentences } from "../../../src/lib/case-system/sentences";
@@ -504,10 +506,10 @@ export function cardFilingDeadline(
   arrival: Pick<ArrivalNote, "safest" | "latest"> | null,
   responding: boolean,
   userWords: string,
-  city: string,
+  notices: CaseNotices | null,
   stepId: string,
 ): { filing: string; serving: string; divisionalOnly: boolean } {
-  const { main } = cardLimits(summary, responding, userWords, city, stepId);
+  const { main } = cardLimits(summary, responding, userWords, notices, stepId);
   const counted = [
     ...main.deadlines.map((item) => ({ id: item.id, date: item.date })),
     ...[...(arrival?.safest ?? []), ...(arrival?.latest ?? [])].map((item) => ({ id: item.id, date: item.iso })),
@@ -535,6 +537,7 @@ export function NextStepCard({
   responding = false,
   arrival = null,
   noticeStepId = "",
+  notices = null,
   recordedAmount = "",
   notMarried = false,
   courtCity = "",
@@ -581,17 +584,19 @@ export function NextStepCard({
   arrival?: ArrivalNote | null;
   /** The written-notice step the case's claim points to, so a municipal one keeps the line on serving a municipality. */
   noticeStepId?: string;
+  /** The notices the case file's checked facts give (nextStepPractical.ts noticesOfFacts caseNoticesOf, item B2): the notice filter. */
+  notices?: CaseNotices | null;
 }) {
   // Limits written from the moving party's side read as the person's own when they respond
   // (final re-check 2026-10-14: "The other party's time ..." for a respondent's own deadline).
   const summary = sideSummary(summaryAsGiven, responding);
   const today = todayIso();
   // The counted last day the filing and service lines are timed against (walkthrough run 38525903567, SD).
-  const filingDeadline = cardFilingDeadline(summary, arrival, responding, userWords, city, stepId);
-  const { main, conditional, notClaimed, mipNote, changeMip, kept } = cardLimits(summary, responding, userWords, city, stepId);
+  const filingDeadline = cardFilingDeadline(summary, arrival, responding, userWords, notices, stepId);
+  const { main, conditional, notClaimed, mipNote, changeMip, kept } = cardLimits(summary, responding, userWords, notices, stepId);
   const ranOut = stageAfterTimeRanOut(stepId, main.deadlines, today);
   // The step's forms and fee, from the one owner, with the time-ran-out the Forms tab works out the same way (practicalFor timeRanOut).
-  const practical = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, userWords, noticeStepId, { deadline: filingDeadline.filing, serveBy: filingDeadline.serving, today, divisionalOnly: filingDeadline.divisionalOnly, sideKnown, courtCity, timeRanOut: Boolean(ranOut), served }), notMarried);
+  const practical = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, userWords, noticeStepId, { deadline: filingDeadline.filing, serveBy: filingDeadline.serving, today, divisionalOnly: filingDeadline.divisionalOnly, sideKnown, courtCity, timeRanOut: Boolean(ranOut), served, notices }), notMarried);
   const toDo = answer.sections.find((section) => section.heading === "What to do next")?.text ?? "";
   // The answer's first paragraph speaks of every notice the step covers; once
   // the notice filter has narrowed them, the card leaves it to the full
@@ -599,7 +604,7 @@ export function NextStepCard({
   // ..." led a Toronto sidewalk card). "How to give the notice" covers the
   // kept one from its own rule.
   // The card lists the step's fees, the frequent claimant's folded under "Other fees" (F5): the lead does not restate them.
-  const firstParagraph = cardShowsLead(summary, userWords, city)
+  const firstParagraph = cardShowsLead(summary, notices)
     ? withoutFoldedFeeSentences(forThisPerson(toDo.split(/\n\s*\n/)[0]?.trim() ?? "", {
         userWords,
         filingShown: Boolean(practical?.filing.length),
@@ -892,7 +897,7 @@ export function NextStepCard({
       ) : null}
       {/* The form, fee, filing and service for this step (Phase 2); the forms
           the answer's text names are the fallback for a step with none recorded. */}
-      {practical ? <NextStepPractical stepId={stepId} court={court} city={city} courtCity={courtCity} courtCityBelongs={courtCityBelongs} courtCityWillFile={courtCityWillFile} responding={responding} story={userWords} noticeStepId={noticeStepId} deadline={filingDeadline.filing} serveBy={filingDeadline.serving} divisionalOnly={filingDeadline.divisionalOnly} today={today} timeRanOut={Boolean(ranOut)} notMarried={notMarried} sideKnown={sideKnown} served={served} /> : null}
+      {practical ? <NextStepPractical stepId={stepId} court={court} city={city} courtCity={courtCity} courtCityBelongs={courtCityBelongs} courtCityWillFile={courtCityWillFile} responding={responding} story={userWords} noticeStepId={noticeStepId} notices={notices} deadline={filingDeadline.filing} serveBy={filingDeadline.serving} divisionalOnly={filingDeadline.divisionalOnly} today={today} timeRanOut={Boolean(ranOut)} notMarried={notMarried} sideKnown={sideKnown} served={served} /> : null}
       {(() => {
         // Say what the card doesn't list yet, instead of leaving a gap the
         // person can't see (build order Step 2E, 2026-10-12). Worded so it
@@ -930,7 +935,7 @@ export function NextStepCard({
           {answer.sources.length > 4 ? " — all sources are in the full answer below." : ""}
         </p>
       ) : null}
-      <WhatComesNext stepId={stepId} responding={responding} story={userWords} city={city} notMarried={notMarried} />
+      <WhatComesNext stepId={stepId} responding={responding} notices={notices} notMarried={notMarried} />
       {limitNotesFor(court as PracticalCourt, userWords).map((line) => (
         <p key={line.cite.pinpoint} data-testid="next-step-limit" className="mt-3 rounded-xl border border-[#f0c88a] bg-[#fffaf2] px-3 py-2 text-sm leading-6 text-[#7a4b12]">
           {line.say}{" "}
@@ -950,13 +955,13 @@ export function NextStepCard({
  * of every notice the step covers (walkthrough run 38500825561, SW). The full
  * answer keeps the paragraph whenever the card does not show it.
  */
-export function cardShowsLead(summary: Pick<NextStepSummary, "deadlines" | "periods">, userWords: string, city: string): boolean {
-  return !noticesNarrowed([...summary.deadlines, ...summary.periods], userWords, city);
+export function cardShowsLead(summary: Pick<NextStepSummary, "deadlines" | "periods">, notices: CaseNotices | null): boolean {
+  return !noticesNarrowed([...summary.deadlines, ...summary.periods], notices);
 }
 
-/** The step's title fitted to the one notice the person's words keep, or null to use the step's own question. */
-export function stepTitleFor(summary: Pick<NextStepSummary, "deadlines" | "periods">, userWords: string, city: string): string | null {
-  return noticeStepTitle([...summary.deadlines, ...summary.periods], userWords, city);
+/** The step's title fitted to the one notice the case's facts keep (nextStepPractical.ts noticesOfFacts), or null to use the step's own question. */
+export function stepTitleFor(summary: Pick<NextStepSummary, "deadlines" | "periods">, notices: CaseNotices | null): string | null {
+  return noticeStepTitle([...summary.deadlines, ...summary.periods], notices);
 }
 
 /** Every service-timing sentence of the step's limits with its subrule, once each. */
@@ -1156,7 +1161,7 @@ export function thresholdNear(item: { threshold?: boolean; date?: string }, toda
   return item.date <= yearOut;
 }
 
-export function cardLimits(summary: Pick<NextStepSummary, "deadlines" | "periods">, responding: boolean, story = "", city = "", stepId = "", today: string = todayIso()) {
+export function cardLimits(summary: Pick<NextStepSummary, "deadlines" | "periods">, responding: boolean, story = "", notices: CaseNotices | null = null, stepId = "", today: string = todayIso()) {
   const isConditional = (what: string) => /^(if|where|when|unless)\b/i.test(what.trim());
   const ownSide = (what: string) =>
     (responding ? /\bresponding\b|\bthe other party\b|\brespondent\b/i : /\bbringing\b|\bmoving party\b|\bapplicant\b|\bmade the motion\b/i).test(what);
@@ -1175,14 +1180,14 @@ export function cardLimits(summary: Pick<NextStepSummary, "deadlines" | "periods
     periods = neutralDeadlines.length ? [] : neutralPeriods.slice(0, 1);
   }
   /*
-   * Notices the person's words point to lead; notices for other kinds of
-   * claim are left out once one fits (2026-10-13, walkthrough: a Toronto
+   * Notices the case's facts give lead (nextStepPractical.ts noticesOfFacts, item B2); notices for other kinds of
+   * claim are left out once one applies (2026-10-13, walkthrough: a Toronto
    * sidewalk fall led with the general two years, its 10-day City notice
-   * folded beside Crown and libel notices). When none fits, nothing changes.
+   * folded beside Crown and libel notices). When none applies, nothing changes.
    */
-  const fit = (what: string) => noticeFit(what, story, city);
+  const fit = (what: string) => noticeFit(what, notices);
   // The one notice filter (keptForNotices), shared with the Case file and Timeline.
-  const keptWhat = new Set(keptForNotices([...summary.deadlines, ...summary.periods], story, city).map((item) => item.what));
+  const keptWhat = new Set(keptForNotices([...summary.deadlines, ...summary.periods], notices).map((item) => item.what));
   const anyFits = [...summary.deadlines, ...summary.periods].some((item) => fit(item.what) === "fits");
   const keep = <T extends { what: string }>(items: T[]) => items.filter((item) => keptWhat.has(item.what));
   if (anyFits) {
@@ -1491,8 +1496,8 @@ export default function StageAnswerPanel({
   /** Sentences from the user's story about each moment, quoted beside its question. */
   storyHints?: Record<string, StoryHint>;
   /**
-   * A written-notice step the person's claim and story point to
-   * (claim-types/noticeStep.ts). Suggested first when nothing is filed yet,
+   * A written-notice step the case file's checked facts point to
+   * (nextStepPractical.ts noticeStepOf). Suggested first when nothing is filed yet,
    * because its deadline runs from the incident and comes before filing.
    */
   noticeStepId?: string | null;
@@ -1622,6 +1627,8 @@ export default function StageAnswerPanel({
   // (sideOwnSentences.ts; acceptance story 6, rule (u), site owner 30 Nov 2026).
   const result = useMemo(() => withoutOtherSidesStep(withoutMarriedOnlyAnswer(serverResult, notMarried), stageId, { responding, sideKnown: sideFromRecord }), [serverResult, notMarried, stageId, responding, sideFromRecord]);
   const [municipality, setMunicipality] = useState("");
+  // The notices the case file's checked facts give (nextStepPractical.ts noticesOfFacts, item B2): every notice filter on this panel.
+  const notices = useMemo(() => caseNoticesOf(file), [file]);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   // The step whose card is on screen and the step being loaded: while the SAME step loads again (the case was read again, a
@@ -1737,7 +1744,7 @@ export default function StageAnswerPanel({
   const waitingIds = file ? storyDateCandidates.filter((id) => storyDayWaiting(file, id)) : [];
   // The deadline such a day would give, said as conditional on the dates box (stepDeadlines.ts ifRightDeadline; site owner,
   // 9 Dec 2026, decision 1 after #715): the same count as the card's, over the person's dates with the story's outright days.
-  // Through the card's own notice filter (its words and city), as every page (round of 10 Dec 2026, 1.1).
+  // Through the card's own notice filter (the case's notices, nextStepPractical.ts noticesOfFacts), as every page (round of 10 Dec 2026, 1.1).
   // Computed below, once the card's own story days are known (storyDates): they are said as conditional too (check 21).
   const ifRightSaid = new Set<string>();
   // "Your case, together" for this case's court: page 2 for Small Claims, the builder's own for Civil and Family (review of
@@ -1782,11 +1789,11 @@ export default function StageAnswerPanel({
   // deadline could be worked out (story 21, desktop and phone live runs of #733, rule (D)); and the card's sources differ
   // from a saved case's (the review of that fix found four ways), so one shared count of them could not agree. Part 2 holds
   // each story date in the case file by its moment, and then every page says its conditional.
-  const ifRight = ifRightDeadline(stageId, file, dateAnswers, undefined, { words: userWords, city });
+  const ifRight = ifRightDeadline(stageId, file, dateAnswers, undefined, notices);
   // Each counted deadline's "Counted from" line, the two-year limit included, drawn once, with the deadline on the card (site
   // owner, 31 Dec 2026: "every page shows that one"; R9). It was the working under "Count my deadline" (29 Dec, decision 4),
   // a second place the same count was drawn; the one builder is stepDeadlines.ts.
-  const stepCounted = stepDeadlinesWithLines(stageId, file, dateAnswers, { words: userWords, city });
+  const stepCounted = stepDeadlinesWithLines(stageId, file, dateAnswers, notices);
   const lines = Object.fromEntries(stepCounted.map((entry) => [entry.id, entry.countedFrom]));
   // What "Count my deadline" confirms: the counted day from the same list the card draws (R80, site owner, 1 Jan 2027).
   const lastDay = lastDayOf(stepCounted);
@@ -1979,10 +1986,10 @@ export default function StageAnswerPanel({
       {stageId && !choosingStep ? (
         <p className="mt-4 text-sm text-[#16302b]" data-testid="stage-answer-current">
           <span className="font-semibold">{stageId === suggested && stageId !== savedStep && stageId !== chosenHere && !theirs ? "Suggested step: " : "Your step: "}</span>
-          {/* Fitted to the one notice the person's words keep (walkthrough run
+          {/* Fitted to the one notice the case's facts keep (walkthrough run
               38500825561, SW), else the step's own question. */}
           <TermsExplained
-            text={(result?.outcome === "rendered" && result.nextStep ? stepTitleFor(result.nextStep, userWords, city) : null) ?? options.find((option) => option.id === stageId)?.label ?? ""}
+            text={(result?.outcome === "rendered" && result.nextStep ? stepTitleFor(result.nextStep, notices) : null) ?? options.find((option) => option.id === stageId)?.label ?? ""}
             court={courtPath}
           />{" "}
           {stageId === suggested && stageId !== savedStep && stageId !== chosenHere && !theirs ? (
@@ -2085,6 +2092,7 @@ export default function StageAnswerPanel({
           responding={responding}
           sideKnown={sideFromRecord}
           noticeStepId={noticeStepId ?? ""}
+          notices={notices}
           recordedAmount={recordedAmount}
           notMarried={notMarried}
           courtCity={stepOfficeOf(file, stageId).city}
@@ -2479,13 +2487,13 @@ export default function StageAnswerPanel({
             answer={result.answer}
             court={courtPath}
             userWords={userWords}
-            underCard={cardShowsLead(result.nextStep, userWords, city)}
+            underCard={cardShowsLead(result.nextStep, notices)}
             servedWhen={servedWhenOf(result.nextStep)}
             notMarried={notMarried}
             amount={parseRecordedAmount(recordedAmount)}
             cardFeesOf={stageId}
             withoutWhereThingsStand={Boolean(stageAfterTimeRanOut(stageId, result.nextStep.deadlines))}
-            cardDeadlineIds={cardLimits(result.nextStep, responding, userWords, city, stageId).kept.flatMap((item) => (item.id ? [item.id] : []))}
+            cardDeadlineIds={cardLimits(result.nextStep, responding, userWords, notices, stageId).kept.flatMap((item) => (item.id ? [item.id] : []))}
           />
         </details>
       ) : result?.outcome === "rendered" ? (

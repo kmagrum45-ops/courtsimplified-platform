@@ -368,6 +368,23 @@ check("8. with nothing marked unclear, the rules reader still reads it (reading 
     { fact: "claimServed", value: "Yes", quote: "The claim has not been served yet.", kept: false },
     { fact: "claimServed", value: "No", quote: "I filed the claim but it has not been served yet.", kept: true },
     { fact: "claimServed", value: "No", quote: "I served him with the claim on November 3.", kept: false },
+    // The notice facts (owner's item B2, 1 Jan 2027): each named by the quote; "No" only when the quote says so.
+    { fact: "injuryOnPublicWay", value: "Yes", quote: "I tripped on a broken sidewalk on Elm Street and broke my wrist.", kept: true },
+    { fact: "injuryOnPublicWay", value: "Yes", quote: "I slipped on ice at the entrance of the grocery store.", kept: false },
+    { fact: "injuryOnPublicWay", value: "No", quote: "I slipped on ice at the entrance of the grocery store.", kept: true },
+    { fact: "injuryOnPublicWay", value: "No", quote: "I tripped on a broken sidewalk on Elm Street and broke my wrist.", kept: false },
+    { fact: "municipalityKeepsWay", value: "Yes", quote: "The City of Ottawa never fixed the sidewalk.", kept: true },
+    { fact: "municipalityKeepsWay", value: "Yes", quote: "I tripped on a broken sidewalk on Elm Street and broke my wrist.", kept: false },
+    { fact: "municipalityKeepsWay", value: "No", quote: "The walkway is the landlord's property and he never cleared it.", kept: true },
+    { fact: "municipalityKeepsWay", value: "No", quote: "The City of Ottawa never fixed the sidewalk.", kept: false },
+    { fact: "snowOrIceInjury", value: "Yes", quote: "I slipped on ice at the entrance of the grocery store and hurt my back.", kept: true },
+    { fact: "snowOrIceInjury", value: "Yes", quote: "I slipped on a wet floor inside the store and hurt my back.", kept: false },
+    { fact: "snowOrIceInjury", value: "No", quote: "There was no ice, the floor had just been mopped.", kept: true },
+    { fact: "snowOrIceInjury", value: "No", quote: "I slipped on ice at the entrance of the grocery store and hurt my back.", kept: false },
+    { fact: "againstOntarioGovernment", value: "Yes", quote: "I am suing the Ministry of Transportation for the damage to my car.", kept: true },
+    { fact: "againstOntarioGovernment", value: "Yes", quote: "I am suing my landlord for the damage to my car.", kept: false },
+    { fact: "againstOntarioGovernment", value: "No", quote: "The company I am suing is not part of the government.", kept: true },
+    { fact: "againstOntarioGovernment", value: "No", quote: "I am suing the Ministry of Transportation for the damage to my car.", kept: false },
   ];
   for (const item of CASES) {
     const result = why(item.quote, { fact: item.fact, value: item.value, quote: item.quote });

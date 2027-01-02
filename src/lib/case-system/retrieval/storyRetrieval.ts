@@ -41,6 +41,7 @@ import { findProvision, parsePinpoint, referencedProvisions } from "./crossRefer
 import { readableUrl } from "./corpusChunker";
 import { ownTitleFor } from "../../content-library/sourceDisplay";
 import { withoutWrongForStory } from "./passagesForStory";
+import type { CaseNotices } from "../../content-library/nextStepPractical";
 import { researchContextLines, type ResearchCaseContext } from "../caseFile/aiCaseContext";
 
 export type RetrievalCourt = "small-claims" | "civil" | "family";
@@ -56,6 +57,8 @@ export type RetrievalInput = {
    * the shared builder caseFile/aiCaseContext.ts (rule 8). Told to the model; it decides nothing here.
    */
   caseContext?: ResearchCaseContext;
+  /** The notices before suing the case file's checked facts give (nextStepPractical.ts noticesOfFacts, item B2): which municipal Act applies. */
+  notices?: CaseNotices;
 };
 
 export type RetrievalResult = {
@@ -253,7 +256,7 @@ export async function retrieveForStory(
       .map((hit) => readPassage(index, hit.id, hit.score))
       .filter((passage): passage is Passage => Boolean(passage));
     // Never a law that cannot apply to this story (passagesForStory.ts, round 4 review 2026-10-14).
-    const passages = withoutWrongForStory([...found, ...followCrossReferences(index, found)], input.story);
+    const passages = withoutWrongForStory([...found, ...followCrossReferences(index, found)], input.story, input.notices);
     return { queries, passages, items: passages.map(passageItem) };
   };
 

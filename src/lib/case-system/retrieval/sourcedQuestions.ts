@@ -47,7 +47,7 @@ import { researchStory, type ResearchDeps, type ResearchResult } from "./researc
 import { passageItem, type RetrievalInput } from "./storyRetrieval";
 import { addsReason, citationForQuote } from "./citationCheck";
 import { MAX_ADDED_MUNICIPAL, fitPassagesToStory, isMunicipalAct44, isTorontoAct, withoutWrongForStory, wrongForStory } from "./passagesForStory";
-import { municipalPlaceOf } from "../../content-library/nextStepPractical";
+import { municipalPlaceOf, type CaseNotices } from "../../content-library/nextStepPractical";
 
 export const MAX_SOURCED_QUESTIONS = 5;
 const MAX_PASSAGES_OFFERED = 10;
@@ -226,14 +226,15 @@ export function parseVerdicts(content: unknown): CheckVerdict[] {
  * that cannot apply to it (Municipal Act s. 44 for a Toronto story, the City
  * of Toronto Act outside Toronto, the variation of an order when the story
  * shows none); and, with the index, for an injury on a municipal way, the
- * right municipality's notice sections first. `story` defaults to none, which
- * changes nothing. Exported for the suite.
+ * right municipality's notice sections first, by the notices the case file's
+ * checked facts give (nextStepPractical.ts noticesOfFacts). `story` and `notices` default to none,
+ * which changes nothing. Exported for the suite.
  */
-export function answeringPassages(research: ResearchResult, story = "", index: LoadedIndex | null = null): Passage[] {
+export function answeringPassages(research: ResearchResult, story = "", index: LoadedIndex | null = null, notices: CaseNotices | null = null): Passage[] {
   const byId = new Map(research.passages.map((passage) => [passage.id, passage]));
   const ids = [...new Set(research.findings.flatMap((finding) => finding.answeredBy.map((answer) => answer.passageId)))];
   const found = ids.map((id) => byId.get(id)).filter((passage): passage is Passage => Boolean(passage));
-  return fitPassagesToStory(found, story, index, { inject: true, cap: MAX_PASSAGES_OFFERED });
+  return fitPassagesToStory(found, story, index, { inject: true, cap: MAX_PASSAGES_OFFERED }, notices);
 }
 
 /**
@@ -241,10 +242,11 @@ export function answeringPassages(research: ResearchResult, story = "", index: L
  * passage cannot apply to the story, or its words name the other
  * municipality's Act (round 4 review, 2026-10-14: "The Municipal Act, 2001
  * says a municipality is not liable ..." for a Toronto sidewalk fall). The
- * backstop after the passage picker. Pure; exported for the suite.
+ * backstop after the passage picker. Which municipality: the case's notices
+ * (nextStepPractical.ts noticesOfFacts). Pure; exported for the suite.
  */
-export function storyRejection(story: string, draft: { question: string; why: string; passageId: string }, passage?: Pick<Passage, "id" | "pinpoint">): string | null {
-  const place = municipalPlaceOf(story);
+export function storyRejection(story: string, draft: { question: string; why: string; passageId: string }, passage?: Pick<Passage, "id" | "pinpoint">, notices: CaseNotices | null = null): string | null {
+  const place = municipalPlaceOf(notices);
   const offered = passage ?? { id: draft.passageId, pinpoint: "" };
   const wrong = wrongForStory(offered, story, place);
   if (wrong) return `wrong law for the story: ${wrong}`;
@@ -282,7 +284,7 @@ export async function researchForQuestions(input: RetrievalInput, deps: SourcedQ
   try {
     const research = deps.research ? await deps.research(input) : await researchStory(input, deps.researchDeps ?? {});
     const index = deps.researchDeps && "index" in deps.researchDeps ? deps.researchDeps.index ?? null : loadCorpusIndex();
-    const passages = answeringPassages(research, input.story, index);
+    const passages = answeringPassages(research, input.story, index, input.notices ?? null);
     return {
       passageIds: passages.map((passage) => passage.id),
       situation: (research.issues[0]?.situation ?? "").slice(0, 300),
@@ -309,7 +311,7 @@ export async function questionsFromPassages(
 ): Promise<SourcedQuestionsResult> {
   let passages: readonly Passage[] = offeredPassages;
   // Phase 2 takes passage ids from the browser: fit them to the story again.
-  passages = withoutWrongForStory(passages, input.story);
+  passages = withoutWrongForStory(passages, input.story, input.notices);
   if (passages.length === 0) return empty("nothing answered");
   const work = async (): Promise<SourcedQuestionsResult> => {
     const drafts = parseDrafts(await (deps.write ?? writeWithModel)(input, passages));
@@ -321,7 +323,7 @@ export async function questionsFromPassages(
     for (const draft of drafts) {
       const passage = offered.get(draft.passageId);
       const rejection =
-        questionRejection(draft, passage) ?? storyRejection(input.story, draft, passage) ?? (seen.has(norm(draft.question)) ? "duplicate" : null);
+        questionRejection(draft, passage) ?? storyRejection(input.story, draft, passage, input.notices ?? null) ?? (seen.has(norm(draft.question)) ? "duplicate" : null);
       if (rejection) {
         counts.refusedByCode += 1;
         refusals.push(`code: ${rejection}`);
@@ -398,7 +400,7 @@ export async function sourcedQuestions(input: RetrievalInput, deps: SourcedQuest
     // A stubbed research hands over its passages directly.
     const research = await deps.research(input).catch(() => null);
     if (!research) return empty("error");
-    passages = answeringPassages(research, input.story, deps.researchDeps?.index ?? null);
+    passages = answeringPassages(research, input.story, deps.researchDeps?.index ?? null, input.notices ?? null);
     found = {
       passageIds: passages.map((passage) => passage.id),
       situation: research.issues[0]?.situation ?? "",

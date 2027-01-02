@@ -29,7 +29,8 @@ import { consumerOwnsPointAsPersonSuing } from "../caseFile/estimateExceeded";
 import { isConditionalItem } from "../applicability/eventItems";
 import { PARTY_IS_MINOR_ANSWER, readingAnswersOf } from "../caseFile/readingStated";
 import { DEADLINE_LINE_ITEMS } from "../applicability/catalogueConditions.generated";
-import { DEADLINE_DECISIONS } from "./deadlineLines";
+import { DEADLINE_DECISIONS, deadlineNoticeOf } from "./deadlineLines";
+import { caseNoticesOf } from "../caseFile/stepDeadlines";
 import { SNOW_ICE_OPENING } from "../copy/flowCopy";
 import { CASE_STAGES, findStage, type StageDeadline } from "../stage-map/stageMap";
 import { officialUrl } from "../stage-map/citations";
@@ -390,9 +391,15 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
   // Every line in the part of the kind the story names, when it names one (storyFitWording; round 3.5 wording, 14 Dec 2026).
   const say = storyFitWording(record, type.id);
   const lineOf = (key: string, name: string, text: string, sourceUrl?: string, verifiedAt?: string, alsoCites?: { sourceUrl: string }[]): SourcedLine => ({ key, name: say(name), text: say(text), sourceUrl: sourceUrl ?? null, verifiedAt: verifiedAt ?? null, alsoCites: (alsoCites ?? []).map((ref) => ref.sourceUrl) });
-  const route = (key: string, line: SourcedLine): "deadline" | "cut" | "other" => {
+  // A notice before suing is drawn only when the case file's checked facts give it (nextStepPractical.ts noticesOfFacts; site owner,
+  // 1 Jan 2027, item B2), never for every case of a kind: which notice an item is, is read from the statute it cites.
+  const notices = caseNoticesOf(record);
+  // "none": a notice the facts do not give, drawn nowhere (not in the deadlines block, not as a point to show).
+  const route = (key: string, line: SourcedLine): "deadline" | "cut" | "none" | "other" => {
     if (!deadlineKeys.has(key)) return "other";
     const decision = DEADLINE_DECISIONS[key];
+    const notice = deadlineNoticeOf(line);
+    if (notice && !notices.kinds.includes(notice)) return "none";
     if (decision?.keep) { deadlines.push({ ...line, days: decision.days }); return "deadline"; }
     return "cut";
   };
@@ -405,7 +412,8 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
     // Only the person's own press says "I have this" (owner's L-1 round, 27 Dec 2026, item 7: "don't pre-select 'I have this'";
     // this replaces the T5 item 6 pre-selection of 24 Dec 2026). The evidence that names one of its examples is listed with it.
     const pressed = recordedFor(record, element.id);
-    return route(key, line) === "deadline" ? [] : [{ ...line, elementId: element.id, recorded: pressed ?? null, documentIds: linkedFor(record, element.id), haveByLink: haveByLinkFor(record, element.id), ...(isConditionalItem(element.name) ? { conditional: true as const } : {}) }];
+    const routed = route(key, line);
+    return routed === "deadline" || routed === "none" ? [] : [{ ...line, elementId: element.id, recorded: pressed ?? null, documentIds: linkedFor(record, element.id), haveByLink: haveByLinkFor(record, element.id), ...(isConditionalItem(element.name) ? { conditional: true as const } : {}) }];
   });
   // Opposing argument is not drawn (nor asked about) for the person suing while the strategy switch is off; a kept notice
   // or time limit filed under it is still drawn, in the deadlines block (the 10-day municipal notice, deadlineLines.ts).
@@ -472,7 +480,7 @@ export function scResults(record: CaseFile | null | undefined, answers: Applicab
     return route(key, line) === "other" ? [line] : [];
   });
   // A snow-and-ice notice opens with the owner's words (27 Nov 2026), then the item's own.
-  for (const line of deadlines) { const decision = DEADLINE_DECISIONS[line.key]; if (decision?.keep && decision.snowIce) line.name = `${SNOW_ICE_OPENING} ${line.name || line.text}`; }
+  for (const line of deadlines) { if (deadlineNoticeOf(line) === "occupier") line.name = `${SNOW_ICE_OPENING} ${line.name || line.text}`; }
   // The two-year limitation period, once, for every confirmed kind (site owner, 27 Nov 2026): the stage map's own
   // deadline (Limitations Act, 2002, s. 4), counted by the deadline engine when the record holds the day it runs from,
   // else in the card's own period words (periodWords.ts).

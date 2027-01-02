@@ -26,7 +26,6 @@ import { pathToFileURL } from "node:url";
 
 import { sideOfParts } from "../../src/lib/case-system/caseFile/side";
 import { dateQuestionsForStep, storyDatesOf } from "../../src/lib/case-system/casePosition";
-import { suggestedNoticeStep } from "../../src/lib/case-system/claim-types/noticeStep";
 import { suggestedStageFor } from "../../src/lib/case-system/stage-map/suggestedStep";
 import { practicalFor, type PracticalCourt } from "../../src/lib/content-library/nextStepPractical";
 import { PERSONAS, type Persona } from "../../tests/browser/walkthrough/personas";
@@ -56,9 +55,10 @@ export function scoreCase(persona: Persona): CaseScore {
   const court = persona.path;
   const responding =
     sideOfParts({ situation: null, confirmedStage: persona.confirmStage, formWords: [persona.role] })?.value === "responding";
-  const step =
-    (!responding ? suggestedNoticeStep({ story: persona.story, courtPath: court }) : null) ||
-    suggestedStageFor(court, persona.confirmStage, responding, persona.story);
+  // A written-notice step comes from the case file's checked reading
+  // (nextStepPractical.ts noticesOfFacts); these offline cases have no reading, so none
+  // is suggested here (owner's item B2, 1 Jan 2027).
+  const step = suggestedStageFor(court, persona.confirmStage, responding, persona.story);
   const practical = step ? practicalFor(step, court as PracticalCourt, persona.city, responding) : null;
   const questions = dateQuestionsForStep(step);
   const hints = storyDatesOf(persona.story, null, TODAY);

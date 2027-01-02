@@ -1724,7 +1724,17 @@ fall was asked a question from Municipal Act s. 44 (9). Read in the saved text
   repair, s. 42 (1)-(2) / s. 44 (1)-(2). It is not the notice for a fall in a
   store, a parking lot, a landlord's stairs, a city-owned building, on transit,
   in a car accident, or on a provincial highway (review of f71a316,
-  2026-10-14); the intake's trigger (`municipalWayInjury`) excludes those.
+  2026-10-14). Since the site owner's item B2 (1 Jan 2027) nothing reads the
+  story's words for this: the AI reading's checked facts `injuryOnPublicWay`
+  and `municipalityKeepsWay` (readingStated.ts, each kept only when its quote
+  shows it) decide it, through the one owner `nextStepPractical.ts` (`noticesOfFacts`, read for a case by `stepDeadlines.ts` `caseNoticesOf`).
+
+- The stage map's quote of Municipal Act s. 44 (10) (`S_MUNICIPAL_44_10_NOTICE`)
+  stops at "(a) the clerk of the municipality": the saved text goes on "; or
+  (b) if the claim is against two or more municipalities jointly responsible
+  for the repair of the highway or bridge, the clerk of each of them". The
+  quote is word for word as far as it goes (test:notice-step checks it); adding
+  (b) is legal wording for the owner's review (1 Jan 2027).
 
 Enforced in code by `retrieval/passagesForStory.ts` (no model is shown the
 other municipality's section) and `content-library/municipalNoticeFirst.ts`

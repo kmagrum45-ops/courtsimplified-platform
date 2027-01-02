@@ -60,6 +60,7 @@ import {
 } from "./groundedCognition";
 import { retrievalSideOf, sideOfStageAndRole, type RetrievalSide } from "../caseFile/side";
 import { retrieveForStory, type RetrievalInput, type RetrievalResult } from "../retrieval/storyRetrieval";
+import { savedCaseNoticesOf } from "../caseFile/stepDeadlines";
 import { researchStory, type ResearchResult } from "../retrieval/researchStory";
 import { findingsView } from "../retrieval/findingsView";
 import { fileSourceRequests } from "../retrieval/sourceRequests";
@@ -2551,12 +2552,16 @@ export function personsRetrievalSide(stage: unknown, rawUserText: string): Retri
 
 export function retrievalInputOf(input: CourtSimplifiedBrainInput): RetrievalInput {
   const side = personsRetrievalSide(input.stage, input.rawUserText);
+  // The notices before suing the saved case's checked facts give (nextStepPractical.ts noticesOfFacts, item B2): which municipal Act
+  // the research keeps (passagesForStory.ts).
+  const notices = savedCaseNoticesOf(input.existingMasterResult, input.courtPath ?? null);
   return {
     story: input.rawUserText,
     courtPath: input.courtPath === "civil" || input.courtPath === "family" ? input.courtPath : "small-claims",
     stage: input.stage,
     ...(side ? { side } : {}),
     ...(input.caseContext ? { caseContext: input.caseContext } : {}),
+    ...(notices.kinds.length ? { notices } : {}),
   };
 }
 
@@ -2612,6 +2617,8 @@ export async function runCourtSimplifiedBrain(
       claimTypeId: input.catalogueClaim?.claimTypeId,
       courtPath: input.courtPath === "civil" || input.courtPath === "family" ? input.courtPath : "small-claims",
       extraClaimTypeIds: input.libraryMatterIds,
+      // The notices before suing the saved case's checked facts give (nextStepPractical.ts noticesOfFacts, item B2).
+      notices: savedCaseNoticesOf(input.existingMasterResult, input.courtPath ?? null),
     }),
     retrieved?.items ?? [],
   );

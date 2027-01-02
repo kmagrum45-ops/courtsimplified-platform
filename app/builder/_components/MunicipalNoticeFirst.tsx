@@ -5,6 +5,7 @@ import { useIntakeState } from "../../_components/IntakeRecovery";
 
 import GetHelp from "../../_components/GetHelp";
 import { officialUrl, sourceName, type RuleCitation } from "@/src/lib/case-system/stage-map/citations";
+import type { CaseNotices } from "@/src/lib/content-library/nextStepPractical";
 import { injuryDateWords, municipalNoticeFirst, noticeAnswerKey, showsFullNotice, turnsOnJudge, type NoticeAnswer } from "@/src/lib/content-library/municipalNoticeFirst";
 import { SOURCE_SAVED_ON } from "@/src/lib/content-library/nextStepPractical";
 import { IF_STORY_INJURY_DAY_RIGHT } from "@/src/lib/case-system/copy/flowCopy";
@@ -17,11 +18,13 @@ import { CountedDeadline } from "../../_components/CountedFrom";
  * Toronto, and never told the notice date had passed). Fixed words, built by
  * src/lib/content-library/municipalNoticeFirst.ts from the stage map's
  * deadline and the deadline engine; never model text. Shown only when the
- * person's words show an injury on a municipal sidewalk, road or bridge.
+ * case file's checked facts give the municipal notice (nextStepPractical.ts noticesOfFacts,
+ * item B2 of 1 Jan 2027): `notices`. A screen that passes none (the old Civil
+ * intake, which holds no case file) shows nothing.
  *
  * ASKED FIRST (CLAUDE.md s. 4; round 4 review, 2026-10-14). Whether the fall
- * was on a way the municipality keeps is read from the person's words, and a
- * reading can be wrong. So the box first asks, with the reason in one line;
+ * was on a way the municipality keeps is read from the person's story by the
+ * checked reading, and a reading can be wrong. So the box first asks, with the reason in one line;
  * the counted date, the bar and the exceptions show only after "Yes" or "Not
  * sure" (a missed notice can bar the claim, so an unsure person sees it too).
  * "No" folds it to one line with Change. A misreading costs one click, never
@@ -45,8 +48,8 @@ function Rule({ rule }: { rule: RuleCitation }) {
   );
 }
 
-export default function MunicipalNoticeFirst({ story, city = "" }: { story: string; city?: string }) {
-  const notice = useMemo(() => municipalNoticeFirst(story, { city }), [story, city]);
+export default function MunicipalNoticeFirst({ story, notices = null }: { story: string; city?: string; notices?: CaseNotices | null }) {
+  const notice = useMemo(() => municipalNoticeFirst(notices, story), [notices, story]);
   const key = noticeAnswerKey(story);
   const [kept, setKept] = useIntakeState<{ key: string; answer: NoticeAnswer } | null>("urgent-warning", "municipalNotice", null);
   // Reuse the same owned case / exact-flow guest checkpoint as the intake.

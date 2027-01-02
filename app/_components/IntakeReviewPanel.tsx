@@ -8,6 +8,8 @@ import { afterPointer } from "./afterPointer";
 import { usePathname } from "next/navigation";
 import MunicipalNoticeFirst from "../builder/_components/MunicipalNoticeFirst";
 import { municipalNoticeFirst } from "../../src/lib/content-library/municipalNoticeFirst";
+import { caseNoticesOf } from "../../src/lib/case-system/caseFile/stepDeadlines";
+import { flowCaseFileOf } from "../../src/lib/case-system/flow/flowCaseFile";
 import { useIntakeConfirmed, useIntakeRecovery } from "./IntakeRecovery";
 import { writeAnswer } from "./caseWrite";
 import { loadNoticeStatus, noticeOutstandingNow, useNoticeOutstanding } from "./noticeStatus";
@@ -313,7 +315,9 @@ export default function IntakeReviewPanel() {
     <button type="button" data-testid="review-offer-unsure" disabled={busy} onClick={() => chooseOffer(key, "unsure", questionId)} className="rounded border px-3 py-1">I&apos;m not sure</button>
   </span>;
   const story = storyOf(checkpoint.sections);
-  const city = locationOf(checkpoint.sections)?.city ?? "";
+  // The notices the case file's checked facts give (nextStepPractical.ts noticesOfFacts, item B2): the urgent 10-day box reads them,
+  // never the story's words. Signed in: there are no guest cases (6 Dec 2026).
+  const notices = caseNoticesOf(flowCaseFileOf(checkpoint, savedMaster ?? undefined, true));
   const legacy = workflowStatus.intakeCompleted === true && !workflowStatus.intakeReview;
   const showEntries = phase === "reviewing" || (confirmed && viewing);
   // The guided questions read an earlier story: no next step from them, on any route.
@@ -495,7 +499,7 @@ export default function IntakeReviewPanel() {
     <h2 className="text-xl font-bold">{confirmed ? "Initial intake confirmed" : phase === "reviewing" ? (offersLeft > 0 ? "Review your initial case information" : "Here is what we have") : "Your initial case information"}</h2>
     {startBlocked === "confirm" && !confirmed ? <p data-testid="next-start-blocked" role="alert" className="mt-3 text-sm font-semibold text-[#8a4b12]">Your next step was not shown yet: an answer changed since you last continued. Look over the summary below and press Continue, then choose &quot;Show my next step&quot;.</p> : null}
     {startBlocked === "story" && questionsOutdated ? <p data-testid="next-start-blocked" role="alert" className="mt-3 text-sm font-semibold text-[#8a4b12]">Your next step was not shown yet: your story has changed since the questions read it. Start the questions again first, so your next step comes from what you have now.</p> : null}
-    {checkpoint.courtPath !== "family" && municipalNoticeFirst(story, { city }) && <aside aria-label="Urgent procedural warning" className="my-4"><h3 className="font-bold">Urgent procedural warning — check this while completing intake</h3><MunicipalNoticeFirst story={story} city={city} /></aside>}
+    {checkpoint.courtPath !== "family" && municipalNoticeFirst(notices, story) && <aside aria-label="Urgent procedural warning" className="my-4"><h3 className="font-bold">Urgent procedural warning — check this while completing intake</h3><MunicipalNoticeFirst story={story} notices={notices} /></aside>}
     {legacy && <p>This case was completed before explicit review was introduced. There is no recorded confirmation under the new review process.</p>}
     <p>Initial questions establish your situation, side, what has happened, relevant dates and what you want. Evidence details and additional research are optional later work.</p>
     <p>You can stop initial questioning and review once your city and situation are recorded. Details you do not know can stay unknown; {phase === "reviewing" ? "continuing" : "confirmation"} does not supply missing facts.</p>

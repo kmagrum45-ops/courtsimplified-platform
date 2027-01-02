@@ -32,7 +32,7 @@ export default function CaseFormsSection() {
   // The step's forms and fees with the case's own inputs (side, time ran out, court office, who is served, the person's words,
   // the notice step): the one function the Case file's fee line reads too (casePractical.ts; D2 part 2), so neither page
   // works the inputs out on its own.
-  const { practical, userWords, city, noticeStepId, caseFile, notMarried, sideKnown, timeRanOut, office, courtCity, served } = casePracticalOf({ master: caseRecord.master_result, courtPath, stepId, city: record.city, responding });
+  const { practical, userWords, city, noticeStepId, notices, caseFile, notMarried, sideKnown, timeRanOut, office, courtCity, served } = casePracticalOf({ master: caseRecord.master_result, courtPath, stepId, city: record.city, responding });
 
   // The court's steps for the person's side, in order (stage-map/stepsInOrder.ts, read from the stage sequence; round of 10 Dec
   // 2026, Part 4.2), each with its forms from the one owner (practicalFor), the step's own court office and who is served.
@@ -54,7 +54,7 @@ export default function CaseFormsSection() {
   // What brings each later step, in the map's own words (stepsInOrder.ts howStepsCome; retest of test B, item 9).
   const comes = order ? howStepsCome(order) : {};
   const otherStep = (id: string) => {
-    const forms = firstTime(withoutDivorceApplication(practicalFor(id, courtPath as PracticalCourt, city, responding, userWords, noticeStepId, { sideKnown, courtCity: stepOfficeOf(caseFile, id).city, served }), notMarried)?.forms ?? []);
+    const forms = firstTime(withoutDivorceApplication(practicalFor(id, courtPath as PracticalCourt, city, responding, userWords, noticeStepId, { sideKnown, courtCity: stepOfficeOf(caseFile, id).city, served, notices }), notMarried)?.forms ?? []);
     return (
       <li key={id} data-testid="forms-step" data-step={id} className="space-y-2">
         <p className="font-semibold text-[#16302b]"><TermsExplained text={stepTitleOf(id)} court={courtPath} /></p>
@@ -112,6 +112,7 @@ export default function CaseFormsSection() {
                 responding={responding}
                 story={userWords}
                 noticeStepId={noticeStepId}
+                notices={notices}
                 notMarried={notMarried}
                 sideKnown={sideKnown}
                 timeRanOut={timeRanOut}

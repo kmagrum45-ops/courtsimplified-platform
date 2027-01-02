@@ -1965,6 +1965,23 @@ counts only when the provision does not use it. The shown explanations
 spot-checked against their passages (FLR r. 14, CLRA s. 22, FCSG s. 3,
 ESA s. 54) were accurate.
 
+## Notice deadlines by the case file's checked facts (site owner, item B2, 1 Jan 2027)
+
+Which written notice before suing applies (Municipal Act, 2001 s. 44 (10); City
+of Toronto Act, 2006 s. 42 (6); Occupiers' Liability Act s. 6.1 (1); the Crown's
+and the libel notices) is decided in one place, `nextStepPractical.ts` (`noticesOfFacts`, read for a case by `stepDeadlines.ts` `caseNoticesOf`), from
+the AI reading's checked facts (`injuryOnPublicWay`, `municipalityKeepsWay`,
+`snowOrIceInjury`, `againstOntarioGovernment`, `publishedInNewspaperOrBroadcast`,
+and `whereHappened` for Toronto), each kept only when its quote shows it. The
+story patterns and kind lists that decided it before (`claim-types/noticeStep.ts`,
+the notice lists in `claimBarringProfiles.ts`, `NOTICE_FITS` and the way and
+place patterns in `nextStepPractical.ts`, the `snowIce` marks in
+`results/deadlineLines.ts`) are deleted; a catalogue deadline item's notice is
+read from the statute it cites (`deadlineNoticeOf`). Every reader (the step
+suggested, the case's deadlines, the card, the Forms tab, the intake's notice
+line, the results step, the analysis pack, the research passages) reads the
+owner. No fact read, no notice. `npm run test:notice-step` checks it.
+
 ## A vehicle-injury notice stage, and the deadline wording fixed everywhere (run-15, 2026-10-05)
 
 `before-filing:notice-vehicle-injury` (Insurance Act s. 258.3) is published,

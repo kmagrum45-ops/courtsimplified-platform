@@ -23,17 +23,15 @@
  *     vary an existing order (CLRA s. 29 and its kin); any story that might
  *     have an earlier order ("custody papers from 2019", "the judge gave me",
  *     "through FRO") losing them.
- *   - (Review of f71a316 and 8792939) the line firing for anything but the
- *     person falling ON a public way, read sentence by sentence: private
- *     premises, transit, a vehicle, a provincial highway, a dog, a cyclist,
- *     an assault, police pushing, a broken shoe, their own feet (with no
- *     defect named), a street that is only an address, a way word the person
- *     did not fall on ("fell behind on rent ... on Main Street", "fell asleep
- *     at the wheel on the road"); or staying silent for a sidewalk in front of a building, at
- *     a bus stop, or with no city named; an agreement losing r. 15; organisation names ("Toronto Hydro",
- *     "TD") or street names ("Kingston Road") taken for Toronto; two named
- *     places not giving "unknown" with both Acts kept; added Act passages
- *     pushing a research passage out; the judge line under the death rule.
+ *   - (Site owner, 1 Jan 2027, item B2) the story's words deciding the
+ *     line, the place or the Act: whether it is an injury on a municipal way
+ *     and where come only from the notices the case file's checked facts give
+ *     (nextStepPractical.ts noticesOfFacts), so any story with no municipal notice gets
+ *     no line and no Act passage, and any story with one gets them; a place
+ *     not known (both notices) keeping both Acts; an agreement losing r. 15;
+ *     added Act passages pushing a research passage out; the judge line under
+ *     the death rule. Which facts a story gives, and the quote test that
+ *     refuses a quote that does not show one, are test:notice-step's.
  *
  * COSTS NOTHING: no model call. Real passages are read from the built index.
  *
@@ -47,11 +45,12 @@ import { loadCorpusIndex, readPassage, sourcePassages, type LoadedIndex, type Pa
 import type { ResearchResult } from "../../src/lib/case-system/retrieval/researchStory";
 import { researchStory } from "../../src/lib/case-system/retrieval/researchStory";
 import { fitPassagesToStory, isMunicipalAct44, isTorontoAct, isVariationProvision, withoutWrongForStory } from "../../src/lib/case-system/retrieval/passagesForStory";
+import { municipalPlaceOf, NO_NOTICES, type CaseNotices } from "../../src/lib/content-library/nextStepPractical";
 import { MAX_PASSAGE_IDS, answeringPassages, questionsFromPassages, storyRejection } from "../../src/lib/case-system/retrieval/sourcedQuestions";
 import { computedDeadlinesFor } from "../../src/lib/content-library/computedDeadline";
 import { findStage } from "../../src/lib/case-system/stage-map/stageMap";
 import { MUNICIPAL_DEADLINE_ID, NOTICE_STEP_ID, TORONTO_DEADLINE_ID, municipalNoticeFirst, turnsOnJudge } from "../../src/lib/content-library/municipalNoticeFirst";
-import { deadlineStandingFor, municipalPlaceOf, municipalWayInjury, nextWeekdayOpen } from "../../src/lib/content-library/nextStepPractical";
+import { deadlineStandingFor, nextWeekdayOpen } from "../../src/lib/content-library/nextStepPractical";
 import type { RuleCitation } from "../../src/lib/case-system/stage-map/citations";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
@@ -95,6 +94,11 @@ const OTTAWA = "I slipped on ice on a city sidewalk on Bank Street in Ottawa on 
 const TOWN = "I fell in a pothole on a road in the town on October 1 2026 and hurt my knee. I want to sue the town.";
 const UNKNOWN = "I slipped on a city sidewalk on October 10 2026 and hurt my knee.";
 const NOT_MUNICIPAL = "My contractor never finished the deck and kept my $5,000 deposit.";
+// The notices the case file's checked reading gives for these stories (nextStepPractical.ts noticesOfFacts; item B2): the injury on a
+// municipal way, and where, are facts the AI reads and code checks (test:notice-step), never words found here.
+const IN_TORONTO: CaseNotices = { kinds: ["toronto"] };
+const ELSEWHERE: CaseNotices = { kinds: ["municipality"] };
+const PLACE_UNKNOWN: CaseNotices = { kinds: ["toronto", "municipality"] };
 const PARENTING_NO_ORDER = "My ex gf took me to court for custody of our daughter. I got served the papers last week. She wants sole custody and wants to move to Ottawa with her. I want joint custody and to keep my time with her.";
 const PARENTING_ORDER = "We have a parenting order from 2023 giving us equal time. My ex wants to move to Ottawa with our daughter and change the order.";
 
@@ -112,12 +116,10 @@ check("Municipal Act s. 44 (9)-(12) are in the index", MA44.some((passage) => pa
 
 // ---------------------------------------------------------------- 1. the place test
 
-console.log("\n1. Where the municipality is");
-check("Toronto story -> toronto", municipalPlaceOf(TORONTO) === "toronto" && municipalPlaceOf(TORONTO_SHORT) === "toronto");
-check("Scarborough (a former city of Toronto) -> toronto", municipalPlaceOf(SCARBOROUGH) === "toronto");
-check("Ottawa -> elsewhere; 'the town' -> elsewhere", municipalPlaceOf(OTTAWA) === "elsewhere" && municipalPlaceOf(TOWN) === "elsewhere");
-check("no place named -> unknown", municipalPlaceOf(UNKNOWN) === "unknown");
-check("a saved Toronto city counts; a saved Ottawa city counts", municipalPlaceOf(UNKNOWN, "Toronto") === "toronto" && municipalPlaceOf(UNKNOWN, "Ottawa") === "elsewhere");
+console.log("\n1. Where the municipality is, from the case's notices");
+check("the Toronto notice -> toronto", municipalPlaceOf(IN_TORONTO) === "toronto");
+check("the Municipal Act notice -> elsewhere", municipalPlaceOf(ELSEWHERE) === "elsewhere");
+check("both (no place read) -> unknown; none -> unknown", municipalPlaceOf(PLACE_UNKNOWN) === "unknown" && municipalPlaceOf(NO_NOTICES) === "unknown" && municipalPlaceOf(null) === "unknown");
 
 // ---------------------------------------------------------------- 2. the passage picker
 
@@ -134,23 +136,23 @@ const research = (passages: Passage[]): ResearchResult => ({
 });
 for (const story of [TORONTO, TORONTO_SHORT, SCARBOROUGH]) {
   // The research found only the Municipal Act: the picker must still hand over s. 42.
-  const offered = answeringPassages(research([...MA44]), story, index);
+  const offered = answeringPassages(research([...MA44]), story, index, IN_TORONTO);
   check(`Toronto (${story.slice(0, 40)}...): no Municipal Act s. 44 passage is offered`, !offered.some(isMunicipalAct44), offered.map((passage) => passage.id).join(", "));
   check(`Toronto (${story.slice(0, 40)}...): City of Toronto Act s. 42 (4)-(6) and (7)-(10) are offered`, ["s. 42 (4)-(6)", "s. 42 (7)-(10)"].every((pin) => offered.some((passage) => isTorontoAct(passage) && passage.pinpoint === pin)));
 }
-const ottawa = answeringPassages(research([...TO42]), OTTAWA, index);
+const ottawa = answeringPassages(research([...TO42]), OTTAWA, index, ELSEWHERE);
 check("Ottawa: no City of Toronto Act passage is offered", !ottawa.some(isTorontoAct), ottawa.map((passage) => passage.id).join(", "));
 check("Ottawa: Municipal Act s. 44 (9)-(12) is offered", ottawa.some((passage) => passage.pinpoint === "s. 44 (9)-(12)" && isMunicipalAct44(passage)));
-const unknown = answeringPassages(research(mixed), UNKNOWN, index);
+const unknown = answeringPassages(research(mixed), UNKNOWN, index, PLACE_UNKNOWN);
 check("unknown place: both Acts kept, nothing added", unknown.length === Math.min(10, mixed.length) && unknown.some(isMunicipalAct44) && unknown.some(isTorontoAct));
 check("no story: the picker changes nothing (old callers)", answeringPassages(research(mixed)).map((p) => p.id).join() === mixed.slice(0, 10).map((p) => p.id).join());
-check("a story that is not about a municipality: nothing added", !answeringPassages(research([...CLRA24]), NOT_MUNICIPAL, index).some((passage) => isMunicipalAct44(passage) || isTorontoAct(passage)));
+check("a story that is not about a municipality: nothing added", !answeringPassages(research([...CLRA24]), NOT_MUNICIPAL, index, NO_NOTICES).some((passage) => isMunicipalAct44(passage) || isTorontoAct(passage)));
 check("at most 10 research passages plus at most 3 added, the right Act first", (() => {
-  const many = answeringPassages(research([...MA44, ...CLRA24, ...CLRA24]), TORONTO, index);
+  const many = answeringPassages(research([...MA44, ...CLRA24, ...CLRA24]), TORONTO, index, IN_TORONTO);
   return many.length <= MAX_PASSAGE_IDS && many.filter((passage) => !isTorontoAct(passage)).length <= 10 && isTorontoAct(many[0]);
 })());
 check("a research reader for a Toronto story is never offered s. 44 either (fitPassagesToStory swaps it)", (() => {
-  const fitted = fitPassagesToStory([...MA44], TORONTO, index);
+  const fitted = fitPassagesToStory([...MA44], TORONTO, index, {}, IN_TORONTO);
   return !fitted.some(isMunicipalAct44) && fitted.some(isTorontoAct);
 })());
 
@@ -158,7 +160,7 @@ check("a research reader for a Toronto story is never offered s. 44 either (fitP
 {
   const seen: string[] = [];
   const result = await researchStory(
-    { story: TORONTO, courtPath: "civil", side: "plaintiff" },
+    { story: TORONTO, courtPath: "civil", side: "plaintiff", notices: IN_TORONTO },
     {
       index,
       spotIssues: async () => [{ id: "issue-1", question: "What notice must be given to the municipality?", queries: ["notice to municipality of injury on sidewalk"], situation: "A person was hurt on a sidewalk." }],
@@ -193,14 +195,14 @@ const WALKTHROUGH_DRAFT = {
   passageId: ma.id,
   quote: "Except in case of gross negligence, a municipality is not liable for a personal injury caused by snow or ice on a sidewalk.",
 };
-check("the walkthrough's question is refused for a Toronto story", Boolean(storyRejection(TORONTO, WALKTHROUGH_DRAFT, ma)));
-check("its words alone are enough (a City passage, but 'Municipal Act' in the why)", Boolean(storyRejection(TORONTO, { ...WALKTHROUGH_DRAFT, passageId: to.id }, to)));
-check("the same question from s. 42 (5), naming the City of Toronto Act, passes", storyRejection(TORONTO, { ...WALKTHROUGH_DRAFT, passageId: to.id, why: "The City of Toronto Act, 2006 says the City is not liable for a personal injury caused by snow or ice on a sidewalk except in case of gross negligence." }, to) === null);
-check("outside Toronto, a City of Toronto Act question is refused; the Municipal Act one passes", Boolean(storyRejection(OTTAWA, { ...WALKTHROUGH_DRAFT, passageId: to.id, why: "The City of Toronto Act, 2006 says ..." }, to)) && storyRejection(OTTAWA, WALKTHROUGH_DRAFT, ma) === null);
+check("the walkthrough's question is refused for a Toronto story", Boolean(storyRejection(TORONTO, WALKTHROUGH_DRAFT, ma, IN_TORONTO)));
+check("its words alone are enough (a City passage, but 'Municipal Act' in the why)", Boolean(storyRejection(TORONTO, { ...WALKTHROUGH_DRAFT, passageId: to.id }, to, IN_TORONTO)));
+check("the same question from s. 42 (5), naming the City of Toronto Act, passes", storyRejection(TORONTO, { ...WALKTHROUGH_DRAFT, passageId: to.id, why: "The City of Toronto Act, 2006 says the City is not liable for a personal injury caused by snow or ice on a sidewalk except in case of gross negligence." }, to, IN_TORONTO) === null);
+check("outside Toronto, a City of Toronto Act question is refused; the Municipal Act one passes", Boolean(storyRejection(OTTAWA, { ...WALKTHROUGH_DRAFT, passageId: to.id, why: "The City of Toronto Act, 2006 says ..." }, to, ELSEWHERE)) && storyRejection(OTTAWA, WALKTHROUGH_DRAFT, ma, ELSEWHERE) === null);
 {
   // Phase 2 with a browser-supplied Municipal Act passage: refused before any check.
   let checked = 0;
-  const result = await questionsFromPassages({ story: TORONTO, courtPath: "civil", side: "plaintiff" }, [ma, to], "A person was hurt on a sidewalk.", {
+  const result = await questionsFromPassages({ story: TORONTO, courtPath: "civil", side: "plaintiff", notices: IN_TORONTO }, [ma, to], "A person was hurt on a sidewalk.", {
     write: async () => ({ questions: [WALKTHROUGH_DRAFT] }),
     check: async (_s, items) => {
       checked += items.length;
@@ -214,7 +216,7 @@ check("outside Toronto, a City of Toronto Act question is refused; the Municipal
 
 console.log("\n4. The notice line shown first");
 const now = new Date("2026-10-14T16:00:00Z"); // noon in Toronto
-const line = municipalNoticeFirst(TORONTO, { now, city: "Toronto" });
+const line = municipalNoticeFirst(IN_TORONTO, TORONTO, { now });
 check("a Toronto sidewalk fall gets the City of Toronto notice line", line?.place === "toronto" && line.rule.sourceId === "city-of-toronto-act-2006" && line.rule.pinpoint === "s. 42 (6)");
 const deadline = findStage(NOTICE_STEP_ID)?.deadlines.find((item) => item.id === TORONTO_DEADLINE_ID);
 check("its rule is the stage map's own deadline rule", Boolean(deadline) && line?.rule === deadline!.rule);
@@ -226,25 +228,25 @@ check("its words are the card's own standing words", line?.counted?.statement ==
 check("on 14 October it says the date has passed (the s. 89 (2) next open day, 13 October, too)", line?.counted?.passed === true && /has passed/.test(line.counted.statement) && nextWeekdayOpen("2026-10-10") === "2026-10-13");
 check("it carries the bar warning and the s. 89 (2) rule", Boolean(line?.counted?.barWarning) && line?.counted?.cite?.pinpoint === "s. 89 (2)");
 check("on 13 October it is not yet passed and says to act", (() => {
-  const day = municipalNoticeFirst(TORONTO, { now, today: "2026-10-13" });
+  const day = municipalNoticeFirst(IN_TORONTO, TORONTO, { now, today: "2026-10-13" });
   return day?.counted?.passed === false && day.counted.urgent === true && /Act today/.test(day.counted.statement);
 })());
 check("the excuse rule s. 42 (8) and the death rule s. 42 (7) are quoted", line?.notABar.map((rule) => rule.pinpoint).join() === "s. 42 (7),s. 42 (8)");
 check("it says what a judge finds is for the judge to decide", /for the judge to decide/.test(line?.judgeDecides ?? ""));
 check("the judge line belongs to (8) and (12) only; the death exception (7)/(11) applies by itself", (() => {
-  const all = [...(line?.notABar ?? []), ...(municipalNoticeFirst(OTTAWA, { now })?.notABar ?? [])];
+  const all = [...(line?.notABar ?? []), ...(municipalNoticeFirst(ELSEWHERE, OTTAWA, { now })?.notABar ?? [])];
   return all.length === 4 && all.every((rule) => turnsOnJudge(rule) === /\((?:8|12)\)$/.test(rule.pinpoint));
 })());
 check("it points to urgent help", Boolean(line?.helpWhy));
-const ottawaLine = municipalNoticeFirst(OTTAWA, { now });
+const ottawaLine = municipalNoticeFirst(ELSEWHERE, OTTAWA, { now });
 check("Ottawa: the Municipal Act s. 44 (10) line, last day Monday 19 October", ottawaLine?.rule.pinpoint === "s. 44 (10)" && ottawaLine.counted?.date === "2026-10-19" && ottawaLine.counted.passed === false && ottawaLine.notABar.map((rule) => rule.pinpoint).join() === "s. 44 (11),s. 44 (12)");
 check("Ottawa: uses the stage map's Municipal Act deadline", ottawaLine?.rule === findStage(NOTICE_STEP_ID)?.deadlines.find((item) => item.id === MUNICIPAL_DEADLINE_ID)?.rule);
-const unknownLine = municipalNoticeFirst(UNKNOWN, { now });
+const unknownLine = municipalNoticeFirst(PLACE_UNKNOWN, UNKNOWN, { now });
 check("unknown place: the Municipal Act line, with the City of Toronto Act's same notice beside it", unknownLine?.rule.sourceId === "municipal-act-2001" && unknownLine.alsoToronto?.rule.pinpoint === "s. 42 (6)");
-check("no line for a story that is not an injury on a municipal way", municipalNoticeFirst(NOT_MUNICIPAL, { now }) === null && municipalNoticeFirst(PARENTING_NO_ORDER, { now }) === null);
-check("no line for a person hit by a vehicle on a road (Insurance Act notice, not this)", municipalNoticeFirst("I was hit by a car while crossing the road in Toronto on October 1 2026 and broke my leg", { now }) === null);
+check("no line for a case whose facts give no municipal notice", municipalNoticeFirst(NO_NOTICES, NOT_MUNICIPAL, { now }) === null && municipalNoticeFirst(null, PARENTING_NO_ORDER, { now }) === null);
+check("no line for the snow-and-ice or the Crown notice alone", municipalNoticeFirst({ kinds: ["occupier", "crown", "libel"] }, TORONTO, { now }) === null);
 check("no injury date: the line still shows, with no counted day", (() => {
-  const noDate = municipalNoticeFirst("I slipped on ice on a city sidewalk in Toronto and broke my wrist.", { now });
+  const noDate = municipalNoticeFirst(IN_TORONTO, "I slipped on ice on a city sidewalk in Toronto and broke my wrist.", { now });
   return Boolean(noDate) && noDate!.counted === null && noDate!.injury === null;
 })());
 
@@ -326,141 +328,49 @@ check("an order in the story: CLRA s. 29 kept", withoutWrongForStory([...CLRA29,
 
 // ---------------------------------------------------------------- 8. only an injury ON a municipal way
 
-console.log("\n8. The notice line fires only for an injury on a municipal way (s. 42 (2): repair of a highway or bridge)");
+console.log("\n8. The notice line follows the case's facts, never the story's words (s. 42 (2): repair of a highway or bridge)");
 check(
   "City of Toronto Act s. 42 (1)-(2): the City's duty to repair a highway or bridge, and liability for default",
   TO42.some((passage) => passage.text.includes("The City shall keep a highway or bridge over which it has jurisdiction in a state of repair") && passage.text.includes("If the City defaults in complying with subsection (1)")),
 );
-const NEVER = [
+// Stories the old word lists misread, both ways (reviews of f71a316, 8792939, 41a8364, db40587, e7d69aa): the words no
+// longer decide. With no municipal notice in the case's facts none gets a line or an Act passage; with one, each does.
+const PROBES = [
   "I slipped on a wet floor in a store on Yonge St in Toronto on October 2 2026 and broke my wrist. I want to sue the city.",
-  "I slipped on ice in the Loblaws parking lot on Main St in Ottawa on October 2 2026 and hurt my back.",
-  "I fell on ice on my neighbour's driveway on Elm St in Hamilton on October 2 2026 and broke my ankle.",
   "I fell when the TTC bus braked hard on Queen St in Toronto on October 2 2026 and hurt my shoulder.",
-  "I fell getting off the streetcar on Queen St in Toronto on October 2 2026 and broke my wrist.",
-  "Debris on Highway 401 near Kingston hit my windshield on October 2 2026 and I was hurt.",
-  "I slipped on the stairs of the city-owned community centre on Bloor St in Toronto on October 2 2026 and broke my wrist.",
-  "I fell on my landlord's broken stairs on King St in Toronto on October 2 2026 and hurt my back.",
-  "I was in a car accident on the road in Toronto on October 2 2026 and hurt my neck.",
-  "I tripped over a board at a construction site on a street in Toronto on October 2 2026 and broke my ankle.",
-  "A tree branch fell on my car parked on the street in Toronto on October 2 2026 and I was hurt.",
-  "I slipped on ice at the mall on Highway 7 in Vaughan on October 2 2026 and broke my wrist.",
-  "I fell on the provincial highway shoulder on October 2 2026 and hurt my knee.",
-  // Re-review of 8792939: read sentence by sentence.
-  "I live on Elm Street in Ottawa and my contractor broke my fence.",
-  "A dog bit me on the sidewalk in Toronto and I fell and broke my wrist.",
-  "A cyclist knocked me down and I fell on the sidewalk in Toronto. I want to sue the city.",
-  "I was assaulted on the street in Toronto and fell, breaking my arm.",
-  "The police pushed me and I fell on the sidewalk in Toronto.",
-  "I fell on the sidewalk in Toronto because my shoe broke.",
-  "I tripped on my own feet crossing the street in Toronto and sprained my ankle.",
-  "I slipped on the sidewalk outside the Tim Hortons in Barrie, on their property, and broke my wrist.",
-  "I fell off the cottage deck on Lake Road in the township and broke my leg.",
-  "My son tripped at school on the sidewalk and broke his arm. I want to sue the school board.",
   "I was hit by a car while crossing the road in Toronto on October 1 2026 and broke my leg.",
-  "I broke my wrist on October 2 2026. I live on Queen Street in Toronto.",
-  // Re-review of 41a8364: the way word must be what the person fell on.
   "I fell behind on rent for my apartment on Main Street in Ottawa and my landlord wants to evict me.",
-  "I fell in love with a house on Maple Street in Toronto and the seller backed out.",
-  "We fell out of touch after he borrowed $5,000 and moved to Elm Street in Ottawa.",
-  "I fell asleep at the wheel on the road in Ottawa and crashed.",
-  "I slipped on the ice at the arena on Main Street in Barrie.",
-  "I slipped on an icy road on the private golf course in Toronto and broke my wrist.",
   "I slipped on the icy road inside our condo complex in Toronto and hurt my back.",
-  "I tripped on the track crossing the road in the park in Toronto and hurt my knee.",
-  "The dog knocked me over and I fell on the sidewalk in Toronto.",
-  "I fell on the bus on Queen St in Toronto.",
-  "I crashed at the go-kart track and fell on the track.",
-  // Re-review of db40587: the chain may not cross a clause or an idiom.
-  "I fell off a roof while working on a house on the street in Toronto.",
-  "I fell on hard times living on the street in Toronto and my landlord evicted me.",
-  "I tripped on a hose in my neighbour's yard by the sidewalk in Toronto.",
-  "I slipped on a wet floor in the hospital on the road to recovery.",
-  "I was tripping on drugs on the street when police arrested me.",
-  "I got a slip on my windshield on the street in Ottawa for parking.",
-  "I tripped on the road at the go-kart track in Toronto.",
-];
-const fired = NEVER.filter((story) => municipalWayInjury(story) || municipalNoticeFirst(story, { now, city: "Toronto" }) !== null);
-check("private premises, transit, vehicles and provincial highways never fire", fired.length === 0, fired.join(" | "));
-const ALWAYS = [
   TORONTO,
-  TORONTO_SHORT,
-  SCARBOROUGH,
   OTTAWA,
   TOWN,
-  "I tripped in a pothole on Dundas Street in Toronto on October 2 2026 and sprained my ankle.",
-  "I tripped on a raised slab of sidewalk in Hamilton on October 2 2026 and broke my wrist.",
-  "I fell off the curb in a crosswalk in Toronto on October 2 2026 and hurt my knee. I want to sue the city.",
-  // Re-review of 8792939: the place and the cause are read from the sentence of the fall.
-  "I tripped on a sidewalk lifted by tree roots in Ottawa on October 2 2026 and broke my wrist. I want to sue the city.",
-  "I slipped on the icy sidewalk at the bus stop on Queen Street in Toronto on October 2 2026 and broke my hip.",
-  "On a cracked sidewalk outside my apartment building in Scarborough, I tripped and broke my wrist on October 2 2026.",
-  "On the unsalted sidewalk in front of my building in Toronto, I fell on October 2 2026 and hurt my back. I want to sue the city.",
-  "The snowplow driver left a ridge of ice on the sidewalk in Hamilton and I slipped on October 2 2026.",
-  "I stepped out of my car onto an icy curb on a city street in London and fell on October 2 2026.",
   "The city didn't fix the sidewalk outside my home. I tripped on it on October 2 2026 and broke my wrist.",
   "My bike hit a pothole on Dundas and I fell on October 2 2026.",
-  // Re-review of 41a8364.
-  "Last fall I slipped on the icy sidewalk on Bloor Street in Toronto and broke my wrist.",
-  "In the fall of 2026 I tripped on a pothole in Hamilton and hurt my knee.",
-  "I was walking my dog when I slipped on the unsalted sidewalk in Toronto and broke my wrist.",
-  "My elderly father fell on the icy sidewalk in Ottawa on October 2 2026 and broke his hip.",
-  "Slipped on ice on a city sidewalk in Ottawa on October 2 2026, broke my wrist.",
-  "I caught my foot in a crack in the sidewalk in Toronto on October 2 2026 and fell.",
-  "I caught my foot in a hole in the road in Hamilton and broke my ankle.",
-  "I tripped over my own feet on the uneven sidewalk in Toronto and broke my wrist.",
-  "I called the police after I slipped on the icy sidewalk in Toronto and broke my wrist.",
-  "There was a cracked sidewalk outside my apartment building in Scarborough, I tripped on October 2 2026.",
-  "I tripped over my own feet because the sidewalk was so uneven in Toronto, on October 2 2026.",
-  "I slipped on black ice on the sidewalk in Ottawa on October 2 2026 and broke my wrist.",
-  "I tripped on a crack in the sidewalk on Bank Street in Ottawa on October 2 2026.",
-  // Re-review of e7d69aa: ordinary falls the stricter chain had lost.
-  "I tripped on the edge of the curb in Toronto on October 2 2026.",
-  "I tripped on a broken piece of the sidewalk outside my house in Toronto on October 2 2026.",
-  "I fell into a hole in the middle of the road in Ottawa on October 2 2026.",
-  "I slipped on snow covering the sidewalk in Ottawa on October 2 2026.",
-  "I slipped on unsalted ice at the corner of the sidewalk in Toronto on October 2 2026.",
-  "I tripped on uneven pavement on the sidewalk in Ottawa on October 2 2026.",
-  "I tripped on a metal plate in the road in Toronto on October 2 2026.",
-  "I tripped on a utility cover on the sidewalk in Toronto on October 2 2026.",
 ];
-const silent = ALWAYS.filter((story) => !municipalNoticeFirst(story, { now }));
-check("the persona and plain sidewalk, pothole, curb stories still fire", silent.length === 0, silent.join(" | "));
+const wordsDecided = PROBES.filter((story) => municipalNoticeFirst(NO_NOTICES, story, { now }) !== null || municipalNoticeFirst(ELSEWHERE, story, { now }) === null);
+check("no municipal notice in the facts: no line, whatever the words; the notice: the line, whatever the words", wordsDecided.length === 0, wordsDecided.join(" | "));
 check(
-  "a fall on a sidewalk with no city named gets the unknown-place line with both Acts",
-  municipalNoticeFirst("The city didn't fix the sidewalk outside my home. I tripped on it on October 2 2026 and broke my wrist.", { now })?.alsoToronto?.rule.sourceId === "city-of-toronto-act-2006",
+  "no municipal notice in the facts: no Act passage is added, whatever the words",
+  PROBES.every((story) => !answeringPassages(research([...CLRA24]), story, index, NO_NOTICES).some((passage) => isTorontoAct(passage) || isMunicipalAct44(passage))),
 );
 check(
-  "a non-municipal injury gets no injected Act passages either",
-  NEVER.every((story) => !answeringPassages(research([...CLRA24]), story, index).some((passage) => isTorontoAct(passage) || isMunicipalAct44(passage))),
+  "a place not read (both notices): the unknown-place line with both Acts",
+  municipalNoticeFirst(PLACE_UNKNOWN, "The city didn't fix the sidewalk outside my home. I tripped on it on October 2 2026 and broke my wrist.", { now })?.alsoToronto?.rule.sourceId === "city-of-toronto-act-2006",
 );
 
-// ---------------------------------------------------------------- 9. where: organisations, streets, two places
+// ---------------------------------------------------------------- 9. a place not known keeps both Acts
 
-console.log("\n9. Organisation and street names are not places; two places are 'unknown'");
-const PLACES: [string, string][] = [
-  ["I slipped on an icy sidewalk outside the Toronto-Dominion bank in Mississauga.", "elsewhere"],
-  ["I slipped on an icy sidewalk outside the TD bank in Mississauga.", "elsewhere"],
-  ["I moved from Toronto last year. I slipped on an icy sidewalk in Barrie.", "elsewhere"],
-  ["A Toronto Hydro crew left a hole in the sidewalk in Brampton and I tripped.", "elsewhere"],
-  ["Toronto Police took my report after I fell on a sidewalk in Oshawa.", "elsewhere"],
-  ["I fell on a sidewalk near the University of Toronto campus in Mississauga.", "elsewhere"],
-  ["I tripped on East York Avenue in Markham.", "elsewhere"],
-  ["I live in Toronto but slipped on a sidewalk in Ottawa.", "unknown"],
-  ["I slipped on Kingston Road in Toronto.", "toronto"],
-  ["I tripped on Markham Road in Scarborough.", "toronto"],
-  ["I fell on a sidewalk on Kingston Road.", "unknown"],
-];
-const misplaced = PLACES.filter(([story, want]) => municipalPlaceOf(story) !== want).map(([story, want]) => `${story} -> ${municipalPlaceOf(story)}, want ${want}`);
-check("each probe gets the right place", misplaced.length === 0, misplaced.join(" | "));
+console.log("\n9. A place not known (both notices) keeps both Acts");
 {
   const BOTH = "I live in Toronto but slipped on an icy city sidewalk in Ottawa on October 8 2026 and broke my wrist.";
-  check("two places: both Acts are kept (the filter acts only on a definite place)", withoutWrongForStory([...MA44, ...TO42], BOTH).length === MA44.length + TO42.length);
+  check("place not known: both Acts are kept (the filter acts only on a definite place)", withoutWrongForStory([...MA44, ...TO42], BOTH, PLACE_UNKNOWN).length === MA44.length + TO42.length);
+  check("no notices at all: both Acts are kept too", withoutWrongForStory([...MA44, ...TO42], BOTH).length === MA44.length + TO42.length);
   check(
-    "two places: the guard lets a Municipal Act question and a City of Toronto Act question through",
-    storyRejection(BOTH, WALKTHROUGH_DRAFT, ma) === null && storyRejection(BOTH, { ...WALKTHROUGH_DRAFT, passageId: to.id, why: "The City of Toronto Act, 2006 says ..." }, to) === null,
+    "place not known: the guard lets a Municipal Act question and a City of Toronto Act question through",
+    storyRejection(BOTH, WALKTHROUGH_DRAFT, ma, PLACE_UNKNOWN) === null && storyRejection(BOTH, { ...WALKTHROUGH_DRAFT, passageId: to.id, why: "The City of Toronto Act, 2006 says ..." }, to, PLACE_UNKNOWN) === null,
   );
-  const both = municipalNoticeFirst(BOTH, { now });
-  check("two places: the notice line shows both notices", both?.place === "unknown" && both.rule.sourceId === "municipal-act-2001" && both.alsoToronto?.rule.sourceId === "city-of-toronto-act-2006");
+  const both = municipalNoticeFirst(PLACE_UNKNOWN, BOTH, { now });
+  check("place not known: the notice line shows both notices", both?.place === "unknown" && both.rule.sourceId === "municipal-act-2001" && both.alsoToronto?.rule.sourceId === "city-of-toronto-act-2006");
 }
 
 // ---------------------------------------------------------------- 10. added passages never push research out
@@ -470,7 +380,7 @@ console.log("\n10. The right Act is added on top; research passages are never pu
   const OLA = passagesOf("occupiers-liability-act", /^s\. /);
   const filler = passagesOf("limitations-act-2002", /^s\. /).slice(0, 12);
   const ten = [...MA44.slice(0, 1), ...OLA.slice(0, 2), ...filler].slice(0, 10);
-  const offered = answeringPassages(research(ten), TORONTO, index);
+  const offered = answeringPassages(research(ten), TORONTO, index, IN_TORONTO);
   const researchKept = ten.filter((passage) => !isMunicipalAct44(passage));
   check(
     "every research passage that applies is still offered (the Occupiers' Liability Act among them)",

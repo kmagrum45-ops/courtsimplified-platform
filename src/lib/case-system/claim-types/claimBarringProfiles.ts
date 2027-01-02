@@ -17,9 +17,17 @@
  *
  * *** WHAT IS DELIBERATELY NOT HERE ***
  *
- * No prose. Each profile names the stage that carries its content, the provision
- * that creates the bar, and the corpus sources a drafter may quote. The sentences
- * are Part C.
+ * No prose. Each profile names its forum, its limitation, what to gather and the
+ * corpus sources a drafter may quote. The sentences are Part C.
+ *
+ * *** WHICH NOTICE APPLIES IS NOT DECIDED HERE ***
+ *
+ * Until 1 Jan 2027 each profile listed its notice step and the kinds of claim it
+ * was "also relevant to", and that list decided which notice a case was shown.
+ * The site owner's item B2 ("notice deadlines fact-triggered everywhere ...
+ * Replace and delete the kind lists") moved the decision to the case file's
+ * checked facts: nextStepPractical.ts noticesOfFacts. The notice steps and their provisions
+ * are the stage map's (stageMap.ts, civilStages.ts).
  *
  * And no arithmetic about any user. `limitationNote.runsFrom` says what the clock
  * runs from; it never says whether a particular person is out of time. That is
@@ -39,20 +47,11 @@ export const CLAIM_BARRING_PROFILES: ClaimTypeProfile[] = [
     family: "injury",
     name: "A fall on a city sidewalk, road or bridge",
     contentStatus: "authored",
-    alsoRelevantTo: ["sc-claim-slip-and-fall-occupier-liability"],
     sides: {
       bringing: "the person who fell",
       defending: "a municipality, and sometimes an adjacent owner as well",
     },
     forum: { kind: "small-claims", because: C.S_MONETARY_LIMIT },
-    notices: [
-      {
-        stageId: "before-filing:notice-municipality",
-        countFromEvent: "injury-occurred",
-        because: C.S_MUNICIPAL_44_10_NOTICE,
-        claimBarring: true,
-      },
-    ],
     limitationNote: {
       because: C.S_LIMITATIONS_4_BASIC,
       runsFrom: "the day the claim was discovered, which the Act defines separately",
@@ -93,20 +92,11 @@ export const CLAIM_BARRING_PROFILES: ClaimTypeProfile[] = [
     family: "injury",
     name: "A fall on a Toronto sidewalk, road or bridge",
     contentStatus: "authored",
-    alsoRelevantTo: ["sc-claim-slip-and-fall-occupier-liability"],
     sides: {
       bringing: "the person who fell",
       defending: "the City of Toronto",
     },
     forum: { kind: "small-claims", because: C.S_MONETARY_LIMIT },
-    notices: [
-      {
-        stageId: "before-filing:notice-toronto",
-        countFromEvent: "injury-occurred",
-        because: C.S_TORONTO_42_6_NOTICE,
-        claimBarring: true,
-      },
-    ],
     limitationNote: {
       because: C.S_LIMITATIONS_4_BASIC,
       runsFrom: "the day the claim was discovered, which the Act defines separately",
@@ -157,31 +147,16 @@ export const CLAIM_BARRING_PROFILES: ClaimTypeProfile[] = [
      * Walmart] was full of ice with no salt") was classified "An injury at a
      * shop, restaurant or event", which had no link here, so the sixty-day
      * notice never reached her. Every claim type for an injury on someone's
-     * premises can be a fall on snow or ice; the notice step is still offered
-     * only when the story itself mentions snow or ice off a public road
-     * (noticeStep.ts POINTS_TO).
+     * premises can be a fall on snow or ice, which is why no kind of claim
+     * decides the notice: since 1 Jan 2027 (item B2) it follows the case
+     * file's checked facts, whatever the kind (nextStepPractical.ts noticesOfFacts).
      */
-    alsoRelevantTo: [
-      "sc-claim-injury-at-a-business-or-event",
-      "sc-claim-fall-in-a-parking-lot-or-plaza",
-      "sc-claim-fall-at-a-rental-property",
-      "sc-claim-injury-at-a-gym-or-sport",
-      "sc-claim-injury-at-school-or-daycare",
-    ],
     sides: {
       bringing: "the person who fell",
       defending:
         "whoever occupied the place, which can be more than one party — an owner, a tenant, and a snow-clearing contractor",
     },
     forum: { kind: "small-claims", because: C.S_MONETARY_LIMIT },
-    notices: [
-      {
-        stageId: "before-filing:notice-snow-ice-private",
-        countFromEvent: "injury-occurred",
-        because: C.S_OLA_6_1_NOTICE,
-        claimBarring: true,
-      },
-    ],
     limitationNote: {
       because: C.S_LIMITATIONS_4_BASIC,
       runsFrom: "the day the claim was discovered, which the Act defines separately",
@@ -235,18 +210,7 @@ export const CLAIM_BARRING_PROFILES: ClaimTypeProfile[] = [
      *
      * s. 18 (4) then inverts again for a property-duty claim: ten days AFTER the
      * event. Same section, both shapes.
-     *
-     * countFromEvent is `action-commenced` because that is the event the sixty days
-     * are measured against. The engine counts backward from it.
      */
-    notices: [
-      {
-        stageId: "before-filing:deciding-whether-to-sue",
-        countFromEvent: "action-commenced",
-        because: C.S_CLPA_18_1_NOTICE,
-        claimBarring: true,
-      },
-    ],
     limitationNote: {
       because: C.S_CLPA_18_3_EXTENSION,
       runsFrom:
@@ -318,14 +282,6 @@ export const CLAIM_BARRING_PROFILES: ClaimTypeProfile[] = [
      * A Facebook post is a different matter and a different profile, declared and
      * unauthored below.
      */
-    notices: [
-      {
-        stageId: "before-filing:deciding-whether-to-sue",
-        countFromEvent: "claim-discovered",
-        because: C.S_LS_5_1_NOTICE,
-        claimBarring: true,
-      },
-    ],
     limitationNote: {
       because: C.S_LS_6_LIMITATION,
       runsFrom: "the day the libel came to the knowledge of the person defamed",

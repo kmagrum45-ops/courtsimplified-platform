@@ -29,7 +29,8 @@ import { formatForPerson } from "../case-system/dates";
 import { stepIsRespondingStep } from "../case-system/caseFile/sideOfStep";
 import type { ServedParties } from "../case-system/caseFile/otherParty";
 import { sentences as sharedSentences } from "../case-system/sentences";
-import { MONTH_NAMES_PATTERN, WEEKDAY_NAMES_PATTERN, isRealIsoDate, todayInOntario } from "../case-system/dates";
+import { isRealIsoDate, todayInOntario } from "../case-system/dates";
+import { renderableProfiles } from "../case-system/claim-types/catalogue";
 import type { RuleCitation } from "../case-system/stage-map/citations";
 import { FEE_ITEM_BY_ID, everyAmountOf, feeChangeWords, feeOn, type Fee } from "./courtFees";
 import { R_15_01_MOTION_FORM, R_6_01_JUDGE_MAY_MOVE, R_6_01_PLACE, R_6_01_TRIED_ELSEWHERE, S_CLPA_18_1_NOTICE } from "../case-system/stage-map/citations";
@@ -1516,14 +1517,14 @@ export const CROWN_WAIT: { only: PlainLine; among: PlainLine } = {
   only: { say: "Start the court case at least 60 days after you served the notice on the Crown, not sooner.", cite: S_CLPA_18_1_NOTICE },
   among: { say: "If your claim is against the Ontario Crown, the court case can be started only at least 60 days after the notice was served on the Crown.", cite: S_CLPA_18_1_NOTICE },
 };
-/** The lines for starting the case after a notice step, keyed to the notices the words fit; none for a step that is not a notice before suing. */
-export function claimAfterNotice(stepId: string, court: PracticalCourt, story = "", city = "", courtCity = "", today?: string): PlainLine[] {
+/** The lines for starting the case after a notice step, keyed to the notices that apply to the case (nextStepPractical.ts noticesOfFacts); none for a step that is not a notice before suing. */
+export function claimAfterNotice(stepId: string, court: PracticalCourt, notices: CaseNotices | null = null, city = "", courtCity = "", today?: string): PlainLine[] {
   const step = STEP_PRACTICAL[stepId];
   if (!step || court === "family" || step.forms.length > 0) return [];
-  const notices = alsoFor(step.also ?? [], story, city).filter((rule) => NOTICE_SOURCES.has(rule.sourceId));
-  if (notices.length === 0) return [];
-  const crown = notices.some((rule) => rule.sourceId === "crown-liability-and-proceedings-act-2019");
-  const crownLine = crown ? [notices.length === 1 ? CROWN_WAIT.only : CROWN_WAIT.among] : [];
+  const kept = alsoFor(step.also ?? [], notices).filter((rule) => NOTICE_SOURCES.has(rule.sourceId));
+  if (kept.length === 0) return [];
+  const crown = kept.some((rule) => rule.sourceId === "crown-liability-and-proceedings-act-2019");
+  const crownLine = crown ? [kept.length === 1 ? CROWN_WAIT.only : CROWN_WAIT.among] : [];
   const after = CLAIM_AFTER_NOTICE[court];
   const fees = after.fees.map((id) => feeOn(id, today)).filter((fee): fee is Fee => fee !== null);
   // Where and how to file it, and -- when the notice is to a municipality --
@@ -1532,8 +1533,8 @@ export function claimAfterNotice(stepId: string, court: PracticalCourt, story = 
   // The court's own filing lines and service rules, never new words.
   const toronto = portalInToronto(court, city, courtCity);
   const filingLines = filingLinesFor(FILING[court], toronto);
-  // Only when every notice kept is to a municipality: words that fit no notice keep all of them.
-  const municipal = notices.every((rule) => MUNICIPAL_NOTICE_SOURCES.has(rule.sourceId));
+  // Only when every notice kept is to a municipality: a case whose facts give no notice keeps all of them.
+  const municipal = kept.every((rule) => MUNICIPAL_NOTICE_SOURCES.has(rule.sourceId));
   const serving = municipal
     ? SERVICE[court].originating.filter((line, index) => index === 0 || line.about === MUNICIPAL_SERVED)
     : [];
@@ -2623,215 +2624,100 @@ const MOVING_PARTY_FORMS: Record<PracticalCourt, ReadonlySet<string>> = {
   family: new Set(["14"]),
 };
 
-/**
- * Which of a step's notice rules fit the person's words (2026-10-13,
- * walkthrough: a woman hurt on a Toronto sidewalk was shown the Crown and
- * libel notices beside the City of Toronto one). Only rules whose source
- * appears here are filtered; when the words fit none of them, every one is
- * shown, so a gap in these patterns never hides a notice that might apply.
- */
-const PUBLIC_WAY = /\b(?:city|town|township|municipal\w*|sidewalk|road|street|highway|bridge|pothole)\b/i;
-
 /*
- * Words that name Toronto without placing anything in it (review of
- * f71a316, 2026-10-14): organisations named after the city, and where the
- * person came from. Taken out before any place is read.
+ * WHICH NOTICE A RULE OR A TIME LIMIT IS ABOUT, AND WHETHER IT APPLIES (site owner, 1 Jan 2027, item B2: notice deadlines
+ * fact-triggered everywhere). Which notices apply to a case is decided here once (noticesOfFacts), from the case file's
+ * checked facts only (the reading's Yes/No facts, each kept only when its quote shows it: readingStated.ts YES_NO_SHOWN,
+ * read for a case by stepDeadlines.ts caseNoticesOf); each rule and limit says which notice it is about by its own source
+ * (library data), and the filters below use that decision. The word lists over the person's story and the lists of kinds
+ * that decided it before are deleted.
  */
-const NOT_A_PLACE =
-  /\b(?:toronto[-\s]dominion(?:\s+bank)?|td(?:\s+bank|\s+canada\s+trust)?|toronto\s+hydro|toronto\s+police(?:\s+service)?|toronto\s+transit(?:\s+commission)?|ttc|toronto\s+star|toronto\s+sun|toronto\s+maple\s+leafs|toronto\s+raptors|toronto\s+blue\s+jays|university\s+of\s+toronto|toronto\s+metropolitan\s+university|toronto\s+general(?:\s+hospital)?|toronto\s+western(?:\s+hospital)?|toronto\s+pearson)\b|\b(?:moved|came|come|relocated|originally|am|is|was|were|are)\s+(?:here\s+)?from\s+(?:the\s+)?(?:city\s+of\s+)?toronto\b|\bfrom\s+toronto\b/gi;
+/** The notices before suing this library holds a step for. */
+export type NoticeKind = "toronto" | "municipality" | "occupier" | "crown" | "libel";
 
-/*
- * A place name followed by a street word is a street, not the place
- * ("Kingston Road" and "Markham Road" are in Toronto; "East York Avenue" can
- * be in Markham). Taken out before any place is read.
- */
-const STREET_WORD = "(?:road|rd|street|st|avenue|ave|boulevard|blvd|drive|dr|lane|ln|way|crescent|cres|parkway|line|sideroad|trail)\\b\\.?";
-const TORONTO_NAMES = ["toronto", "scarborough", "etobicoke", "north\\s+york", "east\\s+york"];
-
-/** The person's words with organisation names and street names taken out, for reading a place. */
-function placeProse(words: string): string {
-  const names = [...TORONTO_NAMES, ...PLACE_NAMES].join("|");
-  return proseOf(words)
-    .replace(NOT_A_PLACE, " ")
-    .replace(new RegExp(`\\b(?:${names})\\s+${STREET_WORD}`, "gi"), " ");
-}
-
-const TORONTO_PLACE = new RegExp(`\\b(?:${TORONTO_NAMES.join("|")})\\b`, "i");
-
-/*
- * A named Ontario place that is not Toronto, or the word for a kind of
- * municipality Toronto is not (a town, township, village or county).
- */
-const OTHER_PLACE = new RegExp(
-  `\\b(?:town|township|village|county)\\b|\\b(?:${PLACE_NAMES.filter(
-    (name) => inTorontoRegion(name.replace(/\\s\+/g, " ").replace(/\\\./g, ".")) === false,
-  ).join("|")})\\b`,
-  "i",
-);
-
-/**
- * Where the municipality in the person's words is: "toronto" when only
- * Toronto is named; "elsewhere" when only another Ontario place (or kind of
- * municipality) is named; "unknown" when both are named ("I live in Toronto
- * but slipped in Ottawa"), so both laws stay in play. When neither is named,
- * the saved city decides; with no saved city, "unknown". Organisation names
- * ("Toronto Hydro", "TD") and street names ("Kingston Road") never count.
- * Review of f71a316, 2026-10-14.
- */
-export type MunicipalPlace = "toronto" | "elsewhere" | "unknown";
-export function municipalPlaceOf(words: string, city = ""): MunicipalPlace {
-  const prose = placeProse(words);
-  const toronto = TORONTO_PLACE.test(prose);
-  const other = OTHER_PLACE.test(prose);
-  if (toronto && other) return "unknown";
-  if (toronto) return "toronto";
-  if (other) return "elsewhere";
-  const saved = inTorontoRegion(city);
-  return saved === true ? "toronto" : saved === false ? "elsewhere" : "unknown";
-}
-
-/**
- * Toronto in the person's saved city or in their own words (organisation and
- * street names aside). The Toronto half of the notice filter below.
- */
-export function torontoInWords(words: string, city = ""): boolean {
-  return inTorontoRegion(city) === true || TORONTO_PLACE.test(placeProse(words));
-}
-
-/**
- * A person who FELL ON a public way, read sentence by sentence (re-review of
- * 8792939, 2026-10-14: word lists over the whole story both fired for a dog
- * bite on a sidewalk and stayed silent for a sidewalk in front of a building).
- *
- * Why only this: City of Toronto Act s. 42 (6) and Municipal Act s. 44 (10)
- * bar only an action "under subsection (2)", the municipality's default in
- * keeping a highway or bridge in repair (s. 42 (1)-(2), s. 44 (1)-(2)).
- *
- * The rule, in one sentence of the person's words (or a sentence and the one
- * before it, when it says "I tripped on it"):
- *   1. the person fell: slipped, tripped, fell, stumbled, lost their footing,
- *      rolled or twisted an ankle -- with the person (I, we, my son ...) before
- *      the verb, so "a branch fell on my car" is not a fall;
- *   2. ON a public way: the way word is what they fell on -- reached from the
- *      verb through prepositions ("slipped on ice on the sidewalk"), or named
- *      first with the verb taking no other place ("On a cracked sidewalk, I
- *      tripped"), or a named street right after the fall ("slipped on Queen
- *      Street") -- never a street in the same sentence that is only an
- *      address ("fell behind on rent for my apartment on Main Street");
- *   3. and nothing in that sentence says it happened somewhere else (in a
- *      store or mall, on stairs or a deck, in a parking lot or driveway, on a
- *      bus or streetcar, on their property, at school, at a cottage, a
- *      provincial highway) or that something else caused it (a car accident,
- *      hit by a car, a bite or a dog that knocked them, a cyclist, pushed,
- *      assaulted, attacked, the police pushing, a shoe that broke, their own
- *      feet when no defect in the way is named).
- * Every fall verb in the sentence is tried ("Last fall I slipped on ...").
- * "Broke" or "hurt" alone is never enough. The place need not be known: a
- * fall on a sidewalk with no city named gets the line with both Acts.
- */
-const FALL =
-  /\b(?:slip(?:ped|ping|s)?|trip(?:ped|ping|s)?|fell|fall(?:en|ing)?|stumbl\w*|lost\s+(?:my|his|her|their|our)\s+footing|(?:rolled|twisted)\s+(?:my|his|her|their)\s+ankle|caught\s+(?:my|his|her|their)\s+(?:foot|toe|heel|shoe|boot)|went\s+down)\b/gi;
-/** The person, before the verb: "I", "we", "my son", "my elderly father" (one word allowed after "my"). */
-const FALLER =
-  /\b(?:i|we|he|she|they|my\s+(?:[a-z]+\s+)?(?:son|daughter|wife|husband|partner|mother|father|mom|mum|dad|child|kid|grandmother|grandfather|grandma|grandpa|friend|aunt|uncle|sister|brother))\b/i;
-/** Or the verb opens the sentence ("Slipped on ice on a city sidewalk ..."). */
-const OPENS = /^\s*(?:(?:and|then|so|but)\s+)?$/i;
-const WAY = "(?:sidewalks?|side\\s+walks?|roads?|roadway|streets?|curbs?|kerbs?|crosswalks?|cross\\s+walks?|potholes?|boulevards?)";
-const WAY_WORD = new RegExp(`\\b${WAY}\\b`, "i");
-/*
- * What the person fell ON: right after the verb (an adverb allowed), a chain
- * of up to four phrases, each a preposition, an optional article and up to
- * three lower-case words, the last ending in the way word. Lower-case only,
- * so "on Main Street" (a capitalised name) never reaches "Street" this way:
- * a named street counts only right after the fall (NAMED_STREET_FALL). And
- * "with", "behind", "asleep", "out of", "in love" never start or continue
- * the chain, so "fell in love with a house on Maple Street" and "fell
- * asleep at the wheel on the road" are not falls on a way (re-review of
- * 41a8364).
- */
-const PREP = "(?:on|onto|into|over|in|off|along|across|crossing|at|from|near|outside|of|by|down|covering|coating)\\s+(?:(?:the|a|an|some|my|our|this|that|his|her|their)\\s+)?";
-/*
- * Words inside a phrase: never a clause or an idiom ("while working on a
- * house on the street", "on hard times living on the street"): no "-ing"
- * word and no joining word. And a phrase BEFORE the last one must name a
- * surface the person fell on ("slipped on black ice on the sidewalk"), so
- * the chain cannot wander from "a hose in my neighbour's yard" or "drugs" to
- * a street (re-review of db40587).
- */
-const WORDS = "(?:(?!(?:while|when|after|because|before|and|to|for|but|so|on|onto|into|over|in|off|at|by|from|near|outside|along|across)\\b)[a-z][a-z'’-]*(?<!ing)\\s+){0,3}?";
-const SURFACE = "(?:(?:black\\s+|wet\\s+|thin\\s+)?ice|snow|slush|pavement|asphalt|concrete|edge|piece|part|corner|middle|side|lip|plates?|covers?|grates?|manholes?|utility\\s+covers?|(?:a\\s+)?(?:patch|sheet|ridge|chunk)\\s+of\\s+(?:black\\s+)?ice|cracks?|holes?|slabs?|debris|leaves|gravel|sand|water|a\\s+puddle|puddles?)";
-const SURFACE_PHRASE = `${PREP}(?:[a-z][a-z'’-]*(?<!ing)\\s+){0,2}?${SURFACE}\\s+`;
-const ON_THE_WAY = new RegExp(`^\\s+(?:(?:down|over|badly|hard|backwards|forwards?|again)\\s+)?(?:${SURFACE_PHRASE}){0,2}${PREP}${WORDS}${WAY}\\b`);
-const NAMED_STREET_FALL = /^\s+(?:(?:on\s+(?:the\s+)?ice|on\s+(?:some\s+)?snow|badly)\s+)?(?:on|along|crossing)\s+(?:[A-Z][a-z]+\s+){1,3}(?:Street|St|Road|Rd|Avenue|Ave|Boulevard|Blvd|Drive|Dr)\b/;
-/*
- * Or the way came first in the sentence and the verb takes no other place:
- * "On a cracked sidewalk outside my building, I tripped and ...", "the
- * plow left a ridge of ice on the sidewalk and I slipped on October 2",
- * "my bike hit a pothole on Dundas and I fell".
- */
-const WAY_BEFORE = new RegExp(`\\b(?:on|onto|in|into|along|across|over)\\s+(?:the|a|an|some)\\s+(?:[a-z][a-z'’-]*\\s+){0,3}${WAY}\\b|\\bpotholes?\\b`, "i");
-/** A defective way named before the fall, with no preposition: "There was a cracked sidewalk outside my building, I tripped". */
-const DEFECTIVE_WAY_BEFORE = new RegExp(`\\b(?:a|an|the)\\s+(?:[a-z]+\\s+){0,2}?(?:uneven|broken|cracked|raised|lifted|icy|unsalted|slippery|sunken|heaved)\\s+(?:[a-z]+\\s+){0,1}${WAY}\\b`, "i");
-const NO_OTHER_PLACE_AFTER = new RegExp(
-  String.raw`^\s*(?:$|[,.;!?]|and\b|then\b|but\b|(?:down|over|badly|hard)\b|on\s+(?:(?:${MONTH_NAMES_PATTERN}|${WEEKDAY_NAMES_PATTERN})\b|\d))`, "i");
-const REFERS_BACK = /^\s+(?:on|over|into|in)\s+(?:it|that|there|them)\b/i;
-const ELSEWHERE_IN_SENTENCE =
-  /\b(?:in|inside|at|into)\s+(?:the\s+|a\s+|an\s+|my\s+|their\s+|his\s+|her\s+)?(?:[\w'’-]+\s+){0,2}(?:store|shop|mall|supermarket|grocery|restaurant|plaza|community\s+cent(?:re|er)|construction\s+site|cottage|arena|condo\s+complex|hospital|yard|backyard)\b|\bon\s+(?:the\s+|a\s+|their\s+|his\s+|her\s+|my\s+|our\s+)?(?:[\w'’-]+\s+){0,2}(?:stairs|steps|staircase|stairwell|deck|porch|track)\b|\b(?:in|on|at|into)\s+(?:the\s+|a\s+|their\s+|my\s+|his\s+|her\s+)?(?:[\w'’-]+\s+){0,2}(?:parking\s+(?:lot|garage)|driveway)\b|\b(?:on|in|off|onto|boarding|getting\s+(?:off|on))\s+(?:the\s+|a\s+)?(?:ttc\s+)?(?:bus|streetcar|subway|train)\b|\b(?:bus|streetcar|subway|train)\s+(?:braked|stopped|lurched|jerked|started|moved|pulled)\b|\bon\s+(?:their|his|her)\s+(?:property|land|premises)\b|\bprivate\b|\bcondo\s+complex\b|\b(?:at|on|around)\s+the\s+(?:[\w'’-]+\s+){0,2}track\b|\bat\s+(?:my\s+|his\s+|her\s+|the\s+|their\s+)?school\b|\bschool\s+board\b|\b(?:deck|cottage|roof|ladder|yard|backyard|hospital)\b|\b(?:highway|hwy)\s*\d+|\bqew\b|\bprovincial\b/i;
-/*
- * Another cause, named as the cause: a bite, a dog that knocked or jumped,
- * the police pushing -- never "walking my dog" or "called the police".
- */
-const OTHER_CAUSE_IN_SENTENCE =
-  /\bcar\s+accident\b|\b(?:hit|struck|knocked\s+(?:down|over)?)\s+(?:me\s+)?by\s+(?:a\s+|the\s+)?(?:car|truck|vehicle|van|bus|cyclist|bike|bicycle|dog)\b|\b(?:bit|bitten|bites?)\b|\bdogs?\s+(?:knocked|jumped|pulled|ran\s+into|tripped|lunged)\b|\bcyclist\b|\bknocked\s+(?:me|him|her|us)\b|\b(?:pushed|shoved|tackled|punched)\b|\bassault\w*|\battack\w*|\bpolice\s+(?:officers?\s+)?(?:pushed|shoved|tackled|grabbed|knocked|threw|tripped)\b|\bby\s+(?:the\s+|a\s+)?police\b|\b(?:my|his|her)\s+(?:shoe|heel|boot|sandal|flip-?flop)s?\s+(?:broke|snapped|came\s+off|gave\s+way)\b|\bbecause\s+(?:of\s+)?(?:my|his|her)\s+(?:shoe|heel|boot)s?\b/i;
-/** "My own feet" is the cause only when the sentence names no defect in the way. */
-const OWN_FEET = /\bown\s+feet\b/i;
-const DEFECT = /\b(?:uneven|broken|cracked|raised|lifted|icy|ice|potholes?|holes?|cracks?|unsalted|slippery|sunken|heaved)\b/i;
-
-/** The sentences of the person's words. */
-function sentencesOf(text: string): string[] {
-  return sharedSentences(text)
-    .map((sentence) => sentence.trim())
-    .filter(Boolean);
-}
-
-function fallOnWay(sentence: string, before: string): boolean {
-  for (const fall of sentence.matchAll(FALL)) {
-    const at = fall.index ?? 0;
-    const lead = sentence.slice(0, at);
-    if (!FALLER.test(lead) && !OPENS.test(lead)) continue;
-    // "a slip on my windshield", "the trip": a noun, not a fall.
-    if (/\b(?:a|an|the|my|his|her|our|their|this|that)\s*$/i.test(lead)) continue;
-    const after = sentence.slice(at + fall[0].length);
-    let scope = "";
-    if (ON_THE_WAY.test(after) || NAMED_STREET_FALL.test(after)) scope = sentence;
-    else if ((WAY_BEFORE.test(lead) || DEFECTIVE_WAY_BEFORE.test(lead)) && NO_OTHER_PLACE_AFTER.test(after)) scope = sentence;
-    // "I tripped over my own feet because the sidewalk was so uneven": the
-    // feet are named, but so is a defect in the way, and the way is the cause.
-    else if (OWN_FEET.test(after) && DEFECT.test(sentence) && WAY_WORD.test(after)) scope = sentence;
-    else if (REFERS_BACK.test(after) && WAY_WORD.test(before)) scope = `${before} ${sentence}`;
-    if (!scope) continue;
-    if (ELSEWHERE_IN_SENTENCE.test(scope) || OTHER_CAUSE_IN_SENTENCE.test(scope)) continue;
-    if (OWN_FEET.test(scope) && !DEFECT.test(scope)) continue;
-    return true;
-  }
-  return false;
-}
-
-export function municipalWayInjury(words: string, _city = ""): boolean {
-  const sentences = sentencesOf(proseOf(words));
-  return sentences.some((sentence, at) => fallOnWay(sentence, at > 0 ? sentences[at - 1] : ""));
-}
-
-const NOTICE_FITS: Partial<Record<RuleCitation["sourceId"], (story: string, city: string) => boolean>> = {
-  // Both fit when the words name Toronto and another place (municipalPlaceOf "unknown").
-  "city-of-toronto-act-2006": (story, city) => PUBLIC_WAY.test(story) && municipalPlaceOf(story, city) !== "elsewhere" && torontoInWords(story, city),
-  "municipal-act-2001": (story, city) => PUBLIC_WAY.test(story) && municipalPlaceOf(story, city) !== "toronto",
-  "occupiers-liability-act": (story) => /\b(?:snow|ice|icy)\b/i.test(story) && /\b(?:property|premises|store|shop|parking|lot|driveway|building|landlord|mall|restaurant|plaza)\b/i.test(story),
-  // Not "province" alone: a saved address says which province (walkthrough
-  // run 38482600205: a Toronto sidewalk fall led with the Crown's notice).
-  "crown-liability-and-proceedings-act-2019": (story) =>
-    /\b(?:the crown|ontario government|government of ontario|provincial government|the province|ministry|minister|opp|ontario provincial police)\b/i.test(story),
+/** The notice each notice statute gives, by its source id (citations.ts). */
+const NOTICE_KIND_OF_SOURCE: Readonly<Record<string, NoticeKind>> = {
+  "city-of-toronto-act-2006": "toronto",
+  "municipal-act-2001": "municipality",
+  "occupiers-liability-act": "occupier",
+  "crown-liability-and-proceedings-act-2019": "crown",
+  "libel-and-slander-act": "libel",
 };
+
+/** Which notice a rule is about, by its source; null for a rule that is not a notice statute's. */
+export function noticeKindOfSource(sourceId: string): NoticeKind | null {
+  return NOTICE_KIND_OF_SOURCE[sourceId] ?? null;
+}
+
+/** The notices that apply to a case, in a fixed order; empty when none does or nothing is read yet. */
+export type CaseNotices = { readonly kinds: readonly NoticeKind[] };
+export const NO_NOTICES: CaseNotices = { kinds: [] };
+
+/**
+ * WHICH WRITTEN NOTICE BEFORE SUING APPLIES, from the case file's checked facts (`facts`: readingStated.ts
+ * readingAnswersOf; `where`: the checked whereHappened). States no law; reads no story words and no kind of claim.
+ *   municipality  injuryOnPublicWay Yes and municipalityKeepsWay Yes (Municipal Act, 2001 s. 44 (1), (2), (10)). The City
+ *                 of Toronto has its own (City of Toronto Act, 2006 s. 42 (6); Municipal Act s. 7.1 (1)): a place in
+ *                 Toronto gives "toronto", a place outside it "municipality", no place both (the Toronto step still asks
+ *                 "Which city or town was this in?" before it shows anything: stageMap.ts requiresConfirmedFact).
+ *   occupier      snowOrIceInjury Yes and injuryOnPublicWay No (Occupiers' Liability Act s. 6.1 (1)).
+ *   crown         againstOntarioGovernment Yes (Crown Liability and Proceedings Act, 2019 s. 18 (1)).
+ *   libel         publishedInNewspaperOrBroadcast Yes (Libel and Slander Act s. 5 (1), newspapers and broadcasts only).
+ */
+export function noticesOfFacts(facts: Readonly<Record<string, boolean>>, where?: string | null): CaseNotices {
+  const kinds: NoticeKind[] = [];
+  if (facts.injuryOnPublicWay === true && facts.municipalityKeepsWay === true) {
+    const toronto = where ? inTorontoRegion(where) : null;
+    if (toronto !== false) kinds.push("toronto");
+    if (toronto !== true) kinds.push("municipality");
+  }
+  if (facts.snowOrIceInjury === true && facts.injuryOnPublicWay === false) kinds.push("occupier");
+  if (facts.againstOntarioGovernment === true) kinds.push("crown");
+  if (facts.publishedInNewspaperOrBroadcast === true) kinds.push("libel");
+  return { kinds };
+}
+
+/** Where the municipality is, from the case's notices: Toronto, elsewhere, or not known (both or neither). */
+export type MunicipalPlace = "toronto" | "elsewhere" | "unknown";
+export function municipalPlaceOf(notices: CaseNotices | null | undefined): MunicipalPlace {
+  const toronto = Boolean(notices?.kinds.includes("toronto"));
+  const elsewhere = Boolean(notices?.kinds.includes("municipality"));
+  return toronto && !elsewhere ? "toronto" : elsewhere && !toronto ? "elsewhere" : "unknown";
+}
+
+/** The Civil step that covers every written notice before suing (Crown, municipality, occupier, libel). */
+export const CIVIL_NOTICE_STEP = "civil:before-filing:notice-required-before-suing";
+/** The Small Claims step each notice is explained on; the Crown's and the libel notice are on the step for deciding to sue. */
+const SMALL_CLAIMS_NOTICE_STEP: Record<NoticeKind, string> = {
+  toronto: "before-filing:notice-toronto",
+  municipality: "before-filing:notice-municipality",
+  occupier: "before-filing:notice-snow-ice-private",
+  crown: "before-filing:deciding-whether-to-sue",
+  libel: "before-filing:deciding-whether-to-sue",
+};
+
+/**
+ * The notice step to suggest first for a person starting a case, or null. Small Claims: the one step the notices point to
+ * (a municipal notice with no place known is the general Municipal Act step, true whichever the city; the Toronto step
+ * only when the place is Toronto); more than one step, none. Civil: its one notice step when any notice applies. Family:
+ * none. A SUGGESTION: the card says so and the person can choose another step. With no notice from the facts, the
+ * Insurance Act notice for an injury from a vehicle (noticeProfiles.ts, the one notice that is not claim-barring; not part
+ * of item B2) still follows the kind the case holds: `kindId`.
+ */
+export function noticeStepOf(notices: CaseNotices | null | undefined, courtPath: string | null | undefined, kindId?: string | null): string | null {
+  const kinds = notices?.kinds ?? [];
+  if (courtPath === "family" || !courtPath) return null;
+  if (courtPath === "civil") return kinds.length ? CIVIL_NOTICE_STEP : null;
+  const municipal = kinds.includes("municipality") ? ["municipality" as const] : kinds.includes("toronto") ? ["toronto" as const] : [];
+  const steps = new Set([...municipal, ...kinds.filter((kind) => kind !== "municipality" && kind !== "toronto")].map((kind) => SMALL_CLAIMS_NOTICE_STEP[kind]));
+  if (steps.size === 1) return [...steps][0];
+  if (steps.size > 1 || !kindId) return null;
+  for (const profile of renderableProfiles()) {
+    const notice = (profile.notices ?? []).find((each) => !each.claimBarring);
+    if (notice && (profile.id === kindId || profile.existingClaimTypeId === kindId || (profile.alsoRelevantTo ?? []).includes(kindId))) return notice.stageId;
+  }
+  return null;
+}
 
 /**
  * The person's words without the field names of saved answers ("city":,
@@ -2842,39 +2728,27 @@ function proseOf(words: string): string {
 }
 
 /**
- * Whether a time limit about a notice fits the person's words, read from the
- * limit's own "If ..." line: "fits", "not", or null when the line is not about
- * one of these notices. Uses the same tests as the notice rules above.
+ * Whether a time limit about a notice applies to the case, read from the limit's own "If ..." line (noticeKindOf) and the
+ * notices the case file's facts give (nextStepPractical.ts noticesOfFacts): "fits", "not", or null when the line is not about a notice.
  */
-const LIBEL = /\b(?:libel\w*|slander\w*|defam\w*|newspaper|broadcast|radio|television|tv)\b/i;
-export function noticeFit(what: string, words: string, city = ""): "fits" | "not" | null {
-  const story = proseOf(words);
-  if (!story.trim()) return null;
-  const test = (fits: boolean) => (fits ? "fits" : "not");
-  if (/\bCity of Toronto\b/.test(what)) return test(NOTICE_FITS["city-of-toronto-act-2006"]!(story, city));
-  if (/\bmunicipality\b/i.test(what)) return test(NOTICE_FITS["municipal-act-2001"]!(story, city));
-  if (/snow or ice on someone's premises/i.test(what)) return test(NOTICE_FITS["occupiers-liability-act"]!(story, city));
-  if (/\bOntario Crown\b/.test(what)) return test(NOTICE_FITS["crown-liability-and-proceedings-act-2019"]!(story, city));
-  if (/\blibel\b/i.test(what)) return test(LIBEL.test(story));
-  return null;
+export function noticeFit(what: string, notices: CaseNotices | null | undefined): "fits" | "not" | null {
+  const kind = noticeKindOf(what);
+  if (!kind) return null;
+  return notices?.kinds.includes(kind) ? "fits" : "not";
 }
 
 /**
- * The time limits a page keeps for the person's notices: when any limit's
- * notice fits their words, the notices that do not fit are left out (a Toronto
- * sidewalk fall keeps the City of Toronto notice and drops the general
- * municipal, Crown, occupier and libel ones); when none fits, all are kept.
- * Limits that are not about a notice are always kept. The one filter for the
- * Overview card (cardLimits), its passed-date box, the Case file and the
- * Timeline (review 2026-10-13: the other tabs counted every notice).
+ * The time limits a page keeps for the case's notices: when any limit's notice applies, the notices that do not are left
+ * out (a Toronto sidewalk fall keeps the City of Toronto notice and drops the general municipal, Crown, occupier and libel
+ * ones); when none applies, all are kept. Limits that are not about a notice are always kept. The one filter for the
+ * Overview card (cardLimits), its passed-date box, the Case file and the Timeline (review 2026-10-13).
  */
-export function keptForNotices<T extends { what: string }>(items: readonly T[], words: string, city = ""): T[] {
-  const anyFits = items.some((item) => noticeFit(item.what, words, city) === "fits");
-  return anyFits ? items.filter((item) => noticeFit(item.what, words, city) !== "not") : [...items];
+export function keptForNotices<T extends { what: string }>(items: readonly T[], notices: CaseNotices | null | undefined): T[] {
+  const anyFits = items.some((item) => noticeFit(item.what, notices) === "fits");
+  return anyFits ? items.filter((item) => noticeFit(item.what, notices) !== "not") : [...items];
 }
 
-/** Which notice a limit's own "If ..." line is about, read the same way noticeFit reads it; null when it is not about one. */
-export type NoticeKind = "toronto" | "municipality" | "occupier" | "crown" | "libel";
+/** Which notice a limit's own "If ..." line is about (the stage map's words, library data); null when it is not about one. */
 export function noticeKindOf(what: string): NoticeKind | null {
   if (/\bCity of Toronto\b/.test(what)) return "toronto";
   if (/\bmunicipality\b/i.test(what)) return "municipality";
@@ -2884,9 +2758,9 @@ export function noticeKindOf(what: string): NoticeKind | null {
   return null;
 }
 
-/** True when the notice filter left some notice out for these words (keptForNotices kept fewer than all). */
-export function noticesNarrowed(items: readonly { what: string }[], words: string, city = ""): boolean {
-  return keptForNotices(items, words, city).length < items.length;
+/** True when the notice filter left some notice out for this case (keptForNotices kept fewer than all). */
+export function noticesNarrowed(items: readonly { what: string }[], notices: CaseNotices | null | undefined): boolean {
+  return keptForNotices(items, notices).length < items.length;
 }
 
 /*
@@ -2906,36 +2780,35 @@ const NOTICE_TITLES: Record<NoticeKind, string> = {
   // Libel and Slander Act s. 5 (1): the notice goes to the defendant (review 2026-10-13).
   libel: "Giving written notice to the person you will sue, before suing for libel in a newspaper or broadcast",
 };
-export function noticeStepTitle(items: readonly { what: string }[], words: string, city = ""): string | null {
-  if (!noticesNarrowed(items, words, city)) return null;
-  const kinds = new Set(keptForNotices(items, words, city).map((item) => noticeKindOf(item.what)).filter((kind): kind is NoticeKind => kind !== null));
+export function noticeStepTitle(items: readonly { what: string }[], notices: CaseNotices | null | undefined): string | null {
+  if (!noticesNarrowed(items, notices)) return null;
+  const kinds = new Set(keptForNotices(items, notices).map((item) => noticeKindOf(item.what)).filter((kind): kind is NoticeKind => kind !== null));
   return kinds.size === 1 ? NOTICE_TITLES[[...kinds][0]] : null;
 }
 
-/** A step's extra rule lines, narrowed to the notices the person's words fit (all of them when the words fit none). */
-export function alsoFor(also: RuleCitation[], words = "", city = ""): RuleCitation[] {
-  const story = proseOf(words);
-  if (!story.trim()) return also;
-  const judged = also.filter((cite) => NOTICE_FITS[cite.sourceId]);
-  const fitting = judged.filter((cite) => NOTICE_FITS[cite.sourceId]!(story, city));
-  if (judged.length === 0 || fitting.length === 0) return also;
-  return also.filter((cite) => !NOTICE_FITS[cite.sourceId] || fitting.includes(cite));
+/**
+ * A step's extra rule lines, narrowed to the notices that apply to the case: once one of its notice rules applies, its
+ * notice rules that do not are left out; when none of them applies, every line is kept (a step is never left with none).
+ */
+export function alsoFor(also: RuleCitation[], notices?: CaseNotices | null): RuleCitation[] {
+  const applies = (rule: RuleCitation) => {
+    const kind = noticeKindOfSource(rule.sourceId);
+    return kind !== null && Boolean(notices?.kinds.includes(kind));
+  };
+  if (!also.some(applies)) return also;
+  return also.filter((rule) => noticeKindOfSource(rule.sourceId) === null || applies(rule));
 }
 
 /**
- * A list of rules with the notice rules the person's words do not fit left
- * out, once their words fit some notice (walkthrough run 38500825561, SW: the
- * Toronto card's "What can happen next" quoted the Crown's s. 18 (1) notice).
- * Rules that are not about a notice are always kept; with words that fit no
- * notice, nothing is left out. An empty result means every rule was a notice
- * the words do not fit.
+ * A list of rules with the notice rules that do not apply to the case left out, once some notice applies to the case
+ * (walkthrough run 38500825561, SW: the Toronto card's "What can happen next" quoted the Crown's s. 18 (1) notice). Rules
+ * that are not a notice statute's are always kept; with no notice applying, nothing is left out. An empty result means
+ * every rule was a notice that does not apply.
  */
-export function rulesForWords(rules: RuleCitation[], words = "", city = ""): RuleCitation[] {
-  const story = proseOf(words);
-  if (!story.trim()) return rules;
-  const fitting = new Set(Object.entries(NOTICE_FITS).filter(([, fits]) => fits!(story, city)).map(([id]) => id));
-  if (fitting.size === 0) return rules;
-  return rules.filter((rule) => !NOTICE_FITS[rule.sourceId] || fitting.has(rule.sourceId));
+export function rulesForWords(rules: RuleCitation[], notices?: CaseNotices | null): RuleCitation[] {
+  const kinds = notices?.kinds ?? [];
+  if (!kinds.length) return rules;
+  return rules.filter((rule) => { const kind = noticeKindOfSource(rule.sourceId); return kind === null || kinds.includes(kind); });
 }
 
 /**
@@ -2955,11 +2828,10 @@ function linesAbout(lines: PlainLine[], story: string, municipalNotice = false, 
 }
 
 /** A notice step on the case that is a notice to a municipality (review 2026-10-13: then the municipal service line always shows). */
-export function isMunicipalNoticeStep(noticeStepId: string, story = "", city = ""): boolean {
+export function isMunicipalNoticeStep(noticeStepId: string, notices?: CaseNotices | null): boolean {
   if (/^before-filing:notice-(?:municipality|toronto)$/.test(noticeStepId)) return true;
-  // The civil notice step covers every notice; it is a municipal one when the words fit one.
-  const prose = proseOf(story);
-  return noticeStepId === "civil:before-filing:notice-required-before-suing" && (NOTICE_FITS["municipal-act-2001"]!(prose, city) || NOTICE_FITS["city-of-toronto-act-2006"]!(prose, city));
+  // The civil notice step covers every notice; it is a municipal one when the case's facts give a municipal notice.
+  return noticeStepId === "civil:before-filing:notice-required-before-suing" && Boolean(notices?.kinds.some((kind) => kind === "municipality" || kind === "toronto"));
 }
 
 /** The Application (Divorce): the one form the "never married" rule leaves out (B4; Chrome check of #545, 3.5). */
@@ -3082,7 +2954,7 @@ export function practicalFor(
   city = "",
   responding = false,
   story = "",
-  /** The written-notice step the case's claim points to (claim-types/noticeStep.ts), if any. */
+  /** The written-notice step the case's facts point to (nextStepPractical.ts noticeStepOf), if any. */
   noticeStepId = "",
   /**
    * The step's counted last day and Ontario's today, when the card knows them
@@ -3101,6 +2973,8 @@ export function practicalFor(
     courtCity?: string;
     /** Who the papers are served on (caseFile/otherParty.ts servedPartiesOf; Part 3.3): the service lines follow it. Not given: every line. */
     served?: ServedParties | null;
+    /** The notices that apply to the case (nextStepPractical.ts noticesOfFacts caseNoticesOf): the step's notice rules follow them. Not given: every rule. */
+    notices?: CaseNotices | null;
   } = {},
 ): PracticalView | null {
   const step = STEP_PRACTICAL[stepId];
@@ -3126,7 +3000,7 @@ export function practicalFor(
     .filter((fee) => !(timing.timeRanOut && FEES_ONLY_WHILE_TIME_RUNS.has(fee.id)));
   // The divorce-answer fee is for an answer that asks for a divorce; it goes last when their words name none.
   const fees = claims && claims.known && !claims.divorce ? [...allFees.filter((fee) => fee.id !== "fam-answer-divorce"), ...allFees.filter((fee) => fee.id === "fam-answer-divorce")] : allFees;
-  const serviceLines = step.serve ? linesAbout(SERVICE[court][step.serve], story, isMunicipalNoticeStep(noticeStepId, story, city), timing.served ?? null) : [];
+  const serviceLines = step.serve ? linesAbout(SERVICE[court][step.serve], story, isMunicipalNoticeStep(noticeStepId, timing.notices), timing.served ?? null) : [];
   // An either-side step's form only the other side files is left out once the person's own answer gives their side
   // (onlyFor; site owner, 30 Nov 2026, acceptance story 6). With the side not known, every form is listed.
   const otherSidesOnly = new Set(timing.sideKnown ? (responding ? step.onlyFor?.bringing : step.onlyFor?.responding) ?? [] : []);
@@ -3153,7 +3027,7 @@ export function practicalFor(
     claims?.known === true &&
     FAMILY_FORM_NEEDS[form.number] !== undefined &&
     !FAMILY_FORM_NEEDS[form.number].fits(claims, story, respondingStep(stepId, responding));
-  const also = alsoFor(step.also ?? [], story, city);
+  const also = alsoFor(step.also ?? [], timing.notices);
   // Parenting only: the amounts are folded under their condition (FR, run 38525903567).
   const foldFees = court === "family" && claims !== null && parentingOnly(claims) && fees.some((fee) => FIRST_INSTANCE_FAMILY_FEES.has(fee.id));
   const familyNotes = foldFees ? familyFeeNotesFor(claims, true) : [];
@@ -3184,10 +3058,10 @@ export function practicalFor(
         ? familyCourtOfficesFor(stepId, city)
         : civilCourtOfficesFor(stepId, court, court === "small-claims" ? timing.courtCity ?? "" : city, respondingStep(stepId, responding)),
     noticeHow: also.flatMap((rule) => (rule.pinpoint.startsWith("s. 42 (6)") || rule.pinpoint.startsWith("s. 44 (10)") || rule.pinpoint.startsWith("s. 6.1 (1)") ? NOTICE_HOW[rule.sourceId] ?? [] : [])),
-    afterNotice: claimAfterNotice(stepId, court, story, city, timing.courtCity ?? "", timing.today),
+    afterNotice: claimAfterNotice(stepId, court, timing.notices ?? null, city, timing.courtCity ?? "", timing.today),
     leadForms: [
       ...allForms.filter((form) => !folded(form) && form.court === court).map((form) => ({ number: form.number, label: "For your step" as const })),
-      ...(court !== "family" && claimAfterNotice(stepId, court, story, city, timing.courtCity ?? "").length > 0
+      ...(court !== "family" && claimAfterNotice(stepId, court, timing.notices ?? null, city, timing.courtCity ?? "").length > 0
         ? [{ number: CLAIM_AFTER_NOTICE[court].form, label: "After the notice" as const }]
         : []),
       /*

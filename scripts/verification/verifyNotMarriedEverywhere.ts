@@ -122,12 +122,12 @@ async function main() {
 
   check("8. \"What can happen next\": no married-only step (a divorce, an equalization claim) when not married; shown when married", () => {
     for (const stage of stagesForPathway("family")) {
-      const { lead, others } = movesForWords(stage.id, false, S7, "Ottawa", true);
+      const { lead, others } = movesForWords(stage.id, false, null, true);
       const married = [...lead, ...others].filter((move) => MARRIED_ONLY_FAMILY_STEPS.has(move.to));
       assert.equal(married.length, 0, `${stage.id}: lists ${married.map((move) => move.to).join(", ")}`);
     }
     const from = "family:before-filing:deciding-where-to-start";
-    const { lead, others } = movesForWords(from, false, S7, "Ottawa", false);
+    const { lead, others } = movesForWords(from, false, null, false);
     assert.ok([...lead, ...others].some((move) => MARRIED_ONLY_FAMILY_STEPS.has(move.to)), "a married person lost the divorce step");
     assert.ok(/notMarried=\{notMarried\}/.test(readFileSync("app/builder/_components/StageAnswerPanel.tsx", "utf8").match(/<WhatComesNext[^>]*>/)?.[0] ?? ""), "the next-step panel does not pass notMarried to What can happen next");
   });

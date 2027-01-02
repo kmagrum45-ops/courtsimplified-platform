@@ -138,6 +138,7 @@ import { addDays, dayOfWeek, holidayFor } from "../../src/lib/case-system/deadli
 import { computedDeadlinesFor } from "../../src/lib/content-library/computedDeadline";
 import { DEADLINE_EVENTS, caseDatesFrom } from "../../src/lib/case-system/deadlines/deadlineEvents";
 import { userWordsOf } from "../../src/lib/content-library/forms/formsInText";
+import { NO_NOTICES, type CaseNotices } from "../../src/lib/content-library/nextStepPractical";
 import { formKey, formsStageNote, leadFormsFirst } from "../../src/lib/content-library/forms/caseFormOrder";
 import { PERSONAS } from "../../tests/browser/walkthrough/personas";
 import { COURT_LOCATIONS, OCJ_COURTHOUSES } from "../../src/lib/content-library/courts/courtLocations";
@@ -361,7 +362,7 @@ for (const court of COURTS) {
   check("L-1 item 9: a business whose kind is not set yet still gets the corporation's line", has(l1Unknown, "r. 8.02 (c)"), l1Unknown.join(" || "));
   const panel = readFileSync(path.join(ROOT, "app", "builder", "_components", "StageAnswerPanel.tsx"), "utf8");
   const formsTab = (readFileSync(path.join(ROOT, "app", "cases", "[id]", "forms", "page.tsx"), "utf8") + "\n" + readFileSync(path.join(ROOT, "app/cases/_components/casePractical.ts"), "utf8"));
-  check("the Overview's card and the Forms tab pass who is served", /served=\{servedPartiesOf\(file\)\}/.test(panel) && /const served = servedPartiesOf\(caseFile\);/.test(formsTab) && /served=\{served\}/.test(formsTab) && /timeRanOut, courtCity, served \}/.test(formsTab));
+  check("the Overview's card and the Forms tab pass who is served", /served=\{servedPartiesOf\(file\)\}/.test(panel) && /const served = servedPartiesOf\(caseFile\);/.test(formsTab) && /served=\{served\}/.test(formsTab) && /timeRanOut, courtCity, served, notices \}/.test(formsTab));
 }
 // Site owner's item B0-H (8 Dec 2026): the Small Claims filing lines led with "in person or by mail". They lead with the
 // court's own order of filing methods, quoted from the court's own page, whatever the city.
@@ -415,17 +416,24 @@ console.log("\n7. A Small Claims step with no fee says so (2026-10-13)");
   check("a step with a fee shows the fee, not the no-fee note", Boolean(claim?.fees.length) && claim?.feeNotes.length === 0);
 }
 
-console.log("\nNotices narrowed to the person's words");
+console.log("\nNotices narrowed to the case's facts");
 // Property, not today's list: narrowing never leaves a step with no notice
-// rule, and a story that names one public body shows that body's notice.
+// rule, and a case whose facts give one public body's notice shows that body's.
+// Each story with the notices its checked reading gives (nextStepPractical.ts noticesOfFacts;
+// site owner, 1 Jan 2027, item B2): the notice comes from those facts, never
+// from the story's words.
 const STORIES = ["", "i slipped on ice on the sidewalk on queen street in toronto and want to sue the city", "my car hit a pothole on a city road in ottawa", "i fell on ice in a store parking lot", "the province's ministry was negligent", "a newspaper wrote lies about me", "something happened"];
+const STORY_NOTICES: CaseNotices[] = [NO_NOTICES, { kinds: ["toronto"] }, { kinds: ["municipality"] }, { kinds: ["occupier"] }, { kinds: ["crown"] }, { kinds: ["libel"] }, NO_NOTICES];
+const factsOf = (i: number) => ({ notices: STORY_NOTICES[i] });
 const emptied = ALL_STAGES.flatMap((stage) => {
   const court = pathwayOf(stage) as PracticalCourt;
   const full = practicalFor(stage.id, court)?.also.length ?? 0;
-  return full === 0 ? [] : STORIES.filter((story) => (practicalFor(stage.id, court, "Toronto", false, story)?.also.length ?? 0) === 0).map((story) => `${stage.id}: "${story}"`);
+  return full === 0 ? [] : STORIES.filter((story, i) => (practicalFor(stage.id, court, "Toronto", false, story, "", factsOf(i))?.also.length ?? 0) === 0).map((story) => `${stage.id}: "${story}"`);
 });
-check("narrowing a step's notices to the story never leaves it with none", emptied.length === 0, emptied.join("; "));
-const toronto = practicalFor("civil:before-filing:notice-required-before-suing", "civil", "Toronto", false, STORIES[1])?.also.map((cite) => cite.sourceId) ?? [];
+check("narrowing a step's notices to the case's facts never leaves it with none", emptied.length === 0, emptied.join("; "));
+const wordsOnly = practicalFor("civil:before-filing:notice-required-before-suing", "civil", "Toronto", false, STORIES[1])?.also.length ?? 0;
+check("the story's words alone narrow nothing (no notices given: every notice rule)", wordsOnly > 0 && wordsOnly === (practicalFor("civil:before-filing:notice-required-before-suing", "civil")?.also.length ?? -1));
+const toronto = practicalFor("civil:before-filing:notice-required-before-suing", "civil", "Toronto", false, STORIES[1], "", factsOf(1))?.also.map((cite) => cite.sourceId) ?? [];
 check("a fall on a Toronto sidewalk shows the City of Toronto notice and not the Crown's", toronto.includes("city-of-toronto-act-2006") && !toronto.includes("crown-liability-and-proceedings-act-2019"), toronto.join(", "));
 
 console.log("\n8. Walkthrough fixes, 2026-10-13 (each a property, not today's list)");
@@ -492,25 +500,25 @@ console.log("\n8. Walkthrough fixes, 2026-10-13 (each a property, not today's li
       { what: "If the City of Toronto did not keep a highway (road) or bridge in repair and you claim damages, give written notice of the claim to the city clerk" },
       { what: "If you are claiming damages from the Ontario Crown, serve a notice of claim on the Crown" },
     ];
-    const sidewalk = "i slipped on ice on the sidewalk on queen street in toronto on september 30 and broke my wrist. i want to sue the city";
-    const kept = keptForNotices(notices, sidewalk, "Toronto").map((item) => item.what);
+    const kept = keptForNotices(notices, { kinds: ["toronto"] }).map((item) => item.what);
     check("a Toronto fall keeps the City of Toronto notice and the general limit", kept.some((w) => /City of Toronto/.test(w)) && kept.some((w) => /general deadline/.test(w)));
     check("and drops the notices that do not fit", !kept.some((w) => /a municipality|Ontario Crown/.test(w)));
-    check("words that fit no notice keep every limit", keptForNotices(notices, "something happened to me", "Ottawa").length === notices.length);
+    check("a case whose facts give no notice keeps every limit", keptForNotices(notices, NO_NOTICES).length === notices.length && keptForNotices(notices, null).length === notices.length);
     // Since the round of 10 Dec 2026, 1.1 the filter is applied once, in the deadline owner every page reads (the Timeline's
     // route, the case page, the Case file, the Forms tab, the header and dashboard): stepDeadlines.ts stepLimits, with the
-    // case's words and city (caseNoticeWords). test:one-deadline-source checks the lists agree on a Toronto fall.
+    // case's notices from the one owner (stepDeadlines.ts savedCaseNoticesOf; item B2). test:one-deadline-source checks the
+    // lists agree on a Toronto fall.
     const owner = readFileSync(path.join(ROOT, "src", "lib", "case-system", "caseFile", "stepDeadlines.ts"), "utf8");
     const route = readFileSync(path.join(ROOT, "app", "api", "workspace", "organisation", "route.ts"), "utf8");
     check(
-      "the Case file and Timeline count only the kept notices, with the person's words and city",
+      "the Case file and Timeline count only the kept notices, with the case's notices from the one owner",
       // Over every deadline the step shows: casePosition.ts deadlinesAtStep, the one list (its own and a running step's that ran out into it).
-      /keptForNotices\((?:stage\.deadlines|all), notices\.words, notices\.city\)/.test(owner) && /const all = deadlinesAtStep\(stepId\);/.test(owner) &&
-        /words: userWordsOf\(record\.intakeData\), city: readCaseRecord\(record, courtPath\)\.city/.test(owner) &&
+      /keptForNotices\(all, notices\)/.test(owner) && /const all = deadlinesAtStep\(stepId\);/.test(owner) &&
+        /savedCaseNoticesOf\(master, courtPath\)/.test(owner) && !/userWordsOf/.test(owner) &&
         /caseTimelineDeadlines\(/.test(route) && !/computedDeadlinesFor\(/.test(route),
     );
     const panelSource = readFileSync(path.join(ROOT, "app", "builder", "_components", "StageAnswerPanel.tsx"), "utf8");
-    check("the Overview card uses the same filter", /keptForNotices\(\[\.\.\.summary\.deadlines, \.\.\.summary\.periods\], story, city\)/.test(panelSource));
+    check("the Overview card uses the same filter, with the case file's notices", /keptForNotices\(\[\.\.\.summary\.deadlines, \.\.\.summary\.periods\], notices\)/.test(panelSource) && /caseNoticesOf\(file\)/.test(panelSource));
   }
 
   // Review 2026-10-13 (6): the Forms tab passes the person's words and the
@@ -542,7 +550,7 @@ console.log("\n8. Walkthrough fixes, 2026-10-13 (each a property, not today's li
     check("userWordsOf leaves out each follow-up question", !/municipality|newspaper|divorce|City of Toronto/i.test(words), words);
     const inFacts = userWordsOf({ facts: `my landlord kept my deposit\n\nAnswers to follow-up questions about the law that applies:\nQ: ${question}\nA: no, it was my landlord` });
     check("the same question added to the story as a Q: line is left out too, its answer kept", !/municipality|newspaper|divorce/i.test(inFacts) && /no, it was my landlord/.test(inFacts));
-    check("so the question's words fit no notice and no family claim", noticeFit("If the City of Toronto did not keep a highway (road) or bridge in repair", words, "Ottawa") !== "fits" && !familyClaimsIn(words).divorce);
+    check("so the question's words fit no family claim, and a notice fits only by the case's facts", noticeFit("If the City of Toronto did not keep a highway (road) or bridge in repair", NO_NOTICES) !== "fits" && !familyClaimsIn(words).divorce);
   }
 
   // C7: a form a rule ties to a claim the words do not name is folded with
@@ -767,7 +775,7 @@ console.log("\n8. Walkthrough fixes, 2026-10-13 (each a property, not today's li
   // address: the property that stops one being stated from memory, not a
   // count of how many lines there are.
   const TORONTO_NOTICE_SOURCES = new Set(["city-of-toronto-act-2006", "toronto-how-to-file-a-claim"]);
-  const notice = practicalFor("civil:before-filing:notice-required-before-suing", "civil", "Toronto", false, STORIES[1]);
+  const notice = practicalFor("civil:before-filing:notice-required-before-suing", "civil", "Toronto", false, STORIES[1], "", factsOf(1));
   check("a Toronto fall is told how to give the notice, from s. 42 (6) and the City's own page", Boolean(notice?.noticeHow.length) && notice!.noticeHow.every((line) => TORONTO_NOTICE_SOURCES.has(line.cite.sourceId)));
   const ADDRESS_SHAPE = /\b\d{1,5}\s+[A-Z][a-z]+\s+(?:Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Boulevard|Blvd\.?|Queen\s+St)\b|\bM\d[A-Z]\s?\d[A-Z]\d\b/;
   const addressLines = MORE_CARD_LINES.filter((line) => ADDRESS_SHAPE.test(line.say));
@@ -817,7 +825,7 @@ console.log("\n8. Walkthrough fixes, 2026-10-13 (each a property, not today's li
         // day the fees can differ: the amount of the day, quoting its regulation, and before January 1, 2027 the coming
         // amount on its own line, quoting the amending regulation (courtFees.ts).
         for (const day of feeDays()) {
-          const onDay = claimAfterNotice(stepId, court, "", "", "", day);
+          const onDay = claimAfterNotice(stepId, court, null, "", "", day);
           for (const id of plan.fees) {
             const fee = feeOn(id, day) as Fee;
             if (!onDay.some((line) => line.cite === fee.cite && line.say === `${fee.label}: $${fee.amount}.`)) wrong.push(`${stepId}: ${id} on ${day}`);
@@ -830,14 +838,14 @@ console.log("\n8. Walkthrough fixes, 2026-10-13 (each a property, not today's li
     }
     check("every notice step, and only those, names the form that starts the court case and its fee", wrong.length === 0, wrong.join(", "));
     check("the civil start line names Form 14A from r. 14.03 (1)", /Form 14A/.test(CLAIM_AFTER_NOTICE.civil.start.say) && /^r\. 14\.03 \(1\)/.test(CLAIM_AFTER_NOTICE.civil.start.cite.pinpoint) && /Form 14A/.test(CLAIM_AFTER_NOTICE.civil.start.cite.quote));
-    const view = practicalFor("civil:before-filing:notice-required-before-suing", "civil", "Toronto", false, STORIES[1]);
+    const view = practicalFor("civil:before-filing:notice-required-before-suing", "civil", "Toronto", false, STORIES[1], "", factsOf(1));
     // A card is drawn as of today: the amounts it must show are the fee list's amounts today (courtFees.ts), so a new fee
     // period moves the card and this check together.
     const todays = (id: string) => `$${feeOn(id)?.amount}`;
     check(`the Toronto notice card shows it, with the ${todays("civ-claim")} issuing fee`, Boolean(view?.afterNotice.some((line) => line.say.includes(todays("civ-claim")))));
     check(`a Small Claims notice shows both claim fees, ${todays("sc-claim")} and ${todays("sc-claim-frequent")}`, [todays("sc-claim"), todays("sc-claim-frequent")].every((fee) => claimAfterNotice("before-filing:notice-toronto", "small-claims").some((line) => line.say.includes(fee))));
     // Review 2026-10-13 (7): the Crown's notice is 60 days BEFORE the claim (CLPA s. 18 (1)).
-    const crownLines = claimAfterNotice("civil:before-filing:notice-required-before-suing", "civil", STORIES[4]);
+    const crownLines = claimAfterNotice("civil:before-filing:notice-required-before-suing", "civil", STORY_NOTICES[4]);
     check("a claim against the Crown: the line says to wait 60 days after the notice, from s. 18 (1)", crownLines.some((line) => /60 days after/.test(line.say) && line.cite.pinpoint === "s. 18 (1)" && /at least 60 days before/.test(line.cite.quote)));
     check("a Toronto fall: no Crown wait line", !(view?.afterNotice ?? []).some((line) => line.cite.sourceId === "crown-liability-and-proceedings-act-2019"));
     check("with every notice shown, the Crown wait is said for a claim against the Crown only", claimAfterNotice("civil:before-filing:notice-required-before-suing", "civil").some((line) => /^If your claim is against the Ontario Crown/.test(line.say)));
@@ -851,13 +859,13 @@ console.log("\n8. Walkthrough fixes, 2026-10-13 (each a property, not today's li
     for (const [stepId] of Object.entries(STEP_PRACTICAL)) {
       const court: PracticalCourt = stepId.startsWith("civil:") ? "civil" : stepId.startsWith("family:") ? "family" : "small-claims";
       for (const city of ["Toronto", "Ottawa", ""]) {
-        for (const story of STORIES) {
-          const after = claimAfterNotice(stepId, court, story, city);
+        for (const [i, story] of STORIES.entries()) {
+          const after = claimAfterNotice(stepId, court, STORY_NOTICES[i], city);
           if (after.length === 0) continue;
           const filing = FILING[court];
           const wanted = city === "Toronto" ? [filing.toronto] : city ? [filing.elsewhere] : [filing.toronto, filing.elsewhere];
           if (![...wanted, ...filing.more].every((line) => after.includes(line))) fileMisses.push(`${stepId} ${city || "(no city)"}`);
-          const kept = (practicalFor(stepId, court, city, false, story)?.also ?? []).filter((rule) => NOTICE_IDS.has(rule.sourceId));
+          const kept = (practicalFor(stepId, court, city, false, story, "", factsOf(i))?.also ?? []).filter((rule) => NOTICE_IDS.has(rule.sourceId));
           const municipal = kept.length > 0 && kept.every((rule) => rule.sourceId === "municipal-act-2001" || rule.sourceId === "city-of-toronto-act-2006");
           const servesCity = after.some((line) => /^r\. (?:16\.02 \(1\) \(b\)|8\.02 \(b\))$/.test(line.cite.pinpoint) && /municipal corporation/.test(line.cite.quote));
           if (municipal !== servesCity) serveMisses.push(`${stepId} "${story}" ${city}`);
@@ -923,8 +931,8 @@ console.log("\n9. The case's Forms tab: the step's forms lead the catalogue (wal
   const leadWrong: string[] = [];
   for (const stage of steps) {
     const court = pathwayOf(stage) as PracticalCourt;
-    for (const words of ["", STORIES[1], 'my ex took me to court for custody {"issues":["parenting-time"]}']) {
-      const view = practicalFor(stage.id, court, "Toronto", false, words);
+    for (const [words, notices] of [["", NO_NOTICES], [STORIES[1], STORY_NOTICES[1]], ['my ex took me to court for custody {"issues":["parenting-time"]}', NO_NOTICES]] as const) {
+      const view = practicalFor(stage.id, court, "Toronto", false, words, "", { notices });
       if (!view) continue;
       const own = view.forms.filter((form) => form.court === court).map((form) => form.number);
       const claim = view.afterNotice.length > 0 && court !== "family" ? [CLAIM_AFTER_NOTICE[court].form] : [];
@@ -954,7 +962,7 @@ console.log("\n9. The case's Forms tab: the step's forms lead the catalogue (wal
     "a step with no defendant's-claim fee never leads with Form 10A",
     plaintiffNoClaim ? !plaintiffNoClaim.leadForms.some((lead) => lead.number === "10A") : true,
   );
-  const sidewalk = practicalFor("civil:before-filing:notice-required-before-suing", "civil", "Toronto", false, STORIES[1]);
+  const sidewalk = practicalFor("civil:before-filing:notice-required-before-suing", "civil", "Toronto", false, STORIES[1], "", factsOf(1));
   check("the Toronto sidewalk notice step leads with Form 14A, labelled 'After the notice' (never 'For your step')", sidewalk?.leadForms[0]?.number === "14A" && sidewalk.leadForms[0].label === "After the notice");
   check("the catalogue shows each leading form's own label", /leadLabels\.get\(/.test(readFileSync(path.join(ROOT, "app", "forms", "FormsWorkspace.tsx"), "utf8")));
   check("Form 14A's start line names it", /Form 14A/.test(CLAIM_AFTER_NOTICE.civil.start.say) && /Form 7A/.test(CLAIM_AFTER_NOTICE["small-claims"].start.say));

@@ -17,6 +17,8 @@ import { stageAfterTimeRanOut } from "../../builder/_components/StageAnswerPanel
 import { caseDeadlines } from "@/src/lib/case-system/caseFile/stepDeadlines";
 import { todayInOntario } from "@/src/lib/case-system/dates";
 import { noticeStepForCase } from "@/src/lib/case-system/caseStep";
+import { savedCaseNoticesOf } from "@/src/lib/case-system/caseFile/stepDeadlines";
+import type { CaseNotices } from "@/src/lib/content-library/nextStepPractical";
 import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
 import { hidesMarriedOnly } from "@/src/lib/case-system/family/marriedOnly";
 import { stepOfficeOf } from "@/src/lib/case-system/caseFile/courtCity";
@@ -30,6 +32,8 @@ export type CasePractical = {
   userWords: string;
   city: string;
   noticeStepId: string;
+  /** The notices the case file's checked facts give (nextStepPractical.ts noticesOfFacts, item B2). */
+  notices: CaseNotices;
   caseFile: CaseFile;
   notMarried: boolean;
   sideKnown: boolean;
@@ -42,8 +46,9 @@ export type CasePractical = {
 export function casePracticalOf(input: { master: unknown; courtPath: StagePathway | null; stepId: string | null | undefined; city: string; responding: boolean }): CasePractical {
   const { master, courtPath, stepId, city, responding } = input;
   const userWords = userWordsOf((((master ?? {}) as Record<string, unknown>).intakeData) as never);
-  // With the person's words and the case's notice step, as the Overview card passes them (review 2026-10-13: without them the
-  // Forms tab showed the forms, fee notes and service lines for every kind of case on the step).
+  // With the case's notices and notice step, as the Overview card passes them (review 2026-10-13: without them the Forms tab
+  // showed the forms, fee notes and service lines for every kind of case on the step). The one owner: nextStepPractical.ts noticesOfFacts.
+  const notices = savedCaseNoticesOf(master, courtPath);
   const noticeStepId = noticeStepForCase(master as never, courtPath) ?? "";
   // Never married, as the person recorded it (the Family card): no Form 8A (B4; the same rule as the Overview card).
   const caseFile = caseFileOfMaster(master, courtPath);
@@ -63,8 +68,8 @@ export function casePracticalOf(input: { master: unknown; courtPath: StagePathwa
   // Who the papers are served on, so only the ways to serve them are shown (Part 3.3; the Overview's card does the same).
   const served = servedPartiesOf(caseFile);
   const practical = withoutDivorceApplication(
-    courtPath && stepId ? practicalFor(stepId, courtPath as PracticalCourt, city, responding, userWords, noticeStepId, { sideKnown, timeRanOut, courtCity, served }) : null,
+    courtPath && stepId ? practicalFor(stepId, courtPath as PracticalCourt, city, responding, userWords, noticeStepId, { sideKnown, timeRanOut, courtCity, served, notices }) : null,
     notMarried,
   );
-  return { practical, userWords, city, noticeStepId, caseFile, notMarried, sideKnown, timeRanOut, office, courtCity, served };
+  return { practical, userWords, city, noticeStepId, notices, caseFile, notMarried, sideKnown, timeRanOut, office, courtCity, served };
 }

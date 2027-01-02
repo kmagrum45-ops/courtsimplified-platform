@@ -3,7 +3,7 @@
   "entries": [
     {
       "file": "app/builder/page.tsx",
-      "reads": 22,
+      "reads": 21,
       "reason": "sweep A3, A22, A25, A26, A28, A37: the builder writes the analysis copy (intakeData, intakeFacts, intakeAnswers, the title), seeds the chat and the whole form from saved copies, and shows the results from React state"
     },
     {

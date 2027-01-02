@@ -43,7 +43,7 @@ import { caseFileOf } from "../../src/lib/case-system/caseFile/caseFile";
 import { CASE_CHECK_WORDS } from "../../src/lib/case-system/copy/caseWords";
 import type { Checkpoint } from "../../src/lib/case-system/intakeCheckpoint";
 import { DEADLINE_LINE_ITEMS } from "../../src/lib/case-system/applicability/catalogueConditions.generated";
-import { DEADLINE_DECISIONS } from "../../src/lib/case-system/results/deadlineLines";
+import { DEADLINE_DECISIONS, deadlineNoticeOf, deadlineNoticeOfKey } from "../../src/lib/case-system/results/deadlineLines";
 import { LIMITATION_KEY, limitationLine, linkedCount, linkedNow, raiseElementId, recordedNow, scResults } from "../../src/lib/case-system/results/scResults";
 import { RESULTS_ELEMENT_LINK, RESULTS_ELEMENT_LINKED, RESULTS_ELEMENT_NO_DOCUMENTS, RESULTS_ELEMENT_UNSURE, SNOW_ICE_OPENING } from "../../src/lib/case-system/copy/flowCopy";
 import { recordCannotProvide, recordDepthAnswer, recordLinkedDocuments, recordUnsure, withElements } from "../../src/lib/case-system/intake/depth/elementStateMap";
@@ -87,8 +87,9 @@ for (const type of SC) {
   if (results.deadlines.filter((line) => line.key === LIMITATION_KEY).length !== 1) noLimitation.push(type.id);
   for (const line of results.deadlines) {
     const decision = DEADLINE_DECISIONS[line.key];
-    if (decision?.keep && decision.snowIce && !line.name.startsWith(SNOW_ICE_OPENING)) snowUnopened.push(line.key);
-    if (decision?.keep && !decision.snowIce && line.name.startsWith(SNOW_ICE_OPENING)) snowUnopened.push(`${line.key} (not snow and ice)`);
+    const snowAndIce = deadlineNoticeOf(line) === "occupier";
+    if (decision?.keep && snowAndIce && !line.name.startsWith(SNOW_ICE_OPENING)) snowUnopened.push(line.key);
+    if (decision?.keep && !snowAndIce && line.name.startsWith(SNOW_ICE_OPENING)) snowUnopened.push(`${line.key} (not snow and ice)`);
   }
   if (results.sources.length !== new Set(results.sources.map((s) => s.url ?? s.citation)).size) sourceTwice.push(type.id);
   if ([...results.considerations, ...results.notes].some((line) => line.key.includes("|element|"))) elementInLaw.push(type.id);
@@ -102,7 +103,9 @@ check("2 kinds with a kept deadline draw it (some do)", withDeadlines > 0, Strin
 check("4 a cut deadline item never shows in the deadlines", cutShown.length === 0, cutShown.join(", "));
 check("6 the two-year limitation period shows once, for every confirmed kind", noLimitation.length === 0, noLimitation.join(", "));
 check("6 every snow-and-ice notice line opens with \"If snow or ice was involved:\", and no other line does", snowUnopened.length === 0, snowUnopened.join(", "));
-check("6 eight kept items are snow-and-ice notices", Object.values(DEADLINE_DECISIONS).filter((d) => d.keep && d.snowIce).length === 8);
+// Which items are the snow-and-ice notice is read from the statute each cites (deadlineLines.ts deadlineNoticeOfKey; owner's item B2, 1 Jan 2027).
+const snowIceKept = Object.entries(DEADLINE_DECISIONS).filter(([key, d]) => d.keep && deadlineNoticeOfKey(key) === "occupier");
+check("6 eight kept items are snow-and-ice notices", snowIceKept.length === 8, snowIceKept.map(([key]) => key).join(", "));
 const limitationOnly = limitationLine(recordWith({ "sc-orient-dispute-category": "sc-claim-deposit-not-returned" }));
 // The owner's fix list of 22 Dec 2026, item 4: never the period from discovery; the owner's "isn't counted yet" sentence.
 check("6 with no date held, the limitation line says it isn't counted yet, never the period from discovery", Boolean(limitationOnly && limitationOnly.name.startsWith("The general deadline to start a court case. ") && limitationOnly.name.includes(CASE_CHECK_WORDS.limitationNotCounted) && !/claim was discovered/.test(limitationOnly.name)), limitationOnly?.name ?? "no line");
