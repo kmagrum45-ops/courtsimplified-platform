@@ -30,6 +30,7 @@ import { itemKey } from "../applicability/catalogueConditions";
 import { DEADLINE_LINE_ITEMS } from "../applicability/catalogueConditions.generated";
 import { waitsOnEstimate } from "../caseFile/estimateExceeded";
 import { conditionFor } from "../applicability/itemApplies";
+import { answersRuleOut, kindAsAnswered } from "../caseFile/cpaQuestions";
 
 const norm = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
 
@@ -78,7 +79,8 @@ export function storyFitList(file: CaseFile | null | undefined): StoryFitList | 
   if (!shown) return null;
   const items: StoryFitItem[] = [];
   const seen = new Set<string>();
-  for (const element of shown.plaintiffElements) {
+  // As the person's own answers leave the kind (cpaQuestions.ts kindAsAnswered; B6).
+  for (const element of kindAsAnswered(shown, file).plaintiffElements) {
     for (const category of element.evidenceCategories ?? []) {
       const key = evidenceKey(category.name);
       if (seen.has(key)) continue;
@@ -94,6 +96,7 @@ export function storyFitList(file: CaseFile | null | undefined): StoryFitList | 
     // The s. 10 point is never offered: whether it shows is the person's confirmed answer (its showing condition), not the
     // fit (BIG TEST 1, item 7).
     const key = itemKey(kindId, "consideration", item.id);
+    if (answersRuleOut(file, item.name)) continue;
     if (!deadlines.has(key) && !waitsOnEstimate(conditionFor(kindId, "consideration", item.id))) items.push({ key: considerationKey(item.id), line: `[topic] ${item.name}: ${item.whenThisComesUp}` });
   }
   // A combined kind's parts only when the reading may name one (kindPart.ts: a held kind, not a side-chosen one).

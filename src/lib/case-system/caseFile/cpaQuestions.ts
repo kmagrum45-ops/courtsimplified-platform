@@ -132,11 +132,38 @@ export function answerOf(file: Pick<CaseFile, "answers">, question: string): boo
  * no answer rule nothing out. Read once, by applicability/itemApplies.ts, which every checklist reader goes through. Pure.
  */
 export function ruledOutByAnswers(file: Pick<CaseFile, "answers" | "storyText"> | null | undefined, kind: string, list: "element" | "consideration" | "note", idOrIndex: string | number): boolean {
-  if (!file || list === "note" || answerOf(file, LETTER_CANCELLED_QUESTION) !== false || CANCELLED.test(file.storyText ?? "")) return false;
+  if (!rulesOutCancellation(file)) return false;
   const type = CLAIM_TYPES.find((each) => each.id === kind);
+  if (list === "note") return answersRuleOut(file, type?.proceduralNotes[Number(idOrIndex)]?.note ?? "");
   const items: readonly { id: string; name: string }[] = list === "element" ? type?.plaintiffElements ?? [] : type?.defendantConsiderations ?? [];
-  const item = items.find((each) => each.id === idOrIndex);
-  return Boolean(item && CANCELLED.test(item.name));
+  return answersRuleOut(file, items.find((each) => each.id === idOrIndex)?.name ?? "");
+}
+
+/** "No" to the letter question, on a story that never says cancel: the case holds no cancellation. */
+function rulesOutCancellation(file: Pick<CaseFile, "answers" | "storyText"> | null | undefined): file is Pick<CaseFile, "answers" | "storyText"> {
+  return Boolean(file) && answerOf(file!, LETTER_CANCELLED_QUESTION) === false && !CANCELLED.test(file!.storyText ?? "");
+}
+
+/**
+ * THE ONE TEST (site owner, 1 Jan 2027, item B6: "An answer of 'No' hides everything it rules out, everywhere (checklist,
+ * preparation bar, drafts, the new feature)"): whether the person's own answers rule out an item with these words (a checklist
+ * item's or point's name, a procedural note's text). Every reader of a kind's items asks it: itemApplies (the checklist, the
+ * preparation bar, the Documents page), kindAsAnswered (the case page's overview, the story fit), the element map and the
+ * evidence record ("Still to do", the drafts, the Case file). Pure.
+ */
+export function answersRuleOut(file: Pick<CaseFile, "answers" | "storyText"> | null | undefined, words: string): boolean {
+  return rulesOutCancellation(file) && CANCELLED.test(words);
+}
+
+/** The kind as the person's answers leave it: every item and note their own "No" rules out taken away (B6). Pure. */
+export function kindAsAnswered<T extends { plaintiffElements: readonly { name: string }[]; defendantConsiderations: readonly { name: string }[]; proceduralNotes: readonly { note: string }[] }>(type: T, file: Pick<CaseFile, "answers" | "storyText"> | null | undefined): T {
+  if (!rulesOutCancellation(file)) return type;
+  return {
+    ...type,
+    plaintiffElements: type.plaintiffElements.filter((item) => !answersRuleOut(file, item.name)),
+    defendantConsiderations: type.defendantConsiderations.filter((item) => !answersRuleOut(file, item.name)),
+    proceduralNotes: type.proceduralNotes.filter((note) => !answersRuleOut(file, note.note)),
+  };
 }
 
 /** The letter the person said cancelled the agreement (item 6, Yes): the evidence item that proves the cancellation; else null. */

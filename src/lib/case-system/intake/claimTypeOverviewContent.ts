@@ -48,6 +48,7 @@
 
 import { isKindOfClaim, kindFromStory } from "./claimKind";
 import { collectEvidenceCategories } from "./evidenceGapDetector";
+import { kindAsAnswered } from "../caseFile/cpaQuestions";
 import { CLAIM_TYPES, DEFENCE_CONCEPTS, type ClaimType } from "./claimTypes";
 import { courtFitClaimType, defenceFitsCourt } from "./courtFitSources";
 import { claimTypeForSide } from "./roleView";
@@ -192,7 +193,8 @@ export function buildClaimTypeOverviewContent(
  */
 export function overviewContentOf(type: ClaimType, file: CaseFile | null = null): ClaimTypeOverviewContent {
   // Nothing from another court's source (courtFitSources.ts).
-  const claimType = courtFitClaimType(type);
+  // As the person's own answers leave it (cpaQuestions.ts kindAsAnswered; B6): an item their "No" rules out is never a point.
+  const claimType = kindAsAnswered(courtFitClaimType(type), file);
   const sourceUrlByCategoryName = buildSourceUrlByCategoryName(claimType);
   const fit = file ? storyFitFor(file, type.id) : null;
   const say = storyFitWording(file, type.id);

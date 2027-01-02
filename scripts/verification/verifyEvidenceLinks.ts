@@ -49,7 +49,10 @@ import fs from "node:fs";
 import { savedStories, buildSavedCase } from "./savedReadings/savedCase";
 import { caseFileOfMaster } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
 import { scResults } from "../../src/lib/case-system/results/scResults";
-import { LETTER_CANCELLED_QUESTION, START_IN_WRITING_QUESTION, ruledOutByAnswers, asksLetterCancelled, asksStartInWriting, kindCarriesStartPoint } from "../../src/lib/case-system/caseFile/cpaQuestions";
+import { LETTER_CANCELLED_QUESTION, START_IN_WRITING_QUESTION, ruledOutByAnswers, asksLetterCancelled, asksStartInWriting, kindCarriesStartPoint, kindAsAnswered } from "../../src/lib/case-system/caseFile/cpaQuestions";
+import { overviewContentOf } from "../../src/lib/case-system/intake/claimTypeOverviewContent";
+import { evidenceRecordOf } from "../../src/lib/case-system/evidence/evidenceRecord";
+import { elementMapForKind } from "../../src/lib/case-system/flow/elementMapForKind";
 import path from "node:path";
 
 import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
@@ -394,6 +397,36 @@ const story = "They charged me $900 for the brakes. The tow cost $120.";
     }
   }
   check("12. every kind: a demand letter links to an item about the money asked for back, or to none (never the amount claimed)", astray.length === 0, astray.slice(0, 5).join("; "));
+}
+
+// 13. (site owner, 1 Jan 2027, item B6; reg7 R71, R88) "No" to the letter question hides everything it rules out, everywhere:
+// the checklist's notes, the case page's overview (points and evidence), the story-fit list, the element map and the evidence
+// record behind "Still to do", the drafts and the Case file. On L-1, with an item pressed "I have this" before the "No".
+{
+  const l1Story = savedStories().find((story) => story.id === "L-1");
+  if (l1Story) {
+    const base = caseFileOfMaster(buildSavedCase(l1Story, l1Story.readings[0], { confirm: true }).master as never, "small-claims");
+    const KIND = "sc-claim-contractor-took-deposit-and-left";
+    const type = CLAIM_TYPES.find((each) => each.id === KIND)!;
+    const cancelItems = type.plaintiffElements.filter((element) => /\bcancel/i.test(element.name));
+    const pressed = Object.fromEntries(cancelItems.map((element) => [element.id, { elementName: element.name, state: "provided", documentIds: [] }]));
+    const withAnswer = (answer: string | null) => ({ ...base, elementStates: { ...(base.elementStates ?? {}), ...pressed }, answers: { ...(base.answers ?? {}), ...(answer ? { [LETTER_CANCELLED_QUESTION]: answer } : {}) } }) as typeof base;
+    const no = withAnswer("No");
+    const yes = withAnswer("Yes");
+    const says = (text: string) => /\bcancel(?:l?ed|l?ing|s|lation)?\b/i.test(text);
+    const overview = (file: typeof base) => overviewContentOf(type, file);
+    check("13. L-1 has checklist items that say cancel (the case the rule is for)", cancelItems.length > 0);
+    check("13. \"No\": the case page's overview names no cancel point", !overview(no).courtPoints.some((point) => says(point.text)), JSON.stringify(overview(no).courtPoints.map((point) => point.text.slice(0, 60))));
+    check("13. \"Yes\" (negative control): the overview keeps them", overview(yes).courtPoints.some((point) => says(point.text)));
+    const notes = (file: typeof base) => ((scResults(file) as { notes?: { text: string }[] } | null)?.notes ?? []).map((note) => note.text);
+    check("13. \"No\": no procedural note that says cancel is drawn", !notes(no).some(says), JSON.stringify(notes(no).filter(says).map((text) => text.slice(0, 60))));
+    check("13. ruledOutByAnswers covers a note by its text", type.proceduralNotes.every((note, index) => ruledOutByAnswers(no, KIND, "note", index) === says(note.note)) && type.proceduralNotes.every((_, index) => !ruledOutByAnswers(yes, KIND, "note", index)));
+    const record = (file: typeof base) => evidenceRecordOf(file, []).items.map((item) => item.name);
+    check("13. \"No\": an item pressed before the \"No\" is in no evidence record (Still to do, drafts, Case file)", !record(no).some(says) && record(yes).some(says), JSON.stringify(record(no)));
+    const map = elementMapForKind({ ...no, elementStates: {} } as never) ?? {};
+    check("13. \"No\": the element map adds no ruled-out item", !Object.values(map).some((entry) => says(String((entry as { elementName?: unknown }).elementName ?? ""))), JSON.stringify(Object.keys(map)));
+    check("13. kindAsAnswered leaves the kind whole without a \"No\"", kindAsAnswered(type, yes) === type && kindAsAnswered(type, no).plaintiffElements.length === type.plaintiffElements.length - cancelItems.length);
+  }
 }
 
 if (failed) { console.log(`\n${failed} check(s) failed.`); process.exit(1); }
