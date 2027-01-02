@@ -230,11 +230,11 @@ export function sameDayOf(quote: string, story: string): string | null {
  *     photos."), straight after a sentence in the same paragraph that has a day (written, or stood for by "that day" / "the next
  *     day"): that sentence's day. M-1: "That day they charged me $2,490.00 ..." (September 12), then "I paid by credit card ...";
  *     "On September 13, 2026, I unpacked ...", then "I took photos.". Never an act the sentence says did not happen or happened
- *     again and again ("I never heard back", "I asked him many times"), and never a sentence that writes a day of its own.
+ *     again and again ("I never heard back", "I asked him many times") or sums up others (T4: "I paid $8,400 in total."), and never a sentence that writes a day of its own.
  */
 const NEXT_DAY_WORDS = /\b(?:the next|the following) (?:day|morning|afternoon|evening|night)\b|\bthe day after\b(?!\s+(?:the|that|my|his|her|their|our|we|he|she|they|I)\b)/i;
 const OWN_ACT = /^\s*(?:(?:then|and|so|also),?\s+)?I\s+(?:\w+ly\s+)?(?:\w+ed|took|paid|wrote|sent|bought|went|gave|made|saw|told|got|found|called|met|left|kept|put|said|spoke|brought|came|drove|ran|heard|lost|sold|spent|tore|broke|fell|hit|hurt|felt|began|showed|threw|caught|chose|rode|won|woke)\b/i;
-const NOT_ONE_ACT = /\b(?:not|never|no longer|many times|several times|repeatedly|every|always|often|again)\b|n['’]t\b/i;
+const NOT_ONE_ACT = /\b(?:not|never|no longer|many times|several times|repeatedly|every|always|often|again|in total|altogether|in all|total)\b|n['’]t\b/i;
 /** Words placing the act at another time than the sentence before ("the day after the move", "two weeks later"). */
 const OTHER_TIME = /\b(?:the day (?:after|before)|later|earlier|afterwards|after|before|since|until|ago|days?|weeks?|months?|years?|tomorrow|yesterday|tonight|morning|afternoon|evening|night)\b/i;
 

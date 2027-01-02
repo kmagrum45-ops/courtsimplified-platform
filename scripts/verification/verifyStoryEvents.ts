@@ -272,6 +272,7 @@ check("10. the person's own act straight after a dated sentence takes its day", 
 check("10. only straight after: a sentence between that writes no day gives none", sameDayOf("I paid him in cash.", "On March 3, 2026, he finished. It took a while. I paid him in cash.") === null);
 check("10. never an act that did not happen or happened again and again", sameDayOf("I never heard back.", "On March 3, 2026, I emailed him. I never heard back.") === null && sameDayOf("I asked him many times.", "On March 3, 2026, he left. I asked him many times.") === null);
 check("10. \"the next day\" is the day after the last day written before it", sameDayOf("I went back the next day.", "On March 3, 2026, it broke. I went back the next day.") === "2026-03-04" && sameDayOf("The following day I called.", "On December 31, 2026, it broke. The following day I called.") === "2027-01-01");
+check("10. a sentence that sums up others is no act on a day (T4: \"I paid $8,400 in total.\" after the May 15 payment)", sameDayOf("I paid $8,400 in total.", (JSON.parse(readFileSync("scripts/verification/fixtures/saved-readings/T4.json", "utf8")) as { story: string }).story) === null);
 check("10. \"the day after\" a named thing is not a day (\"the day after the move\")", sameDayOf("I called the day after the move.", "On March 3, 2026, I moved. I called the day after the move.") === null);
 
 // 11. A date worked out, never written (the owner's live Chrome test of 29 Dec 2026, item 7): "November 2026: Requested
