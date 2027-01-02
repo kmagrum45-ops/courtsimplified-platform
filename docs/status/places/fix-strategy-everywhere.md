@@ -8,7 +8,10 @@ The facts, in one line each:
    kind in the library cites.
 2. R71/R88: a "No" that rules a point out hides it in the strategy too (L-1: "No" to the letter question, so no cancellation
    or refund-after-cancellation point). Today the strategy is given no answers at all.
-3. The jurisdiction-question repeat: investigated, see the report (no saved run text shows it; not changed here).
+3. The jurisdiction-question repeat: the court's monetary limit said in two parts ("What the court must decide" and "Steps,
+   tools and timing") from one passage of the law cited at two subsections (O. Reg. 626/00, s. 1 (1) and s. 1 (2)): each
+   citation is narrowed to its own quote (citationCheck.ts citationForQuote), so withoutRepeatedPoints, which compared
+   citation strings only, kept both. Now one passage is one source. (No saved reg7 page text shows the exact words seen.)
 4. R70: the consumer's own CPA s. 10 estimate point, when she is the one suing, is hers ("What has to be proven"), never
    "What the law gives the other side".
 
@@ -49,15 +52,16 @@ Shown:
   not the strategy section).
 
 Changed, with lines:
-- src/lib/case-system/retrieval/strategy.ts:98 `caseKindsOf`, :120 `strategySources`, :135 `ownPointTest`, :198 and :218 (the
-  filter: the case's own sources, then `answersRuleOut`), :224 (her own point moved to "prove"), :237 (a part given a moved
-  point shows it).
+- src/lib/case-system/retrieval/strategy.ts:98 `caseKindsOf` (side: caseFile.ts respondingFromRecord), :120
+  `strategySources`, :135 `ownPointTest` (side: bringsTheCase), :187-193 `withoutRepeatedPoints` (same passage = same source),
+  :207 and :227 (the filter: the case's own sources, then `answersRuleOut`), :233 (her own point moved to "prove"), :246 (a
+  part given a moved point shows it).
 - src/lib/case-system/retrieval/storyRetrieval.ts:85 `ownCourtSource`, :89 `excludedForCourt` (reads it).
 - src/lib/case-system/retrieval/corpusIndex.ts:141 `corpusSourceIdsOf`.
-- app/api/case/strategy/route.ts:61 `savedCaseOf`, :92 (`loadCase` reads it), :113 (the file goes to the strategy).
+- app/api/case/strategy/route.ts:61 `savedCaseOf` (the owned row), :92 (`loadCase` reads it), :113 (the file goes to the strategy).
 - SITE_MAP.md, the strategy route's entry.
 
-Checks: `scripts/verification/verifyStrategy.ts:275` section 6 (every court, both sides, every part), each failing on the
+Checks: `scripts/verification/verifyStrategy.ts:276` section 6 (the jurisdiction repeat at :397) (every court, both sides, every part), each failing on the
 old code.
 
 Carried from the two branches this one is built on, each with its own places list
