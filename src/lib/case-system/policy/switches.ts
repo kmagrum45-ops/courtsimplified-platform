@@ -118,8 +118,10 @@ export const FEATURE_SWITCHES = {
     viewerAtEveryRead: true,
   },
   strategy: {
-    state: "everyone",
-    reason: BUILDING,
+    state: "off",
+    reason:
+      "owner, 1 Jan 2027 (item A1): \"Build my case strategy\" off on production, kept (not deleted) while \"Preparing to " +
+      "present your case\" is designed",
     turnsOn:
       "Case strategy (CLAUDE.md s. 3): the case page's strategy section, its one place: \"What the other side may raise\" " +
       "for the person suing and the strategy panel. Never on page 2. Never a grade of the case.",
