@@ -141,7 +141,7 @@ export function stepDeadlinesWithLines(stepId: string | null | undefined, file: 
  * safer). Null when nothing was counted.
  */
 export function lastDayOf(list: readonly CountedDeadline[]): CountedDeadline | null {
-  const dated = list.filter((entry) => /^\d{4}-\d{2}-\d{2}$/.test(entry.date)).slice().sort((a, b) => a.date.localeCompare(b.date));
+  const dated = list.filter((entry) => isRealIsoDate(entry.date)).slice().sort((a, b) => a.date.localeCompare(b.date));
   return dated.find((entry) => !entry.passed) ?? dated[dated.length - 1] ?? null;
 }
 
