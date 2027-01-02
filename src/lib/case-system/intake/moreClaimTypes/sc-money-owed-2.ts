@@ -347,7 +347,7 @@ export const TYPES_SC_MONEY_OWED_2: ClaimType[] = [
     ],
     citations: [
       { sourceName: "Ontario.ca — Guide to Procedures in Small Claims Court: Making a claim", officialUrl: GUIDE, verifiedAt: V, pinpoint: "Reasons for claim; liquidated claims; interest" },
-      { sourceName: "Consumer Protection Act, 2002, S.O. 2002, c. 30, Sched. A", officialUrl: CPA, verifiedAt: V, pinpoint: "s. 1 (personal development services), ss. 29-30, s. 93" },
+      { sourceName: "Consumer Protection Act, 2002, S.O. 2002, c. 30, Sched. A", officialUrl: CPA, verifiedAt: V, pinpoint: "s. 20(1) (\"personal development services\"), ss. 29-30, s. 93" },
       { sourceName: "O. Reg. 17/05 (General), Consumer Protection Act, 2002", officialUrl: CPA_REG, verifiedAt: V, pinpoint: "s. 27" },
     ],
     reviewedAt: null,
@@ -982,7 +982,7 @@ export const TYPES_SC_MONEY_OWED_2: ClaimType[] = [
     ],
     citations: [
       { sourceName: "Ontario.ca — Guide to Procedures in Small Claims Court: Making a claim", officialUrl: GUIDE, verifiedAt: V, pinpoint: "Liquidated claims; reasons for claim" },
-      { sourceName: "Consumer Protection Act, 2002, S.O. 2002, c. 30, Sched. A", officialUrl: CPA, verifiedAt: V, pinpoint: "s. 1 (personal development services); s. 29 (1)-(2); s. 30 (1)" },
+      { sourceName: "Consumer Protection Act, 2002, S.O. 2002, c. 30, Sched. A", officialUrl: CPA, verifiedAt: V, pinpoint: "s. 20(1) (\"personal development services\"); s. 29 (1)-(2); s. 30 (1)" },
       { sourceName: "Rules of the Small Claims Court, O. Reg. 258/98", officialUrl: RULES, verifiedAt: V, pinpoint: "r. 7.01; rr. 9.01-9.02" },
     ],
     reviewedAt: null,

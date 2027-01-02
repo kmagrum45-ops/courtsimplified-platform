@@ -10,7 +10,9 @@
  *   - an Act is named by the title it gives itself, year included (the heading of its saved text),
  *     in every passage citation (the chat, the law box), the stage map's source names and the
  *     generated source display;
- *   - a sentence shown beside a rule gives no reason its rules do not give (addsReason).
+ *   - a sentence shown beside a rule gives no reason its rules do not give (addsReason);
+ *   - a claim type's pinpoint naming a defined term ("s. 20(1) (\"personal development services\")") cites the section
+ *     the saved text defines it in (legal job 3, 1 Jan 2027: two kinds cited s. 1).
  * Prints every finding, so the list can be fixed and reported, then fails if any remain.
  *
  * The chat's own citations are made at answer time; checkedAnswer.ts narrows each to its quote and
@@ -29,6 +31,8 @@ import { ALL_STAGES } from "../../src/lib/case-system/stage-map/stageMap";
 import { STAGE_MOVES, FINAL_STEPS } from "../../src/lib/case-system/stage-map/stageSequence";
 import { SENTENCE_RULES } from "../../src/lib/content-library/sentenceRules";
 import * as PRACTICAL from "../../src/lib/content-library/nextStepPractical";
+import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
+import { CIVIL_CLAIM_TYPES } from "../../src/lib/case-system/intake/civilClaimTypes";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const CORPUS = path.join(ROOT, "docs", "sources", "corpus");
@@ -129,6 +133,45 @@ for (const [sourceId, shown] of Object.entries((display.sources ?? display) as R
 for (const entry of SENTENCE_RULES) {
   const reason = addsReason(entry.sentence, entry.rules.map((rule) => rule.quote));
   if (reason) find(`rules beside published sentences: "${entry.sentence}" gives a reason its rules do not: "${reason}"`);
+}
+
+// ---- a claim type's pinpoint that names a defined term cites the section that defines it (legal job 3, owner 1 Jan 2027:
+// "CPA 'personal development services' is s. 20(1), not s. 1"). The defining section is read from the saved text: the
+// section or subsection heading in force where the line '"<term>" means' stands.
+{
+  const definedIn = new Map<string, Map<string, string>>();
+  const definitionsOf = (file: string): Map<string, string> => {
+    if (!definedIn.has(file)) {
+      const out = new Map<string, string>();
+      let section = "";
+      for (const line of fs.readFileSync(path.join(CORPUS, file), "utf8").split(/\r?\n/)) {
+        const sub = /^\s*(\d+(?:\.\d+)?)\s*\((\d+)\)\s/.exec(line);
+        const whole = /^\s*(\d+(?:\.\d+)?)\.?\s{1,3}(?=[A-Z"(])/.exec(line);
+        if (sub) section = `${sub[1]}(${sub[2]})`;
+        else if (whole) section = whole[1];
+        const term = /^\s*"([^"]+)"\s+means/.exec(line);
+        if (term && section && !out.has(term[1].replace(/\s+/g, " ").toLowerCase())) out.set(term[1].replace(/\s+/g, " ").toLowerCase(), section);
+      }
+      definedIn.set(file, out);
+    }
+    return definedIn.get(file)!;
+  };
+  const fileOfUrl = (url: string): string | null => (entries as unknown as { url: string; file?: string }[]).find((entry) => entry.url === url)?.file ?? null;
+  let named = 0;
+  for (const claimType of [...CLAIM_TYPES, ...CIVIL_CLAIM_TYPES]) {
+    for (const citation of (claimType as { citations?: { officialUrl?: string; pinpoint?: string }[] }).citations ?? []) {
+      const file = citation.officialUrl ? fileOfUrl(citation.officialUrl) : null;
+      if (!file || !citation.pinpoint) continue;
+      for (const match of citation.pinpoint.matchAll(/s\.\s*(\d+(?:\.\d+)?)\s*(?:\((\d+)\))?\s*\("?([a-z][a-z' -]+?)"?\)/g)) {
+        const where = definitionsOf(file).get(match[3].toLowerCase());
+        if (!where) continue;
+        named += 1;
+        const cited = match[2] ? `${match[1]}(${match[2]})` : match[1];
+        if (cited !== where && cited !== where.replace(/\(\d+\)$/, "")) find(`claim type ${claimType.id}: "${match[0]}" cites s. ${cited} for "${match[3]}", which ${file} defines in s. ${where}`);
+      }
+    }
+  }
+  console.log(`${named} claim-type pinpoints naming a defined term, each checked against the section that defines it`);
 }
 
 console.log(`${cites.size} quoted citations; ${compared} compared subsection by subsection; ${notComparable} with no subsection to compare (a section, a paragraph or a guide)`);
