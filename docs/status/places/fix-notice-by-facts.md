@@ -42,6 +42,8 @@ Worked out (each place that decided a notice, and the count):
    rightMunicipalPassages / fitPassagesToStory (municipalPlaceOf, municipalWayInjury) and their callers
    src/lib/case-system/retrieval/researchStory.ts:275,320,400, storyRetrieval.ts:252, sourcedQuestions.ts:232-253,312,324.
 9. src/lib/case-system/caseStep.ts:51-56 noticeStepForCase (suggestedNoticeStep over the saved story).
+10. scripts/eval/freeFinishLine.ts:29,60 (the free finish-line scorecard called suggestedNoticeStep over a persona's story;
+    its offline cases have no reading, so it suggests no notice step now).
 
 Shown (pages, cards, AI):
 

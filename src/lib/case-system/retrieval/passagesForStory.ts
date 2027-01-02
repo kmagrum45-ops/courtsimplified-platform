@@ -34,15 +34,24 @@
  * Where it runs: researchStory (each question's passages before the reading
  * call, and the final list), retrieveForStory, and sourcedQuestions
  * (answeringPassages, and phase 2 again, since the route takes passage ids
- * from the browser). The place test is the one the next-step card uses
- * (nextStepPractical.municipalPlaceOf / torontoInWords). An unknown place
- * changes nothing.
+ * from the browser). Which municipality's Act, and whether the story is an
+ * injury on a municipal way at all, come from the notices the case file's
+ * checked facts give (caseFile/caseNotices.ts; site owner, 1 Jan 2027, item
+ * B2), never from the story's words. An unknown place changes nothing.
  *
  * Server-only (reads the corpus). Asserted by `npm run test:municipal-notice-first`.
  */
 
 import { readPassage, sourcePassages, type LoadedIndex, type Passage } from "./corpusIndex";
-import { municipalPlaceOf, municipalWayInjury, type MunicipalPlace } from "../../content-library/nextStepPractical";
+import type { CaseNotices } from "../caseFile/caseNotices";
+
+/** Where the municipality is, from the case's notices: Toronto, elsewhere, or not known (both or neither). */
+export type MunicipalPlace = "toronto" | "elsewhere" | "unknown";
+export function municipalPlaceOfNotices(notices: CaseNotices | null | undefined): MunicipalPlace {
+  const toronto = Boolean(notices?.kinds.includes("toronto"));
+  const elsewhere = Boolean(notices?.kinds.includes("municipality"));
+  return toronto && !elsewhere ? "toronto" : elsewhere && !toronto ? "elsewhere" : "unknown";
+}
 
 const MUNICIPAL_ACT = "municipal-act-2001";
 const TORONTO_ACT = "city-of-toronto-act-2006";
@@ -113,7 +122,7 @@ export function storyShowsNoOrder(story: string): boolean {
 }
 
 /** Whether a passage cannot apply to this story, and why; null when it may. Pure. */
-export function wrongForStory(passage: Pick<Passage, "id" | "pinpoint">, story: string, place: MunicipalPlace = municipalPlaceOf(story)): string | null {
+export function wrongForStory(passage: Pick<Passage, "id" | "pinpoint">, story: string, place: MunicipalPlace = "unknown"): string | null {
   if (place === "toronto" && isMunicipalAct44(passage)) return "Municipal Act s. 44 for a Toronto story (s. 7.1 (1))";
   if (place === "elsewhere" && isTorontoAct(passage)) return "City of Toronto Act for a story outside Toronto";
   if (isVariationProvision(passage) && storyShowsNoOrder(story)) return "variation of an order when the story shows none";
@@ -121,20 +130,19 @@ export function wrongForStory(passage: Pick<Passage, "id" | "pinpoint">, story: 
 }
 
 /** The passages without those that cannot apply to this story. Pure. */
-export function withoutWrongForStory<T extends Pick<Passage, "id" | "pinpoint">>(passages: readonly T[], story: string): T[] {
-  const place = municipalPlaceOf(story);
+export function withoutWrongForStory<T extends Pick<Passage, "id" | "pinpoint">>(passages: readonly T[], story: string, notices?: CaseNotices | null): T[] {
+  const place = municipalPlaceOfNotices(notices);
   return passages.filter((passage) => !wrongForStory(passage, story, place));
 }
 
 /**
  * The right municipality's sections for an injury on a municipal way, read
  * from the index (hash-checked): City of Toronto Act s. 42 for Toronto,
- * Municipal Act s. 44 elsewhere; none when the place is unknown or the story
- * is not such an injury.
+ * Municipal Act s. 44 elsewhere; none when the place is unknown or the case's
+ * facts give no municipal notice (caseNotices.ts).
  */
-export function rightMunicipalPassages(index: LoadedIndex, story: string): Passage[] {
-  if (!municipalWayInjury(story)) return [];
-  const place = municipalPlaceOf(story);
+export function rightMunicipalPassages(index: LoadedIndex, notices: CaseNotices | null | undefined): Passage[] {
+  const place = municipalPlaceOfNotices(notices);
   if (place === "unknown") return [];
   const [sourceId, pinpoint] = place === "toronto" ? [TORONTO_ACT, /^s\. 42(?![.\d])/] : [MUNICIPAL_ACT, MA_44];
   return sourcePassages(index, sourceId)
@@ -152,7 +160,7 @@ export const MAX_ADDED_MUNICIPAL = 3;
 /**
  * The passages fitted to the story: the wrong ones out, then at most `cap`
  * of the rest in their order; and, for an injury on a municipal way (the
- * tightened municipalWayInjury, a definite place), the right municipality's
+ * case's municipal notice, with a definite place), the right municipality's
  * sections in front, when `inject` is set or a wrong-place municipal passage
  * was taken out. The added ones are ON TOP of the cap (review of f71a316,
  * 2026-10-14): they never push out a research passage, such as the
@@ -163,13 +171,14 @@ export function fitPassagesToStory(
   story: string,
   index: LoadedIndex | null,
   options: { inject?: boolean; cap?: number } = {},
+  notices: CaseNotices | null = null,
 ): Passage[] {
-  const kept = withoutWrongForStory(passages, story);
+  const kept = withoutWrongForStory(passages, story, notices);
   const capped = options.cap === undefined ? kept : kept.slice(0, options.cap);
   const swappedMunicipal = passages.some((passage) => !kept.includes(passage) && (isMunicipalAct44(passage) || isTorontoAct(passage)));
   if (!index || !(options.inject || swappedMunicipal)) return capped;
   const seen = new Set(capped.map((passage) => passage.id));
-  const right = rightMunicipalPassages(index, story)
+  const right = rightMunicipalPassages(index, notices)
     .filter((passage) => !seen.has(passage.id))
     .slice(0, MAX_ADDED_MUNICIPAL);
   return [...right, ...capped];

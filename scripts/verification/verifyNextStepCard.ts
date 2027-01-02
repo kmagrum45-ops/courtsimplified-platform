@@ -98,6 +98,12 @@ import {
   withoutCardLead,
 } from "../../app/builder/_components/StageAnswerPanel";
 import { movesForWords } from "../../app/_components/WhatComesNext";
+import { NO_NOTICES, type CaseNotices } from "../../src/lib/case-system/caseFile/caseNotices";
+import type { NoticeKind } from "../../src/lib/content-library/nextStepPractical";
+
+// The notices a case file's checked facts give (caseFile/caseNotices.ts; site owner, 1 Jan 2027, item B2): the card's
+// notice filter reads these, never the story's words or the saved city.
+const TORONTO_NOTICE: CaseNotices = { kinds: ["toronto"] };
 import { nextStepsFor } from "../../src/lib/case-system/stage-map/stageSequence";
 import { serviceMethodFromStory } from "../../src/lib/case-system/deadlines/serviceEffectiveDate";
 import {
@@ -230,7 +236,7 @@ async function main() {
   // (walkthrough run 38500825561: the card may now leave it out).
   check(
     "the full answer under the card is told whether the card shows the first step",
-    gives(panel, "AnswerView", { underCard: "cardShowsLead(result.nextStep, userWords, city)" }) && calls(panel, "cardShowsLead", ["summary", "userWords", "city"]),
+    gives(panel, "AnswerView", { underCard: "cardShowsLead(result.nextStep, notices)" }) && calls(panel, "cardShowsLead", ["summary", "notices"]),
   );
   check(
     "the card's paragraph is dropped from the full answer, the rest kept",
@@ -283,18 +289,17 @@ async function main() {
       ],
     };
     const story = "i slipped on ice on the sidewalk on queen street in toronto and broke my wrist. i want to sue the city";
-    const toronto = cardLimits(notices as never, false, story, "Toronto");
+    const toronto = cardLimits(notices as never, false, story, TORONTO_NOTICE);
     check("a Toronto sidewalk fall leads with the City of Toronto notice", toronto.main.deadlines.some((d) => /City of Toronto/.test(d.what)));
     check("and drops the Crown, libel and general-municipality notices", ![...toronto.main.deadlines, ...toronto.conditional.deadlines, ...toronto.main.periods, ...toronto.conditional.periods].some((d) => /Ontario Crown|libel|a municipality/.test(d.what)));
     check("the general two years stays", [...toronto.main.deadlines, ...toronto.conditional.deadlines].some((d) => /general deadline/.test(d.what)));
-    // The words also carry saved answers as JSON; a field named "province" or
-    // "city" is not something the person said (walkthrough run 38482600205).
-    const withFields = cardLimits(notices as never, false, `${story} {"province":"Ontario","city":"Toronto"}`, "Toronto");
-    check("saved field names do not count as the person's words", ![...withFields.main.periods, ...withFields.conditional.periods].some((d) => /Ontario Crown/.test(d.what)));
-    const newspaper = cardLimits(notices as never, false, 'a newspaper printed lies about me {"city":"Ottawa"}', "Ottawa");
-    check("a field named city does not make a libel story a road claim", ![...newspaper.main.deadlines].some((d) => /municipality|City of Toronto/.test(d.what)));
-    const vague = cardLimits(notices as never, false, "something happened to me", "Ottawa");
-    check("a story that fits no notice keeps every notice", vague.main.deadlines.length + vague.conditional.deadlines.length + vague.main.periods.length + vague.conditional.periods.length === 5);
+    // The words never decide (item B2): the same Toronto fall with no notice in the case's facts keeps every notice.
+    const wordsOnly = cardLimits(notices as never, false, story, NO_NOTICES);
+    check("the story's words alone narrow nothing", wordsOnly.main.deadlines.length + wordsOnly.conditional.deadlines.length + wordsOnly.main.periods.length + wordsOnly.conditional.periods.length === 5);
+    const newspaper = cardLimits(notices as never, false, "a newspaper printed lies about me", { kinds: ["libel"] });
+    check("the libel notice does not make a road claim", ![...newspaper.main.deadlines].some((d) => /municipality|City of Toronto/.test(d.what)));
+    const vague = cardLimits(notices as never, false, "something happened to me", NO_NOTICES);
+    check("a case whose facts give no notice keeps every notice", vague.main.deadlines.length + vague.conditional.deadlines.length + vague.main.periods.length + vague.conditional.periods.length === 5);
   }
 
   // 2026-10-13 walkthrough fixes. Each asserts a property of every step, or
@@ -363,7 +368,7 @@ async function main() {
     // kept. A Toronto sidewalk fall drops the Municipal Act notice from the
     // card, so it gets no "passed" box either.
     const sidewalk = "i slipped on ice on the sidewalk on queen street in toronto on september 30 and broke my wrist. i want to sue the city";
-    const onCard = cardLimits({ deadlines: summary.deadlines as never, periods: [] }, false, sidewalk, "Toronto");
+    const onCard = cardLimits({ deadlines: summary.deadlines as never, periods: [] }, false, sidewalk, TORONTO_NOTICE);
     const boxes = passedBars({ deadlines: onCard.kept }, "2026-12-01");
     check("a Toronto fall: the City of Toronto notice gets its passed box", boxes.some((d) => /City of Toronto/.test(d.what)));
     check("a Toronto fall: no passed box for the dropped Municipal Act notice", !boxes.some((d) => /a municipality/.test(d.what)), boxes.map((d) => d.what.slice(0, 50)).join(" | "));
@@ -478,22 +483,15 @@ async function main() {
     const items = [...sum.deadlines, ...sum.periods];
     const kinds = new Set(items.map((item) => noticeKindOf(item.what)).filter(Boolean));
     check("the civil notice step covers several notice kinds", kinds.size >= 4, [...kinds].join(","));
-    const toronto = "i slipped on ice on the sidewalk on queen street in toronto on september 30 and broke my wrist. i want to sue the city";
-    const titled = stepTitleFor(sum, toronto, "Toronto") ?? "";
+    const titled = stepTitleFor(sum, TORONTO_NOTICE) ?? "";
     check("a Toronto sidewalk fall: the title names the City of Toronto notice", /City of Toronto/.test(titled) && /notice/i.test(titled), titled);
     check("and no other notice kind", !/newspaper|libel|Crown|government|property owner|occupier/i.test(titled), titled);
-    check("a story that fits no notice keeps the step's own question", stepTitleFor(sum, "something happened to me", "Ottawa") === null);
+    check("a case whose facts give no notice keeps the step's own question", stepTitleFor(sum, NO_NOTICES) === null);
     // Property over every kind: a title appears only when exactly one kind is kept.
-    const stories: Record<string, string> = {
-      toronto,
-      municipality: "i fell in a pothole on a road in hamilton",
-      occupier: "i slipped on ice in the parking lot of a store",
-      crown: "an ontario provincial police cruiser hit me",
-      libel: "a newspaper printed lies about me",
-    };
+    const noticeKinds: NoticeKind[] = ["toronto", "municipality", "occupier", "crown", "libel"];
     let titleMisses = 0;
-    for (const [kind, story] of Object.entries(stories)) {
-      const title = stepTitleFor(sum, story, kind === "toronto" ? "Toronto" : "Hamilton");
+    for (const kind of noticeKinds) {
+      const title = stepTitleFor(sum, { kinds: [kind] });
       if (title === null) titleMisses += 1;
       for (const [other, otherWords] of Object.entries({ toronto: /Toronto/, municipality: /municipality/, occupier: /occupier/, crown: /Crown/, libel: /libel/ })) {
         if (title && other !== kind && otherWords.test(title)) titleMisses += 1;
@@ -501,12 +499,12 @@ async function main() {
     }
     check("each notice kind, kept alone, gets a title naming only it", titleMisses === 0, `misses ${titleMisses}`);
     // Review 2026-10-13 (6): Libel and Slander Act s. 5 (1) sends the notice to the defendant.
-    const libelTitle = stepTitleFor(sum, stories.libel, "Hamilton") ?? "";
+    const libelTitle = stepTitleFor(sum, { kinds: ["libel"] }) ?? "";
     check("the libel title sends the notice to the person to be sued, not to 'the newspaper or broadcaster'", /person you will sue/.test(libelTitle) && !/notice to the newspaper|newspaper or broadcaster written notice/.test(libelTitle), libelTitle);
-    check("a Toronto fall: the card leaves out the every-notice paragraph", !cardShowsLead(sum, toronto, "Toronto"));
-    check("a story that fits no notice: the card keeps it", cardShowsLead(sum, "something happened to me", "Ottawa"));
-    check("a step with no notices always keeps it", cardShowsLead({ deadlines: [], periods: [{ what: "Serve the defence", count: 20, unit: "days", countFrom: "x" }] } as never, toronto, "Toronto"));
-    check("the panel shows the fitted title on 'Your step'", calls(panel, "stepTitleFor", ["result.nextStep", "userWords", "city"]));
+    check("a Toronto fall: the card leaves out the every-notice paragraph", !cardShowsLead(sum, TORONTO_NOTICE));
+    check("a case whose facts give no notice: the card keeps it", cardShowsLead(sum, NO_NOTICES));
+    check("a step with no notices always keeps it", cardShowsLead({ deadlines: [], periods: [{ what: "Serve the defence", count: 20, unit: "days", countFrom: "x" }] } as never, TORONTO_NOTICE));
+    check("the panel shows the fitted title on 'Your step'", calls(panel, "stepTitleFor", ["result.nextStep", "notices"]));
 
     // FR 5: a limit the rule ties to a kind of claim the words show no sign of
     // is folded under its own heading, never removed; one naming a kind they
@@ -524,7 +522,7 @@ async function main() {
     // Review 2026-10-13 (4): never "a claim you have not mentioned" on a step
     // whose own subject is that claim, nor for a kind named in passing.
     const property = await ask("family:before-filing:property-claim-time-limit", "family");
-    const widow = cardLimits(property.nextStep as never, false, "my husband died in june and his will leaves everything to his kids", "", "family:before-filing:property-claim-time-limit");
+    const widow = cardLimits(property.nextStep as never, false, "my husband died in june and his will leaves everything to his kids", null, "family:before-filing:property-claim-time-limit");
     check(
       "the property-claim step: the surviving-spouse election is not folded as unmentioned",
       ![...widow.notClaimed.deadlines, ...widow.notClaimed.periods].some((d) => /spouse has died/.test(d.what)) &&
@@ -676,15 +674,14 @@ async function main() {
 
     // SW: "What can happen next" keeps only the notice rules the words fit;
     // a move made only of other notices folds under "Other things"; none lost.
-    const toronto = "i slipped on ice on the sidewalk on queen street in toronto on september 30 and broke my wrist. i want to sue the city";
     const all = nextStepsFor("civil:before-filing:notice-required-before-suing", false).moves;
-    const narrowed = movesForWords("civil:before-filing:notice-required-before-suing", false, toronto, "Toronto");
+    const narrowed = movesForWords("civil:before-filing:notice-required-before-suing", false, TORONTO_NOTICE);
     check("a Toronto fall: no leading move quotes the Crown's notice", narrowed.lead.every((move) => move.rules.every((rule) => rule.sourceId !== "crown-liability-and-proceedings-act-2019")) && narrowed.lead.length > 0);
     check("and nothing is lost", narrowed.lead.length + narrowed.others.length === all.length);
     check("the start of the claim still leads, with r. 14.03 (1)", narrowed.lead.some((move) => move.rules.some((rule) => rule.pinpoint === "r. 14.03 (1)")));
-    const plain = movesForWords("civil:before-filing:notice-required-before-suing", false, "something happened to me", "Ottawa");
-    check("words that fit no notice change nothing", plain.lead.length + plain.others.length === all.length && plain.lead.flatMap((move) => move.rules).length + plain.others.flatMap((move) => move.rules).length === all.flatMap((move) => move.rules).length);
-    check("the card passes the person's words to it", gives(panel, "WhatComesNext", { story: "userWords", city: "city" }));
+    const plain = movesForWords("civil:before-filing:notice-required-before-suing", false, NO_NOTICES);
+    check("a case whose facts give no notice changes nothing", plain.lead.length + plain.others.length === all.length && plain.lead.flatMap((move) => move.rules).length + plain.others.flatMap((move) => move.rules).length === all.flatMap((move) => move.rules).length);
+    check("the card passes the case's notices to it", gives(panel, "WhatComesNext", { notices: "notices" }));
   }
 
   {
@@ -801,7 +798,7 @@ async function main() {
     const fmWords = userWordsOf(fm);
     check("FM: the saved case reads as support only", familyClaimsIn(fmWords).support && !familyClaimsIn(fmWords).parenting);
     const change = await ask("family:both:asking-to-change-final-order", "family");
-    const fmCard = cardLimits(change.nextStep as never, false, fmWords, "Sudbury", "family:both:asking-to-change-final-order");
+    const fmCard = cardLimits(change.nextStep as never, false, fmWords, null, "family:both:asking-to-change-final-order");
     const all = [...fmCard.main.deadlines, ...fmCard.main.periods] as { id?: string }[];
     check("FM: the information program does not lead", !all.some((item) => isChangeMip(item)));
     check(
@@ -813,14 +810,14 @@ async function main() {
       fmCard.main.periods.length + fmCard.conditional.periods.length === (change.nextStep?.periods.length ?? -1),
     );
     // Words that do not say what the motion changes: folded too, with the unknown note.
-    const unknown = cardLimits(change.nextStep as never, false, "i want to change the order", "", "family:both:asking-to-change-final-order");
+    const unknown = cardLimits(change.nextStep as never, false, "i want to change the order", null, "family:both:asking-to-change-final-order");
     check("words that do not say what changes: folded, with para. 6", unknown.mipNote === MIP_CHANGE_SUBJECT_UNKNOWN && unknown.changeMip.periods.length + unknown.changeMip.deadlines.length === 1);
     check("both notes quote para. 6 from the saved rules", [MIP_SUPPORT_ONLY_CHANGE, MIP_CHANGE_SUBJECT_UNKNOWN].every((line) => line.cite.pinpoint === "r. 8.1 (1), para. 6" && flr.includes(line.cite.quote)));
     // Property over kinds of words: it leads exactly when the words show a change beyond support.
     const wordsList = ["", "i want to change child support", "i want to change parenting time", "change the custody order", "she wants the house", "my spousal support is too high", "change support and the weekend schedule", "the matrimonial home"];
     let leadMisses = 0;
     for (const words of wordsList) {
-      const card = cardLimits(change.nextStep as never, false, words, "", "family:both:asking-to-change-final-order");
+      const card = cardLimits(change.nextStep as never, false, words, null, "family:both:asking-to-change-final-order");
       const leads = [...card.main.periods, ...card.main.deadlines].some((item) => isChangeMip(item as { id?: string }));
       if (leads !== changeBeyondSupport(words)) leadMisses += 1;
       if (!leads && !card.mipNote) leadMisses += 1;
@@ -828,7 +825,7 @@ async function main() {
     check("the information program leads exactly when the words show a change beyond support, and is folded with its note otherwise", leadMisses === 0, `misses ${leadMisses}`);
     // Naming the children is not a parenting claim (review of 70b717b).
     const kidsSupport = "i pay support for our kids, how do i get it lowered";
-    const kidsCard = cardLimits(change.nextStep as never, false, kidsSupport, "", "family:both:asking-to-change-final-order");
+    const kidsCard = cardLimits(change.nextStep as never, false, kidsSupport, null, "family:both:asking-to-change-final-order");
     check(
       "'i pay support for our kids': support only, the information program folded",
       !changeBeyondSupport(kidsSupport) && ![...kidsCard.main.periods, ...kidsCard.main.deadlines].some((item) => isChangeMip(item as { id?: string })) && kidsCard.mipNote === MIP_SUPPORT_ONLY_CHANGE,
@@ -852,7 +849,7 @@ async function main() {
       if (changeBeyondSupport(words)) termMisses += 1;
     }
     check("the information program leads on a parenting term or request, never on only naming the children", termMisses === 0, `misses ${termMisses}`);
-    const moreTime = cardLimits(change.nextStep as never, false, "i pay child support for my son and want it lowered and want more time with him", "", "family:both:asking-to-change-final-order");
+    const moreTime = cardLimits(change.nextStep as never, false, "i pay child support for my son and want it lowered and want more time with him", null, "family:both:asking-to-change-final-order");
     check("'more time with him': the information program leads", [...moreTime.main.periods, ...moreTime.main.deadlines].some((item) => isChangeMip(item as { id?: string })) && !moreTime.mipNote);
     // The shared reading, used by every other family fold, still counts the children named.
     check(
@@ -877,18 +874,18 @@ async function main() {
       periods: [],
     };
     const arrival = { safest: [{ id: "deadline:defence-20-days", what: "x", date: "", iso: "2026-10-19", passed: false }], latest: [] };
-    const sd = cardFilingDeadline(summary, arrival, true, "", "", "defendant:served-defence-period-running");
+    const sd = cardFilingDeadline(summary, arrival, true, "", null, "defendant:served-defence-period-running");
     check("the person's own deadline, earliest first, from the arrival note too", sd.filing === "2026-10-19" && sd.serving === "2026-10-19");
-    const nothing = cardFilingDeadline({ deadlines: [], periods: [] }, null, true, "", "", "defendant:served-defence-period-running");
+    const nothing = cardFilingDeadline({ deadlines: [], periods: [] }, null, true, "", null, "defendant:served-defence-period-running");
     check("with nothing counted, there is no filing deadline", nothing.filing === "" && nothing.serving === "");
     const court = cardFilingDeadline(
       { deadlines: [{ id: "deadline:settlement-conference-90-days", what: "The court holds the settlement conference", date: "2026-10-15", statement: "" }], periods: [] },
-      null, false, "", "", "plaintiff:defence-filed",
+      null, false, "", null, "plaintiff:defence-filed",
     );
     check("the court's 90-day settlement conference target times nothing (plaintiff:defence-filed)", court.filing === "" && court.serving === "");
     const issue = cardFilingDeadline(
       { deadlines: [{ id: "deadline:issue-defendants-claim-20-days:defence-filed", what: "If you want to make a defendant's claim (Form 10A), it can be issued without the court's leave", date: "2026-10-15", statement: "" }], periods: [] },
-      null, true, "", "", "defendant:defence-filed",
+      null, true, "", null, "defendant:defence-filed",
     );
     check("a defendant's claim (filed to be issued) times the filing line only, never the mail timing", issue.filing === "2026-10-15" && issue.serving === "");
     const panel = readFileSync(path.resolve(__dirname, "../../app/builder/_components/StageAnswerPanel.tsx"), "utf8");
@@ -898,11 +895,11 @@ async function main() {
       periods: date ? [] : [{ what: "Six years after the order", count: 6, unit: "years", countFrom: "the day the order was made", threshold: true }],
     });
     const leads = (date: string | undefined, today: string) => {
-      const limits = cardLimits(thresholdSummary(date), false, "", "", "plaintiff:judgment-in-my-favour-unpaid", today);
+      const limits = cardLimits(thresholdSummary(date), false, "", null, "plaintiff:judgment-in-my-favour-unpaid", today);
       return limits.main.deadlines.length + limits.main.periods.length > 0;
     };
     const folded = (date: string | undefined, today: string) => {
-      const limits = cardLimits(thresholdSummary(date), false, "", "", "plaintiff:judgment-in-my-favour-unpaid", today);
+      const limits = cardLimits(thresholdSummary(date), false, "", null, "plaintiff:judgment-in-my-favour-unpaid", today);
       return limits.conditional.deadlines.length + limits.conditional.periods.length === 1;
     };
     check("an uncounted six-year threshold stays in place, asking for the order date (review of bee9daf)", leads(undefined, "2026-10-14") && !folded(undefined, "2026-10-14"));
@@ -918,7 +915,7 @@ async function main() {
     check("a counted threshold leads exactly when it is within a year (or passed), and is folded otherwise", thresholdWrong.length === 0, thresholdWrong.slice(0, 4).join("; "));
     check("a limit that is not a threshold is never folded by this", leads2());
     function leads2() {
-      const limits = cardLimits({ deadlines: [{ what: "Serve a defence", date: "2030-01-01", statement: "" }], periods: [] }, true, "", "", "defendant:served-defence-period-running", "2026-10-14");
+      const limits = cardLimits({ deadlines: [{ what: "Serve a defence", date: "2030-01-01", statement: "" }], periods: [] }, true, "", null, "defendant:served-defence-period-running", "2026-10-14");
       return limits.main.deadlines.length === 1;
     }
     const route = readFileSync(path.resolve(__dirname, "../../app/api/case/stage-answer/route.ts"), "utf8");

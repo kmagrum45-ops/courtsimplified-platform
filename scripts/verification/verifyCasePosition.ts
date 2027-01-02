@@ -442,8 +442,20 @@ const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf
 // step counts at least one deadline the way the Case file counts them.
 {
   const story = "I slipped on ice on the sidewalk on Queen Street in Toronto on September 30 and broke my wrist. I want to sue the city.";
+  // The notice comes from the case file's checked reading (caseFile/caseNotices.ts; site owner, 1 Jan 2027, item B2): the
+  // saved case carries the reading's stand-in facts, each with the story's own words (test:notice-step checks the quotes).
+  const fall = "I slipped on ice on the sidewalk on Queen Street in Toronto on September 30 and broke my wrist.";
+  const reading = [
+    { fact: "injuryOnPublicWay", value: "Yes", quote: fall },
+    { fact: "municipalityKeepsWay", value: "Yes", quote: "I want to sue the city." },
+    { fact: "whereHappened", value: "Toronto", quote: fall },
+  ];
   const civilStarting = (position: Record<string, unknown>) => ({
     intakeData: { courtPath: "civil", extra: { civilInput: { facts: story, yourRole: "Plaintiff" } } },
+    intakeCheckpoint: {
+      version: 1, flowId: "00000000-0000-4000-8000-0000000b2101", courtPath: "civil", revision: "00000000-0000-4000-8000-0000000b2102",
+      sections: { story: { text: story }, home: { readFrom: story, understood: { understanding: { stated: reading, missing: [], events: [], people: [] } } } },
+    },
     position: { confirmedStage: "starting-case", ...position },
   });
   const notice = noticeStepForCase(civilStarting({}), "civil");

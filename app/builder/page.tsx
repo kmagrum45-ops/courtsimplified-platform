@@ -106,7 +106,7 @@ import { sideWordOf } from "../../src/lib/case-system/caseFile/side";
 import { movingOnMotionToChange, originatingDocumentRecorded, respondingDocumentStillDue } from "./_components/respondingSide";
 import { savedStepOf } from "../../src/lib/case-system/savedStep";
 import { readCasePosition, storyDatesOf } from "../../src/lib/case-system/casePosition";
-import { suggestedNoticeStep } from "../../src/lib/case-system/claim-types/noticeStep";
+import { caseNoticesOf, noticeStepOf } from "../../src/lib/case-system/caseFile/caseNotices";
 import { isGeneratedTitle } from "../../src/lib/case-system/caseTitle";
 import { caseTitleOf } from "../../src/lib/case-system/caseFile/caseTitleOf";
 import { heldWordsOr, otherPartyHeldOfMaster, withConfirmedStage } from "../../src/lib/case-system/caseFile/caseFileOfMaster";
@@ -2267,12 +2267,9 @@ function BuilderPageContent() {
                 city={confirmedLocation?.city ?? ""}
                 picture={casePicture}
                 motionToChange={motionLead && motionChoice ? { answer: motionChoice, readingKind: motionLead.kind } : null}
-                noticeStepId={suggestedNoticeStep({
-                  // The case file's kind, else the one it proposes from the story: the notice step is a suggestion too.
-                  claimTypeId: kindForAnalysis(heldClaimKind),
-                  story: userStory(caseData),
-                  courtPath,
-                })}
+                // The notices the case file's checked facts give (caseFile/caseNotices.ts, item B2); the kind only for the
+                // vehicle notice. The notice step is a suggestion.
+                noticeStepId={noticeStepOf(caseNoticesOf(builderCaseFile), courtPath, kindForAnalysis(heldClaimKind))}
               />
             ) : null}
             {/* A support order already exists (motion to change): the table

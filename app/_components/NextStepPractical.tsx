@@ -1,3 +1,4 @@
+import type { CaseNotices } from "@/src/lib/case-system/caseFile/caseNotices";
 import TermsExplained from "./TermsExplained";
 import { courtOfSource } from "@/src/lib/content-library/glossary/termExplanations";
 import { officialFormFor } from "@/src/lib/content-library/forms/officialFormLink";
@@ -107,6 +108,7 @@ export default function NextStepPractical({
   responding = false,
   story = "",
   noticeStepId = "",
+  notices = null,
   deadline = "",
   serveBy = "",
   divisionalOnly = false,
@@ -142,10 +144,12 @@ export default function NextStepPractical({
   court: string;
   city?: string;
   responding?: boolean;
-  /** The person's own words, used only to narrow a step's notice rules to the ones that fit. */
+  /** The person's own words, used only for the service lines about whom the papers go to (linesAbout). */
   story?: string;
-  /** The written-notice step the case's claim points to (a municipal one keeps the municipal service line). */
+  /** The written-notice step the case's facts point to (a municipal one keeps the municipal service line). */
   noticeStepId?: string;
+  /** The notices the case file's checked facts give (caseFile/caseNotices.ts): the step's notice rules follow them. */
+  notices?: CaseNotices | null;
   /** The step's counted last day and Ontario's today: a deadline too close to file online, and mail timing (walkthrough run 38525903567, SD). */
   deadline?: string;
   /** The person's own serving deadline, for the mail timing (personDeadlineOf). */
@@ -158,7 +162,7 @@ export default function NextStepPractical({
 }) {
   if (court !== "small-claims" && court !== "civil" && court !== "family") return null;
   // The same not-married view the next-step panel shows (nextStepPractical.ts withoutDivorceApplication).
-  const read = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, story, noticeStepId, { deadline, serveBy, today, divisionalOnly, notMarried, sideKnown, courtCity, timeRanOut, served }), notMarried);
+  const read = withoutDivorceApplication(practicalFor(stepId, court as PracticalCourt, city, responding, story, noticeStepId, { deadline, serveBy, today, divisionalOnly, notMarried, sideKnown, courtCity, timeRanOut, served, notices }), notMarried);
   if (!read) return null;
   // What only fits while the time to defend runs (Form 18B and its fee) is left out inside practicalFor, the one owner (timeRanOut).
   const view = withoutLines(read, leaveOut);

@@ -43,7 +43,9 @@ import { MIN_QUOTE_CHARS, normalizeQuoteText, quoteAppearsIn } from "./quoteMatc
 import { CIVIL_CLAIM_TYPES } from "../intake/civilClaimTypes";
 import { FAMILY_MATTER_TYPES } from "../intake/familyMatterTypes";
 import { renderableProfiles } from "../claim-types/catalogue";
-import { CASE_STAGES, type CaseStage } from "../stage-map/stageMap";
+import { CASE_STAGES, findStage, type CaseStage } from "../stage-map/stageMap";
+import { noticeStepOf, type CaseNotices } from "../caseFile/caseNotices";
+import { noticeKindOfSource } from "../../content-library/nextStepPractical";
 import { officialUrl, sourceName, type RuleCitation } from "../stage-map/citations";
 import { factOfAskedText } from "../caseFile/factsOfQuestion";
 
@@ -123,10 +125,11 @@ function ruleItem(prefix: string, rule: RuleCitation, label: string): SourceItem
   };
 }
 
-function stageItems(stage: CaseStage): SourceItem[] {
+function stageItems(stage: CaseStage, keep: (rule: RuleCitation) => boolean = () => true): SourceItem[] {
   const items: SourceItem[] = [];
-  for (const rule of stage.rules) items.push(ruleItem(`rule:${stage.id}`, rule, stage.title));
+  for (const rule of stage.rules) if (keep(rule)) items.push(ruleItem(`rule:${stage.id}`, rule, stage.title));
   for (const deadline of stage.deadlines) {
+    if (!keep(deadline.rule)) continue;
     const citation = `${sourceName(deadline.rule)}, ${deadline.rule.pinpoint}`;
     items.push({
       id: `deadline:${deadline.id}`,
@@ -188,6 +191,8 @@ export function buildSourcePack(args: {
    * as citable material; element restoration still keys on claimTypeId only.
    */
   extraClaimTypeIds?: string[];
+  /** The notices before suing the case file's checked facts give (caseFile/caseNotices.ts; item B2). Not given: none. */
+  notices?: CaseNotices | null;
 }): SourcePack {
   const items: SourceItem[] = [];
   const courtPath = args.courtPath ?? "small-claims";
@@ -255,12 +260,18 @@ export function buildSourcePack(args: {
     }
   }
 
-  // Authored claim-type profiles (claim-types/) that extend this claim type:
-  // the notice deadlines that can bar a claim before it is filed (a municipal
-  // sidewalk, snow and ice, a newspaper), and the limitation rule. These are
-  // the rules a person most needs and least expects, and before 2026-09-30 the
-  // analysis never saw them. Offered as material that MAY apply -- the model
-  // must still cite them, and nothing here says they apply to this user.
+  // The notices before suing that the case file's checked facts give (caseFile/caseNotices.ts; site owner, 1 Jan 2027,
+  // item B2: never a list of kinds): each notice's step, with its rule and deadline, and no other notice's. These are the
+  // rules a person most needs and least expects (before 2026-09-30 the analysis never saw them). The model must still cite
+  // them; the pack is what it may cite.
+  for (const kind of args.notices?.kinds ?? []) {
+    const step = findStage(noticeStepOf({ kinds: [kind] }, courtPath) ?? "");
+    if (step) items.push(...stageItems(step, (rule) => { const of = noticeKindOfSource(rule.sourceId); return of === null || of === kind; }));
+  }
+
+  // Authored claim-type profiles (claim-types/) that extend this claim type: their notice that is not a claim-barring one
+  // (an injury from a vehicle, noticeProfiles.ts), and the limitation rule. Offered as material that MAY apply -- the
+  // model must still cite them, and nothing here says they apply to this user.
   if (args.claimTypeId) {
     for (const profile of renderableProfiles()) {
       const related =
@@ -268,7 +279,7 @@ export function buildSourcePack(args: {
         profile.existingClaimTypeId === args.claimTypeId ||
         (profile.alsoRelevantTo ?? []).includes(args.claimTypeId);
       if (!related) continue;
-      for (const notice of profile.notices ?? []) {
+      for (const notice of (profile.notices ?? []).filter((each) => !each.claimBarring)) {
         const stage = (CASE_STAGES as readonly CaseStage[]).find((item) => item.id === notice.stageId);
         if (stage) items.push(...stageItems(stage));
         items.push(ruleItem(`notice:${profile.id}`, notice.because, `${profile.name}: notice before suing`));

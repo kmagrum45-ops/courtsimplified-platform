@@ -171,8 +171,16 @@ export const READ_FACTS = {
   orderMadeDate: { type: "date", means: "the day the court made an order in the case, only as the story writes it (YYYY-MM-DD)" },
   dismissalNoticeDate: { type: "date", means: "the day the person received the court's notice that the case may be dismissed, only as the story writes it (YYYY-MM-DD)" },
   learnedOfJudgmentDate: { type: "date", means: "the day the person learned of a judgment against them, only as the story writes it (YYYY-MM-DD)" },
+  // THE NOTICE FACTS (site owner, 1 Jan 2027, item B2: "Notice deadlines fact-triggered everywhere: Municipal Act s. 44 (10
+  // days) = municipality + road/sidewalk/bridge; OLA s. 6.1 (60 days) = injury from snow or ice on private or business
+  // property"). Read here, each Yes or No kept only when its quote shows it (YES_NO_SHOWN); which notice applies is decided
+  // from them by the one owner, caseFile/caseNotices.ts, never by a story pattern or a list of kinds.
+  injuryOnPublicWay: { type: "yes-no", means: "whether the person was hurt, or their property damaged, on a road, street, sidewalk, highway or bridge because of its state (a pothole, broken or uneven pavement, or snow or ice on it): Yes only when the story's own words put the injury or damage there; No only when the story puts it on private or business property (inside or outside a store, restaurant or other business, a home, a building, a parking lot, a driveway or a plaza)" },
+  municipalityKeepsWay: { type: "yes-no", means: "whether the road, street, sidewalk, highway or bridge where it happened is one a city, town or other municipality keeps, or the case is against a city, town or other municipality: Yes only when the story's own words say so (\"a city sidewalk\", \"the City of Guelph never fixed it\", \"I want to sue the town\"); No only when the story says the place belongs to or is kept by someone else (a store, a business, a landlord, a private owner, the province)" },
+  snowOrIceInjury: { type: "yes-no", means: "whether the person was hurt (a personal injury) because of snow or ice: Yes only when the story's own words say they slipped or fell on, or were hurt by, snow or ice; No only when the story says there was no snow or ice where it happened" },
+  againstOntarioGovernment: { type: "yes-no", means: "whether the case is against the Ontario government (the Province of Ontario, a provincial ministry or minister, or the Crown in right of Ontario): Yes only when the story's own words say so; No only when the story says it is not" },
   // (The facts are the registry's, plus the applicability facts the catalogue's conditions read: catalogueConditions.ts.)
-} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "partyIsMinor" | "bankruptcy" | "estimateFromOtherSide" | "rightCourtLocation" | "otherPartyStreet" | "otherPartyCity" | "ownClaimParty" | "whereHappened" | "defenceServedDate" | "motionHearingDate" | "orderMadeDate" | "dismissalNoticeDate" | "learnedOfJudgmentDate" | PartyReadFact, { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
+} as const satisfies Partial<Record<CaseFact | "publishedInNewspaperOrBroadcast" | "partyIsMinor" | "bankruptcy" | "injuryOnPublicWay" | "municipalityKeepsWay" | "snowOrIceInjury" | "againstOntarioGovernment" | "estimateFromOtherSide" | "rightCourtLocation" | "otherPartyStreet" | "otherPartyCity" | "ownClaimParty" | "whereHappened" | "defenceServedDate" | "motionHearingDate" | "orderMadeDate" | "dismissalNoticeDate" | "learnedOfJudgmentDate" | PartyReadFact, { type: "amount" | "date" | "words" | "yes-no" | "name" | "choice"; means: string }>>;
 export type ReadFact = keyof typeof READ_FACTS;
 
 export type StatedEntry = { fact: ReadFact; value: string; quote: string };
@@ -209,13 +217,17 @@ export function readFactIds(ids: unknown): ReadFact[] {
   return Array.isArray(ids) ? [...new Set(ids.filter((id): id is ReadFact => typeof id === "string" && id in READ_FACTS))] : [];
 }
 
+/** The reading's facts that decide a notice before suing (item B2), read by caseFile/caseNotices.ts through readingAnswersOf. */
+export const NOTICE_READ_FACTS = ["injuryOnPublicWay", "municipalityKeepsWay", "snowOrIceInjury", "againstOntarioGovernment"] as const;
+export type NoticeReadFact = (typeof NOTICE_READ_FACTS)[number];
+
 /** The applicability answers the reading gives (catalogueConditions.ts): the checked yes/no facts it stated. */
 export function readingAnswersOf(record: { readStated?: Partial<Record<string, { value: string }>>; readUnclear?: string[]; answers?: Record<string, unknown>; storyText?: string; savedStory?: string } | null | undefined): Record<string, boolean> {
   const out: Record<string, boolean> = {};
   // Through the one owner of what the story states (flow/storyStated.ts storyReadOf), never the reading's facts read here
   // directly (site owner, 8 Dec 2026, answer 1; test:one-decider source-read).
   const read = storyReadOf(record as CaseFile | null | undefined);
-  const fromStory = (fact: "publishedInNewspaperOrBroadcast" | "partyIsMinor" | "bankruptcy") => {
+  const fromStory = (fact: "publishedInNewspaperOrBroadcast" | "partyIsMinor" | "bankruptcy" | NoticeReadFact) => {
     const said = read?.[fact]?.value;
     if (typeof said === "string" && !record?.readUnclear?.includes(fact)) out[fact] = /^yes$/i.test(said);
   };
@@ -231,6 +243,8 @@ export function readingAnswersOf(record: { readStated?: Partial<Record<string, {
   else fromStory("partyIsMinor");
   // A bankruptcy in the story (F4): the checked reading's words only; nothing asks it.
   fromStory("bankruptcy");
+  // The notice facts (item B2): the checked reading's words only, for the one notice owner (caseFile/caseNotices.ts).
+  for (const fact of NOTICE_READ_FACTS) fromStory(fact);
   // The other side charged more than its own estimate (BIG TEST 1, item 7): the person's own answer only, never the story's
   // (site owner, 20 Dec 2026: "until the case holds a confirmed fact"); an answer still waiting on its confirm is not theirs.
   const estimate = record?.answers?.[ESTIMATE_QUESTION];
@@ -339,6 +353,32 @@ const OWN_SERVICE = /\b(?:I|we)\s+(?:have\s+|had\s+|already\s+)?(?:served|had (?
 const NOT_SERVED = /\b(?:not|haven't|hasn't|have not|has not|never)\s+(?:yet\s+)?(?:been\s+)?served\b/i;
 /** A bankruptcy denied: "he is not bankrupt", "never went bankrupt", "no bankruptcy". */
 const BANKRUPTCY_DENIED = /\b(?:not|never|no|isn't|wasn't|hasn't|didn't|hadn't)\b[^.]{0,30}\b(?:bankrupt\w*|insolven\w*)/i;
+/*
+ * THE NOTICE FACTS' QUOTE CHECKS (item B2). Each checks that the AI's quote shows the answer it gave; none reads the story
+ * on its own, and none decides a notice (the owner, caseFile/caseNotices.ts, reads only what these kept).
+ */
+/** A road, street, sidewalk, highway or bridge named, or a pothole, curb or crosswalk in one. */
+const PUBLIC_WAY_WORD = /\b(?:sidewalks?|side walks?|roads?|roadway|streets?|highways?|bridges?|potholes?|crosswalks?|curbs?|kerbs?)\b/i;
+/** The same words written in small letters only: "the street", never a street's name ("Main Street"), which is an address. */
+const PUBLIC_WAY_PLAIN = /\b(?:sidewalks?|side walks?|roads?|roadway|streets?|highways?|bridges?|potholes?|crosswalks?|curbs?|kerbs?)\b/;
+/** The person was hurt or their property damaged: slipped, tripped, fell, hurt, injured, broke, damaged. */
+const HARM_WORD = /\b(?:slip(?:ped|ping|s)?|trip(?:ped|ping|s)?|fell|fall(?:en|ing)?|stumbl\w*|hurt|injur\w*|broke|sprain\w*|fractur\w*|bruis\w*|twist\w*|damag\w*|wreck\w*|bent|blew out)\b/i;
+/** Private or business property named: a store, a restaurant, a parking lot, a driveway, a building, someone's property. */
+const PRIVATE_PLACE = /\b(?:stores?|shops?|mall|plaza|restaurant|supermarket|grocery|business|premises|property|parking (?:lot|garage)|driveway|building|lobby|entrance|entryway|stairs?|steps|porch|deck|backyard|yard|house|home|apartment|condo|office|warehouse|gym|school|hotel|bar|arena|hospital|church|daycare|walkway|gas station)\b/i;
+/** A city, town or other municipality named as a body (a keeper of the way, or the one sued). */
+const MUNICIPAL_BODY = /\b(?:city|town|township|municipality|municipal|village|county|region|regional)\b/i;
+/** Where the person was, not a municipality as a body: "in the city", "downtown in town", "out of town". */
+const MUNICIPAL_PLACE_ONLY = /\b(?:in|around|across|downtown|into|out of|outside|from)\s+(?:the\s+)?(?:city|town)\b(?!\s+of\b)/gi;
+/** The place is someone else's: private, a store's or landlord's own lot or walkway, the province's. */
+const KEPT_BY_OTHER = /\bprivate(?:ly owned)?\b|\b(?:store|shop|mall|plaza|landlord|owner|business|company|condo corporation|property manager)(?:['’]s)?\s+(?:own\w*\s+)?(?:property|parking|lot|walkway|driveway|land|entrance)\b|\bprovincial\b|\bministry of transportation\b/i;
+/** Snow or ice named: "ice", "icy", "black ice", "snow", "slush", "freezing rain"; never an iced drink. */
+const SNOW_ICE_WORD = /\b(?:ice|icy|iced(?!\s+(?:coffee|tea|drink|latte|capp\w*))|snow\w*|slush\w*|frozen|freezing rain|sleet)\b/i;
+/** Snow or ice denied: "there was no ice", "it was not icy", "clear of snow". */
+const SNOW_ICE_DENIED = /\b(?:no|not|never|wasn['’]t|was not|without|free of|clear of)\b[^.]{0,20}\b(?:ice|icy|snow\w*|slush\w*)\b/i;
+/** The Ontario government named (the words the Crown notice was once matched on, now a check of the AI's quote). */
+const ONTARIO_GOVERNMENT = /\b(?:the crown|ontario government|government of ontario|provincial government|the province|ministry|minister|opp|ontario provincial police)\b/i;
+/** The Ontario government denied: "it is not the province's", "not a government office". */
+const ONTARIO_GOVERNMENT_DENIED = /\b(?:not|never|isn['’]t|wasn['’]t)\b[^.]{0,30}\b(?:government|crown|province|provincial|ministry)\b/i;
 
 /**
  * What the person being sued wants to happen with the claim, named in their words (site owner, 24 Dec 2026: "What you want"
@@ -415,6 +455,30 @@ const YES_NO_SHOWN: Record<string, { yes: (quote: string, named: readonly string
   otherPartyOver18: {
     yes: (quote) => THIRD_SUBJECT.test(quote) && OVER_18.test(quote) && !UNDER_18.test(quote),
     no: (quote) => THIRD_SUBJECT.test(quote) && (UNDER_18.test(quote) || agesIn(quote).some((age) => age < 18)),
+  },
+  // The notice facts (item B2). Hurt or damaged on a public way: the quote names the way and the harm. "No" (private or
+  // business property) only when the quote names such a place and no way in small letters ("the parking lot of the store on
+  // Main Street" is a No: Main Street is its address).
+  injuryOnPublicWay: {
+    yes: (quote) => PUBLIC_WAY_WORD.test(quote) && HARM_WORD.test(quote),
+    no: (quote) => PRIVATE_PLACE.test(quote) && !PUBLIC_WAY_PLAIN.test(quote),
+  },
+  // A municipality keeps the way, or is the one sued: the quote names a city, town or other municipality as a body, not only
+  // as where the person was ("in the city"). "No" only when the quote says someone else keeps it and names no municipality.
+  municipalityKeepsWay: {
+    yes: (quote) => MUNICIPAL_BODY.test(quote.replace(MUNICIPAL_PLACE_ONLY, " ")),
+    no: (quote) => KEPT_BY_OTHER.test(quote) && !MUNICIPAL_BODY.test(quote.replace(MUNICIPAL_PLACE_ONLY, " ")),
+  },
+  // Hurt by snow or ice: the quote names snow or ice and the harm, and does not deny the snow or ice; "No" only when it
+  // says there was none.
+  snowOrIceInjury: {
+    yes: (quote) => SNOW_ICE_WORD.test(quote) && HARM_WORD.test(quote) && !SNOW_ICE_DENIED.test(quote),
+    no: (quote) => SNOW_ICE_DENIED.test(quote),
+  },
+  // Against the Ontario government: the quote names it and does not deny it; "No" only when it says it is not.
+  againstOntarioGovernment: {
+    yes: (quote) => ONTARIO_GOVERNMENT.test(quote) && !ONTARIO_GOVERNMENT_DENIED.test(quote),
+    no: (quote) => ONTARIO_GOVERNMENT_DENIED.test(quote),
   },
 };
 

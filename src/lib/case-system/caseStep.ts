@@ -14,8 +14,9 @@
  * This is the card's own order, written once for the pages that cannot
  * render the card:
  *   1. the step the person chose (position.stepId, valid for this court);
- *   2. a notice step their claim and story point to, for someone starting a
- *      case (not family, not responding, stage "starting-case" or none);
+ *   2. a notice step the case file's checked facts point to (caseFile/caseNotices.ts,
+ *      item B2 of 1 Jan 2027), for someone starting a case (not family, not
+ *      responding, stage "starting-case" or none);
  *   3. the step their story's events name (the case reader's picture);
  *   4. the step their confirmed stage points to, or that their words name.
  * Every one but the first is a SUGGESTION, shown as such on the card with a
@@ -29,7 +30,7 @@ import { readCaseRecord } from "./caseRecord";
 import { kindForAnalysis, knownSideOf, respondsToTheCase } from "./caseFile/caseFile";
 import { caseFileOfMaster } from "./caseFile/caseFileOfMaster";
 import { caseStageLine } from "./caseFile/stepDeadlines";
-import { suggestedNoticeStep } from "./claim-types/noticeStep";
+import { noticeStepOf, savedCaseNoticesOf } from "./caseFile/caseNotices";
 import { readStoredPicture, stepFromPicture } from "./intake/caseReader";
 import { findStage, stagesForPathway, type StagePathway } from "./stage-map/stageMap";
 import { suggestedStageFor } from "./stage-map/suggestedStep";
@@ -51,8 +52,8 @@ export function stepStoryText(masterResult: unknown, courtPath: StagePathway | n
 export function noticeStepForCase(masterResult: unknown, courtPath: StagePathway | null): string | null {
   if (!courtPath) return null;
   const record = readCaseRecord(asRecord(masterResult), courtPath);
-  // The kind the case file holds, else the one it proposes from the story: the notice step is a suggestion too.
-  return suggestedNoticeStep({ claimTypeId: kindForAnalysis(record.claimKind), story: record.story, courtPath });
+  // The notices the case file's checked facts give (caseNotices.ts); the kind only for the vehicle notice (noticeStepOf).
+  return noticeStepOf(savedCaseNoticesOf(asRecord(masterResult), courtPath), courtPath, kindForAnalysis(record.claimKind));
 }
 
 /**

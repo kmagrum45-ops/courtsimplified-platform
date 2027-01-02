@@ -27,6 +27,11 @@
  *      removes by, so the limitation is never shown twice (card and results) and no other deadline is lost.
  *   E. Self-tests: a planted duplicate deadline, a planted missing one, a planted duplicate stage deadline and a planted
  *      uncountable one are each caught.
+ *   A notice before suing (the 10 days to a municipality, the 60 days for snow or ice) is drawn only when the case file's
+ *   checked facts give it (caseFile/caseNotices.ts; site owner, 1 Jan 2027, item B2), so each kind and side is read three
+ *   ways: with no notice facts, with a stand-in reading giving the municipal notice, and one giving the snow-and-ice notice;
+ *   "applies" counts the notice as one more condition, read from the statute the item cites (deadlineLines.ts
+ *   deadlineNoticeOf).
  *
  * Failure it exists to catch: a deadline shown twice on one page (or on the card and the results step), or a deadline the
  * catalogue or the map holds that no kind, side or step ever shows or counts.
@@ -50,6 +55,9 @@ import { DEADLINE_EVENTS, type CaseDates } from "../../src/lib/case-system/deadl
 import { computedDeadlinesFor } from "../../src/lib/content-library/computedDeadline";
 import { isInScope } from "../../src/lib/case-system/policy/a2iScope";
 import { sentences } from "../../src/lib/case-system/sentences";
+import { checkedStated } from "../../src/lib/case-system/caseFile/readingStated";
+import { caseNoticesOf } from "../../src/lib/case-system/caseFile/caseNotices";
+import { deadlineNoticeOf } from "../../src/lib/case-system/results/deadlineLines";
 
 const started = Date.now();
 let failures = 0;
@@ -68,8 +76,38 @@ const SIDES = {
   "being sued": { where: "served", court: "small-claims", papers: "small-claims-7A", receivedOn: "2026-11-10" },
 } as const;
 type SideName = keyof typeof SIDES;
-function recordFor(kind: string, side: SideName): CaseFile {
-  return caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { ...SIDES[side], courtFrom: "choice" } }, builder: { initialAnswers: { "sc-orient-dispute-category": kind } } } } as unknown as Checkpoint);
+/** Stand-in checked readings giving each notice before suing (the AI's part; checkedStated keeps what its quote shows). */
+const NOTICE_READINGS = {
+  none: null,
+  "municipal notice": {
+    story: "I tripped on a broken city sidewalk and broke my wrist. I want to sue the city.",
+    stated: [
+      { fact: "injuryOnPublicWay", value: "Yes", quote: "I tripped on a broken city sidewalk and broke my wrist." },
+      { fact: "municipalityKeepsWay", value: "Yes", quote: "I tripped on a broken city sidewalk and broke my wrist." },
+    ],
+  },
+  "snow-and-ice notice": {
+    story: "I slipped on ice in the store's parking lot and broke my wrist.",
+    stated: [
+      { fact: "snowOrIceInjury", value: "Yes", quote: "I slipped on ice in the store's parking lot and broke my wrist." },
+      { fact: "injuryOnPublicWay", value: "No", quote: "I slipped on ice in the store's parking lot and broke my wrist." },
+    ],
+  },
+} as const;
+type NoticeReading = keyof typeof NOTICE_READINGS;
+function recordFor(kind: string, side: SideName, notice: NoticeReading = "none"): CaseFile {
+  const reading = NOTICE_READINGS[notice];
+  const file = caseFileOf({ version: 1, flowId: ID, courtPath: "small-claims", revision: ID, sections: { situation: { record: { ...SIDES[side], courtFrom: "choice" } }, ...(reading ? { story: { text: reading.story } } : {}), builder: { initialAnswers: { "sc-orient-dispute-category": kind } } } } as unknown as Checkpoint);
+  if (!reading) return file;
+  const kept = checkedStated(reading.stated, reading.story).kept;
+  return { ...file, readStated: Object.fromEntries(kept.map((entry) => [entry.fact, { value: entry.value, quote: entry.quote }])) } as CaseFile;
+}
+/** Which notice before suing a catalogue item is, from the statute it cites (deadlineLines.ts deadlineNoticeOf). */
+function noticeOfKey(key: string): ReturnType<typeof deadlineNoticeOf> {
+  const [kind, listName, id] = key.split("|");
+  const type = CLAIM_TYPES.find((each) => each.id === kind);
+  const item = listName === "element" ? type?.plaintiffElements.find((each) => each.id === id) : listName === "consideration" ? type?.defendantConsiderations.find((each) => each.id === id) : type?.proceduralNotes[Number(id)];
+  return item ? deadlineNoticeOf({ sourceUrl: item.sourceUrl ?? null, alsoCites: (item.alsoCites ?? []).map((ref) => ref.sourceUrl) }) : null;
 }
 /** The record the side's view is read against: scResults reads a defence view's conditions against that view's kind. */
 const againstFor = (record: CaseFile, shownId: string): CaseFile => ({ ...record, claimKind: { ...record.claimKind, value: shownId } } as CaseFile);
@@ -120,8 +158,12 @@ function missingFrom(result: ScResults, record: CaseFile, answers: Applicability
   if (!shownId) return ["no kind shown"];
   const against = againstFor(record, shownId);
   const drawn = new Set(result.deadlines.map((line) => line.key));
+  const notices = caseNoticesOf(record).kinds;
   return DEADLINE_LINE_ITEMS.filter((key) => key.startsWith(`${shownId}|`)).filter((key) => {
     if (!DEADLINE_DECISIONS[key]?.keep) return false;
+    // A notice the case's facts do not give does not apply (item B2).
+    const notice = noticeOfKey(key);
+    if (notice && !notices.includes(notice)) return false;
     const [, listName, id] = key.split("|");
     const idOrIndex = listName === "note" ? Number(id) : id;
     return itemApplies(against, shownId, listName as "element" | "consideration" | "note", idOrIndex, answers).shows && !drawn.has(key);
@@ -139,9 +181,10 @@ const everDrawn = new Set<string>();
 const shownKinds = new Set<string>();
 for (const side of Object.keys(SIDES) as SideName[]) {
   const twice: string[] = [], missing: string[] = [], limitation: string[] = [];
-  for (const type of kinds) {
-    const record = recordFor(type.id, side);
-    for (const { name, answers } of ANSWER_SETS) {
+  for (const type of kinds) for (const notice of Object.keys(NOTICE_READINGS) as NoticeReading[]) {
+    const record = recordFor(type.id, side, notice);
+    for (const { name: answerName, answers } of ANSWER_SETS) {
+      const name = notice === "none" ? answerName : `${answerName}, ${notice}`;
       const result = scResults(record, answers);
       if (result.claimTypeId) shownKinds.add(result.claimTypeId);
       result.deadlines.forEach((line) => everDrawn.add(line.key));
@@ -279,7 +322,7 @@ check("no other deadline carries the limitation's words (the card loses nothing 
 // ---------------------------------------------------------------------------------------------------------------------
 // E. Self-tests.
 {
-  const record = recordFor("sc-claim-fall-at-a-municipal-facility", "suing");
+  const record = recordFor("sc-claim-fall-at-a-municipal-facility", "suing", "snow-and-ice notice");
   const allYes = Object.fromEntries(APPLICABILITY_FACTS.map((fact) => [fact, true])) as ApplicabilityAnswers;
   const real = scResults(record, allYes);
   check("self-test: the sample kind draws a kept item and the limitation", real.deadlines.length >= 2, real.deadlines.map((line) => line.key).join(", "));

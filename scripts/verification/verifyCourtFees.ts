@@ -125,7 +125,7 @@ console.log("\n2. The old amounts on December 31, 2026, the new ones on January 
     }
     // The notice step's claim fees: the amount of the day, and before the change its own line quoting the amending regulation.
     for (const day of [OLD_DAY, NEW_DAY]) {
-      const lines = claimAfterNotice(stepId, court, "", "", "", day);
+      const lines = claimAfterNotice(stepId, court, null, "", "", day);
       for (const line of lines.filter((each) => FEE_REGULATIONS.includes(each.cite.sourceId))) {
         const item = FEE_ITEMS.find((each) => each.periods.some((period) => period.cite === line.cite));
         if (!item) { wrong.push(`${stepId} notice line on ${day}: "${line.say}" quotes no fee period`); continue; }

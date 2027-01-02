@@ -1,4 +1,5 @@
 import { SOURCE_SAVED_ON, rulesForWords } from "@/src/lib/content-library/nextStepPractical";
+import type { CaseNotices } from "@/src/lib/case-system/caseFile/caseNotices";
 import { officialUrl, sourceName, type RuleCitation } from "@/src/lib/case-system/stage-map/citations";
 import { nextStepsFor, type NextStepView } from "@/src/lib/case-system/stage-map/stageSequence";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
@@ -80,19 +81,19 @@ function Move({ move }: { move: NextStepView }) {
 }
 
 /**
- * The moves narrowed to the notices the person's words fit (walkthrough run
+ * The moves narrowed to the notices the case's facts give (caseFile/caseNotices.ts; walkthrough run
  * 38500825561, SW: a Toronto card quoted the Crown's notice and its
  * misfeasance leave under "What can happen next"). A move keeps only the
  * notice rules that fit; a move whose rules are all notices that do not fit
  * goes under "Other things that can come up", with its rules unchanged.
  * Nothing is removed. Exported for test:next-step.
  */
-export function movesForWords(stepId: string, responding = false, words = "", city = "", notMarried = false) {
+export function movesForWords(stepId: string, responding = false, notices: CaseNotices | null = null, notMarried = false) {
   const { moves, final } = nextStepsFor(stepId, responding);
   // A married person's steps (a divorce, an equalization claim) are never listed for someone not married or not sure
   // (family/marriedOnly.ts; Chrome milestone test of #550, rows 40 and 44).
   const shown = moves.filter((move) => !(notMarried && MARRIED_ONLY_FAMILY_STEPS.has(move.to))).map((move) => {
-    const rules = rulesForWords(move.rules, words, city);
+    const rules = rulesForWords(move.rules, notices);
     return rules.length > 0 ? { move: { ...move, rules }, fits: true } : { move, fits: false };
   });
   const fitting = shown.filter((item) => item.fits).map((item) => item.move);
@@ -106,19 +107,17 @@ export function movesForWords(stepId: string, responding = false, words = "", ci
 export default function WhatComesNext({
   stepId,
   responding = false,
-  story = "",
-  city = "",
+  notices = null,
   notMarried = false,
 }: {
   stepId: string;
   responding?: boolean;
   /** The record says not married or not sure (marriedOnly.ts hidesMarriedOnly): married-only steps are left out. */
   notMarried?: boolean;
-  /** The person's words, used only to narrow notice rules to the ones that fit. */
-  story?: string;
-  city?: string;
+  /** The notices the case file's checked facts give (caseNotices.ts), used only to narrow notice rules to the ones that apply. */
+  notices?: CaseNotices | null;
 }) {
-  const { lead, others, final } = movesForWords(stepId, responding, story, city, notMarried);
+  const { lead, others, final } = movesForWords(stepId, responding, notices, notMarried);
   if (lead.length === 0 && others.length === 0 && !final) return null;
   return (
     <details data-testid="what-comes-next" className="mt-3 text-sm leading-6 text-[#16302b]">

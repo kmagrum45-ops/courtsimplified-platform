@@ -272,7 +272,7 @@ async function searchIssues(
     // A law that cannot apply to this story (Municipal Act s. 44 for Toronto,
     // round 4 review 2026-10-14) is never offered to the reader; the one that
     // does takes its place (passagesForStory.ts).
-    byIssue.set(issue.id, fitPassagesToStory([...found, ...followCrossReferences(index, found)], input.story, index, { cap: PASSAGES_PER_ISSUE + 2 }));
+    byIssue.set(issue.id, fitPassagesToStory([...found, ...followCrossReferences(index, found)], input.story, index, { cap: PASSAGES_PER_ISSUE + 2 }, input.notices ?? null));
   }
   return byIssue;
 }
@@ -317,7 +317,7 @@ export async function researchStory(input: RetrievalInput, deps: ResearchDeps = 
     rounds: number,
   ): ResearchResult => {
     // Backstop: nothing that cannot apply to this story is shown or answered from.
-    const byIssueFitted = new Map([...passagesByIssue].map(([id, list]) => [id, withoutWrongForStory(list, input.story)]));
+    const byIssueFitted = new Map([...passagesByIssue].map(([id, list]) => [id, withoutWrongForStory(list, input.story, input.notices)]));
     const fitted = new Set([...byIssueFitted.values()].flat().map((passage) => passage.id));
     const findings: ResearchFinding[] = issues.map((issue) => {
       const result = results.get(issue.id);
@@ -397,7 +397,7 @@ export async function researchStory(input: RetrievalInput, deps: ResearchDeps = 
     const named = new Map<string, Passage[]>();
     for (const result of results) {
       if (result.status !== "not-in-library" || !result.missingLaw) continue;
-      const passages = fitPassagesToStory(namedProvisions(index, result.missingLaw), input.story, index);
+      const passages = fitPassagesToStory(namedProvisions(index, result.missingLaw), input.story, index, {}, input.notices ?? null);
       if (passages.length > 0) named.set(result.issueId, passages);
     }
     if (again.length > 0 || named.size > 0) {

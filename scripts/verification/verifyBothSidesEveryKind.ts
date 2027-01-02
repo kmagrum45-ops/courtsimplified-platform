@@ -63,7 +63,7 @@ import { GENERIC_SERVED_VIEW, isDefendantSideKind, kindForSide } from "../../src
 import { RESULTS_HEADINGS, RESULTS_HEADINGS_RESPONDING } from "../../src/lib/case-system/copy/flowCopy";
 import { findStage, stagesForPathway, type StagePathway } from "../../src/lib/case-system/stage-map/stageMap";
 import { suggestedStageFor } from "../../src/lib/case-system/stage-map/suggestedStep";
-import { suggestedNoticeStep } from "../../src/lib/case-system/claim-types/noticeStep";
+import { NO_NOTICES, noticeStepOf } from "../../src/lib/case-system/caseFile/caseNotices";
 import { stageChoices, stageFromSituation, stepFromSituation, type Situation } from "../../src/lib/case-system/situation/situation";
 import { publishedBlockFor } from "../../src/lib/content-library/publishedLibrary";
 import { withoutOtherSidesStep } from "../../src/lib/content-library/sideOwnSentences";
@@ -149,7 +149,7 @@ const speaksToSuing = (kindId: string | null | undefined, text: string): boolean
 function cardStep(kind: string, side: SideName, situation: Situation): string {
   const confirmedStage = stageFromSituation(situation)?.stage ?? null;
   const responding = side === "responding";
-  const notice = suggestedNoticeStep({ claimTypeId: kind, story: "", courtPath: "small-claims" });
+  const notice = noticeStepOf(NO_NOTICES, "small-claims", kind);
   const noticeFirst = !responding && (confirmedStage === "starting-case" || !confirmedStage) && Boolean(notice) && stagesForPathway("small-claims").some((s) => s.id === notice);
   return noticeFirst ? (notice as string) : stepFromSituation(situation, "small-claims") || suggestedStageFor("small-claims", confirmedStage, responding, "");
 }

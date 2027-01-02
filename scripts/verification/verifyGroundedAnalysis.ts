@@ -44,6 +44,7 @@ import { CLAIM_TYPES } from "../../src/lib/case-system/intake/claimTypes";
 import { mayAskWords } from "../../src/lib/case-system/caseFile/factStatus";
 import { emptyCaseFile } from "../../src/lib/case-system/caseFile/caseFile";
 import { renderableProfiles } from "../../src/lib/case-system/claim-types/catalogue";
+import { findStage } from "../../src/lib/case-system/stage-map/stageMap";
 import { analyzeSmallClaimsWithBrain } from "../../src/lib/case-system/intelligence/smallClaimsIntelligenceEngine";
 import { mapGuidedIntakeToSmallClaimsInput } from "./fixtures/guidedIntakeToSmallClaimsInput";
 import { withSwitchStates } from "./switchStatesForTests";
@@ -75,19 +76,17 @@ check(
   "pack: every defence the claim type lists is in it",
   claimType.applicableDefenceConceptIds.every((id) => pack.byId.has(`defence:${id}`)),
 );
+// Since the owner's item B2 (1 Jan 2027) a notice before suing joins the pack by the case file's checked facts
+// (caseFile/caseNotices.ts), never by the kind of claim: each notice the facts give brings its step's rules, verbatim, and
+// no other notice's; a kind alone brings none. test:notice-step checks the three stories on every reader.
 const fallPack = buildSourcePack({ stage: "starting-case", side: "plaintiff", claimTypeId: "sc-claim-slip-and-fall-occupier-liability" });
-const noticeProfiles = renderableProfiles().filter(
-  (profile) =>
-    (profile.notices ?? []).length > 0 &&
-    (profile.existingClaimTypeId === "sc-claim-slip-and-fall-occupier-liability" ||
-      (profile.alsoRelevantTo ?? []).includes("sc-claim-slip-and-fall-occupier-liability")),
-);
-check("pack: a slip and fall has claim-barring notice profiles to draw on", noticeProfiles.length > 0);
+const iceFallPack = buildSourcePack({ stage: "starting-case", side: "plaintiff", claimTypeId: "sc-claim-slip-and-fall-occupier-liability", notices: { kinds: ["occupier"] } });
+const claimBarring = renderableProfiles().flatMap((profile) => (profile.notices ?? []).filter((notice) => notice.claimBarring));
+check("pack: the claim-barring profiles carry no notice list any more (the facts decide)", claimBarring.length === 0, String(claimBarring.length));
+const snowIceRules = findStage("before-filing:notice-snow-ice-private")?.deadlines.filter((deadline) => deadline.rule.sourceId === "occupiers-liability-act").map((deadline) => deadline.rule.quote) ?? [];
 check(
-  "pack: every such profile's notice rule is in the pack, verbatim",
-  noticeProfiles.every((profile) =>
-    (profile.notices ?? []).every((notice) => fallPack.items.some((item) => item.text === notice.because.quote)),
-  ),
+  "pack: a fall with the snow-and-ice notice in its facts has that notice's rule, verbatim; the kind alone has none",
+  snowIceRules.length > 0 && snowIceRules.every((quote) => iceFallPack.items.some((item) => item.text.includes(quote))) && !snowIceRules.some((quote) => fallPack.items.some((item) => item.text.includes(quote))),
 );
 // Civil and family (2026-09-30): the library entries a user's issues point to
 // join the pack, and Small Claims procedure does not.
