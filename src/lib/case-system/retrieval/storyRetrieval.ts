@@ -79,11 +79,15 @@ const SMALL_CLAIMS_ONLY =
   /^(oreg-258-98-small-claims-rules|oreg-626-00-monetary-jurisdiction|oreg-332-16-small-claims-fees|ontario-fees-small-claims|ontario-suing-someone-small-claims|ontario-file-small-claims-online|scj-steps-in-a-case|scj-how-to-respond|scj-default-proceedings|guide-.*|cleo-tribunals-and-courts-.*|cleo-topic-small-claims-court)$/;
 const CIVIL_ONLY = /^(rules-of-civil-procedure|ontario-file-civil-claim-online|scj-steps-to-a-civil-case|ontario-fees-civil)$/;
 const FAMILY_ONLY = /^(family-law-rules|ontario-fees-family)$/;
+const OWN_PROCEDURE: Record<RetrievalCourt, RegExp> = { "small-claims": SMALL_CLAIMS_ONLY, civil: CIVIL_ONLY, family: FAMILY_ONLY };
+
+/** The court's own procedure: its rule book, guides and fee schedule (the lists above, read by excludedForCourt too). */
+export function ownCourtSource(court: RetrievalCourt, sourceId: string): boolean {
+  return OWN_PROCEDURE[court].test(sourceId);
+}
 
 export function excludedForCourt(court: RetrievalCourt, sourceId: string): boolean {
-  if (court === "small-claims") return CIVIL_ONLY.test(sourceId) || FAMILY_ONLY.test(sourceId);
-  if (court === "civil") return SMALL_CLAIMS_ONLY.test(sourceId) || FAMILY_ONLY.test(sourceId);
-  return SMALL_CLAIMS_ONLY.test(sourceId) || CIVIL_ONLY.test(sourceId);
+  return (Object.keys(OWN_PROCEDURE) as RetrievalCourt[]).some((other) => other !== court && ownCourtSource(other, sourceId));
 }
 
 // ------------------------------------------------------------ passages -> items

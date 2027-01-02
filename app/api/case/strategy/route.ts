@@ -12,6 +12,8 @@ import { getAuthenticatedOwnedCase, getAuthenticatedUser } from "@/src/lib/supab
 import { caseFactsText, readCaseRecord } from "@/src/lib/case-system/caseRecord";
 import { allDateQuestions } from "@/src/lib/case-system/casePosition";
 import { findStage } from "@/src/lib/case-system/stage-map/stageMap";
+import { caseFileOfMaster } from "@/src/lib/case-system/caseFile/caseFileOfMaster";
+import type { CaseFile } from "@/src/lib/case-system/caseFile/caseFile";
 
 /**
  * POST /api/case/strategy (2026-10-08): the person's matter from every seat
@@ -49,7 +51,24 @@ function isBody(value: unknown): value is Body {
  * everything else (site owner, 2026-10-25): it used the intake form's own role field and
  * no saved facts at all.
  */
-type SavedCase = { story: string; side: "plaintiff" | "defendant" | null; facts: string };
+type SavedCase = { story: string; side: "plaintiff" | "defendant" | null; facts: string; file?: CaseFile };
+
+/**
+ * The saved case as the strategy reads it, from the saved row (pure): the story, the side and the case-facts text, and the
+ * case file itself (caseFileOfMaster, as every screen reads it), so the strategy keeps to the confirmed kind's own sources and
+ * the person's own answers (site owner, 1 Jan 2027, after reg7, items 3 and 6: it was given no answers at all).
+ */
+export function savedCaseOf(masterResult: unknown, courtPath: string | null): SavedCase {
+  const master = (masterResult && typeof masterResult === "object" ? masterResult : {}) as Record<string, unknown>;
+  const record = readCaseRecord(master, courtPath);
+  return {
+    // The case's story from its one owner (caseFile.ts storyOfFile, through the case record; Part 1.4).
+    story: record.story,
+    side: retrievalSideOf(record.side?.value),
+    facts: caseFactsText(record, { stepTitle: (id) => caseStageLine(master, courtPath, id) ?? findStage(id)?.title, deadlines: (id) => caseDeadlineFacts(master, courtPath, id), dateQuestion: (id) => allDateQuestions().find((question) => question.id === id)?.question }),
+    file: caseFileOfMaster(master, courtPath),
+  };
+}
 
 type Dependencies = {
   authenticate: typeof getAuthenticatedUser;
@@ -70,15 +89,7 @@ export function createStrategyPost(overrides: Partial<Dependencies> = {}) {
     hasAi: hasConfiguredServerAi,
     loadCase: async (request, user, caseId) => {
       const owned = (await getAuthenticatedOwnedCase(request, user as never, caseId).catch(() => null)) as { master_result?: unknown; court_path?: string | null } | null;
-      if (!owned) return null;
-      const master = (owned.master_result && typeof owned.master_result === "object" ? owned.master_result : {}) as Record<string, unknown>;
-      const record = readCaseRecord(master, owned.court_path);
-      return {
-        // The case's story from its one owner (caseFile.ts storyOfFile, through the case record; Part 1.4).
-        story: record.story,
-        side: retrievalSideOf(record.side?.value),
-        facts: caseFactsText(record, { stepTitle: (id) => caseStageLine(master, owned.court_path ?? null, id) ?? findStage(id)?.title, deadlines: (id) => caseDeadlineFacts(master, owned.court_path ?? null, id), dateQuestion: (id) => allDateQuestions().find((question) => question.id === id)?.question }),
-      };
+      return owned ? savedCaseOf(owned.master_result, owned.court_path ?? null) : null;
     },
     ...overrides,
   };
@@ -99,7 +110,7 @@ export function createStrategyPost(overrides: Partial<Dependencies> = {}) {
     const story = (saved?.story || body.story || "").slice(0, MAX_STORY);
     const side = saved?.side ?? retrievalSideOf(sideWordOf(body.side));
     if (story.trim().length < 20 || !side) return NextResponse.json({ ok: false, error: "A story, a court and a side are required." }, { status: 400 });
-    const result = await deps.build({ story, courtPath: body.courtPath, side, ...(saved?.facts ? { facts: saved.facts } : {}) });
+    const result = await deps.build({ story, courtPath: body.courtPath, side, ...(saved?.facts ? { facts: saved.facts } : {}), ...(saved?.file ? { file: saved.file } : {}) });
     if (result.missingLaw.length) await deps.fileRequests(result.missingLaw, { courtPath: body.courtPath });
     // Every part, answered or not: the page draws each one or says plainly why it holds nothing (item H, 28 Dec 2026).
     return NextResponse.json({ ok: true, sections: result.sections });

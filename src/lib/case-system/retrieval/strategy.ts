@@ -18,14 +18,24 @@
  */
 
 import { sideWordsOf } from "../caseFile/sideWords";
+import type { CaseFile } from "../caseFile/caseFile";
+import { confirmedKind } from "../applicability/catalogueConditions";
+import { libraryMatterType } from "../../content-library/claimLibrary";
+import type { ClaimType } from "../intake/claimTypes";
+import { claimTypeForSide } from "../intake/roleView";
 import { isMapOwnedInstruction } from "../procedureOwnership";
 import { ANSWER_TIME_MS, checkedAnswer, checkedAnswerView, overlap, type CheckedAnswer, type CheckedAnswerInput } from "./checkedAnswer";
+import { corpusSourceIdsOf, loadCorpusIndex, type LoadedIndex } from "./corpusIndex";
 import type { CheckedAnswerView } from "../intelligence/intelligenceTypes";
-import type { RetrievalCourt } from "./storyRetrieval";
+import { ownCourtSource, type RetrievalCourt } from "./storyRetrieval";
 
 export type StrategySeat = "prove" | "other-side" | "judge" | "procedure";
 
-export type StrategyInput = { story: string; courtPath: RetrievalCourt; side: "plaintiff" | "defendant"; facts?: string };
+/**
+ * `file`: the saved case's file (the route reads it the way every screen does: caseFileOfMaster), for its confirmed kind and
+ * the person's own answers. Without it the case has no kind of its own, so only the court's own procedure may be cited.
+ */
+export type StrategyInput = { story: string; courtPath: RetrievalCourt; side: "plaintiff" | "defendant"; facts?: string; file?: CaseFile | null };
 
 /** `toStepCard`: how many checked statements were left to the step card (the person's own step, form or deadline: s. 2a). */
 export type StrategySection = { seat: StrategySeat; title: string; answer: CheckedAnswerView; toStepCard?: number };
@@ -75,7 +85,41 @@ export function strategyQuestions(side: "plaintiff" | "defendant", courtPath?: R
   ];
 }
 
-export type StrategyDeps = { answer?: (input: CheckedAnswerInput, deps: { timeoutMs: number }) => Promise<CheckedAnswer>; timeoutMs?: number };
+/** `index`: the corpus whose sources the catalogue's links are matched to (default: the one the checked answers read). */
+export type StrategyDeps = { answer?: (input: CheckedAnswerInput, deps: { timeoutMs: number }) => Promise<CheckedAnswer>; timeoutMs?: number; index?: Pick<LoadedIndex, "meta"> | null };
+
+/**
+ * THE CASE'S OWN KINDS: the kind the person confirmed (applicability/catalogueConditions.ts confirmedKind, any court's, from
+ * the one library list) and, where the person being sued reads it through another kind (roleView.ts claimTypeForSide), that
+ * one too. None while no kind is confirmed.
+ */
+export function caseKindsOf(file: CaseFile | null | undefined, side: "plaintiff" | "defendant"): ClaimType[] {
+  const id = confirmedKind(file ?? null);
+  const type = id ? libraryMatterType(id) : null;
+  if (!type) return [];
+  const view = claimTypeForSide(type, side === "defendant");
+  return view.id === type.id ? [type] : [type, view];
+}
+
+/** Every link a kind's catalogue entries cite: each element's, consideration's and note's sourceUrl and alsoCites. */
+const kindLinks = (type: ClaimType): string[] =>
+  [...type.plaintiffElements, ...type.defendantConsiderations, ...type.proceduralNotes].flatMap((item) => [item.sourceUrl, ...(item.alsoCites ?? []).map((ref) => ref.sourceUrl)]).filter(Boolean);
+
+/** The indexed source a statement's source is a passage of (`corpus:<source>:<n>`, `library:<source>:<pinpoint>`). */
+const sourceIdOf = (source: { passageId: string }): string => source.passageId.split(":")[1] ?? "";
+
+/**
+ * WHAT A STRATEGY MAY CITE (site owner, 1 Jan 2027, after reg7, item 3: "TMS Lighting 2014 ONCA 1 is a real nuisance case,
+ * but S3's kind is negligence-only: a strategy cites only authorities of the case's own confirmed claim/kind sources"). A
+ * source is the case's own when its kind's catalogue cites it, or when it is the court's own procedure (its rule book, guides
+ * and fees: storyRetrieval.ts ownCourtSource). reg7's S3 (sc-defence-sued-over-a-fallen-tree) cited TMS Lighting v. KJS
+ * Transport, which no kind in the library cites. Pure.
+ */
+export function strategySources(kinds: readonly ClaimType[], court: RetrievalCourt, index: Pick<LoadedIndex, "meta"> | null): (sourceId: string) => boolean {
+  const own = index ? corpusSourceIdsOf(index, kinds.flatMap(kindLinks)) : new Set<string>();
+  return (sourceId) => own.has(sourceId) || ownCourtSource(court, sourceId);
+}
+
 
 /**
  * All four seats, side by side, each a thorough checked answer. Never throws:
@@ -124,6 +168,9 @@ export async function buildStrategy(input: StrategyInput, deps: StrategyDeps = {
   const answer = deps.answer ?? ((question, options) => checkedAnswer(question, options));
   const timeoutMs = deps.timeoutMs ?? ANSWER_TIME_MS;
   const seats = strategyQuestions(input.side, input.courtPath);
+  const index = deps.index === undefined ? loadCorpusIndex() : deps.index;
+  const kinds = caseKindsOf(input.file, input.side);
+  const citable = strategySources(kinds, input.courtPath, index);
   const answers = await Promise.all(
     seats.map((seat) =>
       answer({ question: seat.question, story: input.story, facts: input.facts, courtPath: input.courtPath, side: input.side }, { timeoutMs }).catch(
@@ -137,7 +184,11 @@ export async function buildStrategy(input: StrategyInput, deps: StrategyDeps = {
     // is left off, since the page numbers nothing by itself and a statement left to the step card leaves a gap; a
     // "statement" that is only a question (the part's question said back) is not a statement. The checked words and
     // their sources are otherwise unchanged.
-    const kept = own.map((statement) => ({ ...statement, text: withoutListNumber(statement.text) })).filter((statement) => statement.text && !/\?\s*$/.test(statement.text));
+    const kept = own
+      .map((statement) => ({ ...statement, text: withoutListNumber(statement.text) }))
+      .filter((statement) => statement.text && !/\?\s*$/.test(statement.text))
+      // The case's own sources only (item 3).
+      .filter((statement) => statement.sources.every((source) => citable(sourceIdOf(source))));
     return { kept, toStepCard: answers[i].statements.length - own.length };
   });
   const once = withoutRepeatedPoints(parts.map((part) => part.kept));
