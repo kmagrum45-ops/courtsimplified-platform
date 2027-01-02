@@ -13,6 +13,7 @@
 import type { CaseFile } from "../caseFile/caseFile";
 import { CLAIM_TYPES } from "../intake/claimTypes";
 import { withElements, type ElementStateMap } from "../intake/depth/elementStateMap";
+import { answersRuleOut } from "../caseFile/cpaQuestions";
 
 /** The catalogue kind the person confirmed (the record's own answer), or null: a category word or a proposal is not one. */
 export function confirmedKindId(record: CaseFile | null): string | null {
@@ -29,7 +30,8 @@ export function confirmedKindId(record: CaseFile | null): string | null {
 export function elementMapForKind(record: CaseFile | null): ElementStateMap | null {
   const kindId = confirmedKindId(record);
   if (!kindId) return null;
-  const elements = CLAIM_TYPES.find((type) => type.id === kindId)?.plaintiffElements ?? [];
+  // Never an item the person's own "No" rules out (cpaQuestions.ts answersRuleOut; B6).
+  const elements = (CLAIM_TYPES.find((type) => type.id === kindId)?.plaintiffElements ?? []).filter((element) => !answersRuleOut(record, element.name));
   const held = (record?.elementStates ?? {}) as ElementStateMap;
   const next = withElements(held, elements);
   return next === held ? null : next;

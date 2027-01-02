@@ -24,6 +24,7 @@ import { documentTypeById } from "../../case-workspace/documentTypes";
 import { exhibitLabel } from "../../case-workspace/exhibitNumbering";
 import { dollarFiguresIn } from "../format/dollarFigures";
 import { EVIDENCE_ITEMS_COPY, RESULTS_ELEMENT_COVERED_BY } from "../copy/flowCopy";
+import { answersRuleOut } from "../caseFile/cpaQuestions";
 
 /** One saved document, as the documents list gives it (organisation route `shape`). Only what the record needs. */
 export type EvidenceDocumentIn = {
@@ -143,6 +144,8 @@ function itemsOf(file: CaseFile, existing: ReadonlySet<string>): EvidenceItem[] 
     const record = raw as { elementName?: unknown; state?: unknown; documentIds?: unknown; unsure?: unknown };
     const documentIds = Array.isArray(record.documentIds) ? record.documentIds.filter((id): id is string => typeof id === "string" && existing.has(id)) : [];
     const answer = record.state === "provided" ? "have" : record.state === "cannot-provide" ? (record.unsure === true ? "not-sure" : "do-not-have") : null;
+    // An item the person's own "No" rules out, though pressed before it, is in no list, draft or review (answersRuleOut; B6).
+    if (answersRuleOut(file, text(record.elementName) || "")) return [];
     return [{ elementId, name: text(record.elementName) || elementId, answer, documentIds }];
   });
 }
