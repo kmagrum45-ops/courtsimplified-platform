@@ -295,6 +295,7 @@ console.log("\n3. The story's words and the kind of claim decide no notice");
     ["app/_components/NextStepPractical.tsx", /notices/],
     ["app/builder/_components/MunicipalNoticeFirst.tsx", /municipalNoticeFirst\(notices/],
     ["app/cases/_components/casePractical.ts", /savedCaseNoticesOf\(master, courtPath\)/],
+    ["app/cases/[id]/forms/page.tsx", /served, notices \}[\s\S]*notices=\{notices\}/],
   ];
   const unread = READERS.filter(([file, pattern]) => !pattern.test(read(file))).map(([file]) => file);
   check(`each of ${READERS.length} readers reads the one owner's notices`, unread.length === 0, unread.join(", "));
