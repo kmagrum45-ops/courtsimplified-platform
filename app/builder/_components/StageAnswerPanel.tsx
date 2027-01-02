@@ -8,7 +8,7 @@ import { isLimitationDeadline, periodRest } from "../../../src/lib/content-libra
 import { limitationWhat } from "../../../src/lib/case-system/results/scResults";
 import { FROM_YOUR_STORY } from "../../../src/lib/case-system/caseFile/storyOffers";
 import { dayOfSlot, questionStatus, storyDayWaiting } from "../../../src/lib/case-system/caseFile/factStatus";
-import { countedDeadlinesOf, ifRightDeadline, stepDeadlinesWithLines } from "../../../src/lib/case-system/caseFile/stepDeadlines";
+import { countedDeadlinesOf, ifRightDeadline, lastDayOf, stepDeadlinesWithLines } from "../../../src/lib/case-system/caseFile/stepDeadlines";
 import { togetherHref } from "../../../src/lib/case-system/flow/pageAddress";
 import IfRightDeadlineLine from "../../_components/IfRightDeadline";
 import { CountedDeadline, DATES_BOX_ID } from "../../_components/CountedFrom";
@@ -166,7 +166,7 @@ import { ADD_EXACT_DATE, ADD_IT_LATER, DONT_KNOW_EXACT_DAY, HELD_ROUGH_DATE, HEL
 import { DATE_QUESTION_FACT, FACT_LABEL, factLabel } from "@/src/lib/case-system/copy/factLabels";
 import { useOfferChoices } from "@/app/_components/offerChoiceSave";
 import { exactDayKey } from "@/src/lib/case-system/caseFile/offerChoice";
-import { ARRIVAL_COUNTED_LEAD, CHOOSE_ANOTHER_STEP, COUNT_MY_DEADLINE, DATE_WAITS_FOR_CONFIRM, NOT_KNOWN_YET, STILL_POSSIBLE_HEADING, stepGroupLabel } from "@/src/lib/case-system/copy/flowCopy";
+import { ARRIVAL_COUNTED_LEAD, CHOOSE_ANOTHER_STEP, COUNT_MY_DEADLINE, DATE_WAITS_FOR_CONFIRM, NOT_KNOWN_YET, STILL_POSSIBLE_HEADING, stepGroupLabel, YOUR_LAST_DAY } from "@/src/lib/case-system/copy/flowCopy";
 import ReadMore from "@/app/_components/ReadMore";
 import { chooserGroupsOf } from "@/src/lib/case-system/stage-map/stepStages";
 import { storyNotesBelowHeldLines, storyNoteWithoutQuote } from "@/src/lib/case-system/flow/storyNotes";
@@ -1786,7 +1786,10 @@ export default function StageAnswerPanel({
   // Each counted deadline's "Counted from" line, the two-year limit included, drawn once, with the deadline on the card (site
   // owner, 31 Dec 2026: "every page shows that one"; R9). It was the working under "Count my deadline" (29 Dec, decision 4),
   // a second place the same count was drawn; the one builder is stepDeadlines.ts.
-  const lines = Object.fromEntries(stepDeadlinesWithLines(stageId, file, dateAnswers, { words: userWords, city }).map((entry) => [entry.id, entry.countedFrom]));
+  const stepCounted = stepDeadlinesWithLines(stageId, file, dateAnswers, { words: userWords, city });
+  const lines = Object.fromEntries(stepCounted.map((entry) => [entry.id, entry.countedFrom]));
+  // What "Count my deadline" confirms: the counted day from the same list the card draws (R80, site owner, 1 Jan 2027).
+  const lastDay = lastDayOf(stepCounted);
   /** The person chooses a step: from "Where is your case?", or the card's "Open this step" (whenTimeRunsOut). */
   function chooseStep(id: string) {
     setStageId(id);
@@ -2428,7 +2431,11 @@ export default function StageAnswerPanel({
               {dateStatus === "saving" ? "Counting your deadline…" : COUNT_MY_DEADLINE}
             </button>
             {dateStatus === "saving" ? <span role="status" data-testid="stage-answer-dates-working" className="sr-only">Counting your deadline</span> : null}
-            {dateStatus === "saved" ? <span className="text-sm text-[#2f7d67]">Saved to your case.</span> : null}
+            {dateStatus === "saved" ? (
+              <span data-testid="stage-answer-dates-last-day" className="text-sm font-semibold text-[#2f7d67]">
+                {lastDay ? YOUR_LAST_DAY(formatForPerson(lastDay.date), lastDay.passed) : "Saved to your case."}
+              </span>
+            ) : null}
             {/* The count's working is drawn with each counted deadline on the card above (lines, the one builder): open without a
                 press (R23), shown at once after one (R80), with a later start where the story gives one (R9), never repeated here
                 (R60; site owner, 31 Dec 2026). */}

@@ -286,7 +286,9 @@ check("the route gives the card the facts", readFileSync("app/api/case/stage-ans
 // Since the site owner's order of 31 Dec 2026 ("one owner builds the deadline and its 'counted from' line, and every page shows
 // that one"): the working is drawn with each counted deadline on the card, from the one builder, never behind a press or a save.
 check("Count my deadline's working shows without a press (never only after one): each counted deadline on the card carries its line",
-  /const lines = Object\.fromEntries\(stepDeadlinesWithLines\(stageId, file, dateAnswers/.test(card) && /found=\{deadline\.id \? lines\[deadline\.id\] : null\}/.test(card) && !/dateStatus[^\n]*lines\[/.test(card));
+  // The lines come from the one builder's list, held in a name of its own or read straight (R80, 1 Jan 2027: the same list
+  // also gives "Your last day is ..."), never from a press or a save.
+  ((): boolean => { const held = card.match(/const (\w+) = stepDeadlinesWithLines\(stageId, file, dateAnswers/)?.[1]; return new RegExp(`const lines = Object\\.fromEntries\\((?:stepDeadlinesWithLines\\(stageId, file, dateAnswers${held ? `|${held}\\.` : ""})`).test(card); })() && /found=\{deadline\.id \? lines\[deadline\.id\] : null\}/.test(card) && !/dateStatus[^\n]*lines\[/.test(card));
 check("the count and the date questions read the one list of a step's deadlines (deadlinesAtStep)", /const all = deadlinesAtStep\(stepId\);/.test(readFileSync("src/lib/case-system/caseFile/stepDeadlines.ts", "utf8")) && /const deadlines = deadlinesAtStep\(stepId\);/.test(readFileSync("src/lib/case-system/casePosition.ts", "utf8")) && !/whenTimeRunsOut/.test(readFileSync("src/lib/case-system/caseFile/stepDeadlines.ts", "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")));
 
 if (failures) { console.log(`${failures} check(s) failed.`); process.exit(1); }
