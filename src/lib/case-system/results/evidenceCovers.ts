@@ -188,7 +188,9 @@ export const amountTargetOf = (targets: readonly EvidenceTarget[]): EvidenceTarg
  * A suggestion the person can change (CLAUDE.md s. 4); it says nothing about whether the evidence is enough (s. 3). Pure.
  */
 export function evidenceLinksOf(items: readonly string[], targets: readonly EvidenceTarget[], story: string, claimed: readonly number[] = [], moves: EvidenceItemLinks = {}, cancelling: string | null = null): Map<string, string | null> {
-  const bags = targets.map((target) => new Set([target.name, ...target.categories.flatMap((category) => [category.name, ...(category.examples ?? [])])].flatMap(keyWordsOf)));
+  // An item taken only by the person's own move gives no words: it must not weaken the words the kind's own items share with it
+  // (item B7: T5's "$2,140 repair bill" and its $1,460 stay under "charged more than the estimate").
+  const bags = targets.map((target) => target.byMoveOnly ? new Set<string>() : new Set([target.name,...target.categories.flatMap((category) => [category.name, ...(category.examples ?? [])])].flatMap(keyWordsOf)));
   // The item saying the agreement was cancelled takes only evidence whose own words say cancel, or the letter the person said
   // cancelled it (caseFile/cpaQuestions.ts cancellingLetterOf, their Yes): L-1's October texts were shown as the proof of a
   // cancellation the story never makes (the owner's live test of L-1, 27 Dec 2026, item 6: "the proof for cancelling is that
@@ -214,7 +216,6 @@ export function evidenceLinksOf(items: readonly string[], targets: readonly Evid
     let best: { at: number; score: number } = { at: -1, score: 0 };
     targets.forEach((target, at) => {
       if (at === cancelAt && !CANCELLED_ITEM.test(item)) return;
-      if (target.byMoveOnly) return;
       // An item that applies only if something happened ("If the mover held belongings back to get more money") takes only the
       // person's own move: code cannot tell that it happened (the owner's Chrome test of 28 Dec 2026, item B: M-1's own demand
       // letter was listed under it through "The demand for more money").
