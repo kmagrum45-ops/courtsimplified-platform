@@ -37,6 +37,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
+import { withoutComments } from "./verifyOneWriter";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { writeAnswer, type CaseWriteRecovery } from "../../app/_components/caseWrite";
 import { caseFileOf, CASE_FILE_SECTION, changesOf, type CaseFile } from "../../src/lib/case-system/caseFile/caseFile";
@@ -271,7 +272,8 @@ async function main() {
     }
 
     // Told plainly: every "not saved" message the store can show a signed-in person, through its own wording rule.
-    const source = readFileSync(path.join(ROOT, "app/_components/IntakeRecovery.tsx"), "utf8");
+    // Comments blanked (verifyOneWriter.ts withoutComments): a message named only in a comment is not one the store shows.
+    const source = withoutComments(readFileSync(path.join(ROOT, "app/_components/IntakeRecovery.tsx"), "utf8"));
     const messages = [...new Set([...source.matchAll(/"((?:Your|Review)[^"]*(?:could not be saved|has not been saved|was not saved)[^"]*)"/g)].map((match) => match[1]))];
     let failureWords: ((notice: string, signedIn: boolean) => string) | null = null;
     try {
